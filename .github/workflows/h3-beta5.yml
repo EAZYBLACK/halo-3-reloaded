@@ -1,0 +1,41 @@
+name: Package Halo 3 desktop beta
+on:
+  push:
+    branches: [package/h3-100-beta5]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      ENGINE: docker
+      HALO3_VERSION: v1.0.0-beta.5
+      JOBS: 4
+      BUILDKIT_PROGRESS: plain
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 676e20efd3f8e631a23ac646503ee07a4b899b9b
+          persist-credentials: false
+      - name: Check server, Windows release reporting and palette
+        run: |
+          node server/test/smoke.js
+          python3 -B port/build/container/test_windows_report.py
+          clang++ -fms-extensions -Iinclude port/tools/tests/extended_player_colors.cpp -o /tmp/colors
+          /tmp/colors
+      - name: Build and verify desktop downloads
+        run: |
+          bash port/build/container/build.sh desktop-release
+          cd build-pc/dist
+          sha256sum -c *.zip.sha256 *.exe.sha256 *.AppImage.sha256 *.tar.gz.sha256
+          test "$(unzip -p Halo3-Windows-Portable.zip VERSION)" = "$HALO3_VERSION"
+          test "$(tar -xzOf Halo3-*-Linux-x86_64.tar.gz ./usr/share/halo3/VERSION)" = "$HALO3_VERSION"
+          grep -Fx 'commit=676e20efd3f8e631a23ac646503ee07a4b899b9b' Halo3-Windows-build.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: halo3-beta5
+          path: build-pc/dist/Halo3*
+          if-no-files-found: error
+          retention-days: 5
+          compression-level: 0
