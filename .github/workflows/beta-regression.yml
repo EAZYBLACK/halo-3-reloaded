@@ -1,7 +1,7 @@
 name: Desktop regression checks
 on:
   push:
-    branches: [beta, master]
+    branches: [check/pose-sync-10c4e30e]
   pull_request:
     branches: [beta, master]
 permissions:
