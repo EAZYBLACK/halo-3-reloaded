@@ -1,0 +1,37 @@
+name: Verify and stage h3-beta6
+on:
+  push:
+    branches: [stage/h3-beta6-49696021382]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: a10c1241ef05179122fdd8daf3f78b5ecc5af740
+          persist-credentials: false
+      - name: Validate tagged draft and artifact provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh run view 49696021382 --json headSha --jq .headSha)" = "26404ecae7b86fa0303ae5f5bfd7826f8f13c24b"
+          test "$(gh run view 49696021382 --json conclusion --jq .conclusion)" = success
+          test "$(gh release view v1.0.0-beta.6 --json isDraft --jq .isDraft)" = true
+          test "$(gh release view v1.0.0-beta.6 --json isPrerelease --jq .isPrerelease)" = true
+          test "$(gh api repos/madebyjordan/halo-3-reloaded/commits/v1.0.0-beta.6 --jq .sha)" = "a10c1241ef05179122fdd8daf3f78b5ecc5af740"
+          gh run download 49696021382 --name halo3-beta6 --dir dist
+          cd dist
+          sha256sum -c *.zip.sha256 *.exe.sha256 *.AppImage.sha256 *.tar.gz.sha256
+          test "$(unzip -p Halo3-Windows-Portable.zip VERSION)" = "v1.0.0-beta.6"
+          test "$(tar -xzOf Halo3-v1.0.0-beta.6-Linux-x86_64.tar.gz ./usr/share/halo3/VERSION)" = "v1.0.0-beta.6"
+          python3 -B ../port/build/container/stage_windows.py . --upload
+          gh release upload v1.0.0-beta.6 Halo3-x86_64.AppImage{,.sha256} Halo3-v1.0.0-beta.6-Linux-x86_64.tar.gz{,.sha256}
+          gh release view v1.0.0-beta.6 --json assets --jq '.assets[] | [.name,.digest] | @tsv' > /tmp/remote
+          for file in Halo3*; do
+            grep -Fx "$(printf '%s\tsha256:%s' "$file" "$(sha256sum "$file" | cut -d' ' -f1)")" /tmp/remote
+          done
