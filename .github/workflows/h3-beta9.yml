@@ -1,0 +1,48 @@
+name: Package Halo 3 desktop beta
+on:
+  push:
+    branches: [package/h3-100-beta9]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      ENGINE: docker
+      HALO3_VERSION: v1.0.0-beta.9
+      JOBS: 4
+      BUILDKIT_PROGRESS: plain
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: d37a618122b2cad08abb5a38341b191ca451db49
+          persist-credentials: false
+      - name: Check server, Windows release reporting and palette
+        run: |
+          node server/test/smoke.js
+          python3 -B -m unittest discover -s port/tools/botsim -p 'test_*.py'
+          clang++ -std=c++17 port/tools/tests/geometry_cache.cpp -o /tmp/geometry-cache
+          /tmp/geometry-cache
+          clang++ -std=c++17 port/tools/tests/bot_research.cpp -o /tmp/bot-research
+          /tmp/bot-research
+          python3 -B port/build/container/test_windows_report.py
+          python3 -B -m unittest discover -s port/tools/shaderpack -p test_pipeline_seed.py
+          python3 -B port/tools/tests/keyboard_disposal.py
+          clang++ -fms-extensions -Iinclude port/tools/tests/extended_player_colors.cpp -o /tmp/colors
+          /tmp/colors
+      - name: Build and verify desktop downloads
+        run: |
+          bash port/build/container/build.sh desktop-release
+          cd build-pc/dist
+          sha256sum -c *.zip.sha256 *.exe.sha256 *.AppImage.sha256 *.tar.gz.sha256
+          test "$(unzip -p Halo3-Windows-Portable.zip VERSION)" = "$HALO3_VERSION"
+          test "$(tar -xzOf Halo3-*-Linux-x86_64.tar.gz ./usr/share/halo3/VERSION)" = "$HALO3_VERSION"
+          grep -Fx 'commit=d37a618122b2cad08abb5a38341b191ca451db49' Halo3-Windows-build.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: halo3-beta9
+          path: build-pc/dist/Halo3*
+          if-no-files-found: error
+          retention-days: 5
+          compression-level: 0
