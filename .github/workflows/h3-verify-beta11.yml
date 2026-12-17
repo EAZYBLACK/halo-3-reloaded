@@ -1,0 +1,48 @@
+name: Verify Halo 3 beta.11 installs
+on:
+  push:
+    branches: [verify/h3-100-beta11]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  installs:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verify the tagged source is unchanged
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD:port)" = "0f3b8009735ce83daeb10de63d0196647ee3109f"
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: halo3-beta11
+          path: downloads
+          run-id: 50174550133
+          github-token: ${{ github.token }}
+      - name: Fetch published beta.10 packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            gh release download v1.0.0-beta.10 -R madebyjordan/halo-3-reloaded -D prior -p 'Halo3-Setup.exe' -p 'Halo3-Windows-Portable.zip'
+          else
+            gh release download v1.0.0-beta.10 -R madebyjordan/halo-3-reloaded -D prior -p 'Halo3-x86_64.AppImage' -p 'Halo3-v1.0.0-beta.10-Linux-x86_64.tar.gz'
+          fi
+      - name: Test fresh installs and upgrades of both distributions
+        run: python -B .github/workflows/h3-verify-beta11.py
+      - name: Test Windows launcher handoff offline
+        if: runner.os == 'Windows'
+        run: |
+          Get-Command gcc -ErrorAction Stop
+          python -B port/packaging/tests/test_windows_handoff.py -v
+      - name: Test channel selection on loopback
+        run: python -B port/packaging/tests/test_update_channels.py -v
