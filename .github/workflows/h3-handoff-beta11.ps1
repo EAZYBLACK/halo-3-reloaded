@@ -66,7 +66,12 @@ while (-not $standalone.HasExited -and [DateTime]::UtcNow -lt $deadline) {
 }
 if (-not $confirmed) { throw 'No upgrade confirmation in the beta.11 standalone window' }
 Write-Host 'Confirmed the upgrade in the standalone window'
-if (-not $standalone.WaitForExit(150000) -or $standalone.ExitCode -ne 0) {
+if (-not $standalone.WaitForExit(115000) -or $standalone.ExitCode -ne 0) {
+    Write-Host "Standalone exited" $standalone.HasExited "library exists" (Test-Path -LiteralPath $library) "installed" (Test-Path -LiteralPath $installed)
+    if (Test-Path -LiteralPath $library) {
+        $observed = Get-Content -LiteralPath $library -Raw | ConvertFrom-Json
+        Write-Host "Game" $observed.Selected "version" $observed.Halo3.Install.Version "profile carried" ($observed.Profile -eq 'BetaEleven')
+    }
     throw 'Standalone did not close cleanly after the upgrade'
 }
 $deadline = [DateTime]::UtcNow.AddSeconds(45)

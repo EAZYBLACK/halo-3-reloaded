@@ -45,12 +45,20 @@ jobs:
         run: |
           Get-Command gcc -ErrorAction Stop
           python -B port/packaging/tests/test_windows_handoff.py -v
+      - name: Compare child process hashing when the parent is PowerShell 7
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: python -B .github/workflows/h3-shell-beta11.py PowerShell7
       - name: Verify the embedded repair script against a damaged copy of the exact portable build
         if: runner.os == 'Windows'
-        run: python -B .github/workflows/h3-repair-beta11.py
+        shell: powershell
+        run: |
+          python -B .github/workflows/h3-shell-beta11.py WindowsPowerShell
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B .github/workflows/h3-repair-beta11.py
       - name: Upgrade the installed standalone game to the public Halo Reloaded launcher
         if: always() && runner.os == 'Windows' && steps.install.outcome == 'success'
-        shell: pwsh
+        shell: powershell
         run: ./.github/workflows/h3-handoff-beta11.ps1
       - name: Test channel selection on loopback
         if: always() && steps.install.outcome == 'success'
