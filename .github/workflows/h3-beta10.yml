@@ -1,0 +1,155 @@
+name: Package Halo 3 desktop beta
+on:
+  push:
+    branches: [package/h3-100-beta10]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      ENGINE: docker
+      HALO3_VERSION: v1.0.0-beta.10
+      JOBS: 4
+      BUILDKIT_PROGRESS: plain
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 66ef77d1b10bee70d6471230ad4b8a1393516f9e
+          persist-credentials: false
+      - name: Check server, Windows release reporting and palette
+        run: |
+          test "$(git rev-parse HEAD)" = "66ef77d1b10bee70d6471230ad4b8a1393516f9e"
+          node server/test/smoke.js
+          python3 -B -m unittest discover -s port/tools/botsim -p 'test_*.py'
+          clang++ -std=c++17 port/tools/tests/geometry_cache.cpp -o /tmp/geometry-cache
+          /tmp/geometry-cache
+          clang++ -std=c++17 port/tools/tests/bot_research.cpp -o /tmp/bot-research
+          /tmp/bot-research
+          python3 -B port/build/container/test_windows_report.py
+          python3 -B -m unittest discover -s port/tools/shaderpack -p test_pipeline_seed.py
+          python3 -B port/tools/tests/keyboard_disposal.py
+          clang++ -fms-extensions -Iinclude port/tools/tests/extended_player_colors.cpp -o /tmp/colors
+          /tmp/colors
+      - name: Build and verify desktop downloads
+        run: |
+          bash port/build/container/build.sh desktop-release
+          cd build-pc/dist
+          sha256sum -c *.zip.sha256 *.exe.sha256 *.AppImage.sha256 *.tar.gz.sha256
+          test "$(unzip -p Halo3-Windows-Portable.zip VERSION)" = "$HALO3_VERSION"
+          test "$(tar -xzOf Halo3-*-Linux-x86_64.tar.gz ./usr/share/halo3/VERSION)" = "$HALO3_VERSION"
+          grep -Fx 'commit=66ef77d1b10bee70d6471230ad4b8a1393516f9e' Halo3-Windows-build.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: halo3-beta10
+          path: build-pc/dist/Halo3*
+          if-no-files-found: error
+          retention-days: 5
+          compression-level: 0
+  desktop:
+    # The VS 2026 image ships LLVM 20 but its C++ headers require Clang 22.
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 66ef77d1b10bee70d6471230ad4b8a1393516f9e
+          persist-credentials: false
+      - name: Check player colours, Guide layout, controls, geometry reuse and graphics exits
+        shell: pwsh
+        run: |
+          foreach ($test in 'extended_player_colors', 'player_color_wire', 'beta6_desktop', 'geometry_cache', 'campaign_netcode', 'simulation_netstats') {
+            clang++ -std=c++17 -fms-extensions -Wall -Wextra -Werror -Iinclude "port/tools/tests/$test.cpp" -o "$test.exe"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            & ".\$test.exe"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+      - name: Check bot navigation, decision making and local recording
+        shell: pwsh
+        run: |
+          python -B -m unittest discover -s port/tools/botsim -p 'test_*.py'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($test in 'bot_research', 'bot_director', 'bot_crossing', 'bot_journey', 'bot_reliability', 'bot_recorder') {
+            clang++ -std=c++17 -fms-extensions -Wall -Wextra -Werror -Wno-unused-function "port/tools/tests/$test.cpp" -o "$test.exe"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            if ($test -eq 'bot_recorder') { & ".\$test.exe" "$env:RUNNER_TEMP/bot.frames" }
+            else { & ".\$test.exe" }
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+      - name: Exercise setup and graphics recovery with fixture tools
+        shell: pwsh
+        run: |
+          Get-Command gcc -ErrorAction Stop
+          python -B port/packaging/tests/test_windows_disc.py
+      - name: Verify telemetry defaults and saved opt-outs
+        run: |
+          clang -O1 port/tools/tests/display_settings.c port/sdk/runtime/start_menu_settings.c port/sdk/input/kbm_bindings.c -o display_settings.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\display_settings.exe
+      - name: Check direct map loading and offline replacements
+        run: python -B port/tools/tests/map_sources.py
+      - name: Verify the startup announcement window and artwork decoder
+        run: python -B port/tools/tests/startup_motd.py
+      - name: Exercise the Schannel compatibility mode and optional OpenSSL provider
+        run: python -B port/tools/tests/live_schannel.py
+      - name: Verify animation page conversion and reuse
+        shell: pwsh
+        run: |
+          clang++ -std=c++17 -O0 -Wall -Wextra -Werror -DHALO3_64BIT=1 port/tools/tests/animation_page_order.cpp port/data/cache_swap.cpp port/data/resource_swap.cpp port/data/geometry_swap.cpp -o order.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\order.exe
+      - name: Check virtual keyboard shutdown
+        run: python -B port/tools/tests/keyboard_disposal.py
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 66ef77d1b10bee70d6471230ad4b8a1393516f9e
+          persist-credentials: false
+      - name: Check pose uploads, player selection and achievement retries
+        run: |
+          python3 -B port/tools/tests/map_sources.py
+          python3 -B port/tools/tests/pose_submission.py
+          python3 -B port/tools/tests/signin_recovery.py
+          clang -fms-extensions -ffunction-sections -fdata-sections -Wl,--gc-sections -Iinclude \
+            port/tools/tests/achievement_sync.c -o "$RUNNER_TEMP/achievement-sync"
+          "$RUNNER_TEMP/achievement-sync"
+      - name: Check the startup MOTD and bot gap discovery
+        run: |
+          python3 -B port/tools/tests/startup_motd.py
+          for test in bot_connectivity bot_discovery; do
+            clang++ -std=c++17 -Wall -Wextra -Werror port/tools/tests/$test.cpp -o "$RUNNER_TEMP/$test"
+            "$RUNNER_TEMP/$test"
+          done
+      - name: Compile Linux standalone launcher and check controller mappings
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libdbus-1-dev libfreetype-dev libx11-dev
+          clang -Wall -Wextra -DHALO3_RELEASE_BUILD=1 $(pkg-config --cflags freetype2 dbus-1 x11) \
+            port/packaging/launcher_linux.c -o "$RUNNER_TEMP/halo3-launcher" -lpthread -lm -ldl
+          clang -Wall -Wextra -Werror port/tools/tests/linux_pad.c -o "$RUNNER_TEMP/linux-pad"
+          "$RUNNER_TEMP/linux-pad"
+
+  package-https:
+    runs-on: windows-2022
+    needs: package
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 66ef77d1b10bee70d6471230ad4b8a1393516f9e
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: halo3-beta10
+          path: downloads
+      - name: Exercise the exact DLLs in the portable game on loopback
+        shell: pwsh
+        run: |
+          $zip=Resolve-Path "downloads/Halo3-Windows-Portable.zip"
+          $expected=((Get-Content "$zip.sha256" -Raw) -split "\s+")[0]
+          if ((Get-FileHash -Algorithm SHA256 $zip).Hash -ne $expected) { throw "Portable archive checksum failed" }
+          $dest=Join-Path $env:RUNNER_TEMP "portable"
+          Expand-Archive -LiteralPath $zip -DestinationPath $dest
+          $env:HALO3_TEST_OPENSSL_DIR=Join-Path $dest "bin/openssl"
+          python -B port/tools/tests/live_schannel.py
