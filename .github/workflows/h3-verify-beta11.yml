@@ -38,15 +38,35 @@ jobs:
             gh release download v1.0.0-beta.10 -R madebyjordan/halo-3-reloaded -D prior -p 'Halo3-x86_64.AppImage' -p 'Halo3-v1.0.0-beta.10-Linux-x86_64.tar.gz'
           fi
       - name: Test fresh installs and upgrades of both distributions
+        id: install
         run: python -B .github/workflows/h3-verify-beta11.py
       - name: Test Windows launcher handoff offline
         if: runner.os == 'Windows'
         run: |
           Get-Command gcc -ErrorAction Stop
           python -B port/packaging/tests/test_windows_handoff.py -v
-      - name: Test channel selection on loopback
-        run: python -B port/packaging/tests/test_update_channels.py -v
-      - name: Upgrade the installed standalone game to the public Halo Reloaded launcher
+      - name: Verify the embedded repair script against a damaged copy of the exact portable build
         if: runner.os == 'Windows'
+        run: python -B .github/workflows/h3-repair-beta11.py
+      - name: Upgrade the installed standalone game to the public Halo Reloaded launcher
+        if: always() && runner.os == 'Windows' && steps.install.outcome == 'success'
         shell: pwsh
         run: ./.github/workflows/h3-handoff-beta11.ps1
+      - name: Test channel selection on loopback
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        run: |
+          python -B - <<'PY'
+          from pathlib import Path
+          path = Path("port/packaging/tests/launcher_health_windows.c")
+          text = path.read_text()
+          marker = "assert(result.wParam == 10);"
+          assert text.count(marker) == 1
+          path.write_text(text.replace(marker, r'''
+              fprintf(stderr, "local repair status=%d issue=%s fixed=%d,%d feed=%d\n",
+                      (int)result.wParam, install_result.issue, install_result.fixed_version,
+                      install_result.fixed_updater, health.feed_code);
+              if (install_result.damage) fprintf(stderr, "damage=%ls\n", install_result.damage);
+              ''' + marker))
+          PY
+          python -B port/packaging/tests/test_update_channels.py -v
