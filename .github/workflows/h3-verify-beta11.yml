@@ -46,3 +46,7 @@ jobs:
           python -B port/packaging/tests/test_windows_handoff.py -v
       - name: Test channel selection on loopback
         run: python -B port/packaging/tests/test_update_channels.py -v
+      - name: Upgrade the installed standalone game to the public Halo Reloaded launcher
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./.github/workflows/h3-handoff-beta11.ps1
