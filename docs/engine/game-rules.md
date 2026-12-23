@@ -46,7 +46,7 @@ Time calls come at 30, 15, 5 and 1 minutes and at 30 and 10 seconds.
 | Mode | How points are made | Values when nothing else is set |
 | --- | --- | --- |
 | Capture the Flag | Standing on foot in your own goal with an enemy flag | Dropped flag returns after 30 s, or 5 s with a defender next to it |
-| King of the Hill | Each full second in the hill | 100 points, hill moves every 30 s in random order |
+| King of the Hill | Each full second in the hill | 100 points, hill moves every 30 s in a fixed order |
 | Oddball | Each full second with the ball | 200 points, ball returns after 30 s |
 | Assault | The bomb goes off. The one who planted it gets the point | 3 points; arming, disarming and fuse 5 s each |
 | Territories | One point per territory held | 30 s to capture, then locked |
@@ -61,7 +61,7 @@ Details that explain what players see:
 - Scoring per second starts from the moment you enter or pick up. Passing the ball around quickly earns nothing.
 - Counts such as arming, disarming and returning a flag run backwards when you leave. They do not start again from zero.
 - In Territories, two players capture a third faster and three half as fast again. A fourth adds nothing.
-- The hill never moves to the same place twice in a row.
+- The hill moves in a fixed order unless the game type says random, and never to the same place twice in a row.
 
 ## Coming back to life
 
@@ -80,7 +80,7 @@ A mode only says "flag taken by this player". [`game_engine_events_update`](../.
 
 ## Weapons and vehicles that return
 
-Every place that makes an object has a timer. Whether it starts when the object is made, moved or destroyed is set in the map. A dropped weapon disappears only when nobody is within 3 units, nobody within 8 units looks at it and its time is over. A vehicle must also be empty and stand still.
+Every place that makes an object has a timer. Whether it starts when the object has been moved or only when it is destroyed is set in the map. A dropped weapon disappears only when nobody is within 3 units, nobody within 8 units looks at it and its time is over. A vehicle must also be empty and stand still.
 
 ## Forge
 
@@ -120,13 +120,14 @@ Two checkpoints are kept. After five deaths within eight seconds of one, the old
 | `game_engine_get_winning_status` | The number of rounds won |
 | `game_engine_update_after_game_update_state` | Updates the clock during a round |
 | `game_engine_handle_time_messages` | Awards a medal |
-| `game_engine_sandbox_exit_edit_mode` in the teleporter file | Part of Forge |
+| `teleporter_update`, `teleporter_update_players` | Move a player in and out of editing in Forge |
+| `campaign_metagame_get_player_count_scale` | The score factor for the difficulty |
 | The built-in list `king` | Assault. `vip` is Infection and `infection` is VIP |
 | `game_engine_ctf_traits.cpp` | Also holds the network packing of Oddball |
-| `game_engine_oddball_traits.cpp` | Also reads the built-in rules of Slayer |
+| `game_engine_oddball_traits.cpp` | Also reads the built-in rules of Slayer and packs the options that all modes share |
 | `game_engine_assault_traits.cpp` | Also reads those of Juggernaut |
 | `game_engine_juggernaut_traits.cpp` | Also checks and reads those of VIP |
-| `game_engine_infection_traits.cpp` | Also packs the options that all modes share |
+
 | `event->multikill` in campaign scoring | The victim was stunned by an EMP |
 
 ## Open questions

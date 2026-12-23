@@ -186,7 +186,7 @@ One effect can give off particles at several places at once, such as all wheels 
 
 **Understood** · [`particle_handle_collision_event`](../../tu/blamlibxbox/particle.cpp#L377)
 
-A particle can start a new effect or a sound when it hits a surface or when its life ends. The surface decides which effect. That is how a burning piece leaves its own mark.
+A particle can start a new effect or a sound when it hits a surface or when its life ends. The effect is either fixed or, for a hit, chosen by the kind of surface. That is how a burning piece leaves its own mark.
 
 ### How particles move
 
@@ -242,7 +242,7 @@ Draws a smooth curve through four values. The only caller that was found in the 
 
 **Understood** · [`game_sound_update_background_sounds`](../../tu/blamlibxbox/game_sound.cpp#L2903)
 
-The link between the game and the sound engine. It starts sounds for objects, scripts, music and speech, and stops them when their object goes away. It also blends the background sound of the area you are in with that of nearby areas. The whizz of a passing bullet is made here as well: [`projectile_flyby_sound_try_new`](../../tu/blamlibxbox/game_sound.cpp#L2149) plays a sound at the point where the path came closest to your head. Your own bullets do not count while you are in first person.
+The link between the game and the sound engine. It starts sounds for objects, scripts, music and speech. Looping sounds, and kinds of sound that are marked for it, stop when their object goes away; the others play to their end. It also blends the background sound of the area you are in with that of nearby areas. The whizz of a passing bullet is made here as well: [`projectile_flyby_sound_try_new`](../../tu/blamlibxbox/game_sound.cpp#L2149) plays a sound at the point where the path came closest to your head. Your own bullets do not count while you are in first person.
 
 ### Who gets to be heard
 
@@ -338,7 +338,7 @@ Works out how loud a sound is at a distance and how it is shared between speaker
 
 **Understood** · [`sound_cache_allocate_and_read_block`](../../tu/blamlibxbox/xbox_sound_cache.cpp#L327)
 
-Recordings are cut into pieces that are read from the map file when needed. They share a fixed block of memory in steps of 4 KB. The piece that was not used for the longest time makes room, unless it is playing. On a change of map the game waits at most five seconds for each piece that is still in use.
+Recordings are cut into pieces that are read from the map file when needed. They share a fixed block of 8 MB in steps of 16 KB. The piece that was not used for the longest time makes room, unless it is playing. On a change of map the game waits at most five seconds in all for pieces that are still in use. On PC it waits longer for a piece that is still being read from disk.
 
 ## Sound: the layer that talks to the hardware
 
