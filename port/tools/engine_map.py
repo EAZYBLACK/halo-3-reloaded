@@ -50,21 +50,35 @@ PORT_CODE = re.compile(
     r"|port/build/macos/\w+\.[hm]$|server/")
 PORT_SKIP = re.compile(r"/tests?/|/test_|\.py$|^server/issuebot/package")
 PORT_TYPE = re.compile(r"\.(?:c|cpp|glsl|h|hlsl|hlsli|inc|inl|js|m|nsi|ps1|s|sh)$|/AppRun$|^port/sdk/xbox-api/include/")
-PC_BLOCK = re.compile(r"^\s*#\s*(?:if|ifdef|ifndef|elif)\b.*(?:_XBOX|HALO3_64BIT|__clang__|PORT_)", re.M)
+PC_BLOCK = re.compile(r"^\s*#\s*(?:if|ifdef|ifndef|elif)\b.*(?:_XBOX\b|HALO3_64BIT|__clang__|\bPORT_)", re.M)
+FILE_LINK = re.compile(r"\]\(\.\./\.\./(include/[^)#]+)[)#]")
 
 
 def tracked(*patterns):
     return subprocess.check_output(["git", "ls-files", "--", *patterns], cwd=ROOT, text=True).splitlines()
 
 
+def listed(kind):
+    """Files named in engine_map_files.txt, because nothing in them shows that they belong to the port."""
+    rows = (line.split() for line in (Path(__file__).parent / "engine_map_files.txt").read_text(encoding="utf-8").splitlines()
+            if line and not line.startswith("#"))
+    paths = [path for row_kind, path in rows if row_kind == kind]
+    missing = [p for p in paths if not (ROOT / p).is_file()]
+    if missing:
+        raise ValueError(f"Update engine_map_files.txt: {', '.join(missing)}")
+    return paths
+
+
 def port_files():
     return [p for p in tracked("port", "server")
-            if PORT_CODE.match(p) and PORT_TYPE.search(p) and not PORT_SKIP.search(p)]
+            if PORT_CODE.match(p) and PORT_TYPE.search(p) and not PORT_SKIP.search(p)] + listed("added")
 
 
-def changed_units():
-    """Original units with a block that only one of the two builds compiles."""
-    return [p for p in tracked("tu/*.cpp") if PC_BLOCK.search((ROOT / p).read_text(encoding="utf-8"))]
+def changed_files(pattern):
+    """Original files that the PC version changes: with a block that only one build compiles, or listed."""
+    added, unmarked = set(listed("added")), set(listed("changed"))
+    return [p for p in tracked(pattern) if p not in added
+            and (p in unmarked or PC_BLOCK.search((ROOT / p).read_text(encoding="utf-8")))]
 
 
 def references():
@@ -129,7 +143,7 @@ def main():
     output.add_argument("--units", action="store_true", help="print all tracked TU C++ files and map references")
     output.add_argument("--reviews", action="store_true", help="print scoped evidence ratings for all TU files")
     output.add_argument("--port", action="store_true", help="print the ratings of the files this port adds")
-    output.add_argument("--changes", action="store_true", help="print the original units with PC blocks and their notes")
+    output.add_argument("--changes", action="store_true", help="print the original files the PC version changes")
     args = parser.parse_args()
     fields, rows = systems(ROOT)
     writer = csv.writer(sys.stdout, delimiter="\t", lineterminator="\n")
@@ -146,8 +160,13 @@ def main():
     unknown = sorted(set(added_ratings) - set(added))
     if unknown:
         raise ValueError(f"Reviews of files outside the port's own code: {', '.join(unknown)}")
-    changed = changed_units()
+    changed = changed_files("tu/*.cpp")
     noted = {p for p in changed if any(ref[2].startswith("pc-changes") for ref in links.get(p, []))}
+    headers = changed_files("include/*.h")
+    page = DOCS / "pc-header-changes.md"
+    noted_headers = set(FILE_LINK.findall(page.read_text(encoding="utf-8")) if page.is_file() else [])
+    if noted_headers - set(headers):
+        raise ValueError(f"Headers without a change: {', '.join(sorted(noted_headers - set(headers)))}")
     if args.port:
         writer.writerow(["path", "rating", "scope", "review"])
         for path in added:
@@ -155,8 +174,8 @@ def main():
         return
     if args.changes:
         writer.writerow(["path", "described"])
-        for path in changed:
-            writer.writerow([path, "yes" if path in noted else "no"])
+        for path in changed + headers:
+            writer.writerow([path, "yes" if path in noted or path in noted_headers else "no"])
         return
     if args.reviews:
         writer.writerow(["path", "rating", "scope", "review", "source_links"])
@@ -175,7 +194,8 @@ def main():
     for level in ("Unknown", "Identified", "Understood", "Verified", "Retail verified"):
         print(f"{level}: {sum(item[0] == level for item in ratings.values())}")
     print(f"PC side: {len(added_ratings)} of {len(added)} added files reviewed. "
-          f"{len(noted)} of {len(changed)} changed original units described.")
+          f"{len(noted)} of {len(changed)} changed original units and "
+          f"{len(noted_headers)} of {len(headers)} changed original headers described.")
     print(f"{len(rows)} systems. Callback counts include explicit empty procedures.")
     for field, values in zip(fields, zip(*rows)):
         print(f"{field}: {len(values) - values.count('NULL')} present, "
