@@ -66,7 +66,7 @@ Finds an arc for a requested throw and rejects one that would catch friends. [`b
 
 **Understood** · [`joint_post_invitation`](../../tu/ailibxbox/joint_behavior.cpp#L325)
 
-An actor posts an invitation, friends accept in [`joint_accept`](../../tu/ailibxbox/joint_behavior.cpp#L397) and leave in [`joint_withdraw`](../../tu/ailibxbox/joint_behavior.cpp#L523). An actor holds four invitations and a group ten, and at most ten join one act. [`joint_state_update`](../../tu/ailibxbox/joint_behavior.cpp#L290), called through [`ai_update`](../../tu/ailibxbox/ai.cpp#L2404), starts the act once enough have joined and drops it if they have not by the deadline.
+An actor posts an invitation, friends accept in [`joint_accept`](../../tu/ailibxbox/joint_behavior.cpp#L397) and leave in [`joint_withdraw`](../../tu/ailibxbox/joint_behavior.cpp#L523). An actor holds four invitations and a group ten, and at most ten join one act. [`joint_state_update`](../../tu/ailibxbox/joint_behavior.cpp#L290), called through [`ai_update`](../../tu/ailibxbox/ai.cpp#L2404), decides about an act for named friends when everyone asked has answered or the deadline has passed: it starts if enough have joined and is dropped if not.
 
 ### Which style a task applies
 

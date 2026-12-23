@@ -96,7 +96,7 @@ Start at [`equipment_activate`](../../tu/objectslibxbox/equipment.cpp#L241).
 | `machine` | A door, a lift or another moving part of the level |
 | `control` | A switch |
 | `garbage` | Anything that may be cleaned up, also a loaded weapon |
-| `muffin` | A soft lump on a body |
+| `muffin` | A small model piece that wobbles on an object |
 | `equipment orbit` | The effect that disturbs the motion sensor |
 | `terminal_activate_camera` | Belongs to terminals but sits in the equipment file |
 

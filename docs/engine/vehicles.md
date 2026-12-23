@@ -19,7 +19,7 @@ A **step** is one round of the game. **Settings** are the values of one vehicle 
 | Human jeep | Warthog, Mongoose | Engine, gears and four wheels |
 | Human plane | Not identified | Separate speeds; up and down by jump and crouch |
 | Alien scout | Ghost, Prowler, Wraith | Hovers; its own limit for each direction |
-| Alien fighter | Banshee | Always flies forwards; loops and rolls |
+| Alien fighter | Banshee | Flies forwards by itself; loops and rolls |
 | Turret | Fixed guns | Only aims |
 | Mantis | Not identified | Two groups of legs |
 | VTOL | Hornet | Two tilting engines; height by looking up and down |
@@ -55,7 +55,7 @@ When a vehicle is destroyed the driving code stops, except for tanks, cars and c
 
 ## Automatic turrets
 
-Such a turret looks for a player at most once a second, aims ahead of a moving one and fires within five degrees ([`track_auto_target`](../../tu/objectslibxbox/vehicle_type_turret.cpp#L118)). After the player is gone it waits two seconds before it gives up.
+Such a turret looks for the best target at every update, except in the first second after it changed target. It aims ahead of a moving one and fires within five degrees ([`track_auto_target`](../../tu/objectslibxbox/vehicle_type_turret.cpp#L118)). After the player is gone it waits two seconds before it gives up.
 
 ## Where to look
 

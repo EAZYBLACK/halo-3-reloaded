@@ -98,7 +98,7 @@ Scenery has no job of its own. It can start an idle animation when it is made, a
 
 **Understood** · [`widget_type_new_on_object`](../../tu/objectslibxbox/widgets.cpp#L94)
 
-Antennas, cloth, falling leaves and the small spheres called muffins are extras that hang on an object. An object keeps a list of them, and each kind supplies its own functions for creating, updating and drawing. See-through extras are put in the queue for sorted drawing. Extras that belong to the map itself go away when their part of the map is no longer loaded.
+Antennas, cloth, falling leaves and the small model pieces called muffins are extras that hang on an object. An object keeps a list of them, and each kind supplies its own functions for creating, updating and drawing. See-through extras are put in the queue for sorted drawing. Extras that belong to the map itself go away when their part of the map is no longer loaded.
 
 ### Antennas that swing
 

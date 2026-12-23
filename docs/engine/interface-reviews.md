@@ -388,7 +388,7 @@ Used in three ways: for a new campaign from the main menu, which always begins a
 
 **Understood** · [`c_gui_campaign_insertion_datasource::update_insertions`](../../tu/interfacelibxbox/gui_screen_campaign_select_level.cpp#L134)
 
-A level can be chosen when the player's profile has it unlocked; the first level always can. A rally point is open if any signed-in player has unlocked it. The screen also shows the difficulty icons already earned, alone and in co-op. If there is a saved game that the change would make useless, the player is asked before it is deleted.
+A level can be chosen when the player's profile has it unlocked; the first level always can. A rally point is named if any signed-in player has unlocked it, but it can be chosen only if the player at the controls has. The first one is always open. The screen also shows the difficulty icons already earned, alone and in co-op. If there is a saved game that the change would make useless, the player is asked before it is deleted.
 
 ### The screenshot browser
 

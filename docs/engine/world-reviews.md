@@ -488,7 +488,7 @@ Starts a flying camera at the place where the last one was, or at the first star
 
 **Understood** · [`c_debug_director::update`](../../tu/blamlibxbox/debug_director.cpp#L80)
 
-A free camera and a fixed one for developers; a long press changes between them. Aiming the free camera at a character and pressing a button makes it orbit that character.
+A free camera for developers; a long press changes between it and the normal camera behind the character. Another button fixes the free camera in its place. Aiming the free camera at a character and pressing a button makes it orbit that character.
 
 ### First person view
 
@@ -500,7 +500,7 @@ Sits at the head marker of the unit and looks where the player aims. The field o
 
 **Understood** · [`c_following_camera::update`](../../tu/blamlibxbox/following_camera.cpp#L352)
 
-Moves on a track of points around the vehicle: looking down puts it higher, looking up lower. When the vehicle speeds up, the camera falls back a little. Changing seat, crouching and changing the track each take at least half a second.
+Moves on a track of points around the vehicle: looking down puts it higher, looking up lower. The faster the vehicle goes, the further the camera falls back, up to a limit. Changing seat, crouching and changing the track each take at least half a second.
 
 ### The view after dying
 

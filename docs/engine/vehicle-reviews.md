@@ -76,7 +76,7 @@ A vehicle type fills in one of ten blocks of settings, and that decides which dr
 
 **Understood** · [`compute_new_trick_type`](../../tu/objectslibxbox/vehicle_type_alien_fighter.cpp#L165)
 
-The Banshee never stands still; without input it still flies at a set part of its speed. It gains speed when it dives and loses it when it climbs, and it starts to sink when it becomes slow. It leans into turns. When a trick is asked for, pulling the stick back makes a loop and pushing it to one side makes a roll, with a minimum time between two of them. The guns are fixed, so aiming means turning the whole craft.
+With a pilot and no input, the Banshee still flies at a set part of its speed; pulling the stick back switches that off. It gains speed when it dives and loses it when it climbs, and it starts to sink when it becomes slow. It leans into turns. When a trick is asked for, pulling the stick back makes a loop and pushing it to one side makes a roll, with a minimum time between two of them. The guns are fixed, so aiming means turning the whole craft.
 
 ### Ghost, Prowler and Wraith
 
@@ -88,25 +88,25 @@ Three hovering vehicles share this code with different settings. Speed is limite
 
 **Understood** · [`compute_throttle`](../../tu/objectslibxbox/vehicle_type_vtol.cpp#L78)
 
-A player makes the Hornet climb or sink by looking up or down past a small range where nothing happens; an AI pilot gives the height directly. The code then holds a target height. It works out how much distance it needs to stop, and tilts its two engines towards the wanted direction ([`update_lift_vector`](../../tu/objectslibxbox/vehicle_type_vtol.cpp#L335)). It also damps rolling and turns it upright.
+A player makes the Hornet climb or sink by looking up or down past a small range where nothing happens; an AI pilot says directly how strongly to climb or sink. The code then holds a target height. It works out how much distance it needs to stop, and tilts its two engines towards the wanted direction ([`update_lift_vector`](../../tu/objectslibxbox/vehicle_type_vtol.cpp#L335)). It also damps rolling and turns it upright.
 
 ### The Brute Chopper
 
 **Understood** · [`update_physics`](../../tu/objectslibxbox/vehicle_type_chopper.cpp#L287)
 
-The Chopper has an engine with gears like a car, but its front and rear parts turn in opposite directions. The front wheel grips sideways, and the tyre counts as smaller when the vehicle leans. The heavy spinning wheel keeps it from rolling over. Boost adds speed straight ahead ([`update_boost`](../../tu/objectslibxbox/vehicle_type_chopper.cpp#L161)).
+The Chopper has an engine with gears like a car. Which parts steer, and which way, is set in the map files. The front wheel grips sideways, and the tyre counts as smaller on one side while the vehicle turns. The heavy spinning wheel keeps it from rolling over. Boost adds speed straight ahead ([`update_boost`](../../tu/objectslibxbox/vehicle_type_chopper.cpp#L161)).
 
 ### Aircraft with three separate speeds
 
 **Understood** · [`update_physics`](../../tu/objectslibxbox/vehicle_type_human_plane.cpp#L168)
 
-This flying code keeps separate speeds for forwards, sideways and up. Up and down come from jump and crouch, not from the view. It pushes harder when a high speed is asked for, leans into turns and slows down when the stick is released. Dust is blown up from the ground below. The source also calls this kind a boat in one list. Which vehicles use it is set in the map files.
+This flying code keeps separate speeds for forwards, sideways and up. The separate speed up and down comes from jump and crouch. Flying forwards follows the view, so looking up while moving forwards climbs too. It pushes harder when a high speed is asked for, leans into turns and slows down when the stick is released. Dust is blown up from the ground below. The source also calls this kind a boat in one list. Which vehicles use it is set in the map files.
 
 ### A walking vehicle
 
 **Understood** · [`update_leg_turn_and_displacment`](../../tu/objectslibxbox/vehicle_type_mantis.cpp#L137)
 
-A legged machine with two groups of legs that step in turn. The length and height of a step follow its speed. It can crouch, leap and recover, and feet that hold on keep it steady. The code is complete, but no vehicle that uses it was identified here.
+A legged machine with two groups of legs that step in turn. The length and height of a step are fixed settings; the speed decides how quickly the steps follow each other. It can crouch, leap and recover, and feet that hold on keep it steady. The code is complete, but no vehicle that uses it was identified here.
 
 ### A hovering machine that faces where it looks
 
@@ -118,7 +118,7 @@ This turns a floating body straight to where it looks and limits its speed separ
 
 **Understood** · [`update_auto_target`](../../tu/objectslibxbox/vehicle_type_turret.cpp#L37)
 
-A turret can be told to choose its own target among the players. It looks for a new one at most once a second. Without a given area it takes players within 10 units and prefers the nearest. With an area it prefers the player who is furthest away, which looks unintended. No check of teams was found here. It keeps a lost target for two seconds, aims ahead of a moving one and fires when it is within five degrees ([`track_auto_target`](../../tu/objectslibxbox/vehicle_type_turret.cpp#L118)). A predicting machine does not decide this.
+A turret can be told to choose its own target among the players. After it changes target it waits a second, and then looks for a better one at every update. Without a given area it takes players within 10 units and prefers the nearest. With an area it prefers the player who is furthest away, which looks unintended. No check of teams was found here. It keeps a lost target for two seconds, aims ahead of a moving one and fires when it is within five degrees ([`track_auto_target`](../../tu/objectslibxbox/vehicle_type_turret.cpp#L118)). A predicting machine does not decide this.
 
 ## The Scarab
 

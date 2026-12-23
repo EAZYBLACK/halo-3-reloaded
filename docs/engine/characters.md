@@ -51,7 +51,7 @@ Actions only compete when they need the same part of the body: the whole body, a
 2. On the second step the grenade appears in the hand and the count goes down ([`unit_throw_grenade_initiate`](../../tu/objectslibxbox/weapon_actions.cpp#L825)).
 3. At the marked moment it leaves the hand. A player's grenade starts at a fixed place near the view, not in the hand ([`unit_throw_grenade_release`](../../tu/objectslibxbox/weapon_actions.cpp#L875)).
 4. Only the part of your speed that points along the throw is added ([`unit_get_inherited_velocity`](../../tu/objectslibxbox/weapon_actions.cpp#L776)). Running sideways does not carry it sideways.
-5. If you are interrupted it drops. The earlier that happens, the weaker the throw.
+5. If the thrower is interrupted, the grenade leaves the hand at once. For a computer-controlled character the throw is weaker the earlier that happens; a player's throw keeps its speed.
 
 ## Boarding a vehicle
 

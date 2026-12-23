@@ -28,7 +28,7 @@ Signing in, looking up players, handling downloaded content and similar requests
 
 **Understood** · [`s_async_xoverlapped_memory::set_mode`](../../tu/blamlibxbox/async_xoverlapped_memory.cpp#L158)
 
-The requests share one block of memory. How it is divided depends on where you are, for example in the menu or in a game. Optional stores, such as pictures for the menu, are only given their part where they are needed.
+The requests share one block of memory of a fixed size. Optional stores have separate memory. Where that comes from and how big it is depends on where you are, for example in the menu or in a game.
 
 ## Opening and copying maps
 

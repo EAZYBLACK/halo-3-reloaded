@@ -46,7 +46,7 @@ The link owns one socket for connection-less messages and one for game connectio
 
 **Understood** · [`c_network_channel::update_packet_delivery`](../../tu/networkinglibxbox/network_channel.cpp#L212)
 
-A connection goes from closed to connecting, established and connected. Each packet is shared by its clients in a fixed order: connection header, reliable messages, then game state. The receiver reads them in the same order. When a packet is acknowledged or given up on, [`c_network_channel::update_packet_delivery`](../../tu/networkinglibxbox/network_channel.cpp#L212) tells every client and the observer. Game state is held back until both sides agree the connection carries it.
+A connection goes from closed to connecting, established and connected. Each packet is shared by its clients in a fixed order: connection header, reliable messages, then game state. The receiver reads them in the same order. When a packet is acknowledged or given up on, [`c_network_channel::update_packet_delivery`](../../tu/networkinglibxbox/network_channel.cpp#L212) tells the reliable messages, the game state and the observer. Game state is held back until both sides agree the connection carries it.
 
 ### Numbering packets and finding losses
 
@@ -198,7 +198,7 @@ The host accepts only map variants of version 12 that pass validation. Anything 
 
 **Understood** · [`saved_film_decode`](../../tu/networkinglibxbox/network_session_parameters_film.cpp#L24)
 
-Sends the film's kind, name, title and position numbers. Only the choice of film is shared here; its contents follow by another route. The reader checks that the message is complete, not that the kind is a known one.
+Sends the film's kind, file name, title, campaign, map, difficulty and length. Only the choice of film is shared here; its contents follow by another route. The reader checks that the message is complete, not that the kind is a known one.
 
 ### Reading which session is being left
 
@@ -682,7 +682,7 @@ Adds who is a zombie, who was one at the start, who is in the safe haven, and th
 
 **Understood** · [`c_simulation_map_variant_group_entity_definition::entity_update_encode`](../../tu/networkinglibxbox/simulation_game_engine_sandbox.cpp#L287)
 
-Sends placed objects in groups of eight, each with its position, its link to a real object, its properties and its budget. The link waits until that object is active on the other machine. Shared state adds each player's role, the object each is holding, and the money left.
+Sends placed objects in groups of eight, each with its position, its link to a real object, its properties and its budget. The link waits until that object is active on the other machine. Shared state adds each player's role, the object each is holding, and the money already spent.
 
 ## Voice
 

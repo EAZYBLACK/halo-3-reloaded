@@ -10,7 +10,7 @@ One entry per file for 20 files about actions, movement, death, small creatures 
 
 **Understood** · [`g_action_usage_definitions`](../../tu/objectslibxbox/action_system.cpp#L45)
 
-Everything a character does with its body is an action: reloading, throwing, jumping into a seat, staggering, dying. One table gives each action a number for its importance and a few rules. Death stands at the top with 25, then scripted animations with 20, being infected with 19 and staggering with 18. Moves such as jumping and picking up a weapon have 6, switching weapons 5, grenades and equipment 4, a player's melee and reloading 3, and light flinching 2. [`action_submit`](../../tu/objectslibxbox/action_system.cpp#L181) takes a request, wakes the character and calls the code for that action. In campaign co-op the PC version also sends accepted actions to the other machines.
+Everything a character does with its body is an action: reloading, throwing, jumping into a seat, staggering, dying. One table gives each action a number for its importance and a few rules. Death stands at the top with 25, then scripted animations with 20, being infected with 19 and staggering with 18. Moves such as jumping and picking up a weapon have 6, switching weapons 5, grenades and equipment 4, a player's melee and reloading 3, and light flinching 2. [`action_submit`](../../tu/objectslibxbox/action_system.cpp#L181) takes a request, wakes the character and calls the code for that action. In campaign co-op on PC, the host also sends the accepted actions of computer-controlled characters to the other machines.
 
 ### May this action interrupt that one?
 
@@ -28,13 +28,13 @@ The largest file about actions. For a player's melee there are three forms: a sw
 
 **Understood** · [`biped_accelerate`](../../tu/objectslibxbox/motor_tasks_common.cpp#L326)
 
-Getting in and out, staggering, drawing a weapon, throwing, dying and being pushed are carried out here for most characters. A living body takes only half of a push, with some of it turned upwards, and it leaves the ground when the push is stronger than 1.4. [`unit_die_submit`](../../tu/objectslibxbox/motor_tasks_common.cpp#L837) takes a dying character out of its seat, stops its actions and hands it to the code for dead bodies.
+Getting in and out, staggering, drawing a weapon, throwing, dying and being pushed are carried out here for most characters. A living body takes only half of a push, with some of it turned upwards, and it leaves the ground when the push is stronger than 1.4. [`unit_die_submit`](../../tu/objectslibxbox/motor_tasks_common.cpp#L837) hands a dying character to the code for dead bodies. If it sits in a vehicle, it is taken out of its seat and its actions are stopped first.
 
 ### Switching, reloading, dropping and throwing
 
 **Understood** · [`unit_action_throw_grenade_submit`](../../tu/objectslibxbox/weapon_actions.cpp#L1408)
 
-Switching is two actions: put one weapon away, then take the other out. Reloading combines the weapon's own state with an animation and ends zoom. When one of two equal weapons is dropped, the other takes its ammunition. An ally can refuse to trade weapons. A thrown grenade is created in the hand on the second step and leaves the hand at a marked moment. The count goes down when it is created. If the throw is interrupted it falls with only part of its speed. The grenade also gets the thrower's own speed along the direction of the throw. A machine that only predicts asks the host to release it ([`unit_throw_grenade_release`](../../tu/objectslibxbox/weapon_actions.cpp#L875)).
+Switching is two actions: put one weapon away, then take the other out. Reloading combines the weapon's own state with an animation and ends zoom. When one of two equal weapons is dropped, the other takes its ammunition. An ally can refuse to trade weapons. A thrown grenade is created in the hand on the second step and leaves the hand at a marked moment. The count goes down when it is created. If the throw of a computer-controlled character is interrupted, it falls with only part of its speed; a player's grenade keeps its full speed. The grenade also gets the thrower's own speed along the direction of the throw. A machine that only predicts asks the host to release it ([`unit_throw_grenade_release`](../../tu/objectslibxbox/weapon_actions.cpp#L875)).
 
 ### Aiming, looking and holding a weapon
 
@@ -60,7 +60,7 @@ A climbing body sticks to the surface and turns with it. It goes back to walking
 
 **Understood** · [`biped_flying_update`](../../tu/objectslibxbox/biped_flying_motor_program.cpp#L214)
 
-This turns a flying body towards its aim, picks the animation that fits its direction and holds that choice for a tenth of a second so it does not flicker. Landing plays an animation and then hands the body to the code for walking.
+This turns a flying body towards its aim and picks the animation that fits its direction. For a player, the moving animation is held for a tenth of a second before it changes back to hovering. Landing plays an animation and then hands the body to the code for walking.
 
 ### Sitting on ledges and opening cover
 
@@ -106,7 +106,7 @@ A dead body is in one of three states: playing a death animation, limp, or froze
 
 **Understood** · [`creature_try_to_impact`](../../tu/objectslibxbox/creatures.cpp#L303)
 
-Small creatures, such as the infection form of the Flood, have no detailed health and carry no weapon. When one touches an enemy it does damage, more or less depending on the shield. It may burst on the shield, hold on and hurt every 0.2 seconds, or bounce off. Each belongs to a swarm or to a flock.
+Small creatures, such as the infection form of the Flood, have no detailed health and carry no weapon. When one hits an enemy in a jump it does damage, more or less depending on the shield. It may burst on the shield, hold on and hurt every 0.2 seconds, or bounce off. Those run by the AI belong to a swarm or to a flock.
 
 ### Crawling, jumping and taking over a body
 
