@@ -36,13 +36,13 @@ The requests share one block of memory. How it is divided depends on where you a
 
 **Understood** · [`loading_get_next_scenario_path`](../../tu/blamlibxbox/loading.cpp#L101)
 
-While you are in the menu or play, the game prepares what probably comes next. The shared files come first, then the menu, then the opening mission and at last the map that is likely to follow. In the same file [`loading_load_map_with_progress`](../../tu/blamlibxbox/loading.cpp#L207) loads a map while the loading screen stays on.
+While you are in the menu or play, the game prepares what probably comes next. The main shared file comes first, then the menu. Next comes the opening mission if it is the one set to start, then the shared campaign file, and at last the next mission or the chosen map. While matchmaking is searching it names no map. In the same file [`loading_load_map_with_progress`](../../tu/blamlibxbox/loading.cpp#L207) loads a map while the loading screen stays on.
 
 ### Opening a map file
 
 **Understood** · [`scenario_tags_load`](../../tu/blamlibxbox/cache_files.cpp#L882)
 
-A map is checked before it is used. The beginning must be correct, the build must be one of those accepted and the size may not be over the limit for that kind of map: about 150 MB for multiplayer and 500 MB for campaign. After that the definitions are read to a fixed place in memory, and Bungie's signature over them is checked. If anything is wrong the map is marked as bad and not used. On PC the setting for modded maps lifts the size limit and the signature check.
+A map is checked before it is used. The beginning must be correct, the build must be one of those accepted and the size may not be over the limit for that kind of map: about 150 MB for multiplayer and 500 MB for campaign. After that the definitions are read to a fixed place in memory, and Bungie's signature over them is checked. If anything is wrong the map is not used. The game then also clears its note of which version its stored map copies belong to. On PC the setting for modded maps lifts the size limit and the signature check.
 
 ### Copying maps to the hard drive
 
@@ -110,7 +110,7 @@ Much of the data has two parts: one that must be there and one with finer detail
 
 **Understood** · [`tag_resource_page_is_hash_valid`](../../tu/blamlibxbox/tag_resource_cache_paging.cpp#L596)
 
-The data sits in the map in pages. A page is asked for in the background and, when it arrives, compared with the check sum stored in the map. If there is no gap that is large enough, the store is pushed together first.
+The data sits in the map in pages. A page is asked for in the background and, when it arrives, compared with the check sum stored in the map. When the needed part of the map changes, the store is pushed together, so that its free room is in one piece. At other times a new page takes the place of pages nobody needs, or has to wait.
 
 ### The list of what is ready
 
@@ -172,7 +172,7 @@ A block of about 3 MB, or 6 MB on 64-bit, for things that live as long as the pr
 
 **Understood** · [`lruv_cache_find_hole`](../../tu/blamlibxbox/lruv_cache.cpp#L306)
 
-Used for stores that are always full. To make room it looks for a stretch of memory by age, by how little is wasted, or by a mix of both. What was used in the last few frames is never thrown out, since the graphics chip may still be drawing it.
+Used for stores that are always full. To make room it looks for a stretch of memory by age, by how little is wasted, or by a mix of both. What was used in this frame, or is locked, is never thrown out. For letters the frame before counts too.
 
 ### A box that can be tidied
 
@@ -198,11 +198,11 @@ A table for looking things up quickly. The function shown here corrects the link
 
 Calculates how much several lists need together, asks once for memory and gives each its own part.
 
-### Memory for bought-in parts
+### Memory for the network's small pieces
 
 **Understood** · [`NewArea`](../../tu/blamlibxbox/rockall_heap.cpp#L147)
 
-Some parts that Bungie did not write need memory in many small pieces. They get a heap of their own with a fixed size, handed out in pages of 4 KB, so they can not use up memory that belongs to the game.
+The network code needs memory in many small pieces, for messages and events. It gets a heap of its own with a fixed size, handed out in pages of 4 KB, so it can not use up the memory of the rest of the game.
 
 ### A still picture of the game for drawing
 
@@ -228,7 +228,7 @@ Many threads may read at the same time, but someone who wants to change somethin
 
 **Understood** · [`main_render`](../../tu/blamlibxbox/main_render.cpp#L1384)
 
-Decides what is drawn: a crash message, the loading screen or the game. For the game it goes through each player's part of the screen, and then the picture waits for the right moment to be shown on the television. The loading screen is drawn here too. Its bar is smoothed, so it does not jump when a large part is finished.
+Draws a crash message, the loading screen or the game. For the game it goes through each player's part of the screen, and then the picture waits for the right moment to be shown on the television. The ring that fills up while a mission loads is drawn here too. It is smoothed, so it does not jump when a large part is finished.
 
 ### How much time has passed
 
@@ -272,7 +272,7 @@ Several pictures can be kept together and be used as a series, for example for a
 
 **Understood** · [`bitmap_2d_initialize`](../../tu/blamlibxbox/bitmaps.cpp#L96)
 
-Fills in the description of a picture: its size, its kind and how many smaller versions it has.
+Fills in the description of a new picture: its size and its kind. The number of smaller versions is always set to none.
 
 ### The colour of one point
 
@@ -310,13 +310,13 @@ Loads the package of letters. Languages such as Japanese, Korean and Chinese nee
 
 **Understood** · [`font_cache_try_and_get_page`](../../tu/blamlibxbox/font_cache.cpp#L652)
 
-A package is too large to keep in memory. It is read in pages of 32 KB and only the pages used last are kept. When reading keeps failing, the game tries again a few times and then shows an error and stops.
+A package is too large to keep in memory. It is read in pages of 32 KB and only the pages used last are kept. When the package can not be opened or its first part is bad, the game tries again three times and then shows an error and stops. A single page that can not be read only leaves its letters out.
 
 ### From words to a line on the screen
 
 **Understood** · [`c_draw_string::build_one_line_of_text_to_draw`](../../tu/blamlibxbox/draw_string.cpp#L693)
 
-Goes through a text letter by letter. Codes in the text can change the colour, the font or the place on the line. If a line is full it goes on at the next line, if possible after a whole word.
+Goes through a text letter by letter. Codes in the text can change the colour, the font or the place on the line. If a line is full and the text may wrap, it goes on at the next line, if possible after a whole word. Other text is cut off at the edge.
 
 ### Text in every language
 
@@ -374,7 +374,7 @@ The game runs on several threads: the main one, one for drawing, one for files, 
 
 **Understood** · [`internal_critical_section_enter`](../../tu/blamlibxbox/synchronization.cpp#L168)
 
-Every lock and signal between threads is made here from one fixed list: 61 locks, 7 signals and 5 counters. A thread that crashed can be made to give up what it held.
+Most locks and signals between threads are made here from one fixed list: 61 locks, 7 signals and 5 counters. A few parts, such as sound, drawing and physics, also make their own. A thread that crashed can be made to give up what it held.
 
 ### A number that threads can share
 
@@ -392,13 +392,13 @@ The game does not use plain file names but a reference with a place and a path. 
 
 **Understood** · [`file_open`](../../tu/blamlibxbox/files_windows.cpp#L116)
 
-Opening, reading, writing, finding, copying and deleting files. It can also delete a folder with everything in it. On an error it can report the file and what went wrong.
+Opening, reading, writing, finding, copying and deleting files. It can also delete a folder with everything in it. On an error it puts together a text with the file and the error number, but in this version that text is thrown away.
 
 ### Closing, and how much memory there is
 
 **Understood** · [`system_exit`](../../tu/blamlibxbox/cseries_windows.cpp#L15)
 
-Three small functions that ask the system something: stop the program, tell how much memory there is and give the place for a crash report.
+Three small functions: an endless loop where the program stays when it is finished, one that tells how much memory there is, and one that gives the place for the picture of the screen taken at a crash.
 
 ### Did anyone press this
 
@@ -410,7 +410,7 @@ Looks at all four controllers for one button. It is used where it does not matte
 
 **Understood** · [`byte_swap_element`](../../tu/blamlibxbox/byte_swapping.cpp#L18)
 
-The console stores the bytes of a number in the opposite order from a PC. This turns them around following a description of the data.
+The console stores the bytes of a number in the opposite order from a PC. On the console this turns them around following a description of the data. On PC it leaves them as they are.
 
 ### Packing data as small as possible
 
@@ -466,7 +466,7 @@ Combines the place, turn and size of one thing with that of another. A hand foll
 
 **Understood** · [`bit_vector_lowest_bit_set`](../../tu/blamlibxbox/integer_math.cpp#L38)
 
-Two small helpers for long rows of on and off values: find the first one that is on, and switch a part off.
+Four small helpers for long rows of on and off values: find the first or the last one that is on, switch off a part from the start, and count how many are on.
 
 ### Chance
 
@@ -498,7 +498,7 @@ Tests if a piece of memory can be read before it is copied into the report. With
 
 **Understood** · [`suspend_non_calling_threads`](../../tu/blamlibxbox/retail_minidump_info_provider.cpp#L66)
 
-Holds all other threads, up to 64, so that nothing changes while the report is made. Then it collects where each one was.
+Holds all other threads, up to 63, so that nothing changes while the report is made. On the console it then collects where each one was.
 
 ### Where the report is kept
 

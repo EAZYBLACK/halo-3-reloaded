@@ -176,13 +176,13 @@ Understands a small part of web page formatting: comments, line breaks, paragrap
 
 **Understood** · [`user_interface_build_primary_objectives_text`](../../tu/interfacelibxbox/user_interface_objectives.cpp#L216)
 
-Keeps ten primary and ten secondary objectives. Each is hidden, open, failed or done, and is shown with a box, a cross or a tick. The names come from the level's own text. The lists hold 256 characters in total, so very long lists are cut off.
+Keeps ten primary and ten secondary objectives. Each is hidden, open, failed or done, and is shown with a box, a cross or a tick. The names come from the level's own text. Each of the two lists holds 256 characters, so a very long one is cut off.
 
 ### An unused caption display
 
 **Understood** · [`closed_caption_render`](../../tu/interfacelibxbox/closed_caption.cpp#L89)
 
-Draws up to five caption lines that fade after three and a half seconds. A script command switches it on. The words it prints are always "test caption line" with a number, so this is a developer test and not the game's subtitles.
+Can draw up to five caption lines that fade after three and a half seconds. A script command switches it on, but nothing in this source ever adds a line, so nothing would appear. The words it would print are always "test caption line" with a number, so this is a developer test and not the game's subtitles.
 
 ### An overhead map that was never finished
 
@@ -238,7 +238,7 @@ Tracks up to 20 units, creatures and sound decoys inside the tracking range. Hei
 
 **Understood** · [`c_chud_navpoint_manager::update`](../../tu/interfacelibxbox/chud_navpoints.cpp#L394)
 
-Keeps up to 20 markers for each player: teammates, objectives, script markers and, in solo campaign, the companion. This file adds the teammates itself only in campaign; in multiplayer the game type decides who gets a marker. Each is offered again on every update and fades out over a quarter of a second once it stops being offered. When the list is full, the oldest marker is replaced. A teammate's marker shows talking, firing and being hit, and in campaign it stays for three seconds after a death. A marker shrinks with distance between two limits. The name appears when the player aims at someone, and the distance when a marker is within 10 degrees of the centre of the view.
+Keeps up to 20 markers for each player: teammates, objectives, script markers and, in solo campaign, the companion. This file adds the teammates itself only in campaign; in multiplayer the game type decides who gets a marker. Each is offered again on every update and fades out over a quarter of a second once it stops being offered. When the list is full, the oldest marker is replaced. A teammate's marker shows talking, firing and being hit, and in campaign it stays for three seconds after a death. A marker shrinks with distance between two limits. The name appears when the player aims at someone. The distance appears on one marker at a time: the nearest to the centre of the view, within 10 degrees, and only for some kinds, such as flags, bombs, territories and script markers.
 
 ### The weapon in your hands
 
@@ -264,7 +264,7 @@ Holds everything saved for a player: controls, look settings, colours, emblem, s
 
 **Understood** · [`write_player_profile_interface_to_xenon_profile`](../../tu/interfacelibxbox/c_player_profile_storage.cpp#L523)
 
-Copies the profile into two fixed blocks and hands them to the platform in the background: one with all settings, one with the rank reached in each playlist. When reading, a block with the wrong version or size is not used, and the profile is marked unsafe to save so that a damaged or newer file is not overwritten. On PC, a change made while a save is running is kept and saved next time; the original marked it as saved.
+Copies the profile into two fixed blocks and hands them to the platform in the background: one with all settings, one with the rank reached in each playlist. When reading, a block with the wrong version or size is not used. A wrong size also marks the profile unsafe to save, so that a damaged file is not overwritten; a wrong version alone does not. On PC, a change made while a save is running is kept and saved next time; the original marked it as saved.
 
 ### Buying Bungie Pro
 
@@ -298,7 +298,7 @@ Shows one game found in the browser, or the game another player is in. The detai
 
 **Understood** · [`player_select_actions_datasource_rebuild`](../../tu/interfacelibxbox/gui_player_select_screen_widget.cpp#L1401)
 
-Opens when a player is chosen in a lobby or a report. The list of actions is rebuilt from rules: only the leader can remove someone or hand over the lead, nobody gets friend or mute choices for themselves, and guests get fewer. The player is looked up in the lobby first, then in the last results, then in the running game, and the card closes if they are gone. After a match it also shows medals, kills and deaths. The same file holds the campaign skulls and scoring screen and one unrelated script command for enemy speech.
+Opens when a player is chosen in a lobby or a report. The list of actions is rebuilt from rules: only the leader can remove someone or hand over the lead, nobody gets friend or mute choices for themselves, and guests get fewer. The player is looked up in the lobby first, then in the last results, then in the running game, and the card closes if they are gone. After a match it also shows medals, kills and deaths. The same file holds the campaign skulls and scoring screen and one unrelated script command that makes computer characters say a line.
 
 ### The list of players in a lobby
 
@@ -316,7 +316,7 @@ Draws those rows: colour, emblem, rank, skill, voice icon, party bracket and "no
 
 **Understood** · [`gui_pregame_setup_manager_apply_pending_setup`](../../tu/interfacelibxbox/gui_pregame_setup_manager.cpp#L484)
 
-Each kind of lobby has its own remembered setup: level and difficulty, playlist, game type and map, Forge map, or film. It is put back when that lobby opens, and anything that no longer exists is replaced by a default. The campaign lobby first looks for a saved game that fits the number of players and takes its level, difficulty and skulls. Choosing an item anywhere in the menus ends in [`c_gui_pregame_setup_manager::set_selected_item`](../../tu/interfacelibxbox/gui_pregame_setup_manager.cpp#L931), which passes it to the lobby and stores it for next time.
+Each kind of lobby has its own remembered setup: level and difficulty, playlist, game type and map, or Forge map. It is put back when that lobby opens, and anything that no longer exists is replaced by a default. A film is not put back: the theater lobby starts without one and picks the first in its list. The campaign lobby first looks for a saved game that fits the number of players and takes its level, difficulty and skulls. Choosing an item anywhere in the menus ends in [`c_gui_pregame_setup_manager::set_selected_item`](../../tu/interfacelibxbox/gui_pregame_setup_manager.cpp#L931), which passes it to the lobby and stores it for next time.
 
 ### The main menu
 
@@ -432,7 +432,7 @@ Shows the chosen game and map, the players, the veto count and the countdown. Pr
 
 **Understood** · [`user_interface_matchmaking_update_hopper_statistics_for_screen`](../../tu/interfacelibxbox/user_interface_matchmaking.cpp#L338)
 
-The menus never read the playlist file. They read the list the host has shared with the party, so everyone sees the same playlists. The first five category names are built into the game and the rest come from that list. The number of players per playlist is downloaded by the host and passed on to the party. On PC, that number is refreshed about twice a minute and shown next to each playlist.
+The menus never read the playlist file. They read the list the host has shared with the party, so everyone sees the same playlists. The first five category names are built into the game and the rest come from that list. The host downloads the number of players in every playlist and passes on two numbers: the total and the one for the chosen playlist. On PC the host refreshes this about twice a minute and also sees a number next to each playlist.
 
 ## The things you can choose
 
@@ -464,7 +464,7 @@ Lists the visible playlists of one category; those that cannot be played now are
 
 **Understood** · [`c_gui_game_variant_subitem_selectable_item_datasource::initialize`](../../tu/interfacelibxbox/gui_selected_items_game_variant.cpp#L741)
 
-For each kind of game: the types built into the game first, then those saved by the player. The "recent" list comes from what the game keeps by itself. Lists stop at 151 items. A saved file is checked when it is chosen, and one that fails is refused with a message. On PC, extra ready-made game types are added at the end of the list.
+For each kind of game: the types built into the game first, then those saved by the player. The "recent" list comes from what the game keeps by itself. Lists stop at 151 items. A saved file is checked when it is chosen: one that cannot be read is refused with a message, and values out of range are put right. On PC, extra ready-made game types are added in the custom games lobby, after Bungie's own and before the ones the player saved.
 
 ### The list of maps
 
@@ -560,7 +560,7 @@ The list of players on your team that a waiting player can watch. It is built ag
 
 **Understood** · [`gui_screen_terminal_update_paged_text`](../../tu/interfacelibxbox/gui_screen_terminals.cpp#L193)
 
-Each terminal holds a separate set of texts and pictures for every difficulty. The main text is typed line by line, later pages faster than the first, across up to five text areas. Messages at the start and end sweep from alien symbols into readable words ([`gui_screen_terminal_update_translated_text`](../../tu/interfacelibxbox/gui_screen_terminals.cpp#L378)). While the terminal is closing, the text fades out in the last second and a half of a 20 second period.
+Each terminal holds a separate set of texts and pictures for every difficulty. The main text is typed line by line, later pages faster than the first, across up to five text areas. Messages at the start and end sweep from alien symbols into readable words ([`gui_screen_terminal_update_translated_text`](../../tu/interfacelibxbox/gui_screen_terminals.cpp#L378)). The opening message stays for 20 seconds. In the last second and a half its words turn back into alien symbols, and then the main text starts.
 
 ## Forge and theater
 
@@ -586,7 +586,7 @@ Decides which buttons can be used from the state of the film and of clip recordi
 
 **Understood** · [`c_gui_screen_take_screenshot::update`](../../tu/interfacelibxbox/gui_screen_take_screenshot.cpp#L317)
 
-Works in steps: draw the picture at 1920 by 1080 (1536 by 1152 on a screen that is not wide) with the film paused, wait for the graphics chip, let the player save, name or throw away, write the file, then start the upload to the File Share. The "saving" box stays for at least a second and a half. Names and texts start from a standard form, and a name already in use gets a number.
+Works in steps: draw the picture at 1920 by 1080 (1536 by 1152 on a screen that is not wide) with the film paused, wait for the graphics chip, let the player save, name or throw away, write the file, then, if the player is online with a Live account, send a copy to the service. That is not the File Share upload. The "saving" box should stay for at least a second and a half, but the start time it compares with is never set in this source. Names and texts start from a standard form, and a name already in use gets a number.
 
 ## The Start menu
 
@@ -612,7 +612,7 @@ Only the host can restart the level or go back to the last checkpoint. "Save and
 
 **Understood** · [`start_menu_game_multiplayer_handle_leave_game`](../../tu/interfacelibxbox/start_menu_game_multiplayer.cpp#L271)
 
-Which warning appears before leaving depends on the mode, on ranked or not, on whether leaving costs experience, and on whether anyone else plays on this console. The leader ends the game for the whole party; others only leave it. A team can be changed only in a custom game whose rules allow it. In matchmaking the playlist's name and description are shown. The film and Forge pages use the same leaving code.
+Which warning appears before leaving depends on the mode, on ranked or not, on whether leaving costs experience, and on whether anyone else plays on this console. Outside matchmaking the leader can end the game for the whole party. Everyone else, and everyone in matchmaking, can only leave it. A team can be changed only in a custom game whose rules allow it. In matchmaking the playlist's name and description are shown. The film and Forge pages use the same leaving code.
 
 ### The pause menu in Forge, and saving a map
 
@@ -724,4 +724,4 @@ Two choices: cancel, which removes the waiting files, or put it first. The secon
 
 **Understood** · [`c_gui_start_menu_hq_screenshots_submenu::update`](../../tu/interfacelibxbox/gui_start_menu_hq_screenshots_submenu.cpp#L97)
 
-Renames a screenshot, changes its description or deletes it after a question. Each runs in the background. The "please wait" box shown while a new name or description is saved stays for at least three seconds.
+Renames a screenshot, changes its description or deletes it after a question. Each runs in the background. If that takes more than half a second, a "please wait" box appears and stays for at least three seconds.

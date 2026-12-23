@@ -62,7 +62,7 @@ Text can hold two kinds of blanks. Special characters stand for things such as a
 
 All five lobbies share [`c_gui_screen_pregame_lobby::update`](../../tu/interfacelibxbox/gui_screen_pregame_lobby.cpp#L1183). The menus read the shared settings of the party, never the server or the playlist file. Every change goes through [`user_interface_squad_set_map_variant`](../../tu/interfacelibxbox/user_interface_session.cpp#L1630) and its neighbours, and only the leader can make one.
 
-- **Setup.** Each mode remembers its last setup. [`gui_pregame_setup_manager_apply_pending_setup`](../../tu/interfacelibxbox/gui_pregame_setup_manager.cpp#L484) puts it back and replaces what no longer exists.
+- **Setup.** Each mode except the theater remembers its last setup. [`gui_pregame_setup_manager_apply_pending_setup`](../../tu/interfacelibxbox/gui_pregame_setup_manager.cpp#L484) puts it back and replaces what no longer exists.
 - **Choosing.** Level, difficulty, map, game type, playlist, film and network all use one two-column chooser, [`c_gui_screen_pregame_selection::set_current_category`](../../tu/interfacelibxbox/gui_screen_pregame_selection.cpp#L751).
 - **Starting.** When a game cannot start, [`gui_screen_pregame_lobby_get_start_label`](../../tu/interfacelibxbox/gui_screen_pregame_lobby.cpp#L407) picks one of about 60 reasons.
 - **Names.** On Live, a name that a player made up is replaced by a neutral one until it has been checked.
@@ -153,7 +153,7 @@ Several names in this source were recovered or shared between functions with the
 
 These parts exist but do nothing useful in this version:
 
-- An [overhead map](interface-reviews.md#an-overhead-map-that-was-never-finished) that is only cleared, and a [caption display](interface-reviews.md#an-unused-caption-display) that prints test lines.
+- An [overhead map](interface-reviews.md#an-overhead-map-that-was-never-finished) that is only cleared, and a [caption display](interface-reviews.md#an-unused-caption-display) that can only print test lines.
 - Text blanks that always give the same answer: [`parse_hud_quantity_string`](../../tu/interfacelibxbox/user_interface_text.cpp#L369) says 42, and [`parse_matchmaking_game_countdown_string`](../../tu/interfacelibxbox/user_interface_text.cpp#L338) says ":00".
 - Locks and notices of the public test versions.
 - Three switches for saving films automatically. They are stored, and nothing else in this source reads them.

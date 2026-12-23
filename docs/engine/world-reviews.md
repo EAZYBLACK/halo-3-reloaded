@@ -40,25 +40,25 @@ Values that a mission script moves from one number to another over some seconds.
 
 **Understood** · [`scenario_kill_trigger_volumes_test_object`](../../tu/blamlibxbox/scenario_kill_trigger_volumes.cpp#L22)
 
-Boxes in the map that kill what enters them. Each object is tested against just one box in a tick and moves to the next box in the next tick, so on a map with many boxes death can come a few ticks late. The second answer says whether the object has left all the areas where it is allowed to be.
+Boxes in the map that kill characters and small creatures that enter them. Each of these is tested against just one box in a tick and moves to the next box in the next tick, so on a map with many boxes death can come a few ticks late. The second answer says whether the object has left all the areas where it is allowed to be.
 
 ### The sky is an object
 
 **Understood** · [`c_scenerio_sky_objects_helper::create_sky_object`](../../tu/blamlibxbox/scenario_sky.cpp#L54)
 
-Each sky is placed in the world as ordinary scenery, once per sky in the map. It is shown only in the rooms from which that sky can be seen.
+Each sky is placed in the world as ordinary scenery, once, when a part of the map that uses it is loaded. The map says which rooms it belongs to, and it is drawn when one of those rooms is in view.
 
 ### Invisible walls and ceilings
 
 **Understood** · [`scenario_soft_ceilings_push_point_out`](../../tu/blamlibxbox/scenario_soft_ceilings.cpp#L453)
 
-Limits made of triangles that nobody sees. A point too close to one, such as a camera, is moved back out along the triangle or along its edge. The same triangles are added to the surfaces a walking player slides along, and a script can switch each named limit off.
+Limits made of triangles that nobody sees. A camera or a Forge object that has gone past one is moved straight back, away from its face or its edge. A free-flying camera also slides along them. Players and vehicles are held back in another way: their speed is changed. A script can switch each named limit on or off.
 
 ### A Forge map
 
 **Understood** · [`map_variant_initialize_for_new_map`](../../tu/blamlibxbox/scenario_map_variant.cpp#L2092)
 
-A Forge map is a list of up to 640 changes to the original map: objects moved, added or taken away, with their spawn settings, and a budget for each kind. At the start of a match every object from the original map is compared with this list. What was removed is deleted, the rest is moved into place, and added objects are created. The budget is counted again ([`c_map_variant::adjust_active_object_count`](../../tu/blamlibxbox/scenario_map_variant.cpp#L821)), and objects over the limit are taken out.
+A Forge map is a list with room for 640 objects: those of the original map, changed or not, and the added ones, with their place and spawn settings, and a budget for each kind. At the start of a match what was removed is not created ([`map_variant_can_create_scenario_object`](../../tu/blamlibxbox/scenario_map_variant.cpp#L454)), the rest is put in its place, and added objects are created. The function named above runs later, when another machine takes over as host: it compares the objects in the world with the list and creates the added ones again. The budget is counted again ([`c_map_variant::adjust_active_object_count`](../../tu/blamlibxbox/scenario_map_variant.cpp#L821)), and objects over the limit are taken out.
 
 ### Start of a recorded movement
 

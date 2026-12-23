@@ -112,7 +112,7 @@ When the camera jumps, look first for a change of kind without blend time, or a 
 | Why is the view shaking or tinted? | [`player_effect_start_response`](../../tu/blamlibxbox/player_effects.cpp#L294) |
 | Why does the controller not vibrate? | [`rumble_calculate`](../../tu/blamlibxbox/player_rumble.cpp#L165) |
 | Why does this hint show, or not? | [`player_training_update_player`](../../tu/blamlibxbox/player_training.cpp#L1217) |
-| Is this object from the map or from Forge? | [`map_variant_initialize_for_new_map`](../../tu/blamlibxbox/scenario_map_variant.cpp#L2092) |
+| Is this object from the map or from Forge? | [`map_variant_can_create_scenario_object`](../../tu/blamlibxbox/scenario_map_variant.cpp#L454) |
 
 ## Names that mislead
 
