@@ -16,6 +16,7 @@ Start with the question you need to answer. The initial source survey used `eac8
 | How far can we follow one shot from input to points? | [Trigger-to-score guide with evidence and gaps at each step](combat-guide.md) |
 | What happens between pulling the trigger and creating a projectile? | [Eligibility, burst timing, ammo, reload, charge and multiplayer dispatch](weapon-firing.md) |
 | Which target gets hit, and can cover stop a blast? | [Projectile travel, first contact, penetration and damage replay](projectile-flight.md) |
+| Why did a rocket beside a player do nothing? | [Blast reach, cover, screen shake and delay](explosions.md) |
 | Does seeing a hit mean the host counted it or dealt damage? | [Fire events, authority, impact effects and shot statistics](shot-registration.md) |
 | Why can a landed shot leave health unchanged, or a death go uncredited? | [Team rules, shields, headshots, death requests and recovery](vitality-reviews.md) |
 | Who gets the kill when a wounded player dies, and who gets an assist? | [Killer selection, suicides, betrayals, driver assists and death messages](death-credit.md) |
