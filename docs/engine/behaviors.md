@@ -1,6 +1,6 @@
 # Actor behavior selection
 
-A behavior ID can name a group, an impulse that proposes another ID, a primitive that performs work, or a slot with no header. To reproduce a decision, start with the actor type, current stack and tick, then look up the **ordered** child entries for the parent. Some decisions use custom callbacks without any listed children.
+A behavior ID can name a group, an impulse that proposes another ID, a primitive that performs work, or a slot with no header. To reproduce a decision, start with the actor type, current stack and tick, then look up the **ordered** child entries for the parent. Some decisions use custom callbacks without any listed children. [What every behavior does](ai-behaviors.md) lists the trigger and effect of each ID.
 
 ## Find a behavior
 
