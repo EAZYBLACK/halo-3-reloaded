@@ -10,7 +10,7 @@ One entry per file for the 66 AI files that no other page rates. [How the AI wor
 
 **Understood** · [`actor_perception_update`](../../tu/ailibxbox/actor_perception.cpp#L2398)
 
-Runs once per active actor from [`actor_update`](../../tu/ailibxbox/actors.cpp#L3882). It allows one sight check and one refresh per tick, fills the noticing meter, and moves each known object between unnoticed, seen, just lost and remembered. [`calculate_prop_class`](../../tu/ailibxbox/actor_perception.cpp#L1071) scores it and [`actor_perception_update_best_target`](../../tu/ailibxbox/actor_perception.cpp#L1650) picks the target. Sight distances and angles come from character data.
+Runs once per active actor from [`actor_update`](../../tu/ailibxbox/actors.cpp#L3882). It allows one sight check and one refresh per tick, fills the noticing meter, and moves each known object between unnoticed, seen, just lost and remembered. [`calculate_prop_class`](../../tu/ailibxbox/actor_perception.cpp#L1071) rates the threat. [`actor_perception_update_best_target`](../../tu/ailibxbox/actor_perception.cpp#L1650) picks the target with a separate score, mostly from distance and what the enemy is doing. Sight distances and angles come from character data.
 
 ### What a group and its members remember
 

@@ -7,7 +7,7 @@ An **actor** is the brain. It drives a body, or a whole swarm of them. A **prop*
 ## The short version
 
 1. Nearby actors on one side form a **clump** and share what they know.
-2. Each actor scores every enemy it knows from 0 to 13. The best one becomes its target, and that score sets its **combat level** from 0 to 9.
+2. Each actor scores every enemy it knows twice. A threat score from 0 to 13 sets how alarmed it is, its **combat level** from 0 to 9. A separate score picks who it attacks.
 3. It walks a fixed list from top to bottom: scripts, then panic and retreat, then vehicles, then fighting, then the aftermath, then idling. The first entry that applies usually wins.
 4. The winner picks a firing position or a point. Separate code finds the path, turns the head, aims and pulls the trigger.
 5. Mission tasks and styles limit all of this. They can forbid fighting, searching or whole families of behavior.
@@ -59,9 +59,24 @@ Knowledge sits in three layers. The group's record says where something was last
 | 12 | Within 2 | 9 |
 | 13 | Has just hurt it | 9 |
 
-[`actor_combat_status_update`](../../tu/ailibxbox/actor_perception.cpp#L1721) sets the combat level to the highest of three things: its best score, the state of its group and any danger zone it stands in. The level rises at once. After a fight it waits at 2 for 15 seconds before it returns to 1, unless the task or style keeps it higher. The level is the main gate on behaviors: a search needs 2 or more, the normal gunfight 3 or more, and a surprise attack 7 or more.
+[`actor_combat_status_update`](../../tu/ailibxbox/actor_perception.cpp#L1721) sets the combat level to the highest of three things: its highest threat score, the state of its group and any danger zone it stands in. The level rises at once. After a fight it waits at 2 for 15 seconds before it returns to 1, unless the task or style keeps it higher. The level is the main gate on behaviors: a search needs 2 or more, the normal gunfight 3 or more, and a surprise attack 7 or more.
 
 Danger is separate. Only scores of 9 and above create it, by amounts set in the game's shared AI data. [`actor_update_emotion`](../../tu/ailibxbox/character_definitions.cpp#L402) closes half the gap every quarter of a second when it rises and every second when it falls. Cover, crouching and retreat compare it with limits in the character's data.
+
+## Who it attacks
+
+The target is not simply the biggest threat. [`actor_compute_prop_salience`](../../tu/ailibxbox/actor_perception.cpp#L402) adds up points for each enemy it may attack, and [`actor_perception_update_best_target`](../../tu/ailibxbox/actor_perception.cpp#L1650) takes the highest.
+
+| Points up to | For |
+| ---: | --- |
+| 8 | Being close |
+| 8 | Being marked as preferred by a script. In a vehicle, being where a crew mate is facing |
+| 7 | What the enemy is doing: full points if it has just hurt or bumped this actor, less for shooting, less again for being in view, least for being lost |
+| 4 | Being in reach, for an actor with no gun |
+| 2 | Being the current target already |
+| 2 | Being scarier than this actor |
+
+So a shot can turn an enemy around, but a closer player can still win. A small bonus for the current target stops it from switching back and forth.
 
 ## How it chooses
 
