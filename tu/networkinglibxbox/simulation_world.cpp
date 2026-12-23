@@ -1,5 +1,6 @@
 #if !defined(_XBOX) || defined(__clang__)
 #include "main/port_diagnostics.h"
+#include "items/shot_delivery_trace.h"
 #endif
 // networkinglibxbox/simulation_world.obj: from the records 0x97580 0x97990 0x980e8 0x98160 0xa24c8 0xa25c0 0xa46c0 0xa6a28 0x3b53b8 0x3b5468 0x3bc948 0x3bcc90 0x3bcde8 0x3bcf48 0x3bd028 0x3bd140 0x3bd1f8 0x3bd2c8 0x3bd380 0x3bd538 0x3bd5a0 0x3bd618 0x3bd7a8 0x3bd860 0x3bd908 0x3bda30 0x3bdb40 0x3bdc90 0x3bdf98 0x3be090 0x3be188 0x3be590 0x3be658 0x3be7a0 0x3be920 0x3bed30 0x3bee08 0x3beeb0 0x3bef68 0x3bf000 0x3bf0a0 0x3bf128 0x3bf1c8 0x3bf2d0 0x3bf3d8 0x3bf4a8 0x3bf538 0x3bf610 0x3bf710 0x3bf8f8 0x3bfa48 0x3bfb50 0x3bfbb0 0x3bfd00 0x3bfd70 0x3bfde0 0x3bfe40 0x3bff68 0x3c0018 0x3d6800
 #include "simulation/simulation_watcher_types.h"
@@ -848,6 +849,9 @@ void c_simulation_world::simulation_queue_enqueue(s_simulation_queue_element *el
             bookkeeping.enqueue(element);
         else
             simulation.enqueue(element);
+#ifdef ITEMS_SHOT_DELIVERY_TRACE_H
+        if (element->type == _simulation_queue_element_type_event) shot_delivery::inserted(element);
+#endif
     }
 }
 
@@ -2373,9 +2377,16 @@ static __forceinline void simulation_queue_event_apply(const s_simulation_queue_
     {
         c_simulation_event_definition *definition =
             simulation_world_get_type_collection()->get_event_definition((e_simulation_event_type)event_data.event_type);
+#ifdef ITEMS_SHOT_DELIVERY_TRACE_H
+        shot_delivery::apply_scope delivery(element, event_data.event_type);
+        const bool accepted =
+#endif
         definition->apply_game_event(event_data.reference_count,
             event_data.reference_count > 0 ? event_data.references : 0,
             event_data.payload_size, event_data.payload_size > 0 ? event_data.payload : 0);
+#ifdef ITEMS_SHOT_DELIVERY_TRACE_H
+        delivery.result(accepted);
+#endif
     }
 }
 static __forceinline void simulation_queue_entity_update_apply(const s_simulation_queue_element *element)
