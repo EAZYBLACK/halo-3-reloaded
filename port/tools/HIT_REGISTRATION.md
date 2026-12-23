@@ -175,6 +175,57 @@ application functions. It supplies the clocks, packet space, transport handoff, 
 storage, codec, weapon callback and projectile observations. A paired live capture is still
 needed to verify the complete path across two running games.
 
+## Explosions
+
+A blast has its own rules, so "it went off right next to him" needs its own answer. For each player
+the engine asks, in this order:
+
+1. **How far is the nearest part of the body?** Damage is full out to one radius and falls in a straight
+   line to a second. Past that there is no damage at all, only screen shake.
+2. **Is there cover?** The engine tries four points around the blast, then looks from each to the middle
+   of the body. One clear line lets all the damage through. With none, there is no damage, even if the
+   head or feet are in plain view. Cover never lets through a share.
+3. **How much is left after shields?** Whatever the shield does not take comes off health.
+
+Against a standing player with full shields a rocket kills within about 3.0 m, breaks the shield within
+4.8 m, hurts out to 6.1 m and shakes the screen out to 30 m. These are the disc's own numbers.
+
+### See it in a match you host
+
+1. Set `HALO3_HITREG_TRACE=all` before starting the game and capture its standard error.
+2. Host a multiplayer match. The log is off by default, stays on your PC and changes nothing in the game.
+3. Run `python -B port/tools/explosions.py game.log`. `--player 3` keeps one player's explosions.
+
+```
+0:00.2  Rocket launcher, player 7
+    player 2   2.3 m away  KILLED  shield 100% to 0%, health 100% to 0%
+    player 5   3.6 m away  HURT  shield 100% to 0%, health 100% to 35%
+    player 8   4.4 m away  SAVED BY COVER  something solid was between the blast and the middle of the body
+    player 11  8.6 m away  TOO FAR  this blast hurts out to 6.1 m
+```
+
+It covers every explosion the host works out, including grenades and vehicles. Players inside vehicles are
+not listed. A joined player's own game cannot write this log, because only the host decides the damage.
+
+### Replay explosions from recordings
+
+`python -B port/tools/tests/blast_replay.py` flies rounds through the engine's flight, cover and area damage
+functions in a made-up room and checks the rules above. It needs no game files. With recordings from a hosting
+PC and local maps it replays the recording player's rockets and Brute Shot rounds, then compares the damage:
+
+```
+python -B port/tools/tests/blast_replay.py --maps <disc-maps-folder> --maps <add-on-maps-folder> <recordings>
+```
+
+Over 2,671 rounds from community recordings, the typical recorded damage was within 4 points of the replay, out
+of 115, in every distance band. Of those with a recorded time, 84% went off within two ticks of the replayed
+one. The rest are left out. The map mesh has no vehicles, crates or placed Forge pieces. Other limits:
+
+- Other players move between samples taken ten times a second. The body is a capsule, not the animated model.
+- Only the host sees where everyone really was, so recordings from joined players are left out.
+- Autoaim is not replayed. The recorded aim is used as it is.
+- A rocket keeps the forward speed of the player who fired it. Standing starts give slower rockets.
+
 ## Reading the evidence
 
 - Match a launch to its step and damage records by projectile and shot. A hosted request can precede creation. The reader pairs a nearby request by weapon, owner and barrel when available.

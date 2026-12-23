@@ -144,6 +144,9 @@ extern "C" void port_bot_shot_landed(long owner_player_index, long victim_player
 #include "items/equipment_definitions.h"
 #include "game/player_training_externs.h"
 #include "hs/object_list_inlines.h"
+#if !defined(_XBOX) || defined(__clang__)
+#include "objects/blast_trace.h"
+#endif
 
 struct s_damage_data;
 struct s_model_damage_info;
@@ -1997,6 +2000,9 @@ extern "C" void damage_handle_area_effect(s_damage_data *damage, long object_ind
     bool consider = area_effect_damage_consider_object(object_index, damage);
     bool infected = area_effect_infection_form_damage(object_index, damage, &consider);
     if (consider) {
+#ifdef OBJECTS_BLAST_TRACE_H
+        blast_trace::victim traced(object_index, damage);
+#endif
         const s_model_damage_info *damage_info = object_get_damage_info(object_index);
         float proximity_weight = 1.0f;
         bool in_cone = false;
@@ -2122,6 +2128,9 @@ extern "C" void damage_handle_area_effect(s_damage_data *damage, long object_ind
             bool blocked = false;
             if (!is_child)
                 blocked = area_effect_damage_test_obstruction(object_index, &center, damage);
+#ifdef OBJECTS_BLAST_TRACE_H
+            traced.blocked = blocked;
+#endif
             if (!blocked) {
                 long owner_index = damage->object_index;
                 bool cinematic_owner = false;
@@ -2575,6 +2584,9 @@ long area_of_effect_cause_damage(s_damage_data *damage, long owner_index, long i
     long high_priority_count = 0;
     const s_damage_effect_definition *definition = (const s_damage_effect_definition *)tag_get('jpt!', damage->effect);
     const long maximum_object_count = 64;
+#ifdef OBJECTS_BLAST_TRACE_H
+    blast_trace::explosion(damage, definition);
+#endif
     float radius = MAX(definition->radius.upper, MAX(definition->ai_stun_radius, definition->emp_radius));
     unsigned long type_mask = (definition->effect_flags & 2) ? 0x1003 : 0;
     if (damage->proximity)
