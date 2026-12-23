@@ -22,7 +22,7 @@ A normal request may be up to 64 KB, and a larger one is cut off. An error in on
 
 Part of [`writeAccountsFile`](../../server/server.js#L227).
 
-There is no database. Everything that must last is in plain files in one data folder: accounts, friends, EXP and skill, careers, achievements, saves, shared files and announcements. All of it is read into memory at the start. A change is written 0.2 to 1 second later, so that many changes share one write. The new file is first written under a temporary name and then moved into place, so a crash leaves the old one whole.
+There is no database. Everything that must last is in plain files in one data folder: accounts, friends, EXP and skill, careers, achievements, saves, shared files and announcements. Most of it is read into memory at the start. Saves and shared files stay on the disk, and only a list of them is kept in memory. Most changes are written 0.2 to 1 second later, so that many changes share one write. Announcements and linked machines are written at once. The new file is first written under a temporary name and then moved into place, so a crash leaves the old one whole.
 
 On a normal stop, nearly all waiting changes are written first, and matches that wait for their skill rating are rated at once. A crash can lose about the last second. Linked machines and saves are an exception: they are safely on the disk before the player gets an answer.
 
@@ -40,7 +40,7 @@ A new player sends only a name. [`routeAccounts`](../../server/server.js#L746) m
 
 A name has 1 to 15 letters, digits or spaces and must be free. A list of offensive words is refused, also when digits stand in for letters, and older names of that kind are hidden from the website. One internet address can make ten accounts an hour.
 
-A player who signs in with a different name is renamed if the name is free. If it is taken, the old name stays and is sent back. A name given by the server's operator is locked and cannot be changed from the game.
+A player who signs in with a different name is renamed if the name is free. If it is taken, the old name stays and is sent back. A name given by the server's operator is locked and cannot be changed from the game. The name is also locked once a machine has been linked or removed, so an old profile on one machine cannot change it back.
 
 ### Linking a second machine to the same account
 
@@ -82,7 +82,7 @@ A host sends the lobby's number, key, address, free places and labels such as th
 
 [`routeSearch`](../../server/server.js#L2349) answers a player who looks for a match. It returns up to 50 lobbies with the same playlist, enough free places, and a host that is online and ready to answer connection tests. Matches that do not allow joining in the middle are left out. So are games with a different network version, and lobbies with bots when the player uses another project's version of the game.
 
-The best come first: lobbies in the wanted skill range, then those with the closest skill, then the fuller ones. Lobbies outside the range are still listed at the end, because with few players online a poor match is better than none. A lobby can have up to 32 open and 32 private places. A join that does not fit is refused as "full".
+The best come first: lobbies in the wanted skill range, then those with roughly the closest skill, in steps of ten levels, then the fuller ones. The exact skill decides only between lobbies that are still equal. Lobbies outside the range are still listed at the end, because with few players online a poor match is better than none. A lobby can have up to 32 open and 32 private places. A join that does not fit is refused as "full".
 
 ### Friends, game invites, messages and parties
 
@@ -104,7 +104,7 @@ Home routers often block a stranger's traffic. The [`relay`](../../server/server
 
 Next, the relay can introduce two PCs: it tells each the other's address at the same moment, so that both can open the way from their side. If that fails, it passes the game's packets on without changing or storing them.
 
-Passing on traffic costs data, which some hosting services limit. The setting `MONTHLY_MB` sets a limit for the calendar month, and by default there is none. When it is used up, the relay stops passing on game packets, and downloads from File Share wait. Registering, introductions and everything else still work, so only players who cannot connect directly are affected. The count is saved every 30 seconds.
+Passing on traffic costs data, which some hosting services limit. The setting `MONTHLY_MB` sets a limit for the calendar month, and by default there is none. When it is used up, the relay stops passing on game packets, and downloads from File Share wait. Registering, introductions and everything else still work, so this affects only players who cannot connect directly and players who want to download from File Share. The count is saved every 30 seconds.
 
 ## Results, ranks and careers
 
@@ -218,9 +218,9 @@ Both must be used while the server is stopped, because the server writes the sam
 
 **Understood** · [`notice`](../../server/deploy/notice.js#L105)
 
-The operator uses this to put a short message on every player's screen, for example that the server restarts in five minutes. It writes a small file, and the server notices the change without a restart. Players see the message within about 15 seconds, once each.
+The operator uses this to put a short message on every player's screen, for example that the server restarts in five minutes. It writes a small file, and the server notices the change without a restart. Players see the message within about 15 seconds. It is not repeated unless they restart the game.
 
-The text can have 127 characters, with a title and a hint line of up to 63 each. A notice ends by itself after 15 minutes. The operator can choose up to 24 hours, or no end at all. The tool can also show or clear the present notice. A maintenance notice takes the place of any community announcement until it ends.
+The text can have 127 characters, with a title and a hint line of up to 63 each. A notice ends by itself after 15 minutes. The operator can choose up to 24 hours, or no end at all. The tool can also show or clear the present notice. A maintenance notice takes the place of a short community notice until it ends. The announcement in the Service Record and the welcome message stay.
 
 ### Checking that the player count is right
 
@@ -236,7 +236,7 @@ It fails with a message when the numbers still differ, when the file has the wro
 
 Some match reports counted wrongly, so a few careers had totals that did not match their list of weapons. The server now corrects this for new matches. This tool looks through the careers saved earlier.
 
-Kills or deaths without a weapon are put under "other", so nothing is lost. A total that is too high is changed only with proof. For that, [`correction`](../../server/deploy/repair-careers.js#L25) needs two older copies of the file, from before and after the bad match, that point to exactly one match.
+Kills or deaths without a weapon are put under "other", so nothing is lost. The totals themselves are changed only when one is too high and the other too low, and only with proof. For that, [`correction`](../../server/deploy/repair-careers.js#L25) needs two older copies of the file, from before and after the bad match, that point to exactly one match.
 
 It normally only reports what it would do. With `--apply` it makes a copy and then writes the result, and the server should be stopped first. If even one career is unclear, it changes nothing at all.
 
@@ -260,7 +260,7 @@ A player with a problem can tag this bot in the project's Discord. The bot is a 
 
 This goes to an outside language model service, together with a handwritten text of facts about the game. That text can be changed at any time without a restart. The model may look things up before it answers ([`converse`](../../server/issuebot/bot.js#L401)): in the project's public code, in the release notes, and in players' public service records. The copy of the code is renewed every three hours. After ten rounds of looking things up, it must answer.
 
-The bot can only read and reply. It cannot change an account, so it passes such cases to a developer. A picture that the service does not accept is left out, and the question is tried again without pictures. Every answer is saved in a file with the question and its cost. Nothing removes old entries from that file.
+The bot can only read and reply. It cannot change an account, so it tells the player that a developer will take a look. It does not send the case to anyone. A picture that the service does not accept is left out, and the question is tried again without pictures. Every answer is saved in a file with the question and its cost. Nothing removes old entries from that file.
 
 ### Keeping the bot's costs and answers within limits
 
@@ -268,7 +268,7 @@ Part of [`rollLimits`](../../server/issuebot/bot.js#L450).
 
 Each answer costs a little money. So the bot answers at most 100 questions a day and stops for the month when it has spent 5 dollars. One person gets three answers an hour and eight a day, with a minute between them. New chat accounts, less than seven days old, are ignored. These are defaults and can be changed. Moderators skip the limits for one person, but not the shared ones.
 
-A player who reaches a limit is told why once, and further questions only get an hourglass. The bot answers in one support channel by default. It writes at most three answers at once. The counters are saved, so a restart does not reset them.
+A player who reaches the daily or monthly limit is told why once a day. The hourly limit is explained each time it is reached. Further questions get only an hourglass, and so do questions that come too quickly. A question sent while the bot is still answering the same player is ignored. The bot answers in one support channel by default. It writes at most three answers at once. The counters are saved, so a restart does not reset them.
 
 If signing in to the chat service fails, [`waitThenExit`](../../server/issuebot/bot.js#L657) waits before it stops, usually five minutes. The service allows only a limited number of sign-ins a day, and a bot that restarts too fast would lock itself out.
 

@@ -14,7 +14,7 @@ Xbox Live no longer serves this game, so the port has its own server. This file 
 
 It is on when a server address is set (`HALO3_LIVE_SERVER`), which it is by default. It stays off when modded maps are allowed, so changed maps never meet other players. Everything travels as short text messages over the web's own protocol, normally encrypted.
 
-The game must never wait for the internet. [`port_live_post`](../../port/sdk/online/live.c#L1577) puts a request in a line, and one background thread, [`live_worker`](../../port/sdk/online/live.c#L1536), sends them in the order they were made. Order matters: the server must hear that a game was created before it hears that somebody joined it.
+The game should not wait for the internet while it runs. [`port_live_post`](../../port/sdk/online/live.c#L1577) puts a request in a line, and one background thread, [`live_worker`](../../port/sdk/online/live.c#L1536), sends them in the order they were made. The first sign-in at the start is an exception: the game waits for it. Order matters: the server must hear that a game was created before it hears that somebody joined it.
 
 If the server cannot be reached, the player can still play the campaign, split screen and System Link. Sign-in keeps trying in the background, first after 2 seconds, then with longer gaps of up to a minute.
 
@@ -26,7 +26,7 @@ Part of [`live_http_request_raw`](../../port/sdk/online/live.c#L1371).
 
 A kept connection may have been closed by the server in the meantime. Then the request is sent once more on a new connection, but only when that is safe: when it only asks or deletes something, or when it is clear the server never handled it. This prevents one event from being counted twice.
 
-An answer that is cut off or too large counts as no answer. [`http_connect`](../../port/sdk/online/live.c#L1312) opens the connection. It looks up the server's address once and keeps it until the game is closed.
+An answer that breaks off counts as no answer. One that is too large is cut and still used, and the connection is then closed. [`http_connect`](../../port/sdk/online/live.c#L1312) opens the connection. It looks up the server's address once and keeps it until the game is closed.
 
 ### Finding or making the player's account
 
@@ -36,7 +36,7 @@ There is no password to type. The first time a player signs in, the server makes
 
 A player who installs the game in a new folder should not lose their account. So when the usual file is missing, the game looks in a shared folder that it has in common with the ODST port. After that, [`find_account_elsewhere`](../../port/sdk/online/live.c#L1952) looks in other copies of the game, next to this copy, and in places such as Downloads and the desktop. Only when nothing is found does it ask for a new account. A key is sent only to the server it came from.
 
-If the wanted name is taken, the player gets a variation of it or a message. [`note_signin`](../../port/sdk/online/live.c#L2775) writes the result to a file for the launcher, without the key. Up to four local players can sign in.
+If the wanted name is taken, a new player gets a message, and a player with an account keeps the old name. The game could also accept a variation from a server, but the project's own server never sends one. [`note_signin`](../../port/sdk/online/live.c#L2775) writes the result to a file for the launcher, without the key. Up to four local players can sign in.
 
 ### The regular "I am still here" message
 
@@ -46,7 +46,7 @@ Once someone is signed in, [`heartbeat_thread`](../../port/sdk/online/live.c#L25
 
 The same thread does other small jobs. It asks for new invites and messages every five seconds. If that fails, it waits longer each time, up to a minute. It keeps the permission for the relay fresh, updates friends while their panel is on screen, and tries failed achievement uploads again. It asks how many people are online only when the lobby wants to show that number.
 
-The server can also send a short notice. [`handle_server_notice`](../../port/sdk/online/live.c#L2318) shows each one once.
+The server can also send a short notice. [`handle_server_notice`](../../port/sdk/online/live.c#L2318) shows each one once, and again only if the game is restarted while the notice is still active.
 
 ### Moving achievements between the PC and the server
 
@@ -102,7 +102,7 @@ Up to eight invites wait in the inbox. When a ninth arrives, the oldest is dropp
 
 A party keeps up to eight friends talking while they play different things. The Guide shows it together with private messages of up to 160 characters. All of this needs an encrypted connection to the server, or a server on the same PC.
 
-News about parties and messages comes along with the regular question for new invites. Voice is different. [`social_voice_thread`](../../port/sdk/online/live_social.inl#L103) sends and fetches short pieces of speech through the server, about every 65 thousandths of a second. When something fails it waits three quarters of a second and tries again. Each member can be muted, and a player can switch between party chat and game chat.
+News about parties and messages comes along with the regular question for new invites. Voice is different. [`social_voice_thread`](../../port/sdk/online/live_social.inl#L103) sends and fetches short pieces of speech through the server, about every 65 thousandths of a second while party chat is in use. In game chat it only checks every 0.6 seconds. When something fails it waits three quarters of a second and tries again. Each member can be muted, and a player can switch between party chat and game chat.
 
 If the player is removed from the party, or the server no longer accepts them, the microphone is not passed to the match by surprise. The player hears the game chat, but has to choose it before others hear them.
 
@@ -112,7 +112,7 @@ If the player is removed from the party, or the server no longer accepts them, t
 
 The console game showed a message of the day. This file fetches one such message when the player signs in, together with an optional picture. [`motd_read`](../../port/sdk/online/live_startup_motd.inl#L76) checks the sizes: the title can be 63 characters, the text 511, and the picture about 61 kilobytes. A message whose text does not fit is ignored. A picture that does not fit is left out.
 
-It is shown at most once each time the game is started. If the first sign-in fails, the next try may still bring it. If the player has already moved past the start of the menu, it is not shown late. When the player has seen it, the server is told. A short notice with the same content is then left out.
+It is shown at most once each time the game is started. If the first sign-in fails, the next try may still bring it. If the player has already moved past the start of the menu, it is not shown late. If the message is not meant for every start, the server is told when the player has seen it. A short notice with the same content is then left out.
 
 ## Finding, hosting and joining games
 
@@ -154,7 +154,7 @@ On the console, the system itself carried game traffic safely between boxes, on 
 
 Every packet gets a short header that says which PC sent it, which of the game's small connections it is for, and which lobby it belongs to. Game packets for a lobby this PC does not know are dropped. [`receive_frame`](../../port/sdk/online/lan.c#L1661) sorts what arrives, and [`lan_thread`](../../port/sdk/online/lan.c#L1860) does the regular work in the background.
 
-The limits are generous for 16 players: at most 64 other PCs, 16 lobby keys, and 512 waiting packets for each small connection. When a queue is full, newly arriving packets are dropped until the game has read some. The network is off when `lan` and online play are both off, or when modded maps are allowed.
+The limits are generous for 16 players: 40 connections to other PCs and 10 lobby keys, which is what the game asks for. Each small connection can hold 512 waiting packets or half a megabyte, whichever is reached first. When a queue is full, newly arriving packets are dropped until the game has read some. The network is off when `lan` and online play are both off, or when modded maps are allowed.
 
 ### The number that tells one PC from another
 
@@ -168,7 +168,7 @@ A second copy started from the same folder must not use the same number. It gets
 
 Part of [`peer_map`](../../port/sdk/online/lan.c#L1214).
 
-On a local network, a game announces itself to everybody at once. [`targets_refresh`](../../port/sdk/online/lan.c#L780) works out where such announcements must go, and looks again every five seconds in case the PC joined another network. Some virtual networks do not pass announcements on, so the setting `lan_peer` can list other PCs by address. A PC with two connections can receive the same announcement twice, and the second one is thrown away.
+On a local network, a game announces itself to everybody at once. [`targets_refresh`](../../port/sdk/online/lan.c#L780) works out where such announcements must go, and looks again when it sends an announcement and the last look is at least five seconds old, in case the PC joined another network. Some virtual networks do not pass announcements on, so the setting `lan_peer` can list other PCs by address. A PC with two connections can receive the same announcement twice, and the second one is thrown away.
 
 The game never sees real addresses. [`peer_map`](../../port/sdk/online/lan.c#L1214) gives it a stand-in number for each other PC, as the console did. If the other PC's real address changes during play, the stand-in stays the same.
 
@@ -180,7 +180,7 @@ Part of [`frame_send_peer`](../../port/sdk/online/lan.c#L966).
 
 Home routers block packets from strangers, so two players often cannot reach each other at first. When both are signed in, a relay on the server helps in two ways. First it tells both PCs to send to each other at the same moment, which makes many routers let the packets in. This is tried again every two seconds.
 
-Second, it can pass the traffic on. [`frame_send_peer`](../../port/sdk/online/lan.c#L966) first sends directly. If nothing has come back that way after about a third of a second, it switches to the relay. As soon as a direct packet arrives, it switches back. If the direct way then goes quiet for more than two seconds, the relay takes over again. PCs on the same local network never use it.
+Second, it can pass the traffic on. [`frame_send_peer`](../../port/sdk/online/lan.c#L966) first sends directly. If nothing has come back that way after about a third of a second, it switches to the relay. As soon as a direct packet arrives, it switches back. If the direct way then goes quiet for more than two seconds, the relay takes over again. PCs that have reached each other directly on the same local network do not use it.
 
 [`relay_register`](../../port/sdk/online/lan.c#L918) renews the registration with the relay every five seconds. When three renewals in a row stay unanswered, the relay counts as gone, and only direct connections remain. The player may then be unable to join some games.
 
@@ -250,7 +250,7 @@ The names and points of achievements come from the player's own copy of the game
 
 Part of [`XSessionCreate`](../../port/sdk/online/xlive_offline.cpp#L2711).
 
-A session is the console's record of one lobby: who hosts it, how many places it has, and who is in it. [`XSessionCreate`](../../port/sdk/online/xlive_offline.cpp#L2711) makes one, with a random number and key. The PC can hold 16 of them with 32 members each.
+A session is the console's record of one lobby: who hosts it, how many places it has, and who is in it. [`XSessionCreate`](../../port/sdk/online/xlive_offline.cpp#L2711) makes one. The host's PC gives it a random number and key, and a PC that joins uses the same ones. The PC can hold 16 of them with 32 members each.
 
 The local record changes at once. The message to the server goes to the background worker ([`live_call_post`](../../port/sdk/online/xlive_offline.cpp#L2391)), always in the order the calls were made. If the game gave a form to fill in, it is filled in when the server has answered. If it did not, simple changes return at once, while a search has to wait for its result.
 
@@ -280,7 +280,7 @@ There are two kinds of connection. Those for fast game traffic go to the port's 
 
 The Guide was the console's own menu, drawn over the game. The game opens its pages by name: sign-in, friends, messages, achievements, player cards and more. This file takes those calls and opens the matching page of the port's Guide.
 
-Only one page or question can be open at a time, and another request is refused until it closes. A player who is not signed in gets no pages, and a guest has no achievements or player card. [`XShowMessageBoxUI`](../../port/sdk/online/guide_ui.cpp#L200) asks a question with up to three buttons and passes on the answer. The console's version that asked for a secret code of buttons is not supported.
+Only one page or question can be open at a time, and another request is refused until it closes. A player who is not signed in gets only the sign-in page, the menu and questions, and a guest has no achievements or player card. [`XShowMessageBoxUI`](../../port/sdk/online/guide_ui.cpp#L200) asks a question with up to three buttons and passes on the answer. The console's version that asked for a secret code of buttons is not supported.
 
 [`XShowDeviceSelectorUI`](../../port/sdk/online/guide_ui.cpp#L259) let the console's player choose between a hard drive and a memory card. The port has only one device, so it answers at once, unless the game insists on showing the list. It does not check for free space here. If the disk is full, the save itself fails, and the game reports that.
 
