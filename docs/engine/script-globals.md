@@ -56,7 +56,7 @@ Only `assembly_name` carries an explicit opcode-to-name association. The optiona
 
 ## Which updates can cross co-op?
 
-[`simulation_campaign_state_record_global`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L934) checks the host role and [`hs_global_is_relayed`](../../tu/blamlibxbox/hs_runtime.cpp#L2347). The [`_command_set_global`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L1251) receiver checks the argument count and the same filter before [`hs_global_set_from_host`](../../tu/blamlibxbox/hs_runtime.cpp#L2356) writes and reconciles. This is separate from the [function relay](campaign.md). Eligibility alone cannot show that a script assigned the value or a packet arrived.
+[`simulation_campaign_state_record_global`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L1088) checks the host role and [`hs_global_is_relayed`](../../tu/blamlibxbox/hs_runtime.cpp#L2347). The [`_command_set_global`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L1502) receiver checks the argument count and the same filter before [`hs_global_set_from_host`](../../tu/blamlibxbox/hs_runtime.cpp#L2356) writes and reconciles. This is separate from the [function relay](campaign.md). Eligibility alone cannot show that a script assigned the value or a packet arrived.
 
 - **220 eligible** entries have ordinary address initializers and permitted scalar types. One additional boolean needs the pointer check below.
 - **1,038** fail the pointer check. The upper bound excludes slot **1261** before the pointer check. That last slot also has a zero pointer. The different table and relay limits therefore exclude no additional backed variable in this checkout.
@@ -64,12 +64,12 @@ Only `assembly_name` carries an explicit opcode-to-name association. The optiona
 
 ## Follow the separate AI record
 
-[`g_ai_debug_throttled_global`](../../tu/ailibxbox/ai.cpp#L2822) takes the address of [`throttled`](../../include/ai/actor_globals.h#L49). Its constructor's [`hs_global_external`](../../include/ai/ai_debug_throttled_global.h#L17) initializer stores the pointer as a boolean global. Two direct consumers explain what that field controls.
+[`g_ai_debug_throttled_global`](../../tu/ailibxbox/ai.cpp#L2830) takes the address of [`throttled`](../../include/ai/actor_globals.h#L49). Its constructor's [`hs_global_external`](../../include/ai/ai_debug_throttled_global.h#L17) initializer stores the pointer as a boolean global. Two direct consumers explain what that field controls.
 
 - [`actors_update`](../../tu/ailibxbox/actors.cpp#L3359) normally budgets ten actor perception time slices. [`throttled`](../../tu/ailibxbox/actors.cpp#L3374) cuts the budget to five. The iterator starts after the previous actor and can wrap around.
 - During danger evaluation or a valid guard check, the firing-position code lowers [`maximum_line_of_sight_count`](../../tu/ailibxbox/actor_firing_position.cpp#L2453) from 40 to 10 when [`throttled`](../../tu/ailibxbox/actor_firing_position.cpp#L2454) is set.
 
-**Open question.** [`tls_actor_globals`](../../include/memory/tls_globals.h#L38) returns the thread-local pointer [`ai_globals`](../../tu/ailibxbox/ai.cpp#L192). AI setup assigns it during [`reserve_memory`](../../tu/ailibxbox/ai.cpp#L1431). The global constructor captures a member address once. A future focused check should compare that stored address with the current simulation thread's field address after AI setup and a map change, without writing to the field. No runtime observation yet establishes a stale pointer or a mission that accesses this slot.
+**Open question.** [`tls_actor_globals`](../../include/memory/tls_globals.h#L38) returns the thread-local pointer [`ai_globals`](../../tu/ailibxbox/ai.cpp#L195). AI setup assigns it during [`reserve_memory`](../../tu/ailibxbox/ai.cpp#L1439). The global constructor captures a member address once. A future focused check should compare that stored address with the current simulation thread's field address after AI setup and a map change, without writing to the field. No runtime observation yet establishes a stale pointer or a mission that accesses this slot.
 
 ## Two different Havok controls
 

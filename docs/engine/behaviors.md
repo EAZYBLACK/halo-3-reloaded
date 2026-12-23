@@ -20,7 +20,7 @@ python -B port/tools/tests/behavior_decisions.py
 | Group | 23 ordinary, 1 joint | Runs `decide`. For example [`obey_behavior`](../../tu/ailibxbox/behavior.cpp#L16515) has a callback and zero default children. |
 | Primitive | 66 ordinary, 8 joint | Supplies optional `perform` and `control` callbacks |
 
-[`behaviors_initialize`](../../tu/ailibxbox/ai.cpp#L1475) builds one list per group and actor type in [`behaviors_initialize`](../../tu/ailibxbox/behavior.cpp#L1818). The source has 166 default entries across 24 groups. Expanding them across 25 actor types with [`global_custom_behavior_list`](../../tu/ailibxbox/behavior.cpp#L1809) produces 4,200 ordered entries, including repeated IDs and one disabled entry. The overrides here come from the PC/Clang branch. These counts describe storage, not distinct choices in play.
+[`behaviors_initialize`](../../tu/ailibxbox/ai.cpp#L1483) builds one list per group and actor type in [`behaviors_initialize`](../../tu/ailibxbox/behavior.cpp#L1818). The source has 166 default entries across 24 groups. Expanding them across 25 actor types with [`global_custom_behavior_list`](../../tu/ailibxbox/behavior.cpp#L1809) produces 4,200 ordered entries, including repeated IDs and one disabled entry. The overrides here come from the PC/Clang branch. These counts describe storage, not distinct choices in play.
 
 [`construct_child_list_internal`](../../tu/ailibxbox/behavior.cpp#L6674) consumes the next pending override in order. Operation 0 inserts immediately, 2 replaces and consumes a matching default, 3 inserts after the last copied default and 4 waits for the end. An inserted child does not change the last copied default. That lets several overrides follow the same anchor.
 

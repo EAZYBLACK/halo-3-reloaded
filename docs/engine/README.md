@@ -1,6 +1,6 @@
 # Engine source map
 
-Start with the question you need to answer. These notes follow the reconstructed source at `eac8057f`. The tools read the checkout you run them in. All findings here are static unless a test is explicitly identified.
+Start with the question you need to answer. The initial source survey used `eac8057f`. Source links and scope examples were rechecked at `19b614b9`. Individual studies retain their original baselines. The tools read the checkout you run them in. All findings here are static unless a test is explicitly identified.
 
 | Question | Route |
 | --- | --- |
@@ -78,6 +78,8 @@ python -B port/tools/tests/actor_controls.py
 **Inventory** counts registrations. A name, an address, a matching evaluator body and a trace of its effects answer different questions. There are 1,099 tracked C++ files under `tu/` at this revision. The unit list reports which have direct references here. A single reference does not establish how much of a file is understood. Headers, host code, assembly, shaders and generated code need their own inventories before anyone can report whole-source coverage.
 
 **Source traces** identify decisions, inputs, writes and exits. Link a symbol to its precise source line with the symbol as the label. The checker catches moved labels in linked source files. It cannot verify control flow, conditional compilation or Xbox equivalence. Recheck changes to the body even if the label stayed put.
+
+When lines move, run `python -B port/tools/refresh_engine_links.py <base>` with a commit where the current notes still matched the source. Inspect the proposed counts, then add `--write` to update unchanged lines. The helper refuses to rewrite a page that changed since the base. A nonzero exit can leave safe moves applied and lists rewritten targets for manual review. Inspect the diff and rerun `python -B port/tools/engine_map.py` and `python -B port/tools/tests/test_unit_evidence.py` afterwards.
 
 **Runtime evidence** should include build, map, simulation mode, observed state and a control. Distinguish a callback registration from a call observed in play. Where a recording omits an event, check the producer and its filters first.
 

@@ -7,10 +7,18 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import engine_map
+from refresh_engine_links import relocate
 import unit_evidence as evidence
 
 
 class UnitEvidence(unittest.TestCase):
+    def test_move_only_unchanged_lines(self):
+        # Insert after 2, replace 4 and 5, delete 7.
+        hunks = [(2, 0, 3), (4, 2, 1), (7, 1, 0)]
+        self.assertEqual([relocate(i, hunks) for i in range(1, 9)],
+                         [1, 2, 6, None, None, 8, None, 9])
+        self.assertEqual(relocate(1, [(0, 0, 1)]), 2)
+
     def test_definition_required_at_reviewed_line(self):
         row = dict(path="tu/a.cpp", line="1", symbol="jump")
         for text in ("// jump() {}", "void jump();", "void highjump() {}",

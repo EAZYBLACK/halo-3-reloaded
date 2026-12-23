@@ -40,13 +40,14 @@ def systems(root):
     return fields, rows
 
 
+SOURCE_LINK = re.compile(r"\[([^\]]+)\]\(\.\./\.\./((?:tu|include|port)/[^)#]+)#L(\d+)\)")
+
+
 def references():
     # Check only source files linked by the notes. The label must occur at the target.
     links = defaultdict(list)
     for page in sorted(DOCS.glob("*.md")):
-        for label, path, number in re.findall(
-                r"\[([^\]]+)\]\(\.\./\.\./((?:tu|include|port)/[^)#]+)#L(\d+)\)",
-                page.read_text(encoding="utf-8")):
+        for label, path, number in SOURCE_LINK.findall(page.read_text(encoding="utf-8")):
             links[path].append((int(number), label.strip("`"), page.name))
     if not links:
         raise ValueError("No engine map source links found")

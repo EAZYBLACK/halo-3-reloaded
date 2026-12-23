@@ -150,7 +150,7 @@ The [script adapter](../../port/tools/tests/vitality_script.h) supplies evaluate
 
 ## Recovery and damage history
 
-The object loop calls [`object_damage_update`](../../tu/objectslibxbox/objects.cpp#L6626). In the fixture, at both 30 and 60 ticks per second, a 90-point hit left half body and no shield. A one-second body delay expired before regeneration, which reached the configured 75% cap. A two-second shield delay reached zero on the last countdown tick. The next update restored the first fraction of shield.
+The object loop calls [`object_damage_update`](../../tu/objectslibxbox/objects.cpp#L6630). In the fixture, at both 30 and 60 ticks per second, a 90-point hit left half body and no shield. A one-second body delay expired before regeneration, which reached the configured 75% cap. A two-second shield delay reached zero on the last countdown tick. The next update restored the first fraction of shield.
 
 * A 200% recharge trait halved the [`shield_stun_time`](../../tu/objectslibxbox/damage.cpp#L3618) delay and doubled recovery speed. Zero recharge kept an empty shield empty. A negative 25% setting drained a full shield to 87.5% in one second with the test rate.
 * A [`0x7fff`](../../tu/objectslibxbox/damage.cpp#L4382) shield timer stayed frozen. Simulated prediction also left nonzero body and shield timers unchanged during the test.

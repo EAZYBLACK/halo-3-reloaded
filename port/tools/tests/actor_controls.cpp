@@ -119,6 +119,7 @@ struct unit_datum {
         int object_type = _object_type_biped, gamestate_index = 4, parent_object_index = -1, damage_flags = 0;
     } object;
     struct {
+        long controller_player_index = -1, driver_object_index = -1;
         long player_index = -1, actor_index = 6, simulation_actor_datum_index = -1;
         long simulation_player_identifier = -1, simulation_player_index = -1;
         int animation_state = 0;
@@ -142,11 +143,24 @@ struct remote_entry {
     struct { int entity, mode, x, y, z; } pose;
     unsigned received;
 };
-struct campaign_data { bool waiting_for_map_reset; remote_entry remote[256]; } g_campaign_state{};
+struct campaign_data { bool waiting_for_map_reset; remote_entry remote[campaign_gameplay::entity_slots]; } g_campaign_state{};
 bool campaign_state_is_client() { return true; }
 long entity_from_gamestate(long index) { return index; }
 unsigned network_time_get() { return 2000; }
 
+constexpr int _object_mask_unit = 1;
+unit_datum driver;
+const unit_datum *object_try_and_get_and_verify_type(long index, long mask) {
+    assert(index == 7 && mask == _object_mask_unit);
+    return &driver;
+}
+int motion_checks;
+void check_motion(const unit_datum *unit, long entity) {
+    assert(unit == &subject && entity == subject.object.gamestate_index);
+    ++motion_checks;
+}
+
+#define PD_EVENT(...) ((void)0)
 #include "decisions.inc"
 
 static void allocation() {
@@ -197,10 +211,28 @@ static void motion() {
 }
 
 static void pose() {
+    // Reuse slot 4 with a new handle. The old pose must not leak into the new unit.
+    subject.object.gamestate_index = campaign_gameplay::entity_slots + 4;
     auto &remote = g_campaign_state.remote[4];
     remote = {true, {4, _string_id_patrol, 0, 0, -127}, 900};
     auto &u = subject.unit;
+    u.animation_state = 0;
     u.throttle.k = 0;
+    simulation_campaign_state_apply_pose(&subject);
+    assert(motion_checks == 1 && u.animation_state == 0);
+    remote.pose.entity = subject.object.gamestate_index;
+    u.controller_player_index = 2;
+    simulation_campaign_state_apply_pose(&subject);
+    u.controller_player_index = -1;
+    u.driver_object_index = 7;
+    driver.unit.player_index = 2;
+    simulation_campaign_state_apply_pose(&subject);
+    assert(motion_checks == 1 && u.animation_state == 0);
+    driver.unit.player_index = -1;
+    subject.object.parent_object_index = 9;
+    simulation_campaign_state_apply_pose(&subject);
+    assert(motion_checks == 2 && u.animation_state == 0);
+    subject.object.parent_object_index = -1;
     simulation_campaign_state_apply_pose(&subject);
     assert(u.animation_state == _string_id_patrol && u.throttle.k == 0);
     u.simulation_actor_datum_index = -1;

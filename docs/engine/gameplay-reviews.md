@@ -114,7 +114,7 @@ With access locked to a valid controlling body the fixture read its zero velocit
 
 ### Position correction at distance boundaries
 
-**Verified** · [`simulation_evaluate_position_update`](../../tu/networkinglibxbox/simulation_game_internal.cpp#L559)
+**Verified** · [`simulation_evaluate_position_update`](../../tu/networkinglibxbox/simulation_game_internal.cpp#L565)
 
 The selector uses strict greater-than comparisons. The test supplies obstruction and teleporter results, varies parenting and checks phantom history just inside and exactly at one second. Applying the resulting correction is a separate step. [Test](../../port/tools/tests/biped_motion.py) and [trace](position-corrections.md).
 
@@ -124,7 +124,7 @@ The selector uses strict greater-than comparisons. The test supplies obstruction
 
 **Verified** · [`c_simulation_world::create_actor`](../../tu/networkinglibxbox/simulation_world.cpp#L587)
 
-After 16 allocations the next request returned −1 and warned. Releasing a slot let the previously unassigned unit use slot 11. The test controls availability. The [event test](shot-registration.md) also exercised the separate [`simulation_queue_event_apply`](../../tu/networkinglibxbox/simulation_world.cpp#L2342) function with four recorded queue elements. [Test](../../port/tools/tests/actor_controls.py) and [trace](actor-controls.md).
+After 16 allocations the next request returned −1 and warned. Releasing a slot let the previously unassigned unit use slot 11. The test controls availability. The [event test](shot-registration.md) also exercised the separate [`simulation_queue_event_apply`](../../tu/networkinglibxbox/simulation_world.cpp#L2368) function with four recorded queue elements. [Test](../../port/tools/tests/actor_controls.py) and [trace](actor-controls.md).
 
 ### Direct control versus a simulation slot
 
@@ -236,7 +236,7 @@ The tick builds and applies the update before the main work gated by flag bit 0.
 
 ### Which machines run the main AI pass
 
-**Understood** · [`ai_update`](../../tu/ailibxbox/ai.cpp#L2396)
+**Understood** · [`ai_update`](../../tu/ailibxbox/ai.cpp#L2404)
 
 The main pass requires the AI gate and excludes predicted simulation type 4. Squads and objectives precede actor updates. The separate flock path can still run on a predicted machine. [Trace](encounters.md).
 
@@ -260,7 +260,7 @@ The script start slot inhibits player input and AI dialogue and chooses camera m
 
 ### Consuming a pending map save
 
-**Understood** · [`main_loop_process_global_state_changes`](../../tu/blamlibxbox/main.cpp#L3337)
+**Understood** · [`main_loop_process_global_state_changes`](../../tu/blamlibxbox/main.cpp#L3345)
 
 The main loop processes zone and scenario changes before the save request. An in-progress game can call the state saver. The request clears even if that gate fails. Save-and-exit uses a separate flag. [Trace](campaign.md).
 
@@ -376,12 +376,12 @@ The actor observation remains a source trace starting at [`simulation_action_act
 
 ### Meaning of the controller update fields
 
-**Understood** · [`simulation_game_units_set_predicted_controller`](../../tu/networkinglibxbox/simulation_game_units.cpp#L2521)
+**Understood** · [`simulation_game_units_set_predicted_controller`](../../tu/networkinglibxbox/simulation_game_units.cpp#L2525)
 
 Component 14 carries slot, squad and starting location under generic packet field names. The receiver stores the slot in the player identifier field. A later local binding step still needs a free slot. [Trace](actor-controls.md).
 
 ### Sampling movement for replication
 
-**Understood** · [`object_handle_update`](../../tu/networkinglibxbox/simulation_game_objects.cpp#L453)
+**Understood** · [`object_handle_update`](../../tu/networkinglibxbox/simulation_game_objects.cpp#L462)
 
 The unit passes the low mask bits to the object sampler. Unparented velocity samples are limited and tested per component before encoding, which separately treats magnitudes below 0.03 as zero. A detected change can therefore arrive as zero. [Trace](position-corrections.md).

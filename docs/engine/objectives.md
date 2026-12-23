@@ -20,7 +20,7 @@ All three paths can call [`squad_set_objective`](../../tu/ailibxbox/objectives.c
 
 ## When does a decision happen?
 
-[`objectives_update`](../../tu/ailibxbox/objectives.cpp#L213) runs between squads and clumps in [`ai_update`](../../tu/ailibxbox/ai.cpp#L2396).
+[`objectives_update`](../../tu/ailibxbox/objectives.cpp#L213) runs between squads and clumps in [`ai_update`](../../tu/ailibxbox/ai.cpp#L2404).
 
 1. Every objective gets an [`objective_update`](../../tu/ailibxbox/objectives.cpp#L2739) call. Unchanged records return immediately. A changed record zeroes task counts, adds [`living_count`](../../tu/ailibxbox/objectives.cpp#L2764) for valid assignments, checks active squads on **both** lists, runs [`task_update`](../../tu/ailibxbox/objectives.cpp#L2784) and [`task_update_behaviors`](../../tu/ailibxbox/objectives.cpp#L2791), and clears `changed` when there are no active squads.
 2. Starting at `next_decision_index`, the scheduler tries at most the number of objectives. A negative or past-end cursor resets to zero **before a probe**. Each probe advances the cursor, including the successful one. The first true [`objective_decide`](../../tu/ailibxbox/objectives.cpp#L626) ends the search.
