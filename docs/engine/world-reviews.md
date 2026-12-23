@@ -90,7 +90,7 @@ Reads the first version of the format, in which every change holds the full valu
 
 **Understood** · [`collision_test_vector`](../../tu/blamlibxbox/collisions.cpp#L1936)
 
-The question behind every bullet, camera and sight test. The line first goes through the active pieces of the world, nearest first. Then the separate building parts and objects in the rooms it passed are tested, also in rooms joined to them. The nearest hit wins, unless the caller only wants to know if there is any. The answer says what was hit, where, which way the surface faces and what it is made of. A second set of functions gives all surfaces near a point, which is what walking uses.
+The question behind every bullet, camera and sight test. The line first goes through the active pieces of the world, nearest first. Then the separate building parts and objects in the rooms it passed are tested, also in rooms joined to them. The nearest hit wins, unless the caller only wants to know if there is any. The answer says what was hit, where, which way the surface faces and what it is made of. A second set of functions gives all surfaces near a point: cameras use it to stay out of walls, and teleporters to see if the exit is free. Walking uses the physics library instead.
 
 ### A line through the walls of a level
 
@@ -110,11 +110,11 @@ Goes down the tree of planes, at each step to the side on which the point lies, 
 
 The same idea in two dimensions: several surfaces can lie in one plane, and this finds the one at the given place.
 
-### Rounded surfaces for walking
+### Rounded surfaces near a point
 
 **Understood** · [`collision_features_from_line`](../../tu/blamlibxbox/collision_features.cpp#L159)
 
-For a body with a certain height and width, corners, edges and faces near it are turned into balls, cylinders and slabs. The body can then be treated as a single point that slides along them. The rounding means that a small edge has no sharp corner to get caught on. Surfaces on the seam between two loaded pieces of the world are left out ([`structure_bsp_surface_is_active`](../../tu/blamlibxbox/collision_features.cpp#L709)).
+For something with a certain height and width, corners, edges and faces near it are turned into balls, cylinders and slabs. It can then be treated as a single point that slides along them. Cameras and the check for a free teleporter exit use this; walking does not. The rounding means that a small edge has no sharp corner to get caught on. Surfaces on the seam between two loaded pieces of the world are left out ([`structure_bsp_surface_is_active`](../../tu/blamlibxbox/collision_features.cpp#L709)).
 
 ### A line against a character or vehicle
 
@@ -168,7 +168,7 @@ Each pane has one bit: whole or broken. When it breaks, an event is stored with 
 
 **Understood** · [`cluster_partition_reconnect`](../../tu/blamlibxbox/cluster_partitions.cpp#L125)
 
-Every object, light and effect is in the lists of all rooms it touches. Moving one takes it out of the old lists and puts it into the new ones. It can be in up to 256 rooms at once. Searches near a point only need to look at a few of these lists.
+Every object and light is in the lists of all rooms it touches. Moving one takes it out of the old lists and puts it into the new ones. It can be in up to 256 rooms at once. Searches near a point only need to look at a few of these lists.
 
 ### Which rooms does this ball reach?
 
@@ -186,7 +186,7 @@ Takes the list "visible if all doors are closed" and adds what each open door ma
 
 **Understood** · [`structure_seams_connect`](../../tu/blamlibxbox/structure_seams.cpp#L312)
 
-Where two pieces of a mission meet, both contain the same seam. When both are loaded, the rooms and edges on each side are matched by position, and from then on sight, collision and sound go across. When one is taken away, the seam is solid again.
+Where two pieces of a mission meet, both contain the same seam. When both are loaded, the rooms on each side are matched by position and the edges by a ready-made list in the map, and from then on sight, collision and sound go across. When one is taken away, the seam is solid again.
 
 ### How far sound has to travel
 
@@ -236,13 +236,13 @@ Turns a rectangle on the screen into the walls of the pyramid behind it, with a 
 
 **Understood** · [`visibility_volume_test_sphere_vmx`](../../tu/blamlibxbox/visibility_test.cpp#L27)
 
-Compares one ball with six planes at the same time and answers outside, partly inside or fully inside. This runs for every object in every view.
+Compares one ball with six planes at the same time and answers outside, partly inside or fully inside. This runs very often: for most objects in the visible rooms, in most views.
 
 ### Is this object visible?
 
 **Understood** · [`c_visibility_collection::object_try_and_add_to_collection`](../../tu/blamlibxbox/visibility_collection_objects.cpp#L160)
 
-Each object in the visible rooms is tested once, even when it is in several rooms. An object outside the view is still kept if its shadow falls into it. Objects that are far away fade out and are then left out.
+Each object is added only once, even when it is in several rooms. Until it is found visible it is tested again for each room, because each room is seen through a different opening. An object outside the view is still kept if its shadow falls into it. Objects that are far away fade out and are then left out.
 
 ### Which pieces of the level are visible?
 
@@ -254,7 +254,7 @@ Does the same for the level itself, down to small parts of a room, using a searc
 
 **Understood** · [`c_visibility_collection::postprocess_filter_unlight_non_visible_items`](../../tu/blamlibxbox/visibility_collection_filters.cpp#L9)
 
-A light collects everything it reaches. This goes through that list and removes the light from everything the camera did not collect, because nobody would see it.
+A light collects everything it reaches. This goes through that list and removes the light from every object and repeated building part the camera did not collect, because nobody would see it. The walls of the rooms stay in.
 
 ### How detailed an object is drawn
 
@@ -286,13 +286,13 @@ Lists the bodies in the physics world: first those that move, then those at rest
 
 **Understood** · [`halo_managed_memory_address`](../../tu/blamlibxbox/havok_halo_external.cpp#L10)
 
-Tells the physics library if a piece of memory belongs to the fixed block in which the game keeps the physics world.
+Tells the physics library if a piece of memory belongs to the loaded map, because the library must not free such parts.
 
 ### When physics runs out of memory
 
 **Understood** · [`havok_memory_garbage_collect`](../../tu/blamlibxbox/havok_memory.cpp#L271)
 
-Physics has a fixed amount of memory. At 74, 78 and 82 percent it reports growing trouble. From the second step on, the game breaks up large groups of touching objects, going from mild to harsh, until there is room again. There are two emergency pools behind the normal one.
+Physics has a fixed amount of memory. At 74, 78 and 82 percent it reports growing trouble. From the second step on, the game breaks up large groups of touching objects, going from mild to harsh, until there is room again. There is one emergency pool behind the normal one. The code has a place for a second, but it is never made.
 
 ### Wall surfaces as physics shapes
 
@@ -322,7 +322,7 @@ Rays, "would this shape fit here?", closest points and the speed of a point on a
 
 **Understood** · [`havok_proxies_update`](../../tu/blamlibxbox/havok_proxies.cpp#L463)
 
-A unit can get an invisible double that is moved exactly to where the unit will be at the end of the tick, and pushes other things aside with full force. There are only 16. When they run short, players keep theirs and others lose them after a second.
+A unit can get an invisible double that is steered, with limited speed, towards where the unit will be at the end of the tick. It touches only certain larger objects that are specially marked in their data. There are only 16. When they run short, players keep theirs and others lose them after a second.
 
 ### Preparing the physics search trees
 
@@ -346,7 +346,7 @@ Every movable object has a set of simple shapes, such as boxes, balls and pills,
 
 **Understood** · [`physics_constants_reset`](../../tu/blamlibxbox/physics_constants.cpp#L94)
 
-Holds gravity, the density of air and water, and the steepest slope one can stand on. They go back to their normal values with every map; scripts and the rules of a match can change gravity.
+Holds gravity, the density of air and water, and the steepest slope one can stand on. They go back to their normal values with every map; scripts can change gravity. The rules of a match only change how strongly it pulls on each player.
 
 ### Values that speed up and slow down
 
@@ -364,13 +364,13 @@ Moves a single point with gravity, air drag and up to three bounces in a tick, a
 
 **Understood** · [`water_physics_update`](../../tu/blamlibxbox/water_physics.cpp#L656)
 
-For each body part of an object it works out how much is under water, and adds lift, drag and the current of a river. Going in and coming out make a splash with a size that fits the object, and moving makes ripples. After some time in the water the next value in a list of densities is used, so how well something floats can change with time.
+For each body part of an object it works out how much is under water, and adds lift, drag and the current of a river. Going in makes a splash with a size that fits the object, if it was out of the water for at least half a second. Moving makes ripples. Coming out makes no splash here. After some time in the water the next value in a list of densities is used, so how well something floats can change with time.
 
-### The legs of a Scarab
+### The legs of a walking vehicle
 
 **Understood** · [`c_walker_physics::keyframe_leg`](../../tu/blamlibxbox/walker_physics.cpp#L155)
 
-Moves the legs of very large walkers. The place for each foot is chosen, and the joints are driven towards it with motors, not by an animation. If a leg cannot get there, it is marked as stuck.
+Moves the legs of the vehicle kind that the source calls [mantis](vehicle-reviews.md). The place for each foot is chosen, and the joints are driven towards it with motors, not by an animation. A foot that touches something is marked, and when enough feet do, the body is held steady. The Scarab does not use this; it has its own code.
 
 ### The body shape of a character
 
@@ -408,7 +408,7 @@ Turns a flying character towards its aim and leans it into the curve. Going into
 
 **Understood** · [`player_control_update_player`](../../tu/blamlibxbox/player_control.cpp#L2058)
 
-Turns sticks and buttons into one action record per player: move, look, fire, grenade, chosen weapon and zoom. This record is all the simulation ever gets from a player, and it is also what goes over the network and into films. A short press on the zoom button changes the zoom; one held for more than 15 ticks goes back when released. In an aircraft the view levels out by itself after a while. The port holds a quick tap until the next tick has seen it, because it may draw several pictures in one tick ([`player_control_latch_taps`](../../tu/blamlibxbox/player_control.cpp#L1994)).
+Turns sticks and buttons into one action record per player: move, look, fire, grenade, chosen weapon and zoom. This record is the main thing the simulation gets from a player, and it is also what goes over the network and into films. Online, a few actions, such as grenades and melee hits, are also sent as separate requests. A short press on the zoom button changes the zoom; one held for more than 15 ticks goes back when released. On foot, with automatic centring switched on, the view levels out after the player has moved for a while without looking up or down. In a vehicle it can level out at once, if the vehicle's data asks for it. The port holds a quick tap until the next tick has seen it, because it may draw several pictures in one tick ([`player_control_latch_taps`](../../tu/blamlibxbox/player_control.cpp#L1994)).
 
 ### Help with aiming
 
@@ -426,7 +426,7 @@ Decides when to show a hint such as "press this to reload". A hint needs the rig
 
 **Understood** · [`player_effect_start_response`](../../tu/blamlibxbox/player_effects.cpp#L294)
 
-One hit can start a coloured flash, arrows towards the attacker, a tint, controller rumble and two kinds of camera movement. Which of them, and how strong, comes from data attached to the damage, with separate sets for shields up and shields down. A weaker flash does not replace a more important one that is still running. The port smooths the camera movement between ticks.
+One hit can start a coloured flash, arrows towards the attacker, a tint, controller rumble and two kinds of camera movement. Which of them, and how strong, comes from data attached to the damage, with separate sets for shields up and shields down. A less important flash does not replace a more important one that would last longer. The port smooths the camera movement between ticks.
 
 ### Controller vibration
 
@@ -506,7 +506,7 @@ Moves on a track of points around the vehicle: looking down puts it higher, look
 
 **Understood** · [`c_dead_camera::update`](../../tu/blamlibxbox/dead_camera.cpp#L112)
 
-Stays above the body and looks at whoever made the kill. For a player who fell out of the world, the camera stops where it is and only turns to follow the fall. When a mission is lost, it slowly pulls back.
+Stays above the body. In multiplayer it looks at the attacker who did the most damage, usually the killer; in the campaign it looks down past the body. For a player who fell out of the world, the camera stops where it is and only turns to follow the fall. When a mission is lost, it slowly pulls back.
 
 ### Circling around something
 
@@ -518,7 +518,7 @@ Turns around an object at a distance the player can change. A big object, such a
 
 **Understood** · [`c_flying_camera::update`](../../tu/blamlibxbox/flying_camera.cpp#L147)
 
-The free camera for films. It moves in any direction, speeds up while a trigger is held, and can zoom in. When collision is on it slides along walls, and if it ends up outside the map it is put back to the nearest spot inside.
+The free camera for films. It moves in any direction, speeds up while a trigger is held, and can zoom in. When collision is on it slides along walls. If it leaves the map or the allowed area, it is put behind the nearest player.
 
 ### A camera that does not move
 

@@ -6,7 +6,7 @@ A **piece** is a part of a map that can be loaded separately; the line test goes
 
 ## The short version
 
-1. The controller is turned into one small record per player. That record is all the game gets from a player, and also what goes over the network and into films.
+1. The controller is turned into one small record per player. That record is the main thing the game gets from a player, and also what goes over the network and into films.
 2. A map is cut into rooms joined by openings. Sight, sound, activity and loading all use the same rooms.
 3. Everything that asks "what is there?" uses the same few questions: a line, a point, or everything near a point.
 4. Physics is a bought-in library. A layer of files translates between it and the game.
@@ -45,7 +45,7 @@ In a mission only some pieces are loaded. When two loaded pieces touch, their se
 ## "What is there?"
 
 - **A line** ([`collision_test_vector`](../../tu/blamlibxbox/collisions.cpp#L1936)): bullets, cameras, and whether somebody can see you. It goes through the walls of each piece, nearest first, then the building parts and objects of the rooms it passed. The nearest hit counts.
-- **Near a point**: walking. Edges and corners near the body are rounded ([`collision_features_from_line`](../../tu/blamlibxbox/collision_features.cpp#L159)), and the body slides along them as a single point.
+- **Near a point**: keeping a camera out of walls, or checking that a teleporter's exit is free. Edges and corners nearby are rounded ([`collision_features_from_line`](../../tu/blamlibxbox/collision_features.cpp#L159)), so the camera slides along them as a single point. Walking uses the touching points of the physics world instead.
 - **A shape in the physics world** ([`havok_ray_cast_in_world`](../../tu/blamlibxbox/havok_utilities.cpp#L335)): "does this fit here?" and closest points.
 
 These do not use the same data. A line test uses exact walls and the collision shape of an object. Physics uses simpler shapes such as pills and boxes. That a bullet passes where a body would get stuck is therefore possible without a fault.
@@ -54,8 +54,8 @@ These do not use the same data. A line test uses exact walls and the collision s
 
 - A table of 32 kinds of body decides who can touch whom ([`havok_initialize_collision_filter`](../../tu/blamlibxbox/havok_collision_filter.cpp#L532)).
 - Physics has a fixed amount of memory. At 74, 78 and 82 percent the game reacts more and more strongly, up to breaking large heaps of touching objects apart ([`havok_memory_garbage_collect`](../../tu/blamlibxbox/havok_memory.cpp#L271)).
-- 16 units can have a solid invisible double that pushes other things aside. Players keep theirs first ([`havok_proxies_update`](../../tu/blamlibxbox/havok_proxies.cpp#L463)).
-- A Scarab walks with motors in its joints and not with an animation ([`c_walker_physics::keyframe_leg`](../../tu/blamlibxbox/walker_physics.cpp#L155)).
+- 16 units can have an invisible double that touches certain specially marked objects. Players keep theirs first ([`havok_proxies_update`](../../tu/blamlibxbox/havok_proxies.cpp#L463)).
+- One kind of walking vehicle moves its legs with motors in the joints and not with an animation ([`c_walker_physics::keyframe_leg`](../../tu/blamlibxbox/walker_physics.cpp#L155)). The Scarab is not that kind: [its animation moves it](vehicle-reviews.md).
 - Characters have a way of moving for each situation: on the ground, in the air, flying, dead, moved by an animation, or during a melee lunge.
 
 ## What gets drawn
@@ -102,7 +102,7 @@ When the camera jumps, look first for a change of kind without blend time, or a 
 | Question | Start at |
 | --- | --- |
 | Why did this shot go through, or stop? | [`collision_test_vector`](../../tu/blamlibxbox/collisions.cpp#L1936) |
-| Why does a player get stuck or slide here? | [`collision_features_from_line`](../../tu/blamlibxbox/collision_features.cpp#L159) |
+| Why does a player get stuck or slide here? | [`c_character_physics_mode_ground_datum::build_composite_ground_plane`](../../tu/blamlibxbox/character_physics_mode_ground.cpp#L499) |
 | Why did I die at this place? | [`scenario_kill_trigger_volumes_test_object`](../../tu/blamlibxbox/scenario_kill_trigger_volumes.cpp#L22) |
 | Why do two things not touch each other? | [`havok_initialize_collision_filter`](../../tu/blamlibxbox/havok_collision_filter.cpp#L532) |
 | Why does something vanish at the edge of the screen? | [`c_visibility_collection::object_try_and_add_to_collection`](../../tu/blamlibxbox/visibility_collection_objects.cpp#L160) |

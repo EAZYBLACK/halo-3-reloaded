@@ -40,7 +40,7 @@ A channel that does not run with time. Something else sets its position, for exa
 
 **Understood** · [`c_facial_animation_channel::update`](../../tu/blamlibxbox/facial_animation_channel.cpp#L400)
 
-Mixes nine moods, mouth shapes for speech and a small movement that comes back at random every few seconds, which a constant in the file calls a blink. The mouth shapes come from data stored with each spoken line, with three sounds per moment and a soft change between two moments. When the line ends, the mouth closes within a few ticks.
+Mixes nine moods, mouth shapes for speech and a small movement, probably a blink, that comes back at random every few seconds. The mouth shapes come from data stored with each spoken line, with three sounds per moment and a soft change between two moments. When the line ends, the mouth closes within a few ticks.
 
 ### Animations as data, and their marked moments
 
@@ -70,7 +70,7 @@ Some animations carry how far the body moves in each frame, for example a dive o
 
 **Understood** · [`g_codec_descriptions`](../../tu/blamlibxbox/animation_codecs.cpp#L1530)
 
-There are several packed forms: every frame stored in full, only key moments with the rest worked out in between, and small numbers in place of large ones. Each form has its own unpacking code, and this table chooses it by the number in the data. Turning is packed much smaller than moving. The interpolated versions, for drawing between ticks, were added for the port.
+There are several packed forms: every frame stored in full, only key moments with the rest worked out in between, and small numbers in place of large ones. Each form has its own unpacking code, and this table chooses it by the number in the data. Turning is packed smaller than moving. The interpolated versions, for a moment between two stored frames, are part of the original game.
 
 ### From animation to the angle of each bone
 
@@ -94,7 +94,7 @@ Turns the bones of a model into the matrices that bend its surface. Some bones, 
 
 **Understood** · [`mixing_board_get_blend_screen_bounds`](../../tu/blamlibxbox/mixing_board.cpp#L32)
 
-Despite the name this has nothing to do with sound. A "mixing board" is the set of extra animation layers of a character, such as those of a face, each with a slider that says how strongly it counts. This file sets all layers to their starting state and finds how far an aiming pose may turn.
+Despite the name this has nothing to do with sound. A "mixing board" is the set of extra animation layers of a character, such as aiming, looking and the face, plus a few sliders that say how strongly some of them count. This file sets all layers to their starting state and finds how far an aiming pose may turn.
 
 ### How strongly a layer counts
 
@@ -132,7 +132,7 @@ Materials form a family tree: each can name another material as its parent. The 
 
 **Understood** · [`decal_system_create`](../../tu/blamlibxbox/decals.cpp#L2528)
 
-Bullet holes, scorch marks and blood. The mark is thrown one unit forward from the hit. What it touches is cut to the shape of the walls and floors there, also around corners. There is room for 448 marks placed by the map and 256 made in play, with a smaller limit per kind. A mark is refused when too many of the same kind already overlap there.
+Bullet holes, scorch marks and blood. The mark is thrown one unit forward from the hit. What it touches is cut to the shape of the walls and floors there, also around corners. There is room for 448 marks placed by the map and 256 made in play. Less important effects can have a lower limit. A mark is refused when too many of the same kind already overlap there.
 
 ### Trails behind moving things
 
@@ -150,7 +150,7 @@ Collects the values that a trail's settings may depend on, such as its age, its 
 
 **Understood** · [`c_light_volume::frame_advance`](../../tu/blamlibxbox/light_volumes.cpp#L418)
 
-Visible shafts of light, such as those of headlights. Length, density and shape can change over time. If the effect gives a second point, the shaft ends there. It is only drawn when the ball around it is in view.
+Visible shafts of light, such as those of headlights. Length, density and shape can change over time. If the effect gives a second point, the shaft ends there, unless its own length is shorter. It is only drawn when the ball around it is in view.
 
 ### What a light shaft can react to
 

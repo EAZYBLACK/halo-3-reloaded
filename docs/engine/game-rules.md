@@ -84,7 +84,7 @@ Every place that makes an object has a timer. Whether it starts when the object 
 
 ## Forge
 
-A Forge map is a list of up to 640 changes to the original map. At the start of a match every original object is compared with that list: removed, moved or left alone. New ones are then added, and the budget is counted again ([`map_variant_initialize_for_new_map`](world-reviews.md#a-forge-map)). While editing, only the machine of the player who holds an object moves it. Every other change is a request to the host.
+A Forge map is a list with room for 640 objects: those of the original map, changed or not, and the added ones. At the start of a match the removed ones are not created, the others get their place from the list, and new ones are added ([a Forge map](world-reviews.md#a-forge-map)). While editing, only the machine of the player who holds an object moves it. Every other change is a request to the host.
 
 ## Checkpoints and films
 

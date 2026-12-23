@@ -33,12 +33,12 @@ Slow work is rationed. Ten actors per tick get a full sight check, or five when 
 
 Knowledge sits in three layers. The group's record says where something was last known to be. The actor's own record says whether it can see or hear it. A tracking record, held for about four enemies per actor, says how long it has been lost.
 
-- **Group.** [`clumps_update`](../../tu/ailibxbox/clump.cpp#L1494) joins actors within about 5 units (15 for giants). [`clump_perception_update`](../../tu/ailibxbox/clump.cpp#L1296) keeps the best 20 things within 50 units. When one member notices an enemy, the others can start from the shared record.
+- **Group.** [`clumps_update`](../../tu/ailibxbox/clump.cpp#L1494) joins actors within about 5 units (15 for giants). [`clump_perception_update`](../../tu/ailibxbox/clump.cpp#L1296) keeps the best 20 things within 50 units, or further if a member can see further. When one member notices an enemy, the others can start from the shared record.
 - **Sight.** [`prop_status_refresh`](../../tu/ailibxbox/actor_perception.cpp#L1871) tests distance, angle, camouflage and cover. A partial view fills a meter in [`get_awareness_delta`](../../tu/ailibxbox/actor_perception.cpp#L1186), and the actor reacts when it is full. The meter is why an enemy can look straight at a player for a moment before reacting.
 - **Sound.** [`handle_sound`](../../tu/ailibxbox/event_handling.cpp#L264) offers a noise to groups within 30 units, or 40 for the louder kinds. It follows the map's connected spaces through [`calculate_pas`](../../tu/ailibxbox/event_handling.cpp#L202). Being bumped goes through [`actor_handle_bump`](../../tu/ailibxbox/event_handling.cpp#L341).
 - **Memory.** A lost enemy counts as "just lost" for a third of a second and is then remembered for about 30 seconds.
 - **Attention.** [`calculate_awareness`](../../tu/ailibxbox/actor_perception.cpp#L1272) measures how closely an enemy is watching this actor. It rises at once and fades slowly. Surprise attacks and flanking need it low. Taking cover from something frightening needs it high.
-- **Events.** [`stimulus_register`](../../tu/ailibxbox/actor_stimulus.cpp#L174) holds up to five one-tick events, such as "leader killed" or "shield gone". Several behaviors exist only to answer one of them.
+- **Events.** [`stimulus_register`](../../tu/ailibxbox/actor_stimulus.cpp#L174) holds up to five short events, such as "leader killed" or "shield gone". Several behaviors exist only to answer one of them.
 
 ## The threat ladder
 
@@ -147,7 +147,7 @@ So the panic depends on how the mission groups squads into tasks. Squads near a 
 
 ## Vehicles
 
-An actor decides to want a vehicle first and walks there later. [`ai_unit_get_seat_score`](../../tu/ailibxbox/ai_vehicles.cpp#L1165) rates seats within 30 units, [`ai_vehicle_reserve_seat`](../../tu/ailibxbox/ai_vehicles.cpp#L602) holds one, and behavior 102 gets in. Leaving a vehicle puts the actor back in its old squad if that is within 10 units, and it will not climb in again for 15 seconds.
+An actor decides to want a vehicle first and walks there later. [`ai_unit_get_seat_score`](../../tu/ailibxbox/ai_vehicles.cpp#L1165) rates seats within 30 units, [`ai_vehicle_reserve_seat`](../../tu/ailibxbox/ai_vehicles.cpp#L602) holds one, and behavior 102 gets in. Leaving a vehicle puts the actor back in its old squad if that is within 10 units. Only an actor that a player ordered out is kept from the same seat for 15 seconds.
 
 ## Players and friends
 
@@ -183,7 +183,7 @@ Everyone shares the lists above. These files add the exceptions:
 | Combat form | Never guards after losing sight, bursts when both arms are gone | [`behavior_flood_eject_parasite_get_desire`](../../tu/ailibxbox/actor_type_flood.cpp#L38) |
 | Pure forms | Plan a change of form, then carry it out | [`actor_morph_impl`](../../tu/ailibxbox/actor_type_pureform.cpp#L137) |
 | Sentinel | Grapples vehicles, swaps between three weapons | [`sentinel_enforcer_weapon_control_get_impulse`](../../tu/ailibxbox/actor_type_sentinel.cpp#L65) |
-| Guardian | Dashes away when close, cut off or in danger | [`behavior_surge_perform`](../../tu/ailibxbox/actor_type_guardian.cpp#L200) |
+| Guardian | Dashes away when an enemy is close, when cut off or when a vehicle comes at it | [`behavior_surge_perform`](../../tu/ailibxbox/actor_type_guardian.cpp#L200) |
 | Scarab | Its own lists, keeps 14–30 away | [`behavior_scarab_fight_perform`](../../tu/ailibxbox/actor_type_scarab.cpp#L503) |
 
 Elites, Brutes, Hunters and Marines have almost no code of their own. They differ through data: chances, limits, weapons and styles.
