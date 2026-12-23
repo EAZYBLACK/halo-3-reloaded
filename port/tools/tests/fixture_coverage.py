@@ -31,8 +31,8 @@ def profile(name, content):
     return profile_stage(name, content)[1]
 
 
-def measures(content, selected, functions):
-    # LLVM reports physical coordinates in decisions.inc, including regions for
+def measures(content, selected, functions, *, include="decisions.inc"):
+    # LLVM reports physical coordinates per included file, including regions for
     # stand-ins. Require an exact source copy and matching outer function braces.
     locations = {}
     for fn in functions:
@@ -40,7 +40,7 @@ def measures(content, selected, functions):
             continue
         region = fn["regions"][0]
         file_id = region[5]
-        if Path(fn["filenames"][file_id]).name != "decisions.inc":
+        if Path(fn["filenames"][file_id]).name != include:
             continue
         key = (region[0], region[2])
         locations.setdefault(key, []).append(fn)

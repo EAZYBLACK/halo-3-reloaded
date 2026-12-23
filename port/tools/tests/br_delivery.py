@@ -2,14 +2,16 @@
 
 import argparse
 from collections import Counter
+from contextlib import redirect_stdout
 from pathlib import Path
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 import br_timing
 import br_trace
 import mp_network
-from source_fixture import HERE, compile_fixture
+from source_fixture import HERE, compile_fixture, selections
 from weapon_inventory import checked
 
 # Exact clock shared with mp_network_timing.cpp. Only the observer truncates to milliseconds.
@@ -29,7 +31,7 @@ def send(sender, fire, config):
     cases = {(mode, start): f"{start} {stream} {remaining} {lower}\n"
              for mode, (stream, remaining, lower) in MODES.items()
              for start in (range(99) if mode in ("tick", "stream") else (19, 21))}
-    output = br_trace.run(sender, reports + "".join(cases.values())).splitlines()
+    output = sender(reports + "".join(cases.values())).splitlines()
     checked(len(output) == len(cases), "missing sender cases")
     packets = {}
     for key, line in zip(cases, output):
@@ -147,12 +149,31 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("maps", type=Path)
     parser.add_argument("--verbose", action="store_true")
+    parser.add_argument("--coverage", action="store_true", help="measure the sender stage only")
     args = parser.parse_args()
     config = br_trace.profile(args.maps)
     with br_timing.executables() as (fire, flight, damage), TemporaryDirectory() as folder:
         tmp = Path(folder)
-        sender = compile_fixture("br_delivery.cpp", tmp, mp_network.prepare("sender", tmp), ("-I", str(HERE)))
-        inspect(config, fire, flight, damage, sender, args.verbose)
+        content = mp_network.prepare("sender", tmp)
+        flags = ("-I", str(HERE), "-I", str(tmp))
+        if not args.coverage:
+            exe = compile_fixture("br_delivery.cpp", tmp, content, flags)
+            inspect(config, fire, flight, damage, lambda data: br_trace.run(exe, data), args.verbose)
+            return
+
+        from fixture_coverage import measures, profile_stage, write_report
+        rows = []
+
+        def profile_sender(data):
+            output, functions = profile_stage("br_delivery.cpp", content, flags, data.encode("ascii"))
+            rows.extend(measures(content, selections(mp_network.TIMING), functions))
+            bodies = (tmp / "sender.inc").read_text(encoding="utf-8")
+            rows.extend(measures(bodies, selections(mp_network.SENDER), functions, include="sender.inc"))
+            return output.decode("ascii")
+
+        with redirect_stdout(sys.stderr):
+            inspect(config, fire, flight, damage, profile_sender, args.verbose)
+        write_report(("br_delivery.cpp", *row) for row in rows)
 
 
 if __name__ == "__main__":

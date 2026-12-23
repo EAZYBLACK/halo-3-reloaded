@@ -30,6 +30,16 @@ class FixtureCoverage(unittest.TestCase):
         self.assertEqual(rows, [("tu/example.cpp", 51, "can_fire", 3, 1, 2, "53:12:F",
                                  sha256(self.body.encode()).hexdigest())])
 
+    def test_multiple_includes_at_same_lines(self):
+        sender = self.profile()
+        sender["filenames"][0] = "sender.inc"
+        sender["count"] = 9
+        profiles = [sender, self.profile()]
+        row, = measures(self.content, self.selected, profiles, include="sender.inc")
+        self.assertEqual(row[3], 9)
+        row, = measures(self.content, self.selected, profiles)
+        self.assertEqual(row[3], 3)
+
     def test_missing_and_ambiguous(self):
         for functions in ([], [self.profile(), self.profile()]):
             with self.assertRaises(ValueError):
