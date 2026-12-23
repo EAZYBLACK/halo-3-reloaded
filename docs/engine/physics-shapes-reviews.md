@@ -224,7 +224,7 @@ Up to three contacts: the two ends and the nearest edge. A note about the triang
 
 **Understood** · [`create_box_box_agent`](../../tu/hkcollide/hkBoxBoxAgent.cpp#L57)
 
-Two boxes get their own test, except when one is so thin that the allowed gap is about as large as the box itself. Then the general test for solids is used.
+Two boxes get their own test when the pair is checked only at the end of a step and neither is very thin. In all other cases the general test for solids is used.
 
 ### The memory of two boxes
 
@@ -498,7 +498,7 @@ Calls the box maths and keeps the contacts in the memory that belongs to the pai
 
 **Understood** · [`process`](../../tu/hkinternal/hkCapsuleTriangleAgent3.cpp#L134)
 
-The same test as the older one, for the triangles of a mesh. It keeps the numbers of its triangle, so that only the capsule has to be looked at again.
+The same test as the older one, for the triangles of a mesh. It keeps a few lengths of its triangle, so that they need not be worked out again.
 
 ### A list of shapes, newer version
 

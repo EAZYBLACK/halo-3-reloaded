@@ -144,7 +144,7 @@ Writes text to whatever is behind it, such as a file or a growing list in memory
 
 **Understood** · [`printf`](../../tu/hkbase/hkTraceStream.cpp#L24)
 
-Writes a line with a title in front of it. Titles can be switched off one by one.
+Writes a line, sometimes with a running number in front. Each line belongs to a title, which is not written but can be switched off. Nothing in the game was found to use this.
 
 ### Reading bytes: the common part
 

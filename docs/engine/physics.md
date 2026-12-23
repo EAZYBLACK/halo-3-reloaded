@@ -7,7 +7,7 @@ A **body** is a thing that physics can move. A **contact** is a spot where two b
 ## The short version
 
 1. Physics runs once per game tick, on one worker, always in the same order.
-2. Bodies that touch are put in one group and solved together. A group that has been still long enough goes to sleep and costs almost nothing.
+2. Bodies that touch, or are about to, are put in one group and solved together. A group that has been still long enough goes to sleep and costs almost nothing.
 3. Finding contacts happens in two rounds: a rough one with boxes, then an exact one for the few pairs that are left.
 4. Every joint and contact asks for a small push. The list is gone through eight times until they roughly agree.
 5. Most things are checked along their whole path, so that they do not pass through a wall between two steps. Small debris is checked only at the end of each step.
@@ -97,7 +97,7 @@ The library was made for many games. No use in Halo's own code was found for the
 | Name | What it does |
 | --- | --- |
 | `phantom`, `volume` | An area that notices bodies. It has nothing to do with the Covenant ship |
-| `island` | A group of bodies that touch |
+| `island` | A group of bodies that touch or are about to |
 | `agent` | The tester for one pair of bodies. It has nothing to do with AI |
 | `mopp`, `bvh` | The search tree of a mesh |
 | `gsk`, `simplex` | The search for the nearest points of two solids |

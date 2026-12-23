@@ -84,7 +84,7 @@ Packs a piece of memory in one go. The game changed the original so that its own
 
 **Understood** · [`uncompress2`](../../tu/zlibxbox/uncompr.cpp#L10)
 
-Unpacks a piece of memory in one go. It reports an error when the packed data is damaged or ends early. The game uses it for a saved game state, whether it comes from disc or from another machine during a join.
+Unpacks a piece of memory in one go. It reports an error when the packed data is damaged or ends early. The game uses it for a saved game state, whether it comes from disc or from another machine during a join, and for a picture downloaded from the online service.
 
 ### Short codes for common values
 
@@ -134,7 +134,7 @@ The picture tools have their own copy of the packer. Ten levels go from quick to
 
 **Understood** · [`png_write_IHDR`](../../tu/d3dx9/pngwutil.cpp#L569)
 
-Writes the parts of a PNG file: the opening mark, the size and kind of picture, the colours, the packed rows and the end. A size or kind that is not allowed stops the writing.
+Writes the parts of a PNG file: the opening mark, the size and kind of picture, the colours, the packed rows and the end. A kind of colour that is not allowed stops the writing.
 
 ### Writing the markers of a JPEG picture
 
@@ -154,7 +154,7 @@ Sets up each stage once before a picture is packed: colour change, shrinking, sp
 
 **Understood** · [`d3d_device_issue_occlusion_query`](../../tu/d3d9/query.cpp#L7)
 
-Writes the question "can anything of the next shape be seen" straight into the graphics hardware's list. Up to 64 numbered questions can be open, and one that was not waiting before is marked as waiting. The game uses it so that the hardware can skip something by itself when its test shape was hidden.
+Writes the question "can anything of the next shape be seen" straight into the graphics hardware's list. Up to 64 numbered questions can be open, and one that was not waiting before is marked as waiting. On the console, the game uses it so that the hardware can skip something by itself when its test shape was hidden. On PC that skipping does nothing, so the thing is always drawn.
 
 ### Telling the hardware the size of a model
 

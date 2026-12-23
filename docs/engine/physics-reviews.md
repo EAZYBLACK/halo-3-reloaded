@@ -10,7 +10,7 @@ One entry per file for 81 files about the physics step, bodies, contacts, joints
 
 **Understood** · [`simulate_toi`](../../tu/hkinternal/hkContinuousSimulation.cpp#L1167)
 
-This is the kind of simulation Halo asks for. After everything has moved, each touching pair is checked along its whole path, not only at the end. A hit partway through goes into a list with its exact time. The earliest one is handled first: the bodies are put where they were at that moment, the bounce is worked out with gravity switched off, and the bodies then move on for the rest of the step. A body that would be pushed too deep into something joins the group being solved. The list holds a fixed number of hits, and a new hit is dropped with a warning when it is full.
+This is the kind of simulation Halo asks for. After everything has moved, pairs that matter enough are checked along their whole path. Loose debris is mostly checked only at the end. A hit partway through goes into a list with its exact time. The earliest one is handled first: the bodies are put where they were at that moment, the bounce is worked out with gravity switched off, and the bodies then move on for the rest of the step. A body that would be pushed too deep into something joins the group being solved. The list holds a fixed number of hits, and a new hit is dropped with a warning when it is full.
 
 ### How much work one mid-step hit may cost
 
@@ -54,7 +54,7 @@ While a step is running, nothing may be added, removed or changed. A request mad
 
 **Understood** · [`is_fully_connected`](../../tu/hkdynamics/hkSimulationIsland.cpp#L164)
 
-A group holds every moving body that is connected by a contact or a joint, with its contacts and its actions. Scenery that never moves does not join groups together, so two crates on the same floor stay separate. This file adds and removes members and checks whether the group is still in one piece. An older way of deciding on sleep is also here, but the world's settings leave it off.
+A group holds every moving body that is linked by a joint, by a shared action or by being close enough to be tested for contact. They do not have to touch yet. Scenery that never moves does not join groups together, so two crates on the same floor stay separate. This file adds and removes members and checks whether the group is still in one piece. An older way of deciding on sleep is also here, but the world's settings leave it off.
 
 ### Joining, splitting and putting groups to sleep
 
@@ -500,7 +500,7 @@ Reads a short list of commands and adds or removes joints. It knows only those t
 
 **Understood** · [`add_property`](../../tu/hkdynamics/hkWorldObject.cpp#L51)
 
-Holds the shape, the owner and a small list of extra values that can be attached under a number. Adding a number that is already there does nothing. Changing the count of who is using it waits if the world is busy.
+Holds the shape, the owner and a small list of extra values that can be attached under a number. Adding a number that is already there does nothing. There is also a careful way to change the count of who is using it, which waits if the world is busy.
 
 ### A bundle of bodies that belong together
 
