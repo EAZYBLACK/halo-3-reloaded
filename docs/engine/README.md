@@ -50,6 +50,7 @@ Start with the question you need to answer. The initial source survey used `eac8
 | In which order is a picture drawn, where do light and shadow come from, and what limits are there? | [How the picture is drawn](graphics.md) and [reviews of its files](graphics-reviews.md) |
 | How do bodies touch, stack, sleep and swing, and how is a fast one stopped at a wall? | [How physics works](physics.md) and the reviews of [steps and bodies](physics-reviews.md), [shapes](physics-shapes-reviews.md) and [tools](physics-tools-reviews.md) |
 | How does a video play, how is a saved state packed, and what else was bought in? | [Bought-in parts](library-parts.md) and [reviews of their files](library-parts-reviews.md) |
+| What did the PC version change inside the original engine, and what plays differently? | [Every changed file, one line each](pc-changes.md) |
 | What does this behavior number do and what starts it? | [Every behavior, its trigger and who can use it](ai-behaviors.md) |
 | What can this actor choose, and which child wins? | [Behavior registry and actor-specific selection](behaviors.md) |
 | Where does co-op AI control go when the slots fill up? | [Actor slots, motion channels and pose fallback](actor-controls.md) |
@@ -64,6 +65,8 @@ python -B port/tools/engine_map.py
 python -B port/tools/engine_map.py --systems
 python -B port/tools/engine_map.py --units
 python -B port/tools/engine_map.py --reviews
+python -B port/tools/engine_map.py --changes
+python -B port/tools/engine_map.py --port
 python -B port/tools/record_index.py
 python -B port/tools/tests/record_checks.py
 python -B port/tools/tests/trigger_score.py
