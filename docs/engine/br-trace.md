@@ -45,6 +45,8 @@ On the narrow patch all six remote projectiles launched. Only round one at each 
 
 ## Can one tick change a hit?
 
+The [joined delivery test](br-delivery.md) now derives the application ticks from a continuous sender and a modelled link. The comparison below varies those ticks directly.
+
 **Yes, in a controlled crossing.** All 180 remote rounds passed readiness and launched. The cone stayed at 0.20833 degrees with identical random draws per round. On a stationary target every shot did damage. With a moving target, shifting one application by a tick could put cover in the way. Even delaying the whole burst with its spacing intact could do this.
 
 Run the [timing replay](../../port/tools/tests/br_timing.py) on Windows with Python and clang++. Omit `--verbose` for the summary.

@@ -11,6 +11,7 @@ These are offline observations of reconstructed code. **Pass** means the named c
 | [Shooter, host and observer](#one-burst-across-three-roles) | Clean and fixed-delay counts agree | Injecting a duplicate displaced another round | End-to-end duplication, aim and live damage agreement |
 | [Packet timing](#packet-timing) | Steady transit can still produce 0/2/5 | Sender pacing and host frame timing can look identical | Which boundary moved in recorded matches |
 | [Sender pacing](#sender-pacing) | The packet writer reproduced the timer waits | A crowded packet can defer the same shot by another opportunity | Actual packet budgets and competing requests |
+| [Delivery through damage](br-delivery.md) | Three host launches in every schedule | A late final round hit cover even with regular spacing | Frequency and cause in live play |
 | [Rejected shots](#what-the-counter-misses) | Recovery refusal counted once | Early exits and accepted empty attempts are invisible to that counter | Frequency and cause in matches |
 | [Magazine and reserve](#when-ammo-changes) | Fresh state converges | An older update applied last restored two extra rounds until refreshed | Real update order and time to refresh |
 | [Moving targets](#moving-targets) | Both tested target types used the current node | A missing node removed the aim hint while the shot still fired | Which moving body or rider takes damage |
