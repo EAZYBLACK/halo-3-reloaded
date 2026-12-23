@@ -16,19 +16,19 @@ Start-up turns on the console's network layer, sockets and quality checks, then 
 
 **Understood** · [`transport_address_equivalent`](../../tu/networkinglibxbox/transport_address.cpp#L30)
 
-An address is valid only with a known length and a non-empty value. The comparison takes an argument that says whether ports should count, but does not use it, so callers cannot ask for an address-only match.
+An address is valid only with a known length and a non-empty value. The comparison takes an argument that says whether ports should count, but does not use it: ports are never compared.
 
 ### The socket layer
 
 **Understood** · [`transport_endpoint_create`](../../tu/networkinglibxbox/transport_endpoint_winsock.cpp#L50)
 
-Thin wrapper over UDP, voice-and-data and TCP sockets. Sockets never wait. A failed read or write is reduced to three results: unreachable, try again later, or another error, and the packet layer only reacts to those.
+Thin wrapper over UDP, voice-and-data and TCP sockets. Sockets never wait. A failed send is reduced to three results: unreachable, try again later, or another error, and the packet layer acts only on "unreachable". A failed read is only "try again later" or "another error".
 
 ### Addresses and keys
 
 **Understood** · [`transport_security_initialize`](../../tu/networkinglibxbox/transport_security.cpp#L75)
 
-Holds this machine's secure address, creates the key pair of a hosted session, and turns another machine's secure address into one a socket can use. Two machines count as the same when their machine identifiers match, or otherwise when their hardware-style address and network address both match. On PC the platform layer below supplies these services, so console encryption cannot be concluded from this file.
+Holds this machine's secure address, creates the key pair of a hosted session, and turns another machine's secure address into one a socket can use. Two machines count as the same when their machine identifiers match. Only when one has no identifier are the hardware-style address and the network address compared, and a missing network address is not held against them. On PC the platform layer below supplies these services, so console encryption cannot be concluded from this file.
 
 ### Measuring a connection before joining
 
@@ -52,7 +52,7 @@ A connection goes from closed to connecting, established and connected. Each pac
 
 **Understood** · [`c_network_connection::get_packet_event`](../../tu/networkinglibxbox/network_connection.cpp#L402)
 
-Every packet has a sequence number and reports which recent packets arrived. A packet counts as lost when it is too old, or when enough later ones were acknowledged. It is not sent again here: each client decides what to do about its own data. Ping is measured only from the packet an acknowledgement names directly. With 128 packets unanswered, no more can be numbered and the connection fails.
+Every packet has a sequence number and reports which recent packets arrived. A packet counts as lost when it is too old, or when enough later ones were acknowledged. It is not sent again here: each client decides what to do about its own data. Ping is measured only from the packet an acknowledgement names directly. With 127 packets unanswered, no more can be numbered and the connection fails.
 
 ### Messages that must arrive
 
@@ -76,7 +76,7 @@ Each type has a name, a minimum and maximum size, and functions to write and rea
 
 **Understood** · [`c_network_message_handler::handle_election`](../../tu/networkinglibxbox/network_message_handler.cpp#L328)
 
-Every received message is matched to a session by its identifier and checked against the sender's role: only the host may change membership or parameters, and only members may ask. [`c_network_message_handler::handle_parameters_request`](../../tu/networkinglibxbox/network_message_handler.cpp#L291) marks requests from the lobby leader as higher ranking. PC additions keep the bots of a match when its host changes.
+Messages about a session are matched to it by its identifier. Only the host's word counts for its members and settings, and only members may ask for a change ([`c_network_message_handler::handle_parameters_request`](../../tu/networkinglibxbox/network_message_handler.cpp#L291)). Messages of a running game go to the link they came in on. PC additions keep the bots of a match when its host changes.
 
 ### Opening and closing a connection
 
@@ -112,7 +112,7 @@ After hosting an online match, two results are kept: the most data sent without 
 
 **Understood** · [`c_network_time_statistics::initialize`](../../tu/networkinglibxbox/network_statistics.cpp#L24)
 
-One counter covers a period split into 20 parts, so old traffic leaves gradually. Another covers a fixed number of recent events. Bandwidth, packet rate and loss figures all come from these two.
+One counter covers a period split into 20 parts, so old traffic leaves gradually. Another covers a fixed number of recent events. Several traffic figures come from these two, but the loss and bandwidth figures that decide how much may be sent use their own simple counts.
 
 ### The session clock
 
@@ -138,7 +138,7 @@ Adding, removing and refusing players, changing their settings, removing a machi
 
 **Understood** · [`c_network_message_parameters_update::encode`](../../tu/networkinglibxbox/network_messages_session_parameters.cpp#L41)
 
-The host sends an update: a mask of settings that were cleared, a mask of settings that follow, then their values. Everyone else sends a request in the same form. Each of the 47 settings writes itself.
+The host sends an update: a mask of settings that were cleared, a mask of settings that follow, then their values. Everyone else sends a request: a mask of the settings it wants changed, then their values. Each of the 47 settings writes itself.
 
 ### Joining, leaving and changing host
 
@@ -200,11 +200,11 @@ The host accepts only map variants of version 12 that pass validation. Anything 
 
 Sends the film's kind, name, title and position numbers. Only the choice of film is shared here; its contents follow by another route. The reader checks that the message is complete, not that the kind is a known one.
 
-### Sharing the menu mode
+### Reading which session is being left
 
 **Understood** · [`ui_game_mode_decode_function`](../../tu/networkinglibxbox/network_session_parameters_ui.cpp#L13)
 
-Reads a 64-bit value that says which lobby the menus show. Its writer is in the general settings file. No range check is made here.
+Despite its name, this reads the 64-bit identifier of the session in the messages for leaving one. The menu mode itself is a small number, read in the general settings file.
 
 ### Finding a machine's secure address
 
@@ -252,7 +252,7 @@ The online service holds its own record of each hosted session: players, open pl
 
 **Understood** · [`network_join_queue_update`](../../tu/networkinglibxbox/network_join.cpp#L867)
 
-A join moves through leaving the old session, creating the local side of the new one, waiting for the host's answer and swapping the two. The host puts requests in a line of 32, tells each it is waiting, and in matchmaking takes the most suitable party first instead of the earliest. The last step maps about 30 refusal reasons onto the messages a player can see. When the line is cleared, [`network_join_flush_join_queue`](../../tu/networkinglibxbox/network_join.cpp#L1035) notifies the first entry once for each party waiting; the others are not told and give up on their own timer.
+A join first creates the local side of the new session and waits for the host's answer. Only when it is accepted does the machine leave its old session and swap the two; after a refusal it keeps the old one. The host puts requests in a line of 32, tells each it is waiting, and in matchmaking takes the most suitable party first instead of the earliest. The last step maps about 30 refusal reasons onto the messages a player can see. When the line is cleared, [`network_join_flush_join_queue`](../../tu/networkinglibxbox/network_join.cpp#L1035) notifies the first entry once for each party waiting; the others are not told and give up on their own timer.
 
 ### Making fair teams
 
@@ -278,7 +278,7 @@ Everything between the main menu and a match is one of 18 states: none, lobby, s
 
 **Understood** · [`network_life_cycle_create_local_squad`](../../tu/networkinglibxbox/network_life_cycle.cpp#L581)
 
-This file owns the state manager and its three sessions, and gives the rest of the game simple questions and commands: which session is active, whether files may download now, how far matchmaking has got, and stopping a search. Stopping is a request to the party leader; other members cannot cancel for everybody.
+This file owns the state manager and its three sessions, and gives the rest of the game simple questions and commands: which session is active, whether files may download now, how far matchmaking has got, and stopping a search. Stopping is a request from the party leader to the host; other members cannot cancel for everybody.
 
 ### Offline or between sessions
 
@@ -308,7 +308,7 @@ At the start this turns the session settings into the options the simulation is 
 
 **Understood** · [`c_life_cycle_state_handler_end_game_write_stats::update`](../../tu/networkinglibxbox/life_cycle_handler_end_game_write_stats.cpp#L189)
 
-The service is told the game started and ended, statistics are written when the mode asks for them, and the host sends the full results. The squad returns to the lobby when all machines report they are finished. Machines that are not finished within the time limit are removed, so one stuck machine cannot hold the lobby.
+The service is told the game started and ended, statistics are written when the mode asks for them, and the host sends the full results. The squad returns to the lobby when all machines report they are finished. After 30 seconds the host stops waiting, so one stuck machine cannot hold the lobby. That check reads a mark which only matchmade games set. It seems that the host then leaves the session itself instead of removing the slow machine (see [open questions](network.md#open-questions)).
 
 ### Leaving and switching squads
 
@@ -370,7 +370,7 @@ The group closes when it is full. With enough players to start, it closes after 
 
 **Understood** · [`c_life_cycle_state_handler_matchmaking_arbitration::update`](../../tu/networkinglibxbox/life_cycle_handler_matchmaking_arbitration.cpp#L651)
 
-Each machine registers with the service, the host last, and the registered list must match the group. The host fixes teams, checks that more than one machine could host, and records who is playing. Each machine then compares recent opponents to limit repeated rewards, and writes a first result that counts if the player leaves. Any failure or timeout breaks up the group and the search starts again. Bots have no machine to register, so PC checks leave them out.
+Each machine registers with the service, the host last, and the registered list must match the group. The host fixes teams and checks that a machine can host; some playlists need one on two different teams. Each machine then compares recent opponents to limit repeated rewards. After that the host records who is playing, and each machine writes a first result that counts if the player leaves. Any failure or timeout breaks up the group and the search starts again. Bots have no machine to register, so PC checks leave them out.
 
 ### Moving to the best host
 
@@ -400,13 +400,13 @@ This summarises a session: number of players and parties, skill, average rating,
 
 **Understood** · [`network_matchmaking_compute_session_desirability`](../../tu/networkinglibxbox/logic_matchmaking_desirability.cpp#L391)
 
-First come rules that must hold: size, skill distance, connection types, latency, region if requested, and possible teams. The rest is a score. Fuller groups, reaching the minimum number of players, long waits, similar skill and rank, same region and language and low latency add to it. The host uses the same score to choose between waiting parties, so both sides agree on a good match. All weights come from the downloadable network configuration.
+First come rules that must hold: size, skill distance, connection types and possible teams, and also latency or language if a player asked for that. The rest is a score. Fuller groups, reaching the minimum number of players, long waits, similar skill and rank, the same language, the same style of play and low latency add to it. The host uses the same score to choose between waiting parties, so both sides agree on a good match. Nearly all weights come from the downloadable network configuration; PC adds a small fixed bonus for closer skill.
 
 ### Widening the search
 
 **Understood** · [`c_matchmaking_seeker::update_online_session_search_initiate`](../../tu/networkinglibxbox/logic_matchmaking_seeker.cpp#L690)
 
-A search goes through three stages, each with several steps: close skill, then more flexible, then nearly anything. The permitted distance in skill and rating and the permitted latency grow at each step, and the last step repeats. Preferences keep a limit in place: best skill keeps skill, best connection keeps latency, language keeps region. PC starts near the end in playlists with 100 or fewer players, unless best skill was asked for, and measures a group again before rejecting it for latency.
+A search goes through three stages, each with several steps: close skill, then more flexible, then nearly anything. The first stage widens skill, the second drops filters such as language, and the third widens both skill and latency. The last step repeats. Preferences keep a limit in place: best skill keeps skill, best connection keeps latency, language keeps language. PC starts near the end in playlists with 100 or fewer players, unless best skill was asked for, and measures a group again before rejecting it for latency.
 
 ### Measuring the groups that were found
 
@@ -424,7 +424,7 @@ A host publishes a small block that other machines receive when they measure it:
 
 **Understood** · [`managed_user_set_property`](../../tu/networkinglibxbox/logic_managed_user.cpp#L87)
 
-Keeps the values the service needs for each local player, such as skill and playlist, and converts the game's own numbers for them to the service's. Search queries use what is set here.
+Keeps the values the service needs for each local player, such as skill and playlist, and converts the game's own numbers for them to the service's. The values describe the group this machine offers, so that searches by other machines can find it. A search brings its own values.
 
 ### Registering for a match
 
@@ -436,7 +436,7 @@ Starts the registration call for one session and keeps its status: none, running
 
 **Understood** · [`network_search_begin`](../../tu/networkinglibxbox/network_search.cpp#L158)
 
-One set of places filled by either a local network search or an online search for open lobbies. The menu reads finished entries from here. The memory exists only while a list is open.
+One set of places for a list of games. A local network search fills it, and the menu reads finished entries from here. An online search for open lobbies can also be started, but in this source it never adds an entry. The memory exists only while a list is open.
 
 ### Finding games on the local network
 
@@ -448,13 +448,13 @@ Sends one message to the whole local network every two seconds and lists the rep
 
 **Understood** · [`network_recruiting_search_update`](../../tu/networkinglibxbox/network_recruiting_search.cpp#L13)
 
-Runs the online version of the server list and removes entries with no reply for ten seconds.
+Runs the online version of the server list, which looks unfinished. It removes entries with no reply for ten seconds, but nothing in this source adds one.
 
 ### Searching for open lobbies
 
 **Understood** · [`c_recruiting_seeker::update_online_session_search_initiate`](../../tu/networkinglibxbox/logic_recruiting_seeker.cpp#L244)
 
-A simpler relative of the matchmaking search, using the same tracker and measurements. It performs up to 16 searches, then repeats the last one. It does not compare skill or join anything; the player chooses from the list.
+A simpler relative of the matchmaking search, using the same tracker and measurements. It performs up to 16 searches, then repeats the last one. It does not compare skill or join anything, and what it finds never reaches the menu's list in this source.
 
 ## Keeping every copy of the game the same
 
@@ -516,7 +516,7 @@ The game marks an object when something about it may have changed. For each mark
 
 **Understood** · [`c_simulation_queue::allocate`](../../tu/networkinglibxbox/simulation_queue.cpp#L86)
 
-Network changes wait here until the game step that applies them. The limits are fewer than 4,096 items, 128 KB in total and under 1,024 bytes for each. A synchronous game and a film store the same queue with each step, so everything that came from outside the simulation is repeated exactly.
+Network changes wait here until the game step that applies them. The limits are fewer than 4,096 items, under 1,024 bytes for each, 128 KB in memory and 58 KB once packed for sending. A synchronous game and a film store the same queue with each step, so everything that came from outside the simulation is repeated exactly.
 
 ### Applying objects at the right moment
 
@@ -552,13 +552,13 @@ Lists the position, aim and zoom of up to four players on one machine; importanc
 
 **Understood** · [`c_simulation_view::handle_remote_establishment`](../../tu/networkinglibxbox/simulation_view.cpp#L441)
 
-One link exists for each other machine. Both sides move through the same steps with matching numbers before the game is shared, and the map must be identical. A machine that joins a synchronous game receives the whole compressed game state in pieces of 2,560 bytes with a checksum; in the other mode it receives the objects one by one. Every way a link can end has its own reason in [`c_simulation_view::kill_view`](../../tu/networkinglibxbox/simulation_view.cpp#L762). PC additions reopen links after a co-op reload and log why a campaign link was lost.
+The host has one link to each other machine; every other machine has a single link, to the host. Both sides move through the same steps with matching numbers before the game is shared, and the map must be identical. A machine that joins a synchronous game receives the whole compressed game state in pieces of 2,560 bytes with a checksum; in the other mode it receives the objects one by one. Every way a link can end has its own reason in [`c_simulation_view::kill_view`](../../tu/networkinglibxbox/simulation_view.cpp#L762). PC additions reopen links after a co-op reload and log why a campaign link was lost.
 
 ### Joining the lobby to the game
 
 **Understood** · [`c_simulation_watcher::maintain_connection`](../../tu/networkinglibxbox/simulation_watcher.cpp#L902)
 
-Watches the session's member list and makes the game match it: it opens a link for each connected member, takes or gives up authority when the host changes, and turns joins and departures into player updates. A returning player receives their old place, and if all places are used, the player who has been gone longest loses theirs. In a synchronous game it also makes the host wait when one machine falls far behind.
+Watches the session's member list and makes the game match it: the host opens a link to each connected member and the others open one to the host. It takes or gives up authority when the host changes, and turns joins and departures into player updates. A returning player receives their old place, and if all places are used, the player who has been gone longest loses theirs. In a synchronous game it also makes the host wait when one machine falls far behind.
 
 ### Using the newest controls for each player
 
@@ -578,7 +578,7 @@ The shared format of a synchronous step and of a film: step number, controls of 
 
 **Understood** · [`simulation_entity_type_from_object_creation`](../../tu/networkinglibxbox/simulation_game_entities.cpp#L115)
 
-Chooses the network kind for a new object. Characters, vehicles, equipment, projectiles and devices always have one, and loose crates have one unless they exist only for physics. Weapons are networked only when the code that creates them asks for it. Fixed scenery is networked only in Forge or when it can be broken. Only the machine in charge of the game creates or updates these; the others follow.
+Chooses the network kind for a new object. Characters, vehicles, equipment, projectiles and devices always have one, and loose crates have one unless they exist only for physics. A weapon is networked unless it was made as a fixed part of another object. Fixed scenery is networked only in Forge or when it can be broken. Only the machine in charge of the game creates or updates these; the others follow.
 
 ### Showing damage the host has decided
 
@@ -590,7 +590,7 @@ The host works out the damage and sends its visible result: who caused it, direc
 
 **Understood** · [`c_simulation_device_entity_definition::apply_device_position_update`](../../tu/networkinglibxbox/simulation_game_device_machines.cpp#L338)
 
-Sends position and power as fractions with 14 bits each, and the group each belongs to. Touching a control is accepted only from a living player within 2 units of it. On PC, machines that turn all the time move a tenth of the way toward the host's position with each update instead of jumping, unless they are more than half a second of movement apart.
+Sends its own position and power, and the present position and power of the groups it belongs to, as fractions with 14 bits each. Touching a control is accepted only from a living player within 2 units of it. On PC, machines that turn all the time move a tenth of the way toward the host's position with each update instead of jumping, unless they are more than half a second of movement apart.
 
 ### Crates and loose objects
 
@@ -608,7 +608,7 @@ Adds whether the item lies still, has been deployed, is active, and who placed i
 
 **Understood** · [`c_simulation_vehicle_entity_definition::apply_object_update`](../../tu/networkinglibxbox/simulation_game_vehicles.cpp#L268)
 
-Adds automatic turrets (on, firing, aim) and the time left when a power drain has disabled the vehicle. When the disabled time starts, the receiver clears the vehicle's boost and similar reserves.
+Adds automatic turrets (on, firing, aim) and the time left when a power drain has disabled the vehicle. When the disabled time starts, the receiver resets the power of the driver's and gunner's seats to zero, so it has to build up again afterwards.
 
 ## What is sent for each game mode
 
@@ -634,19 +634,19 @@ Sends only the shared parts. Scores do not come from here; they have their own o
 
 **Understood** · [`c_simulation_ctf_engine_globals_definition::entity_update_decode`](../../tu/networkinglibxbox/simulation_game_engine_ctf.cpp#L1978)
 
-Adds the defending team, the time until sides change, and for each flag the return time, the reset time and which weapon object is the flag.
+Adds the defending team, the time until sides change, and for each flag the return time, the reset time and whether it is away from home.
 
 ### Assault
 
 **Understood** · [`c_simulation_assault_engine_globals_definition::entity_update_encode`](../../tu/networkinglibxbox/simulation_game_engine_assault.cpp#L102)
 
-Adds the defending team, and for each bomb its arming time, reset time, weapon object and who planted it. Four parts of the format are never used.
+Adds the defending team, and for each bomb its arming time, reset time, state (such as taken or armed) and who planted it. Four parts of the format are never used.
 
 ### Oddball
 
 **Understood** · [`c_simulation_oddball_engine_globals_definition::entity_update_encode`](../../tu/networkinglibxbox/simulation_game_engine_oddball.cpp#L100)
 
-For up to five balls: time until it appears, where it appears, reset time, holder, and seconds held.
+For up to five balls: time until it appears, reset time, holder, and seconds held. There is also room for where a ball appears, but the test for sending it looks the wrong way round (see [open questions](network.md#open-questions)).
 
 ### King of the Hill
 
@@ -670,7 +670,7 @@ Adds who the Juggernaut is, the short time before the next is chosen, and the zo
 
 **Understood** · [`c_simulation_vip_engine_globals_definition::entity_update_encode`](../../tu/networkinglibxbox/simulation_game_engine_vip.cpp#L109)
 
-Adds the VIP of each of eight teams, the destination zones and the defending team. One of its 29 parts is never used.
+Adds the VIP of each of eight teams, the destination zones and the defending team. Two of its 29 parts are never used.
 
 ### Infection
 
@@ -696,7 +696,7 @@ Works out whether the players are in a lobby, a match or after one, and applies 
 
 **Understood** · [`c_voice_observer::update`](../../tu/networkinglibxbox/voice_observer.cpp#L1065)
 
-The rules for match chat. Small groups have an open microphone and larger ones must press a button; the limit comes from the configuration. Teammates are heard in the headset. A living player is also heard by everyone within 9.5 units, from where they stand and quieter with distance. A dead player is silent for 1.25 seconds, and dying while talking plays a cut-off sound to teammates.
+The rules for match chat. Small groups have an open microphone and larger ones must press a button; the limit comes from the configuration. Teammates are heard in the headset. A living player is also heard by everyone within 9.5 units, from where they stand and quieter with distance. A dead player who has to press a button to talk is silent for 1.25 seconds; one with an open microphone is still heard by teammates. Dying while talking plays a cut-off sound to teammates.
 
 ### Who may receive this voice
 
@@ -728,7 +728,7 @@ A single step: it tells the console's voice library to process chat sound for on
 
 **Understood** · [`online_local_xuid_is_online_enabled`](../../tu/networkinglibxbox/online_xenon.cpp#L80)
 
-Keeps the sign-in facts of the four controllers. A player counts as online when the network works, they are signed in to the service, and the service says it is connected. It also reports how strict the connection is. On PC the port answers these questions instead of Xbox Live.
+Keeps the sign-in facts of the four controllers. The machine counts as online when the network works, at least one of its players is signed in to the service, and the service says it is connected. It also reports how strict the connection is. On PC the port answers these questions instead of Xbox Live.
 
 ### The service's copy of a session
 
@@ -752,7 +752,7 @@ Five services (title files, users, file share, web, debug) are offered by a list
 
 **Understood** · [`online_lsp_update`](../../tu/networkinglibxbox/online_lsp_xenon.cpp#L98)
 
-Runs the search for the servers and registers the address of the one in use. The list is searched again when it is five minutes old or the connection was lost.
+Runs the search for the servers and registers the address of the one in use. The list is dropped after a minute without use or when the connection is lost, and the next request searches again. It also does so when the list is more than five minutes old and no server is in use.
 
 ### Where files are kept on the server
 
@@ -776,7 +776,7 @@ Makes a GET, or a form upload made of headers, an introduction, the contents and
 
 **Understood** · [`c_network_http_request_queue::read_bytes_internal`](../../tu/networkinglibxbox/network_http_request_queue.cpp#L265)
 
-Two lines, one for general requests and one for files, each with one active request and up to 32 waiting. A 404 or 400 reply is final. Other failures are tried again while attempts remain. New requests can be held back while the menus are busy, but not during matchmaking.
+Two lines, one for general requests and one for files. Each holds up to 32 requests, and only the first is active. A 404 or 400 reply is final. Other failures are tried again while attempts remain. New requests can be held back while the menus are busy, but not during matchmaking.
 
 ### Remembering what was downloaded
 
@@ -800,7 +800,7 @@ Downloads the list of files and hashes and refreshes it every 15 minutes. This i
 
 **Understood** · [`c_network_storage_cache::add_buffer`](../../tu/networkinglibxbox/network_storage_cache.cpp#L205)
 
-Keeps up to 128 downloaded files in 50 MB and removes the oldest first. Contents are checked again each time they are read. It also loads map pictures; on PC custom maps may have PNG or JPEG pictures when modded maps are on.
+Keeps up to 128 downloaded files in 50 MB. Over 50 MB, it removes the one not used for longest; when all 128 places are taken, a new file is not kept. Contents are checked again each time they are read. It also loads map pictures; on PC custom maps may have PNG or JPEG pictures when modded maps are on.
 
 ### Older storage items
 
@@ -824,7 +824,7 @@ Playlists, maps, films and game types all use the same container: a start block,
 
 **Understood** · [`c_online_file_manager::update`](../../tu/networkinglibxbox/online_files.cpp#L713)
 
-Uploads and downloads for the File Share, one at a time, only at the main menu. Each has a small description file on disk, and the name of its data file shows the stage it has reached, so transfers continue after the game is closed. An upload asks the server how much it already has; a download continues from the last full 4,096 bytes. Up to 16 can wait, oldest first. [`c_online_files_enumerator::process_request_result`](../../tu/networkinglibxbox/online_files.cpp#L2880) reads the server's plain-text list of a player's files. A finished download becomes a new saved file on the player's profile.
+Uploads and downloads for the File Share, one at a time, only at the main menu. Each has a small description file on disk, and the name of its data file shows the stage it has reached, so transfers continue after the game is closed. An upload asks the server how much it already has; a download continues from the last full 4,096 bytes. Up to 16 can wait, oldest first, but the player can move one to the front. [`c_online_files_enumerator::process_request_result`](../../tu/networkinglibxbox/online_files.cpp#L2880) reads the server's plain-text list of a player's files. A finished download becomes a new saved file on the player's profile.
 
 ### Bans, player files and connection history
 
@@ -836,19 +836,19 @@ Downloads a file for each player (bans, highest skill, access flags, files queue
 
 **Understood** · [`network_leaderboard_write_stats_internal`](../../tu/networkinglibxbox/network_leaderboard.cpp#L1254)
 
-Reads and writes the global, custom game and playlist statistics. Before a match, every player gets a "did not finish" result with its penalty; those who finish write over it, and it stays for those who leave. Finishing in the top half counts as a win. Skill stays between 1 and 50. Guests and players banned from EXP gain none. Many field names were borrowed from other data: `map` is the penalty and `score` is EXP.
+Reads and writes the global, custom game and playlist statistics. Before a matchmade match, every player except guests gets a "did not finish" result with its penalty; those who finish write over it, and it stays for those who leave. Finishing in the top half counts as a win. Skill stays between 1 and 50. Guests and players banned from EXP gain none. Many field names were borrowed from other data: `map` is the penalty and `score` is EXP.
 
 ### Asking the service for statistics
 
 **Understood** · [`online_stats_query_get_results`](../../tu/networkinglibxbox/online_statistics_xenon.cpp#L818)
 
-Runs a limited number of reads and writes at once and connects the game's statistics to the service's tables. A question with more than 4 tables, 16 players or 32 columns is refused.
+Runs a limited number of reads and writes at once and connects the game's statistics to the service's tables. An answer with more than 4 tables, 16 players or 32 columns is refused.
 
 ### Achievements
 
 **Understood** · [`achievements_update`](../../tu/networkinglibxbox/online_achievements.cpp#L325)
 
-Earned achievements are noted at once and written later: not while paused, with the guide open or during a cutscene, and two seconds after one. None are given to guests or during films. There are 79, of which 30 came with the second title update. On PC, achievements that the server gives back are read again so their armour unlocks.
+Earned achievements are noted at once and written soon after. Writing waits during a cutscene and for two seconds after it, but pausing or opening the guide ends the wait. None are given to guests or during films. There are 79, of which 30 came with the second title update. On PC, achievements that the server gives back are read again so their armour unlocks.
 
 ### A misleading name
 
@@ -896,7 +896,7 @@ A background task for crash and debug files with up to ten waiting, three attemp
 
 **Understood** · [`network_get_random_player_name`](../../tu/networkinglibxbox/network_utilities.cpp#L64)
 
-Contains 83 stock player names for machines without a profile, and the text colours of teams and players.
+Picks one of 83 stock names from the game's data for players without a profile, and gives the colours of teams and players, for armour as well as text.
 
 ## Lobby settings
 

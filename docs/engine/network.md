@@ -103,7 +103,7 @@ Every machine is in one of 18 states, run by [`c_life_cycle_state_manager::updat
 | Lobby | [`c_life_cycle_state_handler_pre_game::host_update_countdown`](../../tu/networkinglibxbox/life_cycle_handler_pre_game.cpp#L286) counts down. Maps already load in the background |
 | Starting | [`c_life_cycle_state_handler_start_game::check_host`](../../tu/networkinglibxbox/life_cycle_handler_start_game.cpp#L96) fixes the player list, host, random seed and rules version |
 | In game | [`life_cycle_in_game_initialize_options_from_session`](../../tu/networkinglibxbox/life_cycle_handler_in_game.cpp#L466) turns the settings into the game's options |
-| Results | [`c_life_cycle_state_handler_end_game_write_stats::update`](../../tu/networkinglibxbox/life_cycle_handler_end_game_write_stats.cpp#L189) writes and sends the results. Slow machines are removed |
+| Results | [`c_life_cycle_state_handler_end_game_write_stats::update`](../../tu/networkinglibxbox/life_cycle_handler_end_game_write_stats.cpp#L189) writes and sends the results. The host waits at most 30 seconds |
 | Leaving | [`c_life_cycle_state_handler_leaving::update`](../../tu/networkinglibxbox/life_cycle_handler_leaving.cpp#L46) closes the session or changes squad |
 
 Matchmaking has eleven states:
@@ -178,7 +178,9 @@ These look odd in the source. None was compared with the Xbox code or seen in pl
 - [`voice_xenon_remote_stop`](../../tu/networkinglibxbox/voice_xenon.cpp#L936) calls the function that starts a remote speaker.
 - [`network_storage_queue_update`](../../tu/networkinglibxbox/network_storage_queue.cpp#L191) no longer transfers anything, although the older storage items still hand it work.
 - Forge's shared state is written in the Infection file and read in the Forge file.
+- [`c_simulation_oddball_engine_globals_definition::entity_update_encode`](../../tu/networkinglibxbox/simulation_game_engine_oddball.cpp#L100) sends the place where a ball appears only if that place is the exact middle of the map. The reader takes "not sent" to mean the middle, so the test seems to be the wrong way round.
 - [`c_life_cycle_state_handler_matchmaking_find_match::update_joining`](../../tu/networkinglibxbox/life_cycle_handler_matchmaking_find_match.cpp#L263) measures the wait for answers from a value that is already an elapsed time, so the wait counts as over at once.
+- [`c_life_cycle_state_handler_end_game_write_stats::update`](../../tu/networkinglibxbox/life_cycle_handler_end_game_write_stats.cpp#L189) ends its 30-second wait after a custom game by reading a mark that only matchmade games set. By that check the host itself has not finished, so it would leave its own session instead of removing the slow machine.
 
 ## Evidence limits
 

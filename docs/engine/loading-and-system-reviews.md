@@ -16,7 +16,7 @@ Slow jobs such as reading files are given to one worker thread, so that the game
 
 **Understood** · [`async_compare_tasks`](../../tu/blamlibxbox/async_helpers.cpp#L1373)
 
-The jobs themselves: read, write, copy, create, delete, and ask for a size. A copy reads up to 128 KB at a time and uses two buffers, so one can be filled while the other is written. Of the reads that wait at the same importance, the one that comes first on the disc is done first. This saved a DVD drive a lot of moving about.
+The jobs themselves: read, write, copy, create, delete, and ask for a size. A copy reads up to 128 KB at a time and uses two buffers, so one can be filled while the other is written. Reads that wait at the same importance are kept in the order in which they lie in their files, so a new one goes in between its neighbours. This saved a DVD drive a lot of moving about.
 
 ### Requests to the console itself
 

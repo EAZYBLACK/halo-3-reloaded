@@ -34,7 +34,7 @@ The main menu, lobby, search, match found and after-match screens are chosen by 
 
 **Understood** · [`gui_error_manager_update`](../../tu/interfacelibxbox/user_interface_error_manager.cpp#L328)
 
-Up to 32 messages wait in a list, sorted by importance and then by age. The most important one is shown as a pop-up or a small notice, depending on whether it needs an answer. Posting the same message twice only refreshes its time. In a game, each player can have a message in their own view; in the menus only one shows at a time. Messages for a controller that is no longer in use are dropped.
+Up to 32 messages wait in a list, sorted by importance and then by age. The most important one is shown as a pop-up or a small notice, depending on whether it needs an answer. Posting a message that is already waiting does not add a second one, and normally changes nothing. In a game, each player can have a message in their own view; in the menus only one shows at a time. Messages for a controller that is no longer in use are dropped.
 
 ### Memory for the menus
 
@@ -46,7 +46,7 @@ All menus share one block of memory: 13 MB normally, and a much smaller one for 
 
 **Understood** · [`event_manager_update`](../../tu/interfacelibxbox/user_interface_controller.cpp#L556)
 
-Reads each controller and produces menu events. Only one button per controller is reported per pass, in a fixed order starting with A. A stick must pass about 46% of its travel to count. Holding a direction repeats after a delay, and then faster; both times come from the game's data. The file also gathers the settings each player sends to a lobby ([`user_interface_controller_get_player_configuration`](../../tu/interfacelibxbox/user_interface_controller.cpp#L726)) and works out who may use voice.
+Reads each controller and produces menu events. Only one button is reported per pass for all controllers together: the first controller goes first, and its buttons are checked in a fixed order starting with A. A stick must pass about 46% of its travel to count. Holding a direction repeats after a delay, and then faster; both times come from the game's data. The file also gathers the settings each player sends to a lobby ([`user_interface_controller_get_player_configuration`](../../tu/interfacelibxbox/user_interface_controller.cpp#L726)) and works out who may use voice.
 
 ### Lists of data behind the menus
 
@@ -90,7 +90,7 @@ A screen loads its layout, its data sources and its pieces by name. It gives but
 
 **Understood** · [`c_gui_list_widget::set_focused_item_index`](../../tu/interfacelibxbox/c_gui_list_widget.cpp#L320)
 
-A list shows a window onto its data: a scroll position plus the row in focus. Moving past the edge scrolls by whole rows, and may wrap around if the layout says so. [`c_gui_list_widget::handle_grid_tab`](../../tu/interfacelibxbox/c_gui_list_widget.cpp#L153) does the same in two directions for grids such as colours. If the data shrinks, focus moves to the last remaining row. A list can also open a second list under one of its entries.
+A list shows a window onto its data: a scroll position plus the row in focus. Moving past the edge scrolls by whole rows, and may wrap around if the layout says so. [`c_gui_list_widget::handle_grid_tab`](../../tu/interfacelibxbox/c_gui_list_widget.cpp#L153) does the same in two directions for grids such as colours. If the row in focus disappears because the data shrinks, focus moves to the last row, or to the first one if the list was scrolled. A list can also open a second list under one of its entries.
 
 ### One entry in a list
 
@@ -132,7 +132,7 @@ Three helpers rotate, scale and project the corners of a widget. Menus have dept
 
 **Understood** · [`c_gui_custom_bitmap_widget::update`](../../tu/interfacelibxbox/gui_custom_bitmap_widget.cpp#L334)
 
-Map pictures, screenshots and downloaded pictures are not part of the map file. This widget loads one in the background and plays an animation when it is ready. Choosing another picture first cancels the load in progress. If a picture cannot be loaded, the space stays empty.
+Map pictures, screenshots and downloaded pictures are not part of the map file. This widget loads one in the background and plays an animation when it is ready. Choosing another map picture waits for the present load to finish; a screenshot or a downloaded picture cancels it. If a picture cannot be loaded, the space stays empty.
 
 ### Sharing loaded pictures
 
@@ -144,7 +144,7 @@ Up to 32 loaded pictures are kept, each with a count of who is using it. Two wid
 
 **Understood** · [`gui_custom_bitmap_storage_decode_image`](../../tu/interfacelibxbox/gui_custom_bitmap_storage_xenon.cpp#L203)
 
-Decodes an image file into something the graphics card can draw. If the shape does not match the space, black bars are added. The same file does the reverse for screenshots, saving what was drawn as an image. Everything is limited to a fixed work area, so an oversized image fails instead of taking more memory.
+Decodes an image file into something the graphics card can draw. Screenshots that are not widescreen get black bars; other pictures are stretched to fill the space. The same file does the reverse for screenshots, saving what was drawn as an image. Everything is limited to a fixed work area, so an oversized image fails instead of taking more memory.
 
 ## Text on screen
 

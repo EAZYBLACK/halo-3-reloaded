@@ -332,7 +332,7 @@ Friends of the players share one queue and everyone else shares the other. [`que
 
 **Understood** · [`clump_dialogue_event_allowed`](../../tu/ailibxbox/prop_dialogue.cpp#L140)
 
-Keeps a group's calls about its enemies in order. Each kind of call is allowed only from certain earlier states, so a group does not announce the same stage twice. [`clump_update_behavior_state`](../../tu/ailibxbox/clump.cpp#L1797) and its neighbours ask before raising a line. It only blocks or allows speech.
+Keeps a group's calls about its enemies in order. Most kinds of call are allowed only from certain earlier states, so a group does not start again from the beginning in the middle of a fight. [`clump_update_behavior_state`](../../tu/ailibxbox/clump.cpp#L1797) and its neighbours ask before raising a line. It only blocks or allows speech.
 
 ## Characters with their own rules
 
