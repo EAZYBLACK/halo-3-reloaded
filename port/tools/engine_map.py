@@ -50,7 +50,8 @@ PORT_CODE = re.compile(
     r"|port/build/macos/\w+\.[hm]$|server/")
 PORT_SKIP = re.compile(r"/tests?/|/test_|\.py$|^server/issuebot/package")
 PORT_TYPE = re.compile(r"\.(?:c|cpp|glsl|h|hlsl|hlsli|inc|inl|js|m|nsi|ps1|s|sh)$|/AppRun$|^port/sdk/xbox-api/include/")
-PC_BLOCK = re.compile(r"^\s*#\s*(?:if|ifdef|ifndef|elif)\b.*(?:_XBOX\b|HALO3_64BIT|__clang__|\bPORT_)", re.M)
+PC_BLOCK = re.compile(r"^\s*#\s*(?:if|ifdef|ifndef|elif)\b.*(?:_XBOX\b|_M_PPC|HALO3_64BIT|_WIN64|__LP64__"
+                      r"|__BYTE_ORDER__|__clang__|\bPORT_)", re.M)
 FILE_LINK = re.compile(r"\]\(\.\./\.\./(include/[^)#]+)[)#]")
 
 

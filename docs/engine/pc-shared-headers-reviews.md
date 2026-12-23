@@ -17,7 +17,9 @@ The other files are short lists of the calls that cross over, one for each subje
 - **Map data:** turning a map's numbers around, because the console stored them in the other byte order.
 - **Drawing:** the frame rate, soft shadows, corner shading, and taking reflection pictures again. The engine never sees the graphics card itself.
 - **Reading files:** the engine keeps count of what it asked for, and the port does the reading and reports each read as done or failed exactly once.
-- **Closing map files and leaving the game** in order.
+- **Leaving the game** in order.
+
+The header for closing map files is different: it only lets one part of the engine call another.
 
 ### Is this packed animation whole?
 
@@ -45,7 +47,7 @@ Each of these small files gives the engine one question to ask, such as "how wid
 
 **Understood** · [`s_reflection_note`](../../include/render/reflection_capture.h#L9)
 
-For the Reflections setting. It keeps a list of up to 64 stored reflection pictures that recent frames have used, with the place each one was taken from. The drawing code takes them again at a higher size, one side in a frame. Only the level is drawn in them, not players, vehicles or weapons.
+For the Reflections setting. It keeps a list of up to 64 stored reflection pictures that recent frames have used, with the place each one was taken from. The drawing code takes them again at a higher size, one side at a time. Each side is drawn in eight frames before it is used. Only the level is drawn in them, not players, vehicles or weapons.
 
 ### Blending a camera shake between two steps
 
@@ -57,7 +59,7 @@ The game moves 30 times a second, and so do the shakes it gives the camera. This
 
 **Understood** · [`profile_swatch`](../../include/game/extended_player_colors.h#L12), [`player_colors_to_wire`](../../include/game/player_color_wire.h#L19)
 
-The setting is off by default and adds three choices: Jet Black, Black and Zombie. Their numbers lie outside the console's list, which has 32 places, and an older version refuses a player with an unknown number.
+The setting is off by default and adds three choices: Jet Black, Black and Zombie. The number of Jet Black lies inside the console's list, which has 32 places. Those of Black and Zombie lie outside it, and an older version refuses a player with an unknown number.
 
 [`player_colors_to_wire`](../../include/game/player_color_wire.h#L19) solves this. It sends an ordinary color in its place, black or white, and hides a mark in the part of the message that describes the body the player has not chosen. A version that knows the mark puts the real color back. Others see the ordinary color. The player's saved look is not touched.
 
@@ -65,7 +67,7 @@ The setting is off by default and adds three choices: Jet Black, Black and Zombi
 
 **Understood** · [`pc_context_settings`](../../include/interface/pc_context_settings.h#L14)
 
-Adds lines of the port to lists that Bungie made: aiming, vibration and the Guide shortcut on the controller page, and one line in each kind of lobby, for the campaign's online play or for filling matches with bots. [`c_rows`](../../include/interface/pc_context_settings.h#L46) stands in front of the original list. It answers for the new lines itself and passes every other question on, so the original lines keep working unchanged.
+Adds lines of the port to lists that Bungie made: aiming, vibration and the Guide shortcut on the controller page, one line in the campaign lobby, for up to four players on one PC or over System Link, and one in the matchmaking lobby, for filling matches with bots. [`c_rows`](../../include/interface/pc_context_settings.h#L46) stands in front of the original list. It answers for the new lines itself and passes every other question on, so the original lines keep working unchanged.
 
 ### Small links from the menus
 
@@ -105,7 +107,7 @@ A campaign bot is a player on the host's machine whose moves come from the bot c
 
 **Understood** · [`port_matchmaking_backfill_due`](../../include/networking/logic/port_matchmaking_search.h#L23)
 
-The clock for a search in matchmaking. It runs on when the game tries again, because the player sees that as one search. With the default setting, bots may fill in after 8 seconds of looking for a game, or after 3 seconds once a group is being gathered. With "Delay" it is 45 seconds, and with "Off" never.
+The clock for a search in matchmaking. It runs on when the game tries again, because the player sees that as one search. With the default setting, bots may fill in after 8 seconds of looking for a game, or after 3 seconds once a group is being gathered. If the group already holds bots, there is no wait. With "Delay" it is 45 seconds, and with "Off" never.
 
 ## Hits
 
@@ -133,13 +135,13 @@ The first file sets the form of the records about shots: who fired, where the sh
 
 Every kind of record has a number in one long list, and new ones are added at the end, so that old recordings can still be read. Records hold numbers only: no names, no paths, no text and no voice. When diagnostics are not built in, all these calls turn into nothing.
 
-[`s_port_diag_world`](../../include/main/port_world_diagnostics.h#L8) adds up the whole state of the objects in a game into two numbers, one for movement and one for health. When two machines that should agree get different numbers, it is known which of the two to look at first.
+[`s_port_diag_world`](../../include/main/port_world_diagnostics.h#L8) adds up the kind, place, speed, direction, health and shield of the objects in a game into two numbers. One is for movement. The other is for health, but it also changes when an object is in a different place. When two machines that should agree get different numbers, it is known which of the two to look at first.
 
 ### How well an online game runs
 
 **Understood** · [`simulation_netstats_update`](../../include/networking/simulation_netstats.h#L70), [`NETWORK_TRACE`](../../include/networking/network_trace.h#L14)
 
-In every online campaign game, a line about how it runs goes into the log every 10 seconds: hitches, connection quality, and how often this machine was corrected by the host. A summary follows at the end. It is the first place to look after a report of lag in the campaign. The second file writes single events of the online code, only with a switch for testing.
+In every online campaign game, a line about how it runs goes into the log every 10 seconds: hitches, connection quality, and how often this machine was corrected by the host. A summary follows at the end. It is the first place to look after a report of lag in the campaign. The second file writes single events of the online code. Most need a switch for testing, but a few short notes are always written.
 
 ## Saves and files
 
@@ -155,7 +157,7 @@ A checkpoint is a plain copy of memory, and it contains addresses of helpers tha
 
 **Understood** · [`variant_layout`](../../include/platform/variant_layout.h#L10), [`port_console_blf_inspect`](../../include/saved_games/console_saved_content.h#L19), [`port_forge_read`](../../include/saved_games/forge_files.h#L12)
 
-A game type in memory begins with an address, which takes 8 bytes here and 4 on the console. [`variant_layout`](../../include/platform/variant_layout.h#L10) knows the difference, so saved files keep the console's form and never contain an address.
+A game type in memory begins with an address, which takes 8 bytes here and 4 on the console. [`variant_layout`](../../include/platform/variant_layout.h#L10) knows the difference, so saved game types keep the console's form. Films keep the PC's form, with the address left blank.
 
 The other two are the way in for files from an Xbox 360. One finds the parts of a game type or screenshot, checks the whole file, and only then converts it. The other reads and writes Forge maps, which the game always sees under the same name.
 
@@ -163,7 +165,7 @@ The other two are the way in for files from an Xbox 360. One finds the parts of 
 
 **Understood** · [`cache_file_mod_layout_error`](../../include/cache/cache_file_mods.h#L32), [`map_mod_blf`](../../include/cache/map_mod_catalog.h#L30), [`port_custom_map_image_check_raw_image`](../../include/interface/custom_map_image_port.h#L13)
 
-Only used with Modded Maps on, which is off by default and keeps the game offline. A changed map no longer carries a valid signature, so other checks take its place. [`cache_file_mod_layout_error`](../../include/cache/cache_file_mods.h#L32) makes sure that every part the file announces lies inside it, and gives the reason when one does not. [`map_mod_blf`](../../include/cache/map_mod_catalog.h#L30) does the same for the small file with the map's name and description. A map's picture may be a PNG or JPEG.
+Only used with Modded Maps on, which is off by default and keeps the game offline. A changed map no longer carries a valid signature, so other checks take its place. [`cache_file_mod_layout_error`](../../include/cache/cache_file_mods.h#L32) makes sure that the level data lies inside the file and that its six ranges fit together, and gives the reason when they do not. [`map_mod_blf`](../../include/cache/map_mod_catalog.h#L30) does the same for the small file with the map's name and description. A map's picture may be a PNG or JPEG.
 
 ## The campaign online, with each player moving at once
 
@@ -177,7 +179,7 @@ The Campaign Netcode setting is off by default. With it, the campaign uses the w
 
 **Understood** · [`simulation_campaign_state_record_call`](../../include/networking/simulation_campaign_state.h#L50), [`campaign_protocol`](../../include/networking/simulation_campaign_protocol.h#L10)
 
-The way multiplayer works sends characters, vehicles and weapons, but it knows nothing about missions. Only the host runs the mission's script, so others would miss cutscenes, titles, goals and music. The host therefore writes down each call its script makes and sends the list, in order. The other machines make the same calls.
+The way multiplayer works sends characters, vehicles and weapons, but it knows nothing about missions. Only the host runs the mission's script, so others would miss cutscenes, titles, goals and music. The host therefore writes down those calls of its script that the others need, from a fixed list, and sends them in order. The other machines make the same calls.
 
 An object has a different number on each machine, so [`translate_entities`](../../include/networking/simulation_campaign_protocol.h#L143) changes it to one that both know. A machine that is far behind still does what leaves a lasting change, but skips sounds and titles that are over ([`command_is_history`](../../include/networking/simulation_campaign_protocol.h#L167)). When the host goes back to a checkpoint, everything after it is cut from the list and the others start again from there.
 
@@ -185,7 +187,7 @@ An object has a different number on each machine, so [`translate_entities`](../.
 
 **Understood** · [`campaign_gameplay`](../../include/networking/campaign_gameplay.h#L6)
 
-Rules that were kept apart from the engine so they can be tested alone. [`pose_period`](../../include/networking/campaign_gameplay.h#L37) decides how often a character's pose is sent: several times a second when it is close, in view or in a fight, and once a second when it is far away. [`needs_refresh`](../../include/networking/campaign_gameplay.h#L91) asks the host again about an object that has not been heard of for over a second. [`nearby_in_loaded_section`](../../include/networking/campaign_gameplay.h#L14) lets a player who is close by stay where they are when the mission moves on.
+Rules that were kept apart from the engine so they can be tested alone. [`pose_period`](../../include/networking/campaign_gameplay.h#L37) decides how often a character's pose is sent: several times a second when it is close, in view or in a fight, and once a second when it is far away. [`needs_refresh`](../../include/networking/campaign_gameplay.h#L91) asks the host again about something that is moving and has not been heard of for over a second, or that has just left a vehicle. [`nearby_in_loaded_section`](../../include/networking/campaign_gameplay.h#L14) lets a player who is close by stay where they are when the mission moves on.
 
 ### A name kept for older code
 

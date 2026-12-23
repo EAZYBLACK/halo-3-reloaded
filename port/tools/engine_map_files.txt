@@ -64,7 +64,6 @@ changed include/multithreading/registered_thread_index.h
 changed include/networking/online/online_session_search_tasks.h
 changed include/physics/collision_model_bsp_iterator_internals.h
 changed include/physics/impact.h
-changed include/rasterizer/rasterizer_main_globals.h
 changed include/saved_games/game_state.h
 changed include/saved_games/saved_film_globals.h
 changed include/units/unit_types.h

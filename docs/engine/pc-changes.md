@@ -1,8 +1,8 @@
 # What the PC version changes inside the original engine
 
-The original engine in `tu/` is shared: the same files can be built for the Xbox 360 and for the PC. Where the PC needs something else, the file holds both versions side by side, and the build picks one. This page lists every original file in which the two differ, 408 of 1,099, and says what the PC version does there. No difference was found in the other 691 files themselves. What changes in the headers they share is on [a page of its own](pc-header-changes.md).
+The original engine in `tu/` is shared: the same files can be built for the Xbox 360 and for the PC. Where the PC needs something else, the file holds both versions side by side, and the build picks one. This page lists every original file in which the two differ, 410 of 1,099, and says what the PC version does there. No difference was found in the other 689 files themselves. What changes in the headers they share is on [a page of its own](pc-header-changes.md).
 
-In 391 of the files the PC version is marked, so that the build can tell the two apart. In the other 17 the original line itself was changed, without a mark. Some of the 391 hold such changes too. They were found by comparing the files with how they were when this project's history began. A change made before that, without a mark, would not be found this way.
+In 393 of the files the PC version is marked, so that the build can tell the two apart. In the other 17 the original line itself was changed, without a mark. Some of the 393 hold such changes too. They were found by comparing the files with how they were when this project's history began. A change made before that, without a mark, would not be found this way.
 
 Each line links to one place in the file where the difference can be seen; a file can have more than one. The words in the "Kind" column mean:
 
@@ -339,6 +339,7 @@ These notes were made by reading the source, not by comparing the two versions w
 | camera.cpp<br>[`camera_responding_gate_field_64`](../../tu/blamlibxbox/camera.cpp#L13) | Asks a menu screen for its name through a function instead of a fixed place in its record. |
 | character_physics.cpp<br>[`character_physics_tenth_float`](../../tu/blamlibxbox/character_physics.cpp#L228) | Numbers written out. |
 | character_physics_definitions.cpp<br>[`unpack_character_sphere_block_64`](../../tu/blamlibxbox/character_physics_definitions.cpp#L12) | The shapes of characters are unpacked from the map into larger records with 64-bit addresses. |
+| character_physics_mode_dead.cpp<br>[`contact_iterator_object_offset`](../../tu/blamlibxbox/character_physics_mode_dead.cpp#L268) | Checks the size of a record only where addresses take 32 bits. |
 | collision_instanced_geometry_definitions.cpp<br>[`collision_instanced_geometry_definition_fixup`](../../tu/blamlibxbox/collision_instanced_geometry_definitions.cpp#L101) | The shapes of repeated building parts are unpacked into larger records with 64-bit addresses. |
 | collision_model_definitions.cpp<br>[`unpack_collision_bsp_physics_block_64`](../../tu/blamlibxbox/collision_model_definitions.cpp#L36) | The shapes of objects are unpacked into larger records with 64-bit addresses. |
 | collision_models.cpp<br>[`collision_model_bsp_iterator_new`](../../tu/blamlibxbox/collision_models.cpp#L117) | Reads map data the 64-bit way. |
@@ -410,6 +411,7 @@ These notes were made by reading the source, not by comparing the two versions w
 | unicode.cpp<br>[`k_unicode_escape_table`](../../tu/blamlibxbox/unicode.cpp#L23) | The short codes that can stand in game texts, such as the one for a new line, are written out. |
 | visibility_collection.cpp<br>[`g_visibility_globals`](../../tu/blamlibxbox/visibility_collection.cpp#L28) | Reserves memory for the list of visible things. |
 | visibility_collection_structure.cpp<br>[`c_visibility_collection::generate_cluster_visible_parts`](../../tu/blamlibxbox/visibility_collection_structure.cpp#L357) | The search trees for visible parts are read from the map with 64-bit addresses. |
+| visibility_portal_traversal.cpp<br>[`working_portal_polygon_offset`](../../tu/blamlibxbox/visibility_portal_traversal.cpp#L1012) | Checks the size of its records only where addresses take 32 bits. |
 | visibility_projections_and_volumes.cpp<br>[`k_real_constants_minus_one`](../../tu/blamlibxbox/visibility_projections_and_volumes.cpp#L30) | Numbers are written out, and one is made available to other files. |
 | water_physics.cpp<br>[`water_physics_handle_impact_effects`](../../tu/blamlibxbox/water_physics.cpp#L118) | A value is passed at the 64-bit size. |
 
