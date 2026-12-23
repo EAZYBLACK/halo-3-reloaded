@@ -260,7 +260,7 @@ Every sound belongs to one of 54 classes, such as weapon fire, footsteps or spee
 
 **Understood** · [`sound_definition_next_permutation_deterministic`](../../tu/blamlibxbox/sound_definitions.cpp#L351)
 
-Most sounds have several recordings. This picks the next one so that all of them are used before one is repeated. When a sound was chosen but dropped because it was not loaded, that recording is used the next time. This file also knows how long each recording lasts in each language, and how far the mouth is open at each moment of speech.
+Most sounds have several recordings. This picks the next one so that each gets its turn before any comes back, though a rare one can be passed over. When a sound was chosen but dropped because it was not loaded, that recording is used the next time. This file also knows how long each recording lasts in each language, and how far the mouth is open at each moment of speech.
 
 ### Choices that must be the same everywhere
 

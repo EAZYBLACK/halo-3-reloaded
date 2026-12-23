@@ -33,8 +33,8 @@ The game contains pieces that Bungie did not write: a video player, a packer, pi
 
 1. The game gives the packer a fixed piece of memory to work in, and never lets it take more ([`runtime_data_compress`](../../tu/blamlibxbox/data_compress.cpp#L263)).
 2. The size before packing is written first, then the packed data ([`compress3`](../../tu/zlibxbox/compress.cpp#L39)).
-3. A machine that joins a co-op game can receive a packed state and unpack it ([`game_state_decompress_buffer_and_load`](../../tu/networkinglibxbox/simulation_view.cpp#L1134)).
-4. When unpacking fails, the state is not used ([`uncompress2`](../../tu/zlibxbox/uncompr.cpp#L10)).
+3. A machine that joins a co-op game can receive a packed state and unpack it ([`game_state_load_from_compressed_buffer`](../../tu/blamlibxbox/game_state.cpp#L848)).
+4. When unpacking fails, an error is noted ([`uncompress2`](../../tu/zlibxbox/uncompr.cpp#L10)). The state is unpacked straight into the running game, so there is no old state to go back to.
 
 ## Where to look
 

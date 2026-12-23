@@ -84,7 +84,7 @@ Packs a piece of memory in one go. The game changed the original so that its own
 
 **Understood** · [`uncompress2`](../../tu/zlibxbox/uncompr.cpp#L10)
 
-Unpacks a piece of memory in one go. It fails if the result does not fit or the data ends early, and then the caller does not use the result. The game uses it for a saved game state, whether it comes from disc or from another machine during a join.
+Unpacks a piece of memory in one go. It reports an error when the packed data is damaged or ends early. The game uses it for a saved game state, whether it comes from disc or from another machine during a join.
 
 ### Short codes for common values
 

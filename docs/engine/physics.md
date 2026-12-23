@@ -10,7 +10,7 @@ A **body** is a thing that physics can move. A **contact** is a spot where two b
 2. Bodies that touch are put in one group and solved together. A group that has been still long enough goes to sleep and costs almost nothing.
 3. Finding contacts happens in two rounds: a rough one with boxes, then an exact one for the few pairs that are left.
 4. Every joint and contact asks for a small push. The list is gone through eight times until they roughly agree.
-5. Fast things are checked along their whole path, so that they do not pass through a wall between two steps.
+5. Most things are checked along their whole path, so that they do not pass through a wall between two steps. Small debris is checked only at the end of each step.
 6. Gravity belongs to the game and not to the physics world, which is why it can differ from object to object.
 
 ## One step, in order
@@ -18,7 +18,7 @@ A **body** is a thing that physics can move. A **contact** is a spot where two b
 | Step | What happens | Where |
 | --- | --- | --- |
 | 1 | The game adds gravity and limits the speed of each body | [`c_havok_component::pre_simulation_update`](../../tu/blamlibxbox/havok_component.cpp#L3537) |
-| 2 | Groups that have fallen apart are split | [`reset_world_time`](../../tu/hkdynamics/hkDefaultWorldMaintenanceMgr.cpp#L44) |
+| 2 | Groups that have fallen apart are split | [`split_islands`](../../tu/hkdynamics/hkWorldOperationUtil.cpp#L936) |
 | 3 | Joints and contacts of each group are solved, and the bodies move | [`solve_constraints`](../../tu/hkdynamics/hkConstraintSolverSetup.cpp#L480) |
 | 4 | Boxes around the bodies are compared to find new neighbours | [`update_aabbs`](../../tu/hkinternal/hk3AxisSweep.cpp#L937) |
 | 5 | Each pair of neighbours is tested exactly | [`simulate_toi`](../../tu/hkinternal/hkContinuousSimulation.cpp#L1167) |
@@ -32,7 +32,7 @@ A **body** is a thing that physics can move. A **contact** is a spot where two b
 | Gravity of the world | None | The game adds it to each body itself, so vehicles, thrown items and game modes can change it |
 | Size of the world | 2,000 units each way from the middle, plus 64 | A body that leaves it is reported to the game |
 | Rounds of solving | 8, soft | Stacks stay calm, but a joint under great load can stretch a little |
-| Kind of step | Checked along the whole path | Fast bodies do not pass through walls |
+| Kind of step | Checked along the whole path, except debris | Fast bodies do not pass through walls. Small debris can |
 | Highest speed of a body | 100 units a second | Anything faster is slowed to this |
 | Highest spin | 50 radians a second, about 8 turns | The same |
 
@@ -66,7 +66,7 @@ The check is in [`phys_rigid_motion_apply_accums`](../../tu/hkdynamics/hkRigidMo
 | Layers of bodies | 32 | There are no more |
 | Hits partway through one step | 250 | New ones are dropped, with a warning |
 | Work for one such hit | 128 KB, 3 rounds and up to 4 more | It carries on with what it has |
-| Memory for all physics | A fixed amount | Large groups are broken up, see [the world page](world.md) |
+| Memory for all physics | A fixed amount | Objects are removed from large groups, see [the world page](world.md) |
 
 ## Where to look
 
@@ -109,7 +109,7 @@ The library was made for many games. No use in Halo's own code was found for the
 
 These look odd but were not tested. None is a confirmed bug.
 
-- In [`phys_simple_constraint_collide`](../../tu/hkconstraintsolver/hkSimpleConstraintUtil.cpp#L136), the second sideways push is worked out from the speed in the first sideways direction.
+- In [`phys_simple_constraint_collide`](../../tu/hkconstraintsolver/hkSimpleConstraintUtil.cpp#L136), the second sideways push uses only the speed in the second direction, twice. The first push uses both speeds, so one of the two was probably meant to be the first.
 - In [`phys_rigid_motion_apply_accums`](../../tu/hkdynamics/hkRigidMotionUtil.cpp#L431), the calmer kind of box stores its new spin as seen from the body. The ordinary box turns it to world directions first. Whether any model asks for the calmer kind depends on the map data.
 - In [`phys_4d_simplex_collide_toi`](../../tu/hkinternal/hkContinuousGsk.cpp#L828), a new speed at the contact is worked out and then replaced at once by an older value. This happens only when the direction was turned to fit a surface.
 - In [`random_vec`](../../tu/hkinternal/hkConvexPenetrationUtil.cpp#L113), all three directions get the same number, so the tiny shift after a failed try always goes along one slanted line and never backwards.

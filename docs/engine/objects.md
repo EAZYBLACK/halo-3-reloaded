@@ -70,7 +70,7 @@ Start at [`equipment_activate`](../../tu/objectslibxbox/equipment.cpp#L241).
 
 ## Lights and looks
 
-- An object takes its brightness from the surface under it ([`lights_distant_lighting_at_point_new`](../../tu/objectslibxbox/object_lights.cpp#L24)).
+- An object that moves takes its brightness from the surface under it. Most scenery and doors have their own light stored in the map ([`lights_distant_lighting_at_point_new`](../../tu/objectslibxbox/object_lights.cpp#L24)).
 - Lights that move are updated each step and ignored when they are too weak ([`light_update_state`](../../tu/objectslibxbox/lights.cpp#L931)).
 - Cloth far away moves in fewer steps ([`cloth_update`](../../tu/objectslibxbox/cloth.cpp#L807)).
 

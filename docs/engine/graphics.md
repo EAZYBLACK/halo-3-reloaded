@@ -57,7 +57,7 @@ A player's own weapon has its own camera ([`render_player_view_setup_first_perso
 | --- | --- | --- |
 | Moving lights | 16 compete, a set number is drawn | The weaker ones fade out |
 | Object shadows | A set number for each view | The fade distance shrinks |
-| Remembered object lighting | 384, or 2,048 on PC | The result not used for longest is replaced |
+| Remembered object lighting | 384, or 2,048 on PC | One that has not been used for a long time is replaced |
 | Visible pieces of rooms | 512 | Further pieces are not listed |
 | See-through things | 1,024, or 2,048 on PC | Further ones are not listed |
 | Lens flares | 256 | New ones are not added |
@@ -84,7 +84,7 @@ A player's own weapon has its own camera ([`render_player_view_setup_first_perso
 The files here still speak the console's drawing language. A separate layer in `port/sdk/d3d` turns those calls into Vulkan or Direct3D. That layer is not part of this page.
 
 - The size of the picture, the shadows and the extra views can be larger.
-- More object lighting is remembered, and its replacement picks the one unused for longest.
+- More object lighting is remembered, and a result used in the present picture is never replaced.
 - Automatic brightness runs 30 times a second whatever the frame rate.
 - Draw distance, sharper text, smoother edges, softer shadows and retaken reflections are settings.
 

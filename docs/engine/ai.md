@@ -87,14 +87,14 @@ The root list in [`behavior_root_children`](../../tu/ailibxbox/behavior.cpp#L164
 3. Going berserk: shield gone, last one left, abandoned by followers, stuck with a grenade.
 4. Panic when stuck, diving from danger, and getting unstuck.
 5. Broken, because its leader died.
-6. Retreat, for eight different reasons.
+6. Retreat, for seven different reasons.
 7. Getting out of, into or under control of a vehicle.
 8. **Combat.** Inside it: equipment, boarding, anti-vehicle grenades, cover, and only then fighting.
 9. Stepping aside, the aftermath, standing alert, idling.
 
-Inside the fighting list, flanking, grenades, surprise and melee all come before the normal gunfight. The order never changes with the difficulty. What changes is the chance attached to each entry, which comes from the character's data.
+Inside the fighting list, flanking, grenades, surprise and melee all come before the normal gunfight. The order never changes with the difficulty. What changes is a few numbers: how often and how soon grenades are thrown, how soon one melee follows another, how readily a vehicle rams, how long bursts and charges are. Other chances come from the character's data and are the same on every difficulty.
 
-A running choice is interrupted only by an entry above it. That is why an enemy commits to what it is doing, and why a dive can break into anything.
+A running choice is interrupted only by an entry above it. That is why an enemy commits to what it is doing, and why a dive can break into a retreat, a vehicle action or a fight, but not into a script or going berserk.
 
 Three filters can remove entries before they are tested: conditions in the entry itself (on foot, berserk, combat level), the style from the character, squad or script, and flags on the mission task. [`style_flags_inhibit_behaviors`](../../tu/ailibxbox/squads.cpp#L200) lets a task switch off cover, retreat, vehicles, grenades, berserking or equipment as whole families.
 
@@ -138,7 +138,7 @@ A shared act is an open invitation. [`joint_post_invitation`](../../tu/ailibxbox
 A behavior called "leader dead retreat" (88) exists, but nothing reaches it. The panic comes from the mission task.
 
 1. An actor dies and its task checks whether a leader is left, in [`objective_update_leadership`](../../tu/ailibxbox/objectives.cpp#L1396).
-2. If not, [`objective_task_break`](../../tu/ailibxbox/objectives.cpp#L1538) marks **every actor on that task** as broken.
+2. If not, and the one who died was the leader, [`objective_task_break`](../../tu/ailibxbox/objectives.cpp#L1538) marks **every actor on that task** as broken.
 3. [`objective_task_break_nearby`](../../tu/ailibxbox/objectives.cpp#L1563) does the same to friendly tasks within 10 units that have no leader of their own and lower ranks.
 4. A broken actor stows its weapon and picks one of: huddle, run at the enemy with lit grenades, go berserk, flee, scatter.
 5. [`actor_broken_update`](../../tu/ailibxbox/actors.cpp#L1577) ends it once the task has recovered and no enemy is aiming at the actor. Running out of time while fleeing also ends it.

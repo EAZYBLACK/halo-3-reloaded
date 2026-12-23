@@ -55,7 +55,7 @@ Actions only compete when they need the same part of the body: the whole body, a
 
 ## Boarding a vehicle
 
-The attacker sits in a special seat that belongs to the seat of the driver. At the marked moment of the animation the driver is thrown out, and the attacker moves over ([`unit_action_vehicle_board_update`](../../tu/objectslibxbox/actions.cpp#L1418), [`biped_vehicle_board_end`](../../tu/objectslibxbox/biped_vehicle_motor_program.cpp#L125)). While someone sits there, the driver cannot get out ([`unit_action_vehicle_exit_submit`](../../tu/objectslibxbox/actions.cpp#L2865)). The attack ends when a friend takes the driver's seat.
+The attacker sits in a special seat that usually belongs to another seat, often the driver's. At the marked moment of the animation whoever sits there is thrown out. The attacker then moves over if the seat allows it, and otherwise falls off ([`unit_action_vehicle_board_update`](../../tu/objectslibxbox/actions.cpp#L1418), [`biped_vehicle_board_end`](../../tu/objectslibxbox/biped_vehicle_motor_program.cpp#L125)). While someone sits there, the driver cannot get out ([`unit_action_vehicle_exit_submit`](../../tu/objectslibxbox/actions.cpp#L2865)). The attack ends when a friend takes the driver's seat.
 
 ## Ways of moving
 
@@ -78,9 +78,9 @@ Small creatures have their own two, for crawling and flying.
 | --- | --- |
 | Ordinary | Plays an animation up to a marked moment, then goes limp |
 | Headshot | Goes limp at once, with a random spin |
-| Melee | Goes limp at once and takes the speed of the blow |
+| Melee, or hit by something heavy | Goes limp at once and takes the speed of the blow |
 
-A limp body freezes when it is at rest and wakes when something disturbs it. Only four bodies from ordinary deaths may be limp and moving at the same time, and a fifth place is open to headshots and melee kills ([`game_can_create_additonal_ragdoll`](../../tu/blamlibxbox/game.cpp#L1820)). With all places taken, a body stays in its animation. That is why bodies in a large fight sometimes look stiff. The limit is written into the code.
+A limp body freezes when it is at rest and wakes when something disturbs it. Only four bodies from ordinary deaths may be limp and moving at the same time, and a fifth place is open to headshots, melee kills and bodies hit by something heavy, such as a vehicle ([`game_can_create_additonal_ragdoll`](../../tu/blamlibxbox/game.cpp#L1820)). With all places taken, a body stays in its animation. That is why bodies in a large fight sometimes look stiff. The limit is written into the code.
 
 An explosion throws a body like any other push ([`biped_accelerate`](../../tu/objectslibxbox/motor_tasks_common.cpp#L326)). A living body only takes half of it.
 

@@ -51,11 +51,11 @@ When a vehicle is destroyed the driving code stops, except for tanks, cars and c
 2. For each foot the code looks ahead to where it will land and finds the ground there ([`giant_find_ground_point`](../../tu/objectslibxbox/giants.cpp#L446)).
 3. The body rises and sinks with its feet, and each leg is bent to reach ([`giant_ik_foot_chain`](../../tu/objectslibxbox/giants.cpp#L794)).
 4. When damage tells it to, it goes down. The ground below is measured, many tilts are tried, and the best one is used ([`giant_setup_buckling_parameters`](../../tu/objectslibxbox/giants.cpp#L981)).
-5. It gets up after a time that depends on the difficulty, unless it was ordered to stay down.
+5. It gets up after a time that depends on the difficulty, unless it was ordered to stay down. In its last form it never gets up.
 
 ## Automatic turrets
 
-Such a turret looks for the best target at every update, except in the first second after it changed target. It aims ahead of a moving one and fires within five degrees ([`track_auto_target`](../../tu/objectslibxbox/vehicle_type_turret.cpp#L118)). After the player is gone it waits two seconds before it gives up.
+Such a turret looks for the best target at every update, except in the first second after it changed target. It aims ahead of a moving one and fires within five degrees ([`track_auto_target`](../../tu/objectslibxbox/vehicle_type_turret.cpp#L118)). When nobody is left to aim at, it keeps the old target for two more seconds. If it was given an area and the player has left it, it gives up at once.
 
 ## Where to look
 

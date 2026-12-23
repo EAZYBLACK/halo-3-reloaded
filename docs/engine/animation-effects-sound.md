@@ -57,7 +57,7 @@ The steps below run in roughly this order. Some, such as the walls in between, a
 | Order | Step | Start at |
 | --- | --- | --- |
 | 1 | Something asks for a sound | [`game_sound_update_background_sounds`](../../tu/blamlibxbox/game_sound.cpp#L2903) and its neighbours |
-| 2 | Choose one of its recordings, so that all are used before one repeats | [`sound_definition_next_permutation_deterministic`](../../tu/blamlibxbox/sound_definitions.cpp#L351) |
+| 2 | Choose one of its recordings. Each gets its turn before any comes back, but a rare one can be passed over | [`sound_definition_next_permutation_deterministic`](../../tu/blamlibxbox/sound_definitions.cpp#L351) |
 | 3 | Is the recording loaded? If not, wait a little or drop it | [`sound_cache_allocate_and_read_block`](../../tu/blamlibxbox/xbox_sound_cache.cpp#L327) |
 | 4 | Is there room? The least important sound gives way | [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2613) |
 | 5 | Walls, doors and water between you and it | [`game_sound_transmission_compute_source`](../../tu/blamlibxbox/game_sound_transmission.cpp#L104) |
