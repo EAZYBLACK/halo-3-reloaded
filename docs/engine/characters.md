@@ -118,7 +118,7 @@ An explosion throws a body like any other push ([`biped_accelerate`](../../tu/ob
 
 These look odd but were not tested. None is a confirmed bug.
 
-- The limit of five steps for a melee is not adjusted to the step rate. At 60 steps per second it is half as long as at 30, so a slow swing may land earlier.
+- The limit of five steps for a melee is not adjusted to the step rate. This changes nothing in normal play: the game takes 30 steps per second on PC as on the console ([`game_options_initialize_default`](../../tu/blamlibxbox/game.cpp#L985)), and extra frames are blended between steps. It would matter only if that rate were ever changed.
 - The grenade appears after two steps, also without such an adjustment.
 - For one kind of death, the choice of the voice depends on whether the machine only predicts.
 

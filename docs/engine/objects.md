@@ -104,7 +104,7 @@ Start at [`equipment_activate`](../../tu/objectslibxbox/equipment.cpp#L241).
 
 These look odd but were not tested. None is a confirmed bug.
 
-- Something has to rest on a mover for five steps before it is attached. At 60 steps per second that is half the time it was at 30.
+- Something has to rest on a mover for five steps before it is attached, whatever the step rate is. The game takes 30 steps per second on PC as on the console, so this changes nothing in normal play.
 - Antennas move in fixed steps of 0.0333 seconds, whatever the step rate is.
 
 ## Evidence limits
