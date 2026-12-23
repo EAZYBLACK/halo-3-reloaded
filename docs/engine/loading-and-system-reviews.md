@@ -1,0 +1,539 @@
+# Loading, memory and system file reviews
+
+One entry per file for 85 files. [How maps, memory and the system work](loading-and-system.md) shows how they fit together.
+
+**Understood** means the callers, inputs, effects and limits of the described behaviour were traced in the source. It does not mean every function in the file was followed, and nothing here was run. "On PC" and "the port" mark what this port changed; everything else describes the original code as reconstructed here. Values that come from a map file were not examined.
+
+## Work done in the background
+
+### One worker for slow jobs
+
+**Understood** · [`async_work_function`](../../tu/blamlibxbox/async.cpp#L216)
+
+Slow jobs such as reading files are given to one worker thread, so that the game does not have to wait. There is room for 25 jobs. The list is kept in order of importance, and the worker takes the first job, does one step of it and looks again. That way a new and important job does not have to wait until a long one is finished.
+
+### Reading and writing files in steps
+
+**Understood** · [`async_compare_tasks`](../../tu/blamlibxbox/async_helpers.cpp#L1373)
+
+The jobs themselves: read, write, copy, create, delete, and ask for a size. A copy reads up to 128 KB at a time and uses two buffers, so one can be filled while the other is written. Of the reads that wait at the same importance, the one that comes first on the disc is done first. This saved a DVD drive a lot of moving about.
+
+### Requests to the console itself
+
+**Understood** · [`overlapped_update`](../../tu/blamlibxbox/async_xoverlapped.cpp#L271)
+
+Signing in, looking up players, handling downloaded content and similar requests go to the console's own services. Up to 64 can be remembered and at most 3 run at the same time. Each frame this looks at which are finished and starts the next.
+
+### Memory for those requests
+
+**Understood** · [`s_async_xoverlapped_memory::set_mode`](../../tu/blamlibxbox/async_xoverlapped_memory.cpp#L158)
+
+The requests share one block of memory. How it is divided depends on where you are, for example in the menu or in a game. Optional stores, such as pictures for the menu, are only given their part where they are needed.
+
+## Opening and copying maps
+
+### Which map to fetch next
+
+**Understood** · [`loading_get_next_scenario_path`](../../tu/blamlibxbox/loading.cpp#L101)
+
+While you are in the menu or play, the game prepares what probably comes next. The shared files come first, then the menu, then the opening mission and at last the map that is likely to follow. In the same file [`loading_load_map_with_progress`](../../tu/blamlibxbox/loading.cpp#L207) loads a map while the loading screen stays on.
+
+### Opening a map file
+
+**Understood** · [`scenario_tags_load`](../../tu/blamlibxbox/cache_files.cpp#L882)
+
+A map is checked before it is used. The beginning must be correct, the build must be one of those accepted and the size may not be over the limit for that kind of map: about 150 MB for multiplayer and 500 MB for campaign. After that the definitions are read to a fixed place in memory, and Bungie's signature over them is checked. If anything is wrong the map is marked as bad and not used. On PC the setting for modded maps lifts the size limit and the signature check.
+
+### Copying maps to the hard drive
+
+**Understood** · [`cache_files_windows_update_map_copy`](../../tu/blamlibxbox/cache_files_windows.cpp#L1463)
+
+On the console, maps are copied from the disc to the hard drive because that is faster. There is room for ten multiplayer maps, two missions, the menu and two shared files. A copy is made in steps and its beginning is written last, so a half copy never counts as a map. A map that failed three times is not tried again by itself. When the game was updated, old copies are thrown away.
+
+### Checking while reading
+
+**Understood** · [`cache_file_bulk_reader_update_hash`](../../tu/blamlibxbox/cache_file_bulk_reader.cpp#L705)
+
+Reads a large part of a map in several pieces at the same time. The pieces may arrive in any order, but the check sum is calculated in the right order.
+
+### Is this really from Bungie
+
+**Understood** · [`security_verify_signature`](../../tu/blamlibxbox/security_functions.cpp#L77)
+
+Checks a signature with a public key that is inside the program. The key can only be used to check, not to make signatures. That is why a changed map can not be given a new valid signature.
+
+### A mixed bag of basics
+
+**Understood** · [`scenario_tags_try_and_load`](../../tu/blamlibxbox/cseries.cpp#L525)
+
+Mostly small helpers: comparing and printing text, finding the console's language and country, and cleaning up at the end. It also has one step of loading: a map only goes on if its campaign and map numbers are the expected ones.
+
+### Knowing what an object will need
+
+**Understood** · [`predicted_resources_iterate_object_definition`](../../tu/blamlibxbox/predicted_resources.cpp#L438)
+
+Goes through everything that belongs to an object, such as its model, its textures and its sounds, and lists what must be loaded for it. The result is used to load things a little before they come into view.
+
+### How far along
+
+**Understood** · [`progress_update_with_description`](../../tu/blamlibxbox/progress.cpp#L54)
+
+A small helper that turns "this much of that much" into a percentage and passes it to whoever draws it. It is also used while a crash report is written.
+
+## Bringing in textures, models and sounds while you play
+
+### The manager
+
+**Understood** · [`tag_resource_update`](../../tu/blamlibxbox/cache_file_tag_resource_runtime.cpp#L3302)
+
+A map has more textures, models and sounds than fit in memory. This keeps track of which parts of the map are active and which data those parts need. When the active part changes, it brings in what is missing and lets go of what is no longer used.
+
+### Needed, or free to go
+
+**Understood** · [`adopt_necessary_resources`](../../tu/blamlibxbox/tag_resource_cache_control.cpp#L497)
+
+Keeps the state of each piece of data. If a part of the map needs it, it is kept. If nothing needs it any more it becomes an orphan: it stays in memory as long as there is room, and is thrown out first when there is not.
+
+### What happens each frame
+
+**Understood** · [`tag_resource_cache_new_update`](../../tu/blamlibxbox/tag_resource_cache_external_access.cpp#L1584)
+
+Finishes the reads that arrived, drops what is not used, starts the next read and changes the size of the store if asked. Bigger changes are made only while nobody else can read the list.
+
+### A coarse and a fine version
+
+**Understood** · [`tag_resource_cache_external_access_track_resource`](../../tu/blamlibxbox/tag_resource_cache_external_access_x.cpp#L43)
+
+Much of the data has two parts: one that must be there and one with finer detail. The required part is loaded first. The finer part follows when there is time and room. A texture that looks blurred for a moment and then turns sharp fits with this, although that was not tested.
+
+### Reading it from the map
+
+**Understood** · [`tag_resource_page_is_hash_valid`](../../tu/blamlibxbox/tag_resource_cache_paging.cpp#L596)
+
+The data sits in the map in pages. A page is asked for in the background and, when it arrives, compared with the check sum stored in the map. If there is no gap that is large enough, the store is pushed together first.
+
+### The list of what is ready
+
+**Understood** · [`populate_access_cache`](../../tu/blamlibxbox/tag_resource_cache_address_cache.cpp#L89)
+
+Makes a list with the address of everything that can be used now. If the fine version is there it is taken, otherwise the coarse one.
+
+### How large that list is
+
+**Understood** · [`get_total_unaligned_raw_size`](../../tu/blamlibxbox/tag_resource_cache_access_cache.cpp#L21)
+
+Small helpers that calculate how much memory the list of ready data needs and give each part of the list its place in that memory.
+
+### Changing the list safely
+
+**Understood** · [`publish_access_cache`](../../tu/blamlibxbox/tag_resource_cache_thread_lock.cpp#L31)
+
+Several threads read the list at the same time. A new list is put beside the old one, and each thread goes on with the old one until it is done with its work. Nothing is taken away while someone still uses it.
+
+### Who is reading right now
+
+**Understood** · [`unlock_access_for_current_thread_internal`](../../tu/blamlibxbox/tag_resource_threading.cpp#L16)
+
+Every thread says when it starts to use the data and when it stops. This is the part that says it stops.
+
+### From places in a file to places in memory
+
+**Understood** · [`tag_resource_internals_fixup_manually_for_cache`](../../tu/blamlibxbox/tag_resource_internals.cpp#L90)
+
+Data in the map can not know where it will end up in memory, so it says "so many bytes from the start". After loading, this changes these into real addresses.
+
+### Making model data ready to draw
+
+**Understood** · [`tag_d3d_vertex_buffer_fixup`](../../tu/blamlibxbox/tag_vertex_buffers.cpp#L11)
+
+After model data is loaded, or moved, the graphics side is told where the points and triangles are now.
+
+### Making textures ready to draw
+
+**Understood** · [`tag_d3d_texture_fixup`](../../tu/blamlibxbox/bitmap_group_xenon_interop.cpp#L145)
+
+The same for textures. Two small textures can be packed together into one block on the console; this takes them apart again.
+
+## Ways to keep memory
+
+### Memory in layers
+
+**Understood** · [`_physical_memory_malloc`](../../tu/blamlibxbox/physical_memory_map.cpp#L46)
+
+At the start the game takes nearly all memory and then divides it itself. The memory is used in layers: first what is needed always, on top of that what belongs to the game, then what belongs to the map, and so on. A layer can be taken off in one go. So when a map ends, everything that belonged to it is gone and nothing can be forgotten.
+
+### Memory that stays for good
+
+**Understood** · [`runtime_state_malloc`](../../tu/blamlibxbox/runtime_state.cpp#L69)
+
+A block of about 3 MB, or 6 MB on 64-bit, for things that live as long as the program. It is handed out from front to back and never returned.
+
+### Throwing out what was used longest ago
+
+**Understood** · [`lruv_cache_find_hole`](../../tu/blamlibxbox/lruv_cache.cpp#L306)
+
+Used for stores that are always full. To make room it looks for a stretch of memory by age, by how little is wasted, or by a mix of both. What was used in the last few frames is never thrown out, since the graphics chip may still be drawing it.
+
+### A box that can be tidied
+
+**Understood** · [`memory_pool_compact`](../../tu/blamlibxbox/memory_pool.cpp#L226)
+
+A block for pieces of different sizes, such as the changing data of objects. Pieces are reached through a reference, so they can be moved. That makes it possible to push them together when there are too many small gaps.
+
+### The numbered lists used everywhere
+
+**Understood** · [`datum_new`](../../tu/blamlibxbox/data.cpp#L73)
+
+Players, objects, effects and almost everything else live in lists with a fixed number of places. A reference has two parts: the place and a serial number. When something is removed and the place is used again, the serial number is different. An old reference is then noticed instead of pointing to the wrong thing.
+
+### Finding things by name or value
+
+**Understood** · [`hash_table_add`](../../tu/blamlibxbox/hashtable.cpp#L33)
+
+A table for looking things up quickly. The function shown here corrects the links in it after the table was moved to another place in memory.
+
+### Several lists in one block
+
+**Understood** · [`allocate_list_contiguous`](../../tu/blamlibxbox/contiguous_allocation.cpp#L27)
+
+Calculates how much several lists need together, asks once for memory and gives each its own part.
+
+### Memory for bought-in parts
+
+**Understood** · [`NewArea`](../../tu/blamlibxbox/rockall_heap.cpp#L147)
+
+Some parts that Bungie did not write need memory in many small pieces. They get a heap of their own with a fixed size, handed out in pages of 4 KB, so they can not use up memory that belongs to the game.
+
+### A still picture of the game for drawing
+
+**Understood** · [`c_restricted_memory::mirror_contents`](../../tu/blamlibxbox/restricted_memory.cpp#L113)
+
+Moving the game on and drawing it happen at the same time in two threads. If drawing looked at the live game, half of it could already have moved. So the state is copied at a fixed moment and drawing uses the copy.
+
+### Who may touch which part
+
+**Understood** · [`restricted_region_lock_primary`](../../tu/blamlibxbox/restricted_memory_regions.cpp#L75)
+
+The shared memory is divided into numbered regions. A thread has to ask for a region before it uses it, and says when it is done. Drawing asks for the copy, the game for the real one.
+
+### Many readers or one writer
+
+**Understood** · [`c_read_write_lock::write_lock`](../../tu/blamlibxbox/read_write_lock.cpp#L28)
+
+Many threads may read at the same time, but someone who wants to change something must be alone. The writer takes the place of every reader one by one, and then knows that nobody is left.
+
+## Putting a frame together
+
+### One frame from start to finish
+
+**Understood** · [`main_render`](../../tu/blamlibxbox/main_render.cpp#L1384)
+
+Decides what is drawn: a crash message, the loading screen or the game. For the game it goes through each player's part of the screen, and then the picture waits for the right moment to be shown on the television. The loading screen is drawn here too. Its bar is smoothed, so it does not jump when a large part is finished.
+
+### How much time has passed
+
+**Understood** · [`main_time_update`](../../tu/blamlibxbox/main_time.cpp#L265)
+
+Calculates how far the game should move on. On the console, time is counted in refreshes of the screen, so movement and picture stay in step. One step is never longer than ten seconds, however long the game was held up. On PC an ordinary clock can be used instead.
+
+### Pictures larger than the screen
+
+**Understood** · [`main_screenshot_render_tile`](../../tu/blamlibxbox/main_screenshot.cpp#L204)
+
+A big picture is made from tiles. The same moment is drawn again for each tile with the camera aimed at another part of the picture. Blur in the distance is made stronger to match the larger size.
+
+### Named points on a model
+
+**Understood** · [`render_model_get_markers_by_group_index`](../../tu/blamlibxbox/render_models.cpp#L34)
+
+A model has named points, for example where a weapon is held or where smoke comes out. This finds them for the parts of the model that are used right now, and can mirror them for the other hand.
+
+### A stopwatch
+
+**Understood** · [`c_stop_watch::start`](../../tu/blamlibxbox/profiler_stopwatch.cpp#L24)
+
+Measures how long something takes. It can be paused and started again, and then goes on from where it was.
+
+## Pictures and films
+
+### Playing films
+
+**Understood** · [`bink_playback_start_movie`](../../tu/blamlibxbox/bink_playback.cpp#L759)
+
+Plays the films of the menu and the story, and draws them over the screen. A film can be opened ahead of time so that it starts at once. It has its own part of the memory. When nobody touches the menu for a while, one of three films is played.
+
+### Picking a picture from a set
+
+**Understood** · [`bitmap_group_get_bitmap_index_from_sequence`](../../tu/blamlibxbox/bitmap_group.cpp#L201)
+
+Several pictures can be kept together and be used as a series, for example for an animated icon. This finds the right one for a moment in the series.
+
+### Describing a picture
+
+**Understood** · [`bitmap_2d_initialize`](../../tu/blamlibxbox/bitmaps.cpp#L96)
+
+Fills in the description of a picture: its size, its kind and how many smaller versions it has.
+
+### The colour of one point
+
+**Understood** · [`bitmap_2d_xenon_get_real_pixel`](../../tu/blamlibxbox/bitmap_xenon.cpp#L44)
+
+Lets the game look up the colour at one point of a picture. That is slow, so it is meant for few points, such as reading the light that falls on an object from the stored lighting of the map.
+
+### Reading the console's picture formats
+
+**Understood** · [`bitmap_2d_xenon_get_real_pixel`](../../tu/blamlibxbox/bitmap_xenon_cache_builder.cpp#L120)
+
+The actual work for that lookup: the console keeps pictures in a shuffled order and packed in several formats, and this finds the point and unpacks it.
+
+### Unpacking a small block
+
+**Understood** · [`decode_xenon_dxt5a_block_single_pixel`](../../tu/blamlibxbox/s3tc.cpp#L19)
+
+Pictures are packed in blocks of four by four points. This unpacks one point of a block in one of those formats.
+
+## Text
+
+### The words of the game
+
+**Understood** · [`text_group_verify_digest`](../../tu/blamlibxbox/text_group.cpp#L93)
+
+All words are kept per language in the map, and only the language in use is loaded. The loaded words are compared with check sums from the map. The rest of the game asks for a word by its name and gets it in the right language.
+
+### Letters for each language
+
+**Understood** · [`font_group_handle_load_task`](../../tu/blamlibxbox/font_group.cpp#L367)
+
+Loads the package of letters. Languages such as Japanese, Korean and Chinese need their own package. Letters are stored packed and are unpacked here when they are needed.
+
+### Letters that are used now
+
+**Understood** · [`font_cache_try_and_get_page`](../../tu/blamlibxbox/font_cache.cpp#L652)
+
+A package is too large to keep in memory. It is read in pages of 32 KB and only the pages used last are kept. When reading keeps failing, the game tries again a few times and then shows an error and stops.
+
+### From words to a line on the screen
+
+**Understood** · [`c_draw_string::build_one_line_of_text_to_draw`](../../tu/blamlibxbox/draw_string.cpp#L693)
+
+Goes through a text letter by letter. Codes in the text can change the colour, the font or the place on the line. If a line is full it goes on at the next line, if possible after a whole word.
+
+### Text in every language
+
+**Understood** · [`utf32_can_line_break`](../../tu/blamlibxbox/unicode.cpp#L486)
+
+Helpers for text that is not only made of plain letters. They convert between ways to store text and know where a line may be broken. Japanese and Chinese are written without spaces, so other rules are used there.
+
+### Text with marks in it
+
+**Understood** · [`c_xml_parser<wchar_t>::parse_text`](../../tu/blamlibxbox/xml_parser.cpp#L160)
+
+Reads a simple text with marks in the style of a web page. It is used for messages that come from outside the game, such as the message of the day.
+
+## Curves and colours
+
+### Curves made by the designers
+
+**Understood** · [`c_function_definition::evaluate_legacy`](../../tu/blamlibxbox/function_definitions.cpp#L134)
+
+Much in the game follows a curve that was drawn by a designer: how an effect fades, how a sound changes with speed. There are eleven kinds, from a fixed value to a curve with several parts. This calculates the value at one point.
+
+### Flicker, waves and soft starts
+
+**Understood** · [`periodic_function_evaluate`](../../tu/blamlibxbox/periodic_functions.cpp#L1367)
+
+Shapes that repeat, such as a wave or a flicker, and shapes that go from one value to another. They are calculated once when the game starts, in tables of 1,024 steps, and only looked up after that.
+
+### Mixing colours
+
+**Understood** · [`rgb_colors_interpolate`](../../tu/blamlibxbox/color_math.cpp#L122)
+
+Mixes two colours. It can do that straight, or by going round the colour circle, which keeps the mix from turning grey.
+
+## The system underneath
+
+### Where the program begins
+
+**Understood** · [`main`](../../tu/blamlibxbox/shell_xenon.cpp#L191)
+
+The very first function. It takes about 420 MB of memory at once, starts every part of the game in order, runs the main loop until the game ends and then closes the parts in the opposite direction. It also finds out if the game runs from a disc.
+
+### Which versions fit together
+
+**Understood** · [`shell_build_string_is_compatible`](../../tu/blamlibxbox/shell.cpp#L40)
+
+Maps and saves carry the name of the build that made them. This has the list of builds that are accepted: the game on the disc, both title updates and one build between them.
+
+### The workers and what each one does
+
+**Understood** · [`start_thread`](../../tu/blamlibxbox/threads.cpp#L285)
+
+The game runs on several threads: the main one, one for drawing, one for files, one for sound and some for testing. When one crashes it lets go of what it holds, so that the others can still write a report. Only the first crash is kept, since later ones are often a result of it.
+
+### Waiting for each other
+
+**Understood** · [`internal_critical_section_enter`](../../tu/blamlibxbox/synchronization.cpp#L168)
+
+Every lock and signal between threads is made here from one fixed list: 61 locks, 7 signals and 5 counters. A thread that crashed can be made to give up what it held.
+
+### A number that threads can share
+
+**Understood** · [`c_synchronized_long::set_bit`](../../tu/blamlibxbox/synchronized_value.cpp#L6)
+
+Changes one bit of a shared number in one step, so that two threads can not undo each other's change.
+
+### Naming a file
+
+**Understood** · [`file_reference_create_from_path`](../../tu/blamlibxbox/files.cpp#L28)
+
+The game does not use plain file names but a reference with a place and a path. These functions build one and read it.
+
+### Reading and writing files
+
+**Understood** · [`file_open`](../../tu/blamlibxbox/files_windows.cpp#L116)
+
+Opening, reading, writing, finding, copying and deleting files. It can also delete a folder with everything in it. On an error it can report the file and what went wrong.
+
+### Closing, and how much memory there is
+
+**Understood** · [`system_exit`](../../tu/blamlibxbox/cseries_windows.cpp#L15)
+
+Three small functions that ask the system something: stop the program, tell how much memory there is and give the place for a crash report.
+
+### Did anyone press this
+
+**Understood** · [`input_has_button_pressed`](../../tu/blamlibxbox/input.cpp#L10)
+
+Looks at all four controllers for one button. It is used where it does not matter who presses, such as skipping a film.
+
+### Turning numbers around
+
+**Understood** · [`byte_swap_element`](../../tu/blamlibxbox/byte_swapping.cpp#L18)
+
+The console stores the bytes of a number in the opposite order from a PC. This turns them around following a description of the data.
+
+### Packing data as small as possible
+
+**Understood** · [`c_bitstream::write_axes`](../../tu/blamlibxbox/bitstream.cpp#L238)
+
+Writes data bit by bit, for the network, films and saved game types. Values get only as many bits as they need. The way an object is turned takes 28 bits: 19 for up, 8 for the turn around it and 1 that says if up is simply up. When it is, only 9 bits are needed.
+
+### Has this changed
+
+**Understood** · [`crc_checksum_buffer`](../../tu/blamlibxbox/crc.cpp#L29)
+
+Makes a short number from a large piece of data. If the data changes, the number almost always does too. There is a normal way and a faster one.
+
+### Making data smaller
+
+**Understood** · [`runtime_data_compress`](../../tu/blamlibxbox/data_compress.cpp#L263)
+
+Packs data with a common method, for example a saved game. It can also pack and scramble a crash report while it is written, 4 KB at a time. Memory that can not be read is filled in so the report goes on.
+
+### Scripts are already translated
+
+**Understood** · [`hs_compile_postprocess_fast`](../../tu/blamlibxbox/hs_compile.cpp#L15)
+
+In the finished game, mission scripts are stored in a translated form. This only connects them to their text. The part that translates a script is not in the release, so the original game can not read new ones.
+
+### Seats by name, for scripts
+
+**Understood** · [`hs_get_unit_seats`](../../tu/blamlibxbox/hs_unit_seats.cpp#L45)
+
+A script can name a group of seats. For each kind of vehicle the map says which seats belong to that group. This finds them, and can keep only the empty or only the taken ones.
+
+### Is this skull on
+
+**Understood** · [`ice_cream_flavor_available`](../../tu/blamlibxbox/cheats.cpp#L10)
+
+Asks if one of the main skulls is switched on. The answer is always no outside the campaign.
+
+## Maths
+
+### Numbers, directions and shapes
+
+**Understood** · [`quantize_real`](../../tu/blamlibxbox/real_math.cpp#L290)
+
+The large set of maths used everywhere: directions, distances, turning, boxes and planes. [`quantize_real`](../../tu/blamlibxbox/real_math.cpp#L290) turns a number within a range into a small whole number, which is how values are made small for the network.
+
+### Place, turn and size
+
+**Understood** · [`matrix4x3_compute_product`](../../tu/blamlibxbox/matrix_math.cpp#L96)
+
+Combines the place, turn and size of one thing with that of another. A hand follows an arm this way, and a gun follows the hand.
+
+### Finding a bit
+
+**Understood** · [`bit_vector_lowest_bit_set`](../../tu/blamlibxbox/integer_math.cpp#L38)
+
+Two small helpers for long rows of on and off values: find the first one that is on, and switch a part off.
+
+### Chance
+
+**Understood** · [`_distriubuite_vector_in_cone3d`](../../tu/blamlibxbox/random_math.cpp#L1150)
+
+Makes random numbers, directions and points. There are two series: one that is the same on all machines, for everything that matters in the game, and one that may differ, for looks. The function shown here picks a direction within a cone, as for the spread of a shot.
+
+## Crash reports
+
+### Writing a crash report
+
+**Understood** · [`minidump_writer_write_system_info`](../../tu/blamlibxbox/minidump_writer.cpp#L84)
+
+Writes a report in the common Windows format: what machine it was, what each thread was doing and pieces of the memory.
+
+### The fixed part of the report
+
+**Understood** · [`get_minidump_header`](../../tu/blamlibxbox/minidump_provider_common.cpp#L10)
+
+Fills in the parts that are the same in every report, such as the version of the system.
+
+### Do not crash while reporting a crash
+
+**Understood** · [`minidump_test_memory_readable`](../../tu/blamlibxbox/minidump_secure_writer_helper.cpp#L7)
+
+Tests if a piece of memory can be read before it is copied into the report. Without that, a bad address would crash the program a second time.
+
+### Stopping everything else
+
+**Understood** · [`suspend_non_calling_threads`](../../tu/blamlibxbox/retail_minidump_info_provider.cpp#L66)
+
+Holds all other threads, up to 64, so that nothing changes while the report is made. Then it collects where each one was.
+
+### Where the report is kept
+
+**Understood** · [`xbox_minidump_get_file_reference`](../../tu/blamlibxbox/xbox_minidump.cpp#L10)
+
+Gives the name and place of the report on the hard drive. The file is always called minidump.sdmp.
+
+### The state of the game in the report
+
+**Understood** · [`xenon_minidump_get_game_state_region`](../../tu/blamlibxbox/xenon_minidump.cpp#L18)
+
+Adds the whole state of the game, about 16 MB, to the report. With that, someone can see exactly what was happening.
+
+### A report that a PC can read
+
+**Understood** · [`xenon_minidump_endian_swap_system_info`](../../tu/blamlibxbox/xenon_minidump_endian.cpp#L65)
+
+The console stores the bytes of a number in the opposite order from a PC. This turns them around so that the report can be opened with tools on a PC.
+
+### "Oops, something bad happened!"
+
+**Understood** · [`upload_debug_report_progress`](../../tu/blamlibxbox/upload_debug.cpp#L32)
+
+Shows the screen with that text while a report is written, with how far it is. It is only shown when a setting asks for it.
+
+## Left over from making the game
+
+### A window that watches one object
+
+**Understood** · [`watch_object`](../../tu/blamlibxbox/watch_window.cpp#L15)
+
+A tool for the makers to follow the values of an object. In the release only an empty shell is left, and it always answers that it failed to get information.
+
+### Notes about what happens
+
+**Understood** · [`c_datamine::c_datamine`](../../tu/blamlibxbox/data_mining.cpp#L6)
+
+The game still says at many places "write this down", for example when a round ends. In the release those notes are thrown away: only empty functions are left.
