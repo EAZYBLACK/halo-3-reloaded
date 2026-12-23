@@ -70,7 +70,7 @@ In the bonus checks, assassination replaced melee, overlapping elimination flags
 
 **Verified** · [`c_simulation_game_statborg_entity_definition::entity_update_encode`](../../tu/networkinglibxbox/simulation_game_statborg.cpp#L167)
 
-An earlier [`m_update_overflowed_mask`](../../tu/networkinglibxbox/simulation_game_statborg.cpp#L199) prevents sending the final flag prematurely. [`entity_update_decode`](../../tu/networkinglibxbox/simulation_game_statborg.cpp#L211) preserves signed values. [`update_game_entity`](../../tu/networkinglibxbox/simulation_game_statborg.cpp#L152) checks attachment before [`apply_statborg_update`](../../tu/blamlibxbox/game_statborg.cpp#L356) updates rows and invalidates cached scores. Manually supplying the remainder with a 2,048-bit budget brought all five numeric rows into agreement, including blue 4 and red -2. The recorder models field widths. This does not measure packet sizes, scheduling, retransmission or delivery.
+An earlier [`m_update_overflowed_mask`](../../tu/networkinglibxbox/simulation_game_statborg.cpp#L199) prevents sending the final flag prematurely. The port added this wait; the original sends the flag without looking at what was left out. [`entity_update_decode`](../../tu/networkinglibxbox/simulation_game_statborg.cpp#L211) preserves signed values. [`update_game_entity`](../../tu/networkinglibxbox/simulation_game_statborg.cpp#L152) checks attachment before [`apply_statborg_update`](../../tu/blamlibxbox/game_statborg.cpp#L356) updates rows and invalidates cached scores (that last step is also the port's). Manually supplying the remainder with a 2,048-bit budget brought all five numeric rows into agreement, including blue 4 and red -2. The recorder models field widths. This does not measure packet sizes, scheduling, retransmission or delivery.
 
 ## Place, row order and wins
 
@@ -80,7 +80,7 @@ An earlier [`m_update_overflowed_mask`](../../tu/networkinglibxbox/simulation_ga
 
 The cached lists use [`k_game_engine_scoring_keys_mode0`](../../tu/blamlibxbox/game_engine_scoring.cpp#L102) and [`k_game_engine_scoring_keys_mode1`](../../tu/blamlibxbox/game_engine_scoring.cpp#L107). [`game_engine_scoring_compute_player_compound_rank`](../../tu/blamlibxbox/game_engine_scoring.cpp#L425) encodes twice the number ahead plus a tie bit. With free-for-all scores 4, 4, 3 the ranks were 1, 1, 4 and zero-based places 0, 0, 2. That means joint first and third.
 
-[`game_engine_choose_winner_index`](../../tu/blamlibxbox/game_engine.cpp#L984) returned no unique winner for a top tie. At finish [`game_engine_update_score_and_standing`](../../tu/blamlibxbox/game_engine.cpp#L2807) requested wins for both leaders at 4, 4, 3. With everyone tied at 0, 0 it requested none. See [`game_engine_are_players_tied`](../../tu/blamlibxbox/game_engine.cpp#L895) and [`game_engine_use_final_scores`](../../tu/blamlibxbox/game_engine.cpp#L805).
+[`game_engine_choose_winner_index`](../../tu/blamlibxbox/game_engine.cpp#L984) returned no unique winner for a top tie. At finish [`game_engine_update_score_and_standing`](../../tu/blamlibxbox/game_engine.cpp#L2807) requested wins for both leaders at 4, 4, 3. With everyone tied at 0, 0 it requested none. See [`game_engine_are_players_tied`](../../tu/blamlibxbox/game_engine.cpp#L895) and [`game_engine_use_final_scores`](../../tu/blamlibxbox/game_engine.cpp#L805). The port added that last function: it waits for the host's final scores. The original uses the final ranking as soon as the match has ended.
 
 ### Scoreboard data rows
 

@@ -316,13 +316,13 @@ Draws those rows: colour, emblem, rank, skill, voice icon, party bracket and "no
 
 **Understood** · [`gui_pregame_setup_manager_apply_pending_setup`](../../tu/interfacelibxbox/gui_pregame_setup_manager.cpp#L484)
 
-Each kind of lobby has its own remembered setup: level and difficulty, playlist, game type and map, or Forge map. It is put back when that lobby opens, and anything that no longer exists is replaced by a default. A film is not put back: the theater lobby starts without one and picks the first in its list. The campaign lobby first looks for a saved game that fits the number of players and takes its level, difficulty and skulls. Choosing an item anywhere in the menus ends in [`c_gui_pregame_setup_manager::set_selected_item`](../../tu/interfacelibxbox/gui_pregame_setup_manager.cpp#L931), which passes it to the lobby and stores it for next time.
+Each kind of lobby has its own remembered setup: level and difficulty, playlist, game type and map, or Forge map. It is put back when that lobby opens, and anything that no longer exists is replaced by a default. A film is not put back: the theater lobby starts without one and picks the first in its list. The campaign lobby first looks for a saved game and takes its level, difficulty and skulls. The console does so only for one player alone. On PC it also does for two to four players on one PC, with a saved game for each number of players. Choosing an item anywhere in the menus ends in [`c_gui_pregame_setup_manager::set_selected_item`](../../tu/interfacelibxbox/gui_pregame_setup_manager.cpp#L931), which passes it to the lobby and stores it for next time.
 
 ### The main menu
 
 **Understood** · [`c_main_menu_screen_widget::update_main_menu`](../../tu/interfacelibxbox/gui_screen_main_menu.cpp#L232)
 
-Decides which main menu items can be used. "Resume" takes the place of "Start new" when a saved game exists for the number of players signed in. Choosing a mode does not open a lobby screen: it sets the party to that mode, and the menu system follows. The last choice is remembered, and input is ignored during a fade. On PC, the release version is shown, Quit is kept, and B opens the Guide.
+Decides which main menu items can be used. "Resume" takes the place of "Start new" when there is a saved game. The console offers it only when one player is signed in. On PC up to four can be, and the saved game has to be for that number of players. Choosing a mode does not open a lobby screen: it sets the party to that mode, and the menu system follows. The last choice is remembered, and input is ignored during a fade. On PC, the release version is shown, Quit is kept, and B opens the Guide.
 
 ### Party size
 
@@ -606,7 +606,7 @@ Choosing a row follows its data: open another page, open a list beside it, or sh
 
 **Understood** · [`c_start_menu_game_campaign::initialize_datasource`](../../tu/interfacelibxbox/start_menu_game_campaign.cpp#L176)
 
-Only the host can restart the level or go back to the last checkpoint. "Save and quit" is offered when every player is on this console; otherwise the choice is to leave. Restart and checkpoint put a request into the shared action queue. Saving and quitting starts the fade-out and closes the menu. The two objectives lists are filled in here. The file also handles choices on the Headquarters page. On PC, another machine in a predicted co-op game that picks restart or checkpoint is asked to leave instead, because only the host can do these.
+Only the host can restart the level or go back to the last checkpoint. "Save and quit" is offered to a player who plays alone; otherwise the choice is to leave. On PC it is also offered when up to four players all play on the same PC. Restart and checkpoint put a request into the shared action queue. Saving and quitting starts the fade-out and closes the menu. The two objectives lists are filled in here. The file also handles choices on the Headquarters page. On PC, another machine in a predicted co-op game that picks restart or checkpoint is asked to leave instead, because only the host can do these.
 
 ### The pause menu in multiplayer
 
