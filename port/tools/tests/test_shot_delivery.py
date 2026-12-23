@@ -54,6 +54,8 @@ def test_delivery():
         assert retry["decode_ms"] == 3 and retry["queue_ms"] == 15
         assert retry["result"] == "damage observed"
         output = subprocess.check_output([sys.executable, "-B", HERE.parent / "shot_delivery.py", a, b], text=True)
+        assert "BR 1 / attempt 1 | sent after 7 ms | no matching host event" in output
+        assert "BR 1 / attempt 2 | sent after 60 ms | host queue 15 ms | damage observed" in output
         assert "Shooter IDs 1 | Packed attempts 2 | Matched host events 1" in output
 
     def result(trace=host, local=sender):

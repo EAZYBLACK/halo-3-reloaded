@@ -146,18 +146,32 @@ def lines(path):
         yield from stream
 
 
+def describe(row):
+    label = f"BR {row['id']}"
+    if "attempt" in row:
+        label += f" / attempt {row['attempt']}"
+    notes = []
+    if row.get("send_ms") is not None:
+        notes.append(f"sent after {row['send_ms']} ms")
+    if row.get("queue_ms") is not None:
+        notes.append(f"host queue {row['queue_ms']} ms")
+    return " | ".join([label, *notes, row["result"]])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("shooter", type=Path)
     parser.add_argument("host", type=Path)
+    parser.add_argument("--details", action="store_true", help="Include local identifiers and timing fields")
     args = parser.parse_args()
     rounds, attempts, matched = set(), 0, 0
     for row in analyse(lines(args.shooter), lines(args.host)):
         rounds.add(row["id"])
         attempts += int("attempt" in row)
         matched += int("host_id" in row)
-        print(" ".join(f"{k}={v}" for k, v in row.items() if v is not None and k not in ("result", "ms")),
-              "-", row["result"])
+        print(describe(row))
+        if args.details:
+            print("    " + " ".join(f"{k}={v}" for k, v in row.items() if v is not None and k not in ("result", "ms")))
     print(f"Shooter IDs {len(rounds)} | Packed attempts {attempts} | Matched host events {matched}")
     if not rounds:
         print("No shooter BR requests found. Check log order, build and trace setting.")

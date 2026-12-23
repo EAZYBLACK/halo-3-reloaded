@@ -55,6 +55,66 @@ Run `python -B port/tools/tests/hit_evidence.py` for the CPU-only writer, gzip f
 python -B port/tools/hitreg.py match.log --user 0 --details
 ```
 
+## Following one remote battle rifle round
+
+**Question** ? When the shooter saw a round leave the gun, how far did it get on the host?
+
+Capture one short distributed multiplayer session from the remote shooter and the host.
+Use builds with the [delivery trace](../../include/items/shot_delivery_trace.h) on both PCs.
+Enable `HALO3_HITREG_TRACE=1` before launch on each and save standard error separately.
+Keep one connection per pair of logs. Avoid reconnects, restarts and concatenated sessions.
+Turn tracing off afterwards. This opt-in log adds no packet fields or recording data.
+Older logs and community recordings lack the new identifiers.
+
+Run the [paired reader](shot_delivery.py) from the repository root. Pass the shooter first.
+
+```text
+python -B port/tools/shot_delivery.py shooter.log host.log
+```
+
+In the [offline example](tests/test_shot_delivery.py), one round took two sends.
+
+```text
+BR 1 / attempt 1 | sent after 7 ms | no matching host event
+BR 1 / attempt 2 | sent after 60 ms | host queue 15 ms | damage observed
+Shooter IDs 1 | Packed attempts 2 | Matched host events 1
+```
+
+Both send times start at the same firing request. The synthetic host saw only the retry.
+A missing match alone cannot prove a lost packet. The host's shield change came from
+a controlled log sample. These numbers describe the test and do not measure game latency.
+
+| Last evidence | What we know |
+| --- | --- |
+| Shooter request | The client reached the BR fire reporting call. A request can stop before packing. |
+| Packed attempt | The event fit in a packet. A rolled-back write uses no event slot. A positive local send size still needs host confirmation. |
+| Matching host event | The host started processing that decoded fire event. An absent queue entry leaves its fate open. |
+| Host decision | The fire handler returned true or false. A false return alone does not tell us which check failed. |
+| Linked launch | The host created a BR projectile or reported allocation failure. Inspect the host log for contact and damage to individual targets. |
+
+Use `--details` to inspect a suspicious attempt. The shooter ID groups retries.
+The reader pairs the oriented channel IDs, full local sequence numbers, event position
+among all committed event types, and transmitted entity bits. It never falls back to
+the low sequence byte or nearby timestamps. The host ID follows the queued event to its
+application. The host tick, shot, projectile and weapon identify the [projectile history](hitreg.py).
+A decrease in shield or body values on a completed authoritative trace counts as observed
+damage. It cannot identify the intended target or establish kill credit.
+
+- `eligible_ms`, `packed_ms` and `send_ms` are cumulative from the shooter request to first
+  eligibility, this committed write and its local send report. `rollbacks` covers the whole request.
+- `decode_ms` runs from host channel processing to the incoming event callback.
+  `queue_ms` runs from enqueue to application. The clocks are independent and coarse.
+  Never add these to estimate one-way travel time. Tracing can affect timing.
+- The local event and queue lookups each retain up to 256 entries per thread.
+  Eviction, a thread change, differing sequence reconstruction, incomplete logs or ambiguous
+  records can leave a round unresolved. The first version covers remote BR fire only.
+
+Run `python -B port/tools/tests/test_shot_delivery.py` for a CPU-only check. The
+[fixture](tests/shot_delivery.cpp) uses the real event writer, queue insertion, enqueue and
+application functions. It supplies the clocks, packet space, transport handoff, queue
+storage, codec, weapon callback and projectile observations. A paired live capture is still
+needed to verify the complete path across two running games.
+
 ## Reading the evidence
 
 - Match a launch to its step and damage records by projectile and shot. A hosted request can precede creation. The reader pairs a nearby request by weapon, owner and barrel when available.
