@@ -6,7 +6,7 @@ Start with the question you need to answer. The initial source survey used `eac8
 | --- | --- |
 | Where does a retail address or an original Havok name lead? | [Source and metadata index](source-index.md) |
 | Which functions can we locate and which did the offline cases enter? | [Function inventory, parser limits and measured execution](function-map.md) |
-| How much do we know about each file? | [Gameplay checks and source traces](gameplay-reviews.md), [AI file reviews](ai-reviews.md), [one example per tagged file](source-scopes.tsv) and the combined report from `python -B port/tools/engine_map.py --reviews` |
+| How much do we know about each file? | [Gameplay checks and source traces](gameplay-reviews.md), [AI file reviews](ai-reviews.md), [networking file reviews](network-reviews.md), [one example per tagged file](source-scopes.tsv) and the combined report from `python -B port/tools/engine_map.py --reviews` |
 | What about the 21 files without named address tags? | [Disc and TU2 matches, behaviour checks and confidence ratings](unit-reviews.md) |
 | How does reverse input become braking, and how does a tank turn? | [Gear changes, wheel requests, grip and damping](vehicle-reviews.md) |
 | Does a collision record mean a player took damage? | [Contact forces, boost, damage credit, prediction and melee](impact-reviews.md) |
@@ -38,6 +38,7 @@ Start with the question you need to answer. The initial source survey used `eac8
 | Why do spawn requests, living counts and activation events disagree? | [Encounter placement and activation](encounters.md) |
 | Did a squad receive the order and when will it decide? | [Objectives, task assignment and HS status](objectives.md) |
 | How does an enemy notice, decide, move, fight and talk? | [How the AI works](ai.md) and [reviews of its files](ai-reviews.md) |
+| How do machines join, share a match, choose a host and lose packets? | [How online play works](network.md) and [reviews of its files](network-reviews.md) |
 | What does this behavior number do and what starts it? | [Every behavior, its trigger and who can use it](ai-behaviors.md) |
 | What can this actor choose, and which child wins? | [Behavior registry and actor-specific selection](behaviors.md) |
 | Where does co-op AI control go when the slots fill up? | [Actor slots, motion channels and pose fallback](actor-controls.md) |
