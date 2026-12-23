@@ -46,7 +46,7 @@ A television refreshes 60 times per second, and the engine uses that beat to tim
 
 With the frame rate set to 30, the beat is 60 per second and each picture lasts two beats, as on the console. With a higher limit, the beat runs at that limit and each picture lasts one beat. With no limit the beat no longer sets the pace.
 
-[`D3DDevice_SynchronizeToPresentationInterval`](../../port/sdk/d3d/null_device.cpp#L3564) makes the game wait for its beat, but never longer than a tenth of a second. So the game cannot hang if the beat stops. When another part is already setting the pace, such as a screen with a variable refresh rate, this wait is skipped so that the game does not wait twice.
+[`D3DDevice_SynchronizeToPresentationInterval`](../../port/sdk/d3d/null_device.cpp#L3564) makes the game wait for its beat, but never longer than a tenth of a second. So the game cannot hang if the beat stops. Above 30 pictures per second the game's main loop usually keeps the pace itself. Then this wait is skipped, so that the game does not wait twice. With the setting for variable refresh screens on, the wait stays.
 
 ### Brightness curve of a television
 
@@ -60,7 +60,7 @@ Another type of screen can be chosen with a start-up variable meant for testing.
 
 Part of [`D3DResource_Release`](../../port/sdk/d3d/null_device.cpp#L2870).
 
-Textures, lists of points and drawing surfaces are ordinary PC memory with a console-style label in front. The engine can therefore read and write them as before.
+Textures and lists of points are ordinary PC memory, described by a small console-style label. The engine can therefore read and write them as before. A drawing surface of its own is only the label. Its picture exists on the graphics card, and the engine cannot read it directly.
 
 When the engine wants to change one, it "locks" it first. The port uses that moment to note that the graphics card's copy is out of date. A lock for reading only does not count as a change. If the card itself has written to that memory, the result is fetched back first.
 
@@ -92,7 +92,7 @@ This choice is made once, at the start. The log says what failed and what is tri
 
 The general list of jobs costs a little time at every call. A busy scene has thousands of draws, so that adds up. This file describes a second, more direct set of calls for the busiest work.
 
-Only Vulkan offers it. With Direct3D the renderer gets the answer "not available" and uses the general list. A few extras depend on this road, such as smoothing edges. That is why they work with Vulkan only.
+Only Vulkan offers it. With Direct3D the renderer gets the answer "not available" and uses the general list. Older Vulkan cards that need shader version 7 use the general list too. A few extras depend on this road, such as smoothing edges. That is why they work with Vulkan only.
 
 ### Helper threads for building graphics programs
 
@@ -156,7 +156,7 @@ This is the last choice, for older computers whose graphics card has no good dri
 
 Direct3D 11 is simpler to use, because Windows does much of the bookkeeping. But it allows less. A shader may use at most 32 textures and 16 texture-reading settings at once, and the order of a texture's colors cannot be changed when it is read. So the shaders are made in a special version for it. [`bind_textures`](../../port/sdk/d3d/d3d11_backend.cpp#L2233) looks up which textures each shader really needs, and tells the shader in which order to read the colors.
 
-Soft shadows, shading in corners, sharpening, smoothed edges and traced reflections do nothing here. There is also no file with finished graphics programs, so short stops can return after each start.
+Soft shadows, shading in corners, sharpening, smoothed edges and traced reflections do nothing here. The port also keeps no file with finished graphics programs here. It relies on the driver's own store and on its saved list of what was needed before.
 
 ### Memory and copies with Direct3D 11
 
@@ -170,7 +170,7 @@ Results that the card has written are fetched back only when someone asks for th
 
 ### Showing the picture with Direct3D 11
 
-Part of [`swapchain_acquire`](../../port/sdk/d3d/d3d11_backend.cpp#L3805).
+Part of [`swapchain_create`](../../port/sdk/d3d/d3d11_backend.cpp#L3715).
 
 This works as with Direct3D 12, with the same black bars. On older versions of Windows the modern way of showing pictures does not exist. The file then tries an older way, and after that the oldest one, in which Windows copies each picture to the desktop. The log says which one is used.
 

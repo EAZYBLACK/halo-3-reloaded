@@ -88,7 +88,7 @@ The port does the same with a small program that goes over every pixel. It knows
 
 The console's graphics chip draws into one small, fast memory. The game sometimes writes a picture there in one format and then reads the same bits as if they were another. On the console that costs nothing. On a PC each picture is a separate object with one format, so the bits must be worked out again.
 
-These short programs do that. One turns bright colors into the console's 10-bit code, and one turns them back. One changes between plain and gamma brightness. The last packs distance and mask values into the bytes that a color picture would show. All of them follow the console's own rounding.
+These short programs do that. One turns bright colors into the console's 10-bit code, and one turns them back. The second one works only with Vulkan, and not on older cards that need shader version 7. Elsewhere that picture is not carried over, and the log says so. One changes between plain and gamma brightness. The last packs distance and mask values into the bytes that a color picture would show. All of them follow the console's own rounding.
 
 ### Copying a picture out with a brightness change or in a smaller size
 
@@ -136,7 +136,7 @@ A 3D shape is a list of points with a position, a direction, texture places and 
 
 A PC graphics card reads most of these values as they are. Two packed kinds have no PC twin. [`xenos_vertex_convert_stream`](../../port/sdk/d3d/xenos_vertex.cpp#L812) changes them while copying, with a very small loss: values with 11 bits are rounded to 10. It also turns the byte order around where data still has the console's.
 
-The matching of these layouts to shader inputs is only used for the older kind of shader file. The current shaders read the points themselves.
+All of this changing and matching is only used for the older kind of shader file. The current shaders read the points themselves, straight from the game's data.
 
 ### Knowing which uploaded shapes are out of date
 
@@ -162,7 +162,7 @@ The game uses a library of the console to open small picture files, such as map 
 
 It reads all usual kinds of both formats, changes the size, and stores the result in the texture format the game asks for. JPEG files are written with the same settings and arithmetic as on the console, at quality 75. A broken file gives an error.
 
-The same reader opens the port's own built-in pictures, such as controller drawings and logos. PNG pictures over 16,384 pixels on a side are refused.
+The same reader opens the port's own built-in pictures, such as controller drawings and logos. Pictures over 16,384 pixels on a side are refused.
 
 ### Three small math functions of the console's graphics library
 
@@ -190,7 +190,7 @@ A translated shader expects its numbers, textures and shapes in fixed places. Th
 
 There are three versions. Number 5 is the normal one. Number 6 keeps textures in large shared tables, for graphics cards that offer too few fixed places. Number 7 is for older cards that lack a feature the other two need. The shader file records its version.
 
-If the game finds at the start that the graphics card needs another version, it closes with a special number. The launcher then starts it again with the other one, but only once, so it can never go in circles.
+The launcher looks at the graphics card before setup and picks number 5 or 7. If the game then finds at the start that the card needs number 6 instead of 5, or the other way round, it closes with a special number. The launcher makes the shader file again in that version and starts the game once more. It does this only once, so it can never go in circles.
 
 ### The tool that builds the shader file
 
@@ -200,7 +200,7 @@ The launcher runs this program during setup, on the player's own PC and with the
 
 It reads every map, collects the shaders, translates each different one, and writes the file. Identical results are stored once. A shader that cannot be read from a map is left out with a message. If one cannot be translated, no file is written at all, so there can be no half-finished one. While it works, it reports its progress, which the launcher shows as a bar.
 
-If an outside tool for making shaders smaller is found, it is used; if not, the step is left out. Such a tool is stopped after two minutes, because it once got stuck, and is tried up to three times.
+The tool can also use an outside program that makes shaders smaller. The launchers for Windows and Linux turn that step off, so that setup does not depend on what is installed. An outside program is stopped after two minutes, because one once got stuck, and is tried up to three times. The same rule covers Microsoft's compiler for Direct3D 12. If the third try fails too, no file is written.
 
 ### Finding every shader in the game's maps
 
@@ -208,7 +208,7 @@ If an outside tool for making shaders smaller is found, it is used; if not, the 
 
 The shaders are inside the map files, reached through several layers of tables. This code opens a map, follows the tables, and collects each shader with the names of its settings. A shader found in many maps is kept once.
 
-Added maps are searched too, also when they are still inside a downloaded console package. That matters because the game only unpacks such a package after setup. A damaged package is left out with a message, but a damaged map file stops the tool.
+Added maps are searched too, also when they are still inside a downloaded console package. That matters because the game only unpacks such a package after setup. A damaged package, or a damaged map inside one, is normally left out with a message. A damaged map file outside a package stops the tool.
 
 A few shaders are not in any map. Some are in the original game program, and a few from the second game update are in the PC game itself. If the PC game is not found, those are left out.
 
@@ -218,9 +218,9 @@ A few shaders are not in any map. Some are in the original game program, and a f
 
 Direct3D does not take the same kind of program as Vulkan. Here each shader is translated into a readable shader language first, and Microsoft's own compiler then makes the final form.
 
-As a check, each shader is also translated for Vulkan, and both results must agree on every input, output and texture. If any differ, no file is written. The compiler treats every warning as an error.
+As a check, each shader is also translated for Vulkan, and both results must agree on every input, output and texture. If any differ, no file is written. The compiler treats warnings as errors. For Direct3D 11, five kinds of warning are switched off first.
 
-Direct3D 11 is older and allows less, so the text is changed for it before it is compiled. That works only on Windows. Results that were already compiled are kept, so a second run is much faster.
+Direct3D 11 is older and allows less, so the text is changed for it before it is compiled. That works only on Windows. The tool can keep results that were already compiled, which makes a second run much faster for developers. The launcher deletes them after each build, so for players every build starts from the beginning.
 
 ## Inside the shader translator
 
@@ -230,7 +230,7 @@ Direct3D 11 is older and allows less, so the text is changed for it before it is
 
 This is the first half of the translator. It opens the package around a shader, which lists fixed numbers, inputs and outputs. Then it splits the program into single instructions: calculate, fetch a texture, fetch a point, jump.
 
-[`program_build`](../../port/tools/xenos_spirv/program.cpp#L57) follows the program from start to end and notes what it uses. A jump to nowhere, or a read past the end, is an error, and the shader is refused.
+[`program_build`](../../port/tools/xenos_spirv/program.cpp#L57) follows the program from start to end and notes what it uses. A plain jump to nowhere, or a read past the end, is an error, and the shader is refused.
 
 The console's programs use jumps. PC shaders want tidy "if" and "repeat" blocks. So the code looks for the shape of such blocks in the jumps. Where it finds none, the translated program keeps a list of steps and hops between them, which is slower but works for any shape.
 
@@ -246,7 +246,7 @@ The second half writes the new program, one instruction of the console at a time
 
 **Understood** · [`translate_hlsl`](../../port/tools/xenos_spirv/hlsl.cpp#L81), [`H`](../../port/tools/xenos_spirv/hlsl.h#L13), [`hl_emit_tfetch`](../../port/tools/xenos_spirv/hlsl_io.cpp#L398), [`HLSL_PRELUDE`](../../port/tools/xenos_spirv/hlsl_text.h#L5)
 
-This does the same job as the Vulkan side, but writes readable text for Microsoft's compiler. Both start from the same understood program and make the same choices in the same order. So a mistake in one of them tends to show up as a difference between the two.
+This does the same job as the Vulkan side, but writes readable text for Microsoft's compiler. Both start from the same understood program and make the same choices in the same order. The tool compares what both versions read and write, and which shaders come out the same. A mistake there shows up as a difference. A mistake in a calculation does not, because the calculations are not compared.
 
 ### Helper shaders for shapes a PC card does not know
 
