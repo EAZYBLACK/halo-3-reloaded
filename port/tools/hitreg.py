@@ -4,7 +4,17 @@ from collections import Counter
 from math import isfinite
 from pathlib import Path
 
-WEAPONS = {"11": "BR", "12": "Carbine", "14": "Sniper", "15": "Beam rifle"}
+# Barrel reporting categories can be shared by multiple variants.
+WEAPONS = {
+    "0": "Unclassified", "5": "Magnum", "6": "Plasma pistol", "7": "Needler",
+    "8": "Mauler", "9": "SMG", "10": "Plasma rifle", "11": "BR", "12": "Carbine",
+    "13": "Shotgun", "14": "Sniper", "15": "Beam rifle", "16": "Assault rifle",
+    "17": "Spiker", "18": "Fuel rod gun", "19": "Missile pod", "20": "Rocket launcher",
+    "21": "Spartan Laser", "22": "Brute Shot", "23": "Flamethrower", "35": "Machine gun turret",
+    "36": "Plasma cannon", "39": "Banshee", "40": "Ghost", "42": "Scorpion",
+    "47": "Chaingun", "48": "Gauss turret", "49": "Wraith", "52": "Chopper",
+    "53": "Hornet", "56": "Sentinel beam",
+}
 
 
 def outcome(shot):
@@ -14,6 +24,8 @@ def outcome(shot):
         return "incomplete"
     if shot["end"]["predicted"] == "1" or shot.get("predicted") == "1":
         return "predicted only"
+    if shot.get("blast") and not shot["damage"]:
+        return "blast requested, player damage unknown"
     if not shot["steps"]:
         return "no collision check recorded"
     if shot["damage"]:
@@ -51,7 +63,7 @@ def rounds(lines):
         if not marker:
             continue
         fields = data.split()
-        if not fields or fields[0] not in ("fire", "launch", "step", "damage", "end"):
+        if not fields or fields[0] not in ("fire", "launch", "step", "damage", "blast", "end"):
             continue
         event = fields[0]
         record = dict(item.split("=", 1) for item in fields[1:] if "=" in item)
@@ -98,6 +110,8 @@ def rounds(lines):
             continue
         if event == "step" and {"type", "biped", "node", "target"} <= record.keys():
             shot["steps"].append(record)
+        elif event == "blast":
+            shot["blast"] = True
         elif event == "damage" and {"shield", "body", "removed"} <= record.keys():
             shot["damage"].append(record)
         elif event == "end" and record.get("predicted") in ("0", "1"):

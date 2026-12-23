@@ -1,6 +1,6 @@
-"""Follow remote battle rifle rounds in two local HALO3_HITREG_TRACE logs from one match."""
+"""Follow remote weapon fire in two local HALO3_HITREG_TRACE logs from one match."""
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import hitreg
@@ -44,6 +44,12 @@ def read_events(lines, events):
             try:
                 raw = dict(item.split("=", 1) for item in parts[1:])
                 row = {field: int(raw[field]) for field in FIELDS[stage]}
+                if stage == "ready":
+                    # Only BR requests could produce the original unlabelled format.
+                    if "kind" in raw or "barrel" in raw:
+                        row.update(kind=int(raw["kind"]), barrel=int(raw["barrel"]))
+                    else:
+                        row["kind"] = 11
             except (ValueError, KeyError):
                 continue
             if len(raw) != len(parts) - 1 or row.get("id", 1) <= 0:
@@ -67,13 +73,26 @@ def index(rows, fields=("id",)):
     return by_key
 
 
-def analyse(shooter, host):
+def weapon(kind):
+    return hitreg.WEAPONS.get(str(kind), f"Weapon category {kind}")
+
+
+def session_rounds(lines, events, side, independent):
+    for shot in hitreg.rounds(read_events(lines, events)):
+        if shot.get("route") == "1":
+            # No per-round replication event. Never pair by time, count or shot number.
+            if independent is not None:
+                independent[side, weapon(shot["kind"]), hitreg.outcome(shot)] += 1
+        elif side == "Host":
+            yield shot
+
+
+def analyse(shooter, host, independent=None):
     """Yield one entry per committed attempt, or one open entry if none was packed."""
     local, remote = defaultdict(list), defaultdict(list)
-    for _ in read_events(shooter, local):
+    for _ in session_rounds(shooter, local, "Shooter", independent):
         pass
-    launches = index((s for s in hitreg.rounds(read_events(host, remote))
-                      if s["kind"] == "11"), LAUNCH)
+    launches = index(session_rounds(host, remote, "Host", independent), LAUNCH)
     ready, eligible, packed = (index(local[s]) for s in ("ready", "eligible", "packed"))
     slots = index(local["packed"], SLOT)
     wire = index(local["wire"], PACKET)
@@ -96,7 +115,7 @@ def analyse(shooter, host):
             return "ambiguous host event"
         received = matches[0]
         token = (received["id"],)
-        if any(len(records[token]) > 1 for records in stages.values()):
+        if any(len(records[token]) > 1 for name, records in stages.items() if name != "linked"):
             return "ambiguous host trace"
         row["host_id"] = token[0]
         row["decode_ms"] = elapsed(received["packet_ms"], received["ms"])
@@ -113,14 +132,24 @@ def analyse(shooter, host):
         if accepted != 1:
             return "inconsistent host trace"
         if not stages["linked"][token]:
-            return "host fire returned true, no BR launch linked"
-        launch = key(stages["linked"][token][0], LAUNCH)
-        if len(links[launch]) != 1 or len(launches[launch]) > 1:
-            return "ambiguous projectile"
-        if not launches[launch]:
-            return "host projectile record missing"
-        row["projectile"] = launch[2]
-        return hitreg.outcome(launches[launch][0])
+            return "host accepted, no launch linked"
+        results = []
+        for link in stages["linked"][token]:
+            launch = key(link, LAUNCH)
+            if len(links[launch]) != 1 or len(launches[launch]) > 1:
+                return "ambiguous projectile"
+            if not launches[launch]:
+                return "host projectile record missing"
+            shot = launches[launch][0]
+            if shot["kind"] != str(row["kind"]) or shot.get("host") == "0" or (
+                    "barrel" in row and shot.get("barrel") != str(row["barrel"])):
+                return "host launch mismatch"
+            results.append((launch[2], hitreg.outcome(shot)))
+        if len(results) == 1:
+            row["projectile"] = results[0][0]
+            return results[0][1]
+        row["projectiles"] = ",".join(str(handle) for handle, _ in results)
+        return ", ".join(f"{count} x {name}" for name, count in Counter(r for _, r in results).items())
 
     rollbacks = index(local["rollback"])
     for token, starts in ready.items():
@@ -147,7 +176,7 @@ def lines(path):
 
 
 def describe(row):
-    label = f"BR {row['id']}"
+    label = f"{weapon(row['kind'])} {row['id']}"
     if "attempt" in row:
         label += f" / attempt {row['attempt']}"
     notes = []
@@ -165,7 +194,8 @@ def main():
     parser.add_argument("--details", action="store_true", help="Include local identifiers and timing fields")
     args = parser.parse_args()
     rounds, attempts, matched = set(), 0, 0
-    for row in analyse(lines(args.shooter), lines(args.host)):
+    independent = Counter()
+    for row in analyse(lines(args.shooter), lines(args.host), independent):
         rounds.add(row["id"])
         attempts += int("attempt" in row)
         matched += int("host_id" in row)
@@ -173,8 +203,12 @@ def main():
         if args.details:
             print("    " + " ".join(f"{k}={v}" for k, v in row.items() if v is not None and k not in ("result", "ms")))
     print(f"Shooter IDs {len(rounds)} | Packed attempts {attempts} | Matched host events {matched}")
-    if not rounds:
-        print("No shooter BR requests found. Check log order, build and trace setting.")
+    if independent:
+        print("Independent launches across each log, including other shooters. No per-bullet match.")
+        for (side, name, outcome), count in sorted(independent.items()):
+            print(f"{side} log | {name} | {count} x {outcome}")
+    if not rounds and not independent:
+        print("No weapon requests or independent launches found. Check log order, build and trace setting.")
 
 
 if __name__ == "__main__":

@@ -65,7 +65,8 @@ bool decode_event_from_buffer(unsigned char *data, long size, s_simulation_queue
 }
 #include "queue.inc"
 
-int main() {
+int main(int argc, char **argv) {
+    const int kind = argc > 1 ? std::atoi(argv[1]) : 11;
     constexpr auto fire = _simulation_event_type_weapon_fire;
     c_replication_outgoing_event e, unrelated;
     e.m_type = fire;
@@ -75,7 +76,7 @@ int main() {
     view.m_manager = &manager;
     clock_ms = 100;
     {
-        shot_delivery::source_scope ready(true, 50, 7, 22);
+        shot_delivery::source_scope ready(true, 50, 7, 22, kind, 0);
         shot_delivery::bind(&e, fire);
     }
     for (long seq : {10L, 11L}) {

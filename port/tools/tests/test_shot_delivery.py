@@ -1,4 +1,6 @@
 """CPU-only event writer and paired log checks. Run directly with Python."""
+import argparse
+from collections import Counter
 import os
 from pathlib import Path
 import subprocess
@@ -9,7 +11,7 @@ import mp_network
 from source_fixture import HERE, compile_fixture, source
 
 sys.path.insert(0, str(HERE.parent))
-from shot_delivery import analyse, elapsed, lines
+from shot_delivery import analyse, elapsed, lines, describe
 
 
 def capture(tmp):
@@ -30,8 +32,13 @@ def capture(tmp):
     env["HALO3_HITREG_TRACE"] = "1"
     trace = subprocess.check_output([exe], env=env, text=True)
     assert trace.count("hitreg packed ") == 2 and trace.count("hitreg received ") == 1
+    assert "hitreg ready " not in subprocess.check_output([exe, "5"], env=env, text=True)
+    env["HALO3_HITREG_TRACE"] = "all"
+    for kind in (0, 5, 6, 8, 11, 12, 13, 14, 15, 18, 20, 21, 22, 23, 39, 48):
+        sample = subprocess.check_output([exe, str(kind)], env=env, text=True)
+        assert sample == trace.replace("kind=11 ", f"kind={kind} ")
     offset = trace.index("hitreg received ")
-    host = trace[offset:] + """hitreg launch tick=20 weapon=88 user=-1 kind=11 shot=3 projectile=-300 zoom=0
+    host = trace[offset:] + """hitreg launch tick=20 weapon=88 user=-1 kind=11 shot=3 projectile=-300 zoom=0 host=1 barrel=0 route=2
 hitreg step tick=20 projectile=-300 shot=3 type=4 target=100 node=12 biped=1
 hitreg damage tick=20 projectile=-300 shot=3 removed=0 shield=0.6,0.3 body=1,1
 hitreg end tick=21 projectile=-300 shot=3 predicted=0
@@ -39,7 +46,7 @@ hitreg end tick=21 projectile=-300 shot=3 predicted=0
     return trace[:offset], host
 
 
-def test_delivery():
+def test_delivery(maps=None):
     with tempfile.TemporaryDirectory() as folder:
         tmp = Path(folder)
         sender, host = capture(tmp)
@@ -74,9 +81,33 @@ def test_delivery():
     assert result(omit(host, "inserted")) == "no queue entry recorded"
     assert result(omit(host, "apply")) == "no host application recorded"
     assert result(omit(host, "linked").replace("accepted=1", "accepted=0")) == "host fire returned false"
-    assert result(omit(host, "linked")) == "host fire returned true, no BR launch linked"
+    assert result(omit(host, "linked")) == "host accepted, no launch linked"
     assert result(omit(host, "decision")) == "no host decision recorded"
-    assert result(host.replace("kind=11", "kind=12")) == "host projectile record missing"
+    assert result(host.replace("kind=11", "kind=12")) == "host launch mismatch"
+    assert result(host.replace("barrel=0", "barrel=1")) == "host launch mismatch"
+    assert result(host.replace("host=1", "host=0")) == "host launch mismatch"
+    assert result(host.replace(" host=1 barrel=0 route=2", ""), sender.replace(" kind=11 barrel=0", "")) == "damage observed"
+    assert result(omit(host, "launch")) == "host projectile record missing"
+    assert result(host + host[host.index("hitreg linked"):].replace("-300", "-301").replace(
+        "hitreg decision", "skip decision")) == "2 x damage observed"
+    assert result(host + next(line for line in host.splitlines() if "linked" in line)) == "ambiguous projectile"
+    rocket = omit(host, "damage").replace("kind=11", "kind=20").replace("hitreg end",
+        "hitreg blast tick=20 shot=3 projectile=-300 kind=20\nhitreg end")
+    assert result(rocket, sender.replace("kind=11", "kind=20")) == "blast requested, player damage unknown"
+    for kind, name in ((5, "Magnum"), (6, "Plasma pistol"), (8, "Mauler"), (12, "Carbine"),
+                       (13, "Shotgun"), (14, "Sniper"), (15, "Beam rifle"), (23, "Flamethrower")):
+        local = sender.replace("kind=11", f"kind={kind}")
+        remote = host.replace("kind=11", f"kind={kind}")
+        _, retry = analyse(local.splitlines(), remote.splitlines())
+        assert describe(retry).startswith(name + " ") and retry["result"] == "damage observed"
+    independent = Counter()
+    auto = host[host.index("hitreg launch"):].replace("kind=11", "kind=16").replace("route=2", "route=1")
+    client = auto.replace("host=1", "host=0").replace("predicted=0", "predicted=1")
+    assert not list(analyse(client.splitlines(), auto.splitlines(), independent))
+    assert independent == {("Shooter", "Assault rifle", "predicted only"): 1,
+                           ("Host", "Assault rifle", "damage observed"): 1}
+    if maps:
+        check_inventory(maps, sender, host, rocket)
     assert result(host + "hitreg launch tick=20 weapon=88 user=-1 kind=11 shot=3 projectile=-300 zoom=0") == "ambiguous projectile"
     assert result(host.replace("predicted=0", "predicted=1")) == "predicted only"
     assert result(host.replace("0.6,0.3", "0.6,0.6")) == "no vitality decrease"
@@ -91,6 +122,44 @@ def test_delivery():
     assert [r["result"] for r in rows] == ["no matching host event", "damage observed", "biped contact without damage record"]
 
 
+def check_inventory(maps, sender, host, rocket):
+    """Disc scenario barrel routes and categories, with synthetic trace outcomes."""
+    from weapon_replay import block, inventory, reference
+    profiles = set()
+    levels = set()
+    for level, group, path, cache, tag, indices in inventory(maps):
+        if level[0].isdigit() or group != b"weap":
+            continue
+        levels.add(level)
+        for i, b in enumerate(block(cache, tag + 0x45c, 308)):
+            p = reference(cache, indices, b + 0xa4)
+            if p is not None:
+                profiles.add((path, i, cache.unpack(b + 52, "h")[0], cache.read(b + 148, 1)[0],
+                              cache.read(p + 0x1a8, 1)[0], bool(reference(cache, indices, p + 0x164))))
+    routes = Counter()
+    assert profiles
+    for path, barrel, route, kind, projectile_kind, blast in sorted(profiles):
+        assert route in (0, 1, 2)
+        routes[route] += 1
+        def mode(text):
+            return text.replace("kind=11 ", f"kind={kind} ").replace("barrel=0", f"barrel={barrel}").replace(
+                "route=2", f"route={route}").replace("hitreg step ", f"hitreg step kind={projectile_kind} ")
+        local = mode(sender)
+        remote = mode(rocket.replace("kind=20", "kind=11") if blast else host)
+        if route == 1:
+            counts = Counter()
+            assert not list(analyse([], remote.splitlines(), counts))
+            assert sum(counts.values()) == 1
+        else:
+            _, retry = analyse(local.splitlines(), remote.splitlines())
+            assert retry["projectile"] == -300 and retry["kind"] == kind and retry["barrel"] == barrel
+            assert retry["result"] == ("blast requested, player damage unknown" if blast else "damage observed")
+    print(f"{len(levels)} multiplayer caches, {len({p[0] for p in profiles})} weapon paths, "
+          f"{len(profiles)} projectile modes, {routes[0]+routes[2]} event and {routes[1]} independent")
+
+
 if __name__ == "__main__":
-    test_delivery()
-    print("BR paired logs passed: disabled, rollback, retry, same packet, rejection, damage and gaps")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--maps", type=Path, help="Also exercise reporting categories from installed disc maps")
+    test_delivery(parser.parse_args().maps)
+    print("Weapon logs passed: opt-in, retry, grouping, independent fire, blast, damage and gaps")

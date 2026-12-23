@@ -55,16 +55,20 @@ Run `python -B port/tools/tests/hit_evidence.py` for the CPU-only writer, gzip f
 python -B port/tools/hitreg.py match.log --user 0 --details
 ```
 
-## Following one remote battle rifle round
+## Following remote weapon fire
 
 **Question** ? When the shooter saw a round leave the gun, how far did it get on the host?
 
 Capture one short distributed multiplayer session from the remote shooter and the host.
 Use builds with the [delivery trace](../../include/items/shot_delivery_trace.h) on both PCs.
-Enable `HALO3_HITREG_TRACE=1` before launch on each and save standard error separately.
+Set the same trace mode on both PCs before launch and save standard error separately.
+The default is off. Use `HALO3_HITREG_TRACE=1` for BR, Carbine, Sniper and Beam Rifle.
+Use `HALO3_HITREG_TRACE=all` for a short test of other weapons. This includes automatic
+fire, bots and mounted guns and can generate a lot of output.
 Keep one connection per pair of logs. Avoid reconnects, restarts and concatenated sessions.
 Turn tracing off afterwards. This opt-in log adds no packet fields or recording data.
-Older logs and community recordings lack the new identifiers.
+Earlier paired BR logs remain readable. Single-PC traces from before paired delivery and
+community recordings lack the identifiers.
 
 Run the [paired reader](shot_delivery.py) from the repository root. Pass the shooter first.
 
@@ -86,11 +90,11 @@ a controlled log sample. These numbers describe the test and do not measure game
 
 | Last evidence | What we know |
 | --- | --- |
-| Shooter request | The client reached the BR fire reporting call. A request can stop before packing. |
+| Shooter request | The client reached the weapon fire reporting call. A request can stop before packing. |
 | Packed attempt | The event fit in a packet. A rolled-back write uses no event slot. A positive local send size still needs host confirmation. |
 | Matching host event | The host started processing that decoded fire event. An absent queue entry leaves its fate open. |
 | Host decision | The fire handler returned true or false. A false return alone does not tell us which check failed. |
-| Linked launch | The host created a BR projectile or reported allocation failure. Inspect the host log for contact and damage to individual targets. |
+| Linked launch | The host created a projectile or reported allocation failure. Inspect the host log for contact and damage to individual targets. |
 
 Use `--details` to inspect a suspicious attempt. The shooter ID groups retries.
 The reader pairs the oriented channel IDs, full local sequence numbers, event position
@@ -107,9 +111,37 @@ damage. It cannot identify the intended target or establish kill credit.
   Never add these to estimate one-way travel time. Tracing can affect timing.
 - The local event and queue lookups each retain up to 256 entries per thread.
   Eviction, a thread change, differing sequence reconstruction, incomplete logs or ambiguous
-  records can leave a round unresolved. The first version covers remote BR fire only.
+  records can leave a round unresolved.
 
-Run `python -B port/tools/tests/test_shot_delivery.py` for a CPU-only check. The
+### What can be matched
+
+The barrel's prediction type determines what can be linked. One weapon can use different
+paths for different barrels, such as the Plasma Pistol's tap and charged shots.
+
+| Path in the installed multiplayer maps | Projectile modes | What the report shows |
+| --- | ---: | --- |
+| Request only on the shooter, such as a rocket | 12 | Follow the request to the host launch even when the shooter has no local projectile. |
+| Shooter launch and request, such as the Magnum or Shotgun | 13 | Match the request to the host. Multiple distinct launches can belong to one request. |
+| Independent launches, such as the Assault Rifle or SMG | 21 | Separate totals per log, across all shooters including bots. There is no per-bullet event to match. |
+
+These are 46 projectile-bearing barrel profiles across 40 distinct weapon tag paths in 11
+multiplayer disc scenarios, including vehicle weapons and potentially unused content. They
+exclude non-projectile barrels, grenades thrown by hand, melee, campaign and add-on maps.
+They measure the routes found in the data. They cannot establish how often a player fires
+a weapon or what percentage of shots register.
+
+Names describe barrel reporting categories. A category can be shared or unclassified.
+The projectile can have a different reporting type, so the reader checks the firing barrel
+and launch, then follows the projectile handle. The Shotgun can reuse a single handle
+for multiple pellet sweeps. A launch count is not a pellet count. A blast request shows
+that the engine called area damage. It does not establish who lost health. A direct
+damage observation covers only the logged biped impact path. Do not infer zero damage
+from missing records, especially for delayed effects, attachments or explosions.
+
+Run `python -B port/tools/tests/test_shot_delivery.py` for a CPU-only check. Add
+`--maps <disc-maps-folder>` to exercise the reporting categories and routes above
+with synthetic logs. The existing [weapon replay](tests/weapon_replay.py) separately
+checks extracted firing code with local map inputs. The
 [fixture](tests/shot_delivery.cpp) uses the real event writer, queue insertion, enqueue and
 application functions. It supplies the clocks, packet space, transport handoff, queue
 storage, codec, weapon callback and projectile observations. A paired live capture is still

@@ -48,12 +48,12 @@ namespace shot_delivery
     struct source_scope
     {
         unsigned prior;
-        source_scope(bool active, int tick, int shot, int weapon) : prior(trace.source)
+        source_scope(bool active, int tick, int shot, int weapon, unsigned char kind, int barrel) : prior(trace.source)
         {
-            trace.source = active && enabled() ? ++trace.serial : 0;
+            trace.source = active && hit_registration::tracing(kind) ? ++trace.serial : 0;
             if (trace.source)
-                HITREG_TRACE("ready id=%u ms=%lu tick=%d shot=%d weapon=%d\n",
-                    trace.source, GetTickCount(), tick, shot, weapon);
+                HITREG_TRACE("ready id=%u ms=%lu tick=%d shot=%d weapon=%d kind=%d barrel=%d\n",
+                    trace.source, GetTickCount(), tick, shot, weapon, (int)kind, barrel);
         }
         ~source_scope() { trace.source = prior; }
     };
