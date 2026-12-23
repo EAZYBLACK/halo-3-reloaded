@@ -12,9 +12,9 @@ These notes cover files this project added; the original engine is described on 
 
 The mixer puts finished sound into a waiting line that holds 4096 frames, about 85 thousandths of a second. A second thread, [`drain_main`](../../port/sdk/audio/audio_output.c#L323), takes it out in pieces of 256 frames and hands them to the sound device. The device takes a piece only when it has room, and that sets the pace for the whole mixer.
 
-The mixer always makes six channels. Unless 5.1 is asked for with `HALO3_AUDIO_CHANNELS=6`, [`ring_read`](../../port/sdk/audio/audio_output.c#L110) folds them down to stereo and leaves out the bass channel. A limiter then keeps the loudest peaks just below full volume. If the mixer is late, the sound fades to silence over 32 frames and fades back in later, so there is no click.
+The mixer always makes six channels. Unless the Speakers setting is 5.1 (or `HALO3_AUDIO_CHANNELS=6` is set) and the device accepts it, [`ring_read`](../../port/sdk/audio/audio_output.c#L110) folds them down to stereo and leaves out the bass channel. A limiter then keeps the loudest peaks just below full volume. If the mixer is late, the sound fades to silence over 32 frames and fades back in later, so there is no click.
 
-If the device stops working during play, the game keeps running on a silent stand-in that takes sound at normal speed. The port tries to reopen a device up to 40 times, over roughly nine seconds or more, and then stays silent. If no device opens at the start, it does not try again. For tests, the sound can also go nowhere or into a WAV file (`HALO3_AUDIO_BACKEND`).
+If the device stops working during play, the game keeps running on a silent stand-in that takes sound at normal speed. The port tries to reopen a device up to 40 times, over roughly nine seconds or more, and then stays silent. On macOS this switch does not happen, and the sound keeps waiting for the system. If no device opens at the start, it does not try again. For tests, the sound can also go nowhere or into a WAV file (`HALO3_AUDIO_BACKEND`).
 
 ### Opening the sound device on Windows, Linux and macOS
 
@@ -22,7 +22,7 @@ If the device stops working during play, the game keeps running on a silent stan
 
 Each system has its own way to play sound, so each has its own file behind the same small set of functions. All three load or open the default output device and accept sound at 48,000 frames per second.
 
-Windows tries the modern sound system (WASAPI) first and the old one (waveOut) second. WASAPI can also convert to the device's own format when needed. [`open_winmm`](../../port/sdk/audio/audio_windows.c#L998) only does stereo. Linux tries PulseAudio, which PipeWire also answers to, then ALSA, and last a helper program that plays what it is fed ([`open_pipe`](../../port/sdk/audio/audio_linux.c#L367)). macOS has one way, CoreAudio, where the system asks for sound when it needs it, so that file keeps a small extra waiting line.
+Windows tries the modern sound system (WASAPI) first and the old one (waveOut) second. WASAPI can also convert to the device's own format when needed. Both can play 5.1 if the device accepts it. If it refuses, [`open_winmm`](../../port/sdk/audio/audio_windows.c#L998) and its newer counterpart use stereo. Linux tries PulseAudio, which PipeWire also answers to, then ALSA, and last a helper program that plays what it is fed ([`open_pipe`](../../port/sdk/audio/audio_linux.c#L367)). macOS has one way, CoreAudio, where the system asks for sound when it needs it, so that file keeps a small extra waiting line.
 
 Each file also holds the system's thread, clock and file functions for the sound code. On Windows, a device that makes no progress for half a second counts as failed.
 
@@ -66,7 +66,7 @@ Part of [`X3DAudioCalculate`](../../port/sdk/audio/xaudio_engine.cpp#L2266).
 
 The game tells this part where the listener is, which way they face, and where a sound comes from. [`X3DAudioCalculate`](../../port/sdk/audio/xaudio_engine.cpp#L2266) answers with the volume for each speaker, how muffled the sound should be, how much echo it gets, and the pitch change of things that move toward or away from the player.
 
-Loudness over distance follows curves the game supplies, or a standard falloff when there is none. [`pan`](../../port/sdk/audio/xaudio_engine.cpp#L2227) splits a sound between the two speakers on either side of its direction. A sound within its inner radius plays equally from all speakers except the bass one, so it seems to surround the player. The delay between speakers is always reported as zero.
+Loudness over distance follows curves the game supplies, or a standard falloff when there is none. [`pan`](../../port/sdk/audio/xaudio_engine.cpp#L2227) splits a sound between the two speakers on either side of its direction. A sound within its inner radius plays equally from the front and back speakers on both sides, so it seems to surround the player. The center and bass speakers get nothing. The delay between speakers is always reported as zero.
 
 ### A log of every sound that starts and stops
 
@@ -78,7 +78,7 @@ With `HALO3_AUDIO_TRACE=1` the mixer writes a line when a sound starts and anoth
 
 **Understood** · [`XMPGetStatus`](../../port/sdk/audio/xaudio_null.c#L16)
 
-Three console functions the port only needs to answer. Two set the amount of debug output from the console's sound library and do nothing here. The third asks whether the console's own music player is playing, and the answer is always "idle", because the port has no such player.
+Three console functions with nothing to do on a PC. Two set the amount of debug output from the console's sound library and do nothing here. The third would say whether the console's own music player is playing. Nothing calls it now.
 
 ### Unpacking the console's compressed sound
 
@@ -102,7 +102,7 @@ Two real jobs are done. [`waves_run_eq`](../../port/sdk/audio/waves_bypass.c#L31
 
 **Understood** · [`BinkOpen`](../../port/sdk/bink/bink_read.cpp#L501)
 
-The game's movies are Bink files. This file provides the player functions the game calls. [`BinkOpen`](../../port/sdk/bink/bink_read.cpp#L501) opens a movie from a file or from memory and sets up everything it needs in one block of memory. `BinkDoFrame` unpacks the next picture, and `BinkNextFrame` moves on, starting over after the last frame.
+The game's movies are Bink files. This file provides the player functions the game calls. [`BinkOpen`](../../port/sdk/bink/bink_read.cpp#L501) opens a movie from a file or from memory and sets up most of what it needs in one block of memory. `BinkDoFrame` unpacks the next picture, and `BinkNextFrame` moves on, starting over after the last frame.
 
 [`BinkWait`](../../port/sdk/bink/bink_read.cpp#L115) keeps picture and sound together. The clock starts when the sound really begins to play. If no sound has started within one second, the movie runs without waiting for it. After that, each picture is due at a fixed time after the start.
 
@@ -170,7 +170,7 @@ The console had a voice chat library that the game uses to register players, sen
 
 Each remote player gets a voice in the mixer, filled with speech 20 thousandths of a second at a time by [`talker_process`](../../port/sdk/xhv/xhv_engine.cpp#L493). The effects the game attaches to that voice still run. The console sent chat to each player's headset. The port plays it from the front left and right speakers, at the Voice Chat volume.
 
-A local player counts as having a headset only while a microphone is running, and chat is played only for players with a headset. A player whose priority is set to "never" is not heard. A microphone or volume change made in Settings is picked up during play.
+A local player counts as having a headset only while a microphone is running. For such a player this file plays the chat. For a player without one, the game itself plays the voices through the speakers, and the Voice Chat volume does not change them. A player whose priority is set to "never" is not heard. A microphone or volume change made in Settings is picked up during play.
 
 ### From the microphone to speech that can be sent
 
@@ -178,9 +178,9 @@ A local player counts as having a headset only while a microphone is running, an
 
 A thread of its own reads the microphone, which always belongs to player one. The microphone setting is off by default. It also stays closed when the game's sound is switched off or goes to a file.
 
-[`local_process`](../../port/sdk/xhv/xhv_voice.c#L330) looks at pieces of 20 thousandths of a second and keeps track of the background noise. Two clearly louder pieces in a row count as speech. The 60 thousandths of a second before them are sent too, so that the first syllable is not cut off. Sending goes on for about 300 thousandths of a second after the voice drops. Silence is never sent.
+[`local_process`](../../port/sdk/xhv/xhv_voice.c#L330) looks at pieces of 20 thousandths of a second and keeps track of the background noise. Two clearly louder pieces in a row count as speech. The 60 thousandths of a second before the second loud piece are sent too, so that the first syllable is not cut off. Sending goes on for about 300 thousandths of a second after the voice drops. Longer silence is not sent.
 
-The sound is packed and put in a queue the game empties. If the game is slow, only the newest 160 thousandths of a second are kept. If the microphone fails, capture stops until the setting is applied again. For tests, `HALO3_VOICE_TEST_TONE=1` replaces the microphone with a made-up voice from [`tone_frame`](../../port/sdk/xhv/xhv_voice.c#L174).
+The sound is packed and put in a queue the game empties. If the game collects speech late, it gets only the newest 160 thousandths of a second. If it does not collect any for about 640 thousandths, new speech is dropped until it does. If the microphone fails, capture stops until the setting is applied again. For tests, `HALO3_VOICE_TEST_TONE=1` replaces the microphone with a made-up voice from [`tone_frame`](../../port/sdk/xhv/xhv_voice.c#L174).
 
 ### Playing other players' speech smoothly
 
@@ -196,7 +196,7 @@ Part of [`xhv_party_mix`](../../port/sdk/xhv/xhv_voice.c#L1000).
 
 The port adds a private party chat, which has its own queue and its own eight places for speakers. [`xhv_party_channel`](../../port/sdk/xhv/xhv_voice.c#L226) switches between game chat, party chat, party chat with the microphone muted, and a mode that only listens to game chat.
 
-The rule is that private speech must not end up in the game. At every switch, the sound just before it is thrown away, and packets made before the switch are not sent. While party chat is on, other players in the game are not heard. [`xhv_party_mix`](../../port/sdk/xhv/xhv_voice.c#L1000) adds the party's voices to the finished sound, after all of the game's own effects and at the Voice Chat volume.
+The rule is that private speech must not end up in the game. At every switch, the sound just before it is thrown away, and private packets made before the switch are not sent. While party chat is on, other players in the game are not heard. [`xhv_party_mix`](../../port/sdk/xhv/xhv_voice.c#L1000) adds the party's voices to the finished sound, after all of the game's own effects and at the Voice Chat volume.
 
 ### Packing speech into very little data
 

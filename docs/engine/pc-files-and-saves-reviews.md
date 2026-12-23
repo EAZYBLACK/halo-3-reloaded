@@ -10,7 +10,7 @@ These notes cover files this project added; the original engine is described on 
 
 **Understood** · [`port_storage_path`](../../port/sdk/kernel/storage.c#L508), [`PORT_STORAGE_PATH`](../../port/sdk/kernel/storage.h#L12)
 
-The game still asks for files by console drive names, such as `d:` for the disc or `cache:` for scratch space. This part turns each name into a real folder. The disc is a folder with the player's own game files, and nothing can be written there. The first folder that fits is used for the whole run, starting with the one chosen in the settings. Saves, settings and scratch files go to a separate data folder in the player's own user area. The two console scratch drives become `cache0` and `cache1` inside it.
+The game still asks for files by console drive names, such as `d:` for the disc or `cache:` for scratch space. This part turns each name into a real folder. The disc is a folder with the player's own game files, and nothing can be written there. If a folder is chosen in the settings, only that one is used. Otherwise a few usual places are tried, and the first with a `maps` folder is used for the whole run. Saves, settings and scratch files go to a separate data folder in the player's own user area. The two console scratch drives become `cache0` and `cache1` inside it.
 
 Saved games and downloads appear as extra drives while they are open, at most 16 at a time. Paths that try to climb out of their drive are refused. The file also offers safe ways to replace a data file, set a damaged one aside, or lock one so that two copies of the game do not share it.
 
@@ -52,7 +52,7 @@ Before unpacking, the free space is checked, and every block of the package is c
 
 Part of [`port_import_saved_content`](../../port/sdk/kernel/content.c#L890).
 
-A player can copy saved packages from a console into the `import` folder. The first time the game lists saved items for a profile, this part looks through that folder, up to six folders deep, and copies what it knows into the profile. It takes Forge maps, game types, films, clips and screenshots. It does not take campaign progress or profile settings.
+A player can copy saved packages from a console into the `import` folder. Once in each run, when the game first lists saved items for a profile, this part looks through that folder, up to six folders deep, and copies what it knows into the profile. It takes Forge maps, game types, films, clips and screenshots. It does not take campaign progress or profile settings.
 
 Each item is unpacked into a hidden folder first and renamed when it is complete. A stamp remembers what was brought in, so an item the player later deletes does not come back. The dropped files are only read, never changed.
 
@@ -70,7 +70,7 @@ The game itself does not know about any of this. It opens a drive with one file 
 
 The console stores a save or a download as one large file with a small file system inside. This reader opens such a file, lists what is in it and reads it out. It never writes one.
 
-The contents are cut into blocks of 4 KB. Tables between the blocks hold a check value for each one, so a damaged copy is noticed while it is read and refused. The reader also refuses block chains that run in circles or outside the file, and names a PC cannot store. It handles packages with up to 1,024 entries that are a single file. The kind that is split over several files is not supported. [`port_content_open`](../../port/sdk/kernel/content.c#L1076) uses it for map packs and for saves from a console.
+The contents are cut into blocks of 4 KB. Tables between the blocks hold a check value for each one, so a damaged copy is noticed while it is read and refused. The reader also refuses block chains that lead outside the file, and names a PC cannot store. A chain that runs in circles cannot trap it, because it stops at the stated length. It handles packages with up to 1,024 entries that are a single file. The kind that is split over several files is not supported. [`port_content_open`](../../port/sdk/kernel/content.c#L1076) uses it for map packs. Saves from a console are read with it when the game lists saved items.
 
 ### Converting Forge maps between console and PC number order
 
@@ -106,7 +106,7 @@ Windows starts several reads at once and lets the system finish them. Linux and 
 
 **Understood** · [`port_map_swap_after_read`](../../port/sdk/kernel/map_swap.c#L64), [`PORT_MAP_SWAP_HEADER_SIZE`](../../port/sdk/kernel/map_swap.h#L35)
 
-Map files hold their numbers in the console's byte order. This layer was the first answer to that: it turned the map header and the main data around at the moment they were read, so the game code did not have to know.
+Map files hold their numbers in the console's byte order. This layer was the first answer to that: it turned the map header around when it was read, and the main data right after the map's signature was checked, so the game code did not have to know.
 
 The game code now does this conversion itself, so the layer is off. It only runs when the `HALO3_AUTO_MAP_SWAP` variable is set to 1, which is meant for tests of this folder without the full game. A player never uses it.
 
@@ -202,7 +202,7 @@ Copying large blocks of memory is here as well. On Linux, copies of 256 KB or mo
 
 The console game carries some data inside its own program file, such as the key for checking maps and the list of achievements. The port does not ship any of that. This file opens `default.xex` in the player's disc folder once, unlocks it, and keeps the pieces the game asks for. Only the storage form used by the original disc is supported. Without the file, parts that need that data cannot work.
 
-The rest of the file is the console's set of checking and locking functions. They work out check values, test the signature on a map, and lock or unlock data such as uploaded films and screenshots. Check values use the processor's built-in instructions where it has them, because large parts of a map are checked this way.
+The rest of the file is the console's set of checking and locking functions. They work out check values, test the signature on a map, and lock or unlock data such as uploaded films and screenshots. On Intel and AMD processors that have built-in instructions for check values, those are used, because large parts of a map are checked this way. Other processors use the plain method.
 
 ## Crash reports
 
@@ -210,7 +210,7 @@ The rest of the file is the console's set of checking and locking functions. The
 
 **Understood** · [`xenon_minidump_get_module_info`](../../port/sdk/kernel/minidump_windows.c#L170), [`xenon_minidump_get_module_info`](../../port/sdk/kernel/minidump_linux.c#L108), [`xenon_minidump_get_module_info`](../../port/sdk/kernel/minidump_macos.c#L85)
 
-The original game can write a small report file about a crash. To do so it asks the system which program files are loaded, which threads exist and which memory can be read. On the console the system answered. These files answer on a PC.
+The original game can write a small report file about a crash. To do so it asks the system which program files are loaded, which threads exist and which memory can be read. On the console the system answered. These files can answer on a PC, but an ordinary crash does not get that far. The port has its own crash handler, which writes a short text and closes the game first. On Linux and macOS the game's own crash catching is left out of the build.
 
 The report still has the console's layout, with room for addresses of 32 bits and for the console's own processor. Memory is listed only in the low range, and the registers of a PC processor are not filled in. The report is therefore less complete than one from a normal PC tool.
 
