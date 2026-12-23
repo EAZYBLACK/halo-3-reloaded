@@ -61,3 +61,75 @@ The game clears the [`friction_points`](../../tu/blamlibxbox/havok_vehicle_physi
 With damping enabled, the update subtracts mover velocity, integrates force and torque, applies horizontal linear damping and yaw damping, then restores mover motion. With a supplied platform speed of 10 and vehicle speed of 13, full damping left 10 and preserved vertical speed 4. Without a platform the horizontal reduction was capped at 270 times the tick length. The yaw reduction was capped at 18 times the tick length. The test separately rejected damping through the compute result and observed the force contribution alone.
 
 **Boundary.** The actual [`havok_vehicle_physics_compute`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L419) return requires [`grounded_count`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L737) above half the active count, enough upright orientation, friction points and no moving-object veto. The synthetic platform case isolates the velocity calculation by forcing acceptance. It cannot establish that a particular moving surface permits damping. Surface queries, friction coefficients, steering geometry, body activation and motion over a map remain open.
+
+## Every type of vehicle
+
+The entries from here on come from reading the source. No test covers them, and values from map files were not examined. [How vehicles and the Scarab work](vehicles.md) shows how they fit together.
+
+### What all vehicles share
+
+**Understood** · [`vehicle_new`](../../tu/objectslibxbox/vehicles.cpp#L449)
+
+A vehicle type fills in one of ten blocks of settings, and that decides which driving code it uses. This file creates and resets a vehicle, moves its suspension and sway, and answers questions about it, for example whether it lies on its roof. When a vehicle is destroyed its driving code is switched off and the wreck moves like any other object. Tanks, cars and choppers are the exception ([`vehicle_physics_disabled`](../../tu/objectslibxbox/vehicles.cpp#L169)). Two checks here matter for checkpoints: whether a vehicle is moving near a player ([`vehicle_moving_near_any_player`](../../tu/objectslibxbox/vehicles.cpp#L609)), and whether a wreck near a player is about to explode ([`vehicle_about_to_detonate_near_any_player`](../../tu/objectslibxbox/vehicles.cpp#L338)).
+
+### The Banshee
+
+**Understood** · [`compute_new_trick_type`](../../tu/objectslibxbox/vehicle_type_alien_fighter.cpp#L165)
+
+The Banshee never stands still; without input it still flies at a set part of its speed. It gains speed when it dives and loses it when it climbs, and it starts to sink when it becomes slow. It leans into turns. When a trick is asked for, pulling the stick back makes a loop and pushing it to one side makes a roll, with a minimum time between two of them. The guns are fixed, so aiming means turning the whole craft.
+
+### Ghost, Prowler and Wraith
+
+**Understood** · [`update_physics`](../../tu/objectslibxbox/vehicle_type_alien_scout.cpp#L339)
+
+Three hovering vehicles share this code with different settings. Speed is limited separately for forwards, backwards and sideways. The settings choose between ways of driving: one is slower uphill and faster downhill, another has no sideways movement. In the air it turns slowly to stay level, and it rights itself faster when it tips. A trick here is a hop with the nose up. The file also starts the dust below and the glow of the engines.
+
+### The Hornet
+
+**Understood** · [`compute_throttle`](../../tu/objectslibxbox/vehicle_type_vtol.cpp#L78)
+
+A player makes the Hornet climb or sink by looking up or down past a small range where nothing happens; an AI pilot gives the height directly. The code then holds a target height. It works out how much distance it needs to stop, and tilts its two engines towards the wanted direction ([`update_lift_vector`](../../tu/objectslibxbox/vehicle_type_vtol.cpp#L335)). It also damps rolling and turns it upright.
+
+### The Brute Chopper
+
+**Understood** · [`update_physics`](../../tu/objectslibxbox/vehicle_type_chopper.cpp#L287)
+
+The Chopper has an engine with gears like a car, but its front and rear parts turn in opposite directions. The front wheel grips sideways, and the tyre counts as smaller when the vehicle leans. The heavy spinning wheel keeps it from rolling over. Boost adds speed straight ahead ([`update_boost`](../../tu/objectslibxbox/vehicle_type_chopper.cpp#L161)).
+
+### Aircraft with three separate speeds
+
+**Understood** · [`update_physics`](../../tu/objectslibxbox/vehicle_type_human_plane.cpp#L168)
+
+This flying code keeps separate speeds for forwards, sideways and up. Up and down come from jump and crouch, not from the view. It pushes harder when a high speed is asked for, leans into turns and slows down when the stick is released. Dust is blown up from the ground below. The source also calls this kind a boat in one list. Which vehicles use it is set in the map files.
+
+### A walking vehicle
+
+**Understood** · [`update_leg_turn_and_displacment`](../../tu/objectslibxbox/vehicle_type_mantis.cpp#L137)
+
+A legged machine with two groups of legs that step in turn. The length and height of a step follow its speed. It can crouch, leap and recover, and feet that hold on keep it steady. The code is complete, but no vehicle that uses it was identified here.
+
+### A hovering machine that faces where it looks
+
+**Understood** · [`update_physics`](../../tu/objectslibxbox/vehicle_type_guardian.cpp#L28)
+
+This turns a floating body straight to where it looks and limits its speed separately in each direction, with a boost. The name points to a guardian. Which vehicle uses it is set in the map files.
+
+### Turrets that aim by themselves
+
+**Understood** · [`update_auto_target`](../../tu/objectslibxbox/vehicle_type_turret.cpp#L37)
+
+A turret can be told to choose its own target among the players. It looks for a new one at most once a second. Without a given area it takes players within 10 units and prefers the nearest. With an area it prefers the player who is furthest away, which looks unintended. No check of teams was found here. It keeps a lost target for two seconds, aims ahead of a moving one and fires when it is within five degrees ([`track_auto_target`](../../tu/objectslibxbox/vehicle_type_turret.cpp#L118)). A predicting machine does not decide this.
+
+## The Scarab
+
+### Legs that find the ground
+
+**Understood** · [`giant_update_foot_tracking`](../../tu/objectslibxbox/giants.cpp#L416)
+
+The Scarab is moved by its walking animation. For each foot this looks ahead in the animation to where it will come down and searches for ground there. The body rises and sinks with the average of its feet, and the legs are bent so that they reach ([`giant_ik_foot_chain`](../../tu/objectslibxbox/giants.cpp#L794)). Before it goes down on its knees, the ground below is measured as a grid and many tilts are tried, and the body settles in the one that fits best ([`giant_setup_buckling_parameters`](../../tu/objectslibxbox/giants.cpp#L981)).
+
+### Walking, going down and getting up
+
+**Understood** · [`giant_update_buckling_state`](../../tu/objectslibxbox/giant_scarab_motor_program.cpp#L344)
+
+This picks the next step: forwards, back, sideways or a turn. Going down on its knees has three parts: down, waiting and up. How long it waits depends on the difficulty. It does not get up while it has the order to stay down, and in its last form it stays down for good.
