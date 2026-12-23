@@ -14,7 +14,7 @@ Xbox Live no longer serves this game, so the port has its own server. This file 
 
 It is on when a server address is set (`HALO3_LIVE_SERVER`), which it is by default. It stays off when modded maps are allowed, so changed maps never meet other players. Everything travels as short text messages over the web's own protocol, normally encrypted.
 
-The game should not wait for the internet while it runs. [`port_live_post`](../../port/sdk/online/live.c#L1577) puts a request in a line, and one background thread, [`live_worker`](../../port/sdk/online/live.c#L1536), sends them in the order they were made. The first sign-in at the start is an exception: the game waits for it. Order matters: the server must hear that a game was created before it hears that somebody joined it.
+The game should not wait for the internet while it runs. [`port_live_post`](../../port/sdk/online/live.c#L1577) puts a request in a line, and one background thread, [`live_worker`](../../port/sdk/online/live.c#L1536), sends them in the order they were made. Order matters: the server must hear that a game was created before it hears that somebody joined it. The first sign-in at the start is an exception: the game waits for it.
 
 If the server cannot be reached, the player can still play the campaign, split screen and System Link. Sign-in keeps trying in the background, first after 2 seconds, then with longer gaps of up to a minute.
 
