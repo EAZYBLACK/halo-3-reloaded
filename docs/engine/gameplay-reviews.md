@@ -244,7 +244,7 @@ The main pass requires the AI gate and excludes predicted simulation type 4. Squ
 
 **Understood** · [`cs_actor_update`](../../tu/ailibxbox/cl_engine.cpp#L760)
 
-The actor update clears controls and runs the command script before invitations and action selection. Inactive actors can reach a second update path. Seeing a script run alone cannot establish that the full decision pass ran. [Trace](behaviors.md).
+The actor update clears controls, then removes finished or cancelled command scripts and picks the current one. Invitations and action selection come next. The script's orders are carried out later, by the behaviors chosen there ([`cs_actor_execute_command_script`](../../tu/ailibxbox/behavior.cpp#L978)). Inactive actors can reach a second path for the same upkeep. Seeing that upkeep run alone cannot establish that the full decision pass ran. [Trace](behaviors.md).
 
 ### Why a placement count can exceed the number spawned
 
@@ -384,4 +384,4 @@ Component 14 carries slot, squad and starting location under generic packet fiel
 
 **Understood** · [`object_handle_update`](../../tu/networkinglibxbox/simulation_game_objects.cpp#L462)
 
-The unit passes the low mask bits to the object sampler. Unparented velocity samples are limited and tested per component before encoding, which separately treats magnitudes below 0.03 as zero. A detected change can therefore arrive as zero. [Trace](position-corrections.md).
+The unit passes the low mask bits to the object sampler. Position and facing are sampled only when the object is not attached to another. Both velocities are sampled either way. Each is limited by its total speed, then compared per component. Encoding separately treats magnitudes below 0.03 as zero. A detected change can therefore arrive as zero. [Trace](position-corrections.md).
