@@ -60,7 +60,7 @@ A group holds every moving body that is linked by a joint, by a shared action or
 
 **Understood** · [`split_island`](../../tu/hkdynamics/hkWorldOperationUtil.cpp#L914)
 
-When two moving bodies touch, their groups become one, and the smaller group is moved into the larger. After a contact or joint ends, the group is marked, checked later and split if it has fallen apart. A group goes to sleep only when every body in it has been still long enough, with a last check that none is still moving at speed. Going to sleep sets its speed to zero. Waking puts the whole group back and clears its rest counters. The file also changes a body between moving, scripted and fixed, which means taking its joints and contacts off and putting them back.
+When two moving bodies come close enough to be tested, or get a joint, their groups become one, and the smaller group is moved into the larger. After a contact or joint ends, the group is marked, checked later and split if it has fallen apart. A group goes to sleep only when every body in it has been still long enough, with a last check that none is still moving at speed. Going to sleep sets its speed to zero. Waking puts the whole group back and clears its rest counters. The file also changes a body between moving, scripted and fixed. Only a change to or from fixed takes its joints and contacts off and puts them back.
 
 ### Starting and ending the check between two bodies
 
@@ -84,7 +84,7 @@ Holds a body's shape, its joints, its listeners and its place in a group. Waking
 
 **Understood** · [`should_sleep_low_freq`](../../tu/hkdynamics/hkSpatialRigidBodyDeactivator.cpp#L90)
 
-Remembers where a body was and says whether it has stayed within a small distance and a small turn since then. A fine check runs often and a rough one less often. This belongs to the older sleep method. In Halo's setup its main effect is that a body using it is allowed to sleep at all.
+Remembers where a body was and says whether it has stayed within a small distance and a small turn since then. A fine check runs often and a rough one less often. This belongs to the older sleep method. Halo's world does not use it to put groups to sleep, but a body needs it to be allowed to sleep at all. The game also asks it whether an object on a moving thing has come to rest, and then attaches the object to that thing.
 
 ### A body that never sleeps
 
@@ -98,7 +98,7 @@ Always answers no when asked whether the body may rest. Choosing it also switche
 
 **Understood** · [`create_dynamic_motion`](../../tu/hkdynamics/hkRigidBody.cpp#L210)
 
-Builds a body from a description: shape, weight, drag, grip, bounce, top speeds and collision quality. If no kind of motion is given, the weight distribution decides it. A body that is nearly as hard to turn in every direction is treated as a ball, which is cheaper, and anything else as a box. Pushes and speed changes wake the body. If the world is busy, they are written down and done later.
+Builds a body from a description: shape, weight, drag, grip, bounce, top speeds and collision quality. If no kind of motion is given, the weight distribution decides it. A body that is nearly as hard to turn in every direction is treated as a ball, which is cheaper, and anything else as a box. Pushes and speed changes wake the body and are done at once. If the world is busy, a change of shape or of the kind of motion is written down and done later.
 
 ### What a body is like if nobody says otherwise
 
@@ -340,7 +340,7 @@ Each joint or contact asks for a small push. The solver goes through the whole l
 
 **Understood** · [`phys_solver_build_jacobian_non_contact`](../../tu/hkconstraintsolver/hkBuildJacobianFromAtoms.cpp#L1026)
 
-Walks through the simple parts of a joint and writes one or more small equations for each: a shared point, a locked direction, a limit, friction, a motor or a pulley. A part that only says where the joint sits on each body changes the starting point for the parts after it. The solver sees only the equations and knows nothing of hinges or knees.
+Walks through the simple parts of a joint and writes one or more small equations for each part that is switched on: a shared point, a locked direction, a limit, friction, a motor or a pulley. A part that only says where the joint sits on each body changes the starting point for the parts after it. The solver sees only the equations and knows nothing of hinges or knees.
 
 ### The basic one-direction equation
 
@@ -400,7 +400,7 @@ Four one-line helpers. A chain is written as one long record, and these say wher
 
 **Understood** · [`process_flying_colors`](../../tu/hkconstraintsolver/hkSolverCheck.cpp#L50)
 
-The maker's own check that the key built into the game is valid for a part of the library. The solver, limb joints and mid-step hits each ask it once. If it said no, that part would do nothing.
+The maker's own check that the key built into the game is valid for a part of the library. The solver, limb joints, mid-step hits and the searches through meshes each ask it once. If it said no, that part would do nothing.
 
 ### The date for the licence check
 
@@ -414,7 +414,7 @@ Reads the computer's date, which is used only when a key has an end date.
 
 **Understood** · [`step_begin_st`](../../tu/hkdynamics/hkMultithreadedSimulation.cpp#L439)
 
-The library can split a step over several processor threads. Halo asks for the plain version, and nothing in this source switches the many-worker one on, so this file and the job files below it are in the game but not used by its world. New and ended pairs are collected, sorted by body number and handled by one worker at the end, so that the result does not depend on who finished first.
+The library can split a step over several processor threads. Halo asks for the plain version, and nothing in this source switches the many-worker one on, so this file and the job files below it are in the game but not used by its world. New and ended pairs between two different groups are collected, sorted by body number and handled by one worker at the end, so that the result does not depend on who finished first.
 
 ### Deciding which job comes next
 

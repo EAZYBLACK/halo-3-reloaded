@@ -10,7 +10,7 @@ One entry per file for 101 files about shapes and about finding out what touches
 
 **Understood** · [`update_aabbs`](../../tu/hkinternal/hk3AxisSweep.cpp#L937)
 
-Every body and area gets a box around it. The start and end of each box are kept in order along three directions. When a box moves, its ends move up or down the lists, and passing another box's end means that two boxes begin or stop overlapping. Bodies that move little cost next to nothing. A line through the world walks the same lists. Places are stored as whole numbers, so the boxes are a little coarser than the shapes in them.
+Every body and area gets a box around it. The start and end of each box are kept in order along three directions. When a box moves, its ends move up or down the lists, and passing another box's end means that two boxes begin or stop overlapping, if they also overlap in the other two directions. Bodies that move little cost next to nothing. A line through the world walks the same lists. Places are stored as whole numbers, so the boxes are a little coarser than the shapes in them.
 
 ### The common part of the rough search
 
@@ -46,7 +46,7 @@ Only what is needed to load such a filter from a file. The game code outside the
 
 **Understood** · [`get_convex_list_mode`](../../tu/hkcollide/hkDefaultConvexListFilter.cpp#L38)
 
-A solid built from several solids can be tested as one or piece by piece. Against a mesh it is tested piece by piece, and otherwise as one. The game code outside the library does not make such a solid.
+A solid built from several solids can be tested as one or piece by piece. Against a mesh it is tested piece by piece. Otherwise it is first tried as one, and piece by piece if that does not work. The game code outside the library does not make such a solid.
 
 ## Shapes
 
@@ -248,7 +248,7 @@ A quicker version for a mesh: each ball looks for the nearest point of the trian
 
 **Understood** · [`process_collision`](../../tu/hkcollide/hkMultiRayConvexAgent.cpp#L274)
 
-Each line that hits gives a contact at its end, like feelers. The game code outside the library does not mention this shape.
+Each line that hits gives a contact where it meets the solid. The part of the line beyond that says how deep it is. The game code outside the library does not mention this shape.
 
 ### A height map against balls
 
@@ -298,7 +298,7 @@ Works like the one above, but also asks whether the two would pass through each 
 
 **Understood** · [`prepare_collision_partners`](../../tu/hkcollide/hkBvTreeAgent.cpp#L471)
 
-Asks the search tree for the pieces near the body and keeps a tester for each. Pieces that left are removed and new ones added by comparing two sorted lists. With looking ahead the box covers the whole path of the step. It is also made a little larger in the direction of travel, up to 40 percent, so that the tree need not be asked every step.
+Asks the search tree for the pieces near the body and keeps a tester for each. Pieces that left are removed and new ones added by comparing two sorted lists. With looking ahead the box covers the whole path of the step. The library can also make the box up to 40 percent larger in the direction of travel, so that the tree need not be asked every step. Halo switches that off.
 
 ### A body against a mesh, newer style
 
@@ -310,7 +310,7 @@ Does the same, with all testers packed one after the other in memory. If the bod
 
 **Understood** · [`create_bvh_bvh_agent`](../../tu/hkcollide/hkMoppAgent.cpp#L96)
 
-When both sides are meshes, the one with the smaller tree is walked through piece by piece and the larger one is searched.
+When both sides are meshes, the one with the larger tree is searched first, with a box around the whole of the other. Each piece found is then tested against the smaller mesh.
 
 ### Which tester is used for a mesh
 
@@ -334,7 +334,7 @@ Makes one tester for each piece when the pair is made. The filter can leave piec
 
 **Understood** · [`process_collision`](../../tu/hkcollide/hkConvexListAgent.cpp#L253)
 
-First tries to test it as one solid. If a contact cannot be given to a single piece, or lies too deep, it goes back to testing each piece and tries again after 25 steps. The game code outside the library does not make such a shape.
+First tries to test it as one solid. If a contact cannot be given to a single piece, or lies too deep at the start, it tests each piece instead. Every 25 steps or so it looks whether the two have come apart, and only then goes back to the quick way. The game code outside the library does not make such a shape.
 
 ### Turning an answer round
 
@@ -442,7 +442,7 @@ Finds the nearest points, turns or drops the direction if it belongs to an inner
 
 **Understood** · [`phys_simplex_manifold_add_point`](../../tu/hkinternal/hkGskManifoldUtil.cpp#L649)
 
-A solid at rest needs several contacts, but one test finds only one. The contacts are therefore gathered over the steps. Each is stored as the corners it came from, so that its place can be worked out again when the bodies move, and it is dropped when that no longer fits. Four is the limit. A fifth one replaces the one that helps least.
+A solid at rest needs several contacts, but one test finds only one. The contacts are therefore gathered over the steps. Each is stored as the corners it came from, so that its place can be worked out again when the bodies move, and it is dropped when that no longer fits. Four is the limit. When a fifth one comes, the one that helps least is dropped, which can be the new one.
 
 ### When during the step do they touch
 
@@ -604,7 +604,7 @@ Short functions that start each search, and one more search that uses exact boxe
 
 **Understood** · [`generate_convex_hull`](../../tu/hkinternal/hkGeomConvexHullBuilder.cpp#L994)
 
-Finds the smallest solid without dents around a set of points. The points are put in order from left to right, near doubles are joined, each half is wrapped, and the halves are stitched together. The result is checked. If it fails, it is tried again with other limits, up to four times.
+Finds the smallest solid without dents around a set of points. The points are put in order from left to right, near doubles are joined, each half is wrapped, and the halves are stitched together. The result is checked. If it fails, it is tried again with other limits, up to three more times.
 
 ### Is the wrapped solid right
 

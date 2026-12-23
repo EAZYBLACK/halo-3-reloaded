@@ -108,7 +108,7 @@ The library's own plain way to get memory, with counters for how much was used. 
 
 **Understood** · [`allocate_chunk`](../../tu/hkbase/hkThreadMemory.cpp#L173)
 
-Keeps small pieces that were given back in lists by size, so that the next request can have one at once. Large pieces go straight to the main memory. When Halo switches its physics memory over to its spare kind, requests go straight to that instead. Memory for short jobs is stacked and given back in the reverse order.
+Can keep small pieces that were given back in lists by size, so that the next request can have one at once. Halo sets the length of these lists to zero, so every request goes straight to its own main memory. While the physics world is being set up, requests go to a separate start-up memory. Memory for short jobs is stacked and given back in the reverse order.
 
 ### Which bodies hang together
 
@@ -194,7 +194,7 @@ Meant to show which functions led to an error. In this build it only says that t
 
 **Understood** · [`set_static_buffer`](../../tu/hkbase/hkMonitorStream.cpp#L27)
 
-Sets up the memory in which the library writes how long each part of its work took. Halo gives each worker a cleared place for these notes. They change nothing in the physics.
+Sets up the memory in which the library writes how long each part of its work took. Halo has one empty place that it lends to a worker without its own. Nothing in this source was found to write notes there. They change nothing in the physics.
 
 ### A network link: the common part
 
@@ -206,7 +206,7 @@ Reads or writes until everything has gone through or the link breaks. It belongs
 
 **Understood** · [`poll_for_new_client`](../../tu/hkbase/hkBsdSocket.cpp#L210)
 
-Waits for the maker's viewing program to connect. No use outside the library was found.
+Looks whether the maker's viewing program wants to connect, and carries on at once if not. No use outside the library was found.
 
 ### Handing out work
 
