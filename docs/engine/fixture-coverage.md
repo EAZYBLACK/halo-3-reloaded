@@ -2,6 +2,8 @@
 
 The [profile reader](../../port/tools/tests/fixture_coverage.py) matches each selected source function to LLVM execution counts. Use this to choose the next missing cases. The [file review](gameplay-reviews.md) separately states which outcomes have assertions and why they matter.
 
+See the [function inventory](function-map.md) to combine reports by exact source body and avoid counting the same function twice.
+
 ## Reproduce
 
 Run these independently from the checkout root with Clang, its profiling runtime, `llvm-profdata` and `llvm-cov` available. Each command compiles a single temporary CPU test, runs its assertions, prints a TSV report to standard output and removes its intermediate files. The normal test without `--coverage` needs only Clang.

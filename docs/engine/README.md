@@ -5,6 +5,7 @@ Start with the question you need to answer. The initial source survey used `eac8
 | Question | Route |
 | --- | --- |
 | Where does a retail address or an original Havok name lead? | [Source and metadata index](source-index.md) |
+| Which functions can we locate and which did the offline cases enter? | [Function inventory, parser limits and measured execution](function-map.md) |
 | How much do we know about each file? | [Gameplay checks and source traces](gameplay-reviews.md), [one example per tagged file](source-scopes.tsv) and the combined report from `python -B port/tools/engine_map.py --reviews` |
 | What about the 21 files without named address tags? | [Disc and TU2 matches, behaviour checks and confidence ratings](unit-reviews.md) |
 | How does reverse input become braking, and how does a tank turn? | [Gear changes, wheel requests, grip and damping](vehicle-reviews.md) |
