@@ -12,7 +12,7 @@ These notes cover files this project added; the original engine is described on 
 
 A few things must be ready before any of the original code runs. First the crash handler is put in place, so that even a very early crash is reported. Then the settings are read and the diagnostics recorder starts. After that the game's own start-up objects are created, and at last its main function is called. When the game ends normally, the recorder is closed, unsaved achievements are written, and controllers stop vibrating.
 
-Windows needs its own list of start-up steps, because the port does that work itself there. It also asks laptops with two graphics chips to use the stronger one. On macOS the system wants the window to live on the first thread, so the game runs on a second one with a 512 MB stack. On Macs with an Apple chip, the console's address range is reserved first. If that fails, the game stops at once.
+Windows needs its own list of start-up steps, because the port does that work itself there. It also asks laptops with two graphics chips to use the stronger one. On macOS the system wants the window to live on the first thread, so the game runs on a second one with a 512 MB stack. On Macs with an Apple chip, the console's address range is reserved right after the crash handler, before the settings are read. If that fails, the game stops at once.
 
 ### Finding the settings folder and the screen on each system
 
@@ -22,7 +22,7 @@ The settings code is the same everywhere, but it has to ask each system a few qu
 
 On Windows the folder is `Halo3` in the user's application data. On Linux it is `halo3` in the user's configuration folder, normally `~/.config`. On macOS it is `halo3` in Application Support. Linux and macOS follow the `XDG_CONFIG_HOME` variable when it is set.
 
-For the screen, Windows reports the current size of the main display and the highest refresh rate it offers at that size. The first start uses this to pick fitting defaults. Linux answers this question in its window code instead.
+For the screen, Windows and macOS report the current size of the main display and the highest refresh rate it offers at that size. The first start uses this to pick fitting defaults. Linux does the same in a file of its own, `display_linux.c`, because it has to ask several display systems.
 
 ### Saving what is still in memory before closing
 
@@ -104,7 +104,7 @@ Linux and macOS need more. A wide letter takes 2 bytes in the game but 4 bytes t
 
 **Understood** · [`__ms_qsort`](../../port/sdk/runtime/libc_msabi_linux.c#L60), [`__ms_qsort`](../../port/sdk/runtime/libc_msabi_macos.c#L59)
 
-The game's code hands over values by Microsoft's rules, while the C library on Linux and macOS uses other rules. During the build, every C library name used by the game gets the prefix `__ms_`. Each of those functions is a short bridge: it takes the values the Microsoft way and calls the real function. This covers memory, text, files and math.
+The game's code hands over values by Microsoft's rules, while the C library on Linux and macOS uses other rules. During the build, most C library names used by the game get the prefix `__ms_`. Text formatting, random numbers and time keep their names and are written again in other files. Each of the renamed functions is a short bridge: it takes the values the Microsoft way and calls the real function. This covers memory, text, files and math.
 
 A few do more than pass the call on. Rounding up and down and square roots are done right here, because they are used very often. Sorting uses the port's own method. Whole-number results are cut to 32 bits, since that is how large a "long" is in the game.
 
@@ -178,7 +178,7 @@ Each file has the same name as one in the console's kit and is found first. It l
 
 The original code uses instructions that only the console's processor has. The vector ones work on four numbers at once and are used for movement, physics and drawing. In 64-bit builds these files turn them into matching PC instructions without a function call. Macs with an Apple chip get their own versions.
 
-Three things differ from the console. Loading four numbers from an uneven address works here, while the console rounded the address down. Quick estimates of "one divided by x" are worked out more exactly than on the console. And instructions that keep memory in order between processor cores do only what each PC processor needs.
+Three things differ from the console. Loading four numbers from an uneven address works here, while the console rounded the address down. Quick estimates of "one divided by x" are worked out more exactly than on the console. And instructions that keep memory in order between processor cores are replaced by lighter ones that suit PC processors. On Apple chips one of them, `__lwsync`, only holds back the compiler and not the processor.
 
 ### Two fixes added to every game file
 
@@ -212,7 +212,7 @@ When the window is wider than the menu area, empty strips remain on the left and
 
 **Understood** · [`port_settings_row`](../../port/sdk/include/port_start_menu_settings.h#L39), [`port_context_setting`](../../port/sdk/include/port_context_settings.h#L5), [`PORT_DISPLAY_CATEGORY`](../../port/sdk/include/port_display_settings.h#L5), [`port_binding_edit`](../../port/sdk/include/port_binding_edit.h#L5), [`e_port_hd_font_family`](../../port/sdk/include/port_hd_font_family.h#L4)
 
-The original menus and the port's settings are separate worlds. These short files are the agreement between them. A menu can ask for the rows of a category, with a name, a hint and up to 12 values for each, and can change one. Another file offers a few settings that belong on other pages, such as aiming and vibration. Brightness and subtitles look like port settings, but they are kept in the game's own profile.
+The original menus and the port's settings are separate worlds. These short files are the agreement between them. A menu can ask for the rows of a category, with a name, a hint and up to 12 values for each, and can change one. Another file offers a few settings that belong on other pages, such as aiming and vibration. Brightness and subtitles look like port settings, but they are kept in the game's own preferences file.
 
 Changing a key happens in two steps. The first shows what would change, for instance that another action would lose its key. The second carries it out, and refuses if something has changed in between. The last file names the two sharper fonts. The work itself is done in [`port_settings_plan_binding`](../../port/sdk/runtime/start_menu_settings.c#L806).
 
@@ -246,7 +246,7 @@ The second file covers the other special instructions. Hints about the console's
 
 **Understood** · [`XMVectorSinCos`](../../port/sdk/vmx/xboxmath.cpp#L32)
 
-The game works out four sines and cosines at a time to build rotations. This function does it with the same steps and the same constants as the console's development kit. First the angle is brought into one full turn, then twelve terms are added up for each result.
+The game works out four sines and cosines at a time to build rotations. This function does it with the same steps and the same constants as the console's development kit. First the angle is brought into one full turn, then twelve terms are added up for each result. In the 64-bit builds the last digit can still differ from the console, but every copy of this sum in the port gives the same answer.
 
 The PC has its own sine function, but its last digits can differ. A saved film does not store every movement. It plays the match again from the recorded input. A tiny difference would grow until the film shows something else, so the original method has to stay.
 
@@ -274,7 +274,7 @@ The first use is turned in place. When another use needs a different way, it get
 
 Part of [`port_cache_swap_header`](../../port/data/cache_swap.cpp#L1292).
 
-Every map file starts with a header of 0x3000 bytes, which is 12 KB. It says how large the parts are, where they start and what the map is called. The game reads it before anything else, for example to list the maps. This function turns the numbers in it and leaves names, check values and the signature alone. Calling it twice gives the original back. [`port_map_swap_after_read`](../../port/sdk/kernel/map_swap.c#L64) uses it too, for places where the game reads a header as plain file data.
+Every map file starts with a header of 0x3000 bytes, which is 12 KB. It says how large the parts are, where they start and what the map is called. The game reads it before anything else, for example to list the maps. This function turns the numbers in it, the short checksums included, and leaves names, the long digests and the signature alone. Calling it twice gives the original back. The game calls it through a small header, `cache_file_byte_swap.h`. [`port_map_swap_after_read`](../../port/sdk/kernel/map_swap.c#L64) can do the same for plain file reads, but it is switched off by default and only meant for tests.
 
 ### Converting models, animations and other large data as it streams in
 
@@ -296,7 +296,7 @@ If the new map uses the page in the same way, nothing needs to be done. If it wo
 
 **Understood** · [`port_geometry_swap_vertices`](../../port/data/geometry_swap.cpp#L174), [`PORT_GEOMETRY_VERTEX_BUFFER_DECLARATION_COUNT`](../../port/data/geometry_swap.h#L45)
 
-A model is a long list of points. Each has a position, a direction and other values, packed in one of 30 layouts. On the console the graphics chip turned the numbers around while reading. A PC graphics card does not, so it is done beforehand.
+A model is a long list of points. Each has a position, a direction and other values, packed in one of 23 layouts (the list has 30 numbers, 7 of them unused). On the console the graphics chip turned the numbers around while reading. A PC graphics card does not, so it is done beforehand.
 
 For each layout a table lists the parts of a point and whether they are turned 2 or 4 bytes at a time. Before starting, the code checks that the layout is known and that the sizes fit. If not, it changes nothing and says so. The lists that say which points form a triangle are converted here too. The renderer also uses this code for points that the game makes while running.
 
@@ -312,9 +312,9 @@ The caller says how large the source is, and the code does not read beyond that.
 
 ### Two textures packed into one piece of memory
 
-Part of [`halo3_bitmap_interleaved_sources`](../../port/data/texture_convert.cpp#L1345).
+Part of [`xenos_texture_pair_placement`](../../port/data/texture_convert.cpp#L1331).
 
-The console's order leaves gaps in some textures. The tool that built the maps used this to let two textures share one piece of memory, one in the gaps of the other. This part works out from the two sizes and formats where each of them starts. The normal conversion then reads them one after the other. If a start lies outside the data, it reports failure.
+The console's order leaves gaps in some textures. The tool that built the maps used this to let two textures share one piece of memory, one in the gaps of the other. This part works out from the two sizes and formats where each of them starts. The renderer then converts each one in the normal way. If two pictures cannot share memory, they are placed one after the other instead. (`halo3_bitmap_interleaved_sources` does the same from a whole piece of map data and checks that a start lies inside it, but nothing in the game calls it.)
 
 ### The few C functions the map converters use
 

@@ -52,7 +52,7 @@ The window is designed as 1280 by 720 and is scaled to the display. On a small s
 
 Part of [`accept_media`](../../port/packaging/launcher_windows_ui.h#L1110).
 
-A disc image or folder can be picked with a button or dropped on the window. [`accept_media`](../../port/packaging/launcher_windows_ui.h#L1110) looks at what it is. A normal Halo 3 disc starts setup. ODST Disc 2, which holds 13 extra multiplayer maps, is recognized by the maps on it and is added to the existing game instead.
+A disc image can be picked with a button or dropped on the window. A folder can only be dropped. [`accept_media`](../../port/packaging/launcher_windows_ui.h#L1110) looks at what it is. A normal Halo 3 disc starts setup. ODST Disc 2, which holds 13 extra multiplayer maps, is recognized by the maps on it and is added to the existing game instead.
 
 Choosing a folder called `maps` also works, because the launcher then takes the folder above it. If the choice does not look like a Halo 3 disc, the window says so and nothing changes.
 
@@ -76,7 +76,7 @@ On Linux the game comes as an AppImage, one file that holds the whole program. `
 
 [`check_and_apply_update`](../../port/packaging/AppRun#L137) downloads a new AppImage next to the old one, compares its checksum with the published one, and makes sure no other update is running. A checksum is a long number worked out from every byte of a file, so a damaged download gives a different one. Then one rename puts the new file in the place of the old one, and it is started. Because that is a single step, there is nothing to undo: if anything fails earlier, the old version is still whole and starts as usual.
 
-The script needs a few common tools and a folder it may write to. The Flatpak version is not updated here, because the software store does that. The launcher window calls the same script for its Release and Beta switch and for its update button.
+The script needs a few common tools and a folder it may write to. The Flatpak version is not updated here. The player installs a newer one from the release page. The launcher window calls the same script for its Release and Beta switch and for its update button.
 
 ### The Linux launcher: what happens before the game starts
 
@@ -114,7 +114,7 @@ Part of [`pick_path_native`](../../port/packaging/launcher_linux.c#L2162).
 
 Linux desktops do not share one file picker, so [`pick_path_native`](../../port/packaging/launcher_linux.c#L2162) tries three ways. The first is the desktop portal, a system service that shows the desktop's own picker. It also works for the Flatpak, which otherwise may not look at the player's files. If there is no portal, it tries two small helper programs, `kdialog` and then `zenity`.
 
-If none of these exist, the window tells the player to drop the file on it or to give the path on the command line. While the picker is open, the launcher keeps redrawing its own window so it does not turn blank.
+If none of these exist, the window tells the player to drop the file on it or to give the path on the command line. While the desktop portal's picker is open, the launcher keeps redrawing its own window so it does not turn blank. With `kdialog` or `zenity` it waits and does not redraw.
 
 ### Starting the game on Linux and watching how it ends
 
@@ -122,7 +122,7 @@ Part of [`launch_game_once`](../../port/packaging/launcher_linux.c#L3649).
 
 [`launch_game_once`](../../port/packaging/launcher_linux.c#L3649) passes the folders, version, player name and shader pack to the game. Started from the desktop, the game's messages go to `halo3.log`. Started from a terminal, they stay in the terminal.
 
-The launcher waits for the game to end. If the game says it needs another kind of shader pack, the launcher builds it and starts the game once more. This rebuild uses one processor core, and it never touches the disc or the chosen player. Shaders for newly added map packs are built before the start in the same way. After a crash a small window names the likely reason and where the log is, and the end of the log is kept.
+The launcher waits for the game to end. If the game says it needs another kind of shader pack, the launcher builds it and starts the game once more. This rebuild uses one processor core, and it never touches the disc or the chosen player. Shaders for newly added map packs are built before the start in the same way. When the game was started from the desktop, a small window names the likely reason after a crash and where the log is, and the end of the log is kept. In a terminal the reason is only printed there.
 
 ### The macOS launcher
 
@@ -142,7 +142,7 @@ Then the launcher turns itself into the game rather than waiting for it, so noth
 
 Halo Reloaded is a separate launcher that looks after both Halo 3 and ODST. A player may still double-click the old Halo 3 shortcut. These files make that do the right thing.
 
-[`reloaded_default_play`](../../port/packaging/launcher_reloaded.h#L309), used on Windows and Linux, reads Halo Reloaded's list of games. It never writes to the list. If the list's entry for this game is exactly this program file, the game starts with the player, disc and data folder named there. If something in the entry is not usable, the player is asked to open Halo Reloaded. If there is no such entry, the copy works on its own as before. A list larger than 256 KB is not read.
+[`reloaded_default_play`](../../port/packaging/launcher_reloaded.h#L309), used on Windows and Linux, reads Halo Reloaded's list of games. It never writes to the list. If the list's entry for this game is exactly this program file, Windows normally opens Halo Reloaded. On Linux, or when the launcher screen is set to be skipped, the game starts at once with the player and data folder named there. A copy that Halo Reloaded installed itself also takes the disc from the list. If something in the entry is not usable, the player is asked to open Halo Reloaded. If there is no such entry, the copy works on its own as before. A list larger than 256 KB is not read.
 
 On a Mac the list gives only the player's name, and it tells the launcher that Halo Reloaded takes care of updates.
 
@@ -168,7 +168,9 @@ The game's log is started again at every launch, so a second try would wipe out 
 
 Halo Reloaded and Recomp Launcher can set the game up themselves. They start this launcher with `--prepare`, which shows no window and reports its progress as text. They must hand over a disc that is already unpacked.
 
-[`prepare_dlc_selection`](../../port/packaging/launcher_prepare.h#L77) deals with the maps of ODST Disc 2. It notes the path, size and date of the chosen file, so the same choice is not unpacked twice, and a different file replaces the earlier maps. When everything is done, a small file called `setup.ready` is written with the number of the setup version. Later runs look at it to see whether the work is finished. If the number is an old one, `--play` stops and asks for the setup to be done again.
+[`prepare_dlc_selection`](../../port/packaging/launcher_prepare.h#L77) deals with the maps of ODST Disc 2. It notes the path, size and date of the chosen file, so the same choice is not unpacked twice, and a different file replaces the earlier maps. When everything is done, a small file called `setup.ready` is written with the number of the setup version. Later runs look at it to see whether the work is finished. If the number is an old one, `--play` stops and asks for the setup to be done again. If no ODST file is chosen, maps that were prepared this way earlier are taken out again.
+
+This is how Windows and Linux do it. On a Mac, `--prepare` needs an empty folder and writes no `setup.ready`.
 
 ### Noticing map packs that were added later
 
@@ -176,7 +178,7 @@ Halo Reloaded and Recomp Launcher can set the game up themselves. They start thi
 
 Shaders are translated once, during setup. A map pack added afterwards brings shaders of its own, and without a new translation its walls or the player's display could look wrong.
 
-So the launcher keeps a short stamp of the map packs it last saw. [`packages_scan`](../../port/packaging/launcher_packages.h#L51) looks in the folder for extra maps and in the folder where the game keeps Marketplace content. It counts packages in the console's own format that belong to Halo 3, and maps that were unpacked into a folder of their own. When the new stamp differs from the saved one, the shaders are built again. That is also so when one of several packs was taken away. When no pack is left, nothing is rebuilt. Windows and Linux share this code. The Mac launcher has its own check for the same thing.
+So the launcher keeps a short stamp of the map packs it last saw. [`packages_scan`](../../port/packaging/launcher_packages.h#L51) looks in the folder for extra maps and in the folder where the game keeps Marketplace content. It counts packages in the console's own format that belong to Halo 3, and maps that were unpacked into a folder of their own. When the new stamp differs from the saved one, the shaders are built again. That is also so when one of several packs was taken away. When no pack is left, nothing is rebuilt. Windows and Linux share this code. The Mac launcher has its own check. It looks only in the folder for extra maps, and any change there makes it prepare the game again, even when the last pack was taken away.
 
 ### What "Repair" checks and what it can put back
 
@@ -194,7 +196,7 @@ Things that can be made again are made again. A damaged map cannot be, so the la
 
 After a repair the player can open a short report. [`health_report`](../../port/packaging/launcher_health_windows.h#L132) fills in a fixed list: the version, how the game was installed, the free space, whether settings can be saved, the state of the program files and game data, whether updates could be reached, and whether an old update folder was left behind.
 
-It contains only fixed words and results. File paths and names are left out, so it can be shared safely when asking for help. Nothing is sent. The text is copied only if the player says yes. The file also turns the updater's result codes into readable messages. If the update service cannot be reached, the report says so and the check of the game data continues.
+It contains only fixed words and results. File paths and names are left out, so it can be shared safely when asking for help. Nothing is sent. The text is copied only if the player says yes. The file also turns the updater's result codes into readable messages. If the update service cannot be reached, the report says so. The check of the game data still continues, as long as the program files are in order. If a damaged program file has to be downloaded and that fails, repair stops there.
 
 ## Bringing in progress from somewhere else
 
@@ -268,7 +270,7 @@ Repair uses the same code as an update. Every program file is compared with the 
 
 **Understood** · [`halo3_check_for_update`](../../port/build/macos/update.m#L273), [`halo3_check_for_update`](../../port/build/macos/update.h#L4)
 
-A Mac app is one folder that looks like a single file, so an update replaces all of it. [`halo3_check_for_update`](../../port/build/macos/update.m#L273) runs before the setup window, at most once every 24 hours, and always asks before it installs. A beta build looks at betas and releases. A release build looks at releases only.
+A Mac app is one folder that looks like a single file, so an update replaces all of it. [`halo3_check_for_update`](../../port/build/macos/update.m#L273) runs before the setup window, at most once every 24 hours. The setup window also has a button that checks at once. It always asks before it installs. A beta build looks at betas and releases. A release build looks at releases only.
 
 The new version must fit the Mac's processor. The download is compared with its published checksum and opened as a read-only disk. [`valid_replacement`](../../port/build/macos/update.m#L164) checks that it is the same app, with the right version and an intact signature. An app signed by a registered developer can only be replaced by one from the same developer.
 
@@ -278,7 +280,7 @@ Then the two apps trade places in one step and the new one is started. If it doe
 
 **Understood** · [`exit`](../../port/packaging/update-windows.ps1#L3)
 
-Older Windows launchers updated themselves with this script. Today the launcher does that work itself. Those older versions still refuse a new package if the file is missing, so an empty one is shipped as `bin\update.ps1`. Without it, players on an old version could not move on.
+Older Windows launchers updated themselves with this script. Today the launcher does that work itself. Those older versions still refuse a new package if the file is missing, so an empty one is shipped as `bin\update.ps1`. Without it, players on an old version could not move on. Today's launcher never runs it, but still looks whether it is there. A copy without it counts as one that something else keeps up to date, and does not update itself.
 
 ## Installing on Windows
 
