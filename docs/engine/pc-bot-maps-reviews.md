@@ -72,7 +72,7 @@ This describes only the map. Where people are is kept elsewhere.
 
 The net can miss a way that people use. [`spatial_observe`](../../port/sdk/online/mp_bots_spatial.inl#L240) watches how players move during a match. If somebody walks where no link exists, or rides a lift that was not recognised, a link can be added. A player's path is only a hint. The game still tests that no wall is in the way.
 
-Three jumps that were seen many times in recordings come with the game. So does a list of about 120 links where one of several ways of steering worked best in tests. Both are tied to the exact version of the map they came from. If a map was worked out differently, they are ignored.
+The two lists beside it are not used by the game. One holds three jumps that were seen many times in recordings, the other about 120 links where one of several ways of steering worked best in tests. Only the test tools for the bots read them. Both are tied to the exact version of the map they came from.
 
 ### Large vehicles and things in the way
 
