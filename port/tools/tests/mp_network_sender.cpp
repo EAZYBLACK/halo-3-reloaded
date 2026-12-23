@@ -281,6 +281,7 @@ void compare_slots(int fps) {
 }
 }
 
+#ifndef BR_DELIVERY
 int main() {
     using sender::probe;
     for(int fps:{60,120}) for(bool stream:{false,true}) {
@@ -315,3 +316,4 @@ int main() {
     sender::compare_slots(60);
     sender::compare_slots(120);
 }
+#endif

@@ -85,11 +85,10 @@ struct c_bitstream {
 
 // Queue markers stand in for three already decoded events. Quarter ticks
 // order insertion and snapshot without claiming any measured arrival time.
-void replay(int last_insert,int sixth_snapshot) {
+void replay(const int (&at)[3],int sixth_snapshot,int origin) {
     c_simulation_queue pending{};
     pending.initialized=true;
     s_simulation_queue_element markers[3]{};
-    const int at[]={7,15,last_insert};
     int inserted=0,moved=0;
     for(int tick=1;tick<=7;++tick) {
         int snapshot=tick==6 ? sixth_snapshot : tick*4;
@@ -106,7 +105,7 @@ void replay(int last_insert,int sixth_snapshot) {
         for(auto *e=update.get_first_element();e;e=update.get_next_element(e)) {
             assert(moved<3 && e==&markers[moved]);
             ++moved;
-            std::cout<<tick-2;
+            std::cout<<tick-origin;
         }
     }
     assert(moved==3 && !pending.queued_count() && !pending.allocated_bytes);
@@ -116,16 +115,43 @@ void replay(int last_insert,int sixth_snapshot) {
 
 int main(int argc,char **argv) {
     if(argc==2 && std::string(argv[1])=="--cutoff") {
-        cutoff::replay(23,24); // regular insertion, regular snapshot
-        cutoff::replay(21,24); // earlier insertion in the same window
-        cutoff::replay(25,24); // later insertion misses the snapshot
-        cutoff::replay(23,22); // earlier snapshot misses a regular insertion
+        cutoff::replay({7,15,23},24,2); // regular insertion, regular snapshot
+        cutoff::replay({7,15,21},24,2); // earlier insertion in the same window
+        cutoff::replay({7,15,25},24,2); // later insertion misses the snapshot
+        cutoff::replay({7,15,23},22,2); // earlier snapshot misses a regular insertion
+        return 0;
+    }
+    if(argc==2 && std::string(argv[1])=="--snapshots") {
+        // A poll precedes the snapshot on the same frame. replay uses strict
+        // ordering, so label a just-inserted marker one substep earlier.
+        int a,b,c;
+        while(std::cin>>a>>b>>c) {
+            assert(a>=0 && a<b && b<c && c<=28);
+            cutoff::replay({a-1,b-1,c-1},24,0);
+        }
         return 0;
     }
     fire::Profile profile;
     assert(profile.read());
     auto client=fire::local(profile,30,false,false);
     std::cout<<std::setprecision(9);
+    if(argc==2 && std::string(argv[1])=="--reports") {
+        // local() ends with a motion-channel control. Restore the BR definition.
+        fire::start(profile,30,4);
+        // The predicted sweep must have recorded a target for all three.
+        for(auto &s:client.shots) {
+            auto r=s.event;
+            r.count=1;
+            r.results[0]={0,true,3,0,{},false,0};
+            r.enqueue();
+            const auto &e=events::seen.event;
+            assert(!r.local && e.impact_target_count==1 && e.projectile_count==1);
+            assert(e.projectiles[0].impact_valid && !e.projectiles[0].conical_valid);
+            assert(!e.tracked_data_valid && e.predicted_aim_assist.target==-1);
+            std::cout<<r.tick<<' '<<e.impact_targets[0].entity_index<<' '<<e.projectiles[0].object_node_index<<'\n';
+        }
+        return 0;
+    }
     for(auto &s:client.shots)
         std::cout<<s.ray.i<<' '<<s.ray.j<<' '<<s.ray.k<<'\n';
 
