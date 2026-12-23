@@ -178,6 +178,7 @@ These look odd in the source. None was compared with the Xbox code or seen in pl
 - [`voice_xenon_remote_stop`](../../tu/networkinglibxbox/voice_xenon.cpp#L936) calls the function that starts a remote speaker.
 - [`network_storage_queue_update`](../../tu/networkinglibxbox/network_storage_queue.cpp#L191) no longer transfers anything, although the older storage items still hand it work.
 - Forge's shared state is written in the Infection file and read in the Forge file.
+- [`c_life_cycle_state_handler_matchmaking_find_match::update_joining`](../../tu/networkinglibxbox/life_cycle_handler_matchmaking_find_match.cpp#L263) measures the wait for answers from a value that is already an elapsed time, so the wait counts as over at once.
 
 ## Evidence limits
 

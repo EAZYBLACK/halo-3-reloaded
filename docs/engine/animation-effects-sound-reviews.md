@@ -10,7 +10,7 @@ One entry per file for 66 files. [How animation, effects and sound work](animati
 
 **Understood** · [`c_animation_manager::execute_state_change`](../../tu/blamlibxbox/animation_manager.cpp#L560)
 
-Every animated object has one manager. It holds a goal, such as "standing with a rifle, running", and finds the animation for it. Between two states a short linking animation may play; the best moment to start it is chosen by the position of the feet ([`c_animation_manager::locate_transition_animation`](../../tu/blamlibxbox/animation_manager.cpp#L507)). Without one, the body is blended from the old position to the new. On top of that come layers for aiming, hits, vehicles and the face.
+Every animated object has one manager. It holds a goal, such as "standing with a rifle, running", and finds the animation for it. Between two states a short linking animation may play; the moment to start it is chosen from four kinds of marks in the running animation, preferring the nearest one still to come ([`c_animation_manager::locate_transition_animation`](../../tu/blamlibxbox/animation_manager.cpp#L507)). Without one, the body is blended from the old position to the new. On top of that come layers for aiming, hits, vehicles and the face.
 
 ### One running animation
 

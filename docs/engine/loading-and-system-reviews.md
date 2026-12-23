@@ -48,7 +48,7 @@ A map is checked before it is used. The beginning must be correct, the build mus
 
 **Understood** · [`cache_files_windows_update_map_copy`](../../tu/blamlibxbox/cache_files_windows.cpp#L1463)
 
-On the console, maps are copied from the disc to the hard drive because that is faster. There is room for ten multiplayer maps, two missions, the menu and two shared files. A copy is made in steps and its beginning is written last, so a half copy never counts as a map. A map that failed three times is not tried again by itself. When the game was updated, old copies are thrown away.
+On the console, maps are copied from the disc to the hard drive because that is faster. There is room for ten multiplayer maps, two missions, the menu and two shared files. A copy is made in steps and its beginning is written last, so a half copy never counts as a map. A map that failed three times is not tried again by itself. An update by itself does not throw the copies away in this version, because the running version is always on its own list of versions that fit. On PC maps are read where they are, and nothing is copied or deleted.
 
 ### Checking while reading
 
@@ -342,7 +342,7 @@ Much in the game follows a curve that was drawn by a designer: how an effect fad
 
 **Understood** · [`periodic_function_evaluate`](../../tu/blamlibxbox/periodic_functions.cpp#L1367)
 
-Shapes that repeat, such as a wave or a flicker, and shapes that go from one value to another. They are calculated once when the game starts, in tables of 1,024 steps, and only looked up after that.
+Shapes that repeat, such as a wave or a flicker, and shapes that go from one value to another. They are ready-made tables of 1,024 steps inside the program, and the game only looks values up and blends between two of them.
 
 ### Mixing colours
 

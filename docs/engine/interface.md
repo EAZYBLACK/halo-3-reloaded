@@ -64,7 +64,7 @@ All five lobbies share [`c_gui_screen_pregame_lobby::update`](../../tu/interface
 
 - **Setup.** Each mode remembers its last setup. [`gui_pregame_setup_manager_apply_pending_setup`](../../tu/interfacelibxbox/gui_pregame_setup_manager.cpp#L484) puts it back and replaces what no longer exists.
 - **Choosing.** Level, difficulty, map, game type, playlist, film and network all use one two-column chooser, [`c_gui_screen_pregame_selection::set_current_category`](../../tu/interfacelibxbox/gui_screen_pregame_selection.cpp#L751).
-- **Starting.** When a game cannot start, [`gui_screen_pregame_lobby_get_start_label`](../../tu/interfacelibxbox/gui_screen_pregame_lobby.cpp#L407) picks one of about 55 reasons.
+- **Starting.** When a game cannot start, [`gui_screen_pregame_lobby_get_start_label`](../../tu/interfacelibxbox/gui_screen_pregame_lobby.cpp#L407) picks one of about 60 reasons.
 - **Names.** On Live, a name that a player made up is replaced by a neutral one until it has been checked.
 - **Changing network.** Going from offline to system link or Live ends the party and makes a new one with the same setup.
 

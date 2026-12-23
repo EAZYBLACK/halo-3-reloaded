@@ -334,7 +334,7 @@ The screen that limits how many players may join. Sizes smaller than the present
 
 **Understood** · [`c_gui_screen_pregame_lobby::update`](../../tu/interfacelibxbox/gui_screen_pregame_lobby.cpp#L1183)
 
-The common part of the five lobbies. Only the leader's start button starts the countdown, and any player can delay it. When a game cannot start, one of about 55 reasons is shown as text ([`gui_screen_pregame_lobby_get_start_label`](../../tu/interfacelibxbox/gui_screen_pregame_lobby.cpp#L407)). A team change is held back for a moment and then sent, so scrolling through teams does not flood the network. The countdown sounds, the fade and the map loading percentage are also handled here. On PC, a row for extra options such as co-op and filling empty places is added.
+The common part of the five lobbies. Only the leader's start button starts the countdown, and any player can delay it. When a game cannot start, one of about 60 reasons is shown as text ([`gui_screen_pregame_lobby_get_start_label`](../../tu/interfacelibxbox/gui_screen_pregame_lobby.cpp#L407)). A team change is held back for a moment and then sent, so scrolling through teams does not flood the network. The countdown sounds, the fade and the map loading percentage are also handled here. On PC, a row for extra options such as co-op and filling empty places is added.
 
 ### The campaign lobby
 
@@ -536,13 +536,13 @@ Three screens here belong to the public test versions of the game: the legal not
 
 **Understood** · [`c_gui_screen_carnage_report::setup_pages`](../../tu/interfacelibxbox/gui_screen_carnage_report.cpp#L288)
 
-Shows the finished results and nothing else, so it closes if there are none. A multiplayer report has pages for results, carnage, kill breakdown and field stats, plus the objectives page that belongs to the game type; a campaign report has its own five. Which numbers stand on which page is data. "Other" kills are all kills minus weapon, melee and grenade kills. The top medals are at most three, chosen by importance rather than by number, and normally not two of equal importance ([`c_gui_top_medals_data::initialize`](../../tu/interfacelibxbox/gui_screen_carnage_report.cpp#L999)). The file also holds a script command for mission speech, which has nothing to do with reports.
+A multiplayer report shows only finished results and closes if there are none. A campaign report reads the scores of the mission itself. A multiplayer report has pages for results, carnage, kill breakdown and field stats, plus the objectives page that belongs to the game type; a campaign report has its own five. Which numbers stand on which page is data. "Other" kills are all kills minus weapon, melee and grenade kills. The top medals are at most three, chosen by importance rather than by number, and normally not two of equal importance ([`c_gui_top_medals_data::initialize`](../../tu/interfacelibxbox/gui_screen_carnage_report.cpp#L999)). The file also holds a script command for mission speech, which has nothing to do with reports.
 
 ### Between two matchmaking games
 
 **Understood** · [`c_gui_screen_postgame_lobby::update_status`](../../tu/interfacelibxbox/gui_screen_postgame_lobby.cpp#L331)
 
-Shows the votes to stay together, the countdown to the next match and the tip. Only the party leader can vote for the party, with X. The line at the top follows a fixed order: rematch being prepared, staying together not allowed in this playlist, not possible yet, already voted, or how to vote. Leaving asks first. Back opens the match report when the results are complete.
+Shows the votes to stay together, the countdown to the next match and the tip. Only the party leader can vote for the party, with X. The line at the top follows a fixed order: rematch being prepared, staying together not allowed in this playlist, not possible yet, already voted, or how to vote. Leaving asks first, except for a party leader who has not voted yet. Back opens the match report when the results are complete.
 
 ### Removing a teammate who betrayed you
 
@@ -606,7 +606,7 @@ Choosing a row follows its data: open another page, open a list beside it, or sh
 
 **Understood** · [`c_start_menu_game_campaign::initialize_datasource`](../../tu/interfacelibxbox/start_menu_game_campaign.cpp#L176)
 
-Only the host can restart the level or go back to the last checkpoint. "Save and quit" is offered when every player is on this console; otherwise the choice is to leave. These choices do nothing here: they put a request into the shared action queue. The two objectives lists are filled in here. The file also handles choices on the Headquarters page. On PC, another machine in a predicted co-op game that picks restart or checkpoint is asked to leave instead, because only the host can do these.
+Only the host can restart the level or go back to the last checkpoint. "Save and quit" is offered when every player is on this console; otherwise the choice is to leave. Restart and checkpoint put a request into the shared action queue. Saving and quitting starts the fade-out and closes the menu. The two objectives lists are filled in here. The file also handles choices on the Headquarters page. On PC, another machine in a predicted co-op game that picks restart or checkpoint is asked to leave instead, because only the host can do these.
 
 ### The pause menu in multiplayer
 

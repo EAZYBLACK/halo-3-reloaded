@@ -106,7 +106,7 @@ The observer owns every connection. For each one it decides whether a packet is 
 
 **Understood** · [`network_bandwidth_update`](../../tu/networkinglibxbox/network_bandwidth.cpp#L36)
 
-After hosting an online match, two results are kept: the most data sent without trouble and the level at which trouble began. Up to eight of each, together with service measurements, give the estimate used for the next match, with extreme values trimmed. The estimate sets how many players this machine may host, from 1 to 16. PC starts from 2 Mbit/s until something has been measured.
+After hosting an online match, two results are kept: the most data sent without trouble and the level at which trouble began. Up to eight of each, together with service measurements, give the estimate used for the next match, with extreme values trimmed. From the estimate the game works out how many machines this one could host, from 1 to 16. The number is used to compare hosts. No place was found that enforces it as a limit. PC starts from 2 Mbit/s until something has been measured.
 
 ### Rates over recent time
 
@@ -352,7 +352,7 @@ Only the squad host searches. The other machines wait here and follow the host's
 
 **Understood** · [`c_life_cycle_state_handler_matchmaking_find_match::update_joining`](../../tu/networkinglibxbox/life_cycle_handler_matchmaking_find_match.cpp#L263)
 
-A search runs until enough groups have answered or a delay has passed, then the best one is asked to accept the whole squad. A refusal marks that group as unsuitable and the next is tried. After the playlist's maximum search time, the squad starts again in the role that also accepts others, with the widest search. A machine with a strict connection stops with a message instead.
+A search is meant to run until enough groups have answered or a delay has passed. As written, the delay counts as passed at once, because an elapsed time is used as if it were a clock time. So the best group known so far is asked to accept the whole squad. A refusal marks that group as unsuitable and the next is tried. Once the widest stage of the search has lasted the playlist's maximum time, the squad starts again in the role that also accepts others, with the widest search. A machine with a strict connection stops with a message instead.
 
 ### Looking and accepting at once
 
@@ -394,7 +394,7 @@ The states above fill one record with the time in each step, connection results,
 
 **Understood** · [`network_session_build_matchmaking_composition`](../../tu/networkinglibxbox/logic_matchmaking_composition.cpp#L663)
 
-This summarises a session: number of players and parties, skill, average rating, connection type, good hosts, and the party sizes that could still join and leave fair teams. It fails with a specific reason if statistics are missing, a player is busy, skills are too far apart, or teams cannot be made. The two skill fields have reversed names in the source: the `minimum` holds the highest player and the `maximum` the lowest. On PC the permitted skill distance is widened in quiet playlists, and bots cannot make a group invalid.
+This summarises a session: number of players and parties, skill, average rating, connection type, good hosts, and the party sizes that could still join and leave fair teams. It fails with a specific reason if statistics are missing, a player is busy, skills are too far apart, or teams cannot be made. The two skill fields have reversed names in the source: the `minimum` holds the highest player and the `maximum` the lowest. On PC the permitted skill distance is widened in quiet playlists, and bots are left out when that distance is judged.
 
 ### Which group to join
 
@@ -510,7 +510,7 @@ Priority rises with the time since the object was last sent and with how much it
 
 **Understood** · [`c_simulation_entity_database::process_pending_updates`](../../tu/networkinglibxbox/simulation_entity_database.cpp#L301)
 
-Once per game step the host copies the networked facts of each object, compares them with the previous copy, and marks the parts that differ for every machine. A receiving machine does not change its game directly: it stores the update as a queued item that is applied at a fixed point. A repeated creation or an unknown object is an error and the packet is dropped.
+The game marks an object when something about it may have changed. For each marked object the host copies its networked facts, compares them with the previous copy, and marks the parts that differ for every machine. A receiving machine does not change its game directly: it stores the update as a queued item that is applied at a fixed point. An update for an object it does not know is thrown away. A new object for a place that is already in use replaces the old one if it is as new or newer, and is otherwise ignored.
 
 ### The queue between network and game
 

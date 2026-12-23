@@ -108,7 +108,7 @@ Used for things that are neither a ball, a box nor a capsule. Corners are stored
 
 **Understood** · [`trace_ray_impl`](../../tu/hkcollide/hkConvexTranslateShape.cpp#L142)
 
-Wraps another solid and shifts it. A question is shifted back, asked of the inner shape, and the answer shifted again.
+Wraps another solid and shifts it. A line is shifted back before the inner shape is asked. Corners and boxes that come out of it are shifted forward.
 
 ### A solid moved and turned
 
