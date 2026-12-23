@@ -594,7 +594,7 @@ Works in steps: draw the picture at 1920 by 1080 (1536 by 1152 on a screen that 
 
 **Understood** · [`c_start_menu_screen_widget::load_pane`](../../tu/interfacelibxbox/gui_screen_start_menu.cpp#L275)
 
-The frame has two main pages: one for the present game and one for settings. On the main menu the first is Headquarters instead. Every page is a screen inside this one, and the way back is remembered for up to eight steps. Which game page opens depends on what is running: a film, campaign, Forge or multiplayer. Opening it stops a film; it pauses campaign only when no other machine is in the game. A player's service record or File Share can be opened directly only from the main menu. On PC, leaving Settings and quickly returning no longer picks up the copy that is closing.
+The frame has two main pages: one for the present game and one for settings. On the main menu the first is Headquarters instead. Every page is a screen inside this one, and the way back is remembered, up to eight pages deep. Which game page opens depends on what is running: a film, campaign, Forge or multiplayer. Opening it stops a film; it pauses campaign only when no other machine is in the game. A player's service record or File Share can be opened directly only from the main menu. On PC, leaving Settings and quickly returning no longer picks up the copy that is closing.
 
 ### What every Start menu page shares
 

@@ -53,7 +53,7 @@ These do not use the same data. A line test uses exact walls and the collision s
 ## Between the game and physics
 
 - A table of 32 kinds of body decides who can touch whom ([`havok_initialize_collision_filter`](../../tu/blamlibxbox/havok_collision_filter.cpp#L532)).
-- Physics has a fixed amount of memory. At 74, 78 and 82 percent the game reacts more and more strongly, up to breaking large heaps of touching objects apart ([`havok_memory_garbage_collect`](../../tu/blamlibxbox/havok_memory.cpp#L271)).
+- Physics has a fixed amount of memory. From 78 percent on, the game removes objects from large heaps, those marked for clean-up first and vehicles or characters without a player last, until there is room again ([`havok_memory_garbage_collect`](../../tu/blamlibxbox/havok_memory.cpp#L271)).
 - 16 units can have an invisible double that touches certain specially marked objects. Players keep theirs first ([`havok_proxies_update`](../../tu/blamlibxbox/havok_proxies.cpp#L463)).
 - One kind of walking vehicle moves its legs with motors in the joints and not with an animation ([`c_walker_physics::keyframe_leg`](../../tu/blamlibxbox/walker_physics.cpp#L155)). The Scarab is not that kind: [its animation moves it](vehicle-reviews.md).
 - Characters have a way of moving for each situation: on the ground, in the air, flying, dead, moved by an animation, or during a melee lunge.
@@ -77,7 +77,7 @@ Closed doors close their opening. How much is drawn therefore depends on where t
 | Aim help | What the code does |
 | --- | --- |
 | Targets looked at | Up to 64 near the line of aim |
-| Full strength | Up to half of the weapon's help angle, then falling to zero at its edge. The same with distance |
+| Full strength | Up to half of the weapon's help angle, then falling to zero at its edge. With distance, from a point set for each weapon to zero at its range |
 | Never a target | Dead, more than 90 percent invisible, or behind a wall |
 
 Bending a shot is part of the game and must be the same on every machine. Slowing the view happens before the record is made.

@@ -60,7 +60,7 @@ Text can hold two kinds of blanks. Special characters stand for things such as a
 
 ## The lobby
 
-All five lobbies share [`c_gui_screen_pregame_lobby::update`](../../tu/interfacelibxbox/gui_screen_pregame_lobby.cpp#L1183). The menus read the shared settings of the party, never the server or the playlist file. Every change goes through [`user_interface_squad_set_map_variant`](../../tu/interfacelibxbox/user_interface_session.cpp#L1630) and its neighbours, and only the leader can make one.
+All five lobbies share [`c_gui_screen_pregame_lobby::update`](../../tu/interfacelibxbox/gui_screen_pregame_lobby.cpp#L1183). The menus read the shared settings of the party. Only the matchmaking lobby also shows downloaded data: the description of the playlist, the number of players and the world map. Every change goes through [`user_interface_squad_set_map_variant`](../../tu/interfacelibxbox/user_interface_session.cpp#L1630) and its neighbours, and only the leader can make one.
 
 - **Setup.** Each mode except the theater remembers its last setup. [`gui_pregame_setup_manager_apply_pending_setup`](../../tu/interfacelibxbox/gui_pregame_setup_manager.cpp#L484) puts it back and replaces what no longer exists.
 - **Choosing.** Level, difficulty, map, game type, playlist, film and network all use one two-column chooser, [`c_gui_screen_pregame_selection::set_current_category`](../../tu/interfacelibxbox/gui_screen_pregame_selection.cpp#L751).
@@ -70,7 +70,7 @@ All five lobbies share [`c_gui_screen_pregame_lobby::update`](../../tu/interface
 
 ## The Start menu
 
-[`c_start_menu_screen_widget::load_pane`](../../tu/interfacelibxbox/gui_screen_start_menu.cpp#L275) is a frame around smaller pages, with up to eight steps back. Its first page depends on what is running: Headquarters on the main menu, or the page for campaign, multiplayer, Forge or a film.
+[`c_start_menu_screen_widget::load_pane`](../../tu/interfacelibxbox/gui_screen_start_menu.cpp#L275) is a frame around smaller pages, up to eight deep. Its first page depends on what is running: Headquarters on the main menu, or the page for campaign, multiplayer, Forge or a film.
 
 | Choice | What really happens |
 | --- | --- |
@@ -116,7 +116,8 @@ In the last row, something on screen also decides something in the game. [`weapo
 | Why is this armour locked? | [`c_player_profile_interface::get_hidden_unlockable_unlocked`](../../tu/interfacelibxbox/c_player_profile.cpp#L675) |
 | Why did a setting not stay? | [`write_player_profile_interface_to_xenon_profile`](../../tu/interfacelibxbox/c_player_profile_storage.cpp#L523) |
 | Why is an upload not moving? | [`online_files_is_transfer_ready`](../../tu/networkinglibxbox/online_files.cpp#L705) |
-| What decides the medals and pages of a match report? | [`c_gui_screen_carnage_report::setup_pages`](../../tu/interfacelibxbox/gui_screen_carnage_report.cpp#L288) |
+| What decides the pages of a match report? | [`c_gui_screen_carnage_report::setup_pages`](../../tu/interfacelibxbox/gui_screen_carnage_report.cpp#L288) |
+| What decides its top medals? | [`c_gui_top_medals_data::initialize`](../../tu/interfacelibxbox/gui_screen_carnage_report.cpp#L999) |
 
 ## Names that mislead
 
@@ -127,7 +128,7 @@ Several names in this source were recovered or shared between functions with the
 | `window_manager_add_widgets_to_render_list_recursive` | Shows or hides the "please wait" box |
 | `parse_player_gamertag_string` | Starts asking the server for a signed-in player's statistics |
 | `user_interface_controller_get_rumble_enabled` | Which controller belongs to this player |
-| `controller_get_signed_in_mask` | The skulls found by all players here |
+| `controller_get_signed_in_mask` | The secondary skulls found by any player here |
 | `user_interface_set_player_count_mode` | Where the platform's own pop-ups appear |
 | `user_interface_session_is_local_player` with a player number | That player's identifier |
 | `user_interface_networking_has_found_game` in a matchmaking lobby | The playlist is ranked |

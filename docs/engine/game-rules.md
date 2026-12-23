@@ -35,9 +35,9 @@ A **game type** is the complete set of rules of a match. A **mode** is one of th
 | Over | 5 seconds | Statistics stop. The mode is told to finish |
 | Changing | 1 second | The round number goes up, then a new round starts |
 
-A round ends for one of four reasons, tested in this order: time ran out, fewer than two sides are left alive, the mode itself says so, or somebody has the points. A machine that only [predicts](network.md#two-ways-to-share-a-game) never decides this. The clock itself asks the mode how much time is left, which is how "one more flag carry" can hold back the end.
+A round ends for one of four reasons, tested in this order: time ran out, fewer than two sides have anyone alive or still able to come back, the mode itself says so, or somebody has the points. A machine that only [predicts](network.md#two-ways-to-share-a-game) never decides this. The clock itself asks the mode how much time is left, which is how "one more flag carry" can hold back the end.
 
-The match ends when the set number of rounds is played, when a side has won enough of them, or after 32 rounds. All of that is in [`game_engine_end_round_with_winner`](../../tu/blamlibxbox/game_engine.cpp#L1082).
+The match ends when the set number of rounds is played, when a side has won enough of them, when only one side is left because the others have gone, or after 32 rounds. All of that is in [`game_engine_end_round_with_winner`](../../tu/blamlibxbox/game_engine.cpp#L1082).
 
 Time calls come at 30, 15, 5 and 1 minutes and at 30 and 10 seconds.
 
@@ -52,7 +52,7 @@ Time calls come at 30, 15, 5 and 1 minutes and at 30 and 10 seconds.
 | Territories | One point per territory held | 30 s to capture, then locked |
 | VIP | Only what the game type says | 15 points, every team has a VIP |
 | Juggernaut | Killing the Juggernaut, or killing as one | 15 points, no teams |
-| Infection | Each kill | Two zombies at first |
+| Infection | A survivor kills a zombie. Infecting somebody gives nothing unless the game type says so | Two zombies at first |
 | Forge | None | One round without a clock, everybody may edit |
 | Slayer | [Its own page](slayer-reviews.md) | |
 
@@ -70,13 +70,13 @@ Details that explain what players see:
 1. Collect up to 256 points that the player's team may use. At the start of a round these are the starting points plus the normal ones.
 2. If there are none, take any point.
 3. Give each a score. Teammates, enemies, places where teammates just died, and objectives near it make it better or worse ([the influences](vitality-reviews.md)).
-4. Go through them from best to worst, and take the first with free room for a body.
+4. Go through them from best to worst, and take the first with free room for a body. A single point is used without that test.
 
 If somebody appears at an odd place, the question is therefore either "which points were allowed" or "what was near the better ones".
 
 ## From an event to a medal
 
-A mode only says "flag taken by this player". [`game_engine_events_update`](../../tu/blamlibxbox/game_engine_simulation.cpp#L351) waits 0.15 seconds so that several events can be put in order, and then looks up a response for each player: the one who did it, a friend, an enemy or anyone. The response holds the text, the announcer line, the sound and the medal. Announcer lines wait in a queue of five, and a line that is five seconds late is dropped.
+A mode only says "flag taken by this player". [`game_engine_events_update`](../../tu/blamlibxbox/game_engine_simulation.cpp#L351) waits 0.15 seconds, or two seconds for two kinds of event, so that several can be put in order. Then it looks up a response for each player: the one who did it, the one it happened to, their teams, or anyone. The response holds the text, the announcer line, the sound and the medal. Announcer lines wait in a queue of five, and a line that is five seconds late is dropped.
 
 ## Weapons and vehicles that return
 

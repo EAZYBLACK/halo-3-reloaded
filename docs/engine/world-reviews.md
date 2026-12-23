@@ -292,7 +292,7 @@ Tells the physics library if a piece of memory belongs to the loaded map, becaus
 
 **Understood** · [`havok_memory_garbage_collect`](../../tu/blamlibxbox/havok_memory.cpp#L271)
 
-Physics has a fixed amount of memory. At 74, 78 and 82 percent it reports growing trouble. From the second step on, the game breaks up large groups of touching objects, going from mild to harsh, until there is room again. There is one emergency pool behind the normal one. The code has a place for a second, but it is never made.
+Physics has a fixed amount of memory. At 74, 78 and 82 percent it reports growing trouble. From the second step on, the game removes objects from large groups that touch each other, going from mild to harsh, until there is room again. There is one emergency pool behind the normal one. The code has a place for a second, but it is never made.
 
 ### Wall surfaces as physics shapes
 

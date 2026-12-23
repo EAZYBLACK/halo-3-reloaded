@@ -166,7 +166,7 @@ Three points to win; arming, disarming and the fuse take five seconds each, and 
 
 **Understood** · [`c_game_engine_infection_variant::initialize`](../../tu/blamlibxbox/game_engine_infection_traits.cpp#L117)
 
-Two zombies at first, a point for each kill, and safe havens that move every 30 seconds when they are switched on. 
+Two zombies at first, a point for a survivor who kills a zombie, none for infecting somebody, and safe havens that move every 30 seconds when they are switched on. 
 
 ### Starting values for VIP
 

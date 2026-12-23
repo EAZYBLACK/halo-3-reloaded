@@ -356,7 +356,7 @@ Mixes two colours. It can do that straight, or by going round the colour circle,
 
 **Understood** · [`main`](../../tu/blamlibxbox/shell_xenon.cpp#L191)
 
-The very first function. It takes about 420 MB of memory at once, starts every part of the game in order, runs the main loop until the game ends and then closes the parts in the opposite direction. It also finds out if the game runs from a disc.
+The very first function. It takes about 420 MB of memory at once, starts every part of the game in order, runs the main loop until the game ends and then closes the parts again, roughly in the opposite order. It also finds out if the game runs from a disc.
 
 ### Which versions fit together
 

@@ -9,7 +9,7 @@ A **machine** is one copy of the game and can have up to four players. The **hos
 1. Machines join a **session**: a numbered list of members and 47 shared settings. Only the host may change either. Everyone else asks.
 2. The host moves the session through stages: lobby, starting, in game, results. Every machine follows the stage, not a direct order.
 3. In a match, each machine sends its players' controls to the host. The host runs the real game and sends back what changed.
-4. A packet has room for only part of what changed. Objects close to a player, or where the player aims, go first.
+4. A packet has room for only part of what changed. Objects close to a player go first, and so do characters and vehicles in the middle of a zoomed-in view.
 5. A lost packet is never sent again as it was. One-time events are repeated. Objects are sent with their newest state.
 6. Everything that arrives waits in a queue and is applied at one fixed point of the game step. That is also what a film records.
 
@@ -39,10 +39,10 @@ Messages come first, so a burst of them leaves less room for shots and positions
 
 Inside that size, [`c_replication_scheduler::write_to_packet`](../../tu/networkinglibxbox/replication_scheduler.cpp#L88) fills the packet. It sorts everything the events, objects and controls would like to send into one list and tries the 256 most important. [`simulation_calculate_entity_update_priority`](../../tu/networkinglibxbox/simulation_priority.cpp#L113) rates an object by two things:
 
-- **Relevance.** Full when the object is very close to a player on that machine or near the point of aim. Lower with distance. Nothing at all behind the player, unless it is close.
+- **Relevance.** Full for the player's own body. For other objects it falls with distance, the same in every direction. A character or vehicle in the middle of a zoomed-in view stays high, however far away it is. Some short events, such as the mark of a shot, follow another rule: full near the player or at the point of aim, and nothing behind the player unless it is close.
 - **Waiting time.** An object that has waited longer than its limit goes to the top, so nothing is forgotten.
 
-This is why a distant fight looks rougher than a close one on the same connection, and why looking at something makes it smoother.
+This is why a distant fight looks rougher than a close one on the same connection, and why zooming in on a player makes them smoother.
 
 ## Two ways to share a game
 
@@ -66,7 +66,7 @@ The synchronous kind compares a random number after each step. That finds a disa
 2. Each step, [`c_simulation_entity_database::process_pending_updates`](../../tu/networkinglibxbox/simulation_entity_database.cpp#L301) compares it with the last copy and marks the parts that differ.
 3. For each machine, the parts wait until they are important enough for a packet.
 4. The other machine puts the update in a queue with [`c_simulation_queue::allocate`](../../tu/networkinglibxbox/simulation_queue.cpp#L86). [`simulation_queue_entity_update_apply`](../../tu/networkinglibxbox/simulation_world.cpp#L2381) applies it at the fixed point of the step.
-5. The object's own rules decide how it is applied. A crate moves only when it is more than half a unit away. A player's own body follows the [correction rules](position-corrections.md).
+5. The object's own rules decide how it is applied. A crate moves only when it is more than half a unit away or clearly turned another way. A player's own body follows the [correction rules](position-corrections.md).
 6. When the host removes the object, it stays in the list until every machine has confirmed.
 
 [`simulation_gamestate_entity_get_object_index`](../../tu/networkinglibxbox/simulation_gamestate_entities.cpp#L146) connects the network's number to the local object. The two numbers are different things, and mixing them up gives effects on the wrong object.
@@ -86,7 +86,7 @@ The game keeps three sessions: the **squad** (the lobby), the **group** (everyon
 
 - **Members.** Up to 16 machines and 16 players. [`c_network_session_membership::build_membership_update`](../../tu/networkinglibxbox/network_session_membership.cpp#L1061) sends only changes, with a checksum. A machine whose list does not match leaves and starts its own session.
 - **Settings.** [`c_network_session_parameters::register_parameters`](../../tu/networkinglibxbox/network_session_parameters.cpp#L840) lists all 47, and who may ask to change each: anyone, only the leader, or only the host. Large ones, such as the game type and the Forge map, travel in pieces of 128 bytes and count only when complete.
-- **Joining.** [`c_network_session::can_accept_join_request`](../../tu/networkinglibxbox/network_session.cpp#L1856) checks reach, privacy, room and each player. [`network_join_queue_update`](../../tu/networkinglibxbox/network_join.cpp#L867) holds a line of 32.
+- **Joining.** [`c_network_session::can_accept_join_request`](../../tu/networkinglibxbox/network_session.cpp#L1856) checks that this machine is the host, then privacy, each player and room. [`network_join_queue_update`](../../tu/networkinglibxbox/network_join.cpp#L867) looks after the line: up to 31 requests wait, and one more makes the least suitable leave.
 
 ### When the host leaves
 
@@ -100,8 +100,8 @@ Every machine is in one of 18 states, run by [`c_life_cycle_state_manager::updat
 
 | State | What happens |
 | --- | --- |
-| Lobby | [`c_life_cycle_state_handler_pre_game::host_update_countdown`](../../tu/networkinglibxbox/life_cycle_handler_pre_game.cpp#L286) counts down. Maps already load in the background |
-| Starting | [`c_life_cycle_state_handler_start_game::check_host`](../../tu/networkinglibxbox/life_cycle_handler_start_game.cpp#L96) fixes the player list, host, random seed and rules version |
+| Lobby | The leader's machine counts down ([`c_life_cycle_state_handler_pre_game::leader_update_countdown`](../../tu/networkinglibxbox/life_cycle_handler_pre_game.cpp#L259)). The host stops the count or starts the game at zero ([`c_life_cycle_state_handler_pre_game::host_update_countdown`](../../tu/networkinglibxbox/life_cycle_handler_pre_game.cpp#L286)). Maps already load in the background |
+| Starting | [`c_life_cycle_state_handler_start_game::update`](../../tu/networkinglibxbox/life_cycle_handler_start_game.cpp#L195) fixes the player list, then the host, then the random seed and rules version |
 | In game | [`life_cycle_in_game_initialize_options_from_session`](../../tu/networkinglibxbox/life_cycle_handler_in_game.cpp#L466) turns the settings into the game's options |
 | Results | [`c_life_cycle_state_handler_end_game_write_stats::update`](../../tu/networkinglibxbox/life_cycle_handler_end_game_write_stats.cpp#L189) writes and sends the results. The host waits at most 30 seconds |
 | Leaving | [`c_life_cycle_state_handler_leaving::update`](../../tu/networkinglibxbox/life_cycle_handler_leaving.cpp#L46) closes the session or changes squad |
@@ -110,9 +110,9 @@ Matchmaking has eleven states:
 
 1. **Prepare.** Check the squad, and choose to search only, or to search and accept others as well.
 2. **Search.** [`c_matchmaking_seeker::update_online_session_search_initiate`](../../tu/networkinglibxbox/logic_matchmaking_seeker.cpp#L690) widens skill and latency limits step by step. [`c_session_tracker::update_qos_receive`](../../tu/networkinglibxbox/logic_session_tracker.cpp#L455) measures the groups it finds. [`network_matchmaking_compute_session_desirability`](../../tu/networkinglibxbox/logic_matchmaking_desirability.cpp#L391) scores them.
-3. **Fill.** [`c_life_cycle_state_handler_matchmaking_assemble_match::ready_to_lockdown`](../../tu/networkinglibxbox/life_cycle_handler_matchmaking_assemble_match.cpp#L223) decides when the group is complete, and the team picker, limited by [`c_game_teams::get_maximum_team_imbalance`](../../tu/networkinglibxbox/network_team_picker.cpp#L243), makes the teams.
+3. **Fill.** [`c_life_cycle_state_handler_matchmaking_assemble_match::ready_to_lockdown`](../../tu/networkinglibxbox/life_cycle_handler_matchmaking_assemble_match.cpp#L223) decides when the group is complete. The team picker, limited by [`c_game_teams::get_maximum_team_imbalance`](../../tu/networkinglibxbox/network_team_picker.cpp#L243), only tests here that fair teams are possible; the teams are made in the next step.
 4. **Register.** Each machine registers with the service and writes a "did not finish" result, which stays only for those who leave.
-5. **Best host, map and veto.** One chance to change host, one vote, then loading.
+5. **Best host, map and veto.** One chance to change host, then loading, then one vote. When the vote goes against the game, the next one is loaded without another vote.
 6. **Play, save results, and stay together or search again.**
 
 The weights and limits come from the downloaded network configuration and the playlist, not from the code. A change on the server can alter matchmaking without a new version of the game.

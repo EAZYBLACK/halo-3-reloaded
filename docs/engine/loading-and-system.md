@@ -14,7 +14,7 @@ A **thread** is a worker inside the program; several work at the same time. A **
 
 ## Start and end of the program
 
-[`main`](../../tu/blamlibxbox/shell_xenon.cpp#L191) takes about 420 MB, starts every part in order, and runs the main loop. At the end it closes the parts in the opposite direction.
+[`main`](../../tu/blamlibxbox/shell_xenon.cpp#L191) takes about 420 MB, starts every part in order, and runs the main loop. At the end it closes them again, roughly in the opposite order.
 
 | Thread | Work |
 | --- | --- |
@@ -23,7 +23,7 @@ A **thread** is a worker inside the program; several work at the same time. A **
 | Files | Reads and writes |
 | Sound | Keeps recordings supplied |
 | Network tests | Sends test files, when a test build asks for it |
-| Three more | Named for measuring and logging, but without any work in this source |
+| Three more | Named for measuring, logging and the network, but without any work in this source |
 
 They are all listed in [`start_thread`](../../tu/blamlibxbox/threads.cpp#L285). Most locks and signals between them come from one fixed list ([`internal_critical_section_enter`](../../tu/blamlibxbox/synchronization.cpp#L168)).
 
@@ -31,7 +31,7 @@ They are all listed in [`start_thread`](../../tu/blamlibxbox/threads.cpp#L285). 
 
 1. [`loading_get_next_scenario_path`](../../tu/blamlibxbox/loading.cpp#L101) decides what to fetch next. It does that before you ask: the main shared file, the menu, the opening mission if it is set to start, the shared campaign file, then the likely next map.
 2. On the console [`cache_files_windows_update_map_copy`](../../tu/blamlibxbox/cache_files_windows.cpp#L1463) copies the map from the disc to the hard drive. The beginning of the file is written last, so half a copy never counts.
-3. [`scenario_tags_load`](../../tu/blamlibxbox/cache_files.cpp#L882) checks the beginning, the build, the size and Bungie's signature. It then reads the definitions to a fixed place.
+3. [`scenario_tags_load`](../../tu/blamlibxbox/cache_files.cpp#L882) checks the beginning, the build and the size. It then reads the definitions to a fixed place and checks Bungie's signature over them.
 4. Every system prepares itself for the map ([in this order](lifecycle.md)).
 5. The first part of the map asks for its resources, and the loading screen stays until they are there.
 
@@ -75,7 +75,7 @@ All of the game's own state sits in one block. That is what makes checkpoints, f
 
 - Words are kept per language in the map, and only one language is loaded ([`text_group_verify_digest`](../../tu/blamlibxbox/text_group.cpp#L93)).
 - Letters are read in pages of 32 KB, and only those used last stay ([`font_cache_try_and_get_page`](../../tu/blamlibxbox/font_cache.cpp#L652)). If the package itself can not be opened, the game stops with an error.
-- Films are opened ahead of time so they start at once ([`bink_playback_start_movie`](../../tu/blamlibxbox/bink_playback.cpp#L759)).
+- Films can be opened ahead of time so that they start at once ([`bink_playback_start_movie`](../../tu/blamlibxbox/bink_playback.cpp#L759)).
 
 ## When it crashes
 

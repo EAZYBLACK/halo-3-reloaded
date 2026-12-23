@@ -252,7 +252,7 @@ The online service holds its own record of each hosted session: players, open pl
 
 **Understood** · [`network_join_queue_update`](../../tu/networkinglibxbox/network_join.cpp#L867)
 
-A join first creates the local side of the new session and waits for the host's answer. Only when it is accepted does the machine leave its old session and swap the two; after a refusal it keeps the old one. The host puts requests in a line of 32, tells each it is waiting, and in matchmaking takes the most suitable party first instead of the earliest. The last step maps about 30 refusal reasons onto the messages a player can see. When the line is cleared, [`network_join_flush_join_queue`](../../tu/networkinglibxbox/network_join.cpp#L1035) notifies the first entry once for each party waiting; the others are not told and give up on their own timer.
+A join first creates the local side of the new session and waits for the host's answer. Only when it is accepted does the machine leave its old session and swap the two; after a refusal it keeps the old one. The host puts requests in a line with room for 31, tells each it is waiting, and in matchmaking takes the most suitable party first instead of the earliest. The last step maps about 30 refusal reasons onto the messages a player can see. When the line is cleared, [`network_join_flush_join_queue`](../../tu/networkinglibxbox/network_join.cpp#L1035) notifies the first entry once for each party waiting; the others are not told and give up on their own timer.
 
 ### Making fair teams
 
@@ -504,7 +504,7 @@ Turns buttons, aim, movement, weapon choice, zoom and the aim-assist target into
 
 **Understood** · [`simulation_calculate_entity_update_priority`](../../tu/networkinglibxbox/simulation_priority.cpp#L113)
 
-Priority rises with the time since the object was last sent and with how much it matters to the players on that machine. An object matters fully when it is very close or near where the player aims, and less with distance or behind them. [`simulation_calculate_position_relevance`](../../tu/networkinglibxbox/simulation_game_internal.cpp#L89) gives that figure. A more relevant object is due more often, and one past its maximum delay goes to the top. New objects, and above all the player's own projectiles, have their own range. PC adds priority for campaign vehicles that carry players. The numbers come from the network configuration.
+Priority rises with the time since the object was last sent and with how much it matters to the players on that machine. A player's own body matters fully. Other objects matter less the further away they are, in every direction alike, but a character or vehicle in the middle of a zoomed-in view stays high ([`simulation_calculate_entity_relevance`](../../tu/networkinglibxbox/simulation_game_internal.cpp#L182)). A more relevant object is due more often, and one past its maximum delay goes to the top. New objects, and above all the player's own projectiles, have their own range. PC adds priority for campaign vehicles that carry players. The numbers come from the network configuration.
 
 ### Finding what changed
 
