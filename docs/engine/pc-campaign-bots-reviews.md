@@ -22,9 +22,9 @@ Part of [`bot_think`](../../port/sdk/online/campaign_bots.cpp#L1182).
 
 In every step of the game, [`bot_think`](../../port/sdk/online/campaign_bots.cpp#L1182) goes through the same questions in the same order. Was I hit? Who can I see or hear? Is something about to explode? Should I fight, hide, look for supplies or follow? Where do I stand, and how do I get there? Then come aiming, grenades, shooting, reloading and changing weapons. The answers become stick movements and buttons.
 
-A bot has five states. In "hold" it stays near its leader. In "fight" it shoots from a chosen spot. In "recover" it gets out of sight until its shield is back. In "supply" it fetches ammunition, a better weapon or grenades within nine metres of the leader. In "hunt" there is nobody left to follow, and it looks for the enemy itself.
+A bot has five states. In "hold" it stays near its leader. In "fight" it shoots from a chosen spot. In "recover" it gets out of sight until its shield is back. In "supply" it fetches ammunition, a better weapon, grenades or equipment within about 27 meters of the leader, or further if it has no ammunition left. In "hunt" there is nobody left to follow, and it walks to the nearest enemy. Here the program does tell it where that enemy is, even unseen.
 
-It does not see everything. An enemy must be within about 55 degrees to either side and 60 metres, with nothing in between, or be heard close by, or show on the motion tracker. After noticing something, the bot waits for a person's reaction time, about a quarter to half a second. An enemy that its shots do not hurt is left alone for a while.
+Otherwise it does not see everything. An enemy must be within about 55 degrees to either side and 180 meters, with nothing in between, or be heard close by, or show on the motion tracker. After noticing something, the bot waits for a person's reaction time, about a quarter to half a second. An enemy that its shots do not hurt is left alone for a while.
 
 ### Giving each bot a skill and a character
 
@@ -42,7 +42,7 @@ Each bot also has a character worked out from its name: bolder or more patient, 
 
 [`bot_squad_update`](../../port/sdk/online/campaign_bots_squad.inl#L39) watches the people six times a second. It works out who the bots should stay with, whether that person is walking or in a fight, and where the marines are. A person counts as fighting when they fire at an enemy in front of them, or are hit by one. With several people, the bots go to the one who needs help. Whoever a person or a marine shoots at becomes known to all bots.
 
-[`campaign_leash`](../../port/sdk/online/campaign_bot_tactics.h#L71) then says how far a bot may stray. In calm moments that is only a few metres. In a fight it is more, and still more on open ground.
+[`campaign_leash`](../../port/sdk/online/campaign_bot_tactics.h#L71) then says how far a bot may stray. In calm moments that is about 24 meters, or about 16 when the leader is moving, and then it comes back to within about eight to twelve. In a fight it is more, up to about 60 meters if the bot has somebody to shoot at from where it is.
 
 The same file has the rules for sharing out enemies. A bot prefers a near one, one that attacks it and one that is almost beaten. It avoids one that several others already shoot at. Two bots who fight the same enemy can take turns: one fires while the other moves. The rules are plain sums without any game code, so they can be tested on their own.
 
@@ -54,7 +54,7 @@ Campaign levels were built for the Covenant, and the bots make use of that. The 
 
 It also keeps three short lists that all bots share. The first is dangers: grenades about to go off and enemy vehicles driving at someone. The second is things to pick up: weapons and grenades on the ground. The third is where each enemy was last seen or heard. An enemy that has not been noticed for 15 seconds is forgotten.
 
-A bot only runs from a danger it could fairly know about. It must have seen it in front of it, or heard it close by. A grenade behind a wall at its back does not count.
+A bot only runs from a danger it could fairly know about. It must have seen it in front of it, or heard it close by. A grenade behind a wall does not count, unless it is closer than about seven meters.
 
 ### Choosing where to stand
 
@@ -84,7 +84,7 @@ Nothing here is a table of weapon names. The code reads each weapon's range, mag
 
 It throws a grenade at two or more enemies close together, at a big enemy, at one who just hid, or when its gun is empty. [`bot_grenade_arc`](../../port/sdk/online/campaign_bots_combat.inl#L87) uses the game's own sums to find a throw that lands there. The grenade must be in hand and the arm turned before it is thrown.
 
-[`bot_aim_assist`](../../port/sdk/online/campaign_bots_combat.inl#L235) gives the bot the same help with aiming that a player with a controller gets. Before shooting or throwing, the bot checks that no player is in the way or near the blast. This check looks at people and other bots, not at marines.
+[`bot_aim_assist`](../../port/sdk/online/campaign_bots_combat.inl#L235) gives the bot's shots the same help that a player's shots get. The pull that moves a controller player's view towards the enemy is not used, because the bot turns by its own rules. Before shooting or throwing, the bot checks that no player is in the way or near the blast. This check looks at people and other bots, not at marines.
 
 ### Vehicles, mission markers and equipment
 
@@ -110,11 +110,11 @@ Both the multiplayer bots and the campaign bots use this. They decide with it wh
 
 **Understood** · [`port_bot_command_parse`](../../port/sdk/online/bot_commands.c#L163), [`port_bot_command_grammar`](../../port/sdk/online/bot_commands.h#L7)
 
-A player can tell a bot what to do, for example "follow me", "get in" or "take the gun". [`port_bot_command_parse`](../../port/sdk/online/bot_commands.c#L163) turns the recognised words into one order. It works with a fixed list of words. There are orders to cancel, get out or in, hand over the wheel, take the gun, wheel or passenger seat, cover, follow, hold and go. "Everyone" or "team" addresses all bots on the team.
+A player can tell a bot what to do, for example "follow me", "get in" or "take the gun". [`port_bot_command_parse`](../../port/sdk/online/bot_commands.c#L163) turns the recognized words into one order. It works with a fixed list of words. There are orders to cancel, get out or in, hand over the wheel, take the gun, wheel or passenger seat, cover, follow, hold and go. "Everyone" or "team" addresses all bots on the team.
 
 Much of what people say in a match is not meant for a bot. So a sentence with more than fourteen words, or more than three unknown ones, is ignored. "I'll follow you" is ignored too, because it says what the speaker will do.
 
-[`port_bot_command_grammar`](../../port/sdk/online/bot_commands.c#L256) gives the same words to the speech recogniser in `port/sdk/xhv/bot_voice.c`, so that it listens for these only. The multiplayer bots then carry out the order.
+[`port_bot_command_grammar`](../../port/sdk/online/bot_commands.c#L256) gives the speech recognizer in `port/sdk/xhv/bot_voice.c` a list of the usual phrases for these orders, so that it listens for those only. A few more words are understood if they arrive as text. The multiplayer bots then carry out the order.
 
 ## What is remembered about bots
 
@@ -128,16 +128,16 @@ Each of this project's multiplayer bots has a fixed player number of its own. Th
 
 [`port_custom_bot_target`](../../port/sdk/online/bot_profiles.h#L21) is a small rule in the same file. It says how many bots a custom game gets: never more than there are free places among sixteen, and none when no person is there.
 
-### Recognising bots that others run
+### Recognizing bots that others run
 
 **Understood** · [`port_bot_is_known`](../../port/sdk/online/bot_registry.c#L191)
 
 Other projects also play Halo 3 on the internet, and some have bots of their own. Such a bot looks like a person. [`port_bot_is_known`](../../port/sdk/online/bot_registry.c#L191) keeps a list of their names in the file `known_bots.txt`. It starts with 13 names and holds up to 512. A name that begins with "[BOT] " always counts as a bot, and [`port_bot_learn`](../../port/sdk/online/bot_registry.c#L208) adds new ones by itself when several players with almost the same address are in one lobby, as a computer full of bots looks.
 
-The game uses the list for two things. It does not choose such a bot as host when a person could do it. When it fills a match, it counts them as bots, not as people. This project's own bots are recognised by their player number and are not in the file.
+The game uses the list for three things. It does not choose such a bot as host when a person could do it. If the host's search is set to people only, such bots are put out of the group. With "delay", a group that has them in it waits up to 45 seconds for more people. When places are filled, they still count as people. This project's own bots are recognized by their player number and are not in the file.
 
 ### Counting how bots use a map
 
 **Understood** · [`s_bot_research`](../../port/sdk/online/bot_research.h#L5)
 
-This is a small set of counters for one match: how often bots tried to jump across a gap, how many landed, and how often a longer trip succeeded or got stuck. The multiplayer bots fill it, and the totals go into the match summary when the player shares those. It holds sums only, never a position or a path. It shows whether the bots get around a map at all.
+This is a small set of counters for one match: how often bots started a jump, a drop, a climb or a lift, and how many arrived. It also counts how often a bot got held up on its way, and whether it was moving again within five seconds. The multiplayer bots fill it, and the totals go into the match summary when the player shares those. It holds sums only, never a position or a path. It shows whether the bots get around a map at all.
