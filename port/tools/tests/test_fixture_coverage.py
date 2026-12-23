@@ -1,5 +1,6 @@
 """Check profile attribution without running a compiler or loading game data."""
 
+from hashlib import sha256
 from pathlib import Path
 import sys
 import unittest
@@ -26,7 +27,8 @@ class FixtureCoverage(unittest.TestCase):
         other = self.profile()
         other["filenames"][0] = "stubs.inc"
         rows = list(measures(self.content, self.selected, [other, self.profile()]))
-        self.assertEqual(rows, [("tu/example.cpp", 51, "can_fire", 3, 1, 2, "53:12:F")])
+        self.assertEqual(rows, [("tu/example.cpp", 51, "can_fire", 3, 1, 2, "53:12:F",
+                                 sha256(self.body.encode()).hexdigest())])
 
     def test_missing_and_ambiguous(self):
         for functions in ([], [self.profile(), self.profile()]):
@@ -40,12 +42,17 @@ class FixtureCoverage(unittest.TestCase):
         fn["count"] = 0
         fn["branches"][0][4] = 0
         row, = measures(self.content, self.selected, [fn])
-        self.assertEqual(row[3:], (0, 0, 2, "53:12:T,53:12:F"))
+        self.assertEqual(row[3:7], (0, 0, 2, "53:12:T,53:12:F"))
 
     def test_line_comment_in_wrapped_signature(self):
         selected, = selections({"objectslibxbox/weapons.cpp": ("weapon_barrel_is_ready_to_fire",)})
         self.assertIn("long *__restrict recovery_ticks", selected[-1])
         self.assertTrue(selected[-1].startswith('extern "C" bool weapon_barrel_is_ready_to_fire('))
+
+    def test_reference_return(self):
+        text = "static Sample &sample(long i)\n{\n    return samples[i];\n}"
+        selected, = selections({"mock.cpp": ("sample",)}, read_unit=lambda unit: text)
+        self.assertEqual(selected[-1], text)
 
     def test_pointer_and_const_bodies(self):
         selected = list(selections({

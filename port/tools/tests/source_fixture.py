@@ -18,7 +18,7 @@ def selections(functions, *, read_unit=None):
         for name in names:
             # A wrapped call in an if condition can begin a line with just indentation.
             # Require a return type before the function name.
-            signature = (r'^ *\w[\w "]* (?:\* *)?' + re.escape(name)
+            signature = (r'^ *\w[\w "]* (?:[*&] *)?' + re.escape(name)
                          + r'\((?:[^;{}/]|//[^\n]*)*\)\s*(?:const\s*)?\{')
             starts = list(re.finditer(signature, text, re.M))
             if len(starts) != 1:

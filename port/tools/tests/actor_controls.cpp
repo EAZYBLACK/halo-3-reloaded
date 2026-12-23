@@ -47,7 +47,29 @@ struct c_replication_control_view {
     }
 } stream{};
 struct distributed_view { c_replication_control_view &control; } network{stream};
+enum { _network_message_type_test, k_refresh_identifier };
+struct s_refresh_message {
+    struct { int id; bool in_sequence; } header;
+    unsigned long long game_instance;
+    unsigned long generation;
+    long entity;
+};
 struct c_simulation_view {
+    bool connected = true, backlog = false;
+    int requests = 0;
+    long requested_entity = -1;
+    bool established() const { return connected; }
+    bool observer_channel_backlogged(int type) const {
+        assert(type == _network_message_type_test);
+        return backlog;
+    }
+    void send_message(int type, long size, const s_refresh_message *hint, bool) {
+        assert(type == _network_message_type_test && size == sizeof(*hint));
+        assert(hint->header.id == k_refresh_identifier && hint->header.in_sequence);
+        assert(hint->game_instance == 51 && hint->generation == 8);
+        requested_entity = hint->entity;
+        ++requests;
+    }
     distributed_view *m_distributed_view = &network;
     c_replication_control_view *get_control_view() { return &m_distributed_view->control; }
 } view;
@@ -88,7 +110,7 @@ struct c_simulation_world {
     long create_actor(long, long);
     void distributed_authority_dispatch_actor_control(unsigned long, const unit_control_data *);
 } world;
-struct game_globals_storage { struct { int game_mode, simulation_type, map_id; } options; };
+struct game_globals_storage { struct { int game_mode, simulation_type, map_id; unsigned long long game_instance = 51; } options; };
 game_globals_storage game_data{{1, 5, 0}}, *game_globals = &game_data;
 game_globals_storage *tls_game_globals() { return game_globals; }
 struct simulation_data { bool aborted; c_simulation_world *world; } sim{false, &world};
@@ -111,13 +133,15 @@ struct actor_datum {
 } actor{};
 int actor_data;
 template<typename T> T *datum_get(int, long index) { assert(index == 6); return &actor; }
-enum { _object_type_biped, _unit_flag_running_blindly, _unit_flag_suppress_control };
+enum { _object_type_biped, _object_type_vehicle, _unit_flag_running_blindly, _unit_flag_suppress_control };
 enum { _string_id_combat = 1, _string_id_patrol, _string_id_asleep, _string_id_armored,
        _string_id_protected, _string_id_berserk, _string_id_flee, _string_id_flaming, _string_id_stunned };
+struct object_datum {
+    int object_type = _object_type_biped, gamestate_index = 4, parent_object_index = -1, damage_flags = 0;
+    throttle3 translational_velocity{};
+};
 struct unit_datum {
-    struct {
-        int object_type = _object_type_biped, gamestate_index = 4, parent_object_index = -1, damage_flags = 0;
-    } object;
+    object_datum object;
     struct {
         long controller_player_index = -1, driver_object_index = -1;
         long player_index = -1, actor_index = 6, simulation_actor_datum_index = -1;
@@ -143,10 +167,22 @@ struct remote_entry {
     struct { int entity, mode, x, y, z; } pose;
     unsigned received;
 };
-struct campaign_data { bool waiting_for_map_reset; remote_entry remote[campaign_gameplay::entity_slots]; } g_campaign_state{};
+struct s_motion_sample {
+    long entity;
+    unsigned long received, requested;
+    bool valid, attached, pending;
+};
+struct campaign_data {
+    bool waiting_for_map_reset;
+    remote_entry remote[campaign_gameplay::entity_slots];
+    s_motion_sample samples[campaign_gameplay::entity_slots];
+    unsigned long last_request, generation = 8;
+} g_campaign_state{};
 bool campaign_state_is_client() { return true; }
 long entity_from_gamestate(long index) { return index; }
-unsigned network_time_get() { return 2000; }
+unsigned long now_ms = 2000;
+unsigned long network_time_get() { return now_ms; }
+c_simulation_world *campaign_state_world() { return &world; }
 
 constexpr int _object_mask_unit = 1;
 unit_datum driver;
@@ -154,13 +190,9 @@ const unit_datum *object_try_and_get_and_verify_type(long index, long mask) {
     assert(index == 7 && mask == _object_mask_unit);
     return &driver;
 }
-int motion_checks;
-void check_motion(const unit_datum *unit, long entity) {
-    assert(unit == &subject && entity == subject.object.gamestate_index);
-    ++motion_checks;
-}
-
-#define PD_EVENT(...) ((void)0)
+// Consume diagnostic arguments without linking the game logger.
+#define PD_EVENT(category, event, a, b, c) do { (void)(a); (void)(b); (void)(c); } while (0)
+long pd_scaled(float value, int scale) { return static_cast<long>(value * scale); }
 #include "decisions.inc"
 
 static void allocation() {
@@ -211,6 +243,7 @@ static void motion() {
 }
 
 static void pose() {
+    world.authority = &view;
     // Reuse slot 4 with a new handle. The old pose must not leak into the new unit.
     subject.object.gamestate_index = campaign_gameplay::entity_slots + 4;
     auto &remote = g_campaign_state.remote[4];
@@ -219,7 +252,9 @@ static void pose() {
     u.animation_state = 0;
     u.throttle.k = 0;
     simulation_campaign_state_apply_pose(&subject);
-    assert(motion_checks == 1 && u.animation_state == 0);
+    auto &sample = g_campaign_state.samples[4];
+    assert(sample.valid && sample.entity == subject.object.gamestate_index && u.animation_state == 0);
+    sample.valid = false;
     remote.pose.entity = subject.object.gamestate_index;
     u.controller_player_index = 2;
     simulation_campaign_state_apply_pose(&subject);
@@ -227,11 +262,11 @@ static void pose() {
     u.driver_object_index = 7;
     driver.unit.player_index = 2;
     simulation_campaign_state_apply_pose(&subject);
-    assert(motion_checks == 1 && u.animation_state == 0);
+    assert(!sample.valid && u.animation_state == 0);
     driver.unit.player_index = -1;
     subject.object.parent_object_index = 9;
     simulation_campaign_state_apply_pose(&subject);
-    assert(motion_checks == 2 && u.animation_state == 0);
+    assert(sample.valid && sample.attached && u.animation_state == 0);
     subject.object.parent_object_index = -1;
     simulation_campaign_state_apply_pose(&subject);
     assert(u.animation_state == _string_id_patrol && u.throttle.k == 0);
@@ -246,11 +281,58 @@ static void pose() {
     remote.received = 900;
     simulation_campaign_state_apply_pose(&subject);
     assert(u.throttle.k == -1);
+    // Detaching at rest still requests a fresh position, once.
+    assert(view.requests == 1 && view.requested_entity == subject.object.gamestate_index && sample.pending);
+}
+
+static void refresh() {
+    auto &sample = g_campaign_state.samples[4];
+    auto apply = [](unsigned long when) {
+        now_ms = when;
+        simulation_campaign_state_apply_pose(&subject);
+    };
+    // A pending request retries at two seconds, unless the channel is busy.
+    apply(3999);
+    assert(view.requests == 1);
+    view.connected = false;
+    apply(4000);
+    assert(view.requests == 1 && sample.requested == 2000);
+    view.connected = true;
+    view.backlog = true;
+    apply(4000);
+    assert(view.requests == 1 && sample.requested == 2000);
+    view.backlog = false;
+    apply(4001);
+    assert(view.requests == 2 && sample.requested == 4001);
+    simulation_campaign_state_position(&subject.object, 0.1f, false);
+    assert(!sample.attached && !sample.pending && sample.received == 4001);
+    apply(6001);
+    assert(view.requests == 2);
+
+    // Start a new unit in the same slot. It must earn its own stale-motion request.
+    subject.object.gamestate_index += campaign_gameplay::entity_slots;
+    subject.object.translational_velocity.i = 1;
+    apply(6002);
+    apply(7251);
+    assert(view.requests == 2 && sample.received == 6002);
+    apply(7252);
+    assert(view.requests == 3 && view.requested_entity == subject.object.gamestate_index);
+
+    // Even an immediate dismount must respect the client-wide 250 ms budget.
+    subject.object.translational_velocity.i = 0;
+    subject.object.parent_object_index = 9;
+    apply(7253);
+    subject.object.parent_object_index = -1;
+    apply(7501);
+    assert(view.requests == 3);
+    apply(7502);
+    assert(view.requests == 4);
 }
 
 int main() {
     allocation();
     motion();
     pose();
-    std::puts("Actor slot handoff, motion thresholds, cache timeout and pose fallback passed");
+    refresh();
+    std::puts("Actor handoff, motion thresholds, cache timeout, pose and motion refresh passed");
 }
