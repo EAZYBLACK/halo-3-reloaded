@@ -88,7 +88,7 @@ Keys drive actions, not controller buttons. That allows things a controller cann
 
 The same key has to do different jobs in a fight, in a menu and in Forge. The port knows eleven situations, listed in [`e_kbm_context`](../../port/sdk/input/kbm_context.h#L8), and builds a table for each: this key, that action or button.
 
-On foot, in vehicles and when playing in Forge, the player's own keys are used. Menus, Theater, the Forge editor and the Guide have fixed keys. In most menus Enter accepts, Escape goes back and the arrow keys move. Where a player's key and a fixed key clash, the player's choice wins during play, and the fixed key wins while editing in Forge.
+On foot, in vehicles and when playing in Forge, the player's own keys are used. Menus, Theater, the Forge editor and the Guide have fixed keys. The keys the player chose for the Guide and the Start Menu work there too, but the Start Menu key gives way if the screen already uses that key. In most menus Enter accepts, Escape goes back and the arrow keys move. Where a player's key and a fixed key clash, the player's choice wins during play, and the fixed key wins while editing in Forge.
 
 If Zoom and Vehicle Boost share a key, a driver gets boost and an armed passenger gets zoom. The same tables also work in reverse, to find which key to show in an on-screen hint.
 
@@ -114,7 +114,7 @@ Acceleration is off by default. Separate multipliers exist for zoomed aiming and
 
 Part of [`port_input_mouse_aiming`](../../port/sdk/input/keyboard_mouse.c#L447).
 
-Two things depend on the device in use. The first is aim assist. On a controller, the original game slows and pulls the view a little near an enemy. While the mouse is turning the view, and for half a second after, [`port_input_mouse_aiming`](../../port/sdk/input/keyboard_mouse.c#L447) reports that a mouse is aiming and the pull is left out. After controller use, the mouse must move clearly in one direction first, so a bumped desk does not count.
+Two things depend on the device in use. The first is aim assist. On a controller, the original game slows and pulls the view a little near an enemy. With Raw Mouse on, as it is by default, [`port_input_mouse_aiming`](../../port/sdk/input/keyboard_mouse.c#L447) reports that a mouse is aiming while the mouse turns the view and for half a second after, and the pull is left out. With Raw Mouse off, the mouse counts as a stick and the pull stays. After controller use, the mouse must move clearly in one direction first, so a bumped desk does not count.
 
 The second is the hints on screen. [`port_input_last_source_is_kbm`](../../port/sdk/input/keyboard_mouse.c#L1315) remembers the device used last. A key, a click, the wheel or a real mouse movement shows keyboard hints, and using the controller brings its button pictures back.
 
@@ -184,7 +184,7 @@ F11 or Alt+Enter switches between a window and the last large mode, and the choi
 
 Part of [`mouse_capture_follow`](../../port/sdk/runtime/window_windows.c#L1319).
 
-While the player aims, the pointer is hidden and kept inside the window. Otherwise it could leave the game and a click would land in another program. The turning itself uses the mouse's raw movement, which has no screen edge and is not changed by the pointer speed set in Windows.
+With Raw Mouse on, as it is by default, the pointer is hidden and kept inside the window while the player aims. Otherwise it could leave the game and a click would land in another program. The turning itself then uses the mouse's raw movement, which has no screen edge and is not changed by the pointer speed set in Windows. With Raw Mouse off, the pointer stays visible and can leave the window.
 
 The pointer is set free when a menu opens, when the window loses focus and while the player drags the window by its title bar. It is also hidden while a controller is in use, so it does not sit in the middle of a menu.
 
@@ -212,13 +212,13 @@ Part of [`wayland_window_open`](../../port/sdk/runtime/window_linux.c#L2648).
 
 On Wayland the desktop has the last word. The port asks for a size, a frame or full screen, and then follows the answer. It does not draw a title bar of its own, so on a desktop that does not supply one the window has none.
 
-To aim, the port asks the desktop to hold the pointer in place and report raw movement. If the desktop cannot hold the pointer, the view stops turning when the mouse reaches the edge. Wayland also leaves repeated letters from a held key to the program, so the port makes them itself for the Guide, at the speed set on the desktop.
+To aim with Raw Mouse on, as it is by default, the port asks the desktop to hold the pointer in place and report raw movement. If the desktop cannot hold the pointer, or if Raw Mouse is off, the view stops turning when the mouse reaches the edge. Wayland also leaves repeated letters from a held key to the program, so the port makes them itself for the Guide, at the speed set on the desktop.
 
 ### Linux on X11
 
 Part of [`x11_window_open`](../../port/sdk/runtime/window_linux.c#L3359).
 
-X11 is the older system and still common. The port opens a normal window and asks for raw mouse movement through an extra library. Without that library, it uses the movement of the pointer instead. While aiming, the pointer is hidden and kept in the window. X11 reports the mouse wheel as extra mouse buttons, and the port turns those back into wheel notches.
+X11 is the older system and still common. The port opens a normal window and asks for raw mouse movement through an extra library. Without that library, it uses the movement of the pointer instead. With Raw Mouse on, as it is by default, the pointer is hidden and kept in the window while the player aims. X11 reports the mouse wheel as extra mouse buttons, and the port turns those back into wheel notches.
 
 ### Keeping a Linux screen awake
 
@@ -230,7 +230,7 @@ Linux has no single way to say "do not go to sleep", so the port asks several de
 
 Part of [`port_window_wayland_clipboard_get`](../../port/sdk/runtime/window_linux.c#L2845).
 
-On Wayland, copied text stays with the program it was copied from, and other programs ask for it when they paste. This part does both sides for the Guide. A paste takes up to about one thousand bytes and waits at most 0.4 seconds for the other program. Longer text is cut at a whole letter.
+On Wayland, copied text stays with the program it was copied from, and other programs ask for it when they paste. This part can do both sides. The Guide only uses the pasting side at the moment. A paste takes up to about one thousand bytes and waits at most 0.4 seconds for the other program. Longer text is cut at a whole letter.
 
 ### The window on macOS
 
@@ -238,7 +238,7 @@ On Wayland, copied text stays with the program it was copied from, and other pro
 
 macOS insists that windows are handled by a program's first thread. The port therefore gives that thread to the window and runs the game on another one. The window holds a drawing surface for Metal, Apple's graphics system.
 
-The three modes exist here as well, but the default is windowed. Full screen covers the Dock and the menu bar. There is no key to switch: the mode is changed in the settings. The pointer has the system's normal look and is hidden while the player aims.
+The three modes exist here as well, but the default is windowed. Full screen covers the Dock and the menu bar. There is no key to switch: the mode is changed in the settings. The pointer has the system's normal look. With Raw Mouse on, as it is by default, it is hidden while the player aims.
 
 Some Mac habits are handled too. Scrolling keeps its usual direction whatever the system's scrolling setting is. Command+Q and the close button ask the game to quit, and pressing Command releases all game keys. The screen is kept awake only while the window is visible. If the graphics cannot start, a message tells the player.
 

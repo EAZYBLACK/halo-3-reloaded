@@ -37,7 +37,7 @@ These are on for a new player too, and the console did not have them or had less
 
 Several other extras are off until the player asks: a wider view, edge smoothing, sharpening, softer shadows, new reflections, the microphone, campaign bots, friends in the lobby and modded maps. As on the console, the view is 70 degrees wide and the crosshair sits below the middle. Sound is stereo unless the player picks 5.1.
 
-A beta version shares diagnostics and full match recordings by default and says so once. A stable version shares only match statistics. A saved "off" is always respected.
+A beta version shares diagnostics and full match recordings by default and says so once. A stable version shares only match statistics. An "off" that the player chose in a current version is kept. In a settings file from an older version, an "off" that was only the old default is changed to the new default.
 
 ### The rows of the Settings menu
 
@@ -45,11 +45,11 @@ A beta version shares diagnostics and full match recordings by default and says 
 
 This file decides which settings the player sees, in what order, and in which words. The groups are Display, Graphics, Gameplay and HUD, Audio, Network and Privacy. The key and button bindings have their own page.
 
-Each row has a name, an explanation and its choices. The list of resolutions is built for the shape of the picture, with the screen's own size added. Lists go around at the end, and sliders stop. A row locked by a launch option is gray and names that option. A line of help says if a change acts now or after a restart. Every change is saved at once.
+Each row has a name, an explanation and its choices. The list of resolutions is built for the shape of the picture. With Aspect Ratio on Auto, the screen's own size is added. Lists go around at the end, and sliders stop. A row locked by a launch option is gray and names that option. A line of help says if a change acts now or after a restart. Every change is saved at once.
 
 Some PC rows appear inside the game's own pages instead, such as controller vibration and bots in matchmaking. Brightness and subtitles are the game's own profile settings and are only shown here.
 
-[`port_settings_reset_defaults`](../../port/sdk/runtime/start_menu_settings.c#L746) puts everything back but leaves the choice about diagnostics alone. Changing a key is planned first: if the key already does something else, the player sees the conflict before anything changes. The small text helpers never cut a letter in half.
+[`port_settings_reset_defaults`](../../port/sdk/runtime/start_menu_settings.c#L746) puts the PC settings on these pages back, with the ones shown on the game's own pages. It leaves alone the choice about diagnostics, match sharing if it is off, brightness and subtitles, and anything fixed by a launch option. The mouse settings and keys have their own reset. Changing a key is planned first: if the key already does something else, the player sees the conflict before anything changes. The small text helpers never cut a letter in half.
 
 ### Showing the PC settings as pages of the game's own menu
 
@@ -71,7 +71,7 @@ The menu decides what to show, and the drawing side reports back where each key 
 
 The console menus only know a controller. This file adds the mouse without changing the menus: it works out where each row was drawn and then sends the same signals a controller would.
 
-Moving over a row selects it. A left click is the A button, the back button on the mouse is B, and the wheel scrolls. The button hints at the bottom, the arrows of a list and the page titles of the Start Menu can also be clicked. A click outside an open list of choices closes it.
+Moving over a row selects it. A left click is the A button, a right click is B, and the wheel scrolls. The button hints at the bottom, the arrows of a list and the page titles of the Start Menu can also be clicked. A click outside an open list of choices closes it.
 
 [`handle_pointer`](../../port/probe/extra/ui_mouse.cpp#L998) has a fixed order, so that a click goes to one thing only: a page that waits for a key comes first, then dialogs, the keyboard picture, the friends list, and the normal rows and hints. Nothing happens while screens are sliding, while the Guide is open or while a system message waits. A click meant for a screen that has just been replaced is dropped.
 
@@ -83,7 +83,7 @@ With "Friends in Lobbies" on, a lobby shows friends who are online below the lis
 
 Up to eight friends fit, fewer when the lobby is full, and a line such as "+3 more" stands for the rest. Next to each name is what they are doing, a match clock, or a button to invite them. After an invite, the row says so for 60 seconds.
 
-The other half runs even when the list is off. Once a second, [`lobby_friends_update`](../../port/probe/extra/lobby_friends.cpp#L867) passes on what this player is doing and how their nameplate looks, so that friends who use the list can see it.
+The other half runs even when the list is off, as long as the player is signed in online. Once a second, [`lobby_friends_update`](../../port/probe/extra/lobby_friends.cpp#L867) passes on what this player is doing. While a lobby is on the screen, it also passes on how their nameplate looks, so that friends who use the list can see it.
 
 ### Telling the invite system which squad the player is in
 
@@ -91,7 +91,7 @@ The other half runs even when the list is off. Once a second, [`lobby_friends_up
 
 A small link between the game and the code for invites. On every menu update it reports the squad the player is in now, so that an invite always leads to the right place.
 
-Once a second it also collects the other people in the session, up to 32, for the list of recent players in the Guide. Guests and bots are left out.
+Once a second it also collects the other people in an online session, up to 32, for the list of recent players in the Guide. System Link games do not count. Guests, bots and players on the same PC are left out.
 
 ## Sharp text and logos
 
@@ -146,7 +146,7 @@ Part of [`record_and_blend_cameras`](../../port/probe/extra/high_hz_interpolatio
 Blending two things that do not belong together would show a smear. So the newest step is shown as it is in these cases:
 - an object that is new, or changed its model
 - an object that moved more than 10 world units in one step, which means it was teleported
-- a camera cut. Outside cutscenes this is a jump of more than 4 units or 30 degrees, or a sudden change of zoom. Within one shot of a cutscene, larger moves are allowed, but a new shot always counts as a cut, and then nothing at all is blended for that picture
+- a camera cut. Outside cutscenes this is a jump of more than 4 units or 30 degrees, or a sudden change of zoom. Within one shot of a cutscene, the camera may travel much farther in one step, but only turn 25 degrees, and a sudden jump that does not fit the movement before it also counts as a cut. A new shot always counts as one. After a cut in a cutscene, nothing at all is blended until the next game step
 - a pause, a new map, a return to a checkpoint, or a gap of more than four steps
 
 Each of these keeps a cut sharp and stops objects from flying across the screen.
@@ -191,7 +191,7 @@ Part of [`guide_controller`](../../port/sdk/xam/guide.c#L3990).
 
 The Guide should feel like Halo 3's own menus, so it follows their rules. One press does one thing, lists go around at the end, and the sounds are the game's.
 
-Holding a direction moves again after 325 thousandths of a second, and then about ten times per second once half a second has passed. The game passes in its own numbers for this. [`repeat_step`](../../port/sdk/xam/guide.c#L493) works with real time, so the speed is the same at any frame rate.
+Holding a direction moves again after 325 thousandths of a second. Soon after, it moves about ten times per second: with the stick once half a second has passed, with the direction pad or the arrow keys after about eight tenths. The game passes in its own numbers for this. [`repeat_step`](../../port/sdk/xam/guide.c#L493) works with real time, so the speed is the same at any frame rate.
 
 A button that was already down when the Guide opened does nothing until it is let go. The bumpers move between achievements, friends, party, messages and recent players. The triggers jump to the edge of the visible rows and then to the end of the list.
 
@@ -213,7 +213,7 @@ Those downloads also run here. This file fetches the lists for the Start Menu, d
 
 Once per picture, when the game's frame is finished, [`guide_ingame_ui_render`](../../port/probe/extra/guide_ingame_ui.cpp#L2593) draws the Guide over it. It uses the game's fonts, colors and drawing functions, so it looks like part of Halo 3.
 
-Most pages are a panel at the left edge, and the game stays visible beside it. Messages with buttons, signing in and typing are a card in the middle, with the game blurred behind. The sign-in page has four places, one for each player. Everything is laid out for a picture of 1152x640 and scaled to the real size. The Guide fades in over 140 thousandths of a second and out over 110.
+Most pages are a panel at the left edge, and the game stays visible beside it. When the game itself asks for a message with buttons, a sign-in or typed text, that page is a card in the middle, with the game blurred behind. The same kind of page opened from the Guide's own menu stays in the panel at the left. The sign-in page has four places, one for each player. Everything is laid out for a picture of 1152x640 and scaled to the real size. The Guide fades in over 140 thousandths of a second and out over 110.
 
 While it draws, it notes where each row and button ended up, up to 160 places, so the mouse can find them. Afterward it puts every drawing setting back as the game left it.
 
@@ -243,7 +243,7 @@ For tests, a launch option can open sample pages, unlock an achievement or bring
 
 **Understood** · [`guide_host_show`](../../port/sdk/xam/guide_host.h#L18), [`guide_host_show`](../../port/sdk/xam/guide_windows.c#L753), [`guide_host_show`](../../port/sdk/xam/guide_linux.c#L940), [`guide_host_show`](../../port/sdk/xam/guide_macos.c#L16), [`guide_host_open_file_url`](../../port/sdk/xam/guide_url_posix.inl#L5)
 
-The first Guide was a small system window over the game. It is still there and can be turned on with `HALO3_GUIDE_RENDER=window`. Windows and Linux each have their own version, drawn with plain system text and boxes on a thread of its own. macOS has none, and there only a controller can then work the Guide.
+The first Guide was a small system window over the game. It is still there and can be turned on with `HALO3_GUIDE_RENDER=window`. Windows and Linux each have their own version, drawn with plain system text and boxes on a thread of its own. macOS has none. With that option on, the Guide still opens there and takes the controller's buttons, but it cannot be seen.
 
 These files also hold things that the drawn Guide needs on each system. They start helper threads, open a web page in the browser, and turn the keys of the game window into Guide keys. On Linux and macOS, opening a page uses the system's standard program for it and waits until that program reports back.
 
