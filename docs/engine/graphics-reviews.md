@@ -34,7 +34,7 @@ Holds the order of one view: solid things, object shadows, moving lights, the fi
 
 **Understood** · [`render_objects_refresh_lighting`](../../tu/graphicslibxbox/render_objects_static_lighting.cpp#L1900)
 
-A moving object takes its light from the level around it, and the result is remembered between frames. The light is measured again only after the object has moved far enough, and less often when the object looks small: every few frames up close, about once a second far away. Between measurements the light slides towards the new value, faster for fast objects. The file also decides how far away each object, its shadow and its detail fade out. When the memory is full, PC replaces a result that has not been used for a long time.
+A moving object takes its light from the level around it, and the result is remembered between frames. The light is measured again only after the object has moved far enough, and less often when the object looks small: every few pictures up close, at most once in sixty pictures far away. Between measurements the light slides towards the new value, faster for fast objects. The file also decides how far away each object, its shadow and its detail fade out. When the memory is full, PC replaces a result that has not been used for a long time.
 
 ### Preparing one visible object
 
@@ -64,13 +64,13 @@ Selects the piece's points, its material and its kind of map light, then asks fo
 
 **Understood** · [`render_decorators`](../../tu/graphicslibxbox/render_structure.cpp#L2236)
 
-Lists the visible rooms and the repeated pieces placed in them, sorts them by material and draws them with the light stored in the map. See-through pieces are passed to a separate sorted list. At most 512 room pieces are taken at once. Grass and small plants are drawn in groups: each group has a fade distance, takes the colour of the sun, and bends with the wind of the camera's part of the level. When the draw-distance setting is raised on PC, grass is kept further out too.
+Lists the visible rooms and the repeated pieces placed in them, puts pieces of the same shape together and draws everything with the light stored in the map. See-through pieces are passed to a separate sorted list. At most 512 room pieces are taken at once. Grass and small plants are drawn in groups: each group has a fade distance, takes the colour of the sun, and bends with the wind of the camera's part of the level. When the draw-distance setting is raised on PC, grass is kept further out too.
 
 ### The order of see-through things
 
 **Understood** · [`render_transparents_test_sort_order`](../../tu/graphicslibxbox/render_transparents.cpp#L33)
 
-See-through things must be drawn from back to front, or they hide each other wrongly. They are sorted by layer first and by a distance number second. In one sorting mode, an item with a flat surface is compared by which side of that surface the other item is on.
+See-through things must be drawn from back to front, or they hide each other wrongly. They are sorted by layer first and by a distance number second. After that, items in a layer that have a flat surface are put in order again, by which side of that surface the others are on.
 
 ## Shadows, lights and glare
 
@@ -118,7 +118,7 @@ When something touches water, the game writes down where, how fast and which kin
 
 **Understood** · [`screen_postprocess_render_view`](../../tu/graphicslibxbox/screen_postprocess_xenon.cpp#L952)
 
-Turns the finished scene into the picture that is shown. Bright parts are copied out, made smaller, blurred and laid back on top, which gives the glow. If focus blur is on, a blurred copy is mixed in by distance. The last step applies exposure, colour changes and the wobble from distortion effects. The average brightness is measured here too and used in a later frame. Motion blur is skipped after a sharp turn or a jump of more than 5 units, since the previous picture no longer matches.
+Turns the finished scene into the picture that is shown. Bright parts are copied out, made smaller, blurred and laid back on top, which gives the glow. If focus blur is on, a blurred copy is mixed in by distance. The last step applies exposure and colour changes. The wobble from distortion effects comes earlier, together with motion blur. The average brightness is measured here too and used in a later frame. Motion blur is skipped after a sharp turn or a jump of more than 5 units, since the previous picture no longer matches.
 
 ### How bright the picture is
 
@@ -174,13 +174,13 @@ Draws simple see-through shapes: cylinders, spheres and boxes. VIP uses them to 
 
 **Understood** · [`build_sprite`](../../tu/graphicslibxbox/render_sprite.cpp#L190)
 
-Places a picture so that it faces the screen, lies along a direction or stands across one. It can be turned and mirrored. The only use found is the tip of an antenna.
+Places a picture so that it lies along a direction. The code could also face it to the screen, turn it or mirror it, but nothing uses that. The only use found is the antenna, which is drawn as a row of such pictures from base to tip.
 
 ### A picture inside the picture
 
 **Understood** · [`c_texture_camera_view::render`](../../tu/graphicslibxbox/render_texture_camera_view.cpp#L333)
 
-Draws a second view of the world, or of a single object, into a picture that a surface in the level can then show. Level scripts and cutscenes decide where this camera is and what it looks at. It uses a shorter version of the normal order, and what is included can be switched on and off part by part. PC uses it for reflections too.
+Draws a second view of the world, or of a single object, into a picture that a surface in the level can then show. Level scripts, cutscenes, menus that show a model and crates set up as a camera decide where this camera is and what it looks at. It uses a shorter version of the normal order, and what is included can be switched on and off part by part. PC uses it for reflections too.
 
 ### Memory for those extra pictures
 
@@ -214,13 +214,13 @@ A beam is a row of up to 128 soft discs placed along a line. They have no life o
 
 **Understood** · [`render_method_submit`](../../tu/graphicslibxbox/render_method_submit.cpp#L656)
 
-Before something is drawn, its material has to be handed over: shaders, pictures and numbers. This is skipped when the last thing drawn used the same material. Moving materials read a value from the game, such as shield strength or time, and turn it into a colour or shift through a curve. If a picture is missing, a plain default one is used. On the console, finished lists of commands could be kept and reused; the PC keeps a prepared plan for each material instead.
+Before something is drawn, its material has to be handed over: shaders, pictures and numbers. This is skipped when the last thing drawn used the same material. Moving materials read a value from the game, such as shield strength or time, and turn it into a colour or shift through a curve. If a picture is missing, a plain default one is used. Finished lists of commands are kept and used again, on the console and on PC. The PC also keeps a prepared plan for each material.
 
 ### Reading a material's picture settings
 
 **Understood** · [`query_texture_transform`](../../tu/graphicslibxbox/render_method_definitions.cpp#L44)
 
-Finds which picture a material uses, how it is stretched or moved, and which frame of an animated picture is due. Menus and other code use it to ask about a material without drawing it.
+Finds which picture a material uses, how it is stretched or moved, and which frame of an animated picture is due. The code that measures light and the code that finds out what kind of ground was hit use it to read a colour from a material without drawing it.
 
 ### Handing light to the shaders
 
@@ -300,7 +300,7 @@ Translates the game's picture formats into those of the graphics hardware, and l
 
 **Understood** · [`create_texture`](../../tu/graphicslibxbox/rasterizer_d3d_allocations.cpp#L72)
 
-The single place where point lists, shaders, pictures and surfaces are created. A picture that did not fit in memory is still reported as a success, only without a picture, so callers have to check for that.
+The usual place where point lists, shaders, pictures and surfaces are created while the game runs. The loading screen, depth surfaces and data that comes with the map have their own way. A picture that did not fit in memory is still reported as a success, only without a picture, so callers have to check for that.
 
 ### Finding the right shader
 

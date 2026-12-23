@@ -17,7 +17,7 @@ An **object** is anything in the world that can move, be used or be destroyed: a
 | Kind | Built from | Most a map may list |
 | --- | --- | --- |
 | Biped, vehicle | Object, mover, unit | 256 each |
-| Weapon, equipment | Object, mover, item | 128 and 256 |
+| Weapon, equipment | Object, item | 128 and 256 |
 | Machine, control, terminal | Object, device | 400, 100 and 20 |
 | Crate | Object | 1,536 |
 | Scenery | Object | 2,000 |
@@ -70,7 +70,7 @@ Start at [`equipment_activate`](../../tu/objectslibxbox/equipment.cpp#L241).
 
 ## Lights and looks
 
-- An object takes its brightness from the surface next to it ([`lights_distant_lighting_at_point_new`](../../tu/objectslibxbox/object_lights.cpp#L24)).
+- An object takes its brightness from the surface under it ([`lights_distant_lighting_at_point_new`](../../tu/objectslibxbox/object_lights.cpp#L24)).
 - Lights that move are updated each step and ignored when they are too weak ([`light_update_state`](../../tu/objectslibxbox/lights.cpp#L931)).
 - Cloth far away moves in fewer steps ([`cloth_update`](../../tu/objectslibxbox/cloth.cpp#L807)).
 

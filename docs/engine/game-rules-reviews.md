@@ -264,7 +264,7 @@ Everything around the files a player can keep: game types, maps, films, screensh
 
 **Understood** · [`autosave_queue_save_item_remove_oldest_item_for_space`](../../tu/blamlibxbox/autosave_queue.cpp#L787)
 
-The last played game types, maps and films are kept in a folder of 25 places. When a new one needs room, the files are listed, the ones that cannot be read are deleted, and the oldest goes. The work is done on the background thread, one file at a time, and can be stopped between two files. Part of the code that reads the list of maps also lives in this file.
+The last played game types, maps and films are kept in one folder: up to 25 of each kind, and each kind also has its own size limit. When a new one needs room, the files are listed, the ones that cannot be read are deleted, and the oldest goes. The work is done on the background thread, one file at a time, and can be stopped between two files. Part of the code that reads the list of maps also lives in this file.
 
 ### List of a player's saved items
 
@@ -288,7 +288,7 @@ A package on the storage device with a title and a kind. Creating one checks the
 
 **Understood** · [`c_storage_device::storage_device_selection_succeeded`](../../tu/blamlibxbox/c_storage_device.cpp#L102)
 
-Handles the player's choice of hard drive or memory unit. If the device answers with its kind, size and name, the list of saved items is read again from it. Maps on removable storage that failed to load before get a new chance, because the new device may hold them.
+Handles the player's choice of hard drive or memory unit. If the device answers with its kind, size and name, the list of saved items is read again from it. Maps from outside the game's own map folder, such as downloaded ones, that failed to load before get a new chance, because the new device may hold them.
 
 ### Recording and playing films
 

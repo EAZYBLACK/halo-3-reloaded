@@ -8,9 +8,9 @@ One entry per file for 27 files. [How objects, doors and equipment work](objects
 
 ### The kinds of object and their limits
 
-**Understood** · [`object_type_preprocess_node_orientations`](../../tu/objectslibxbox/object_types.cpp#L687)
+**Understood** · [`object_type_preprocess_node_orientations`](../../tu/objectslibxbox/object_types.cpp#L699)
 
-Every object in the game is built from shared parts. A biped is an object that can move, is a unit and is a biped; a weapon is an object that can move, is an item and is a weapon. This file lists the fourteen kinds, the parts each is made of, its size in memory and how many a map may list: for example 256 bipeds, 256 vehicles, 128 weapons and 1,536 crates. All kinds together share 2,048 places while the game runs. When a game function runs on an object, it is called for each part in turn. The function named above blends an old pose into a new one, which hides jumps between animations.
+Every object in the game is built from shared parts. A biped is an object that moves by itself, is a unit and is a biped; a weapon is an object, an item and a weapon. This file lists the fourteen kinds, the parts each is made of, its size in memory and how many a map may list: for example 256 bipeds, 256 vehicles, 128 weapons and 1,536 crates. All kinds together share 2,048 places while the game runs. When a game function runs on an object, it is called for each part in turn. The function named above blends an old pose into a new one, which hides jumps between animations.
 
 ### Creating the objects a map asks for
 
@@ -40,13 +40,13 @@ A shot could hit any of hundreds of objects. This keeps a box around each object
 
 **Understood** · [`objects_recycling_update`](../../tu/objectslibxbox/object_recycling.cpp#L858)
 
-Bodies, dropped weapons and debris stay until the game needs the room. The cleaning starts when fewer than 102 object places are free, when more than 120 pieces of garbage lie around, or when object memory runs low. It goes on until 204 places are free and at most 115 pieces are left. It groups garbage by place and takes the worst first. At first only things no player can see and whose time is up may go. If that is not enough, stricter rounds ignore those limits. A mission can also set an area in which only a fixed number of objects may lie ([`object_recycling_system_add_volume`](../../tu/objectslibxbox/object_recycling.cpp#L275)).
+Bodies, dropped weapons and debris stay until the game needs the room. The cleaning starts when fewer than 102 object places are free, when more than 120 pieces of garbage lie around, or when object memory runs low. It goes on until the limit that was passed has some room again: 204 free places, or at most 115 pieces. It groups garbage by place and takes the worst first. At first only things no player can see and whose time is up may go. If that is not enough, stricter rounds ignore those limits. A mission can also set an area in which only a fixed number of objects may lie ([`object_recycling_system_add_volume`](../../tu/objectslibxbox/object_recycling.cpp#L275)).
 
 ### How missions control an object
 
 **Understood** · [`object_at_marker`](../../tu/objectslibxbox/object_scripting.cpp#L241)
 
-Mission scripts can change an object's size, push it, set its named values and switch its shield effect. A named value is a number the artists connected to something visible, such as a glow. Up to 32 such changes can run at once; when the list is full the oldest is replaced. Times are counted in thirtieths of a second and converted to the step rate of the game.
+Mission scripts can change an object's size, push it, set its named values and switch its shield effect. A named value is a number the artists connected to something visible, such as a glow. Up to 32 such changes can run at once; when the list is full the oldest is replaced. Times for the size and the named values are counted in thirtieths of a second, the time for the shield effect in seconds. Both are converted to the step rate of the game.
 
 ### Small lists of references
 
@@ -84,13 +84,13 @@ A piece of equipment can have more than one effect. This returns the filled-in s
 
 **Understood** · [`crate_new`](../../tu/objectslibxbox/crates.cpp#L32)
 
-A crate is anything loose without a job of its own, from a box to a fusion coil. It must have a shape for the physics. A type can say that it never moves, that it disappears after a time, and how characters should walk around it. A crate can also serve as the camera whose picture is shown on a screen in the map.
+A crate is anything loose without a job of its own, from a box to a fusion coil. It must have a shape for the physics. A type can say that it never moves or that it disappears after a time. How characters should walk around it is set where it is placed in the map. A crate can also serve as the camera whose picture is shown on a screen in the map.
 
 ### Scenery that plays an animation
 
 **Understood** · [`scenery_animation_start_private`](../../tu/objectslibxbox/scenery.cpp#L275)
 
-Scenery does not react to anything, but a script or a cutscene can make it play an animation, also in relation to another object. The file also says how characters should walk around it.
+Scenery has no job of its own. It can start an idle animation when it is made, and a script or a cutscene can make it play another one, also in relation to another object. The file also says how characters should walk around it.
 
 ## Extras attached to an object
 
@@ -128,7 +128,7 @@ A muffin is a small soft lump that sits on a marked point of a model. Chance dec
 
 **Understood** · [`emblem_draw_screen_quad`](../../tu/objectslibxbox/emblems.cpp#L74)
 
-A player's emblem is a front picture, a back picture and three colours. This works out which part of the shared picture to use and hands the colours to the drawing code, both for the menus and for the armour in the game.
+A player's emblem is a front picture, a back picture and three colours. This hands the colours to the drawing code for emblems in the menus and on the HUD. The armour in a match takes its emblem straight from the player's settings. The function named above draws two pictures on the loading screen.
 
 ### Armour the player chose
 
@@ -142,7 +142,7 @@ The chosen helmet, shoulders and chest are parts of one model that can be exchan
 
 **Understood** · [`lights_distant_lighting_at_point_new`](../../tu/objectslibxbox/object_lights.cpp#L24)
 
-Walls have their light stored in the map, but an object moves. This looks in several directions for a surface nearby and uses the light stored there, so a body in a dark corner is dark.
+Walls have their light stored in the map, but an object moves. This looks down from the object until it finds a surface and uses the light stored there, so a body on a dark floor is dark. Only objects marked for it are checked in nine directions.
 
 ### Moving lights
 
