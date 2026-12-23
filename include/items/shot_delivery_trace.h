@@ -159,6 +159,21 @@ namespace shot_delivery
         }
     };
 
+    // The host handler already evaluated the gate. Do not re-run gameplay checks.
+    inline void blocked(const char *gate, long recovery = -1, long recovery_duration = -1,
+                        long firing = -1, long firing_duration = -1)
+    {
+        if (trace.applying)
+            HITREG_TRACE("blocked id=%u gate=%s recovery=%ld recovery_duration=%ld firing=%ld firing_duration=%ld\n",
+                trace.applying, gate, recovery, recovery_duration, firing, firing_duration);
+    }
+
+    inline void unfired(int barrel, int loaded)
+    {
+        if (trace.applying)
+            HITREG_TRACE("unfired id=%u barrel=%d loaded=%d\n", trace.applying, barrel, loaded);
+    }
+
     inline void launched(int tick, int shot, int projectile, int weapon)
     {
         if (trace.applying)

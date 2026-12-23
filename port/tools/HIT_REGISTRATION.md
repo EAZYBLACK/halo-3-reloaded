@@ -93,7 +93,7 @@ a controlled log sample. These numbers describe the test and do not measure game
 | Shooter request | The client reached the weapon fire reporting call. A request can stop before packing. |
 | Packed attempt | The event fit in a packet. A rolled-back write uses no event slot. A positive local send size still needs host confirmation. |
 | Matching host event | The host started processing that decoded fire event. An absent queue entry leaves its fate open. |
-| Host decision | The fire handler returned true or false. A false return alone does not tell us which check failed. |
+| Host decision | The handler accepted or refused the request. A separate record can explain a refusal or a barrel that did not fire. |
 | Linked launch | The host created a projectile or reported allocation failure. Inspect the host log for contact and damage to individual targets. |
 
 Use `--details` to inspect a suspicious attempt. The shooter ID groups retries.
@@ -112,6 +112,34 @@ damage. It cannot identify the intended target or establish kill credit.
 - The local event and queue lookups each retain up to 256 entries per thread.
   Eviction, a thread change, differing sequence reconstruction, incomplete logs or ambiguous
   records can leave a round unresolved.
+
+### Why the host did not launch a round
+
+The [host handler](../../tu/networkinglibxbox/simulation_game_weapons.cpp) reports the
+check it actually failed. The paired reader only attributes a reason to the matching
+host event. A failed request with no reason stays unresolved.
+
+| Host record | What to investigate |
+| --- | --- |
+| Firing object unavailable or unsupported | The referenced object no longer resolved or was the wrong type. |
+| Invalid, inactive or empty slot | Compare the selected weapons and inventory when the host applied the event. |
+| Unit damage flag | The unit failed its damage-state check. This alone cannot establish when the player died. |
+| Weapon type mismatch or invalid barrel | Compare the weapon definition and barrel against the request. |
+| Timing | Recovery, firing interval or both prevented firing. The detail fields are the engine's tick counters and durations. They are not a wait-time estimate. |
+| Accepted, barrel did not fire | A magazine-backed barrel failed the firing checks. The loaded count is the value before the attempt. Other checks can also block the shot. |
+| Accepted, no launch linked | A missing launch record alone cannot identify the cause. |
+
+In the [offline BR reload check](tests/mp_network_shots.cpp), the host received the
+request with an empty magazine during a reload. At the tested interruption boundary,
+it loaded 36 rounds and fired one. With one extra tick left it accepted the event but
+kept the magazine empty and fired nothing. During recovery it refused the event earlier.
+Both 30 and 60 Hz fixtures produced these outcomes. This controlled example does not
+establish a live defect or its frequency.
+
+Run `python -B port/tools/tests/shot_events.py` for the nine refusal branches and
+`python -B port/tools/tests/mp_network.py --only shots` for the joined timing, weapon
+switch and reload cases. These tests run extracted engine decisions with stand-in
+objects. The paired reader test separately checks the log format and association.
 
 ### What can be matched
 

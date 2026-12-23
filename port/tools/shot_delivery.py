@@ -19,8 +19,39 @@ FIELDS = {
     "inserted": ("id", "ms"),
     "apply": ("id", "ms"),
     "decision": ("id", "accepted"),
+    "unfired": ("id", "barrel", "loaded"),
+    "blocked": ("id", "recovery", "recovery_duration", "firing", "firing_duration"),
     "linked": ("id", *LAUNCH),
 }
+
+
+GATES = {
+    "reference": "firing object unavailable",
+    "type": "unsupported firing object",
+    "slot": "invalid weapon slot",
+    "unit": "unit damage flag blocked firing",
+    "inactive": "weapon slot no longer selected",
+    "empty": "selected slot empty",
+    "definition": "weapon type changed or mismatched",
+    "barrel": "invalid firing barrel",
+}
+
+
+def rejection(row, record):
+    gate = record["gate"]
+    row["gate"] = gate
+    if gate == "timing":
+        row.update({k: v for k, v in record.items() if k != "id"})
+        recovery = record["recovery_duration"] >= 0
+        firing = record["firing_duration"] >= 0
+        if recovery and firing:
+            return "host refused while recovering and before the firing interval elapsed"
+        if recovery:
+            return "host refused while weapon was recovering"
+        if firing:
+            return "host refused before the firing interval elapsed"
+        return "host refused on weapon timing"
+    return "host refused - " + GATES.get(gate, "unrecognised check")
 
 
 def key(record, fields):
@@ -44,6 +75,8 @@ def read_events(lines, events):
             try:
                 raw = dict(item.split("=", 1) for item in parts[1:])
                 row = {field: int(raw[field]) for field in FIELDS[stage]}
+                if stage == "blocked":
+                    row["gate"] = raw["gate"]
                 if stage == "ready":
                     # Only BR requests could produce the original unlabelled format.
                     if "kind" in raw or "barrel" in raw:
@@ -84,7 +117,10 @@ def session_rounds(lines, events, side, independent):
             if independent is not None:
                 independent[side, weapon(shot["kind"]), hitreg.outcome(shot)] += 1
         elif side == "Host":
-            yield shot
+            # Retain a summary only. Slow projectiles can generate many step records.
+            summary = {k: shot[k] for k in (*LAUNCH, "kind", "host", "barrel") if k in shot}
+            summary["result"] = hitreg.outcome(shot)
+            yield summary
 
 
 def analyse(shooter, host, independent=None):
@@ -97,7 +133,8 @@ def analyse(shooter, host, independent=None):
     slots = index(local["packed"], SLOT)
     wire = index(local["wire"], PACKET)
     incoming = index(remote["received"], SLOT)
-    stages = {stage: index(remote[stage]) for stage in ("received", "inserted", "apply", "decision", "linked")}
+    host_stages = ("received", "inserted", "apply", "decision", "blocked", "unfired", "linked")
+    stages = {stage: index(remote[stage]) for stage in host_stages}
     links = index(remote["linked"], LAUNCH)
 
     def follow(row, packet):
@@ -127,9 +164,17 @@ def analyse(shooter, host, independent=None):
         if not stages["decision"][token]:
             return "no host decision recorded"
         accepted = stages["decision"][token][0]["accepted"]
+        blocked = stages["blocked"][token]
+        unfired = stages["unfired"][token]
+        if unfired:
+            record = unfired[0]
+            if accepted != 1 or blocked or stages["linked"][token] or record["barrel"] != row.get("barrel"):
+                return "inconsistent host trace"
+            row["loaded"] = record["loaded"]
+            return f"host accepted, barrel did not fire ({record['loaded']} loaded)"
         if accepted == 0 and not stages["linked"][token]:
-            return "host fire returned false"
-        if accepted != 1:
+            return rejection(row, blocked[0]) if blocked else "host refused, reason unavailable"
+        if accepted != 1 or blocked:
             return "inconsistent host trace"
         if not stages["linked"][token]:
             return "host accepted, no launch linked"
@@ -141,10 +186,11 @@ def analyse(shooter, host, independent=None):
             if not launches[launch]:
                 return "host projectile record missing"
             shot = launches[launch][0]
-            if shot["kind"] != str(row["kind"]) or shot.get("host") == "0" or (
-                    "barrel" in row and shot.get("barrel") != str(row["barrel"])):
+            if shot["kind"] != str(row["kind"]) or shot.get("host") == "0":
                 return "host launch mismatch"
-            results.append((launch[2], hitreg.outcome(shot)))
+            if "barrel" in row and (shot.get("host") != "1" or shot.get("barrel") != str(row["barrel"])):
+                return "host launch mismatch"
+            results.append((launch[2], shot["result"]))
         if len(results) == 1:
             row["projectile"] = results[0][0]
             return results[0][1]

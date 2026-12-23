@@ -4524,6 +4524,9 @@ void weapon_barrel_fire(long weapon_index, short barrel_index, bool force)
                 magazine->pending_reload = (short)game_seconds_to_ticks_round(1.0f);
             fired = true;
         }
+#if !defined(_XBOX) || defined(__clang__)
+        else shot_delivery::unfired(barrel_index, rounds_loaded);
+#endif
     }
     else
     {

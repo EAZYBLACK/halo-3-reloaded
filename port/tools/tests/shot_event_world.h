@@ -40,6 +40,15 @@ struct Cases {
     bool cooperative,local,ready,maximum,missing_ref,lost_target,allocation_failure;
     long inventory;
 } input;
+namespace shot_delivery {
+    const char *reason;
+    long recovery_ticks, firing_ticks;
+    void blocked(const char *gate, long recovery = -1, long = -1, long firing = -1, long = -1) {
+        reason = gate;
+        recovery_ticks = recovery;
+        firing_ticks = firing;
+    }
+}
 struct Observations {
     s_simulation_projectile_impact_effect_event_data surface;
     s_simulation_projectile_object_impact_effect_event_data attached;

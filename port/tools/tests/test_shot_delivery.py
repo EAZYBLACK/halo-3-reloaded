@@ -37,6 +37,14 @@ def capture(tmp):
     for kind in (0, 5, 6, 8, 11, 12, 13, 14, 15, 18, 20, 21, 22, 23, 39, 48):
         sample = subprocess.check_output([exe, str(kind)], env=env, text=True)
         assert sample == trace.replace("kind=11 ", f"kind={kind} ")
+    refused = subprocess.check_output([exe, "11", "refuse"], env=env, text=True)
+    first, retry = analyse(refused.splitlines(), refused.splitlines())
+    assert retry["result"] == "host refused while recovering and before the firing interval elapsed"
+    assert (retry["recovery"], retry["recovery_duration"], retry["firing"], retry["firing_duration"]) == (4, 6, 1, 3)
+    assert "projectile" not in retry and first["result"] == "no matching host event"
+    empty = subprocess.check_output([exe, "11", "empty"], env=env, text=True)
+    _, retry = analyse(empty.splitlines(), empty.splitlines())
+    assert retry["result"] == "host accepted, barrel did not fire (0 loaded)"
     offset = trace.index("hitreg received ")
     host = trace[offset:] + """hitreg launch tick=20 weapon=88 user=-1 kind=11 shot=3 projectile=-300 zoom=0 host=1 barrel=0 route=2
 hitreg step tick=20 projectile=-300 shot=3 type=4 target=100 node=12 biped=1
@@ -80,7 +88,16 @@ def test_delivery(maps=None):
     assert result(local=omit(sender, "packed")) == "no packed event recorded"
     assert result(omit(host, "inserted")) == "no queue entry recorded"
     assert result(omit(host, "apply")) == "no host application recorded"
-    assert result(omit(host, "linked").replace("accepted=1", "accepted=0")) == "host fire returned false"
+    refused = omit(host, "linked").replace("accepted=1", "accepted=0") + "\n"
+    assert result(refused) == "host refused, reason unavailable"
+    record = "hitreg blocked id=2 gate=timing recovery=3 recovery_duration=6 firing=-1 firing_duration=-1\n"
+    assert result(refused + record) == "host refused while weapon was recovering"
+    interval = record.replace("recovery_duration=6", "recovery_duration=-1").replace("firing_duration=-1", "firing_duration=3")
+    assert result(refused + interval) == "host refused before the firing interval elapsed"
+    assert result(refused + record.replace("timing", "inactive")) == "host refused - weapon slot no longer selected"
+    assert result(refused + record.replace("id=2", "id=3")) == "host refused, reason unavailable"
+    assert result(host + record) == "inconsistent host trace"
+    assert result(refused + record + record) == "ambiguous host trace"
     assert result(omit(host, "linked")) == "host accepted, no launch linked"
     assert result(omit(host, "decision")) == "no host decision recorded"
     assert result(host.replace("kind=11", "kind=12")) == "host launch mismatch"
@@ -135,10 +152,11 @@ def check_inventory(maps, sender, host, rocket):
             p = reference(cache, indices, b + 0xa4)
             if p is not None:
                 profiles.add((path, i, cache.unpack(b + 52, "h")[0], cache.read(b + 148, 1)[0],
-                              cache.read(p + 0x1a8, 1)[0], bool(reference(cache, indices, p + 0x164))))
+                              cache.read(p + 0x1a8, 1)[0], bool(reference(cache, indices, p + 0x164)),
+                              bool(reference(cache, indices, p + 0x1fc))))
     routes = Counter()
     assert profiles
-    for path, barrel, route, kind, projectile_kind, blast in sorted(profiles):
+    for path, barrel, route, kind, projectile_kind, blast, direct in sorted(profiles):
         assert route in (0, 1, 2)
         routes[route] += 1
         def mode(text):
@@ -146,14 +164,18 @@ def check_inventory(maps, sender, host, rocket):
                 "route=2", f"route={route}").replace("hitreg step ", f"hitreg step kind={projectile_kind} ")
         local = mode(sender)
         remote = mode(rocket.replace("kind=20", "kind=11") if blast else host)
+        expected = "blast requested, player damage unknown" if blast else "damage observed"
+        if not blast and not direct:
+            remote = "\n".join(line for line in remote.splitlines() if not line.startswith("hitreg damage "))
+            expected = "biped contact without damage record"
         if route == 1:
             counts = Counter()
             assert not list(analyse([], remote.splitlines(), counts))
-            assert sum(counts.values()) == 1
+            assert sum(counts.values()) == 1 and next(iter(counts))[2] == expected
         else:
             _, retry = analyse(local.splitlines(), remote.splitlines())
             assert retry["projectile"] == -300 and retry["kind"] == kind and retry["barrel"] == barrel
-            assert retry["result"] == ("blast requested, player damage unknown" if blast else "damage observed")
+            assert retry["result"] == expected
     print(f"{len(levels)} multiplayer caches, {len({p[0] for p in profiles})} weapon paths, "
           f"{len(profiles)} projectile modes, {routes[0]+routes[2]} event and {routes[1]} independent")
 

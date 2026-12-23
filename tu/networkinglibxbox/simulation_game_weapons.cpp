@@ -28,6 +28,7 @@
 #include "items/weapons.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "items/hit_registration.h"
+#include "items/shot_delivery_trace.h"
 #include "items/hit_evidence.h"
 #endif
 #include "motor/motor_system.h"
@@ -1414,11 +1415,26 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
                     if (ready)
                     {
                         weapon_index = unit->unit.weapon_object_indices[weapon_fire_data->unit_inventory_index];
+#if !defined(_XBOX) || defined(__clang__)
+                        if (weapon_index == -1) shot_delivery::blocked("empty");
+#endif
                         gunner_unit_index = unit->unit.gunner_object_index != -1 ? unit->unit.gunner_object_index : object_index;
                     }
+#if !defined(_XBOX) || defined(__clang__)
+                    else shot_delivery::blocked("inactive");
+#endif
                 }
+#if !defined(_XBOX) || defined(__clang__)
+                else shot_delivery::blocked("unit");
+#endif
             }
+#if !defined(_XBOX) || defined(__clang__)
+            else shot_delivery::blocked("slot");
+#endif
         }
+#if !defined(_XBOX) || defined(__clang__)
+        else shot_delivery::blocked("type");
+#endif
         if (weapon_index != -1)
         {
             weapon_datum *weapon = (weapon_datum *)headers[datum_index_to_absolute_index(weapon_index)].datum;
@@ -1523,6 +1539,10 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
                                 simulation_game_weapons_barrel_set_recovery_delay(weapon_index, (short)weapon_fire_data->barrel_index);
                             fired = true;
                         }
+#if !defined(_XBOX) || defined(__clang__)
+                        else
+                            shot_delivery::blocked("timing", recovery_ticks, recovery_duration, firing_ticks, firing_duration);
+#endif
                     }
                     else
                         fired = true;
@@ -1565,9 +1585,18 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
                         result = true;
                     }
                 }
+#if !defined(_XBOX) || defined(__clang__)
+                else shot_delivery::blocked("barrel");
+#endif
             }
+#if !defined(_XBOX) || defined(__clang__)
+            else shot_delivery::blocked("definition");
+#endif
         }
     }
+#if !defined(_XBOX) || defined(__clang__)
+    else shot_delivery::blocked("reference");
+#endif
     return result;
 }
 

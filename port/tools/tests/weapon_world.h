@@ -7,6 +7,11 @@
 #include <new>
 #include "items/weapon_definition_flags.h"
 
+namespace shot_delivery {
+    int unfired_loaded = -1;
+    void unfired(int, int loaded) { unfired_loaded = loaded; }
+}
+
 constexpr long NONE = -1, gun = 1, owner = 2, partner = 3, first_object = 8;
 using datum_index = long;
 #include "items/weapon_control_flags.h"

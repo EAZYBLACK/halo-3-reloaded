@@ -4,6 +4,7 @@
 #include "world.inc"
 
 static unsigned long clock_ms;
+static bool refuse, empty_magazine;
 extern "C" unsigned long __stdcall GetTickCount() { return clock_ms; }
 extern "C" void __cdecl port_write_error(const char *s) { std::fputs(s, stdout); }
 char *csnzprintf(char *buffer, unsigned size, const char *format, ...) {
@@ -37,6 +38,14 @@ struct c_simulation_world {
 struct c_simulation_event_definition {
     void prepare_event_data_for_gameworld(long, void *) {}
     bool apply_game_event(long, long *, long, void *) {
+        if (empty_magazine) {
+            shot_delivery::unfired(0, 0);
+            return true;
+        }
+        if (refuse) {
+            shot_delivery::blocked("timing", 4, 6, 1, 3);
+            return false;
+        }
         shot_delivery::launched(20, 3, -300, 88);
         return true;
     }
@@ -66,6 +75,8 @@ bool decode_event_from_buffer(unsigned char *data, long size, s_simulation_queue
 #include "queue.inc"
 
 int main(int argc, char **argv) {
+    refuse = argc > 2 && !std::strcmp(argv[2], "refuse");
+    empty_magazine = argc > 2 && !std::strcmp(argv[2], "empty");
     const int kind = argc > 1 ? std::atoi(argv[1]) : 11;
     constexpr auto fire = _simulation_event_type_weapon_fire;
     c_replication_outgoing_event e, unrelated;
