@@ -40,7 +40,31 @@ def systems(root):
     return fields, rows
 
 
-SOURCE_LINK = re.compile(r"\[([^\]]+)\]\(\.\./\.\./((?:tu|include|port)/[^)#]+)#L(\d+)\)")
+SOURCE_LINK = re.compile(r"\[([^\]]+)\]\(\.\./\.\./((?:tu|include|port|server)/[^)#]+)#L(\d+)\)")
+RATING = re.compile(r"\*\*([A-Za-z ]+)\*\* · (\[[^\]]+\]\([^)]+\)(?:, \[[^\]]+\]\([^)]+\))*)")
+
+# The code this port adds: what is built into the game, its launchers, the first-run setup and the server.
+# Build scripts, tests and the analysis tools are left out.
+PORT_CODE = re.compile(
+    r"port/(?:data|shaders|sdk|packaging|probe/extra|tools/(?:shaderpack|xenos_spirv|xiso|xex2pe|extract-odst-dlc))/"
+    r"|port/build/macos/\w+\.[hm]$|server/")
+PORT_SKIP = re.compile(r"/tests?/|/test_|\.py$|^server/issuebot/package")
+PORT_TYPE = re.compile(r"\.(?:c|cpp|glsl|h|hlsl|hlsli|inc|inl|js|m|nsi|ps1|s|sh)$|/AppRun$|^port/sdk/xbox-api/include/")
+PC_BLOCK = re.compile(r"^\s*#\s*(?:if|ifdef|ifndef|elif)\b.*(?:_XBOX|HALO3_64BIT|__clang__|PORT_)", re.M)
+
+
+def tracked(*patterns):
+    return subprocess.check_output(["git", "ls-files", "--", *patterns], cwd=ROOT, text=True).splitlines()
+
+
+def port_files():
+    return [p for p in tracked("port", "server")
+            if PORT_CODE.match(p) and PORT_TYPE.search(p) and not PORT_SKIP.search(p)]
+
+
+def changed_units():
+    """Original units with a block that only one of the two builds compiles."""
+    return [p for p in tracked("tu/*.cpp") if PC_BLOCK.search((ROOT / p).read_text(encoding="utf-8"))]
 
 
 def references():
@@ -62,22 +86,35 @@ def references():
     return links
 
 
-def reviews(paths):
-    """Only explicit scope ratings count. A reference alone carries no rating."""
+def rated(pages="*-reviews.md"):
+    """Every explicit rating as path -> (rating, scope, review). One entry can rate the files of one part together."""
     result = {}
     levels = {"Unknown", "Identified", "Understood", "Verified", "Retail verified"}
-    for page in sorted(DOCS.glob("*-reviews.md")):
+    for page in sorted(DOCS.glob(pages)):
         heading = ""
         for number, line in enumerate(page.read_text(encoding="utf-8").splitlines(), 1):
             if line.startswith("### "):
                 heading = line[4:]
             if not line.startswith("**") or " · " not in line:
                 continue
-            m = re.fullmatch(r"\*\*([A-Za-z ]+)\*\* · \[[^\]]+\]\(\.\./\.\./(tu/[^#]+)#L\d+\)", line)
-            if not m or not heading or m[1] not in levels or m[2] not in paths or m[2] in result:
+            m = RATING.fullmatch(line)
+            targets = [t[1] for t in SOURCE_LINK.findall(line)]
+            if (not m or not heading or m[1] not in levels or not targets or len(set(targets)) != len(targets)
+                    or len(targets) != line.count("](") or result.keys() & set(targets)):
                 raise ValueError(f"Invalid or duplicate review in {page.name}:{number}")
-            result[m[2]] = m[1], heading, f"docs/engine/{page.name}:{number}"
+            for target in targets:
+                result[target] = m[1], heading, f"docs/engine/{page.name}:{number}"
             heading = ""
+    return result
+
+
+def reviews(paths):
+    """Only explicit scope ratings count. A reference alone carries no rating."""
+    explicit = rated()
+    unknown = [p for p in explicit if p not in paths and p.startswith("tu/")]
+    if unknown:
+        raise ValueError(f"Reviews of files that are not tracked: {', '.join(unknown)}")
+    result = {p: explicit[p] for p in explicit if p in paths}
     # A checked source example establishes a purpose. A more detailed review
     # of a different function in the same unit retains its own scope and rating.
     for path, row in unit_evidence.scopes(paths).items():
@@ -91,6 +128,8 @@ def main():
     output.add_argument("--systems", action="store_true", help="print the lifecycle table as TSV")
     output.add_argument("--units", action="store_true", help="print all tracked TU C++ files and map references")
     output.add_argument("--reviews", action="store_true", help="print scoped evidence ratings for all TU files")
+    output.add_argument("--port", action="store_true", help="print the ratings of the files this port adds")
+    output.add_argument("--changes", action="store_true", help="print the original units with PC blocks and their notes")
     args = parser.parse_args()
     fields, rows = systems(ROOT)
     writer = csv.writer(sys.stdout, delimiter="\t", lineterminator="\n")
@@ -100,8 +139,25 @@ def main():
             writer.writerow([i] + row)
         return
     links = references()
-    paths = subprocess.check_output(["git", "ls-files", "--", "tu/*.cpp"], cwd=ROOT, text=True).splitlines()
+    paths = tracked("tu/*.cpp")
     ratings = reviews(set(paths))
+    added = port_files()
+    added_ratings = {p: r for p, r in rated().items() if not p.startswith("tu/")}
+    unknown = sorted(set(added_ratings) - set(added))
+    if unknown:
+        raise ValueError(f"Reviews of files outside the port's own code: {', '.join(unknown)}")
+    changed = changed_units()
+    noted = {p for p in changed if any(ref[2].startswith("pc-changes") for ref in links.get(p, []))}
+    if args.port:
+        writer.writerow(["path", "rating", "scope", "review"])
+        for path in added:
+            writer.writerow([path, *added_ratings.get(path, ("Unassessed", "", ""))])
+        return
+    if args.changes:
+        writer.writerow(["path", "described"])
+        for path in changed:
+            writer.writerow([path, "yes" if path in noted else "no"])
+        return
     if args.reviews:
         writer.writerow(["path", "rating", "scope", "review", "source_links"])
         for path in paths:
@@ -118,6 +174,8 @@ def main():
     print(f"{len(ratings)} files with scoped reviews. {len(paths) - len(ratings)} without ratings.")
     for level in ("Unknown", "Identified", "Understood", "Verified", "Retail verified"):
         print(f"{level}: {sum(item[0] == level for item in ratings.values())}")
+    print(f"PC side: {len(added_ratings)} of {len(added)} added files reviewed. "
+          f"{len(noted)} of {len(changed)} changed original units described.")
     print(f"{len(rows)} systems. Callback counts include explicit empty procedures.")
     for field, values in zip(fields, zip(*rows)):
         print(f"{field}: {len(values) - values.count('NULL')} present, "
