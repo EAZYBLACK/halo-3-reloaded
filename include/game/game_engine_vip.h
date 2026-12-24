@@ -8,7 +8,7 @@
 
 struct vip_s_implicit_geometry_shape;
 
-extern "C" void multiplayer_object_build_boundary_primitive(const vip_s_implicit_geometry_shape *shape, const void *color, long object_index);
+extern "C" void multiplayer_object_submit_boundary(const vip_s_implicit_geometry_shape *shape, const void *color, long object_index);
 void multiplayer_object_calculate_boundary_geometry(unsigned int object_index, void *area, int unused);
 extern "C" void select_zones(unsigned char send_event);
 void sanity_check_vips();

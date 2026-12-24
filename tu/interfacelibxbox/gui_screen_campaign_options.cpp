@@ -115,7 +115,7 @@ void c_gui_screen_campaign_options::dispose()
 {
     c_gui_screen_widget::dispose();
     if (m_queue)
-        gui_custom_bitmap_storage_release_manager();
+        screenshots_handler_release();
 }
 
 // @address 0x4d7e70 ?handle_controller_input_message@c_gui_screen_campaign_options@@UAA_NPBVc_controller_input_message@@@Z
@@ -198,7 +198,7 @@ void c_gui_screen_campaign_options::initialize()
         L"<page-index", this, gui_screen_campaign_options_get_selected_index_text));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
         L"<page-count", this, gui_screen_campaign_options_get_item_count_text));
-    m_queue = gui_custom_bitmap_storage_get_manager(get_any_responding_controller());
+    m_queue = screenshots_handler_acquire(get_any_responding_controller());
 }
 
 // @address 0x4d80b0 ?get_selected_item_description@c_gui_screen_campaign_options@@UAAPA_WPA_WJ@Z
@@ -332,7 +332,7 @@ void c_gui_screen_campaign_options::update(unsigned long current_milliseconds)
     c_gui_custom_bitmap_widget *bitmap =
         static_cast<c_gui_custom_bitmap_widget *>(get_child_widget(_gui_bitmap_widget, _hq_screenshots_submenu_string_screenshots_preview));
     c_gui_screen_widget::update(current_milliseconds);
-    autosave_queue_update(m_queue);
+    screenshots_handler_update(m_queue);
     bool visible;
     if (m_queue->busy == 0 && (!bitmap || bitmap->m_async_task_id == -1))
         visible = false;
@@ -358,7 +358,7 @@ void c_gui_screen_campaign_options::update(unsigned long current_milliseconds)
             s_autosave_queue *list = m_queue;
             long current = list->selection_valid ? list->selected_index : -1;
             if (current == selected) {
-                if (gui_custom_bitmap_storage_load_chunk_into_widget(list, bitmap, true, 1)) {
+                if (screenshots_handler_build_image(list, bitmap, true, 1)) {
                     m_loaded_index = m_selected_index;
                 } else {
                     e_controller_index controller = get_any_responding_controller();

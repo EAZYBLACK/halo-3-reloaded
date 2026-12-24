@@ -31,7 +31,7 @@ FUNCTIONS = {
         "game_engine_scoring_team_out_of_range", "game_engine_scoring_is_team_ever_active",
         "game_engine_scoring_compare_teams_by_key", "game_engine_scoring_compare_players_by_key",
         "game_engine_scoring_compare_teams_by_key_set", "game_engine_scoring_compare_players_by_key_set",
-        "game_engine_scoring_sort_players_compare_function", "game_engine_scoring_sort_teams_compare",
+        "game_engine_scoring_sort_players_compare_function", "game_engine_scoring_sort_teams_compare_function",
         "game_engine_scoring_build_player_compound_rank_from_score_list", "game_engine_scoring_build_team_compound_rank_from_score_list",
         "game_engine_scoring_build_score_list", "game_engine_scoring_get_player_compound_rank",
         "game_engine_scoring_get_team_compound_rank",
@@ -39,7 +39,7 @@ FUNCTIONS = {
     "interfacelibxbox/gui_screen_scoreboard.cpp": (
         "scoreboard_game_is_finished", "scoreboard_current_game_engine", "scoreboard_statborg_in_range",
         "scoreboard_team_out_of_range", "scoreboard_game_engine_has_teams_inline",
-        "scoreboard_team_is_ever_active", "gui_screen_scoreboard_is_starting_up",
+        "scoreboard_team_is_ever_active", "gui_screen_scoreboard_should_show_score",
         "c_gui_scoreboard_data::scoreboard_sort_proc", "c_gui_scoreboard_data::update_for_scoreboard_mode",
         "c_gui_scoreboard_data::update",
     ),

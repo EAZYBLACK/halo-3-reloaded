@@ -478,7 +478,7 @@ extern "C" float cache_file_get_load_progress(int scenario_type, short map_index
 {
     float map_progress = cache_file_map_progress_helper((e_scenario_type)scenario_type, path, _cache_file_progress_completed);
     float result = 0.0f;
-    long status = loading_get_map_load_state(-1, path);
+    long status = main_load_map_status_with_insertion_point(-1, path);
     if ((unsigned long)status >= 2)
     {
         if ((unsigned long)status >= 4)
@@ -495,7 +495,7 @@ extern "C" float cache_file_get_load_progress(int scenario_type, short map_index
                 if (!manager->m_active_zone_changed && strncmp(manager->m_zone_names.m_first.m_name.m_string, name.m_string, 256) == 0)
                 {
                     if (map_index == -1 || manager->m_zone_names.m_first.m_value == map_index)
-                        result = tag_resource_page_table_get_loading_progress(&manager->m_resource_cache.m_cache.m_page_table);
+                        result = tag_resource_page_table_prefetch_paging_progress(&manager->m_resource_cache.m_cache.m_page_table);
                 }
             }
         }
@@ -506,8 +506,8 @@ extern "C" float cache_file_get_load_progress(int scenario_type, short map_index
     return (result + map_progress) * 0.5f;
 }
 
-// @address 0x206440 cache_file_header_reset_for_hash
-extern "C" void cache_file_header_reset_for_hash(s_cache_file_header *header)
+// @address 0x206440 cache_file_builder_security_clean_header
+extern "C" void cache_file_builder_security_clean_header(s_cache_file_header *header)
 {
     header->checksum = 0;
     header->timestamp328 = 0;
@@ -551,7 +551,7 @@ extern "C" unsigned char cache_files_verify_header_rsa_signature(const s_cache_f
         s_cache_file_header copy;
         cache_files_header_construct(&copy);
         memcpy(&copy, header, sizeof(copy));
-        cache_file_header_reset_for_hash(&copy);
+        cache_file_builder_security_clean_header(&copy);
         cache_file_header_to_disk(&copy);
         const s_cache_file_digest *expected = &header->digest;
         if (text_group_verify_digest(&copy, sizeof(copy), true, &expected->hashes[0], 0))
@@ -560,7 +560,7 @@ extern "C" unsigned char cache_files_verify_header_rsa_signature(const s_cache_f
             security_calculate_hash((const char *)expected, 60, true, &hash);
             unsigned char signature[256];
             memcpy(signature, header->signature, sizeof(signature));
-            if (security_verify_signature(&hash, signature) != 0)
+            if (security_rsa_compute_and_verify_signature(&hash, signature) != 0)
                 result = true;
         }
     }
@@ -919,7 +919,7 @@ bool scenario_tags_load(const char *scenario_path)
                     memset(&security->hash, 204, sizeof(security->hash));
                     memset(security->signature, 221, sizeof(security->signature));
                     memcpy(&security->header, cache_file_globals_get_header(), sizeof(s_cache_file_header));
-                    cache_file_header_reset_for_hash(&security->header);
+                    cache_file_builder_security_clean_header(&security->header);
                     cache_file_header_to_disk(&security->header);
                     security->section_sizes[0] = 0x3000;
                     security->section_sizes[1] = g_cache_file_globals.header.ranges[0].size +
@@ -961,9 +961,9 @@ bool scenario_tags_load(const char *scenario_path)
 #if !defined(_XBOX) || defined(__clang__)
                     // Films and saves still need the digest of the actual edited bytes.
                     success = sections_hashed && (port_config_modded_maps() ||
-                        security_verify_signature(&verified->hash, verified->signature));
+                        security_rsa_compute_and_verify_signature(&verified->hash, verified->signature));
 #else
-                    success = security_verify_signature(&verified->hash, verified->signature);
+                    success = security_rsa_compute_and_verify_signature(&verified->hash, verified->signature);
 #endif
                     if (success)
                         verified->valid = true;

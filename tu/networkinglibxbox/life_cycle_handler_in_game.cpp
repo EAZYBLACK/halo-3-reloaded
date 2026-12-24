@@ -141,7 +141,7 @@ void c_life_cycle_state_handler_in_game::update()
         m_game_instance = end_load_map(session);
     }
     else {
-        life_cycle_precache_mainmenu_after_game(this);
+        life_cycle_state_handler_update_main_menu_precaching(this);
         bool aborting = g_simulation_globals.initialized && g_simulation_globals.aborted;
         if (aborting) {
             if (!life_cycle_state_handler_in_game_update_simulation_aborted(session, &m_handled_simulation_abort, &m_simulation_aborted_timestamp))

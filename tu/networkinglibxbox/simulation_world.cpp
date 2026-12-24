@@ -252,8 +252,8 @@ void c_simulation_world::reset_world()
     }
 }
 
-// @address 0x3d3730 simulation_world_update_views_with_message
-extern "C" void simulation_world_update_views_with_message(c_simulation_world *world, long message_a,
+// @address 0x3d3730 simulation_world_notify_playback_control
+extern "C" void simulation_world_notify_playback_control(c_simulation_world *world, long message_a,
     long message_b, long message_c)
 {
     bool sends = world->m_world_type != 4 && world->m_world_type != 6 && world->m_world_type != 8;
@@ -288,8 +288,8 @@ void c_simulation_world::remove_all_views()
     }
 }
 
-// @address 0x3d3540 update_queue_delete_ready_head
-extern "C" void update_queue_delete_ready_head(c_simulation_world *world)
+// @address 0x3d3540 simulation_world_process_playback_events
+extern "C" void simulation_world_process_playback_events(c_simulation_world *world)
 {
     bool applied = false;
     int received_time;
@@ -474,8 +474,8 @@ unsigned long c_simulation_world::get_player_active_mask() const
     return mask;
 }
 
-// @address 0x3d3d98 simulation_world_get_max_unacknowledged_updates
-extern "C" long simulation_world_get_max_unacknowledged_updates(c_simulation_world *world)
+// @address 0x3d3d98 simulation_world_synchronous_authority_get_maximum_update_queue_size
+extern "C" long simulation_world_synchronous_authority_get_maximum_update_queue_size(c_simulation_world *world)
 {
     long result = 0;
     s_simulation_world_view_iterator iterator;
@@ -497,7 +497,7 @@ extern "C" long simulation_world_get_max_unacknowledged_updates(c_simulation_wor
 extern "C" long simulation_world_synchronous_authority_get_maximum_updates(c_simulation_world *world)
 {
     long tr31 = world->m_maximum_updates;
-    long unacknowledged_updates = simulation_world_get_max_unacknowledged_updates(world);
+    long unacknowledged_updates = simulation_world_synchronous_authority_get_maximum_update_queue_size(world);
     long tr3;
     if (tr31 - unacknowledged_updates < 0) {
         tr3 = 0;
@@ -650,8 +650,8 @@ void simulation_world_synchronous_authority_dispatch_update(c_simulation_world *
 // match: 0x3d3f68: restore the default intrinsic expansion for other calls.
 #pragma intrinsic(memset)
 
-// @address 0x3d41c8 simulation_world_handle_synchronous_update_ack
-extern "C" int simulation_world_handle_synchronous_update_ack(c_simulation_world *world, unsigned long mode,
+// @address 0x3d41c8 simulation_world_handle_synchronous_playback_control
+extern "C" int simulation_world_handle_synchronous_playback_control(c_simulation_world *world, unsigned long mode,
     long received_time, long update_number)
 {
     int result = 0;
@@ -1003,7 +1003,7 @@ bool c_simulation_world::relinquish_authority()
             initialize_world(_game_simulation_distributed_client, 0, false, asynchronous_type_collection,
                 asynchronous_watcher,
                 asynchronous_distributed_world);
-            simulation_queue_game_simulation_insert(0);
+            simulation_queue_game_global_bookkeeping_event_insert(0);
             simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_type_reset_map);
             simulation_gamestate_entities_build_clear_flags(&gamestate_clear_data);
             simulation_queue_gamestates_delete_insert(&gamestate_clear_data);
@@ -1189,8 +1189,8 @@ void c_simulation_world::change_state_active()
     m_join_start_time = 0;
 }
 
-// @address 0x3d5b48 simulation_world_test_all_client_views_active
-extern "C" bool simulation_world_test_all_client_views_active(c_simulation_world *world)
+// @address 0x3d5b48 simulation_world_all_client_views_active
+extern "C" bool simulation_world_all_client_views_active(c_simulation_world *world)
 {
     bool result = true;
     if (world->is_authority() && world->m_world_state == _simulation_world_state_active && !world->is_local()) {
@@ -2219,7 +2219,7 @@ extern "C" void simulation_world_update_authority_active(c_simulation_world *wor
 #else
             const long k_handoff_lag_threshold = 8;
 #endif
-            long update_number = simulation_world_get_max_unacknowledged_updates(world);
+            long update_number = simulation_world_synchronous_authority_get_maximum_update_queue_size(world);
             switch (layout->m_update_queue_state)
             {
             case 0:

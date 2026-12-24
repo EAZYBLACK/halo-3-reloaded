@@ -2179,8 +2179,8 @@ static __forceinline bool decals_system_get_left_handed(const c_decal_system *sy
 
 // @rdata 0x82025034
 static const float decals_degrees_to_radians = 0.017453292f;
-// @address 0x241be8 decals_build_surface_mesh
-extern "C" bool decals_build_surface_mesh(const c_decal *decal, s_decals_weld_buffers *buffers, s_decal_mesh_builder *builder)
+// @address 0x241be8 decal_build_mesh_fragment_recursive
+extern "C" bool decal_build_mesh_fragment_recursive(const c_decal *decal, s_decals_weld_buffers *buffers, s_decal_mesh_builder *builder)
 {
     const c_decal_system *system = decals_quad_get_system(decal);
     const s_decals_system_definition *system_definition =
@@ -2321,7 +2321,7 @@ extern "C" bool decal_build_mesh_fragment(c_decal *decal, s_decals_weld_buffers 
         decals_system_get_left_handed(system));
     if (projection_builder->build_projection(fold))
     {
-        result = decals_build_surface_mesh(decal, buffers, &builder);
+        result = decal_build_mesh_fragment_recursive(decal, buffers, &builder);
         if (result && builder.floating && allow_floating)
         {
             decal->m_flags |= 2;

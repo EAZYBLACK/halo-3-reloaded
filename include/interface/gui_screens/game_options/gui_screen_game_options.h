@@ -115,7 +115,7 @@ public:
 protected:
     void begin_save_current_edited_variant(e_controller_index controller);
     void begin_save_as_current_edited_variant(e_controller_index controller_index);
-    bool delete_variant_file(const wchar_t *path);
+    bool start_create_game_variant(const wchar_t *path);
     void propagate_changes_to_variant_without_saving(e_controller_index controller);
     void propagate_changes_from_newly_created_game_variant_file(e_controller_index controller, long content_item_index);
 public:

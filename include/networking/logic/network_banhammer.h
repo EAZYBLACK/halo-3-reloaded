@@ -17,7 +17,7 @@ void network_banhammer_update_controllers();
 void network_banhammer_update_machine(void);
 
 class c_life_cycle_state_handler;
-extern "C" bool network_banhammer_test_local_player_xuids(const c_life_cycle_state_handler *owner);
+extern "C" bool life_cycle_state_handler_matchmaking_arbitration_ready_to_update_repeated_play(const c_life_cycle_state_handler *owner);
 
 extern "C" void network_banhammer_find_cheaters_in_current_session(void);
 extern "C" bool network_banhammer_test_map_signature(const unsigned char *signature);

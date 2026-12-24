@@ -86,7 +86,7 @@
 // @address 0x494df8 ?set_voice_matchmaking_setting@c_player_profile_interface@@QAAXH_N@Z
 // @address 0x494e60 player_profile_set_global_value
 // @address 0x494ef8 ?set_training_data@c_player_profile_interface@@QAAXPBUs_player_training_profile_data@@_N@Z
-// @address 0x494fa0 ?get_total_achievement_value@c_player_profile_interface@@QBAJXZ
+// @address 0x494fa0 ?get_total_achievement_points@c_player_profile_interface@@QBAJXZ
 // @address 0x495028 ?get_hidden_unlockable_unlocked@c_player_profile_interface@@QBA_NJ@Z
 // @address 0x495710 ?dirty_or@c_player_profile_interface@@AAAX_N@Z
 // @address 0x4957c0 ?initialize_to_default_settings@c_player_profile_interface@@AAAXXZ
@@ -632,7 +632,7 @@ static __forceinline unsigned long c_player_profile_get_achievement_value(long a
 }
 
 // 0x47dfe8
-long c_player_profile_interface::get_total_achievement_value() const
+long c_player_profile_interface::get_total_achievement_points() const
 {
     long total = 0;
     for (long achievement = 0; achievement < k_number_of_achievements; achievement++) {
@@ -689,16 +689,16 @@ bool c_player_profile_interface::get_hidden_unlockable_unlocked(long unlockable,
         unlocked = c_player_profile_ui_controller_test_flag(controller_index, 2) || c_player_profile_unlock_all_hidden_unlockables();
         break;
     case _player_profile_string_achievements_250:
-        unlocked = get_total_achievement_value() >= 250 || c_player_profile_unlock_all_hidden_unlockables();
+        unlocked = get_total_achievement_points() >= 250 || c_player_profile_unlock_all_hidden_unlockables();
         break;
     case _player_profile_string_achievements_500:
-        unlocked = get_total_achievement_value() >= 500 || c_player_profile_unlock_all_hidden_unlockables();
+        unlocked = get_total_achievement_points() >= 500 || c_player_profile_unlock_all_hidden_unlockables();
         break;
     case _player_profile_string_achievements_750:
-        unlocked = get_total_achievement_value() >= 750 || c_player_profile_unlock_all_hidden_unlockables();
+        unlocked = get_total_achievement_points() >= 750 || c_player_profile_unlock_all_hidden_unlockables();
         break;
     case _player_profile_string_achievements_1000:
-        unlocked = get_total_achievement_value() >= 1000 || c_player_profile_unlock_all_hidden_unlockables();
+        unlocked = get_total_achievement_points() >= 1000 || c_player_profile_unlock_all_hidden_unlockables();
         break;
     case _player_profile_string_skulls_first_tier:
         unlocked = get_skulls_found_count() >= 5 || c_player_profile_unlock_all_hidden_unlockables();

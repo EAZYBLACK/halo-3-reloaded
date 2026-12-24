@@ -436,8 +436,8 @@ static __forceinline game_options *game_options_engine_globals()
     return &tls_game_globals()->options;
 }
 
-// @address 0x1d2530 game_options_find_player
-extern "C" int game_options_find_player(const void *identifier, const void *address)
+// @address 0x1d2530 game_options_get_game_options_player_index_from_player_identifier
+extern "C" int game_options_get_game_options_player_index_from_player_identifier(const void *identifier, const void *address)
 {
     int result = -1;
     game_options *globals = game_options_engine_globals();
@@ -9940,8 +9940,8 @@ extern "C" void game_engine_variant_set_metadata(void *variant, const s_saved_ga
 // match: 0x276cc8: restore intrinsic memset after the out-of-line region above
 #pragma intrinsic(memset)
 
-// @address 0x1d25f0 game_variant_compute_unique_id
-extern "C" unsigned __int64 game_variant_compute_unique_id(const c_game_variant *variant)
+// @address 0x1d25f0 game_variant_get_unique_id
+extern "C" unsigned __int64 game_variant_get_unique_id(const c_game_variant *variant)
 {
     s_network_http_request_hash hash;
 #ifdef HALO3_64BIT

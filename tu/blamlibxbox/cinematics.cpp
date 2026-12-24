@@ -257,8 +257,8 @@ void cinematic_dispose_from_old_map()
     cinematic_globals->cinematic_is_outro = false;
 }
 
-// @address 0x2500a0 cinematic_update_activation
-extern "C" void cinematic_update_activation(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
+// @address 0x2500a0 cinematic_prepare_for_non_bsp_zone_set_switch
+extern "C" void cinematic_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
     c_scenario_resource_registry *pending_zone_registry)
 {
     long cinematic_tag_index = cinematic_new_globals->cinematic_tag_index;
@@ -340,7 +340,7 @@ extern "C" void cinematic_start(void)
     if (!game_is_playback()) {
         XNotifyDelayUI(0x7fffffff);
     }
-    user_interface_set_player_count_mode();
+    user_interface_update_toast_position();
     g_camera_script_globals->camera_track.cinematic_tag_index = -1;
     g_camera_script_globals->camera_track.cinematic_time = 0;
     g_camera_script_globals->mode = 5;
@@ -369,14 +369,14 @@ extern "C" void cinematic_stop(void)
     g_render_texture_camera_globals->bink_is_active = false;
     cinematic_destroy();
     g_cinematic_lightmap_shadow_enabled = 0;
-    user_interface_set_player_count_mode();
+    user_interface_update_toast_position();
     XNotifyDelayUI(0);
 }
 
 enum e_sound_pause_state;
 
-// @address 0x2503c8 cinematic_set_paused
-extern "C" void cinematic_set_paused(unsigned char pause_requested)
+// @address 0x2503c8 cinematic_game_pause_handler
+extern "C" void cinematic_game_pause_handler(unsigned char pause_requested)
 {
     unsigned char cinematic_running;
     if (pause_requested != 0) {
@@ -1007,7 +1007,7 @@ void cinematic_clear_letterbox_bars(bool clear_depth)
     rectangle2d bottom_bar;
     {
         rectangle2d bounds;
-        cinematic_compute_letterbox_bars(&bounds, &top_bar, &bottom_bar);
+        get_cinematic_bounds(&bounds, &top_bar, &bottom_bar);
     }
     calculate_aspect_ratio_scaling();
     real_point2d scale;
@@ -1315,7 +1315,7 @@ extern "C" bool main_loading_get_action(void)
             bool loading = false;
             get_next_scenario_path(path, 256);
             if (path[0] != 0) {
-                long status = loading_get_map_load_state(-1, path);
+                long status = main_load_map_status_with_insertion_point(-1, path);
                 if (status <= 1) {
                     loading = true;
                 } else {
@@ -1719,8 +1719,8 @@ void cinematic_create_and_attach_players_weapon(long object_index, long parent_m
     }
 }
 
-// @address 0x250e50 cinematic_compute_letterbox_bars
-extern "C" void cinematic_compute_letterbox_bars(rectangle2d *bounds, rectangle2d *top_bar, rectangle2d *bottom_bar)
+// @address 0x250e50 get_cinematic_bounds
+extern "C" void get_cinematic_bounds(rectangle2d *bounds, rectangle2d *top_bar, rectangle2d *bottom_bar)
 {
     rectangle2d fullscreen_bounds;
     if (rasterizer_get_is_widescreen()->fIsWideScreen != 0)
@@ -1823,7 +1823,7 @@ void subtitle_render()
                 title_safe_bounds.y1 = 444;
             }
             rectangle2d bounds, top_bar, subtitle_bounds;
-            cinematic_compute_letterbox_bars(&bounds, &top_bar, &subtitle_bounds);
+            get_cinematic_bounds(&bounds, &top_bar, &subtitle_bounds);
             subtitle_bounds.y0 += 4;
             if (subtitle_bounds.x0 <= cinematics_subtitle_bound(title_safe_bounds.x0))
                 subtitle_bounds.x0 = title_safe_bounds.x0;
@@ -1983,7 +1983,7 @@ extern "C" void cinematic_render(bool unused, bool render_titles)
         if (cinematic_globals->letter_box_amount > 0.0f)
         {
             rectangle2d bounds, top_bar, bottom_bar;
-            cinematic_compute_letterbox_bars(&bounds, &top_bar, &bottom_bar);
+            get_cinematic_bounds(&bounds, &top_bar, &bottom_bar);
             draw_quad(&top_bar, 0xff000000);
             draw_quad(&bottom_bar, 0xff000000);
         }

@@ -9,7 +9,7 @@
 // @address 0x4a64c8 ?get_player_appearance@c_gui_scoreboard_data@@UAA_NJPAUs_player_appearance@@@Z
 // @address 0x4a6740 gui_scoreboard_data_compare_names
 // @address 0x4a6940 ?set_scoreboard_mode@c_gui_screen_scoreboard@@AAAXW4e_scoreboard_mode@1@@Z
-// @address 0x4a8148 gui_screen_scoreboard_is_starting_up
+// @address 0x4a8148 gui_screen_scoreboard_should_show_score
 // @address 0x499e40 ?user_interface_messaging_post@@YAXPBVc_message@@@Z
 // @address 0x4a5478 gui_screen_scoreboard_get_is_interactive
 // @address 0x8e69a5 g_user_interface_network_search_started
@@ -392,7 +392,7 @@ void c_gui_screen_scoreboard::translate_widget_recursive(c_gui_widget *gui_widge
   translate_widget_recursive(child, x, y);
 }
 
-extern "C" bool gui_screen_scoreboard_is_starting_up(long mode) {
+extern "C" bool gui_screen_scoreboard_should_show_score(long mode) {
  bool campaign = mode == 1 || mode == 2;
  bool starting_up = campaign && game_in_progress() && tls_game_globals()->options.game_mode == 2;
  return starting_up;
@@ -420,8 +420,8 @@ float c_gui_screen_scoreboard::m_scoreboard_alpha[k_number_of_controllers];
 // @address 0x8e69a0 ?m_any_controller_scoreboard_alpha@c_gui_screen_scoreboard@@2MA
 float c_gui_screen_scoreboard::m_any_controller_scoreboard_alpha;
 
-// @address 0x9b168 gui_screen_scoreboard_save_text_alpha
-extern "C" void gui_screen_scoreboard_save_text_alpha(int index)
+// @address 0x9b168 gui_screen_scoreboard_update_scoreboard_alpha
+extern "C" void gui_screen_scoreboard_update_scoreboard_alpha(int index)
 {
  float value = 0.0f;
  if ((index >= 0 && index < 4) || index == k_any_controller) {
@@ -491,8 +491,8 @@ static __forceinline bool gui_screen_scoreboard_coop_message_wanted(void)
     return result;
 }
 
-// @address 0x1f2e78 gui_screen_scoreboard_update_coop_message
-extern "C" void gui_screen_scoreboard_update_coop_message(void)
+// @address 0x1f2e78 saved_film_manager_update_ui_screens
+extern "C" void saved_film_manager_update_ui_screens(void)
 {
     bool show = gui_screen_scoreboard_coop_message_wanted();
     if (!show && saved_film_scoreboard_message_shown()) {
@@ -521,7 +521,7 @@ extern "C" void gui_screen_scoreboard_update_coop_message(void)
 // @address 0x4a6c30 ?update_score_message@c_gui_screen_scoreboard@@AAAXXZ
 void c_gui_screen_scoreboard::update_score_message()
 {
-    if (!gui_screen_scoreboard_is_starting_up(m_scoreboard_mode))
+    if (!gui_screen_scoreboard_should_show_score(m_scoreboard_mode))
         return;
 
     c_gui_widget *text_widget = this->get_child_widget(_gui_text_widget, _scoreboard_string_message);
@@ -671,7 +671,7 @@ static __forceinline bool gui_screen_scoreboard_has_multiple_rounds()
 // @address 0x4a81c0 gui_screen_scoreboard_should_show_round_score
 extern "C" bool gui_screen_scoreboard_should_show_round_score(c_gui_screen_scoreboard *screen, e_controller_index controller, long mode)
 {
-    bool show = gui_screen_scoreboard_has_multiple_rounds() && gui_screen_scoreboard_is_starting_up(mode);
+    bool show = gui_screen_scoreboard_has_multiple_rounds() && gui_screen_scoreboard_should_show_score(mode);
     if ((unsigned long)controller <= 3) {
         short user_index = g_controller_globals.controllers[controller].user_index;
         if (user_index != -1) {
@@ -1380,7 +1380,7 @@ void c_gui_scoreboard_data::update()
 {
     long mode = m_scoreboard_mode;
     if (mode == 1 || mode == 2)
-        update_for_scoreboard_mode(false, gui_screen_scoreboard_is_starting_up(mode));
+        update_for_scoreboard_mode(false, gui_screen_scoreboard_should_show_score(mode));
     else if (mode == c_gui_screen_scoreboard::_scoreboard_mode_session_playing || mode == c_gui_screen_scoreboard::_scoreboard_mode_session_film)
         update_for_scoreboard_mode(true, false);
 }
@@ -1411,10 +1411,10 @@ void c_gui_screen_scoreboard::update(unsigned long current_milliseconds)
     if (list && !list->within_focus_chain())
         transfer_focus_to_list((c_gui_list_widget *)list, 0, false, false);
 
-    gui_screen_scoreboard_set_child_visible(this, _gui_text_widget, _scoreboard_column_score, gui_screen_scoreboard_is_starting_up(m_scoreboard_mode));
+    gui_screen_scoreboard_set_child_visible(this, _gui_text_widget, _scoreboard_column_score, gui_screen_scoreboard_should_show_score(m_scoreboard_mode));
     gui_screen_scoreboard_set_child_visible(this, _gui_text_widget, _scoreboard_column_round_score,
         gui_screen_scoreboard_should_show_round_score(this, get_driving_controller(), m_scoreboard_mode));
-    gui_screen_scoreboard_set_child_visible(this, _gui_text_widget, _scoreboard_string_message, gui_screen_scoreboard_is_starting_up(m_scoreboard_mode));
+    gui_screen_scoreboard_set_child_visible(this, _gui_text_widget, _scoreboard_string_message, gui_screen_scoreboard_should_show_score(m_scoreboard_mode));
 
     long text_id;
     long mode = m_scoreboard_mode;
@@ -1451,7 +1451,7 @@ void c_gui_screen_scoreboard::update_button_key()
     c_gui_screen_scoreboard *screen = this;
     long pause_reason = 0;
     long default_button_key;
-    if (game_is_scoreboard_blocked(&pause_reason)) {
+    if (user_interface_should_show_console_scoreboard(&pause_reason)) {
         default_button_key = _scoreboard_string_button_key_empty;
         switch (pause_reason) {
         case 1:
@@ -1484,7 +1484,7 @@ void c_gui_screen_scoreboard::update_button_key()
                 session_player_index = -1;
             if (player_index != -1 || session_player_index != -1) {
                 player_datum *player = player_index != -1 ? gui_screen_scoreboard_get_player(player_index) : 0;
-                unsigned __int64 xuid = player ? user_interface_session_find_player_xuid(&player->player_identifier)
+                unsigned __int64 xuid = player ? player_xuid_get(&player->player_identifier)
                                                : user_interface_session_player_get_usable_player_xuid(session_player_index);
                 bool guest = xuid != 0 && gui_screen_scoreboard_guest_account(xuid);
                 e_controller_index controller = widget->get_driving_controller();

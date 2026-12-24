@@ -5,7 +5,7 @@
 // @address 0x3c3820 ??0s_blf_chunk_content_header@@QAA@XZ
 // @address 0x3c38a0 ?network_blf_verify_start_of_file@@YA_NPBDJPA_NPAJ@Z
 // @address 0x3c39b0 ?network_blf_read_for_known_chunk@@YA_NPBDJ_NJFPAJPAPBD2PAFPA_N@Z
-// @address 0x3c3b88 ?network_blf_read_next_known_chunk@@YA_NPBDJ_NJFPAJPAPBD2PAFPA_N@Z
+// @address 0x3c3b88 ?network_blf_find_chunk@@YA_NPBDJ_NJFPAJPAPBD2PAFPA_N@Z
 // @address 0x3c3c68 ?network_blf_verify_end_of_file@@YA_NPBDJ_N0W4e_blf_file_authentication_type@@@Z
 // @address 0x3c3e70 ?network_blf_buffer_reader_find_chunk@@YAPAXPBDKJFW4e_blf_file_authentication_type@@PAK@Z
 #include <string.h>
@@ -168,7 +168,7 @@ bool network_blf_read_for_known_chunk(const char *buffer, long buffer_count, boo
 
 
 
-bool network_blf_read_next_known_chunk(const char *buffer, long buffer_count, bool byte_swap, long chunk_type, short major_version,
+bool network_blf_find_chunk(const char *buffer, long buffer_count, bool byte_swap, long chunk_type, short major_version,
     long *out_chunk_size, const char **out_chunk_buffer, long *out_chunk_buffer_size, short *out_minor_version, bool *out_eof_found)
 {
     bool found;
@@ -252,7 +252,7 @@ bool network_blf_verify_end_of_file(
                     if (security_calculate_hash(buffer, chunk_offset, false, &hash))
                     {
                         memcpy(signature, end_of_file->signature, sizeof(signature));
-                        if (security_verify_signature(&hash, signature))
+                        if (security_rsa_compute_and_verify_signature(&hash, signature))
                             result = true;
                     }
                 }

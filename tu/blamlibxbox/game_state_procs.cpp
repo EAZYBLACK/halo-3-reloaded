@@ -167,7 +167,7 @@ extern "C" void game_state_lock_and_halt_render_thread(int lock_mode)
     ::tag_resources_unlock_game(token);
     _InterlockedExchange(&g_game_state_lock.value, 1);
     if ((lock_mode & 0x200) == 0) {
-        game_state_update_hash((unsigned char)(((unsigned int)lock_mode >> 8) & 1), 0);
+        game_state_security_write_signature((unsigned char)(((unsigned int)lock_mode >> 8) & 1), 0);
     }
 }
 

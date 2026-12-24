@@ -228,7 +228,7 @@ extern "C" const long k_medal_description_string_ids[58];
 
 short player_index_from_identifier(class c_game_results const * results, struct s_player_identifier const * identifier);
 bool parse_xml_target_player_implement_count(void *context, wchar_t *out, long size);
-extern "C" bool parse_xml_target_player_first_player_name(void *context, wchar_t *out, long size);
+extern "C" bool parse_xml_target_player_most_killed_name(void *context, wchar_t *out, long size);
 bool online_user_is_friend(e_controller_index controller_index, unsigned __int64 user_id);
 
 // Skull title and description string ids: [0] titles, [1] descriptions.

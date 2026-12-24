@@ -217,8 +217,8 @@ static __forceinline s_object_header *observer_director_object_header(long objec
     return datum_get<s_object_header>(object_header_data, object_index);
 }
 
-// @address 0x2a47a8 observer_director_get_dead_camera_mode
-extern "C" long observer_director_get_dead_camera_mode(long unit_index, long user_index)
+// @address 0x2a47a8 game_director_get_dead_desired_camera_mode
+extern "C" long game_director_get_dead_desired_camera_mode(long unit_index, long user_index)
 {
     long result = 4;
     if (user_index != -1)
@@ -642,7 +642,7 @@ void c_observer_director::update(float dt)
     {
         long target = camera->get_target();
         if (target != -1 &&
-            observer_director_get_dead_camera_mode(target, m_user_index) == 1 &&
+            game_director_get_dead_desired_camera_mode(target, m_user_index) == 1 &&
             set_camera_mode(_camera_mode_orbiting, 0.0f, 0))
         {
             camera->set_target(target);

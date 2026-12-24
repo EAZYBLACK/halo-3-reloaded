@@ -1105,8 +1105,8 @@ long tag_resource_cache_find_or_add_value(c_tag_resource_cache_dynamic_predictor
 // 0x21deb0
 
 // 0x21d9b0
-// @address 0x22e4f8 tag_resource_cache_get_page_data
-extern "C" bool tag_resource_cache_get_page_data(c_tag_resource_cache_new *cache, long resource, long optional, long offset, long size,
+// @address 0x22e4f8 tag_resource_cache_new_copy_resource_data
+extern "C" bool tag_resource_cache_new_copy_resource_data(c_tag_resource_cache_new *cache, long resource, long optional, long offset, long size,
     c_basic_buffer<void> buffer)
 {
     bool result = false;

@@ -200,8 +200,8 @@ static __forceinline float scenario_soft_ceilings_normalize3d(real_vector3d *vec
 }
 
 // 0x2272a8
-// @address 0x237e58 scenario_soft_ceilings_compute_collision_normal
-extern "C" bool scenario_soft_ceilings_compute_collision_normal(const s_soft_ceiling_contacts *contact,
+// @address 0x237e58 soft_ceiling_contact_normal_calculate
+extern "C" bool soft_ceiling_contact_normal_calculate(const s_soft_ceiling_contacts *contact,
                              const real_point3d *point, c_static_stack<long, 3> *contact_indices,
                              // match: 0x237e58: pointer __restrict qualifier prevents alias reload
                              real_vector3d *normal, float *height, float *__restrict magnitude_squared, bool try_invert)

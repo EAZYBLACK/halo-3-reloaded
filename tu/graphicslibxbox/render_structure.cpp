@@ -1862,14 +1862,14 @@ void render_structure_draw_instance_part(s_render_structure_instance_part_contex
             }
             if (++g_breakable_surface_stencil_ref == 0)
                 g_breakable_surface_stencil_ref = 1;
-            rasterizer_set_stencil_mode_with_ref(c_rasterizer::_stencil_mode_decal_write, g_breakable_surface_stencil_ref);
+            rasterizer_set_stencil_mode_with_value(c_rasterizer::_stencil_mode_decal_write, g_breakable_surface_stencil_ref);
         }
         __int64 mesh_part_key = ((__int64)(short)instance_part->part_index << 16) + (short)definition->mesh_index;
         unsigned __int64 key = (mesh_part_key << 32) + (__int64)geometry;
         render_method_submit_draw_mesh_part(key, geometry, mesh, (const s_part *)part, mode, selection, materials);
         if (materials[part->render_method_index].breakable_surface_index != 255 && (instance->flags & 2) == 0)
         {
-            rasterizer_set_stencil_mode_with_ref(c_rasterizer::_stencil_mode_decal_read, g_breakable_surface_stencil_ref);
+            rasterizer_set_stencil_mode_with_value(c_rasterizer::_stencil_mode_decal_read, g_breakable_surface_stencil_ref);
             breakable_surface_render_cracks(instance_part->structure_bsp_index, instance_part->instance_index,
                 materials[part->render_method_index].breakable_surface_index);
         }

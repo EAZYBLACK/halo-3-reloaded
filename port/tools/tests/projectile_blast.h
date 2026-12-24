@@ -75,7 +75,7 @@ float equipment_active_fraction(long) { return 0; }
 auto object_get_damage_info(long) { return &scene.shield; }
 auto damage_owner_unknown() { return &p.damage_owner; }
 bool area_effect_infection_form_damage(...) { return false; }
-bool vehicle_has_passengers(...) { return false; }
+bool object_is_vehicle_occupied_by_object_or_player(...) { return false; }
 float arccosine(float x) { return std::acos(x); }
 void player_effect_start(...) {}
 bool damage_proximity_find_nearest(...) { std::abort(); }

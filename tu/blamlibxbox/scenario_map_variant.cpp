@@ -394,8 +394,8 @@ long map_variant_find_quota_index(c_map_variant *map_variant, long definition_in
 struct s_saved_game_item_metadata_packed;
 
 // 0x1d08b0
-// @address 0x1e0708 map_variant_reset_transient_state
-bool map_variant_reset_transient_state(c_map_variant *map_variant, c_map_variant *other)
+// @address 0x1e0708 map_variant_lossily_compare_to
+bool map_variant_lossily_compare_to(c_map_variant *map_variant, c_map_variant *other)
 {
   bool result = true;
   map_variant->m_showing_helpers = 0;
@@ -685,8 +685,8 @@ static __forceinline void scenario_map_variant_object_get_entity_index(long obje
   }
 }
 
-// @address 0x1e4880 map_variant_encode_simulation_chunk
-bool map_variant_encode_simulation_chunk(c_map_variant *map_variant, long chunk_index, unsigned long *update_mask, long state_count,
+// @address 0x1e4880 map_variant_build_simulation_update
+bool map_variant_build_simulation_update(c_map_variant *map_variant, long chunk_index, unsigned long *update_mask, long state_count,
     s_map_variant_object_simulation_state *states)
 {
   unsigned long new_mask = 0;
@@ -2261,7 +2261,7 @@ extern "C" void map_variant_recover_from_promotion_to_simulation_authority(c_map
   if (!game_engine_sandbox_is_active() && !tls_game_globals()->options.map_variant.m_built_in) {
     c_map_variant *original = &tls_game_globals()->options.map_variant;
     if (map_variant_is_valid((const s_map_variant_validation *)original))
-      game_engine_apply_map_variant_quotas(map_variant, original);
+      map_variant_copy_quotas_from(map_variant, original);
   }
 }
 

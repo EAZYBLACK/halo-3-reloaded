@@ -43,11 +43,11 @@ extern "C" void cinematic_initialize(void);
 void cinematic_dispose();
 void cinematic_initialize_for_new_map();
 void cinematic_dispose_from_old_map();
-extern "C" void cinematic_update_activation(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
+extern "C" void cinematic_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
     c_scenario_resource_registry *pending_zone_registry);
 extern "C" void cinematic_start(void);
 extern "C" void cinematic_stop(void);
-extern "C" void cinematic_set_paused(unsigned char pause_requested);
+extern "C" void cinematic_game_pause_handler(unsigned char pause_requested);
 extern "C" long cinematic_object_try_and_get_by_index(long handle);
 extern "C" void cinematic_reset(void);
 extern "C" void cinematic_scripting_create_cinematic_object(long cinematic_index, long scene_index, long scene_object_index);
@@ -57,7 +57,7 @@ extern "C" void cinematic_reset_scene_and_show_chud(void);
 extern "C" bool main_loading_get_action(void);
 extern "C" void cinematic_clips_initialize_for_shot(long scene_index);
 extern "C" void cinematic_update(void);
-extern "C" void cinematic_compute_letterbox_bars(rectangle2d *bounds, rectangle2d *top_bar, rectangle2d *bottom_bar);
+extern "C" void get_cinematic_bounds(rectangle2d *bounds, rectangle2d *top_bar, rectangle2d *bottom_bar);
 extern "C" void cinematic_render(bool unused, bool render_titles);
 extern "C" void predict_shot_dialogue_by_frame(s_cinematic_scene *scene, int target_shot_index, int first_frame, int end_frame);
 extern "C" void cinematic_predict_shot_sounds(s_cinematic_scene *scene, long shot_index, long end_frame, void *unused);

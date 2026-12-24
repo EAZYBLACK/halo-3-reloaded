@@ -365,8 +365,8 @@ extern "C" void particle_spawn_material_effect(c_particle *particle, s_particle_
 }
 
 
-// @address 0x2c90f0 particle_handle_collision_event
-extern "C" void particle_handle_collision_event(const c_particle *particle, long type, long definition_index,
+// @address 0x2c90f0 particle_play_attachments
+extern "C" void particle_play_attachments(const c_particle *particle, long type, long definition_index,
     const c_particle_collision_event *collision_event, const c_particle_state_list *state_list)
 {
     const s_data_array *emitters = (const s_data_array *)g_particle_emitter_data;

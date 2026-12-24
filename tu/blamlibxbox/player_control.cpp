@@ -222,7 +222,7 @@ void player_control_initialize_for_new_map()
             s_player_control_state *state = &globals->states[input_user_index];
             if (!globals->initialized || state->unit_index != -1) {
                 state->unit_index = -1;
-                player_control_set_action_from_unit(-1, &state->action);
+                player_control_copy_state_from_unit(-1, &state->action);
             }
         }
     }
@@ -486,11 +486,11 @@ extern "C" void player_control_set_user_unit(long input_user_index, long unit_in
         if (!globals->initialized || user->unit_index != unit_index) {
             memset(user, 0, sizeof(*user));
             user->unit_index = unit_index;
-            player_control_clear_action(&user->action);
+            player_control_state_clear(&user->action);
             user->maximum_pitch = 1.4922565f;
             user->target_unit_index = -1;
             user->minimum_pitch = -1.4922565f;
-            player_control_set_action_from_unit(user->unit_index, &user->action);
+            player_control_copy_state_from_unit(user->unit_index, &user->action);
         }
     }
 }
@@ -712,8 +712,8 @@ static __forceinline void player_control_aim_assist_clear(s_aim_assist_targeting
     result->player_index = -1;
 }
 
-// @address 0x2275a8 player_control_clear_action
-extern "C" void player_control_clear_action(control *action)
+// @address 0x2275a8 player_control_state_clear
+extern "C" void player_control_state_clear(control *action)
 {
     memset(action, 0, sizeof(*action));
     action->weapons.set_identifier = -1;
@@ -753,10 +753,10 @@ union real_euler_angles2d;
 union real_vector3d;
 // @address 0xd18b8 ?euler_angles2d_from_vector3d@@YAPATreal_euler_angles2d@@PAT1@PBTreal_vector3d@@@Z
 
-// @address 0x227750 player_control_set_action_from_unit
-extern "C" void player_control_set_action_from_unit(long unit_index, control *action)
+// @address 0x227750 player_control_copy_state_from_unit
+extern "C" void player_control_copy_state_from_unit(long unit_index, control *action)
 {
-    player_control_clear_action(action);
+    player_control_state_clear(action);
     if (unit_index == -1)
         return;
     unit_datum *unit = (unit_datum *)object_get(unit_index);

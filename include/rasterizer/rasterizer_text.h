@@ -24,7 +24,7 @@ struct s_rasterizer_text_bitmap_slot;
 
 extern "C" void rasterizer_text_cache_flush(void);
 extern "C" void rasterizer_text_cache_dispose(void);
-extern "C" void rasterizer_text_reset_cache(void);
+extern "C" void reset_hardware_character_array(void);
 extern "C" int rasterizer_text_find_entry(c_font_cache *font_cache, unsigned long key);
 extern "C" void rasterizer_text_initialize_bitmap_slot(struct s_rasterizer_text_bitmap_slot *slot);
 extern "C" bool simple_font_begin_rendering(float scale, bool shadow_enabled);

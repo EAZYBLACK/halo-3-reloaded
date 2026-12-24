@@ -288,7 +288,7 @@ e_network_http_request_result c_network_http_request_queue::read_bytes_internal(
     if (item_index == 0) {
         if (item->m_request_state == 0) {
             // TU2 (12070): matchmaking requests ignore the UI networking throttle
-            if (network_life_cycle_in_matchmaking() || !user_interface_networking_is_throttled())
+            if (network_life_cycle_in_matchmaking() || !user_interface_networking_xbox_guide_was_active_recently())
                 result = acquire_server(request_item);
             else result = 0;
         } else if (item->m_request_state == 1) {

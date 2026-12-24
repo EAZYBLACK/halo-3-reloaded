@@ -2869,7 +2869,7 @@ __forceinline void c_network_session::idle()
         if (simulation_is_initialized())
         {
             c_simulation_world *world = simulation_get_world();
-            if (world && world->m_world_type != 0 && !simulation_world_test_all_client_views_active(world))
+            if (world && world->m_world_type != 0 && !simulation_world_all_client_views_active(world))
                 m_time_of_last_speculative_host_migration_check = network_time_get();
         }
 

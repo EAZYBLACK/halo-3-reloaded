@@ -3661,8 +3661,8 @@ static __forceinline void havok_component_transform_set_identity(phys_transform 
 
 
 // @address 0x636f68 ??0phys_convex_xform_shape@@QAA@PBVphys_convex_shape@@ABVphys_transform@@@Z
-// @address 0x268720 havok_component_build_group_shape
-extern "C" void havok_component_build_group_shape(long group_index, bool unused, const s_physics_model_rigid_body *node,
+// @address 0x268720 physics_model_rigid_body_shape_list_append_rigid_body
+extern "C" void physics_model_rigid_body_shape_list_append_rigid_body(long group_index, bool unused, const s_physics_model_rigid_body *node,
     render_model_definition *nodes, phys_transform *transform, void **shapes, long *shape_count)
 {
     unsigned long flags = node->flags;
@@ -3815,8 +3815,8 @@ static __forceinline void havok_component_spring_add_scaled_point3d(real_vector3
     vector->k += scale * point->z;
 }
 
-// @address 0x383000 havok_component_update_transform_spring
-extern "C" void havok_component_update_transform_spring(s_muffin_piece *spring, const s_muffin_definition_piece *settings)
+// @address 0x383000 muffin_calculate_jiggle
+extern "C" void muffin_calculate_jiggle(s_muffin_piece *spring, const s_muffin_definition_piece *settings)
 {
     if (settings->jiggle_amount > 0.0f) {
         const real_vector3d *up = &spring->fixed_world_to_muffin_matrices[0].rotation.up;
@@ -4239,7 +4239,7 @@ const phys_shape *c_havok_component::build_physics_model_rigid_body_shape(const 
                 const s_physics_model_rigid_body *rigid_body = tag_block_get_element<s_physics_model_rigid_body>(
                     &instance->physics_model->rigid_bodies, rigid_body_indexes[index]);
                 phys_transform transform;
-                havok_component_build_group_shape(first_rigid_body->node, keyframed, rigid_body, render_model,
+                physics_model_rigid_body_shape_list_append_rigid_body(first_rigid_body->node, keyframed, rigid_body, render_model,
                     &transform, (void **)shapes, &shape_count);
                 *has_phantom_in_shape |= TEST_BIT(rigid_body->runtime_flags, 0);
                 havok_component_copy_transform(&mass_elements[index].m_body_transform, transform);
@@ -5228,7 +5228,7 @@ extern "C" void muffin_datum_update(long muffin_index, float time)
                 object_marker marker;
                 if (internal_object_get_markers_by_string_id(muffin->object_index, piece->marker_name, &marker, 1, false) <= 0)
                     destroy = true;
-                havok_component_update_transform_spring(
+                muffin_calculate_jiggle(
                     piece, piece_definition);
                 float elapsed = (float)(game_time_globals->time - piece->birth_time) * game_time_globals->tick_length;
                 float fraction = elapsed / piece_definition->growth_time;
@@ -5242,7 +5242,7 @@ extern "C" void muffin_datum_update(long muffin_index, float time)
             matrix3x3_normalize(&piece->fixed_world_to_muffin_matrices[0].rotation);
             matrix3x3_normalize(&piece->fixed_world_to_muffin_matrices[1].rotation);
             if (destroy)
-                muffins_destroy_piece_with_effect(piece, muffin, piece_definition);
+                muffin_kill_muffin(piece, muffin, piece_definition);
         }
     }
 }

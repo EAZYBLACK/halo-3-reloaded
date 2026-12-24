@@ -53,7 +53,7 @@
 // @address 0x473900 ?render_setup@c_lights_view@@UAAXXZ
 // @address 0x473e98 ?setup_clip_planes@c_lights_view@@QAAXXZ
 // @address 0x4742c0 render_lights_insert_sorted
-// @address 0x474438 render_lights_add_simple_light
+// @address 0x474438 add_simple_light_callback
 // @address 0x474588 lights_view_submit_single_expensive_light
 
 
@@ -209,7 +209,7 @@ static const float render_lights_half = 0.5f;
 static const float render_lights_zero = 0.0f;
 static const float render_lights_one = 1.0f;
 static const float render_lights_five = 5.0f;
-extern "C" void render_lights_add_simple_light(int light_index, int view_index, float intensity_scale, void *context)
+extern "C" void add_simple_light_callback(int light_index, int view_index, float intensity_scale, void *context)
 {
     c_lights_view *state = static_cast<c_lights_view *>(context);
     light_datum *datum = datum_get<light_datum>(light_data, light_index);

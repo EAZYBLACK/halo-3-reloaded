@@ -19,7 +19,7 @@ extern "C" void font_cache_reset_channels(void);
 
 struct s_font_cache_channel;
 
-extern "C" void font_cache_reset(void);
+extern "C" void font_reload(void);
 void tracking_data_initialize(void);
 extern "C" unsigned char font_cache_lru_pixel_is_locked(long unused, unsigned long handle);
 extern "C" unsigned char font_cache_pixel_block_is_locked(unsigned long handle);
@@ -27,7 +27,7 @@ extern "C" void character_data_free_callback(void *client_data, long character_d
 extern "C" void font_cache_flush(void);
 extern "C" unsigned long font_cache_compute_hash(void *character_key);
 extern "C" unsigned char font_cache_test_keys_equal(void *first_key, void *second_key);
-extern "C" void font_cache_update_channel(unsigned char flag, s_font_cache_channel *channel);
+extern "C" void font_package_do_work(unsigned char flag, s_font_cache_channel *channel);
 extern "C" void font_cache_handle_exit(void);
 extern "C" unsigned char font_cache_is_page_valid(void *data);
 void font_cache_idle();

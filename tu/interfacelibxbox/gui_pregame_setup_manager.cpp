@@ -576,7 +576,7 @@ extern "C" void gui_pregame_setup_manager_apply_pending_setup(c_gui_pregame_setu
                 request_setup.campaign.map_id = _map_id_pre_game_fallback;
                 request_setup.campaign.difficulty = _campaign_difficulty_level_normal;
                 request_setup.campaign.valid = 1;
-                global_preferences_set_mode_setup(&request_mode);
+                global_preferences_update_last_game_setup(&request_mode);
                 campaign = &request_setup.campaign;
             }
             difficulty = campaign->difficulty;
@@ -614,8 +614,8 @@ extern "C" void gui_pregame_setup_manager_apply_pending_setup(c_gui_pregame_setu
         }
         network_squad_session_set_campaign_difficulty((e_campaign_difficulty_level)difficulty);
         network_squad_session_set_campaign_metagame_scoring(metagame_scoring);
-        network_squad_session_set_primary_skulls(primary_skulls);
-        network_squad_session_set_secondary_skulls(secondary_skulls);
+        network_squad_session_set_campaign_active_primary_skulls(primary_skulls);
+        network_squad_session_set_campaign_active_secondary_skulls(secondary_skulls);
         network_squad_session_set_campaign_insertion_point(insertion_point);
         break;
     }
@@ -644,7 +644,7 @@ extern "C" void gui_pregame_setup_manager_apply_pending_setup(c_gui_pregame_setu
             request_setup.custom().selection1_valid = 1;
             request_setup.custom().selection1 = -1;
             request_setup.custom().valid = 1;
-            global_preferences_set_mode_setup(&request_mode);
+            global_preferences_update_last_game_setup(&request_mode);
             custom = &request_setup.custom();
         }
         user_interface_create_new_squad(_network_session_class_system_link);
@@ -671,7 +671,7 @@ extern "C" void gui_pregame_setup_manager_apply_pending_setup(c_gui_pregame_setu
         if (!matchmaking->valid) {
             request_setup.matchmaking.valid = 1;
             request_setup.matchmaking.hopper = 0xFFFF;
-            global_preferences_set_mode_setup(&request_mode);
+            global_preferences_update_last_game_setup(&request_mode);
             matchmaking = &request_setup.matchmaking;
         }
         long controller = 0;
@@ -710,7 +710,7 @@ extern "C" void gui_pregame_setup_manager_apply_pending_setup(c_gui_pregame_setu
             request_setup.mapeditor.selection_valid = 1;
             request_setup.mapeditor.selection = -1;
             request_setup.mapeditor.valid = 1;
-            global_preferences_set_mode_setup(&request_mode);
+            global_preferences_update_last_game_setup(&request_mode);
             editor = &request_setup.mapeditor;
         }
         variant.m_game_engine_index = 0;
@@ -741,7 +741,7 @@ extern "C" void gui_pregame_setup_manager_apply_pending_setup(c_gui_pregame_setu
         request_setup.theater.film.difficulty = _campaign_difficulty_level_normal;
         request_setup.theater.film.controller_index = -1;
         request_setup.theater.valid = 1;
-        global_preferences_set_mode_setup(&request_mode);
+        global_preferences_update_last_game_setup(&request_mode);
         long controller = 0;
         long next;
         const wchar_t *name;
@@ -1195,8 +1195,8 @@ void c_gui_pregame_setup_manager::set_selected_item(
                 {
                     user_interface_squad_set_map((e_campaign_id)setup.theater().options.campaign_id, setup.theater().options.map_id);
                     network_squad_session_set_campaign_difficulty((e_campaign_difficulty_level)setup.theater().options.campaign_difficulty);
-                    network_squad_session_set_primary_skulls(setup.theater().options.primary_skulls);
-                    network_squad_session_set_secondary_skulls(setup.theater().options.secondary_skulls);
+                    network_squad_session_set_campaign_active_primary_skulls(setup.theater().options.primary_skulls);
+                    network_squad_session_set_campaign_active_secondary_skulls(setup.theater().options.secondary_skulls);
                     network_squad_session_set_campaign_metagame_scoring(setup.theater().options.campaign_metagame_scoring);
                     network_squad_session_set_campaign_insertion_point(setup.theater().options.campaign_insertion_point);
                 }
@@ -1229,7 +1229,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
         __assume(0);
     }
     if (setup_changed)
-        global_preferences_set_mode_setup((int *)&setup);
+        global_preferences_update_last_game_setup((int *)&setup);
     if (parent_screen_index != -1)
     {
         c_gui_screen_widget *screen = g_window_manager.get_screen_by_screen_index(parent_screen_index);

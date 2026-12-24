@@ -199,7 +199,7 @@ void user_interface_update(float elapsed_seconds)
         {
             c_controller_interface *controller = controller_get((e_controller_index)controller_index);
             bool in_use = controller->is_signed_in_to_machine() || controller->is_unsigned_in_user();
-            if (!in_use && !game_is_scoreboard_blocked(0))
+            if (!in_use && !user_interface_should_show_console_scoreboard(0))
                 c_gui_screen_scoreboard::hide_scoreboard((e_controller_index)controller_index);
         }
         g_window_manager.update(milliseconds);
@@ -233,7 +233,7 @@ void user_interface_update(float elapsed_seconds)
             if (tls_game_globals()->options.game_mode == 3)
             {
                 if (player_count_changed)
-                    user_interface_set_player_count_mode();
+                    user_interface_update_toast_position();
                 if (!user_interface_squad_exists())
                     break;
                 if (network_life_cycle_squad_session_get_ui_game_mode() != 0)
@@ -564,8 +564,8 @@ static __forceinline long user_interface_unit_pick_index()
   return 7;
 }
 
-// @address 0x485c78 user_interface_set_player_count_mode
-extern "C" void user_interface_set_player_count_mode(void)
+// @address 0x485c78 user_interface_update_toast_position
+extern "C" void user_interface_update_toast_position(void)
 {
   long index = user_interface_unit_pick_index();
   long values[9] = { 5, 1, 9, 4, 0, 8, 6, 2, 10 };
@@ -637,10 +637,10 @@ void user_interface_initialize_global_datasources(void)
 
 // match: intrinsic pragma selects hardware instruction form
 
-// @address 0x486498 user_interface_update_alternate_title
+// @address 0x486498 user_interface_detect_blue_disk
 // TU2 (12070): new; guessed name. Reads the first row of global datasource 0x105bb that has an integer 0x105bb
 // and sets g_user_interface_is_alternate_title when it's non-zero; leaves the flag alone without one.
-static void user_interface_update_alternate_title(void)
+static void user_interface_detect_blue_disk(void)
 {
 #if !defined(_XBOX) || defined(__clang__)
     // A scene choice must not advertise a multiplayer-only title to peers or disable Resume.
@@ -691,8 +691,8 @@ void user_interface_initialize_for_new_map(void)
     // match: 0x485938: volatile pointer cast preserves memory access order
     _InterlockedExchange(&g_user_interface_globals.last_fancy_render_time.value, 0);
     user_interface_initialize_global_datasources();
-    user_interface_update_alternate_title();
-    user_interface_set_player_count_mode();
+    user_interface_detect_blue_disk();
+    user_interface_update_toast_position();
     if (tls_game_globals()->options.game_mode == 2)
         network_banhammer_test_map_signature(cache_files_get_header()->signature);
     g_user_interface_networking_globals.start_pending = 0;

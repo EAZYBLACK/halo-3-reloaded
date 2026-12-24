@@ -954,7 +954,7 @@ extern "C" void screen_postprocess_render_view(c_camera_fx_values *fx, const ren
 {
     c_screen_postprocess::setup_rasterizer_for_postprocess(true);
     c_rasterizer::end_high_quality_blend();
-    rasterizer_set_hue_saturation_constants(g_screenshot_hue_saturation, color->hue_right - color->hue_left,
+    hue_saturation_control_set_hue_saturaton_and_color_filters(g_screenshot_hue_saturation, color->hue_right - color->hue_left,
         color->saturate - color->desaturate, color->contrast_enhance, &color->filter, &color->color_floor);
     float exposure_scale = PIN(color->gamma_enhance + 1.0f - color->gamma_reduce, 0.01f, 10.0f);
     real_vector4d exposure_constant;

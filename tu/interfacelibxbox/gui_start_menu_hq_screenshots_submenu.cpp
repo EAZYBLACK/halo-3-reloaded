@@ -59,7 +59,7 @@ static __forceinline c_gui_screenshot_selected_item *gui_start_menu_hq_screensho
 void c_gui_start_menu_hq_screenshots_submenu::initialize()
 {
     c_gui_screen_widget::initialize();
-    list = gui_custom_bitmap_storage_get_manager(get_any_responding_controller());
+    list = screenshots_handler_acquire(get_any_responding_controller());
 }
 
 // @address 0x4cf2b0 ?dispose@c_gui_start_menu_hq_screenshots_submenu@@UAAXXZ
@@ -67,7 +67,7 @@ void c_gui_start_menu_hq_screenshots_submenu::dispose()
 {
     c_gui_screen_widget::dispose();
     if (list)
-        gui_custom_bitmap_storage_release_manager();
+        screenshots_handler_release();
 }
 
 // @address 0x4d7bc8 ?create_bitmap_widget@c_gui_screenshot_screen@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
@@ -101,7 +101,7 @@ void c_gui_start_menu_hq_screenshots_submenu::update(unsigned long current_milli
     wchar_t case4_description_text[1024];
     wchar_t case7_description_text[1024];
     c_gui_screen_widget::update(current_milliseconds);
-    autosave_queue_update(list);
+    screenshots_handler_update(list);
     switch (state) {
     case _hq_screenshots_submenu_state_confirm_delete: {
         void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
@@ -119,7 +119,7 @@ void c_gui_start_menu_hq_screenshots_submenu::update(unsigned long current_milli
         break;
     }
     case _hq_screenshots_submenu_state_delete_item: {
-        bool result = autosave_queue_delete_item(list, selected_index);
+        bool result = screenshots_handler_begin_screenshot_delete(list, selected_index);
         if (!result)
             break;
         unsigned long current_time = g_user_interface_globals.milliseconds.peek();
@@ -176,7 +176,7 @@ void c_gui_start_menu_hq_screenshots_submenu::update(unsigned long current_milli
         return;
     }
     case _hq_screenshots_submenu_state_save_title: {
-        if (!autosave_queue_set_item_text(list, selected_index, name, 0))
+        if (!screenshots_handler_begin_screenshot_change_title_description(list, selected_index, name, 0))
             break;
         void *memory = user_interface_malloc_tracked(sizeof(c_load_in_progress_screen_message), 0, 0);
         if (memory) {
@@ -232,7 +232,7 @@ void c_gui_start_menu_hq_screenshots_submenu::update(unsigned long current_milli
         return;
     }
     case _hq_screenshots_submenu_state_save_description: {
-        if (!autosave_queue_set_item_text(list, selected_index, 0, description))
+        if (!screenshots_handler_begin_screenshot_change_title_description(list, selected_index, 0, description))
             break;
         void *memory = user_interface_malloc_tracked(sizeof(c_load_in_progress_screen_message), 0, 0);
         if (memory) {

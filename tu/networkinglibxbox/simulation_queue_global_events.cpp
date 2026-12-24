@@ -166,8 +166,8 @@ void simulation_queue_game_global_event_apply_from_host(long event_type)
     }
 }
 #endif
-// @address 0x3c5ab8 simulation_queue_game_simulation_insert
-void simulation_queue_game_simulation_insert(void)
+// @address 0x3c5ab8 simulation_queue_game_global_bookkeeping_event_insert
+void simulation_queue_game_global_bookkeeping_event_insert(void)
 {
     if (!game_is_playback())
     {

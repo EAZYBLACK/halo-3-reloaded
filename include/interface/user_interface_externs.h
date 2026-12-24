@@ -5,7 +5,7 @@
 #include "interface/gui_pregame_setup_manager_types.h"
 class c_gui_error_manager;
 
-extern "C" unsigned char game_is_scoreboard_blocked(int *);
+extern "C" unsigned char user_interface_should_show_console_scoreboard(int *);
 extern "C" void gui_error_manager_update(c_gui_error_manager *, unsigned long);
 
 #include "interface/user_interface_data.h"

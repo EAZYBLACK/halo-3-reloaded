@@ -8,7 +8,7 @@ class c_beam_system;
 
 void __tls_set_g_beam_system_allocator(void *object);
 void __tls_set_g_beam_allocator(void *object);
-extern "C" long beam_location_new(unsigned char type, unsigned long handle, const real_matrix4x3 *matrix, unsigned long value);
+extern "C" long beam_location_create(unsigned char type, unsigned long handle, const real_matrix4x3 *matrix, unsigned long value);
 extern "C" void beam_system_render(c_beam_system *system, long user_index, long pass);
 
 #endif // EFFECTS_BEAMS_H

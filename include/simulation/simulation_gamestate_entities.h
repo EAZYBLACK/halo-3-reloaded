@@ -31,7 +31,7 @@ void simulation_gamestate_entities_build_clear_flags(s_simulation_queue_gamestat
 void simulation_gamestate_entities_notify_simulation_world_reset(void);
 long simulation_gamestate_entity_create(void);
 long simulation_gamestate_entity_get_object_index(long entity_index);
-long simulation_gamestate_entity_try_and_get_object_index(long handle, unsigned long type_mask);
+long simulation_gamestate_entity_get_object_index_type_safe(long handle, unsigned long type_mask);
 void __tls_set_g_simulation_gamestate_entity_data_allocator(void *object);
 
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)> class t_restricted_allocation_manager;

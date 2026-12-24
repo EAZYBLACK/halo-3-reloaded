@@ -46,7 +46,7 @@
 // @address 0x9a410 wcslen
 
 // @address 0xb07f0 ?current_game_engine@@YAPBVc_game_engine@@XZ
-// @address 0x260560 game_engine_util_compare_token
+// @address 0x260560 ustrnfullcmp
 // @address 0x260f80 ?game_engine_get_player_name@@YAXJPAV?$c_static_wchar_string@$0BAA@@@@Z
 // @address 0x2612d0 ?game_engine_weapon_item_definition_index_from_absolute_weapons_selection_block_index@@YAJFW4e_weapon_set@@@Z
 // @address 0x2615a0 game_engine_get_current_variant
@@ -135,7 +135,7 @@ void build_multiplayer_string(long player_index, wchar_t const * string, struct 
 }
 
 // Compares a token (not null-terminated) against a name: the token's characters first, then the lengths.
-extern "C" long game_engine_util_compare_token(const wchar_t *name, const wchar_t *token, long token_length)
+extern "C" long ustrnfullcmp(const wchar_t *name, const wchar_t *token, long token_length)
 {
   long name_length = wcslen(name);
   long result = wcsncmp(name, token, token_length);
@@ -509,45 +509,45 @@ long parse_multiplayer_string_token(long player_index, const wchar_t *token, lon
                              wchar_t *buffer, long buffer_size)
 {
   long result = 0;
-  if (!game_engine_util_compare_token(L"#cause_player", token, token_length) && event && event->cause_player_index != -1) {
+  if (!ustrnfullcmp(L"#cause_player", token, token_length) && event && event->cause_player_index != -1) {
     c_static_wchar_string<256> name;
     game_engine_get_player_name(event->cause_player_index, &name);
     GAME_ENGINE_UTIL_COPY_VALUE(result, buffer, buffer_size, name.get_string(), wcslen(name.get_string()));
-  } else if (!game_engine_util_compare_token(L"#effect_player", token, token_length) && event && event->effect_player_index != -1) {
+  } else if (!ustrnfullcmp(L"#effect_player", token, token_length) && event && event->effect_player_index != -1) {
     c_static_wchar_string<256> name;
     game_engine_get_player_name(event->effect_player_index, &name);
     GAME_ENGINE_UTIL_COPY_VALUE(result, buffer, buffer_size, name.get_string(), wcslen(name.get_string()));
-  } else if (!game_engine_util_compare_token(L"#cause_team", token, token_length) && event) {
+  } else if (!ustrnfullcmp(L"#cause_team", token, token_length) && event) {
     if ((event->event_type == 0 && (event->event == 46 || event->event == 24)) || event->cause_team_index != -1) {
       c_static_wchar_string<256> name;
       game_engine_get_team_name(event->cause_team_index, &name);
       GAME_ENGINE_UTIL_COPY_VALUE(result, buffer, buffer_size, name.get_string(), wcslen(name.get_string()));
     }
-  } else if (!game_engine_util_compare_token(L"#effect_team", token, token_length) && event) {
+  } else if (!ustrnfullcmp(L"#effect_team", token, token_length) && event) {
     if ((event->event_type == 0 && (event->event == 46 || event->event == 24)) || event->effect_team_index != -1) {
       c_static_wchar_string<256> name;
       game_engine_get_team_name(event->effect_team_index, &name);
       GAME_ENGINE_UTIL_COPY_VALUE(result, buffer, buffer_size, name.get_string(), wcslen(name.get_string()));
     }
-  } else if (!game_engine_util_compare_token(L"#winning_team", token, token_length)) {
+  } else if (!ustrnfullcmp(L"#winning_team", token, token_length)) {
     c_static_wchar_string<256> name;
     long team = game_engine_get_winning_team();
     if (team == 8)
       team = 0;
     game_engine_get_team_name(team, &name);
     GAME_ENGINE_UTIL_COPY_VALUE(result, buffer, buffer_size, name.get_string(), wcslen(name.get_string()));
-  } else if (!game_engine_util_compare_token(L"#winning_player", token, token_length)) {
+  } else if (!ustrnfullcmp(L"#winning_player", token, token_length)) {
     c_static_wchar_string<256> name;
     long player = game_engine_get_winning_player();
     game_engine_get_player_name(player, &name);
     GAME_ENGINE_UTIL_COPY_VALUE(result, buffer, buffer_size, name.get_string(), wcslen(name.get_string()));
-  } else if (!game_engine_util_compare_token(L"#current_round", token, token_length)) {
+  } else if (!ustrnfullcmp(L"#current_round", token, token_length)) {
     c_static_wchar_string<256> text;
     text.print(L"%d", game_engine_get_round() + 1);
     result = usnprintf(buffer, buffer_size, L"%s", text.get_string());
     if (result < 0)
       result = buffer_size;
-  } else if (!game_engine_util_compare_token(L"#total_rounds", token, token_length)) {
+  } else if (!ustrnfullcmp(L"#total_rounds", token, token_length)) {
     if (game_engine_util_current_session()) {
       c_static_wchar_string<256> text;
       text.print(L"%d", game_engine_util_current_session()->round_limit);
@@ -555,13 +555,13 @@ long parse_multiplayer_string_token(long player_index, const wchar_t *token, lon
       if (result < 0)
         result = buffer_size;
     }
-  } else if (!game_engine_util_compare_token(L"#cause_team_score", token, token_length) && event && event->cause_team_index != -1) {
+  } else if (!ustrnfullcmp(L"#cause_team_score", token, token_length) && event && event->cause_team_index != -1) {
     c_static_wchar_string<256> text;
     game_engine_get_score_string(game_engine_get_team_score((e_game_team)event->cause_team_index), &text);
     result = usnprintf(buffer, buffer_size, L"%s", text.get_string());
     if (result < 0)
       result = buffer_size;
-  } else if (!game_engine_util_compare_token(L"#cause_team_opponent_score", token, token_length) && game_engine_has_teams() && event) {
+  } else if (!ustrnfullcmp(L"#cause_team_opponent_score", token, token_length) && game_engine_has_teams() && event) {
     c_static_wchar_string<256> text;
     long best = 0x80000000;
     for (long team = 0; team < 8; team++) {
@@ -574,7 +574,7 @@ long parse_multiplayer_string_token(long player_index, const wchar_t *token, lon
     result = usnprintf(buffer, buffer_size, L"%s", text.get_string());
     if (result < 0)
       result = buffer_size;
-  } else if (!game_engine_util_compare_token(L"#local_player_score", token, token_length)) {
+  } else if (!ustrnfullcmp(L"#local_player_score", token, token_length)) {
     if (player_index != -1) {
       c_static_wchar_string<256> text;
       game_engine_get_score_string(game_engine_get_player_score(player_index), &text);
@@ -582,7 +582,7 @@ long parse_multiplayer_string_token(long player_index, const wchar_t *token, lon
       if (result < 0)
         result = buffer_size;
     }
-  } else if (!game_engine_util_compare_token(L"#local_team_score", token, token_length) && game_engine_has_teams()) {
+  } else if (!ustrnfullcmp(L"#local_team_score", token, token_length) && game_engine_has_teams()) {
     if (player_index != -1) {
       player_datum *player = &(*datum_get<player_datum>(tls_player_data(), player_index));
       if (player->configuration.host.team_index != -1) {
@@ -593,27 +593,27 @@ long parse_multiplayer_string_token(long player_index, const wchar_t *token, lon
           result = buffer_size;
       }
     }
-  } else if (!game_engine_util_compare_token(L"#score_to_win", token, token_length)) {
+  } else if (!ustrnfullcmp(L"#score_to_win", token, token_length)) {
     c_static_wchar_string<256> text;
     game_engine_get_score_string(game_engine_get_score_to_win_round(), &text);
     result = usnprintf(buffer, buffer_size, L"%s", text.get_string());
     if (result < 0)
       result = buffer_size;
-  } else if (!game_engine_util_compare_token(L"#local_spawn_time", token, token_length)) {
+  } else if (!ustrnfullcmp(L"#local_spawn_time", token, token_length)) {
     if (player_index != -1) {
       player_datum *player = &(*datum_get<player_datum>(tls_player_data(), player_index));
       result = usnprintf(buffer, buffer_size, L"%d", player->respawn_seconds);
       if (result < 0)
         result = buffer_size;
     }
-  } else if (!game_engine_util_compare_token(L"#local_lives_remaining", token, token_length)) {
+  } else if (!ustrnfullcmp(L"#local_lives_remaining", token, token_length)) {
     if (player_index != -1) {
       player_datum *player = &(*datum_get<player_datum>(tls_player_data(), player_index));
       result = usnprintf(buffer, buffer_size, L"%d", player->lives);
       if (result < 0)
         result = buffer_size;
     }
-  } else if (!game_engine_util_compare_token(L"#switch_side_time", token, token_length)) {
+  } else if (!ustrnfullcmp(L"#switch_side_time", token, token_length)) {
     result = usnprintf(buffer, buffer_size, L"%d", ((s_game_engine_globals *)tls_game_engine_globals())->timer_seconds);
     if (result < 0)
       result = buffer_size;

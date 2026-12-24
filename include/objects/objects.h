@@ -126,7 +126,7 @@ struct s_object_acceleration_info;
 
 extern "C" void object_rebuild_havok(long object_index);
 long effects_node_attachment_try_and_get_object(effects_node_attachment *attachment);
-void effects_node_attachment_new(long owner, long object_index, short node_index, const real_point3d *point);
+void screen_effect_new(long owner, long object_index, short node_index, const real_point3d *point);
 extern "C" void object_attach_to_marker_with_type(long parent_object_index, long parent_marker_name, long child_object_index, long child_marker_name);
 extern "C" void object_reset(long object_index);
 extern "C" void character_physics_mode_melee_datum_dispose(const s_melee_clamp_data *clamp_data, long object_index);

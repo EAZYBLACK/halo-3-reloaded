@@ -997,7 +997,7 @@ void c_infection_engine::update() const
         c_area_set<c_area, 12> *areas = &game_engine_infection_round_state()->safe_havens;
         for (c_area *area = areas->begin(); area != areas->end(); ++area) {
             if (area->is_selected())
-                multiplayer_object_build_boundary_primitive((const vip_s_implicit_geometry_shape *)area, area->get_color(), area->get_object_index());
+                multiplayer_object_submit_boundary((const vip_s_implicit_geometry_shape *)area, area->get_color(), area->get_object_index());
         }
     }
 }

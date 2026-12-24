@@ -75,7 +75,7 @@ public:
     long m_member_index;
     long m_thread_id;
 };
-extern "C" bool restricted_region_is_available(int index);
+extern "C" bool restricted_region_primary_locked_for_current_thread(int index);
 void __tls_set_g_render_game_globals_allocator(void *value);
 
 extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),

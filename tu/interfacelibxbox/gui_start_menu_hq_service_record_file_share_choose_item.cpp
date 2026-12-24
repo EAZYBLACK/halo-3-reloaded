@@ -450,12 +450,12 @@ void c_gui_content_item_datasource::update_enumeration()
     c_content_catalogue *catalogue = &content_catalogues().catalogues[m_controller];
     if (!content_catalogue_has_storage_device(catalogue) || !catalogue->m_flags.test(1))
         return;
-    for (long item_index = content_catalogue_get_first_item_index(catalogue);
+    for (long item_index = content_catalogue_first_content_item_index(catalogue);
         item_index != -1 && m_content_item_count < NUMBEROF(m_items);
-        item_index = content_catalogue_get_next_item_index(catalogue, item_index))
+        item_index = content_catalogue_next_content_item_index(catalogue, item_index))
     {
         s_saved_game_item_metadata_packed metadata;
-        if (content_catalogue_is_item_corrupt(catalogue, item_index)
+        if (content_catalogue_content_item_is_corrupt(catalogue, item_index)
             || !content_catalogue_item_metadata_matches(catalogue, item_index, &metadata)
             || !saved_game_metadata_is_valid(&metadata))
             continue;

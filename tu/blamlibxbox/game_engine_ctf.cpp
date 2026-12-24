@@ -553,8 +553,8 @@ void update_flag_emblem(long weapon_index)
         ctf_state->player_emblem_for_flag[flag_team] = leading_player;
 }
 
-// @address 0x2f9890 game_engine_ctf_update_sudden_death_state
-extern "C" void game_engine_ctf_update_sudden_death_state(long player_index, game_engine_interface_state *state)
+// @address 0x2f9890 get_shared_hud_interface_state
+extern "C" void get_shared_hud_interface_state(long player_index, game_engine_interface_state *state)
 {
     bool sudden_death = (ctf_globals_get()->helper_flags & 2) != 0;
     if (sudden_death && (ctf_globals_get()->helper_flags & 4) == 0)
@@ -609,7 +609,7 @@ void c_ctf_engine::get_hud_interface_state(long player_index, game_engine_interf
 {
     long team = ctf_player_get(player_index)->configuration.host.team_index;
     const s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get((short)team);
-    game_engine_ctf_update_sudden_death_state(player_index, state);
+    get_shared_hud_interface_state(player_index, state);
     if (tracker) {
         const s_multiplayer_universal_globals_definition *universal = game_engine_ctf_get_universal();
         const s_multiplayer_constants *constants = game_engine_ctf_get_constants();

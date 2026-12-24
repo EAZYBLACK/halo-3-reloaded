@@ -22,7 +22,7 @@ extern "C" void breakable_surfaces_update(void);
 
 union real_vector3d;
 
-extern "C" void breakable_surfaces_get_particle_emission(long event_index, real_point3d *point, real_vector3d *direction);
+extern "C" void breakable_surface_particle_initialize(long event_index, real_point3d *point, real_vector3d *direction);
 
 struct real_matrix4x3;
 struct s_breakable_surface_hash;
@@ -36,23 +36,23 @@ extern "C" unsigned char breakable_surface_valid(long slot_index, long variant_i
 extern "C" void breakable_surface_flags_internal_set(long slot_index, long variant_index, long set_index, long surface_index, long unused);
 extern "C" void breakable_surfaces_dispose_from_old_structure_bsp(unsigned long structure_bsp_mask);
 extern "C" unsigned char is_surfaces_shortest_edge(collision_bsp *bsp, long surface_index, long edge_index);
-extern "C" long breakable_surfaces_new_slot(void);
-extern "C" real_matrix4x3 *breakable_surface_get_bsp(long object_index, long node_index, const void **node_out);
+extern "C" long breakle_surface_impact_decal_allocate(void);
+extern "C" real_matrix4x3 *breakable_surface_get_collision_bsp(long object_index, long node_index, const void **node_out);
 extern "C" void breakable_surface_break(long bsp_index, long variant_index, long set_index, long surface_index, long record_index,
     const real_point3d *position, const s_breakable_surfaces_event_material *material, const real_vector3d *direction);
-extern "C" float breakable_surfaces_compute_surface_area(collision_bsp *bsp, long surface_index, float scale);
-extern "C" bool breakable_surface_hash_insert(s_breakable_surface_hash *hash, long first_hash, long second_hash, unsigned short key, long value);
-extern "C" void breakable_surfaces_new_crack(const real_point3d *position, long slot_index, long variant_index, long record_index);
-extern "C" void breakable_surfaces_break_disconnected(long bsp_index, long variant_index, long set_index, long surface_index, collision_bsp *bsp,
+extern "C" float get_surface_area(collision_bsp *bsp, long surface_index, float scale);
+extern "C" bool additive_hash_add_element(s_breakable_surface_hash *hash, long first_hash, long second_hash, unsigned short key, long value);
+extern "C" void breakable_surface_create_impact_decal(const real_point3d *position, long slot_index, long variant_index, long record_index);
+void breakable_surface_break_unsupported_surfaces(long bsp_index, long variant_index, long set_index, long surface_index, collision_bsp *bsp,
     const unsigned long *flags, const real_point3d *position, const s_breakable_surfaces_event_material *material);
-extern "C" void breakable_surfaces_propagate_break(long bsp_index, long variant_index, long record_index,
+extern "C" void breakable_surface_break_unsupported_surfaces(long bsp_index, long variant_index, long record_index,
     const real_point3d *position, const s_breakable_surfaces_event_material *material);
-extern "C" void breakable_surfaces_handle_pending_break(void);
+extern "C" void breakable_surfaces_update_support(void);
 
 union real_rectangle3d;
 struct s_breakable_surfaces_list;
 
-extern "C" void breakable_surfaces_collect_broken_surfaces(s_breakable_surfaces_list *list, real_rectangle3d *bounds, long surface_index, long set_index,
+extern "C" void breakable_surface_surface_list_calculate(s_breakable_surfaces_list *list, real_rectangle3d *bounds, long surface_index, long set_index,
     const unsigned long *flags, float *area, float scale, collision_bsp *bsp);
 
 

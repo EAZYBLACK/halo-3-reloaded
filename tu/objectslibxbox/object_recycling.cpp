@@ -397,7 +397,7 @@ long recycle_worst_object_available(long flags, s_recycling_workspace *work, lon
    }
   }
   if (worst != -1) {
-   object_activation_regions_update_for_object(worst, false);
+   object_activation_regions_add_region(worst, false);
    object_set_garbage(worst, false, -1);
    object_delete_immediately(worst);
    ++released;
@@ -792,7 +792,7 @@ void update_active_recycling_volumes(s_recycling_workspace *workspace)
                                 while (release_count > 0 && method < 3) {
                                     long object_index = find_worst_object_in_group(flags[method], (struct group *)group, time);
                                     if (object_index != -1) {
-                                        object_activation_regions_update_for_object(object_index, 0);
+                                        object_activation_regions_add_region(object_index, 0);
                                         object_set_garbage(object_index, false, -1);
                                         object_delete_immediately(object_index);
                                         --release_count;

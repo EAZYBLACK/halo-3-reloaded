@@ -9,7 +9,7 @@
 // @address 0xac870 ?game_team_is_ally@@YA_NW4e_game_team@@0@Z
 // @address 0x233d10 ?game_allegiance_initialize@@YAXXZ
 // @address 0x233d68 ?game_allegiance_initialize_for_new_map@@YAXXZ
-// @address 0x233df0 game_allegiance_get_player_team
+// @address 0x233df0 game_get_player_team
 // @address 0x233ea0 ?game_team_is_traitor@@YA_NW4e_game_team@@0@Z
 // @address 0x233f50 ?game_allegiance_create@@YAXW4e_game_team@@_N01FF@Z
 // @address 0x2340a0 ?game_allegiance_remove@@YA_NW4e_game_team@@0@Z
@@ -126,7 +126,7 @@ void game_allegiance_dispose_from_old_map(void)
 }
 
 
-extern "C" long game_allegiance_get_player_team(long player_index)
+extern "C" long game_get_player_team(long player_index)
 {
     long result = -1;
     if (player_index != -1) {

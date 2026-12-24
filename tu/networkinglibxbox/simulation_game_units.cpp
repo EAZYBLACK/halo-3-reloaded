@@ -1000,8 +1000,8 @@ void c_simulation_vehicle_flip_event_definition::write_description_to_string(con
 bool c_simulation_vehicle_flip_event_definition::apply_game_event(long reference_count, const long *references, long payload_size, const void *payload)
 {
     bool result = false;
-    long unit_index = simulation_gamestate_entity_try_and_get_object_index(references[0], 2);
-    long vehicle_index = simulation_gamestate_entity_try_and_get_object_index(references[1], 0x1003);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(references[0], 2);
+    long vehicle_index = simulation_gamestate_entity_get_object_index_type_safe(references[1], 0x1003);
     if (unit_index != -1 && vehicle_index != -1) {
         object_datum *vehicle = (object_datum *)object_get(vehicle_index);
         object_datum *unit = (object_datum *)object_get(unit_index);
@@ -1137,8 +1137,8 @@ void c_simulation_unit_equipment_pickup_event_definition::write_description_to_s
 // @address 0x44a818 ?apply_game_event@c_simulation_unit_equipment_pickup_event_definition@@UAA_NJPBJJPBX@Z
 bool c_simulation_unit_equipment_pickup_event_definition::apply_game_event(long reference_count, const long *references, long payload_size, const void *payload)
 {
-    long unit_index = simulation_gamestate_entity_try_and_get_object_index(references[0], 0x1003);
-    long equipment_index = simulation_gamestate_entity_try_and_get_object_index(references[1], 8);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(references[0], 0x1003);
+    long equipment_index = simulation_gamestate_entity_get_object_index_type_safe(references[1], 8);
     if (unit_index != -1 && equipment_index != -1 && unit_can_pickup_equipment(unit_index, equipment_index)) {
         action_request request;
         memset(&request, 0, sizeof(request));
@@ -1198,8 +1198,8 @@ bool c_simulation_unit_exit_vehicle_event_definition::apply_game_event(long refe
 {
     const s_simulation_unit_exit_vehicle_event_data *event_data = (const s_simulation_unit_exit_vehicle_event_data *)payload;
     bool result = false;
-    long unit_index = simulation_gamestate_entity_try_and_get_object_index(references[0], 0x1003);
-    long vehicle_index = simulation_gamestate_entity_try_and_get_object_index(references[1], 0x1003);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(references[0], 0x1003);
+    long vehicle_index = simulation_gamestate_entity_get_object_index_type_safe(references[1], 0x1003);
     if (unit_index != -1 && vehicle_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         if (unit->object.parent_object_index != -1 && unit->object.parent_object_index == vehicle_index) {
@@ -1217,10 +1217,10 @@ bool c_simulation_unit_board_vehicle_event_definition::apply_game_event(long ref
 {
     const s_simulation_unit_board_vehicle_event_data *event_data = (const s_simulation_unit_board_vehicle_event_data *)payload;
     bool result = false;
-    long unit_index = simulation_gamestate_entity_try_and_get_object_index(references[0], 0x1003);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(references[0], 0x1003);
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
-        long vehicle_index = simulation_gamestate_entity_try_and_get_object_index(references[1], 2);
+        long vehicle_index = simulation_gamestate_entity_get_object_index_type_safe(references[1], 2);
         if (!unit->object.m_damage_flags.test(_object_dead_bit) && vehicle_index != -1) {
             if (event_data->boarding_seat_index != -1 && !action_executing(unit_index, _action_vehicle_board)) {
                 unit_datum *vehicle = (unit_datum *)object_get(vehicle_index);
@@ -1267,8 +1267,8 @@ bool c_simulation_unit_enter_vehicle_event_definition::apply_game_event(long ref
 {
     const s_simulation_unit_enter_vehicle_event_data *event_data = (const s_simulation_unit_enter_vehicle_event_data *)payload;
     bool result = false;
-    long unit_index = simulation_gamestate_entity_try_and_get_object_index(references[0], 0x1003);
-    long parent_index = simulation_gamestate_entity_try_and_get_object_index(references[1], 0x1003);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(references[0], 0x1003);
+    long parent_index = simulation_gamestate_entity_get_object_index_type_safe(references[1], 0x1003);
     if (unit_index != -1 && parent_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         unit_datum *parent = (unit_datum *)object_get(parent_index);
@@ -1349,7 +1349,7 @@ bool c_simulation_unit_grenade_initiate_event_definition::apply_game_event(long 
 {
     const s_simulation_unit_grenade_initiate_event_data *event_data = (const s_simulation_unit_grenade_initiate_event_data *)payload;
     bool result = false;
-    long unit_index = simulation_gamestate_entity_try_and_get_object_index(references[0], 1);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(references[0], 1);
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         if (!unit->object.m_damage_flags.test(_object_dead_bit)) {
@@ -1418,7 +1418,7 @@ bool c_simulation_unit_grenade_release_event_definition::apply_game_event(long r
 {
     const s_simulation_unit_grenade_release_event_data *event_data = (const s_simulation_unit_grenade_release_event_data *)payload;
     bool result = false;
-    long unit_index = simulation_gamestate_entity_try_and_get_object_index(references[0], 1);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(references[0], 1);
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         bool can_throw = true;
@@ -1529,9 +1529,9 @@ bool c_simulation_unit_melee_initiate_event_definition::apply_game_event(long re
 {
     const s_simulation_unit_melee_initiate_event_data *event_data = (const s_simulation_unit_melee_initiate_event_data *)payload;
     long target_index = -1;
-    long unit_index = simulation_gamestate_entity_try_and_get_object_index(references[0], 1);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(references[0], 1);
     if (references[1] != -1)
-        target_index = simulation_gamestate_entity_try_and_get_object_index(references[1], 0x1003);
+        target_index = simulation_gamestate_entity_get_object_index_type_safe(references[1], 0x1003);
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         long melee_recovery_ticks = 0;
@@ -1610,7 +1610,7 @@ bool c_simulation_vehicle_trick_event_definition::apply_game_event(long referenc
 {
     const s_simulation_vehicle_trick_event_data *event_data = (const s_simulation_vehicle_trick_event_data *)payload;
     bool result = false;
-    long vehicle_index = simulation_gamestate_entity_try_and_get_object_index(references[0], 2);
+    long vehicle_index = simulation_gamestate_entity_get_object_index_type_safe(references[0], 2);
     if (vehicle_index != -1) {
         if (event_data->vehicle_trick_type >= 0 && event_data->vehicle_trick_type < k_vehicle_trick_type_count) {
             if (vehicle_get_type(vehicle_index) == _vehicle_type_alien_fighter) {
@@ -1941,7 +1941,7 @@ bool c_simulation_unit_pickup_event_definition::apply_game_event(long reference_
     const void *payload)
 {
     const s_simulation_unit_pickup_event_data *event = static_cast<const s_simulation_unit_pickup_event_data *>(payload);
-    long unit_index = simulation_gamestate_entity_try_and_get_object_index(references[0], 0x1003);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(references[0], 0x1003);
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         long player = unit->unit.player_index;
@@ -2275,7 +2275,7 @@ bool c_simulation_unit_melee_damage_event_definition::apply_game_event(long refe
     bool result = false;
     long target_index = -1;
     short material_index = -1;
-    long unit_index = simulation_gamestate_entity_try_and_get_object_index(references[0], 1);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(references[0], 1);
     if (references[1] != -1)
         target_index = simulation_gamestate_entity_get_object_index(references[1]);
     long bsp_index = simulation_game_units_first_bsp_index(g_active_structure_bsp_mask);
@@ -2474,7 +2474,7 @@ static __forceinline void simulation_game_units_use_current_equipment(long unit_
 bool c_simulation_unit_equipment_use_event_definition::apply_game_event(long reference_count, const long *references, long payload_size, const void *payload)
 {
     const s_simulation_unit_equipment_use_event_data *event_data = (const s_simulation_unit_equipment_use_event_data *)payload;
-    long unit_index = simulation_gamestate_entity_try_and_get_object_index(references[0], 0x1003);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(references[0], 0x1003);
     if (unit_index != -1)
     {
         const unit_datum *unit = (const unit_datum *)object_get_and_verify_type(unit_index, 0x1003);

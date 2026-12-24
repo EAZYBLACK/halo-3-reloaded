@@ -16,7 +16,7 @@ extern "C" bool chud_scripting_is_element_enabled(const chud_script_flags *flags
 extern "C" int saved_film_get_marker_count(const s_saved_film_work_entry *entries);
 extern "C" bool campaign_metagame_is_enabled(void);
 extern "C" float campaign_metagame_get_time_multiplier(long ticks, float *time);
-extern "C" float campaign_metagame_get_score_scale(void);
+extern "C" float campaign_metagame_scenario_subtotal_multiplier_get(void);
 
 // Shared renderer state and constant-pool anchors used by CHUD.
 extern "C" {

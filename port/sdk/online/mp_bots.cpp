@@ -8953,7 +8953,7 @@ extern "C" void port_bot_shot_landed(long owner_player_index, long victim_player
 // and only ever for an enemy player: a map's own creatures, which the game counts as enemies too, are left alone.
 bool aim_assist_compute(const aim_assist_parameters *parameters, const real_point3d *point, const real_vector3d *direction,
     long object_index, e_game_team team, long flag, s_aim_assist_target *target);
-bool unit_get_aim_assist_parameters(long unit_index, c_flags<e_aim_assist_flags, unsigned char, 2> flags,
+bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_flags, unsigned char, 2> flags,
     short zoom_level, aim_assist_parameters *parameters);
 
 // Where a unit is in the world and how it is moving, and what it is riding in (NONE: nothing).
@@ -8985,7 +8985,7 @@ static void bot_aim_assist(long player_index, const player_datum *me, const real
     flags.clear();
     flags.set(_aim_assist_compute_target_lead_vector_bit, true);
     aim_assist_parameters parameters;
-    if (!unit_get_aim_assist_parameters(aiming_unit, flags, zoom_level, &parameters))
+    if (!aim_assist_build_query_parameters(aiming_unit, flags, zoom_level, &parameters))
         return;
     real_vector3d aiming;
     player_build_aiming_vector_from_facing(player_index, facing, &aiming);

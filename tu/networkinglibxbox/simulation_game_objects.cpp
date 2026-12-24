@@ -930,7 +930,7 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
                     {
                         if (!flags_test(multiplayer_flags.get(), 11) &&
                             flags_test(multiplayer->flags, 11))
-                            game_engine_sandbox_set_object_connected(object_index, 0);
+                            force_object_physics_to_dynamic(object_index, 0);
                         multiplayer->flags = multiplayer_flags;
                     }
                 }

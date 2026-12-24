@@ -27,7 +27,7 @@ extern "C" void effect_new_unattached_from_markers_ex(c_tag_index definition_ind
     float scale_a, float scale_b, const real_rgb_color *change_color, const effect_vector_field *vector_field, long flags,
     long deterministic);
 
-extern "C" void effect_create_on_object(c_tag_index definition_index, const s_damage_owner *owner, long object_index, float scale_a, float scale_b,
+extern "C" void effect_new_from_object_explicit(c_tag_index definition_index, const s_damage_owner *owner, long object_index, float scale_a, float scale_b,
     const real_rgb_color *color, const effect_vector_field *vector_field, long flags, long marker_index);
 
 #endif // EFFECTS_EFFECT_CREATION_H

@@ -57,7 +57,7 @@ extern "C" short ai_scripting_vehicle_count(long ai_index);
 extern "C" int ai_scripting_body_count(long reference);
 extern "C" void ai_scripting_migrate_infantry(long ai_index, long squad_index);
 extern "C" void ai_scripting_prefer_target(long object_list_index, bool enable);
-extern "C" void ai_scripting_set_actor_value(long ai_index, short value, unsigned char flag);
+extern "C" void ai_scripting_set_targeting_group2(long ai_index, short value, unsigned char flag);
 extern "C" void ai_scripting_teleport(long ai_index, long point_ref);
 extern "C" void ai_scripting_force_active(long ai_index, bool force_active);
 extern "C" bool ai_vehicle_reserve(long unit_index, bool reserve);

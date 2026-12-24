@@ -106,7 +106,7 @@ void chud_get_string(long message_index, long string_index, c_static_wchar_strin
 extern "C" void chud_messaging_set_text(c_chud_messaging_manager *block, const wchar_t *text, long value, long unused, long index)
 {
     s_chud_text_entry *entry = &block->m_state_messages[index];
-    if (entry->valid && chud_messaging_is_text_equal(entry->text, text))
+    if (entry->valid && chud_strings_equal(entry->text, text))
     {
         ustrnzcpy_inline(entry->text, text, k_chud_message_length);
         return;
@@ -468,8 +468,8 @@ static __forceinline void chud_messaging_canonicalize_glyph(wchar_t &character)
     }
 }
 
-// @address 0x491d20 chud_messaging_is_text_equal
-extern "C" bool chud_messaging_is_text_equal(const wchar_t *text, const wchar_t *other_text)
+// @address 0x491d20 chud_strings_equal
+extern "C" bool chud_strings_equal(const wchar_t *text, const wchar_t *other_text)
 {
     bool result = false;
     if (text && other_text)
@@ -551,8 +551,8 @@ extern "C" bool chud_messaging_clamp_index(s_chud_messaging_handle handle, long 
 }
 
 
-// @address 0x491708 chud_messaging_post_medal_for_user
-extern "C" void chud_messaging_post_medal_for_user(long user_index, long medal_value)
+// @address 0x491708 chud_messaging_post_metagame_medal
+extern "C" void chud_messaging_post_metagame_medal(long user_index, long medal_value)
 {
     if (user_index < 4 && campaign_metagame_is_enabled() && medal_value != 2)
     {

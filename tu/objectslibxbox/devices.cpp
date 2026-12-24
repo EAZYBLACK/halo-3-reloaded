@@ -677,9 +677,9 @@ extern "C" bool device_set_position_track(long device_index, long animation_name
                             real_matrix4x3 current;
                             {
                                 real_matrix4x3 initial;
-                                animation_definitions_get_animation_root_matrix(
+                                animation_graph_get_animation_root_matrix(
                                     manager->m_graph_tag_index, animation_id, 0.0f, render_model, &initial);
-                                animation_definitions_get_animation_root_matrix(
+                                animation_graph_get_animation_root_matrix(
                                     manager->m_graph_tag_index, animation_id, frame, render_model, &current);
                                 c_model_animation_graph *graph = (c_model_animation_graph *)tag_get(0, manager->m_graph_tag_index);
                                 long node_index = devices_animation_graph_find_node(graph, 459);
@@ -704,7 +704,7 @@ extern "C" bool device_set_position_track(long device_index, long animation_name
                                 if (previous_frame > 0.0f)
                                 {
                                     real_matrix4x3 previous;
-                                    animation_definitions_get_animation_root_matrix(manager->m_graph_tag_index,
+                                    animation_graph_get_animation_root_matrix(manager->m_graph_tag_index,
                                         animation_id, previous_frame, render_model, &previous);
                                     real_vector3d delta;
                                     delta.k = current.position.z - previous.position.z;
@@ -780,9 +780,9 @@ extern "C" bool device_set_position_track(long device_index, long animation_name
                             {
                                 real_matrix4x3 first;
                                 real_matrix4x3 last;
-                                animation_definitions_get_animation_root_matrix(
+                                animation_graph_get_animation_root_matrix(
                                     manager->m_graph_tag_index, animation_id, 0.0f, render_model, &first);
-                                animation_definitions_get_animation_root_matrix(
+                                animation_graph_get_animation_root_matrix(
                                     manager->m_graph_tag_index, animation_id, duration, render_model, &last);
                                 real_vector3d delta;
                                 delta.j = last.position.y - first.position.y;

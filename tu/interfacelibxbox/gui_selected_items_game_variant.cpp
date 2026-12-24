@@ -43,7 +43,7 @@
 // @address 0x5078a0 ?get_integer_value@c_gui_game_variant_subitem_selectable_item_datasource@@UAA_NJJPAJ@Z
 // @address 0x507b08 ?get_string_id_value@c_gui_game_variant_subitem_selectable_item_datasource@@UAA_NJJPAJ@Z
 // @address 0x507c38 ?begin_saved_game_files_enumeration@c_gui_game_variant_subitem_selectable_item_datasource@@QAAXXZ
-// @address 0x507dc0 gui_game_variant_begin_autosave_queue_enumeration
+// @address 0x507dc0 gui_game_variant_subitem_selectable_item_datasource_update_content_enumeration
 // @address 0x506b70 ??0c_gui_game_variant_selected_item@@QAA@PBUs_gui_selected_items_block@@W4e_gui_selected_item_location@@JPBUs_file_reference@@JJ_N3@Z
 // @address 0x507f68 ?is_busy@c_gui_game_variant_subitem_selectable_item_datasource@@UAA_NXZ
 // @address 0x507bf0 ?get_gui_selected_item@c_gui_game_variant_subitem_selectable_item_datasource@@UBAPBVc_gui_selected_item@@J@Z
@@ -425,7 +425,7 @@ void c_gui_game_variant_subitem_selectable_item_datasource::update()
     if (m_game_engine_type == 0)
         begin_saved_game_files_enumeration();
     else
-        gui_game_variant_begin_autosave_queue_enumeration(this);
+        gui_game_variant_subitem_selectable_item_datasource_update_content_enumeration(this);
 }
 
 // 0x4eda68
@@ -459,7 +459,7 @@ bool c_gui_game_variant_subitem_selectable_item_datasource::get_integer_value(lo
             if (item->get_location() == _gui_stored_item_location_autosave_queue) {
                 s_gui_selected_items_block metadata;
                 const unsigned __int64 *unique_id = (const unsigned __int64 *)item->get_metadata(&metadata);
-                *value = (unsigned char)saved_game_files_has_unique_id(m_controller_index, *unique_id);
+                *value = (unsigned char)saved_game_files_does_file_exist(m_controller_index, *unique_id);
                 valid = true;
                 break;
             } else {
@@ -542,7 +542,7 @@ void c_gui_game_variant_subitem_selectable_item_datasource::begin_saved_game_fil
 {
     if (!m_enumeration_complete) {
         s_saved_game_queue_item item;
-        while (m_queue.has_items() && saved_game_queue_try_and_get_next(&m_queue, &item)) {
+        while (m_queue.has_items() && autosave_queue_enumerator_dequeue_item(&m_queue, &item)) {
             if (item.state == 1 && m_game_variant_count < 151) {
                 s_gui_selected_items_block metadata;
                 gui_selected_items_unpack_metadata((s_gui_selected_items_block *)(&metadata), &item.metadata);
@@ -561,7 +561,7 @@ void c_gui_game_variant_subitem_selectable_item_datasource::begin_saved_game_fil
     }
 }
 
-extern "C" void gui_game_variant_begin_autosave_queue_enumeration(c_gui_game_variant_subitem_selectable_item_datasource *datasource)
+extern "C" void gui_game_variant_subitem_selectable_item_datasource_update_content_enumeration(c_gui_game_variant_subitem_selectable_item_datasource *datasource)
 {
     if (datasource->m_enumeration_complete)
         return;
@@ -570,7 +570,7 @@ extern "C" void gui_game_variant_begin_autosave_queue_enumeration(c_gui_game_var
         return;
     if (!(bool)((catalogue->m_flags.value >> 1) & 1))
         return;
-    long index = content_catalogue_get_first_item_index(catalogue);
+    long index = content_catalogue_first_content_item_index(catalogue);
     if (index != -1) {
 #if !defined(_XBOX) || defined(__clang__)
         // Saved variants take priority when the fixed-size list is full.
@@ -584,7 +584,7 @@ extern "C" void gui_game_variant_begin_autosave_queue_enumeration(c_gui_game_var
                 break;
             s_saved_game_item_metadata_packed metadata;
             if (content_catalogue_item_metadata_matches(catalogue, index, &metadata)) {
-                bool active = content_catalogue_is_item_corrupt(catalogue, index);
+                bool active = content_catalogue_content_item_is_corrupt(catalogue, index);
                 if ((unsigned int)(metadata.file_type - 1) <= 8 && (metadata.game_engine_index == datasource->m_game_engine_type || active)) {
                     s_file_reference reference;
                     if (::c_start_menu_game_editor::load_progress_ui_for_catalogue(
@@ -596,11 +596,11 @@ extern "C" void gui_game_variant_begin_autosave_queue_enumeration(c_gui_game_var
                         datasource->m_game_variant_count = slot + 1;
                         datasource->m_entries[slot] = c_gui_game_variant_selected_item(&display, _gui_stored_item_location_saved_game_file,
                             datasource->m_controller_index, &reference, datasource->m_game_variant_count, 0, active,
-                            content_catalogue_is_item_created(catalogue, index));
+                            content_catalogue_content_item_is_new(catalogue, index));
                     }
                 }
             }
-            index = content_catalogue_get_next_item_index(catalogue, index);
+            index = content_catalogue_next_content_item_index(catalogue, index);
         } while (index != -1);
 #if !defined(_XBOX) || defined(__clang__)
         if (datasource->m_game_engine_type != _game_engine_type_none)

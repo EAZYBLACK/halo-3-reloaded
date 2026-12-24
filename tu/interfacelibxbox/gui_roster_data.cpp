@@ -180,8 +180,8 @@ bool c_gui_roster_data::get_player_identifier(long element_handle, s_player_iden
     return result;
 }
 
-// @address 0x503028 ?get_player_configuration@c_gui_roster_data@@UAA_NJPAUs_player_configuration@@@Z
-bool c_gui_roster_data::get_player_configuration(long element_handle, s_player_configuration *configuration) {
+// @address 0x503028 ?get_player_configuration_value@c_gui_roster_data@@UAA_NJPAUs_player_configuration@@@Z
+bool c_gui_roster_data::get_player_configuration_value(long element_handle, s_player_configuration *configuration) {
     bool result = false;
     if (element_handle >= 0 && element_handle < m_player_count) {
         s_player_row *row = &m_players[element_handle];
@@ -196,7 +196,7 @@ bool c_gui_roster_data::get_player_configuration(long element_handle, s_player_c
 // @address 0x503090 ?get_player_appearance@c_gui_roster_data@@UAA_NJPAUs_player_appearance@@@Z
 bool c_gui_roster_data::get_player_appearance(long element_handle, s_player_appearance *appearance) {
     s_player_configuration configuration;
-    if (get_player_configuration(element_handle, &configuration)) {
+    if (get_player_configuration_value(element_handle, &configuration)) {
         *appearance = configuration.client.appearance;
         return true;
     }
@@ -848,7 +848,7 @@ void c_gui_squad_roster_data::update()
                 controller_index,
                 c_gui_roster_data::get_voice_for_player(m_driving_controler, player_index),
                 special_status,
-                user_interface_networking_has_found_game(),
+                user_interface_networking_should_show_skill(),
                 matchmaking);
             if (row != 0)
             {

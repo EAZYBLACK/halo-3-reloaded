@@ -387,7 +387,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
     result->focus_position = camera_info.unit_origin;
     result->timer = 0.0f;
     result->flags = 0;
-    result->horizontal_field_of_view = chud_get_cinematic_fov_scale() * result->horizontal_field_of_view;
+    result->horizontal_field_of_view = cortana_effect_get_fov_scale() * result->horizontal_field_of_view;
     // PC: the Field of View setting (camera/camera_field_of_view_setting.h), in the third-person vehicle view too.
     result->horizontal_field_of_view *= camera_field_of_view_setting_scale();
     result->horizontal_field_of_view = PIN(result->horizontal_field_of_view, k_following_camera_fov_min, k_following_camera_fov_max);

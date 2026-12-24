@@ -5,8 +5,8 @@ enum e_gui_game_mode;
 
 // Game setup parameters owned by network_session_interface.cpp.
 extern "C" bool network_squad_session_set_ui_game_mode(e_gui_game_mode ui_game_mode);
-extern "C" bool network_squad_session_set_primary_skulls(long value);
-extern "C" bool network_squad_session_set_secondary_skulls(long value);
+extern "C" bool network_squad_session_set_campaign_active_primary_skulls(long value);
+extern "C" bool network_squad_session_set_campaign_active_secondary_skulls(long value);
 extern "C" bool network_squad_session_set_campaign_metagame_scoring(short value);
 extern "C" bool network_squad_session_set_campaign_insertion_point(short value);
 

@@ -31,12 +31,12 @@ struct s_chud_draw_widget_data;
 struct s_chud_render_data;
 struct s_chud_widget_render_data;
 
-extern "C" void chud_draw_cortana_effect_background(real_rectangle2d *rect, const real_point3d *position, const real_vector3d *up,
+extern "C" void cortana_effect_draw_quad(real_rectangle2d *rect, const real_point3d *position, const real_vector3d *up,
     const real_vector3d *left, real_rectangle2d *texture_rect, void (*callback)(), long shader_index);
 float chud_build_geometry_from_navpoint(long user_index, long navpoint_index, long sprite_index, float rotation,
     float scale, struct s_widget_geometry * geometry);
 void chud_draw_widget_geometry(s_widget_geometry *widget_geometry, real_matrix4x3 *anchor_basis, bool p2, bool p3);
-extern "C" bool chud_build_widget_render_data(s_chud_draw_widget_data *draw, s_chud_render_data *render_data, bool text);
+extern "C" bool chud_compute_render_data(s_chud_draw_widget_data *draw, s_chud_render_data *render_data, bool text);
 extern "C" void chud_render_data_fetch_color_output(long user_index, short output_index, s_chud_widget_render_data *widget, real_vector4d *output);
 extern "C" unsigned char chud_compute_anchor_basis(long user_index, s_chud_draw_widget_data *draw, long anchor, real_matrix4x3 *basis);
 
@@ -51,7 +51,7 @@ extern "C" const wchar_t k_two_string_format[];
 void chud_apply_widget_animation_definition(float time, s_chud_animation_definition *animation_definition, real_matrix4x3 *anchor_basis,
     s_widget_geometry *geometry, s_chud_aux_animation_data *aux_animation_data);
 
-extern "C" bool chud_draw_directional_damage_overlay(s_directional_damage *entries, long user_index);
+extern "C" bool chud_directional_damage_generate_damage_flash_texture(s_directional_damage *entries, long user_index);
 extern "C" bool chud_draw_damage_indicators(long user_index);
 extern "C" void chud_draw_curved_hud(int user_index);
 

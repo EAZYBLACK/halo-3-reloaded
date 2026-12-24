@@ -2019,7 +2019,7 @@ void c_window_manager::process_unhandled_events(unsigned long current_millisecon
         {
             bool handled = false;
             bool allow = true;
-            if (game_is_scoreboard_blocked(0) != 0 && !(game_in_progress() && game_is_playback()))
+            if (user_interface_should_show_console_scoreboard(0) != 0 && !(game_in_progress() && game_is_playback()))
                 allow = false;
             if (allow)
             {

@@ -26,9 +26,9 @@ struct s_variant_multiplayer_object_properties_definition;
 extern "C" void map_variant_set_placement_properties(const s_variant_multiplayer_object_properties_definition *properties,
 	s_scenario_object_placement *placement);
 extern "C" long map_variant_find_quota_index(c_map_variant *map_variant, long definition_index);
-extern "C" bool map_variant_reset_transient_state(c_map_variant *map_variant, c_map_variant *other);
+extern "C" bool map_variant_lossily_compare_to(c_map_variant *map_variant, c_map_variant *other);
 extern "C" const s_scenario_multiplayer_object_properties *map_variant_get_object_scenario_multiplayer_properties(c_map_variant *map_variant, long object_index);
-extern "C" bool map_variant_encode_simulation_chunk(c_map_variant *map_variant, long chunk_index, unsigned long *update_mask,
+extern "C" bool map_variant_build_simulation_update(c_map_variant *map_variant, long chunk_index, unsigned long *update_mask,
 	long state_count, s_map_variant_object_simulation_state *states);
 extern "C" void map_variant_handle_local_physics_attachment(c_map_variant *map_variant, long placement_index);
 extern "C" void map_variant_get_variant_object_spawn_location(c_map_variant *map_variant, long variant_object_index, real_point3d *position,

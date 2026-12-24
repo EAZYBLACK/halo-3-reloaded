@@ -699,7 +699,7 @@ bool actor_handle_morph(long actor_index, long object_index, long character_inde
         object_get_origin(object_index, &placement.position);
         object_get_orientation(object_index, &placement.forward, &placement.up);
         placement.model_variant_index = 0;
-        object_get_action_points(object_index, &placement);
+        ai_object_match_change_colors(object_index, &placement);
         new_object = object_new(&placement);
     }
     if (new_object != -1) {

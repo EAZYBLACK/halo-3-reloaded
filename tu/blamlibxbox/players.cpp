@@ -1629,7 +1629,7 @@ void players_set_unit_for_player_views(int index, int value)
         }
         if (child_index == -1)
             break;
-        players_set_user_unit(child_index, value);
+        player_mapping_output_user_set_unit(child_index, value);
     }
 }
 
@@ -1647,7 +1647,7 @@ void players_remove_local_player(long player_index)
                 break;
             long occupant = globals->output_user_player_mapping[controller_index];
             if (occupant != -1) {
-                players_set_user_unit(controller_index, -1);
+                player_mapping_output_user_set_unit(controller_index, -1);
                 globals = player_mapping_globals;
                 globals->player_output_user_mapping.player_output_user_mapping[datum_index_to_absolute_index(occupant)] &= ~(1 << controller_index);
                 globals->output_user_player_mapping[controller_index] = -1;
@@ -1680,7 +1680,7 @@ extern "C" void players_set_local_player(long input_user_index, long player_inde
     long previous_player_index = players_controller_array_element(mapping->output_user_player_mapping, player_offset - offsetof(s_player_mapping_globals, output_user_player_mapping));
     if (previous_player_index != player_index) {
         if (player_index == NONE) {
-            players_set_user_unit(input_user_index, NONE);
+            player_mapping_output_user_set_unit(input_user_index, NONE);
             mapping = player_mapping_globals;
             mapping->player_output_user_mapping.player_output_user_mapping[(unsigned short)previous_player_index] &= ~(1 << input_user_index);
             players_controller_array_element(mapping->output_user_player_mapping, player_offset - offsetof(s_player_mapping_globals, output_user_player_mapping)) = NONE;
@@ -1693,7 +1693,7 @@ extern "C" void players_set_local_player(long input_user_index, long player_inde
             players_controller_array_element(mapping->output_user_player_mapping, player_offset - offsetof(s_player_mapping_globals, output_user_player_mapping)) = player_index;
             mapping->player_output_user_mapping.player_output_user_mapping[absolute_player_index] |= 1 << input_user_index;
             mapping->active_output_user_count++;
-            players_set_user_unit(input_user_index, player->unit_index);
+            player_mapping_output_user_set_unit(input_user_index, player->unit_index);
         }
     }
 }
@@ -1717,27 +1717,27 @@ static __forceinline void players_control_set_unit(long user_index, long unit_in
         s_player_control_state *state = &globals->states[user_index];
         if (!globals->initialized || state->unit_index != unit_index) {
             state->unit_index = unit_index;
-            player_control_set_action_from_unit(unit_index, &state->action);
+            player_control_copy_state_from_unit(unit_index, &state->action);
         }
     }
 }
 
-// @address 0x207ea0 players_set_user_unit
-void players_set_user_unit(int user_index, int unit_index)
+// @address 0x207ea0 player_mapping_output_user_set_unit
+void player_mapping_output_user_set_unit(int user_index, int unit_index)
 {
     long previous_unit_index = player_mapping_globals->output_user_unit_mapping[user_index];
     if (unit_index != previous_unit_index) {
         if (unit_index != NONE) {
-            players_set_user_unit(user_index, NONE);
+            player_mapping_output_user_set_unit(user_index, NONE);
             player_mapping_globals->output_user_unit_mapping[user_index] = unit_index;
             players_control_set_unit(user_index, unit_index);
             first_person_weapon_attach(user_index, unit_index, true);
             game_engine_user_has_new_unit_index(user_index, unit_index);
-            effect_update_first_person_user_flags(unit_index, user_index, true);
+            effects_notify_unit_user_change(unit_index, user_index, true);
         } else {
             players_control_set_unit(user_index, NONE);
             first_person_weapon_attach(user_index, NONE, true);
-            effect_update_first_person_user_flags(previous_unit_index, user_index, false);
+            effects_notify_unit_user_change(previous_unit_index, user_index, false);
             player_mapping_globals->output_user_unit_mapping[user_index] = NONE;
         }
     }
@@ -2260,8 +2260,8 @@ void players_update_activation(void)
     }
 }
 
-// @address 0x1e7b18 players_remap_cooperative_users
-void players_remap_cooperative_users(int value)
+// @address 0x1e7b18 players_rebuild_user_mapping
+void players_rebuild_user_mapping(int value)
 {
     if (!game_is_playback())
         return;
@@ -2290,7 +2290,7 @@ void players_remap_cooperative_users(int value)
         for (long controller = 0; controller < 4; controller++) {
             long occupant = globals->output_user_player_mapping[controller];
             if (occupant != -1) {
-                players_set_user_unit(controller, -1);
+                player_mapping_output_user_set_unit(controller, -1);
                 globals = player_mapping_globals;
                 globals->player_output_user_mapping.player_output_user_mapping[datum_index_to_absolute_index(occupant)] &= ~(1 << controller);
                 globals->output_user_player_mapping[controller] = -1;
@@ -2360,10 +2360,10 @@ void players_initialize_for_saved_game(long flags)
         long local_player_count;
         game_player_options local_players[16];
         user_interface_build_local_machine_and_players(&local_machine_identifier, &local_player_count, local_players);
-        players_remap_local_players(&local_machine_identifier, local_players);
+        players_remap_local_machine(&local_machine_identifier, local_players);
     }
     if (game_is_playback())
-        players_remap_cooperative_users(true);
+        players_rebuild_user_mapping(true);
 }
 
 
@@ -3041,7 +3041,7 @@ void players_handle_deleted_object(long player_index)
             if (object_index != NONE) {
                 object_datum *object = (object_datum *)object_get(object_index);
                 if ((unsigned short)object->map_variant_index != 0xffff) {
-                    bool b = !g_havok_memory_allocator_locked && g_registered_thread_index == 1 && restricted_region_is_available(3);
+                    bool b = !g_havok_memory_allocator_locked && g_registered_thread_index == 1 && restricted_region_primary_locked_for_current_thread(3);
                     bool nb = !b;
                     // match: 0x1ef5d0: volatile pointer cast preserves memory access order
                     game_engine_sandbox_stop_editing_object((short)*(volatile unsigned short *)&object->map_variant_index, 0.0f, nb);
@@ -3617,8 +3617,8 @@ static __forceinline void players_remap_collect_local_options(const game_player_
     SET_BIT(local_controller_mask, controller_index, true);
 }
 
-// @address 0x1ef960 players_remap_local_players
-extern "C" void players_remap_local_players(s_machine_identifier *local_machine_identifier, game_player_options *local_players)
+// @address 0x1ef960 players_remap_local_machine
+extern "C" void players_remap_local_machine(s_machine_identifier *local_machine_identifier, game_player_options *local_players)
 {
     long local_machine_index = NONE;
     unsigned long local_user_mask = 0;
@@ -3963,7 +3963,7 @@ void players_set_machines(unsigned long new_machine_valid_mask, const s_machine_
         if (local_machine_index != NONE) {
             if (globals->local_machine_index == NONE) {
                 players_set_local_machine(&globals->local_machine_identifier);
-                players_remap_cooperative_users(true);
+                players_rebuild_user_mapping(true);
             } else {
                 globals->local_machine_index = local_machine_index;
             }
@@ -4083,7 +4083,7 @@ void player_reset(long player_index, bool new_player, bool initial_spawn, const 
                     }
                 }
                 if (first_local_player && !options->left_game)
-                    players_remap_cooperative_users(1);
+                    players_rebuild_user_mapping(1);
             } else {
                 players_set_input_user(player_index, options->user_index);
                 players_set_input_controller(player_index, options->controller_index);
@@ -4404,7 +4404,7 @@ extern "C" void player_delete(long player_index)
         mapping->active_input_controller_count--;
     }
     players_remove_local_player(player_index);
-    players_remap_cooperative_users(0);
+    players_rebuild_user_mapping(0);
     datum_delete(player_data, player_index);
     game_engine_player_deleted(player_index);
     objects_handle_deleted_player(player_index);
@@ -4942,7 +4942,7 @@ void player_leave_game_internal(long player_index)
             ai_player++;
         } while (ai_count != 0);
     }
-    players_remap_cooperative_users(false);
+    players_rebuild_user_mapping(false);
     tag_resources_unlock_game(lock);
 }
 

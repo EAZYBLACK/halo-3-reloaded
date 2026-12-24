@@ -26,7 +26,7 @@ extern "C" void simulation_view_failed_to_join(c_simulation_view *view);
 extern "C" void simulation_view_synchronous_catchup_send_data(c_simulation_view *view);
 extern "C" unsigned char simulation_view_distributed_join_in_progress(c_simulation_view *self);
 extern "C" void gui_screen_download_widget_update(c_gui_screen_download_widget *screen);
-extern "C" bool simulation_view_is_session_valid(c_simulation_view *view, unsigned long identifier, const void *data);
+extern "C" bool simulation_view_establishment_verify_cache_file_signature(c_simulation_view *view, unsigned long identifier, const void *data);
 extern "C" void set_joining_view_establishment(c_simulation_view *, e_simulation_view_establishment_mode, long);
 
 class c_simulation_view

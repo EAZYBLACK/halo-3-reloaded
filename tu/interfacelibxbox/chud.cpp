@@ -945,8 +945,8 @@ static __forceinline bool chud_cinematic_letterbox_active()
         active = cinematic_globals->in_progress && cinematic_globals->letter_box && cinematic_globals->letter_box_amount > 0.0f;
     return active;
 }
-// @address 0x489168 chud_can_draw_for_user
-extern "C" unsigned char chud_can_draw_for_user(int user_index)
+// @address 0x489168 chud_should_draw_screen_saved_film
+extern "C" unsigned char chud_should_draw_screen_saved_film(int user_index)
 {
     bool result = true;
     if (user_index == -1)
@@ -1774,8 +1774,8 @@ static __forceinline float chud_strip_scales(long strip_index, float *center_sca
 }
 
 
-// @address 0x13bbc0 chud_get_cinematic_fov_scale
-extern "C" float chud_get_cinematic_fov_scale(void)
+// @address 0x13bbc0 cortana_effect_get_fov_scale
+extern "C" float cortana_effect_get_fov_scale(void)
 {
     float one = 1.0f;
     float result = one;
@@ -1826,8 +1826,8 @@ extern "C" float chud_get_cinematic_fade(void)
     return result;
 }
 
-// @address 0x49ee38 chud_compute_strip_points
-extern "C" void chud_compute_strip_points(long strip_index, s_chud_strip_point *points)
+// @address 0x49ee38 cortana_effect_build_tentacle
+extern "C" void cortana_effect_build_tentacle(long strip_index, s_chud_strip_point *points)
 {
     float center_scale;
     float width_scale;
@@ -1894,7 +1894,7 @@ extern "C" void chud_draw_cinematic_strips(void)
                         s_widget_geometry geometry;
                         geometry.texture_handle = -1;
                         s_chud_cinematic_strip strip;
-                        chud_compute_strip_points(strip_index, strip.points);
+                        cortana_effect_build_tentacle(strip_index, strip.points);
                         chud_build_strip_geometry(strip.points, &geometry);
                         cortana_effect_draw_tentacle_geometry(strip_index, 50, position.x, position.y, &geometry);
                     }
@@ -2134,8 +2134,8 @@ __forceinline c_chud_impulse_manager *c_chud_impulse_manager::get(long user_inde
     return &c_chud_manager::x_persistent_user_data[user_index].m_impulse_manager;
 }
 
-// @address 0x489700 chud_set_cutscene_title
-extern "C" void chud_set_cutscene_title(const wchar_t *text, float seconds)
+// @address 0x489700 chud_set_campaign_objective
+extern "C" void chud_set_campaign_objective(const wchar_t *text, float seconds)
 {
     for (long user_index = inl_players_first_active_user(); user_index != -1; user_index = players_next_active_user(user_index)) {
         s_chud_persistent_display_state *update = &c_chud_manager::x_persistent_user_data[user_index].m_display_state;
@@ -3012,7 +3012,7 @@ extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, chud_
                         state->transient_score += owner_slot->last_delta;
                         state->active_player_subtotals[slot] -= owner_slot->last_delta;
                     }
-                    state->multiplier = campaign_metagame_get_score_scale();
+                    state->multiplier = campaign_metagame_scenario_subtotal_multiplier_get();
                     state->time_multiplier = campaign_metagame_get_time_multiplier(g_campaign_metagame_player_globals.total_elapsed_tick_count, 0);
                     state->multikill_available = owner_slot->timer0 > 0;
                     state->negative_transient_score = owner_slot->points;
@@ -3677,7 +3677,7 @@ extern "C" void cortana_effect_render_composite_pass(void)
                     (s_chud_curve_follower *)reference->color_scale_effect.address, (g_chud_cinematic_state)->ticks, &saturation, 0, 0);
         }
     }
-    rasterizer_set_hue_saturation_constants(g_screenshot_hue_saturation, adjustments.x, adjustments.y, adjustments.z, &filter,
+    hue_saturation_control_set_hue_saturaton_and_color_filters(g_screenshot_hue_saturation, adjustments.x, adjustments.y, adjustments.z, &filter,
         &offset);
     float screen_width = g_chud_draw_globals.width;
     float screen_height = g_chud_draw_globals.height;
@@ -3695,7 +3695,7 @@ extern "C" void cortana_effect_render_composite_pass(void)
     wave.j = periodic_function_evaluate(10, phase + 84.823006f) - 0.5f;
     real_rectangle2d texture_bounds;
     chud_screen_texture_bounds(&texture_bounds, &wave, &texture_scale);
-    chud_draw_cortana_effect_background(&bounds, &position, &up, &left, &texture_bounds, chud_set_cinematic_textures, 22);
+    cortana_effect_draw_quad(&bounds, &position, &up, &left, &texture_bounds, chud_set_cinematic_textures, 22);
     c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)1);
 }
 
@@ -3940,7 +3940,7 @@ extern "C" void chud_draw_text_widgets(long user_index)
 extern "C" void chud_draw_curved_hud(int user_index)
 {
 
-    if (chud_can_draw_for_user(user_index) != 0
+    if (chud_should_draw_screen_saved_film(user_index) != 0
         && chud_globals != 0
         && (unsigned int)user_index <= 3
         && chud_draw_begin(user_index, 1.0f, 0, 1) != 0)
@@ -4500,7 +4500,7 @@ extern "C" bool chud_draw_damage_indicators(long user_index)
                 g_rasterizer_alpha_blend_mode = 0;
                 D3DDevice_SetRenderState_AlphaBlendEnable(g_rasterizer_device, 0);
             }
-            result = chud_draw_directional_damage_overlay(user.m_directional_damage.instances, user_index);
+            result = chud_directional_damage_generate_damage_flash_texture(user.m_directional_damage.instances, user_index);
             if (result)
                 c_rasterizer::resolve_surface((c_rasterizer::e_surface)25, 0, 0, 0, 0);
             c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)3);

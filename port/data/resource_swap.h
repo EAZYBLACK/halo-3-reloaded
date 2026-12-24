@@ -28,7 +28,7 @@
  * offsets, channel tables), so 1 converts disk data to host order and 0 converts it back.
  *
  * The game's hook (port/GAME-CHANGES.md, E1) is port_resource_swap_page, once per page when it has been read,
- * decompressed and hash-checked (tag_resource_page_table_set_page_ready), before any resource on it is fixed up.
+ * decompressed and hash-checked (tag_resource_page_table_mark_valid_page_internal), before any resource on it is fixed up.
  *
  * Host C/C++ with C linkage, no C++ runtime (port/data).
  */

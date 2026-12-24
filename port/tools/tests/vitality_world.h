@@ -257,7 +257,7 @@ void unit_damage_aftermath_apply(long target,const s_damage_aftermath_result_dat
     seen.unit_target=target;
     seen.unit_request=*data;
 }
-void damage_handle_kill_achievements(...) {}
+void damage_record_player_kill_for_achievement(...) {}
 void campaign_metagame_process_kill(...) {}
 void player_training_notify_kill(...) {}
 void weapon_report_kill(...) { assert(false); }
@@ -269,7 +269,7 @@ void damage_section_response_fire(const s_model_damage_info *,long,const s_damag
     seen.response_mask |= FLAG(index);
     seen.response_owner = owner->object_index;
 }
-bool vehicle_has_passengers(long,bool,bool,long,bool *,long *) { return passengers; }
+bool object_is_vehicle_occupied_by_object_or_player(long,bool,bool,long,bool *,long *) { return passengers; }
 void unit_damage_aftermath_compute(...) {}
 void object_update_collision_culling(long) {}
 void object_set_damage_owner(...) {}

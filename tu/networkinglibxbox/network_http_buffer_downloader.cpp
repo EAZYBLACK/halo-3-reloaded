@@ -89,7 +89,7 @@ void c_http_buffer_downloader::get_data()
         long now = (long)GetTickCount();
         s_network_storage_cache_key key;
         online_url_make_cache_key(m_url.m_string.m_string, (char *)&key);
-        if (http_buffer_downloader_is_cache_invalid(this, &key))
+        if (http_buffer_downloader_does_cache_entry_need_to_be_updated(this, &key))
             reset();
         if (m_internal_status == 0)
         {
@@ -490,13 +490,13 @@ extern "C" long network_http_buffer_downloader_get_map_variant(
 }
 
 
-// @address 0x9fcd0 http_buffer_downloader_is_cache_invalid
+// @address 0x9fcd0 http_buffer_downloader_does_cache_entry_need_to_be_updated
 static __forceinline bool network_http_buffer_downloader_hash_equal(const s_network_http_request_hash *a, const s_network_http_request_hash *b)
 {
     return memcmp(a, b, sizeof(*a)) == 0;
 }
 
-extern "C" unsigned char http_buffer_downloader_is_cache_invalid(
+extern "C" unsigned char http_buffer_downloader_does_cache_entry_need_to_be_updated(
     c_http_buffer_downloader *downloader, const s_network_storage_cache_key *key)
 {
     c_network_storage_manifest *manifest = (c_network_storage_manifest *)network_storage_manifest_get();

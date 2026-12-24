@@ -36,7 +36,7 @@ void observer_fix_focus_position_to_safe_position(long object_index, union real_
 extern "C" void observer_penetration_check_volume(real_point3d *point, const real_vector3d *direction, const real_point3d *start, float distance, float radius);
 void observer_update_polynomial(long user_index);
 void observer_update_velocities(long user_index);
-extern "C" void observer_update_interpolation(long user_index);
+extern "C" void observer_update_positions(long user_index);
 extern "C" void observer_compute_result(long user_index, float *effect);
 extern "C" void observer_perform_collision(long user_index, float *effect, float elapsed);
 

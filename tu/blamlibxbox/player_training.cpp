@@ -1080,8 +1080,8 @@ static __forceinline long player_training_first_input_user(void)
     return result;
 }
 
-// @address 0x234e50 player_training_set_user_bit
-void player_training_set_user_bit(int bit)
+// @address 0x234e50 player_training_activate_internal
+void player_training_activate_internal(int bit)
 {
     long input_user_index = player_training_first_input_user();
     if (input_user_index != NONE) {

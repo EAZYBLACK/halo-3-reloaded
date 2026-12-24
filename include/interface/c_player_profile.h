@@ -205,7 +205,7 @@ class c_player_profile_interface { public:
     __forceinline void dirty_or_from_gamercard(bool force) { dirty_or(force); }
     void propagate_settings();
     void update(e_controller_index controller_index);
-    long get_total_achievement_value() const;
+    long get_total_achievement_points() const;
     // TU2 (12070): also takes the model, region and permutation being checked (see the default case).
     bool get_hidden_unlockable_unlocked(long unlockable, long character, long region, char selection) const;
     // match: 0x495028: existing inline twin of the placed out-of-line getter.

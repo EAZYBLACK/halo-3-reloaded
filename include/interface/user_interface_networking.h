@@ -92,7 +92,7 @@ void user_interface_network_dialogs_update();
 class c_dialog_result_message;
 bool user_interface_networking_handle_dialog_result(const c_dialog_result_message *message);
 
-extern "C" bool user_interface_networking_is_throttled(void);
+extern "C" bool user_interface_networking_xbox_guide_was_active_recently(void);
 extern "C" long user_interface_networking_get_current_location(void);
 extern "C" bool user_interface_networking_dialogs_handle_results(const c_dialog_result_message *message);
 extern "C" bool user_interface_networking_set_session_advertisement(long advertisement);

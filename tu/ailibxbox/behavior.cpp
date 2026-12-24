@@ -7094,8 +7094,8 @@ void behavior_activity_default_control(long actor_index, c_behavior_state *state
     }
 }
 
-// @address 0x562338 behavior_activity_can_execute
-extern "C" bool behavior_activity_can_execute(long actor_index)
+// @address 0x562338 behavior_activity_command_script_allows_activity
+extern "C" bool behavior_activity_command_script_allows_activity(long actor_index)
 {
     bool result = true;
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
@@ -7112,7 +7112,7 @@ short behavior_activity_get_desire(long actor_index, const s_behavior_input *, c
 {
     short result = 0;
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
-    if ((unsigned short)actor->activity_index != 0xffff && behavior_activity_can_execute(actor_index))
+    if ((unsigned short)actor->activity_index != 0xffff && behavior_activity_command_script_allows_activity(actor_index))
         result = 3;
     return result;
 }
@@ -7145,7 +7145,7 @@ short behavior_activity_next(long actor_index, c_behavior_state *state, c_behavi
     bool finished = false;
     if ((unsigned short)actor->activity_index == 0xffff)
         finished = true;
-    else if (!behavior_activity_can_execute(actor_index))
+    else if (!behavior_activity_command_script_allows_activity(actor_index))
         finished = true;
     else if (behavior_activity_command_allows(actor_index)) {
         const s_activity_info *activity = &g_activity_info[actor->activity_index];
@@ -8562,7 +8562,7 @@ short behavior_activity_decide(long actor_index, short layer, c_behavior_state *
     long script_index = actor->command_list_active;
     actor->pose_allowed = true;
     if (script_index != NONE) {
-        if (behavior_activity_can_execute(actor_index)) {
+        if (behavior_activity_command_script_allows_activity(actor_index)) {
             cs_actor_execute_command_script(actor_index, actor->command_list_active, &script_result, parent_state);
             if (script_result != 2)
                 result = script_result;

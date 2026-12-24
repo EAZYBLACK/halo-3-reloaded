@@ -536,7 +536,7 @@ extern "C" unsigned char main_events_pending(void)
         if (main_globals.reset_map != 0) break;
         if (main_globals.revert_map != 0) break;
         if (main_globals.modify_active_cinematic_tag != 0) break;
-        if ((unsigned char)saved_film_is_update_pending() != 0) break;
+        if ((unsigned char)saved_film_manager_has_pending_global_state_change() != 0) break;
         if (main_globals.gamestate_decompression_pending != 0) break;
         if (game_state_globals.compressed.lock_pending != 0) break;
         if (main_globals.reset_zone_resources != 0) break;
@@ -589,7 +589,7 @@ extern "C" {
 extern "C" void main_update_resource_demands(c_tag_resource_cache_new *globals, s_tag_resource_cache_external_access_tables *tables,
     c_tag_resource_demand_callback *demand_interface)
 {
-    if (!tag_resource_cache_is_loaded(&globals->m_page_table))
+    if (!tag_resource_page_table_all_pending_pages_processed(&globals->m_page_table))
         return;
     c_tag_resource_page_table_control_interface *control_interface = (c_tag_resource_page_table_control_interface *)&globals->m_resource_address_cache;
     c_tag_resource_cache_controller *controller = &globals->m_controller;
@@ -2926,7 +2926,7 @@ void main_loop_body()
         s_async_task task;
         memset(&task, 0, sizeof(task));
         g_global_preferences_close_state.task = async_task_add_ex(_async_priority_blocking_generic, &task,
-            _async_category_none, close_file_callback,
+            _async_category_none, shell_flush_utility_drive_callback,
             &g_global_preferences_close_state.done, true);
         if (g_global_preferences_close_state.task != -1)
             g_global_preferences_close_state.requested = false;
@@ -3023,7 +3023,7 @@ void main_loop_body()
             main_update_effects_and_sound(game_seconds_elapsed);
             director_update(world_seconds_elapsed);
             observer_update(world_seconds_elapsed);
-            game_engine_update_scoreboard(world_seconds_elapsed);
+            game_engine_interface_update(world_seconds_elapsed);
             if (chud_globals)
             {
                 game_engine_update_waypoint_timers(g_chud_scripting_globals);
@@ -3378,7 +3378,7 @@ void main_loop_process_global_state_changes()
         unsigned long flags = 0;
         SET_BIT(flags, 0, main_globals.reverted_by_scripting);
         SET_BIT(flags, 1, main_globals.keep_playing_cinematic_outros_on_revert);
-        campaign_metagame_update_scores_before_revert();
+        campaign_metagame_notify_reverting();
 #if !defined(_XBOX) || defined(__clang__)
         simulation_campaign_state_host_reload_begin();
 #endif
@@ -3386,7 +3386,7 @@ void main_loop_process_global_state_changes()
 #if !defined(_XBOX) || defined(__clang__)
         simulation_campaign_state_host_reload_end();
 #endif
-        campaign_metagame_update_scores_after_revert();
+        campaign_metagame_notify_reverting_finished();
         c_datamine event(0, "checkpoint load", 1, "main");
         main_globals.reverted_by_scripting = 0;
         main_globals.keep_playing_cinematic_outros_on_revert = 0;
@@ -3396,7 +3396,7 @@ void main_loop_process_global_state_changes()
         main_reset_map_private();
     if (main_globals.modify_active_cinematic_tag != 0)
         main_globals.modify_active_cinematic_tag = 0;
-    if ((unsigned char)saved_film_is_update_pending() != 0)
+    if ((unsigned char)saved_film_manager_has_pending_global_state_change() != 0)
     {
         saved_film_get_player_views(&film_views);
         if (g_saved_film_timer_globals.game_state_load_pending)

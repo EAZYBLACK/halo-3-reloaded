@@ -135,6 +135,6 @@ bool ai_handle_resurrection(long unit_index);
 
 struct object_placement_data;
 
-extern "C" void object_get_action_points(long object_index, object_placement_data *out);
+extern "C" void ai_object_match_change_colors(long object_index, object_placement_data *out);
 
 #endif // AI_AI_ACTIONS_H

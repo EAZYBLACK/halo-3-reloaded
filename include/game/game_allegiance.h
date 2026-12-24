@@ -9,7 +9,7 @@ struct game_allegiance;
 
 void game_allegiance_broken(struct game_allegiance * _sym_p0, bool broken, bool force, bool notify);
 void __tls_set_g_game_allegiance_globals_allocator(void *value);
-extern "C" long game_allegiance_get_player_team(long player_index);
+extern "C" long game_get_player_team(long player_index);
 extern "C" void game_allegiance_propogate_broken(long team_a, long team_b, bool broken, bool permanently);
 bool game_team_is_friendly(e_game_team team, e_game_team other_team);
 bool game_team_is_enemy(e_game_team team_a, e_game_team team_b);

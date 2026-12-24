@@ -14,12 +14,12 @@ bool water_physics_update(long object_index);
 
 class c_global_material_type;
 
-extern "C" bool water_physics_try_and_get_material(const real_point3d *point, c_global_material_type *material_type, long *material_name);
-extern "C" float water_physics_get_depth_at_point(const real_point3d *point);
+extern "C" bool scenario_position_underwater(const real_point3d *point, c_global_material_type *material_type, long *material_name);
+extern "C" float scenario_position_water_depth(const real_point3d *point);
 
 struct s_water_physics_model;
 
-extern "C" unsigned char water_physics_test_ripple_spawn(const s_water_physics_model *model, long object_index, float depth, float speed,
+extern "C" unsigned char water_physcis_model_sphere_should_create_rippple(const s_water_physics_model *model, long object_index, float depth, float speed,
     long sequence, long scale);
 
 #endif // PHYSICS_WATER_PHYSICS_H

@@ -25,7 +25,7 @@ class c_network_session;
 extern "C" bool network_life_cycle_try_and_get_squad_session(c_network_session **session);
 extern "C" bool network_life_cycle_in_session(c_network_session **session);
 extern "C" bool network_life_cycle_is_squad_host(void);
-extern "C" void network_life_cycle_handle_lost_connection(void);
+extern "C" void network_life_cycle_notify_lost_connection(void);
 extern "C" bool network_life_cycle_can_download_files(void);
 c_network_session *&network_life_cycle_session_storage();
 extern "C" bool network_life_cycle_initialize(void *observer, void *session_manager, void *squad_session_one, void *squad, void *group);

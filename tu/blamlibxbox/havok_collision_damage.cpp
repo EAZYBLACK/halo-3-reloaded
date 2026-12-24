@@ -100,8 +100,8 @@ struct s_havok_collision_damage_game_cache {
 // @address 0x8e62b3 havok_collision_damage_disabled
 bool havok_collision_damage_disabled;
 
-// @address 0x273140 havok_collision_damage_collect_objects
-extern "C" void havok_collision_damage_collect_objects(int object_index, int *indices)
+// @address 0x273140 havok_collision_damage_can_apply_to_object
+extern "C" void havok_collision_damage_can_apply_to_object(int object_index, int *indices)
 {
   s_object_header *header = object_header_get(object_index);
   unit_datum *datum = (unit_datum *)header->datum;
@@ -120,7 +120,7 @@ extern "C" void havok_collision_damage_collect_objects(int object_index, int *in
       header = object_header_get(child_index);
       datum = (unit_datum *)header->datum;
       if (((1 << header->object_type) & 0x1003) != 0)
-        havok_collision_damage_collect_objects(child_index, indices);
+        havok_collision_damage_can_apply_to_object(child_index, indices);
       child_index = datum->object.next_object_index;
     } while (child_index != -1);
   }
@@ -133,14 +133,14 @@ extern "C" void havok_collision_damage_apply_absolute_damage_recursive(const s_c
 {
   int indices[513];
   indices[0] = 0;
-  havok_collision_damage_collect_objects(object_index, indices);
+  havok_collision_damage_can_apply_to_object(object_index, indices);
   for (int i = 0; i < indices[0]; i++)
     havok_collision_damage_apply_absolute_damage(
         collision_damage, point, indices[i + 1], impulse, material_type, speed, relative_speed, false, damage_owner_object_index);
 }
 
-// @address 0x273228 havok_collision_damage_can_damage_objects
-extern "C" bool havok_collision_damage_can_damage_objects(long object_index1, long object_index2)
+// @address 0x273228 havok_collision_damage_game_can_apply_to_object
+extern "C" bool havok_collision_damage_game_can_apply_to_object(long object_index1, long object_index2)
 {
   bool result = true;
   if (game_simulation::game_is_distributed()) {
@@ -609,7 +609,7 @@ extern "C" bool havok_collision_damage_apply_game_damage(const s_collision_damag
       havok_collision_damage_object_can_take_damage(object_index, false))
   {
     c_havok_component *other_havok_component = havok_collision_damage_get_havok_component(other_object->havok_component_index);
-    if (havok_collision_damage_can_damage_objects(object_index, other_havok_component->get_object_index()) &&
+    if (havok_collision_damage_game_can_apply_to_object(object_index, other_havok_component->get_object_index()) &&
         other_havok_component->get_rigid_body_count() > 0)
     {
       s_object_definition *other_definition =
@@ -750,7 +750,7 @@ extern "C" void havok_collision_damage_apply_game_damage_recursive(const s_colli
 {
   int indices[513];
   indices[0] = 0;
-  havok_collision_damage_collect_objects(object_index, indices);
+  havok_collision_damage_can_apply_to_object(object_index, indices);
   for (int i = 0; i < indices[0]; i++)
   {
     bool from_collision = havok_collision_damage_apply_game_damage(collision_damage, other_collision_damage, position, indices[i + 1],

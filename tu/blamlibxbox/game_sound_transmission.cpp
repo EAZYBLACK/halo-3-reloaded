@@ -100,8 +100,8 @@ static __forceinline bool game_sound_transmission_location_valid(const s_locatio
     return (unsigned char)location->cluster_reference.bsp_index != 255;
 }
 
-// @address 0x20bfb8 game_sound_transmission_compute_source
-extern "C" void game_sound_transmission_compute_source(
+// @address 0x20bfb8 compute_structure_obstruction
+extern "C" void compute_structure_obstruction(
     const c_game_audibility *map, const float *values, const s_game_sound_transmission_listener *listener, s_game_sound_transmission_source *source)
 {
     if (!game_sound_transmission_locations_equal(&listener->location, &source->location))
@@ -208,7 +208,7 @@ extern "C" void game_sound_transmission_compute_source(
         if (water_physics_test_sphere(true, &source->position, 0.0f, &water))
         {
             source->raw_material_type_index = water.material_type.m_index;
-            source->water_depth = water_physics_get_depth_at_point(&source->position);
+            source->water_depth = scenario_position_water_depth(&source->position);
         }
     }
 }
@@ -321,7 +321,7 @@ extern "C" void game_sound_calculate_obstruction(
         {
             s_game_sound_transmission_source *source = &parameters->sources[source_index];
             if (source->listener_index == listener->listener_index)
-                game_sound_transmission_compute_source(map, transmission, listener, source);
+                compute_structure_obstruction(map, transmission, listener, source);
         }
     }
 }

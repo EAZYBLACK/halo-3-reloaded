@@ -13,7 +13,7 @@ class c_synchronized_long;
 
 // Typed external dependencies of gui_selected_items_game_variant.cpp.
 extern "C" {
-void gui_game_variant_begin_autosave_queue_enumeration(c_gui_game_variant_subitem_selectable_item_datasource *self);
+void gui_game_variant_subitem_selectable_item_datasource_update_content_enumeration(c_gui_game_variant_subitem_selectable_item_datasource *self);
 void *build_default_game_variant(c_game_variant *variant, long engine_type);
 bool ui_saved_game_item_metadata_get_metadata_text(const void *metadata, long string_id, c_static_wchar_string<1024> *string);
 long content_catalogue_content_item_try_and_get_from_file_reference(const c_content_catalogue *catalogue, const s_file_reference *file);

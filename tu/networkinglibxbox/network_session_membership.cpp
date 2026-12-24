@@ -50,7 +50,7 @@
 // @address 0x3e0368 ?get_peer_from_unique_identifier@c_network_session_membership@@QBAJPBUs_transport_unique_identifier@@@Z
 // @address 0x3e05b0 ?get_first_peer@c_network_session_membership@@QBAJXZ
 // @address 0x3e0600 ?get_next_peer@c_network_session_membership@@QBAJJ@Z
-// @address 0x3e0658 network_session_membership_get_common_determinism_version
+// @address 0x3e0658 network_session_membership_get_compatible_determinism_version_from_peers
 // @address 0x416738 ?managed_session_modify_slot_counts@@YAXJJJ_N0@Z
 // @address 0x2b8908 ?multiplayer_game_hopper_build_calculated_stats@@YAXPBUs_queried_player_global_statistics@@PBUs_queried_player_hopper_statistics@@PAUs_calculated_player_statistics@@@Z
 // @address 0x90608 GetTickCount
@@ -336,7 +336,7 @@ long c_network_session_membership::get_next_peer(long peer_index) const
 
 extern "C" {
 // c_network_session_membership: the determinism version every peer can run, or -1
-extern "C" long network_session_membership_get_common_determinism_version(const c_network_session_membership *membership)
+extern "C" long network_session_membership_get_compatible_determinism_version_from_peers(const c_network_session_membership *membership)
 {
     long result = -1;
     long determinism_version = -1;
@@ -442,8 +442,8 @@ void c_network_session_membership::set_peer_address(long peer_index, const s_tra
     }
 }
 
-// @address 0x3e0a30 network_session_membership_is_synchronized
-extern "C" bool network_session_membership_is_synchronized(const c_network_session_membership *membership)
+// @address 0x3e0a30 network_session_membership_all_peers_have_connectivity_information
+extern "C" bool network_session_membership_all_peers_have_connectivity_information(const c_network_session_membership *membership)
 {
     bool result = true;
     unsigned long valid_peer_mask = membership->m_current_membership.valid_peer_mask.m_storage[0];

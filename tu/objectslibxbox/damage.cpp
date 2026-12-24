@@ -931,7 +931,7 @@ extern "C" void object_apply_damage_acceleration(long object_index, long damage_
                 {
                     bool apply_skull = true;
                     if ((object_type_mask & 0x1003) != 0 &&
-                        (object->unit.player_index != -1 || vehicle_has_passengers(object_index, true, true, -1, 0, 0)))
+                        (object->unit.player_index != -1 || object_is_vehicle_occupied_by_object_or_player(object_index, true, true, -1, 0, 0)))
                         apply_skull = false;
                     if (apply_skull)
                         acceleration_scale *= 2.0f;
@@ -1011,7 +1011,7 @@ extern "C" {
 // @address 0x34c268 object_deplete_body_internal
 
 // @address 0x51a0f8 actor_spawn_death_character
-// @address 0x3468a8 object_activation_regions_update_for_object
+// @address 0x3468a8 object_activation_regions_add_region
 }
 // @address 0x10c428 ?object_delete@@YAXJ@Z
 namespace {
@@ -1158,7 +1158,7 @@ void object_destroy_internal(long object_index, long owner_player_index, long da
     }
     object_destroy_notify_children(object_index);
     if ((unsigned char)((object->physics_flags >> 9) & 1))
-        object_activation_regions_update_for_object(object_index, false);
+        object_activation_regions_add_region(object_index, false);
     object_delete(object_index);
 }
 
@@ -1240,8 +1240,8 @@ extern "C" void damage_acceleration_queue(
         damage_acceleration_apply(&info);
 }
 
-// @address 0x353ad0 damage_handle_kill_achievements
-extern "C" void damage_handle_kill_achievements(int object_index, int player_index, int other_team, unsigned char damage_type, unsigned char friendly)
+// @address 0x353ad0 damage_record_player_kill_for_achievement
+extern "C" void damage_record_player_kill_for_achievement(int object_index, int player_index, int other_team, unsigned char damage_type, unsigned char friendly)
 {
     int team;
     team = -1;
@@ -1422,7 +1422,7 @@ static __forceinline e_game_team damage_object_team(long object_index)
             team = (e_game_team)object->unit.team;
         else if (game_globals->options.game_mode == 2) {
             if (object->unit.player_index != -1)
-                team = (e_game_team)game_allegiance_get_player_team(object->unit.player_index);
+                team = (e_game_team)game_get_player_team(object->unit.player_index);
             else
                 team = _game_team_none;
         }
@@ -1439,15 +1439,15 @@ static __forceinline bool damage_teams_are_enemies(e_game_team first, e_game_tea
     return enemies;
 }
 
-// @address 0x351e78 vehicle_has_passengers
-extern "C" bool vehicle_has_passengers(long object_index, bool players_only, bool include_protected_seats, long player_index,
+// @address 0x351e78 object_is_vehicle_occupied_by_object_or_player
+extern "C" bool object_is_vehicle_occupied_by_object_or_player(long object_index, bool players_only, bool include_protected_seats, long player_index,
     bool *driver_is_enemy, long *enemy_passenger_count)
 {
     const long object_type = object_header_get(object_index)->object_type;
     long enemy_count = 0;
     e_game_team team;
     if (player_index != -1)
-        team = (e_game_team)game_allegiance_get_player_team(player_index);
+        team = (e_game_team)game_get_player_team(player_index);
     else
         team = _game_team_none;
     bool has_passenger = false;
@@ -2109,7 +2109,7 @@ extern "C" void area_of_effect_cause_damage_to_object(s_damage_data *damage, lon
             damage->scale = proximity_weight;
         if (effect_definition->shake_radius > 0.0f) {
             s_damage_object_datum *unit = (s_damage_object_datum *)object_try_and_get_and_verify_type(object_index, 0x1003);
-            if ((unit == 0 || unit->unit.player_index == -1) && !vehicle_has_passengers(object_index, true, true, -1, 0, 0))
+            if ((unit == 0 || unit->unit.player_index == -1) && !object_is_vehicle_occupied_by_object_or_player(object_index, true, true, -1, 0, 0))
                 damage->shake_scale = 0.0f;
             else {
                 float t = damage->area_of_effect_distance / effect_definition->shake_radius;
@@ -2325,7 +2325,7 @@ void object_apply_damage_aftermath(long object_index, const s_damage_aftermath_r
         if (((1 << object->object_type) & 0x1003) != 0 && (result->flags & 1) != 0)
         {
             if (result->owner_player_index != -1)
-                damage_handle_kill_achievements(object_index, result->owner_player_index, result->owner.team, result->reporting_info, friendly_fire);
+                damage_record_player_kill_for_achievement(object_index, result->owner_player_index, result->owner.team, result->reporting_info, friendly_fire);
             if (game_globals->options.game_mode == 1)
                 campaign_metagame_process_kill(object_index, result->owner_player_index, result->damage_owner_object_index,
                     result->owner.team, result->reporting_info, total_damage, friendly_fire);
@@ -2810,7 +2810,7 @@ void object_damage_body(long object_index, const damage_definition *damage, s_da
     if (!((damage_data->flags) & (1 << 15)) &&
         !(damage_object_get_actual_body_vitality(object_index) > 0.0f))
     {
-        if (!((damage_data->flags) & (1 << 8)) && vehicle_has_passengers(object_index, false, false, -1, NULL, NULL))
+        if (!((damage_data->flags) & (1 << 8)) && object_is_vehicle_occupied_by_object_or_player(object_index, false, false, -1, NULL, NULL))
             object->damage_flags |= 0x4000;
         else
             object_deplete_body_internal(object_index, damage_data, &damage_data->owner_data, (s_damage_response_data *)damage_response_data, true,
@@ -3122,10 +3122,10 @@ extern "C" void damage_section_response_fire(const s_model_damage_info *model_da
             projectile_detonate(object_index, NONE, false, 0.0f);
     }
     if (TEST_BIT(instantaneous_response->flags, 0)) {
-        if (!damage_response_is_predicted() && (!TEST_BIT(section->flags, 2) || !vehicle_has_passengers(object_index, false, false, NONE, 0, 0)))
+        if (!damage_response_is_predicted() && (!TEST_BIT(section->flags, 2) || !object_is_vehicle_occupied_by_object_or_player(object_index, false, false, NONE, 0, 0)))
             object_deplete_body_internal(object_index, 0, owner, (s_damage_response_data *)response, true, reporting_info);
     } else if (TEST_BIT(instantaneous_response->flags, 16)) {
-        if (!game_uses_predicted_simulation() && (game_globals->options.game_mode != 1 || !vehicle_has_passengers(object_index, true, false, NONE, 0, 0)))
+        if (!game_uses_predicted_simulation() && (game_globals->options.game_mode != 1 || !object_is_vehicle_occupied_by_object_or_player(object_index, true, false, NONE, 0, 0)))
             object_deplete_body_internal(object_index, 0, owner, (s_damage_response_data *)response, true, reporting_info);
     }
     if (TEST_BIT(instantaneous_response->flags, 7)) {
@@ -3255,7 +3255,7 @@ extern "C" void damage_section_respond_to_damage(const s_model_damage_info *info
             state->damage = (unsigned char)PIN(new_damage, 0, 255);
             state->recharge_delay_ticks = (short)damage_seconds_to_ticks_round(section->damage_stun_time, 0.5f);
         }
-        if (state->damage == 255 && TEST_BIT(section->flags, 2) && vehicle_has_passengers(object_index, false, false, NONE, 0, 0))
+        if (state->damage == 255 && TEST_BIT(section->flags, 2) && object_is_vehicle_occupied_by_object_or_player(object_index, false, false, NONE, 0, 0))
             state->damage = 254;
         if (state->damage == 255) {
             bool found_threshold = false;
@@ -3279,7 +3279,7 @@ extern "C" void damage_section_respond_to_damage(const s_model_damage_info *info
                 } else {
                     break;
                 }
-                if (section_depleted && TEST_BIT(section->flags, 2) && vehicle_has_passengers(object_index, false, false, NONE, 0, 0))
+                if (section_depleted && TEST_BIT(section->flags, 2) && object_is_vehicle_occupied_by_object_or_player(object_index, false, false, NONE, 0, 0))
                     fire_response = false;
                 if (!damage_section_response_is_valid(info, object_index, owner, section_index, index)) {
                     fire_response = false;
@@ -3832,7 +3832,7 @@ void object_cause_damage(s_damage_data *damage_data, long object_index, short no
     damage_definition *damage = &effect->damage;
     long enemy_passenger_count = 0;
     bool driver_is_enemy = false;
-    bool enemy_vehicle = vehicle_has_passengers(
+    bool enemy_vehicle = object_is_vehicle_occupied_by_object_or_player(
         object_index, game_is_multiplayer(), false, damage_data->owner_data.player_index, &driver_is_enemy, &enemy_passenger_count);
     float total_damage = damage_compute_amount((s_damage_data *)damage_data, (const s_damage_effect_definition *)effect,
         (const damage_definition *)damage, object_index, &difficulty_scaled);

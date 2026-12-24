@@ -692,7 +692,7 @@ extern "C" void player_marketplace_update(s_controller_update *update)
     long old_state = update->state;
     long new_state = saved_game_files_update_controller(update, controller, (update->state));
     if (update->state != new_state)
-        player_marketplace_handle_request_state((s_player_marketplace_user *)update, controller, update->state, new_state);
+        player_marketplace_transition_state((s_player_marketplace_user *)update, controller, update->state, new_state);
     if (old_state == 0)
     {
         if (update->state != 0)

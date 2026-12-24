@@ -1389,7 +1389,7 @@ void voice_interface_update_local_player_voice(long player_index) {
     bool disabled = profile->voice.mute_setting == 1;
     bool allowed = true;
     if (controller->is_silver_or_gold_live())
-        allowed = user_interface_controller_voice_allowed(controller_index) && !user_interface_controller_has_blocked_communications();
+        allowed = user_interface_controller_voice_allowed(controller_index) && !user_interface_any_controller_voice_not_allowed();
     bool process = voice_device_is_connected(controller_index) && !disabled && allowed;
     if (!process) {
         voice_interface_set_player_processing_mode(player_index, _voice_processing_mode_none);
@@ -1410,7 +1410,7 @@ void voice_interface_update_local_player_voice(long player_index) {
             unsigned __int64 xuid = voice_xenon_player_xuid(other);
             bool muted = controller->is_silver_or_gold_live() && !controller->is_guest() && voice_xenon_online_muted(controller_index, xuid);
             if ((user_interface_controller_voice_is_for_friends_only(controller_index) ||
-                    user_interface_controller_has_friends_only_communications()) &&
+                    user_interface_any_controller_voice_is_for_friends_only()) &&
                 !online_user_is_friend(controller_index, xuid))
                 muted = true;
             SET_BIT(muted_players, other_index, muted);

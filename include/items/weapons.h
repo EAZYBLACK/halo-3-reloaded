@@ -81,7 +81,7 @@ void weapon_barrel_idle(long weapon_index, short barrel_index);
 void weapon_barrel_finish_recover(long weapon_index, short barrel_index);
 void weapon_barrel_start_ejection_port(long weapon_index, short barrel_index, bool flag);
 void weapon_magazine_execute_reload(long weapon_index, short magazine_index);
-extern "C" void weapon_stop_first_person_sound(long weapon_index, long animation_name, bool unknown);
+extern "C" void emulated_first_person_handle_sound_interruptions(long weapon_index, long animation_name, bool unknown);
 bool weapon_update_first_person_emulation(long weapon_index);
 bool weapon_barrel_check_for_reload(long weapon_index, long barrel_index);
 bool weapon_magazine_start_or_continue_reload(long weapon_index, short magazine_index);

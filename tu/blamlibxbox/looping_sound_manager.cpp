@@ -67,7 +67,7 @@ static const float k_looping_sound_maximum_audible_distance = FLT_MAX;
 // @address 0x209d68 ?looping_sound_track_set_range_permutation_flags@@YAXPAUs_cache_file_sound_definition@@PAUlooping_sound_definition@@PAUlooping_sound_datum@@JFFK@Z
 // @address 0x209e18 ?looping_sound_track_get_last_playing_permutation_index@@YAJPAUs_cache_file_sound_definition@@PAUlooping_sound_definition@@J@Z
 // @address 0x20a350 ?looping_sound_find@@YAJJJ@Z
-// @address 0x20a3f0 ?looping_sound_delete_all_of_sound_class@@YAXJ@Z
+// @address 0x20a3f0 ?stop_looping_sounds_by_sound_class@@YAXJ@Z
 // @address 0x1397c8 ?looping_sound_try_to_get_mouth_apeture@@YAMJJJPBUs_sound_source@@@Z
 // @address 0x14ab70 get_priority_cutoff_for_looping_sound_definition_index
 // @address 0x20a1f0 ?detail_sound_random_offset@@YAXPAUlooping_sound_detail@@PATreal_vector3d@@@Z
@@ -816,7 +816,7 @@ static __forceinline void looping_sound_manager_release_controller(long index)
         ::datum_delete(g_sound_playback_controller_data, index);
 }
 
-void looping_sound_delete_all_of_sound_class(long sound_class)
+void stop_looping_sounds_by_sound_class(long sound_class)
 {
     long index = ::data_next_index(g_looping_sound_data, -1);
     if (index != -1)

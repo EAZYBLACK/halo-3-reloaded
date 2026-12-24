@@ -1825,8 +1825,8 @@ extern "C" void ai_scripting_prefer_target(long object_list_index, bool enable)
     }
 }
 
-// @address 0x523630 ai_scripting_set_actor_value
-extern "C" void ai_scripting_set_actor_value(long ai_index, short value, unsigned char flag)
+// @address 0x523630 ai_scripting_set_targeting_group2
+extern "C" void ai_scripting_set_targeting_group2(long ai_index, short value, unsigned char flag)
 {
     if (ai_index != NONE) {
         ai_index_actor_iterator iterator;

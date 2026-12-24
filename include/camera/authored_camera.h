@@ -32,11 +32,11 @@ typedef char authored_camera_position_offset[(sizeof(void *) != 4 || ((offsetof(
 typedef char authored_camera_size[(sizeof(void *) != 4 || (sizeof(c_authored_camera) == 76)) ? 1 : -1];
 #endif
 
-extern "C" void authored_camera_clear_target(c_authored_camera *camera, long object_index);
+extern "C" void authored_camera_handle_deleted_object(c_authored_camera *camera, long object_index);
 
 inline void c_authored_camera::handle_deleted_object(long object_index)
 {
-    authored_camera_clear_target(this, object_index);
+    authored_camera_handle_deleted_object(this, object_index);
 }
 
 #endif

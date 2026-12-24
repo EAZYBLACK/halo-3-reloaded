@@ -161,8 +161,8 @@ extern "C" c_gui_custom_bitmap_storage_item *gui_custom_bitmap_storage_manager_g
     return result;
 }
 
-// @address 0x2328b8 gui_custom_bitmap_storage_get_manager
-extern "C" s_autosave_queue *gui_custom_bitmap_storage_get_manager(long controller_index)
+// @address 0x2328b8 screenshots_handler_acquire
+extern "C" s_autosave_queue *screenshots_handler_acquire(long controller_index)
 {
     s_autosave_queue * result = 0;
     if (online_cached_user_can_use_file_share(controller_index))
@@ -263,8 +263,8 @@ extern "C" long gui_custom_bitmap_storage_queue_async_read(e_async_priority prio
     return async_task_add_ex(priority, (s_async_task *)&callback_task, _async_category_none, async_simple_callback_task_callback, done, true);
 }
 
-// @address 0x233820 gui_custom_bitmap_storage_load_chunk_into_widget
-extern "C" bool gui_custom_bitmap_storage_load_chunk_into_widget(
+// @address 0x233820 screenshots_handler_build_image
+extern "C" bool screenshots_handler_build_image(
     s_autosave_queue *manager, c_gui_custom_bitmap_widget *widget, bool use_compressed_format, long aspect_index)
 {
     bool success = false;
@@ -298,8 +298,8 @@ extern "C" bool gui_custom_bitmap_storage_load_chunk_into_widget(
 }
 
 // @address 0x94f90 ?simple_yield_function@@YA_NPAVc_synchronized_long@@@Z
-// @address 0x232a08 gui_custom_bitmap_storage_release_manager
-extern "C" void gui_custom_bitmap_storage_release_manager(void)
+// @address 0x232a08 screenshots_handler_release
+extern "C" void screenshots_handler_release(void)
 {
     if (--g_gui_custom_bitmap_storage_manager->reference_count == 0)
     {
@@ -320,12 +320,12 @@ extern "C" void gui_custom_bitmap_storage_release_manager(void)
     }
 }
 
-// @address 0x2326b0 gui_custom_bitmap_storage_reset
-extern "C" void gui_custom_bitmap_storage_reset(void)
+// @address 0x2326b0 screenshots_handler_terminate_with_extreme_prejudice
+extern "C" void screenshots_handler_terminate_with_extreme_prejudice(void)
 {
     s_autosave_queue *manager = g_gui_custom_bitmap_storage_manager;
     internal_async_yield_until_done(&manager->task_done, simple_yield_function, 1, 0, 0, 0);
-    autosave_queue_finish_task(manager);
+    screenshots_handler_end_screenshot_load(manager);
     manager->selected_index = manager->loading_item_index;
     manager->selection_valid = false;
     if (manager->buffer)
@@ -333,6 +333,6 @@ extern "C" void gui_custom_bitmap_storage_reset(void)
         game_state_call_after_load_procs(2, manager->buffer);
         manager->buffer = 0;
     }
-    autosave_queue_clear_entries(manager);
+    screenshots_handler_reset_screenshot_enumeration(manager);
     manager->initialized = false;
 }

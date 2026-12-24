@@ -232,7 +232,7 @@ void c_particle_emitter_definition::initialize_particle(const c_particle_state_l
         particle->m_position = *global_origin3d;
         particle->m_velocity = *global_zero_vector3d;
         if (particle_system->m_breakable_surface_event_index != NONE)
-            breakable_surfaces_get_particle_emission(particle_system->m_breakable_surface_event_index, &particle->m_position, &particle->m_velocity);
+            breakable_surface_particle_initialize(particle_system->m_breakable_surface_event_index, &particle->m_position, &particle->m_velocity);
     }
     break;
     default:

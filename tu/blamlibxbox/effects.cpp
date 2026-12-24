@@ -927,8 +927,8 @@ static __forceinline unsigned long *effect_get_random_seed_address(bool determin
     return (unsigned long *)&effect->random_seed;
 }
 
-// @address 0x245998 ?effect_update_first_person_user_flags@@YAXJJ_N@Z
-void effect_update_first_person_user_flags(long object_index, long user_index, bool first_person)
+// @address 0x245998 ?effects_notify_unit_user_change@@YAXJJ_N@Z
+void effects_notify_unit_user_change(long object_index, long user_index, bool first_person)
 {
     for (long effect_index = ::data_next_index(effect_data, -1); effect_index != -1;
         effect_index = inl_data_next_index(::effect_data, effect_index))
@@ -1945,7 +1945,7 @@ void effect_start(long effect_index)
     }
     g_effect_damage_batch = 0;
     effect->flags.set(_effect_event_started_bit, true);
-    effect_damage_batch_flush(&batch);
+    aoe_damage_batchifier_flush(&batch);
 }
 
 static __forceinline effect_location_datum *effects_next_location_instance(const effect_datum *effect, long *location_index, short type)
@@ -2421,8 +2421,8 @@ extern "C" void effect_update_particle_query_record(c_particle_system *record)
     }
     record->m_effect_index = -1;
 }
-// @address 0x1074b0 effect_get_reuse_mode
-extern "C" long effect_get_reuse_mode(const s_effect_creation_data *creation_data, long effect_index)
+// @address 0x1074b0 effect_is_reusable
+extern "C" long effect_is_reusable(const s_effect_creation_data *creation_data, long effect_index)
 {
     const effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
     if (creation_data->definition_index == effect->definition_index && effect->object_index == creation_data->object_index) {
@@ -2823,7 +2823,7 @@ extern "C" bool aoe_damage_batchifier_add_damage_instance(c_render_batch *cache,
         }
     }
     if (!success) {
-        effect_damage_batch_flush(cache);
+        aoe_damage_batchifier_flush(cache);
         success = aoe_damage_batchifier_add_damage_instance(cache, request);
     }
     return success;
@@ -3141,8 +3141,8 @@ extern "C" void effects_process_pending_effects(unsigned long structure_bsp_mask
 {
     effects_flush_pending_effects();
 }
-// @address 0x244370 effects_delete_unused_for_new_map
-extern "C" void effects_delete_unused_for_new_map(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
+// @address 0x244370 effects_prepare_for_non_bsp_zone_set_switch
+extern "C" void effects_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
     c_scenario_resource_registry *pending_zone_registry)
 {
     effects_flush_pending_effects();
@@ -4558,10 +4558,10 @@ void effects_notify_first_person(long user_index, long object_index, bool first_
     }
 }
 
-// @address 0x244b50 effect_create_on_object
+// @address 0x244b50 effect_new_from_object_explicit
 // PC: parameter order of the caller (effect_creation.h; retail 0x34d410 passes owner = 0 in r4, the object in r5, scales in f1/f2,
 // the marker in slot 9). With the floats in slots 2 and 4 the x86 build read scale_a = 0 and scale_b = scale_a. GAME-CHANGES F147.
-extern "C" void effect_create_on_object(
+extern "C" void effect_new_from_object_explicit(
     c_tag_index definition_index, const s_damage_owner *, long object_index, float scale_a, float scale_b,
     const real_rgb_color *, const effect_vector_field *, long, long marker_index)
 {
@@ -4617,8 +4617,8 @@ extern "C" void effects_render_pass(long user_index, long pass)
 }
 
 
-// @address 0x354070 effect_damage_batch_flush
-extern "C" void effect_damage_batch_flush(c_render_batch *batch)
+// @address 0x354070 aoe_damage_batchifier_flush
+extern "C" void aoe_damage_batchifier_flush(c_render_batch *batch)
 {
     c_render_batch *cache = batch;
     long index = 0;
@@ -4845,7 +4845,7 @@ void effects_update()
             effect_update_time(index, delta_time);
     }
     g_effect_damage_batch = 0;
-    effect_damage_batch_flush(&batch1);
+    aoe_damage_batchifier_flush(&batch1);
     c_render_batch batch2;
     g_effect_damage_batch = &batch2;
     for (; index != -1; index = inl_data_next_index(::effect_data, index)) {
@@ -4856,7 +4856,7 @@ void effects_update()
             effect_update_time(index, delta_time);
     }
     g_effect_damage_batch = 0;
-    effect_damage_batch_flush(&batch2);
+    aoe_damage_batchifier_flush(&batch2);
     effect_update_attachments(delta_time);
 }
 
@@ -4944,7 +4944,7 @@ static __forceinline void effects_find_reusable_instance(const s_effect_creation
         for (long candidate_index = ::data_next_index(effect_data, -1); candidate_index != -1;
             candidate_index = ::data_next_index(effect_data, candidate_index))
         {
-            *out_reuse_mode = effect_get_reuse_mode(creation_data, candidate_index);
+            *out_reuse_mode = effect_is_reusable(creation_data, candidate_index);
             if (*out_reuse_mode != 0) {
                 *out_effect_index = candidate_index;
                 break;
@@ -5198,8 +5198,8 @@ long effect_new_attached_from_marker_name(c_tag_index definition_index, const s_
 }
 
 
-// @address 0x244f80 effect_new_from_breakable_surface
-extern "C" long effect_new_from_breakable_surface(c_tag_index definition_index, long event_index, float unused_scale, float scale)
+// @address 0x244f80 effect_new_breakable_surface
+extern "C" long effect_new_breakable_surface(c_tag_index definition_index, long event_index, float unused_scale, float scale)
 {
     s_breakable_surfaces_broken_event *event =
         datum_get<s_breakable_surfaces_broken_event>(g_breakable_surface_event_data, event_index);
@@ -5813,7 +5813,7 @@ void event_generate_part(long effect_index, long event_index, unsigned char *par
             {
                 real_matrix4x3 part_to_node;
                 effect_get_part_to_node(part, &location->matrix, &part_to_node);
-                effects_node_attachment_new(part->reference.index, effect->object_index,
+                screen_effect_new(part->reference.index, effect->object_index,
                     effects_real_node_index((short)location->node_index), &part_to_node.position);
             }
             else

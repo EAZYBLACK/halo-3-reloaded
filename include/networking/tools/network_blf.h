@@ -31,7 +31,7 @@ bool network_blf_verify_start_of_file(const char *buffer, long buffer_count, boo
 bool network_blf_read_for_known_chunk(const char *buffer, long buffer_count, bool byte_swap, long chunk_type,
 	short major_version, long *out_chunk_size, const char **out_chunk_buffer, long *out_chunk_buffer_size,
 	short *out_minor_version, bool *out_eof_found);
-bool network_blf_read_next_known_chunk(const char *buffer, long buffer_count, bool byte_swap, long chunk_type,
+bool network_blf_find_chunk(const char *buffer, long buffer_count, bool byte_swap, long chunk_type,
 	short major_version, long *out_chunk_size, const char **out_chunk_buffer, long *out_chunk_buffer_size,
 	short *out_minor_version, bool *out_eof_found);
 bool network_blf_verify_end_of_file( const char *buffer, long buffer_count, bool byte_swap, const char *chunk,

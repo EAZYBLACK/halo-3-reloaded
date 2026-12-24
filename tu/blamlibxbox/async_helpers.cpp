@@ -23,7 +23,7 @@
 // @address 0x1ff188 ?async_read_buffer@c_async_double_buffer@@AAAXJ@Z
 // @address 0x1ff3f8 ?async_create_file_callback@@YA?AW4e_async_completion@@PAUs_async_task@@@Z
 // @address 0x1ffe60 write_buffer_to_file_callback
-// @address 0x1fe158 async_write_file_callback
+// @address 0x1fe158 async_nuke_file_callback
 // @address 0x1fddf0 ?async_get_file_size@@YAJUs_file_handle@@PCKW4e_async_category@@W4e_async_priority@@PAVc_synchronized_long@@@Z
 // @address 0x1fdbe0 ?async_set_file_size@@YAJUs_file_handle@@JW4e_async_category@@W4e_async_priority@@PAVc_synchronized_long@@3@Z
 #include <xtl.h>
@@ -276,8 +276,8 @@ bool c_async_double_buffer::ready_to_write()
     return async_helpers_file_handle_valid(this) && (state == 0 || state == 2);
 }
 
-// @address 0x1a87e0 close_file_callback
-extern "C" int close_file_callback(void)
+// @address 0x1a87e0 shell_flush_utility_drive_callback
+extern "C" int shell_flush_utility_drive_callback(void)
 {
     if (g_utility_drive_mounted != 0)
         XFlushUtilityDrive();
@@ -296,8 +296,8 @@ static __forceinline bool async_helpers_handle_valid(void *handle)
     return handle != 0 && handle != (void *)-1;
 }
 
-// @address 0x1fe288 async_write_header_callback
-extern "C" int async_write_header_callback(s_async_helpers_write_header_task *task)
+// @address 0x1fe288 async_validify_file_callback
+extern "C" int async_validify_file_callback(s_async_helpers_write_header_task *task)
 {
     bool success = false;
     bool size_set = false;
@@ -330,7 +330,7 @@ extern "C" int async_write_header_callback(s_async_helpers_write_header_task *ta
 }
 
 
-extern "C" long async_write_file_callback(s_async_helpers_write_file_task *task)
+extern "C" long async_nuke_file_callback(s_async_helpers_write_file_task *task)
 {
     bool done = false;
     bool ready = false;
@@ -714,8 +714,8 @@ extern "C" int write_buffer_to_file_callback(s_async_task *task_base)
     return result;
 }
 
-// @address 0x200058 async_close_file_callback
-extern "C" e_async_completion async_close_file_callback(s_async_task *task_base)
+// @address 0x200058 close_file_callback
+extern "C" e_async_completion close_file_callback(s_async_task *task_base)
 {
     s_async_callback_task *task = (s_async_callback_task *)task_base;
     if (CloseHandle(task->handle) == 0)
@@ -725,8 +725,8 @@ extern "C" e_async_completion async_close_file_callback(s_async_task *task_base)
     return _async_completion_done;
 }
 
-// @address 0x2000a8 async_close_file_no_flush_callback
-extern "C" e_async_completion async_close_file_no_flush_callback(s_async_task *task_base)
+// @address 0x2000a8 close_file_no_stfs_flush_callback
+extern "C" e_async_completion close_file_no_stfs_flush_callback(s_async_task *task_base)
 {
     s_async_callback_task *task = (s_async_callback_task *)task_base;
     if (CloseHandle(task->handle) == 0)

@@ -165,8 +165,8 @@ static __forceinline bool giants_control_flag_test(const s_giant_datum *giant, l
 }
 
 // 0x35e4a8: the giant's slider value as a real, 0 unless its object is up to date and its flag bit 2 is clear
-// @address 0x374388 giant_get_slider_value
-extern "C" float giant_get_slider_value(long giant_index)
+// @address 0x374388 giant_buckling_magnitude_get
+extern "C" float giant_buckling_magnitude_get(long giant_index)
 {
     float result = 0.0f;
     s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
@@ -304,7 +304,7 @@ extern "C" bool giant_compute_function_value(long giant_index, long function_nam
     switch (function_name)
     {
     case _string_id_buckle:
-        function_value = giant_get_slider_value(giant_index);
+        function_value = giant_buckling_magnitude_get(giant_index);
         break;
     default:
         result = false;

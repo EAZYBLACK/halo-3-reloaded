@@ -39,8 +39,8 @@ struct c_gui_custom_bitmap_widget : c_gui_bitmap_widget
     char m_loaded_map_image[256]; // the path update() last started loading
 
     void set_map_image(e_custom_map_image_type type, e_map_id map_id, bool loading);
-    long get_allocated_size();
-    long get_overhang_size();
+    long get_current_buffer();
+    long get_current_buffer_length();
     bool is_ready(bool *loading);
 #if !defined(_XBOX) || defined(__clang__)
     // should_render() is is_ready() (0x4923b0): render only while visible with no load in flight.

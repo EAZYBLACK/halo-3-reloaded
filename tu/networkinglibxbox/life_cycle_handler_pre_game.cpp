@@ -900,7 +900,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                                 if (player_count < 0 || player_count > g_network_configuration.maximum_player_count)
                                     status.error = 19;
                                 else if (!network_join_is_any_join_in_progress() &&
-                                    network_session_membership_get_common_determinism_version(membership) == NONE)
+                                    network_session_membership_get_compatible_determinism_version_from_peers(membership) == NONE)
                                     status.error = 20;
                             }
                         }

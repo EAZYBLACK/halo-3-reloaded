@@ -292,8 +292,8 @@ extern "C" float structure_distance_to_closest_portal(const real_point3d *point,
   return result;
 }
 
-// @address 0x1753c0 render_objects_compute_cluster_distance
-extern "C" float render_objects_compute_cluster_distance(s_render_objects_bsp_reference source, const real_point3d *point,
+// @address 0x1753c0 structure_find_closest_cluster_distance_by_seams
+extern "C" float structure_find_closest_cluster_distance_by_seams(s_render_objects_bsp_reference source, const real_point3d *point,
                               long *cluster_indices, s_render_objects_bsp_reference reference)
 {
   float result;
@@ -315,7 +315,7 @@ extern "C" float render_objects_compute_cluster_distance(s_render_objects_bsp_re
         if (render_objects_cluster_unmarked(adjacent)) {
           long adjacent_packed = (adjacent.bsp_index << 8) + adjacent.cluster_index;
           cluster_indices[adjacent_packed] = cluster_indices[packed_reference];
-          float distance = render_objects_compute_cluster_distance(source, point, cluster_indices, adjacent);
+          float distance = structure_find_closest_cluster_distance_by_seams(source, point, cluster_indices, adjacent);
           if (distance < result)
             result = distance;
         }
@@ -330,8 +330,8 @@ static __forceinline long render_objects_cluster_reference_index(s_render_object
   return (reference.bsp_index << 8) + reference.cluster_index;
 }
 
-// @address 0x175288 render_objects_compute_cluster_distances
-extern "C" void render_objects_compute_cluster_distances(s_render_objects_bsp_reference source, const real_point3d *point,
+// @address 0x175288 structure_compute_cluster_distances
+extern "C" void structure_compute_cluster_distances(s_render_objects_bsp_reference source, const real_point3d *point,
                              long count, const s_render_objects_bsp_reference *references,
                              float *distances)
 {
@@ -345,7 +345,7 @@ extern "C" void render_objects_compute_cluster_distances(s_render_objects_bsp_re
     s_render_objects_bsp_reference reference = references[i];
     if (globals->cluster_markers[reference.bsp_index][reference.cluster_index] != globals->cluster_marker_sequence) {
       cluster_indices[render_objects_cluster_reference_index(references[i])] = i;
-      distances[i] = render_objects_compute_cluster_distance(source, point, cluster_indices, reference);
+      distances[i] = structure_find_closest_cluster_distance_by_seams(source, point, cluster_indices, reference);
     } else {
       distances[i] = distances[cluster_indices[render_objects_cluster_reference_index(references[i])]];
     }
@@ -435,7 +435,7 @@ extern "C" void atmosphere_fog_interface_compute_cluster_weights(s_cluster_refer
   s_cluster_reference cluster_references[100];
   float distances[100];
   long cluster_count = structure_clusters_in_sphere(cluster_reference, point, radius < 20.0f ? 20.0f : radius, 100, cluster_references, 0);
-  render_objects_compute_cluster_distances(cluster_reference, point, cluster_count, cluster_references, distances);
+  structure_compute_cluster_distances(cluster_reference, point, cluster_count, cluster_references, distances);
 
   float total_weight = 0.0f;
   for (long i = 0; i < cluster_count; i++)
@@ -1268,8 +1268,8 @@ static __forceinline real_point3d *render_objects_fog_point_from_line3d(
     result->z = point->z + scaled.k;
     return result;
 }
-// @address 0x18f9e8 render_objects_submit_patchy_fog
-extern "C" void render_objects_submit_patchy_fog(c_player_view *view)
+// @address 0x18f9e8 player_view_queue_patchy_fog
+extern "C" void player_view_queue_patchy_fog(c_player_view *view)
 {
     const s_sky_atm_parameters_definition *parameters = 0;
     render_camera *camera = &view->render_camera_state;
@@ -2152,7 +2152,7 @@ __forceinline void c_lights_view::build_simple_light_draw_list(long window, cons
     const float *const &scale_address = &scale;
     render_lights_iterate_lights(this, self->user_index, window,
         g_player_render_tuning.gpu_dynamic_light_max_count,
-        false, true, *scale_address, render_lights_add_simple_light);
+        false, true, *scale_address, add_simple_light_callback);
 }
 static __forceinline void render_objects_build_lighting(
     c_lights_view *data, long user, long window, D3DSurface *surface0, D3DSurface *surface1, D3DSurface *surface2)
@@ -2442,12 +2442,12 @@ void c_player_view::render()
             c_rasterizer::resolve_surface((c_rasterizer::e_surface)13, 0, 0, 0, 0);
             rasterizer_set_global_shader_parameter(45);
             rasterizer_set_global_shader_parameter(3);
-            water_renderer_draw_composite();
+            water_renderer_render_underwater_fog();
             rasterizer_render_water(render_objects_tiling_enabled());
             c_water_renderer::render_shading();
         }
         if (g_effect_render_globals->patchy_fog)
-            render_objects_submit_patchy_fog(this);
+            player_view_queue_patchy_fog(this);
         render_objects_render_transparent_pass(this);
         const long render_user_index = view_index;
         render_objects_render_game_engine(render_user_index);

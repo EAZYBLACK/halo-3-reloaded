@@ -21,8 +21,8 @@ struct s_cache_files_windows_load_status;
 
 extern "C" void cache_files_windows_update_load_status(s_cache_files_windows_load_status *status, short progress, const char *path);
 extern "C" bool cached_map_file_exists(const char *path);
-extern "C" long cache_files_windows_get_active_map_level(const char *path);
-extern "C" long cache_files_windows_get_pending_map_level(const char *path);
+extern "C" long cache_files_get_current_load_action(const char *path);
+extern "C" long cache_files_get_pending_load_action(const char *path);
 extern "C" void cache_file_copy_release_buffer();
 extern "C" bool cache_files_windows_get_active_copy_progress(float *progress_out);
 extern "C" float cache_files_individual_map_progress(const char *path);
@@ -33,11 +33,11 @@ extern "C" bool cache_files_windows_set_active_map(const char *path, s_cache_fil
 struct s_cache_files_windows_stream_state;
 
 extern "C" unsigned char cache_files_windows_test_wait_request(s_cache_files_windows_stream_state *request);
-extern "C" void cache_files_windows_update_language(void);
-extern "C" void cache_files_windows_update_build_number(void);
+extern "C" void cache_files_delete_if_language_has_changed(void);
+extern "C" void cache_files_delete_if_build_number_has_changed(void);
 extern "C" void cache_files_windows_cancel_active_copy(void);
 extern "C" bool map_names_are_equal(const char *path_a, const char *path_b);
-extern "C" void cache_files_windows_scan_cached_maps(bool *p0);
+extern "C" void cached_map_files_open_all(bool *p0);
 void cached_map_files_delete(enum e_map_file_index _sym_p0, enum e_map_file_index _sym_p1);
 enum e_map_file_index cached_map_files_find_free_map(long size, short type);
 unsigned long cached_map_file_get_size(enum e_map_file_index _sym_p0);

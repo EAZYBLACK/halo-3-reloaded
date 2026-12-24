@@ -16,7 +16,7 @@ void lruv_flush(s_lruv_cache *cache);
 extern "C" void lruv_block_delete(s_lruv_cache *cache, long block_index, bool purge);
 extern "C" void lruv_block_delete_internal(c_font_cache *glyph_font_cache, int hardware_block_index);
 extern "C" long lruv_block_new(s_lruv_cache *cache, long datum_index, unsigned long size_in_bytes, long minimum_age);
-extern "C" long lruv_block_new_at_page(s_lruv_cache *cache, long datum_index, long page_index, unsigned long size_in_bytes);
+extern "C" long lruv_block_new_at_index_and_page(s_lruv_cache *cache, long datum_index, long page_index, unsigned long size_in_bytes);
 
 struct s_lruv_cache_hole;
 

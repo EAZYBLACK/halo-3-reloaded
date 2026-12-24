@@ -120,7 +120,7 @@ enum memory_stage;
 // @address 0x1ab210 ?game_state_initialize_for_new_structure_bsp@@YAXK@Z
 // @address 0x1ab210 ?game_state_initialize_for_new_designer_zone_set@@YAXPBUs_game_non_bsp_zone_set@@@Z
 // @address 0x1ab3b0 ?game_state_prepare_for_revert@@YAXXZ
-// @address 0x1abc20 game_state_update_hash
+// @address 0x1abc20 game_state_security_write_signature
 // @address 0x1abd10 ?game_state_header_valid@@YA_NPAUs_game_state_header@@@Z
 // @address 0x1abf88 ?game_state_header_matches@@YA_NPBUs_game_state_header@@PAU1@@Z
 // @address 0x1ac180 ?game_state_set_revert_time@@YAXJ@Z
@@ -472,7 +472,7 @@ void game_state_save()
         memcpy(g_game_state_async_file_state.memory_save_address,
             g_game_state_async_file_state.primary_buffer_address, g_game_state_async_file_state.save_buffer_size);
         g_game_state_async_file_state.memory_save_size = g_game_state_async_file_state.save_buffer_size;
-        game_state_update_hash(0, g_game_state_async_file_state.memory_save_address);
+        game_state_security_write_signature(0, g_game_state_async_file_state.memory_save_address);
         g_game_state_async_file_state.memory_save_valid = true;
     }
     game_state_call_after_save_procs(0x200);
@@ -605,7 +605,7 @@ bool game_state_header_valid_for_saving(const game_state_header *header)
 
 // 0x19bcb0
 
-void game_state_update_hash(unsigned char clear_header, void *address)
+void game_state_security_write_signature(unsigned char clear_header, void *address)
 {
     char *buffer;
     s_game_state_header *header;
@@ -678,8 +678,8 @@ bool game_state_header_matches(const s_game_state_header *current_header, s_game
 }
 
 
-// @address 0x1ac040 game_state_verify_hash
-extern "C" bool game_state_verify_hash(s_game_state_header *external_header, bool allow_sentinel)
+// @address 0x1ac040 game_state_security_verify_signature_internal
+extern "C" bool game_state_security_verify_signature_internal(s_game_state_header *external_header, bool allow_sentinel)
 {
     GetTickCount();
     bool valid = false;
@@ -754,7 +754,7 @@ bool game_state_header_matches_current_network_session_settings(const game_state
         e_campaign_difficulty_level difficulty = user_interface_game_settings_get_campaign_difficulty();
         // match: 0x1ac1b0: preserve the caller's full-register return before its signed-short comparison.
         int cheater_result = ((int (*)(void))network_life_cycle_session_get_campaign_insertion_point)();
-        int field_result = network_life_cycle_session_get_primary_skulls();
+        int field_result = network_life_cycle_session_get_campaign_active_primary_skulls();
         int precache_result = network_life_cycle_session_get_global_map_precache_status();
         if (campaign_id == header->game_options.campaign_id && map_id == header->game_options.map_id)
         {
@@ -782,7 +782,7 @@ bool game_state_read_game_options_from_persistent_storage_blocking(e_controller_
 {
     bool result = false;
     s_game_state_header header;
-    if (saved_game_files_get_game_state_options(controller_index, &header, sizeof(header)))
+    if (saved_game_files_get_saved_game_state_header_blocking(controller_index, &header, sizeof(header)))
     {
         memcpy(options, &header.game_options, sizeof(*options));
         result = true;
@@ -873,7 +873,7 @@ extern "C" unsigned char game_state_load_from_compressed_buffer(s_game_state_com
             state->status = 5;
         else
             loaded = true;
-        loaded &= game_state_verify_hash(0, false);
+        loaded &= game_state_security_verify_signature_internal(0, false);
         game_globals_storage *game = tls_game_globals();
         bool in_progress = false;
         if (game && game->in_progress && !game->initializing && game->map_active)
@@ -955,7 +955,7 @@ void c_game_state_load_listener::set_mode(long save_type, s_game_state_buffer_de
 
 int game_state_compute_hash_async(void)
 {
-    game_state_update_hash(0, g_game_state_async_file_state.async_save_address);
+    game_state_security_write_signature(0, g_game_state_async_file_state.async_save_address);
     __lwsync();
     _InterlockedExchange(&g_game_state_async_file_state.hash_done.value, 1);
     return 1;
@@ -1165,7 +1165,7 @@ extern "C" void game_state_save_async(int p0)
         game_state_update_async_save(g_game_state_async_file_state.async_save_address);
         return;
     }
-    game_state_update_hash(0, 0);
+    game_state_security_write_signature(0, 0);
     c_synchronized_long done(0);
     c_synchronized_long bytes_written(0);
     c_write_position_flags flags;
@@ -1248,7 +1248,7 @@ extern "C" bool game_state_load_from_slot(long index, unsigned long flags)
         {
             if (success)
             {
-                success = game_state_verify_hash((s_game_state_header *)buffer, false) & success;
+                success = game_state_security_verify_signature_internal((s_game_state_header *)buffer, false) & success;
                 if (success)
                 {
                     game_state_prepare_for_load(flags);
@@ -1267,7 +1267,7 @@ extern "C" bool game_state_load_from_slot(long index, unsigned long flags)
         }
         else
         {
-            bool valid = game_state_verify_hash(0, false);
+            bool valid = game_state_security_verify_signature_internal(0, false);
             success = valid & success;
             game_state_call_before_load_procs();
             game_state_handle_after_load(flags);
@@ -1421,7 +1421,7 @@ extern "C" void game_state_handle_coop_load(void)
             game_state_save();
         long lock = ::tag_resources_lock_game();
         if (game_is_playback())
-            players_remap_cooperative_users(1);
+            players_rebuild_user_mapping(1);
         ::tag_resources_unlock_game(lock);
         memset(&g_saved_film_timer_globals.authored_camera_users, 0, sizeof(g_saved_film_timer_globals.authored_camera_users));
         for (long user = 0; user < 4; user++) {
@@ -1482,7 +1482,7 @@ void game_state_revert(unsigned long flags)
             } else {
                 bool success = false;
                 if (g_game_state_async_file_state.memory_save_valid
-                    && game_state_verify_hash((s_game_state_header *)g_game_state_async_file_state.memory_save_address, false)) {
+                    && game_state_security_verify_signature_internal((s_game_state_header *)g_game_state_async_file_state.memory_save_address, false)) {
                     game_state_prepare_for_load(load_flags);
                     memcpy(g_game_state_async_file_state.primary_buffer_address,
                         g_game_state_async_file_state.memory_save_address, g_game_state_async_file_state.save_buffer_size);
@@ -1671,7 +1671,7 @@ void game_state_try_and_load_from_persistent_storage(e_controller_index controll
     bool loaded = false;
     bool game_changed = false;
     s_game_state_header header;
-    if (saved_game_files_get_game_state_options(controller_index, &header, sizeof(header))
+    if (saved_game_files_get_saved_game_state_header_blocking(controller_index, &header, sizeof(header))
         && game_state_header_valid(&header)
         && game_state_header_matches_current_network_session_settings((const game_state_header *)&header)
         && game_state_header_prepare_to_load(&header, true, true, &game_changed)
@@ -1699,7 +1699,7 @@ void game_state_try_and_load_from_persistent_storage(e_controller_index controll
                 && memcmp(&header.scenario.gamestate_hash, &((s_game_state_header *)buffer)->scenario.gamestate_hash,
                     sizeof(header.scenario.gamestate_hash)) == 0
 #endif
-                && game_state_verify_hash((s_game_state_header *)buffer, false))
+                && game_state_security_verify_signature_internal((s_game_state_header *)buffer, false))
             {
                 game_state_prepare_for_load(0x404);
                 memcpy(game_state_globals.game_state_buffer, buffer, k_game_state_file_size);
@@ -1724,7 +1724,7 @@ void game_state_try_and_load_from_persistent_storage(e_controller_index controll
             game_state_prepare_for_load(0x404);
             bool read_ok = saved_game_files_get_saved_game_state_header(controller_index,
                 (game_state_header *)game_state_globals.game_state_buffer, k_game_state_file_size);
-            bool valid = game_state_verify_hash(0, false);
+            bool valid = game_state_security_verify_signature_internal(0, false);
             loaded = valid & read_ok;
             game_state_call_before_load_procs();
 #if !defined(_XBOX) || defined(__clang__)

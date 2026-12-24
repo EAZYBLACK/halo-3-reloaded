@@ -30,8 +30,8 @@ public:
         c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
 
 private:
-    void set_default_title();
-    void set_default_description();
+    void get_default_name();
+    void get_default_description();
 
     long m_state;
     e_controller_index m_controller_index;

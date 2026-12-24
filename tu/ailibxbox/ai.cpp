@@ -1553,8 +1553,8 @@ static __forceinline s_equipment_definition *ai_9a68_unit_definition_get(long ob
     biped_datum *unit = ai_unit_get_and_verify_type(object_index, 1);
     return (s_equipment_definition *)tag_get(0, unit->object.definition_index);
 }
-// @address 0x5138a8 ai_break_squad_tasks_around_object
-extern "C" void ai_break_squad_tasks_around_object(long object_index)
+// @address 0x5138a8 ai_handle_noisemaker
+extern "C" void ai_handle_noisemaker(long object_index)
 {
     squad_datum *squad = 0;
     if (ai_globals->gate) {

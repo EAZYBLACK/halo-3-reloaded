@@ -347,7 +347,7 @@ void c_gui_map_subitem_selectable_item_datasource::begin_saved_game_files_enumer
     if (m_enumeration_complete != 0)
         return;
     s_saved_game_queue_item item;
-    while (m_queue.has_items() && saved_game_queue_try_and_get_next(&m_queue, &item)) {
+    while (m_queue.has_items() && autosave_queue_enumerator_dequeue_item(&m_queue, &item)) {
         if (item.state != 1)
             continue;
         if (m_map_count >= 151)
@@ -441,7 +441,7 @@ void c_gui_map_subitem_selectable_item_datasource::begin_autosave_queue_enumerat
         c_content_catalogue *session = &content_catalogues().catalogues[m_controller_index];
         if (content_catalogue_has_storage_device(session) && (unsigned char)((session->m_flags.value >> 1) & 1))
         {
-            int handle = content_catalogue_get_first_item_index(session);
+            int handle = content_catalogue_first_content_item_index(session);
             while (handle != -1 && m_map_count < 151)
             {
                 s_saved_game_item_metadata_packed metadata;
@@ -453,12 +453,12 @@ void c_gui_map_subitem_selectable_item_datasource::begin_autosave_queue_enumerat
                 {
                     gui_selected_items_unpack_metadata((s_gui_selected_items_block *)name, &metadata);
                     int index = m_map_count++;
-                    int special_type = content_catalogue_is_item_created(session, handle);
+                    int special_type = content_catalogue_content_item_is_new(session, handle);
                     m_entries[index] = c_gui_map_selected_item((const s_gui_selected_items_block *)name,
                         static_cast<e_gui_selected_item_location>(1), m_controller_index, &file, 0, -1,
-                        content_catalogue_is_item_corrupt(session, handle), (unsigned char)special_type);
+                        content_catalogue_content_item_is_corrupt(session, handle), (unsigned char)special_type);
                 }
-                handle = content_catalogue_get_next_item_index(session, handle);
+                handle = content_catalogue_next_content_item_index(session, handle);
             }
             qsort(m_entries, m_map_count, sizeof(m_entries[0]), map_selected_item_sort_proc);
             m_enumeration_complete = 1;
@@ -603,7 +603,7 @@ bool c_gui_map_subitem_selectable_item_datasource::get_integer_value(long elemen
                 s_gui_selected_items_block metadata;
                 const void *info = entry->get_metadata(&metadata);
                 unsigned __int64 unique_id = ((const s_gui_selected_items_block *)info)->unique_id;
-                *value = saved_game_files_has_unique_id(m_controller_index, unique_id);
+                *value = saved_game_files_does_file_exist(m_controller_index, unique_id);
                 result = true;
             }
             else

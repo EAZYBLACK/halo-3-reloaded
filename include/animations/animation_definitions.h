@@ -12,7 +12,7 @@ struct render_model_definition;
 struct real_matrix4x3;
 struct s_tag_block;
 
-extern "C" void animation_definitions_get_animation_root_matrix(long graph_index, c_animation_id reference, float frame,
+extern "C" void animation_graph_get_animation_root_matrix(long graph_index, c_animation_id reference, float frame,
     const render_model_definition *model, real_matrix4x3 *matrix);
 
 struct animation_aiming_screen_bounds

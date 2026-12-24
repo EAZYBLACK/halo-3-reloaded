@@ -245,7 +245,7 @@ void c_first_person_camera::update(long user_index, float elapsed_time, s_observ
         unit_definition *definition = TAG_GET('unit', unit_definition, unit->object.definition_index);
         command->horizontal_field_of_view = first_person_camera_zoom_scaled_distance(
             object_index, definition->camera_field_of_view, zoom_level) * g_camera_globals.field_of_view_scale;
-        command->horizontal_field_of_view *= chud_get_cinematic_fov_scale();
+        command->horizontal_field_of_view *= cortana_effect_get_fov_scale();
         // PC: the Field of View setting (camera/camera_field_of_view_setting.h); a change eases in like a zoom does.
         command->horizontal_field_of_view *= camera_field_of_view_setting_scale();
         command->horizontal_field_of_view = PIN(command->horizontal_field_of_view, g_first_person_camera_fov_min, g_first_person_camera_fov_max);

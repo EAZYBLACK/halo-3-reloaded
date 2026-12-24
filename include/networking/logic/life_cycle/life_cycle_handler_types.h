@@ -11,7 +11,7 @@
 #include "networking/logic/life_cycle/life_cycle_state_transition_types.h"
 #include "networking/transport/transport_security_types.h"
 
-extern "C" void network_life_cycle_handle_lost_connection();
+extern "C" void network_life_cycle_notify_lost_connection();
 extern "C" const long life_cycle_manager_skill_bounds[2];
 
 enum e_network_session_type;
@@ -38,7 +38,7 @@ public:
     void update();
     __forceinline void terminate() { set_current_state(_life_cycle_state_none, 0, 0); }
     __forceinline void enter_joining_state() { set_current_state(_life_cycle_state_joining, 0, 0); }
-    friend void network_life_cycle_handle_lost_connection();
+    friend void network_life_cycle_notify_lost_connection();
     bool current_state_ready_for_state_transition_or_query() const;
     bool current_state_ready_for_update() const;
 

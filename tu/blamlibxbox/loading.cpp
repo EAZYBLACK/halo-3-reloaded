@@ -86,9 +86,9 @@ static __forceinline bool loading_bink_playing()
 }
 static __forceinline long loading_cached_level(const char *path)
 {
-    long cached = cache_files_windows_get_active_map_level(path);
+    long cached = cache_files_get_current_load_action(path);
     if (cached == -1)
-        cached = cache_files_windows_get_pending_map_level(path);
+        cached = cache_files_get_pending_load_action(path);
     return cached;
 }
 static __forceinline void next_scenario_path_set(s_next_scenario_path *path, const char *source, long type)
@@ -223,13 +223,13 @@ extern "C" long main_load_map_with_insertion_point(short progress,const char *pa
             full = true;
             break;
         }
-        long cached = cache_files_windows_get_active_map_level(path);
+        long cached = cache_files_get_current_load_action(path);
         if (cached == -1)
-            cached = cache_files_windows_get_pending_map_level(path);
+            cached = cache_files_get_pending_load_action(path);
         if (cached < level)
             cache_files_copy_map(path,level);
         if (full) {
-            long total = game_state_xenon_get_file_version(path);
+            long total = cache_files_individual_map_size(path);
             if (g_loading_progress.visible) {
                 g_loading_progress.stage = 0;
                 loading_update_progress((unsigned int)total);
@@ -238,7 +238,7 @@ extern "C" long main_load_map_with_insertion_point(short progress,const char *pa
             do {
                 float done_fraction = cache_files_individual_map_progress(path);
                 float remain = one - done_fraction;
-                unsigned int done = (unsigned int)game_state_xenon_get_file_version(path);
+                unsigned int done = (unsigned int)cache_files_individual_map_size(path);
                 loading_update_progress((unsigned int)((float)done * remain));
                 cache_files_windows_process_loading_requests();
                 state = cache_files_get_file_status(path);
@@ -275,12 +275,12 @@ static __forceinline unsigned char loading_resources_loaded(c_cache_file_tag_res
         canonicalize_map_path(path, (c_static_string<256> *)name);
         if (!manager->m_active_zone_changed && strncmp(manager->m_zone_names.m_first.m_name.get_string(), name, 256) == 0 &&
             (map_index == -1 || manager->m_zone_names.m_first.m_value == map_index))
-            result = tag_resource_cache_is_loaded(&manager->m_resource_cache.m_geometry_storage.m_page_table);
+            result = tag_resource_page_table_all_pending_pages_processed(&manager->m_resource_cache.m_geometry_storage.m_page_table);
     }
     return result;
 }
-// @address 0x200838 loading_get_map_load_state
-extern "C" long loading_get_map_load_state(short map_index, const char *path)
+// @address 0x200838 main_load_map_status_with_insertion_point
+extern "C" long main_load_map_status_with_insertion_point(short map_index, const char *path)
 {
     long result;
     switch (cache_files_get_file_status(path)) {

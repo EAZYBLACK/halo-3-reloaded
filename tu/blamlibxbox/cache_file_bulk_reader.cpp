@@ -286,7 +286,7 @@ unsigned char c_cache_file_tag_resource_runtime_manager_storage::resource_stream
                 unsigned long result = 0xFFFFFFFF;
                 if (m_element_set.file_location_table->find_direct(entry->location_index, offset, size, &alternate, &result))
                 {
-                    success = tag_resource_cache_get_page_data(&m_resource_cache.m_cache, index, alternate != 0, result, size, buffer);
+                    success = tag_resource_cache_new_copy_resource_data(&m_resource_cache.m_cache, index, alternate != 0, result, size, buffer);
                     if (success)
                         cache_file_bulk_reader_set_io_status(marker, 1);
                 }

@@ -248,8 +248,8 @@ extern "C" short levels_get_campaign_level_index(long campaign_id, long map_id)
     return result;
 }
 
-// @address 0x1f5598 levels_get_main_campaign_map_count
-extern "C" long levels_get_main_campaign_map_count()
+// @address 0x1f5598 levels_get_campaign_level_count
+extern "C" long levels_get_campaign_level_count()
 {
     long map_count = 0;
     if (g_level_globals.enabled) {
@@ -332,10 +332,10 @@ extern "C" void levels_get_multiplayer_map_ids(long *unique_ids, long *count)
     *count = written;
 }
 
-// @address 0x1f5990 levels_map_pack_type_2_map_installed
+// @address 0x1f5990 levels_legendary_dlc_maps_available
 // guessed name (TU2): whether any listed multiplayer map comes in a map pack of kind 2 (game_results.cpp has an
 // inline copy for the TU2 achievement checks)
-extern "C" bool levels_map_pack_type_2_map_installed()
+extern "C" bool levels_legendary_dlc_maps_available()
 {
     long map_ids[32];
     long map_count = NUMBEROF(map_ids);
@@ -448,10 +448,10 @@ static bool levels_path_find_dlc_map_id(const char *path, long campaign_id, s_da
     return found;
 }
 
-// @address 0x1f5e40 levels_get_unredirected_map_path
+// @address 0x1f5e40 levels_path_get_actual_real_physical_path
 // guessed name (TU2): turns a map path that levels_get_path redirected into a map pack back into
 // the map's own path; any other path is copied unchanged
-extern "C" char *levels_get_unredirected_map_path(const char *path, char *result)
+extern "C" char *levels_path_get_actual_real_physical_path(const char *path, char *result)
 {
     bool found = false;
     if (cache_files_windows_is_external_map_path(path)) {
@@ -630,12 +630,12 @@ extern "C" void levels_update(void)
                 task.enumerate_levels.stage = 0;
                 task.enumerate_levels.enumeration_data = &g_level_globals.enumeration_file_data;
                 handle = async_task_add_ex(_async_priority_blocking_generic, &task, _async_category_saved_games,
-                    reinterpret_cast<e_async_completion (*)(s_async_task *)>(levels_enumerate_info_files),
+                    reinterpret_cast<e_async_completion (*)(s_async_task *)>(levels_dvd_enumeration_callback),
                     &g_level_globals.enumeration_complete, true);
                 g_level_globals.enumeration_task_id = handle;
                 if (handle == -1)
                 {
-                    levels_update_enumeration();
+                    levels_begin_dlc_enumeration();
                     return;
                 }
                 g_level_globals.enumerate_info_files = 0;
@@ -644,7 +644,7 @@ extern "C" void levels_update(void)
     }
     if (handle != -1 && g_level_globals.enumeration_complete.peek() == 1)
         g_level_globals.enumeration_task_id = -1;
-    levels_update_enumeration();
+    levels_begin_dlc_enumeration();
 }
 
 static __forceinline void levels_byte_swap_wide_string(wchar_t *string, long count)

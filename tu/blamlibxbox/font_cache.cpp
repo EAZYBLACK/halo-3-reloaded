@@ -254,7 +254,7 @@ extern "C" void font_cache_initialize(void)
 extern "C" bool font_cache_open_file(bool block)
 {
     char name[256];
-    font_group_get_package_name((e_language)g_font_globals.language, name, sizeof(name));
+    get_font_master_filename((e_language)g_font_globals.language, name, sizeof(name));
     font_cache_file_load(&g_font_globals.file, -1, name, block);
     return true;
 }
@@ -262,15 +262,15 @@ extern "C" bool font_cache_open_file(bool block)
 // @address 0x1b0910 font_cache_close_file
 extern "C" void font_cache_close_file(void)
 {
-    font_cache_file_block_until_finished(&g_font_globals.file);
+    font_block_until_load_completes(&g_font_globals.file);
     if (g_font_globals.file.open)
         file_close(&g_font_globals.file.reference);
     memset(&g_font_globals.file, 0, sizeof(g_font_globals.file));
     memset(&g_font_globals.file, 0, sizeof(g_font_globals.file));
     g_font_globals.package = 0;
 }
-// @address 0x1b0290 font_cache_reset
-extern "C" void font_cache_reset(void)
+// @address 0x1b0290 font_reload
+extern "C" void font_reload(void)
 {
     c_font_cache cache;
     if (global_preferences_get_last_font_language() != -1) {
@@ -305,7 +305,7 @@ extern "C" void font_cache_handle_failure(void)
             main_halt_and_display_errors();
         }
         g_font_globals.failure_count++;
-        font_cache_reset();
+        font_reload();
     }
 }
 
@@ -323,7 +323,7 @@ extern "C" void font_cache_update(void)
             unsigned int remaining = 8;
             s_font_cache_channel *channel = g_font_cache_channels.channels;
             do {
-                font_cache_update_channel(0, channel);
+                font_package_do_work(0, channel);
                 --remaining;
                 ++channel;
             } while (remaining != 0);
@@ -549,8 +549,8 @@ static __forceinline bool font_cache_get_file_handle(void **file)
     return result;
 }
 
-// @address 0x2026d8 font_cache_update_channel
-extern "C" void font_cache_update_channel(unsigned char flag, s_font_cache_channel *channel)
+// @address 0x2026d8 font_package_do_work
+extern "C" void font_package_do_work(unsigned char flag, s_font_cache_channel *channel)
 {
     c_synchronized_long *done = &channel->async_task_complete;
     bool finished = done->peek() != 0;
@@ -609,7 +609,7 @@ extern "C" void font_cache_reset_channels(void)
     s_font_cache_channel *channel = g_font_cache_channels.channels;
     do {
         if (channel->async_task != -1)
-            font_cache_update_channel(1, channel);
+            font_package_do_work(1, channel);
         channel->package_index = -1;
         --remaining;
         channel->status = 0;
@@ -679,7 +679,7 @@ extern "C" long font_cache_try_and_get_page(long key, unsigned long flags, long 
         if (selected) {
             if (selected->package_index != key) {
                 if (selected->async_task != -1)
-                    font_cache_update_channel(block, selected);
+                    font_package_do_work(block, selected);
                 selected->package_last_used_time = 0;
                 selected->package_index = -1;
                 selected->async_task = -1;
@@ -692,7 +692,7 @@ extern "C" long font_cache_try_and_get_page(long key, unsigned long flags, long 
                 selected->status = 0;
                 selected->package_allocation_time = frame;
             }
-            font_cache_update_channel(block, selected);
+            font_package_do_work(block, selected);
             result = selected->status;
             selected->package_last_used_time = g_font_cache_channels.reserved;
             if (result == 3) {

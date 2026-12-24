@@ -71,7 +71,7 @@ bool muffins_get_is_transparent(long muffin_index);
 void muffins_update(float dt);
 void muffins_transfer(long widget_index, long old_object_index, long new_object_index);
 
-extern "C" void muffins_destroy_piece_with_effect(s_muffin_piece *piece, s_muffin_datum *muffin,
+extern "C" void muffin_kill_muffin(s_muffin_piece *piece, s_muffin_datum *muffin,
     const s_muffin_definition_piece *piece_definition);
 extern "C" void muffins_initialize_data_for_new_map();
 extern "C" void muffins_dispose_data_from_old_map();

@@ -12,7 +12,7 @@ struct c_synchronized_long;
 struct s_content_item;
 
 extern "C" {
-s_content_item *content_catalogue_try_and_get_item(const c_content_catalogue *catalogue, long content_item_index);
+s_content_item *content_catalogue_content_item_try_and_get_absolute(const c_content_catalogue *catalogue, long content_item_index);
 long saved_game_files_write(long catalogue_index, long content_item_index, long file_type, const void *buffer,
     unsigned long size, c_synchronized_long *completion, void *done);
 #include "saved_games/content_catalogue_lookup.h"

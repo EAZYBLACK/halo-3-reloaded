@@ -73,7 +73,7 @@ bool team_near_object(long object_index, float distance, bool include_all);
 
 struct game_engine_interface_state;
 
-extern "C" void game_engine_ctf_update_sudden_death_state(long player_index, game_engine_interface_state *state);
+extern "C" void get_shared_hud_interface_state(long player_index, game_engine_interface_state *state);
 extern "C" bool team_has_object(long team_index);
 
 class c_area;

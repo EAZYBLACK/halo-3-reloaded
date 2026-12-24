@@ -9,9 +9,9 @@ struct s_machine_identifier;
 
 extern "C" c_simulation_player *simulation_world_find_player_by_machine(c_simulation_world *world, const s_machine_identifier *identifier, long user_index);
 
-extern "C" void simulation_world_update_views_with_message(c_simulation_world *world, long message_a, long message_b, long message_c);
+extern "C" void simulation_world_notify_playback_control(c_simulation_world *world, long message_a, long message_b, long message_c);
 extern "C" void simulation_world_go_out_of_sync(c_simulation_world *world, bool determinism_failure);
-extern "C" int simulation_world_handle_synchronous_update_ack(c_simulation_world *world, unsigned long mode, long received_time, long update_number);
+extern "C" int simulation_world_handle_synchronous_playback_control(c_simulation_world *world, unsigned long mode, long received_time, long update_number);
 extern "C" int main_time_compute_frame_rate_average(void);
 extern "C" long simulation_world_time_get_available(c_simulation_world *world, bool *match_remote_time, long *queued_updates);
 
@@ -30,6 +30,6 @@ extern "C" bool simulation_world_handle_synchronous_update(c_simulation_world *w
 
 void network_session_interface_get_game_network_quality(long *values);
 
-extern "C" bool simulation_world_test_all_client_views_active(c_simulation_world *world);
+extern "C" bool simulation_world_all_client_views_active(c_simulation_world *world);
 
 #endif // SIMULATION_SIMULATION_WORLD_H

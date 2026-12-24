@@ -528,7 +528,7 @@ extern "C" void cinematic_lights_initialize_for_shot(long item_index)
         s_cinematic_scene *list = (s_cinematic_scene *)tag_get('cisc', handle);
         if (list != 0 && item_index >= 0 && item_index < list->shots.count) {
             hs_cinematic_shot *item = &((hs_cinematic_shot *)((s_cinematic_scene *)tag_get('cisc', handle))->shots.address)[item_index];
-            camera_fx_set_exposure(item->exposure * 8.0f);
+            render_exposure_set_environment_darken(item->exposure * 8.0f);
             memcpy(&block, &k_real_math_identity_matrix_storage, sizeof(block));
             if (item->frame_count > 0)
                 scripted_camera_get_deterministic_cinematic_camera_matrix(item->frames, &block);
@@ -706,7 +706,7 @@ bool scripted_camera_get_deterministic_animated_camera_matrix(real_matrix4x3 *ma
             float frame = animation_time * 30.0f;
             last_frame -= 1.0f;
             if (frame >= 1.0f && frame <= last_frame) {
-                animation_definitions_get_animation_root_matrix(animation_state->graph_index, animation_id,
+                animation_graph_get_animation_root_matrix(animation_state->graph_index, animation_id,
                     animation_time, NULL, &root_matrix);
             } else {
                 real_orientation orientation;

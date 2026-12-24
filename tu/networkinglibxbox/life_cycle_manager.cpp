@@ -805,8 +805,8 @@ void c_life_cycle_state_handler::disband_group_session()
 
 
 
-// @address 0x3f7518 life_cycle_precache_mainmenu_after_game
-extern "C" void life_cycle_precache_mainmenu_after_game(void)
+// @address 0x3f7518 life_cycle_state_handler_update_main_menu_precaching
+extern "C" void life_cycle_state_handler_update_main_menu_precaching(void)
 {
     bool active = false;
     game_globals_storage *globals = tls_game_globals();

@@ -448,8 +448,8 @@ bool actor_exit_posture(long actor_index)
     return result;
 }
 
-// @address 0x5697b8 actor_can_fire_while_moving
-extern "C" unsigned char actor_can_fire_while_moving(unsigned short actor_index)
+// @address 0x5697b8 actor_is_evading
+extern "C" unsigned char actor_is_evading(unsigned short actor_index)
 {
     bool result = false;
     long object_index = datum_get<actor_datum>(actor_data, actor_index)->unit_index;
@@ -526,8 +526,8 @@ bool ai_resurrect_get_marker(long object_index, object_marker *marker, bool *mar
     return result;
 }
 
-// @address 0x56a358 object_get_action_points
-extern "C" void object_get_action_points(long object_index, object_placement_data *out)
+// @address 0x56a358 ai_object_match_change_colors
+extern "C" void ai_object_match_change_colors(long object_index, object_placement_data *out)
 {
     object_datum *object = (object_datum *)object_get(object_index);
     real_rgb_color *colors = (real_rgb_color *)object_header_block_get(object, &object->change_colors);
@@ -1071,7 +1071,7 @@ bool ai_handle_resurrection(long unit_index)
                 object_get_origin(old_unit_index, &placement.position);
                 object_get_orientation(old_unit_index, &placement.forward, &placement.up);
                 placement.model_variant_index = 0;
-                object_get_action_points(old_unit_index, &placement);
+                ai_object_match_change_colors(old_unit_index, &placement);
                 new_unit_index = object_new(&placement);
                 if (new_unit_index != -1)
                 {

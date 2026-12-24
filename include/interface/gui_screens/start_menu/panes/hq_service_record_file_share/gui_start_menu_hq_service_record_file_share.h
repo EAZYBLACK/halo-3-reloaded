@@ -68,7 +68,7 @@ public:
 
 protected:
     void update_slots();
-    void get_quota_flags(c_gui_list_widget *list, long element_handle, bool *has_first, bool *has_second);
+    void get_bnet_status_for_slot(c_gui_list_widget *list, long element_handle, bool *has_first, bool *has_second);
     void update_info_pane();
 };
 

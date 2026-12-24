@@ -44,7 +44,7 @@ struct s_networking_join_data;
 struct s_transport_secure_address;
 
 extern "C" unsigned char network_join_is_busy(void);
-extern "C" bool network_join_test_catalogues_busy(unsigned long *mask);
+extern "C" bool content_catalogue_enumeration_active_on_controllers(unsigned long *mask);
 extern "C" long network_join_map_refuse_reason_to_join_result(bool joining_group, const c_network_session *s, long reason);
 void network_join_queue_update(void);
 extern "C" void network_join_calculate_full_queue_desirability(const c_network_session_membership *membership);

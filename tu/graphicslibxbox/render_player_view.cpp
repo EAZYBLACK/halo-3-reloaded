@@ -308,7 +308,7 @@ void c_player_view::static_lighting_setup_internals(long user_index)
         if (lights_game_globals->enabled_lights[absolute_index >> 5] & (1 << (absolute_index & 31)))
         {
             long light_index = datum_absolute_index_to_index(light_data, absolute_index);
-            light_update_fade_intensity(light_index, user_index, &camera, scale);
+            light_prepare_for_window(light_index, user_index, &camera, scale);
         }
     }
 }
@@ -1161,7 +1161,7 @@ extern "C" void render_player_view_setup_first_person_camera(c_first_person_view
     }
     else
         camera->vertical_field_of_view *= c_first_person_view::m_fov_scale;
-    float chud_scale = MAX(chud_get_cinematic_fov_scale(), 0.0001f);
+    float chud_scale = MAX(cortana_effect_get_fov_scale(), 0.0001f);
     camera->vertical_field_of_view /= chud_scale;
     if (scale_far)
     {
@@ -1514,7 +1514,7 @@ static __forceinline rectangle2d render_player_view_get_scissor_bounds(const ren
     {
         {
             rectangle2d top_bar, bottom_bar;
-            cinematic_compute_letterbox_bars(&scissor_bounds, &top_bar, &bottom_bar);
+            get_cinematic_bounds(&scissor_bounds, &top_bar, &bottom_bar);
         }
         calculate_aspect_ratio_scaling();
         real_vector2d scale = g_interface_aspect_ratio_scaling;

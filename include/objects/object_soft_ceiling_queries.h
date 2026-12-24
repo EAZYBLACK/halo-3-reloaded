@@ -29,7 +29,7 @@ struct objects_soft_ceiling_indices {
 
 extern "C" void scenario_soft_ceilings_update_object(
     objects_soft_ceiling_results *, unsigned long *, long, bool, float, const real_point3d *, const real_point3d *, bool, float);
-extern "C" bool scenario_soft_ceilings_compute_collision_normal(const objects_soft_ceiling_results *, const real_point3d *,
+extern "C" bool soft_ceiling_contact_normal_calculate(const objects_soft_ceiling_results *, const real_point3d *,
     objects_soft_ceiling_indices *, real_vector3d *, float *, float *, bool);
 
 #endif

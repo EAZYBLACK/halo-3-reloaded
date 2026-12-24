@@ -29,7 +29,7 @@
 // @address 0x220a48 predict_bink_movie_fullpath
 // @address 0x220b40 bink_get_plane_allocation_description
 // @address 0x220d50 ?bink_thread_get_prediction_message@@YA_NPAUs_bink_runtime@@PAUs_bink_prediction_message@@@Z
-// @address 0x220dd8 bink_playback_start_movie
+// @address 0x220dd8 bink_playback_start_internal
 
 #include "cseries/cseries.h"
 #include "cseries/crt_xdk.h"
@@ -480,7 +480,7 @@ extern "C" void play_bink_movie(long index)
     if (!playing && predict_bink_movie_fullpath(path.get_string(), -1, 30)) {
         bink_prediction_update();
         bink_globals.runtime.playback_requested = 1;
-        bink_playback_start_movie(30);
+        bink_playback_start_internal(30);
     }
 }
 
@@ -494,7 +494,7 @@ extern "C" void play_bink_movie_from_tag(long index)
     if (!playing && predict_bink_movie_fullpath("", index, 0x1000)) {
         bink_prediction_update();
         bink_globals.runtime.playback_requested = 1;
-        bink_playback_start_movie(0x1000);
+        bink_playback_start_internal(0x1000);
     }
 }
 
@@ -756,7 +756,7 @@ extern "C" unsigned long bink_xmp_send_message(unsigned long message, void *para
 #pragma optimize("", on)
 
 // 0x210598
-extern "C" void bink_playback_start_movie(unsigned int flags)
+extern "C" void bink_playback_start_internal(unsigned int flags)
 {
     if (!bink_globals.active || !bink_globals.runtime.bink)
         return;
@@ -795,7 +795,7 @@ extern "C" void bink_playback_start(const char *path, long index, unsigned long 
         predict_bink_movie_fullpath(path, index, flags)) {
         bink_prediction_update();
         bink_globals.runtime.playback_requested = 1;
-        bink_playback_start_movie(flags);
+        bink_playback_start_internal(flags);
     }
 }
 
@@ -832,7 +832,7 @@ extern "C" void attract_mode_start(void)
     if (bink_playback_get_movie_path(index, &name) && predict_bink_movie_fullpath(name.get_string(), -1, 30)) {
         bink_prediction_update();
         bink_globals.runtime.playback_requested = 1;
-        bink_playback_start_movie(30);
+        bink_playback_start_internal(30);
     }
     bool active = bink_globals.active && bink_globals.enabled;
     if (!active) {
@@ -1483,8 +1483,8 @@ static __forceinline bool bink_playback_resource_key_matches(const c_tag_resourc
     return table->m_cached_resource_snapshots.begin()[(key >> 15) & 0x7fff] == key;
 }
 
-// @address 0x220f70 bink_playback_update_frame
-extern "C" void bink_playback_update_frame(long unused)
+// @address 0x220f70 bink_playback_update_internal
+extern "C" void bink_playback_update_internal(long unused)
 {
     _bink_globals *globals = &bink_globals;
     s_bink_runtime *runtime = &bink_globals.runtime;
@@ -1625,10 +1625,10 @@ extern "C" void bink_playback_update(void)
                 bink_globals.message.state = 0;
                 bink_playback_terminate();
             }
-            bink_playback_start_movie(message.flags);
+            bink_playback_start_internal(message.flags);
         }
         bink_prediction_update();
-        bink_playback_update_frame(0);
+        bink_playback_update_internal(0);
     }
 }
 

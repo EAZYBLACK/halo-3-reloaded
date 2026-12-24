@@ -160,8 +160,8 @@ bool terminal_new(long terminal_index, object_placement_data *placement, bool *)
     return true;
 }
 
-// @address 0x37aab0 terminal_close
-extern "C" void terminal_close(long terminal_index)
+// @address 0x37aab0 terminal_end
+extern "C" void terminal_end(long terminal_index)
 {
     s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
     s_terminal_definition *definition = TAG_GET('term', s_terminal_definition, terminal->definition_index);
@@ -171,7 +171,7 @@ extern "C" void terminal_close(long terminal_index)
     players_globals->reading_terminal = false;
     player_control_globals->action_test_flags &= ~0x4000000;
     float value_a = camera_fx_globals->current_a;
-    camera_fx_animate_exposure(value_a, value_a, camera_fx_globals->current_b, 0.0f, 0.5f);
+    render_animate_exposure_full(value_a, value_a, camera_fx_globals->current_b, 0.0f, 0.5f);
     long sound_index = definition->scripted_sound.index;
     if (sound_index != -1)
         scripted_sound_new_internal(sound_index, terminal_index, 1.0f, k_scripted_sound_default_decibels, k_scripted_sound_default_decibels, -1, 0);
@@ -631,7 +631,7 @@ bool terminal_update(long terminal_index)
     case 2:
         if (terminal->state_timer > 5 && device_terminals_update_flag_test((long)g_player_control_globals_deterministic->action_test_flags, 26))
         {
-            terminal_close(terminal_index);
+            terminal_end(terminal_index);
             new_state = 0;
         }
         break;

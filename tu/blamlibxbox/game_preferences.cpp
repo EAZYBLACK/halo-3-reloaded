@@ -20,8 +20,8 @@
 // @address 0x1af6f0 ?global_preferences_set_eviction_count@@YAXJ@Z
 // @address 0x1af320 ??0c_thread_globals_lock@@QAA@XZ
 // @address 0x1af378 ??1c_thread_globals_lock@@QAA@XZ
-// @address 0x1af8a8 global_preferences_set_mode_setup
-// @address 0x1afce8 global_preferences_reset_to_defaults
+// @address 0x1af8a8 global_preferences_update_last_game_setup
+// @address 0x1afce8 global_preferences_create_default
 // @address 0x4ba1a8 global_preferences_get_mode_setup
 
 #include <ppcintrinsics.h>
@@ -319,7 +319,7 @@ void global_preferences_set_last_main_menu_item(long value)
 }
 
 // 0x19f938
-extern "C" void global_preferences_set_mode_setup(int *p)
+extern "C" void global_preferences_update_last_game_setup(int *p)
 {
     s_game_preferences_snapshot *setup = (s_game_preferences_snapshot *)p;
     bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 3;
@@ -408,7 +408,7 @@ extern "C" void global_preferences_save(void)
 }
 
 // 0x19fd78
-extern "C" void *global_preferences_reset_to_defaults(void)
+extern "C" void *global_preferences_create_default(void)
 {
     s_global_preferences *preferences_globals;
     void *cleared_shadow;
@@ -538,7 +538,7 @@ void global_preferences_init(void)
     }
     if (!valid)
     {
-        global_preferences_reset_to_defaults();
+        global_preferences_create_default();
         bool handle_valid2 = global_preferences_thread_storage()->file_handle != 0
             && global_preferences_thread_storage()->file_handle != (void *)-1;
         if (handle_valid2)

@@ -1920,7 +1920,7 @@ extern "C" void weapon_stop_reload(long weapon_index, bool reload_magazines)
                 }
             }
         }
-        weapon_stop_first_person_sound(weapon_index, 12, true);
+        emulated_first_person_handle_sound_interruptions(weapon_index, 12, true);
         weapon_reset(weapon_index);
         weapon_send_message_to_unit(weapon_index, _unit_message_idle);
     }
@@ -2658,7 +2658,7 @@ bool weapon_setup_first_person_emulation(long weapon_index, long animation_name)
     weapon->first_person_emulation.animation_graph_index = -1;
     weapon->first_person_emulation.state_name = -1;
     weapon->first_person_emulation.weapon_slot = 0;
-    weapon_stop_first_person_sound(weapon_index, animation_name, false);
+    emulated_first_person_handle_sound_interruptions(weapon_index, animation_name, false);
     if (weapon->item.inventory_unit_index != -1) {
         unit_datum *unit = (unit_datum *)weapon_get(weapon->item.inventory_unit_index);
         if (unit->unit.player_index != -1) {
@@ -2777,8 +2777,8 @@ static __forceinline void weapons_inl_clear_first_person_emulation(long weapon_i
     weapon->first_person_emulation.weapon_slot = 0;
 }
 
-// @address 0x366778 weapon_stop_first_person_sound
-extern "C" void weapon_stop_first_person_sound(long weapon_index, long animation_name, bool unknown)
+// @address 0x366778 emulated_first_person_handle_sound_interruptions
+extern "C" void emulated_first_person_handle_sound_interruptions(long weapon_index, long animation_name, bool unknown)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     long sound_index = weapon->first_person_sound_index;
@@ -4730,7 +4730,7 @@ void weapon_barrel_fire(long weapon_index, short barrel_index, bool force)
             c_tag_index *effect_index_address = &effect_index;
             new (effect_index_address) c_tag_index(firing_effect_index);
             long marker_index = barrel->staggered_marker_offset;
-            effect_create_on_object(*effect_index_address, 0, weapon_get_effect_object_index(weapon_index), scale_a, scale_b, 0, 0, 1, marker_index);
+            effect_new_from_object_explicit(*effect_index_address, 0, weapon_get_effect_object_index(weapon_index), scale_a, scale_b, 0, 0, 1, marker_index);
         }
         else
             barrel->effect_index = weapon_effect_new(weapon_index, barrel->effect_index, firing_effect_index, scale_a, scale_b);

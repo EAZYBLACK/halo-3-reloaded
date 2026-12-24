@@ -411,8 +411,8 @@ extern "C" unsigned char object_placement_find_initial_location(
 
 
 
-// @address 0x3468a8 object_activation_regions_update_for_object
-extern "C" void object_activation_regions_update_for_object(int activating_object, unsigned char allocate_region)
+// @address 0x3468a8 object_activation_regions_add_region
+extern "C" void object_activation_regions_add_region(int activating_object, unsigned char allocate_region)
 {
     s_object_header *object_header;
     unsigned char location_bsp;
@@ -739,8 +739,8 @@ extern "C" void object_activation_regions_update()
 // $M symbol numbering is undisturbed)
 // ---------------------------------------------------------------------------
 
-// @address 0x348478 object_placement_reinitialize_created_objects
-extern "C" void object_placement_reinitialize_created_objects(unsigned long *bitmask, char *scenario_base)
+// @address 0x348478 scenario_objects_synchronize_parent_placement
+extern "C" void scenario_objects_synchronize_parent_placement(unsigned long *bitmask, char *scenario_base)
 {
     for (long type = 0; type < 14; type++) {
         object_type_definition *definition = (object_type_definition *)((object_type_definition **)object_type_definitions)[type];
@@ -1075,7 +1075,7 @@ void object_placement_create_global_objects(long game_mode, bool only_unplaced)
             }
         }
     }
-    object_placement_reinitialize_created_objects(created_objects.get_writeable_bits_direct(), (char *)scenario_data);
+    scenario_objects_synchronize_parent_placement(created_objects.get_writeable_bits_direct(), (char *)scenario_data);
 }
 
 
@@ -1169,7 +1169,7 @@ void object_placement_create_active_zone_set_objects(long mode)
                 }
             }
         }
-        object_placement_reinitialize_created_objects(created_objects.get_writeable_bits_direct(), (char *)scenario_data);
+        scenario_objects_synchronize_parent_placement(created_objects.get_writeable_bits_direct(), (char *)scenario_data);
         g_object_placement_globals_address->ever_processed_structure_bsp_mask |= active_structure_bsp_mask;
     }
 }

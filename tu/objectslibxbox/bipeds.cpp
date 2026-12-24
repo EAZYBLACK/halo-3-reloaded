@@ -2397,7 +2397,7 @@ void biped_make_footstep(long biped_index, e_effect_type effect_type, e_contact_
         const c_global_material_type &ground_material = biped->biped.physics.get_mode_ground()->get_ground_material_type();
         real_plane3d surface_plane;
         real_plane3d *surface_plane_ptr = 0;
-        float water_height = water_physics_get_depth_at_point(&position);
+        float water_height = scenario_position_water_depth(&position);
         if (water_height >= 0.0f)
         {
             volume = water_height;

@@ -43,7 +43,7 @@ extern "C" long game_engine_scoring_build_player_compound_rank_from_score_list(l
 struct s_team_comparison;
 
 long game_engine_scoring_compare_teams_by_key(e_game_team a, e_game_team b, char key, bool deep);
-extern "C" bool game_engine_scoring_sort_teams_compare(e_game_team team_a, e_game_team team_b, const s_team_comparison *context);
+extern "C" bool game_engine_scoring_sort_teams_compare_function(e_game_team team_a, e_game_team team_b, const s_team_comparison *context);
 extern "C" long game_engine_scoring_build_team_compound_rank_from_score_list(e_game_team team, const s_game_engine_score_list *teams, unsigned long mode);
 
 // The score-sort key strings game_engine_scoring.cpp reads from .rdata, one per sort mode.

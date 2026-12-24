@@ -1344,9 +1344,9 @@ bool parse_xml_lobby_film_party_leader_requirement(void *context, wchar_t *outpu
   return success;
 }
 
-// @address 0x4a83d0 user_interface_session_find_player_xuid
+// @address 0x4a83d0 player_xuid_get
 
-extern "C" unsigned __int64 user_interface_session_find_player_xuid(const s_player_identifier *identifier)
+extern "C" unsigned __int64 player_xuid_get(const s_player_identifier *identifier)
 {
   c_network_session *session = 0;
   unsigned __int64 result = 0;

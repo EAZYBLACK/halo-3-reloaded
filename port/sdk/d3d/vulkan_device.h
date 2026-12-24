@@ -183,7 +183,7 @@ void PORT_MS_ABI port_vk_texture_written(const void *texture_header);
  * read in host order, as after port_vk_texture_written. */
 void PORT_MS_ABI port_vk_texels_written(const void *base, uint32_t size);
 /* The game's resource pager rewrote [base, base + size): a page read from the map and made ready
- * (tag_resource_page_table_set_page_ready) or moved by compaction (lruv_move_tag_resource_page). Its texels are in the
+ * (tag_resource_page_table_mark_valid_page_internal) or moved by compaction (lruv_move_tag_resource_page). Its texels are in the
  * Xenos byte order again, whatever the CPU or a Resolve left there before (the pager reuses memory the Bink planes,
  * locked textures and earlier pages held), so what port_vk_texture_written / port_vk_texels_written and Resolve
  * recorded about addresses in the range no longer holds: those records are dropped, as are the device copies of memory

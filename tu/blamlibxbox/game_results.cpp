@@ -85,10 +85,10 @@
 // @address 0x907a0 ?game_is_playback@@YA_NXZ
 // @address 0x2bc098 ?game_conditions_allow_achievement@@YA_NJW4e_achievement@@@Z
 // @address 0x219388 ?game_engine_adjust_player_score@@YA_NJJ@Z
-// @address 0x258290 game_results_grant_top_player_achievement
+// @address 0x258290 game_results_award_achievements_from_finalized_results
 // @address 0xa56040 ?g_current_game_results@@3Vc_game_results@@A
 // @address 0x8e609c ?g_game_results_globals@@3U0@A
-// @address 0x258478 game_results_sort_players_by_statistics
+// @address 0x258478 post_game_carnage_mvp_sort_proc
 // @address 0x258158 game_results_respond_to_single_achievement_update
 // @address 0x2bbf50 ?game_grant_achievement_to_local_player@@YAXW4e_controller_index@@W4e_achievement@@_N@Z
 // @address 0x255768 ?game_results_statistic_increment@@YAXJW4e_game_team@@W4e_game_results_statistic@@J@Z
@@ -938,7 +938,7 @@ extern "C" void game_results_respond_to_single_achievement_update(long player_in
     s_game_results_player_data *player = &g_current_game_results.players[player_index];
     if (player->player_exists) {
         if ((signed char)player->machine_index >= 0 && (unsigned char)player->machine_index < 16) {
-            long index = game_options_find_player(player->identifier, game_results_player_machine_key(player));
+            long index = game_options_get_game_options_player_index_from_player_identifier(player->identifier, game_results_player_machine_key(player));
             if (index >= 0 && (unsigned long)index < 16) {
                 game_player_options *options_player = &tls_game_globals()->options.players[index];
                 if (options_player->valid && options_player->controller_index >= 0 && options_player->controller_index < 4) {
@@ -951,8 +951,8 @@ extern "C" void game_results_respond_to_single_achievement_update(long player_in
     }
 }
 
-// @address 0x258360 game_results_sort_players_by_standing
-extern "C" int game_results_sort_players_by_standing(const void *a, const void *b)
+// @address 0x258360 post_game_carnage_players_sort_proc
+extern "C" int post_game_carnage_players_sort_proc(const void *a, const void *b)
 {
     int result = 0;
     long first_index = *(const long *)a;
@@ -988,7 +988,7 @@ extern "C" int game_results_sort_players_by_standing(const void *a, const void *
     return result;
 }
 
-extern "C" int game_results_sort_players_by_statistics(const void *a, const void *b)
+extern "C" int post_game_carnage_mvp_sort_proc(const void *a, const void *b)
 {
     int result = 0;
     long first_index = *(const long *)a;
@@ -1198,7 +1198,7 @@ extern "C" void game_grant_achievement_to_player(short player_index, e_achieveme
         return;
     unsigned short player = (unsigned short)player_index;
     player_datum *players = &((player_datum *)player_data->data)[player];
-    long index = game_options_find_player(players->player_identifier.data, players->machine_identifier.data);
+    long index = game_options_get_game_options_player_index_from_player_identifier(players->player_identifier.data, players->machine_identifier.data);
     if ((unsigned long)index > 15)
         return;
     if (!game_conditions_allow_achievement(index, achievement))
@@ -1267,12 +1267,12 @@ void game_results_set_incremental(struct s_game_results_incremental const * incr
         memcpy(g_current_game_results.entries, &incremental->machines, sizeof(g_current_game_results.entries));
         if (incremental->finalized) {
             g_current_game_results.finalized = true;
-            game_results_grant_top_player_achievement(&g_current_game_results);
+            game_results_award_achievements_from_finalized_results(&g_current_game_results);
         }
     }
 }
 
-extern "C" void game_results_grant_top_player_achievement(c_game_results *game_results)
+extern "C" void game_results_award_achievements_from_finalized_results(c_game_results *game_results)
 {
     long sorted_indices[16];
     long count = 0;
@@ -1295,7 +1295,7 @@ extern "C" void game_results_grant_top_player_achievement(c_game_results *game_r
     if (g_current_game_results.teams_enabled && count > 0)
     {
         g_game_results_sort_results = &g_current_game_results;
-        qsort(sorted_indices, count, sizeof(long), game_results_sort_players_by_statistics);
+        qsort(sorted_indices, count, sizeof(long), post_game_carnage_mvp_sort_proc);
         g_game_results_sort_results = 0;
         game_results_respond_to_single_achievement_update(sorted_indices[0], _achievement_mvp);
     }
@@ -1934,7 +1934,7 @@ static void game_results_update_legendary_achievements(long player_absolute_inde
     if (results->hopper_identifier == 0xffff)
         return;
     if (game_results_map_pack_type_get(results->map_id) != 2 &&
-        (!levels_map_is_in_mythic_map_pack(results->map_id) || !levels_map_pack_type_2_map_installed()))
+        (!levels_map_is_in_mythic_map_pack(results->map_id) || !levels_legendary_dlc_maps_available()))
         return;
 
     const s_game_results_player_statistics *statistics = &results->statistics.player[player_absolute_index];

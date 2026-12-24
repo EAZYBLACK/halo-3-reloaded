@@ -114,17 +114,17 @@ static bool check_rules(int engine, int span)
     c_game_variant *copies[] = { &source, &decoded };
     for (auto variant : copies) {
         hashed = false;
-        game_variant_compute_unique_id(variant);
+        game_variant_get_unique_id(variant);
         CHECK(hashed && !memcmp(hash_input, disk.engine_data, sizeof(hash_input)));
     }
     auto *built_in = source.get_active_variant_writeable();
     built_in->set_built_in(true);
     built_in->m_metadata.date = 123;
-    game_variant_compute_unique_id(&source);
+    game_variant_get_unique_id(&source);
     char normalized[604];
     memcpy(normalized, hash_input, sizeof(normalized));
     built_in->m_metadata.date = 456;
-    game_variant_compute_unique_id(&source);
+    game_variant_get_unique_id(&source);
     CHECK(hashed && !memcmp(normalized, hash_input, sizeof(normalized)));
     CHECK(source.get_active_variant()->m_metadata.date == 456);
     const char *payload = (const char *)&disk;

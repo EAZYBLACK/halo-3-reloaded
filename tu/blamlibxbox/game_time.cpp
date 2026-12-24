@@ -324,7 +324,7 @@ extern "C" void game_time_set_paused(bool set, long reason)
     else
         globals->flags = globals->flags & ~(1 << reason);
     game_time_update_paused_flags();
-    cinematic_set_paused(game_time_get_paused());
+    cinematic_game_pause_handler(game_time_get_paused());
     if (game_time_get_paused()) {
         if (g_sound_manager_globals->paused != 1)
             sound_pause(_sound_pause_paused, true);

@@ -153,7 +153,7 @@ extern "C" c_network_storage_manifest *network_storage_manifest_get(void)
 extern "C" void network_storage_manifest_update(c_network_storage_manifest *manifest) {
     long now = (long)GetTickCount();
     if ((manifest->m_next_refresh_time_milliseconds != 0 && now > manifest->m_next_refresh_time_milliseconds) || network_storage_manifest_version_changed())
-        network_storage_cache_reset_manifest(manifest);
+        network_storage_manifest_reset(manifest);
     if (!manifest->m_manifest) {
         const void *data;
         c_http_blf_simple_downloader<s_online_file_manifest> *downloader = &manifest->m_downloader;

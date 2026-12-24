@@ -14,7 +14,7 @@ public:
     virtual bool initialize(long name);
     virtual void get_column_names(long *const column_names, long *column_count);
     virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
-    short update_insertions(long campaign_id, long map_id);
+    short set_campaign_level_id(long campaign_id, long map_id);
 protected:
     virtual long get_current_item_count_internal();
 private:

@@ -100,7 +100,7 @@ static __forceinline unsigned long network_session_state_time_get()
     return result;
 }
 
-// @address 0x3e0a30 network_session_membership_is_synchronized
+// @address 0x3e0a30 network_session_membership_all_peers_have_connectivity_information
 
 class c_network_message_gateway;
 
@@ -613,7 +613,7 @@ void c_network_session::idle_host_reestablish()
             g_simulation_globals.initialized && !g_simulation_globals.aborted &&
             g_simulation_globals.watcher && g_simulation_globals.watcher->get_session() == this &&
             world && world->is_distributed() && world->attached_to_map() && world->get_next_update_number() > 0 &&
-            !network_session_membership_is_synchronized(&m_session_membership))
+            !network_session_membership_all_peers_have_connectivity_information(&m_session_membership))
             return;
 #endif
         if (use_election)
@@ -757,7 +757,7 @@ void c_network_session::idle_host_handoff()
     bool finish = false;
     s_network_session_state_host_handoff *state = &m_local_state_data.host_handoff;
     if (!state->handoff_stable_state) {
-        if (!is_peer_joining_this_session() && network_session_membership_is_synchronized(&m_session_membership)) {
+        if (!is_peer_joining_this_session() && network_session_membership_all_peers_have_connectivity_information(&m_session_membership)) {
             state->handoff_stable_state = true;
         } else if (is_peer_joining_this_session() || state->host_preference != 0 || !state->host_leaving
             || !network_session_state_handoff_stabilized(&m_session_membership)) {

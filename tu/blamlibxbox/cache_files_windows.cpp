@@ -239,7 +239,7 @@ static __forceinline bool cache_files_windows_valid_index(long index)
 extern "C" bool cached_map_file_exists(const char *path)
 {
     bool result = false;
-    long index = game_state_xenon_find_file_by_path(path);
+    long index = cached_map_files_find_map(path);
     if (index != -1 && cache_files_windows_valid_index(index))
     {
         result = true;
@@ -354,8 +354,8 @@ static __forceinline void cache_files_thread_language_set(long language)
     return;
 }
 
-// @address 0x203f28 cache_files_windows_update_language
-void cache_files_windows_update_language(void)
+// @address 0x203f28 cache_files_delete_if_language_has_changed
+void cache_files_delete_if_language_has_changed(void)
 {
     int language;
     if (g_current_language == -1) {
@@ -368,8 +368,8 @@ void cache_files_windows_update_language(void)
     }
 }
 
-// @address 0x204028 cache_files_windows_update_build_number
-void cache_files_windows_update_build_number(void)
+// @address 0x204028 cache_files_delete_if_build_number_has_changed
+void cache_files_delete_if_build_number_has_changed(void)
 {
     int build_number;
     unsigned char blocked = cache_files_requests_blocked();
@@ -428,8 +428,8 @@ extern "C" void cache_files_copy_stop(const char *path)
     }
 }
 
-// @address 0x2049c0 cache_files_windows_get_active_map_level
-extern "C" long cache_files_windows_get_active_map_level(const char *path)
+// @address 0x2049c0 cache_files_get_current_load_action
+extern "C" long cache_files_get_current_load_action(const char *path)
 {
     long result = -1;
     c_static_string<256> path_name;
@@ -443,8 +443,8 @@ extern "C" long cache_files_windows_get_active_map_level(const char *path)
     return result;
 }
 
-// @address 0x204a28 cache_files_windows_get_pending_map_level
-extern "C" long cache_files_windows_get_pending_map_level(const char *path)
+// @address 0x204a28 cache_files_get_pending_load_action
+extern "C" long cache_files_get_pending_load_action(const char *path)
 {
     long result = -1;
     c_static_string<256> path_name;
@@ -781,7 +781,7 @@ static __forceinline long cache_files_windows_async_close_file(
     s_async_close_file_task task;
     memset(&task, 0, sizeof(task));
     task.flush_file.handle = file_handle;
-    return async_task_add_ex(priority, &task, category, async_close_file_callback, done, true);
+    return async_task_add_ex(priority, &task, category, close_file_callback, done, true);
 }
 
 // @address 0x205f00 cached_map_file_close
@@ -911,7 +911,7 @@ extern "C" void canonicalize_map_path(const char *path, c_static_string<256> *bu
         // TU2: a map redirected into a map pack keeps its own (map directory) name as its canonical path
         char unredirected_path[256];
         unredirected_path[0] = 0;
-        levels_get_unredirected_map_path(path, unredirected_path);
+        levels_path_get_actual_real_physical_path(path, unredirected_path);
         clean_path[0] = 0;
         copy_and_strip_suffix(unredirected_path, clean_path);
         buffer->print("%s.map", clean_path);
@@ -1010,10 +1010,10 @@ extern "C" void cache_files_windows_initialize(void)
     g_cache_files_windows_pending_load.task_done.set(1);
     g_cache_files_windows_pending_load.task_id = -1;
     g_cache_files_windows_pending_load.copying_to_map_file_index = -1;
-    cache_files_windows_update_language();
-    cache_files_windows_update_build_number();
+    cache_files_delete_if_language_has_changed();
+    cache_files_delete_if_build_number_has_changed();
     bool unused = false;
-    cache_files_windows_scan_cached_maps(&unused);
+    cached_map_files_open_all(&unused);
     g_game_state_procs.entries[0].handler = &g_cache_files_pending_load_listener;
 }
 
@@ -1026,13 +1026,13 @@ extern "C" bool cache_files_windows_set_active_map(const char *path, s_cache_fil
     // is closed first
     if (cache_files_windows_is_external_map_path(path) && cache_files_windows_is_caching_enabled())
     {
-        long stale_file_index = game_state_xenon_find_file_by_path(path);
+        long stale_file_index = cached_map_files_find_map(path);
         if (stale_file_index != -1)
             cached_map_file_close(stale_file_index);
     }
-    long file_index = game_state_xenon_find_file_by_path(path);
+    long file_index = cached_map_files_find_map(path);
     if (cache_files_windows_is_external_map_path(path))
-        content_catalogue_make_ready_for_path(path, true);
+        content_catalogue_open_dlc(path, true);
     bool enabled = CACHE_FILES_OVERRIDE || (CACHE_FILES_ENABLED && !g_utility_drive_mounted);
     if (enabled)
     {
@@ -1128,8 +1128,8 @@ static __forceinline bool cache_files_windows_read_header(const char *path, s_ca
     }
     return result;
 }
-// @address 0x204360 cache_files_windows_scan_cached_maps
-extern "C" void cache_files_windows_scan_cached_maps(bool *success_out)
+// @address 0x204360 cached_map_files_open_all
+extern "C" void cached_map_files_open_all(bool *success_out)
 {
     bool result = false;
     bool deleted_older = true;
@@ -1351,7 +1351,7 @@ static __forceinline long cache_files_windows_async_close_source(
     s_async_close_file_task task;
     memset(&task, 0, sizeof(task));
     task.flush_file.handle = file_handle;
-    return async_task_add_ex(priority, &task, category, async_close_file_no_flush_callback, done, true);
+    return async_task_add_ex(priority, &task, category, close_file_no_stfs_flush_callback, done, true);
 }
 
 static __forceinline long cache_files_windows_async_copy_position(void *source, void *destination, void *buffer, unsigned long size,
@@ -1382,7 +1382,7 @@ static __forceinline long cache_files_windows_async_write_header(void *handle, c
     task.write_header.size = size;
     task.write_header.file_size = file_size;
     task.write_header.success_out = success_out;
-    return async_task_add_ex(priority, &task, _async_category_cache_files, async_write_header_callback, done, true);
+    return async_task_add_ex(priority, &task, _async_category_cache_files, async_validify_file_callback, done, true);
 }
 
 static __forceinline long cache_files_windows_failure_count(const char *path)
@@ -1486,7 +1486,7 @@ extern "C" bool cache_file_copy_do_action()
         g_cache_files_windows_pending_load.finish_reason = _cache_file_copy_pending;
         break;
     case _cache_file_copy_make_source_ready:
-        content_catalogue_make_ready_for_path(g_cache_files_windows_pending_load.m_copying_map_file_path.m_string, true);
+        content_catalogue_open_dlc(g_cache_files_windows_pending_load.m_copying_map_file_path.m_string, true);
         next_state = _cache_file_copy_open_source;
         break;
     case _cache_file_copy_open_source:
@@ -1911,13 +1911,13 @@ extern "C" long cache_files_get_file_status(const char *path)
 {
     c_static_string<256> canonical_path;
     canonicalize_map_path(path, &canonical_path);
-    if (game_state_xenon_find_file_by_path(canonical_path.get_string()) != NONE)
+    if (cached_map_files_find_map(canonical_path.get_string()) != NONE)
         return 3;
     if (cache_files_windows_map_failed_too_often(path))
         return 4;
-    if (cache_files_windows_get_active_map_level(path) != NONE)
+    if (cache_files_get_current_load_action(path) != NONE)
         return 2;
-    if (!cache_files_windows_is_caching_enabled() && cache_files_windows_get_pending_map_level(path) != NONE)
+    if (!cache_files_windows_is_caching_enabled() && cache_files_get_pending_load_action(path) != NONE)
         return 1;
     return 0;
 }

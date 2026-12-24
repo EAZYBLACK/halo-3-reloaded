@@ -21,7 +21,7 @@ void global_preferences_update(void);
 long global_preferences_get_ejection_count(void);
 void global_preferences_set_betrayal_count(long value);
 void global_preferences_set_eviction_count(long value);
-extern "C" void global_preferences_set_mode_setup(int *p);
+extern "C" void global_preferences_update_last_game_setup(int *p);
 extern "C" void global_preferences_get_mode_setup(c_gui_pregame_setup_manager *manager, int type);
 extern "C" int global_preferences_get_subtitle_setting(void);
 extern "C" int global_preferences_get_brightness_setting(void);

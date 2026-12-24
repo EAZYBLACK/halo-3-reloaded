@@ -14,7 +14,7 @@
 // @address 0x3c5468 ?simulation_gamestate_entities_notify_simulation_world_reset@@YAXXZ
 // @address 0x3c54e0 ?simulation_gamestate_entity_create@@YAJXZ
 // @address 0x3c5548 ?simulation_gamestate_entity_get_object_index@@YAJJ@Z
-// @address 0x3c55a8 ?simulation_gamestate_entity_try_and_get_object_index@@YAJJK@Z
+// @address 0x3c55a8 ?simulation_gamestate_entity_get_object_index_type_safe@@YAJJK@Z
 // @address 0x3c5610 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_simulation_gamestate_entity_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 // @address 0x3c56b0 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_simulation_gamestate_entity_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 // @address 0x4248a8 ?apply_game_event@c_simulation_object_refresh_event_definition@@UAA_NJPBJJPBX@Z
@@ -162,7 +162,7 @@ long simulation_gamestate_entity_get_object_index(long entity_index)
     return object_index;
 }
 
-long simulation_gamestate_entity_try_and_get_object_index(long handle, unsigned long type_mask)
+long simulation_gamestate_entity_get_object_index_type_safe(long handle, unsigned long type_mask)
 {
     long result = -1;
     if (handle != -1) {
@@ -243,7 +243,7 @@ bool c_simulation_map_variant_group_entity_definition::build_updated_state_data(
     unsigned long *update_mask, long size, void *state)
 {
     long object_index = simulation_gamestate_entity_get_object_index(entity->gamestate_index);
-    return map_variant_encode_simulation_chunk(&tls_game_engine_globals()->runtime_map_variant, object_index, update_mask, size,
+    return map_variant_build_simulation_update(&tls_game_engine_globals()->runtime_map_variant, object_index, update_mask, size,
         static_cast<s_map_variant_object_simulation_state *>(state));
 }
 

@@ -46,8 +46,8 @@
 // @address 0xbac50 ?datum_new@@YAJPAUs_data_array@@@Z
 // @address 0x94740 ?data_iterator_next@@YAPAXPAUs_data_iterator@@@Z
 // @address 0x2c1358 tag_resource_page_table_get_necessary_resource_space
-// @address 0x2c1600 tag_resource_page_table_get_loading_progress
-// @address 0x2c1a00 tag_resource_page_table_set_page_ready
+// @address 0x2c1600 tag_resource_page_table_prefetch_paging_progress
+// @address 0x2c1a00 tag_resource_page_table_mark_valid_page_internal
 // @address 0x2c1be0 tag_resource_page_table_mark_prefetch_pages
 // @address 0x2c26e0 tag_resource_lruv_cache_allocate_buffer
 #include "cache/tag_resource_cache_paging_constants.h"
@@ -175,7 +175,7 @@ typedef char tag_resource_decoder_bytes_left_offset[
 struct s_tag_resource_sync_reader
 {
     virtual c_basic_buffer<void> get_buffer() const = 0;
-    virtual bool next_matching_page(long *out_handle, c_basic_buffer<void> *out_buffer, bool *out_verify) = 0;
+    virtual bool next_page(long *out_handle, c_basic_buffer<void> *out_buffer, bool *out_verify) = 0;
 };
 
 // RFC 1951 code-length repeat codes and fixed Huffman table extents.
@@ -308,8 +308,8 @@ static __forceinline bool page_is_unreferenced(const s_tag_resource_page_datum *
 }
 }
 
-// @address 0x2c1730 tag_resource_cache_is_loaded
-extern "C" unsigned char tag_resource_cache_is_loaded(c_tag_resource_page_table *page_table)
+// @address 0x2c1730 tag_resource_page_table_all_pending_pages_processed
+extern "C" unsigned char tag_resource_page_table_all_pending_pages_processed(c_tag_resource_page_table *page_table)
 {
     c_tag_resource_page_table *table = page_table;
     unsigned char cache_loaded;
@@ -338,8 +338,8 @@ extern "C" unsigned char tag_resource_cache_is_loaded(c_tag_resource_page_table 
     return cache_loaded;
 }
 
-// @address 0x2c1828 tag_resource_page_find_next_loadable
-extern "C" void tag_resource_page_find_next_loadable(c_tag_resource_page_table *cursor)
+// @address 0x2c1828 tag_resource_page_table_advance_to_next_unread_allocated_pending_page
+extern "C" void tag_resource_page_table_advance_to_next_unread_allocated_pending_page(c_tag_resource_page_table *cursor)
 {
     if (!cursor->m_async_requests_idle)
     {
@@ -484,8 +484,8 @@ extern "C" void tag_resource_page_table_defragment_pages(c_tag_resource_page_tab
 }
 
 
-// @address 0x2c21c8 tag_resource_page_table_reset_page
-extern "C" void tag_resource_page_table_reset_page(c_tag_resource_page_table *table, long handle)
+// @address 0x2c21c8 tag_resource_page_table_flush_page_data_no_notification
+extern "C" void tag_resource_page_table_flush_page_data_no_notification(c_tag_resource_page_table *table, long handle)
 {
     long index = handle & 0xffff;
     s_tag_resource_page_datum *page = &((s_tag_resource_page_datum *)table->m_pages->data)[index];
@@ -1062,7 +1062,7 @@ extern "C" void tag_resource_page_table_get_necessary_resource_space(
 }
 
 // 0x2abd18
-extern "C" float tag_resource_page_table_get_loading_progress(c_tag_resource_page_table *table)
+extern "C" float tag_resource_page_table_prefetch_paging_progress(c_tag_resource_page_table *table)
 {
     float progress = 1.0f;
     if (!table->m_async_requests_idle && table->m_required_bytes != 0)
@@ -1106,7 +1106,7 @@ static void reject_resource_page(c_tag_resource_page_table *table, c_tag_resourc
 }
 #endif
 
-extern "C" void tag_resource_page_table_set_page_ready(
+extern "C" void tag_resource_page_table_mark_valid_page_internal(
     c_tag_resource_page_table *table, long handle, bool verify, c_tag_resource_controller_page_table_io_listener *listener)
 {
     c_tag_resource_page_datum page = table->get_resource_page_from_handle(handle);
@@ -1188,7 +1188,7 @@ extern "C" void tag_resource_page_table_flush_optional_pages(c_tag_resource_page
         {
             if (page.get_state() >= 3)
                 table->m_published_interface->release_address(handle);
-            tag_resource_page_table_reset_page(table, handle);
+            tag_resource_page_table_flush_page_data_no_notification(table, handle);
         }
     }
 }
@@ -1199,7 +1199,7 @@ extern "C" void tag_resource_page_table_flush_page_data(c_tag_resource_page_tabl
     c_tag_resource_page_datum page = table->get_resource_page_from_handle(handle);
     if (page.get_state() >= 3)
         table->m_published_interface->release_address(handle);
-    tag_resource_page_table_reset_page(table, handle);
+    tag_resource_page_table_flush_page_data_no_notification(table, handle);
 }
 
 // @address 0x2c22b8 ?lruv_delete_tag_resource_page_thunk@c_tag_resource_page_table@@CAXPAXJ_N@Z
@@ -1692,7 +1692,7 @@ extern "C" bool tag_resource_page_table_reserve_page_data(c_tag_resource_page_ta
         }
         else
         {
-            tag_resource_page_table_set_page_ready(table, handle, true, listener);
+            tag_resource_page_table_mark_valid_page_internal(table, handle, true, listener);
             result = true;
         }
     }
@@ -1763,7 +1763,7 @@ void c_tag_resource_page_table::demand_page(long page_handle, c_tag_resource_con
 extern "C" void tag_resource_page_table_try_to_load_more_pending_pages(c_tag_resource_page_table *table, c_tag_resource_controller_page_table_io_listener *listener)
 {
     if (!table->m_async_requests_idle && table->m_pages_iterator.get_index() == -1)
-        tag_resource_page_find_next_loadable((c_tag_resource_page_table *)table);
+        tag_resource_page_table_advance_to_next_unread_allocated_pending_page((c_tag_resource_page_table *)table);
     if (!table->m_async_requests_idle)
     {
         bool started = false;
@@ -1784,7 +1784,7 @@ extern "C" void tag_resource_page_table_try_to_load_more_pending_pages(c_tag_res
         else if (page.get_state() >= 3)
             advance = true;
         if (advance)
-            tag_resource_page_find_next_loadable((c_tag_resource_page_table *)table);
+            tag_resource_page_table_advance_to_next_unread_allocated_pending_page((c_tag_resource_page_table *)table);
     }
 }
 
@@ -1817,7 +1817,7 @@ void c_tag_resource_page_table::update_async_requests(c_tag_resource_controller_
         c_tag_resource_page_datum page(handle, &((s_tag_resource_page_datum *)m_pages->data)[(unsigned short)handle], m_page_allocator, m_published_interface);
         if (status == 1)
         {
-            tag_resource_page_table_set_page_ready(this, handle, true, listener);
+            tag_resource_page_table_mark_valid_page_internal(this, handle, true, listener);
             if (page.is_unreferenced())
                 { long size = (long)page.get_page_size(); m_loaded_bytes += size; }
             ::datum_delete(m_async_requests, iterator.get_index());
@@ -2071,7 +2071,7 @@ bool c_tag_resource_page_table::load_required_pages(c_tag_resource_controller_pa
             long result = io.get_request_result(index);
             c_tag_resource_page_datum page = get_resource_page_from_handle(handle);
             if (result == 0)
-                tag_resource_page_table_set_page_ready(this, handle, true, listener);
+                tag_resource_page_table_mark_valid_page_internal(this, handle, true, listener);
             else
             {
                 set_page_state(handle, 1);
@@ -3253,14 +3253,14 @@ static __forceinline long tag_resource_cache_paging_lruv_new_block(
     c_tag_resource_page_table::c_tag_resource_lruv_cache *lruv, long handle, c_basic_buffer<void> buffer)
 {
     long page_index = (unsigned long)((char *)buffer.m_address - (char *)lruv->m_buffer.m_address) >> lruv->m_allocation_alignment;
-    return lruv_block_new_at_page(lruv->m_cache, handle, page_index, buffer.m_size);
+    return lruv_block_new_at_index_and_page(lruv->m_cache, handle, page_index, buffer.m_size);
 }
 
 #if !defined(_XBOX) || defined(__clang__)
-// A page tag_resource_page_table_new_page takes over from the relocation window was not read just now. It is either
+// A page tag_resource_page_table_restore_page takes over from the relocation window was not read just now. It is either
 // one an earlier map's table made ready (in host order already: the lobby precaches the next map's pages, and maps
 // share pages) or one the loader read straight into the window (as on disc). This puts it in disc order, the order
-// tag_resource_page_table_set_page_ready converts from. A page the port converted is known by its bytes; any other is
+// tag_resource_page_table_mark_valid_page_internal converts from. A page the port converted is known by its bytes; any other is
 // told by its hash, which covers the bytes as on disc. The hash alone is not enough: the 8 MB first page of 005_intro
 // matches it in both orders.
 // Reject an ambiguous failed conversion before it can enter host-order history.
@@ -3293,8 +3293,8 @@ static e_relocated_page_result tag_resource_page_relocated_to_disc_order(c_tag_r
 }
 #endif
 
-// @address 0x2c05e0 tag_resource_page_table_read_pages
-extern "C" bool tag_resource_page_table_read_pages(
+// @address 0x2c05e0 tag_resource_page_table_restore_pages
+extern "C" bool tag_resource_page_table_restore_pages(
     c_tag_resource_page_table *table, s_tag_resource_sync_reader *reader, c_tag_resource_controller_page_table_io_listener *listener)
 {
     c_basic_buffer<void> window = reader->get_buffer();
@@ -3311,18 +3311,18 @@ extern "C" bool tag_resource_page_table_read_pages(
     {
         buffer.m_address = 0;
         buffer.m_size = 0;
-        result = reader->next_matching_page(&handle, &buffer, &verify);
+        result = reader->next_page(&handle, &buffer, &verify);
         while (result)
         {
-            tag_resource_page_table_new_page(table, handle, buffer, verify, listener);
-            result = reader->next_matching_page(&handle, &buffer, &verify);
+            tag_resource_page_table_restore_page(table, handle, buffer, verify, listener);
+            result = reader->next_page(&handle, &buffer, &verify);
         }
     }
     return result;
 }
 
-// @address 0x2c0700 tag_resource_page_table_new_page
-extern "C" void tag_resource_page_table_new_page(c_tag_resource_page_table *table, long handle, c_basic_buffer<void> buffer, bool verify,
+// @address 0x2c0700 tag_resource_page_table_restore_page
+extern "C" void tag_resource_page_table_restore_page(c_tag_resource_page_table *table, long handle, c_basic_buffer<void> buffer, bool verify,
     c_tag_resource_controller_page_table_io_listener *listener)
 {
     c_basic_buffer<void> page_buffer = buffer;
@@ -3358,7 +3358,7 @@ extern "C" void tag_resource_page_table_new_page(c_tag_resource_page_table *tabl
         }
         verify = false;
 #endif
-        tag_resource_page_table_set_page_ready(table, handle, verify, listener);
+        tag_resource_page_table_mark_valid_page_internal(table, handle, verify, listener);
     }
 }
 

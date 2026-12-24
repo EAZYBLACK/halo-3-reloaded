@@ -58,9 +58,9 @@ public:
 struct c_gui_saved_film_subitem_datasource;
 
 
-extern "C" void gui_saved_film_screen_load_from_catalogue(c_gui_saved_film_subitem_datasource *screen);
-extern "C" int gui_saved_film_item_compare(const c_gui_saved_film_selected_item *item_a, const c_gui_saved_film_selected_item *item_b);
-extern "C" void gui_saved_film_screen_load_from_queue(c_gui_saved_film_subitem_datasource *screen);
+extern "C" void gui_saved_film_subitem_datasource_update_content_enumeration(c_gui_saved_film_subitem_datasource *screen);
+extern "C" int saved_film_sort_proc(const c_gui_saved_film_selected_item *item_a, const c_gui_saved_film_selected_item *item_b);
+extern "C" void gui_saved_film_subitem_datasource_update_autosave_enumeration(c_gui_saved_film_subitem_datasource *screen);
 
 #include <ppcintrinsics.h>
 class gui_selected_items_saved_film_synchronized_long

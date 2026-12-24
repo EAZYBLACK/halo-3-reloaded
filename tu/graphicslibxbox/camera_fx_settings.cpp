@@ -229,7 +229,7 @@ const c_camera_fx_settings::s_real_exposure_parameter *c_camera_fx_values::updat
     return exposure;
 }
 
-// match: 0x16f038: inline lets cl expand this into geometry_sampling_get_lightmap_probe and
+// match: 0x16f038: inline lets cl expand this into geometry_sampler_sample_one_air_probe and
 // render_objects_decode_lightprobe; plain, both keep the calls and grow 8 bytes
 #if defined(_XBOX) && !defined(__clang__)
 inline float half_to_real(unsigned short half)
@@ -335,8 +335,8 @@ extern "C" void camera_fx_initialize_globals(void)
     camera_fx_globals->hold_ticks = 0;
 }
 
-// @address 0x4644e8 camera_fx_animate_exposure
-extern "C" void camera_fx_animate_exposure(float start_a, float target_a, float start_b, float target_b, float duration_seconds)
+// @address 0x4644e8 render_animate_exposure_full
+extern "C" void render_animate_exposure_full(float start_a, float target_a, float start_b, float target_b, float duration_seconds)
 {
     camera_fx_globals->flags |= 4;
     camera_fx_globals->start_b = start_b;
@@ -347,8 +347,8 @@ extern "C" void camera_fx_animate_exposure(float start_a, float target_a, float 
     camera_fx_globals->end_time = camera_fx_globals->start_time + (long)ceilf((float)tls_game_time_globals()->ticks_per_second * duration_seconds);
 }
 
-// @address 0x464590 camera_fx_set_exposure
-extern "C" void camera_fx_set_exposure(float scale)
+// @address 0x464590 render_exposure_set_environment_darken
+extern "C" void render_exposure_set_environment_darken(float scale)
 {
     camera_fx_globals->exposure_offset = -scale;
     camera_fx_globals->exposure_scale = (float)pow(2.0, (double)scale);

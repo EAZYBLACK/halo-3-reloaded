@@ -1267,8 +1267,8 @@ static __forceinline void render_water_set_pixel_shader_constant_f(D3DDevice *de
     }
 }
 
-// @address 0x462b58 water_renderer_draw_composite
-extern "C" void water_renderer_draw_composite()
+// @address 0x462b58 water_renderer_render_underwater_fog
+extern "C" void water_renderer_render_underwater_fog()
 {
     if (g_water_camera_in_water)
     {
@@ -1884,7 +1884,7 @@ bool c_water_renderer::update_water_part_list()
         scale_vector3d(&g_water_ripple_apply_constants.shading_direction, scale, &g_water_ripple_apply_constants.shading_direction);
     }
     long material_name;
-    g_water_camera_in_water = water_physics_try_and_get_material(&camera->position, 0, &material_name);
+    g_water_camera_in_water = scenario_position_underwater(&camera->position, 0, &material_name);
     if (g_water_camera_in_water)
     {
         const real_rgb_color *const &default_color = &render_water_default_material_color;

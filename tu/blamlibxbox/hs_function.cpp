@@ -4896,7 +4896,7 @@ extern "C" void ai_scripting_set_targeting_group_evaluate(short function_index, 
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        ai_scripting_set_actor_value(arguments[0].long_value, (short)arguments[1].short_value, 0);
+        ai_scripting_set_targeting_group2(arguments[0].long_value, (short)arguments[1].short_value, 0);
         hs_return(thread_index, 0);
     }
 }
@@ -4907,7 +4907,7 @@ extern "C" void ai_scripting_set_targeting_group2_evaluate(short function_index,
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        ai_scripting_set_actor_value(arguments[0].long_value, (short)arguments[1].short_value, arguments[2].boolean_value);
+        ai_scripting_set_targeting_group2(arguments[0].long_value, (short)arguments[1].short_value, arguments[2].boolean_value);
         hs_return(thread_index, 0);
     }
 }
@@ -12693,7 +12693,7 @@ void player_training_activate_flashlight_evaluate(short function_index, long thr
 // @address 0x2ee888 ?player_training_activate_crouch_evaluate@@YAXFJ_N@Z
 void player_training_activate_crouch_evaluate(short function_index, long thread_index, bool initialize)
 {
-    player_training_set_user_bit(1);
+    player_training_activate_internal(1);
     hs_return(thread_index, 0);
 }
 
@@ -12701,7 +12701,7 @@ void player_training_activate_crouch_evaluate(short function_index, long thread_
 // @address 0x2ee8c0 ?player_training_activate_stealth_evaluate@@YAXFJ_N@Z
 void player_training_activate_stealth_evaluate(short function_index, long thread_index, bool initialize)
 {
-    player_training_set_user_bit(2);
+    player_training_activate_internal(2);
     hs_return(thread_index, 0);
 }
 
@@ -12709,7 +12709,7 @@ void player_training_activate_stealth_evaluate(short function_index, long thread
 // @address 0x2ee8f8 ?player_training_activate_jump_evaluate@@YAXFJ_N@Z
 void player_training_activate_jump_evaluate(short function_index, long thread_index, bool initialize)
 {
-    player_training_set_user_bit(4);
+    player_training_activate_internal(4);
     hs_return(thread_index, 0);
 }
 
@@ -13619,7 +13619,7 @@ extern "C" void render_animate_exposure_full_evaluate(short function_index, long
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        camera_fx_animate_exposure(arguments[0].real_value, arguments[1].real_value, arguments[2].real_value, arguments[3].real_value,
+        render_animate_exposure_full(arguments[0].real_value, arguments[1].real_value, arguments[2].real_value, arguments[3].real_value,
             arguments[4].real_value);
         hs_return(thread_index, 0);
     }
@@ -13639,7 +13639,7 @@ extern "C" void render_animate_exposure_evaluate(short function_index, long thre
             start = exposure;
         else
             start = camera_fx_globals->current_a;
-        camera_fx_animate_exposure(start, exposure, current, 1.0f, seconds);
+        render_animate_exposure_full(start, exposure, current, 1.0f, seconds);
         hs_return(thread_index, 0);
     }
 }
@@ -13651,7 +13651,7 @@ void render_animate_exposure_fade_out_evaluate(short function_index, long thread
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         float exposure = camera_fx_globals->current_a;
-        camera_fx_animate_exposure(exposure, exposure, camera_fx_globals->current_b, 0.0f, arguments[0].real_value);
+        render_animate_exposure_full(exposure, exposure, camera_fx_globals->current_b, 0.0f, arguments[0].real_value);
         hs_return(thread_index, 0);
     }
 }
@@ -13674,7 +13674,7 @@ extern "C" void render_exposure_set_environment_darken_evaluate(short function_i
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        camera_fx_set_exposure(arguments[0].real_value);
+        render_exposure_set_environment_darken(arguments[0].real_value);
         hs_return(thread_index, 0);
     }
 }
@@ -14537,7 +14537,7 @@ static __forceinline void cinematic_set_chud_objective(short title_index)
             c_static_wchar_string<256> text;
             text.clear();
             string_list_get_normal_string(string_list_index, string_index, &text);
-            chud_set_cutscene_title(text.m_string, title->up_time);
+            chud_set_campaign_objective(text.m_string, title->up_time);
         }
     }
 }
@@ -14925,7 +14925,7 @@ extern "C" void hs_object_buckling_magnitude_get_evaluate(short function_index, 
         hs_value result;
         float value = 0.0f;
         if (giant_index != -1 && ((1 << object_header_get(giant_index)->object_type) & 0x1000))
-            value = giant_get_slider_value(giant_index);
+            value = giant_buckling_magnitude_get(giant_index);
         result.real_value = value;
         hs_return(thread_index, result.long_value);
     }
@@ -15895,7 +15895,7 @@ static __forceinline void hs_function_bink_play_credits(unsigned long flags)
     if (predict_bink_movie_fullpath(path.m_string, -1, flags)) {
         bink_prediction_update();
         bink_globals.runtime.playback_requested = 1;
-        bink_playback_start_movie(flags);
+        bink_playback_start_internal(flags);
     }
     bink_globals.playing = true;
 }

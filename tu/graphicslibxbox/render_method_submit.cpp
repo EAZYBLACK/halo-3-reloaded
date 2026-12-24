@@ -687,7 +687,7 @@ bool render_method_submit(long index, class c_render_method const *render_method
     {
         if (changed || force)
         {
-            if (!render_method_submit_set_shader_state(render_method, vertex_type, transfer_type, entry_point, force))
+            if (!render_method_submit_volatile_per_shader(render_method, vertex_type, transfer_type, entry_point, force))
             {
                 g_render_method_submit_cache = k_default_render_method_submit_cache;
                 break;
@@ -707,7 +707,7 @@ bool render_method_submit(long index, class c_render_method const *render_method
                 *cache = k_default_render_method_submit_cache;
             }
         }
-        if (!render_method_submit_update_animated_state(index, render_method, entry_point, force, 0))
+        if (!render_method_submit_volatile_per_node(index, render_method, entry_point, force, 0))
             break;
         return true;
     } while (0);
@@ -1377,7 +1377,7 @@ extern "C" void render_method_submit_set_cached_state(c_rasterizer_xenon_memory 
         }
     }
     if (cached->flags & 0x200000)
-        render_method_submit_update_animated_state(context, render_method, shader_entry_point, false, true);
+        render_method_submit_volatile_per_node(context, render_method, shader_entry_point, false, true);
     for (unsigned long index = 0; index < (unsigned char)cached->flags; ++index)
     {
         long constant = ((cached->flags >> 8) & 0x1fff) + index;
@@ -1455,8 +1455,8 @@ extern "C" void render_method_submit_set_cached_state(c_rasterizer_xenon_memory 
     if (postprocess->flags & 2)
         rasterizer_set_alpha_test_enabled(0, 0);
 }
-// @address 0x181fa8 render_method_submit_update_animated_state
-bool render_method_submit_update_animated_state(long context, const c_render_method *render_method, long entry_point, bool force, bool set_sampler_state)
+// @address 0x181fa8 render_method_submit_volatile_per_node
+bool render_method_submit_volatile_per_node(long context, const c_render_method *render_method, long entry_point, bool force, bool set_sampler_state)
 {
     bool result = false;
     if ((c_render_method_data::m_valid || force) && render_method)

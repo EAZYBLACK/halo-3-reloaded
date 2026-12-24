@@ -420,7 +420,7 @@ void c_game_director::update(float dt)
                 if (
                     ((unit_datum *)((s_object_header *)tls_object_header_data()->data)[
                         datum_index_to_absolute_index(unit_index)].datum)->unit.time_of_death != -1)
-                    mode = (e_camera_mode)observer_director_get_dead_camera_mode(unit_index, user_index);
+                    mode = (e_camera_mode)game_director_get_dead_desired_camera_mode(unit_index, user_index);
                 else
                     mode = _camera_mode_orbiting;
                 if (set_camera_mode((e_camera_mode)mode, 0.0f, 0))

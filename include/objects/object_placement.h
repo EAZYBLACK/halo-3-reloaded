@@ -138,7 +138,7 @@ void object_placement_create_global_objects(long game_mode, bool only_unplaced);
 void object_placement_create_active_zone_set_objects(long mode);
 extern "C" void object_placement_update_multiplayer_item_flags(long object_index);
 extern "C" void object_activation_regions_update();
-extern "C" void object_activation_regions_update_for_object(int object_index, unsigned char allocate_region);
+extern "C" void object_activation_regions_add_region(int object_index, unsigned char allocate_region);
 
 struct s_tag_block;
 

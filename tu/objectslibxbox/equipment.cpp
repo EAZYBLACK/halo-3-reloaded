@@ -663,7 +663,7 @@ bool equipment_update(long equipment_index)
                     slot->flash_radius = speed;
                     slot->blip_count = function;
                 }
-                ai_break_squad_tasks_around_object(equipment_index);
+                ai_handle_noisemaker(equipment_index);
                 break;
             }
             case 8:
@@ -729,7 +729,7 @@ extern "C" void terminal_activate_camera(long object_index)
     s_camera_fx_globals *fx = camera_fx_globals;
     float exposure_scale = fx->current_b;
     float exposure = definition->exposure;
-    camera_fx_animate_exposure(exposure_scale == 0.0f ? exposure : fx->current_a, exposure, exposure_scale, 1.0f, equipment_default_transition_time);
+    render_animate_exposure_full(exposure_scale == 0.0f ? exposure : fx->current_a, exposure, exposure_scale, 1.0f, equipment_default_transition_time);
     if (definition->activation_sound.index != -1)
         scripted_sound_new_internal(definition->activation_sound.index, object_index, 1.0f, k_equipment_zero_gain, k_equipment_zero_gain, -1, NULL);
 

@@ -64,7 +64,7 @@ public:
     virtual void assemble_render_data(s_gui_widget_render_data *render_data, const rectangle2d *window_bounds,
         e_controller_index local_controller_index, bool apply_translation, bool apply_scale, bool apply_rotation);
     void add_definition_fields(const s_model_widget_definition *definition, bool require_nonzero_bounds);
-    s_model_widget_camera_settings_block *get_current_model_element();
+    s_model_widget_camera_settings_block *get_camera_settings_block();
     __forceinline s_model_widget_camera_settings_block *find_model_element(long key);
     void reset_player_appearance();
     void set_player_appearance(const s_player_appearance *appearance, long appearance_index);

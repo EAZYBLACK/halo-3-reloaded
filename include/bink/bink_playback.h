@@ -15,7 +15,7 @@ extern "C" void play_bink_movie_from_tag(long index);
 extern "C" bool predict_bink_movie_fullpath(const char *path, long index, unsigned long flags);
 extern "C" void bink_prediction_update(void);
 extern "C" bool bink_is_idle_and_drive_empty(void);
-extern "C" void bink_playback_start_movie(unsigned int flags);
+extern "C" void bink_playback_start_internal(unsigned int flags);
 extern "C" void attract_mode_start(void);
 extern "C" void bink_playback_render_rect(const rectangle2d *rect);
 extern "C" void bink_playback_update(void);
@@ -36,7 +36,7 @@ extern "C" unsigned long bink_xmp_send_message(unsigned long message, void *para
 extern "C" void bink_playback_build_log_filename(const char *);
 bool prepare_bink_movie_for_playback_async(s_bink_runtime *runtime, const s_bink_prediction_message *message);
 extern "C" void bink_playback_render_centered_frame(void);
-extern "C" void bink_playback_update_frame(long unused);
+extern "C" void bink_playback_update_internal(long unused);
 extern "C" void bink_playback_bind_frame_textures(long index);
 extern "C" void bink_playback_abort_movie(void);
 

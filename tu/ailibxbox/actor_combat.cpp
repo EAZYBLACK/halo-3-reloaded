@@ -1855,7 +1855,7 @@ void actor_combat_update(long actor_index)
    { should_fire = false; goto fire_decided; }
   bool ready = actor->override_firing_restrictions;
   if ((!ready && actor->burst_disable_timer > 0) ||
-   (actor_move_animation_busy(actor_index) && !actor_can_fire_while_moving(actor_index)) ||
+   (actor_move_animation_busy(actor_index) && !actor_is_evading(actor_index)) ||
    (!ready && actor->in_midair && !actor->flying))
    { should_fire = false; goto fire_decided; }
   if (TEST_BIT(flags, 17) || actor->underwater || !TEST_BIT(flags, 11))

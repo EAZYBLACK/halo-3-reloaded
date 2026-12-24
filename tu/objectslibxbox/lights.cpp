@@ -523,7 +523,7 @@ void lights_reset_cinematic_lighting(void)
         } while (object_index_count < cinematic->sh_light_count);
     }
     cinematic->sh_light_count = 0;
-    camera_fx_set_exposure(0.0f);
+    render_exposure_set_environment_darken(0.0f);
 }
 
 // @address 0x2cef10 cinematic_light_object_off
@@ -1022,8 +1022,8 @@ static __forceinline void nondeterministic_light_data_reset(long light_index)
     }
 }
 
-// @address 0x34a148 light_update_fade_intensity
-void light_update_fade_intensity(long light_index, long player_index, const real_matrix4x3 *camera, float scale)
+// @address 0x34a148 light_prepare_for_window
+void light_prepare_for_window(long light_index, long player_index, const real_matrix4x3 *camera, float scale)
 {
     light_datum *light = datum_get<light_datum>(light_data, light_index);
     s_nondeterministic_light_data *data = get_nondeterministic_light_data(light_index);

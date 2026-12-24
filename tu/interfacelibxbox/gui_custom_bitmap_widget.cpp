@@ -93,8 +93,8 @@ const bitmap_data *c_gui_custom_bitmap_widget::get_current_bitmap() const
     return 0;
 }
 
-// @address 0x4a9358 ?get_allocated_size@c_gui_custom_bitmap_widget@@QAAJXZ
-long c_gui_custom_bitmap_widget::get_allocated_size()
+// @address 0x4a9358 ?get_current_buffer@c_gui_custom_bitmap_widget@@QAAJXZ
+long c_gui_custom_bitmap_widget::get_current_buffer()
 {
     c_gui_custom_bitmap_storage_item *item = gui_custom_bitmap_storage_manager_get_bitmap(
         &g_gui_custom_bitmap_storage_data.data, m_storage_index);
@@ -103,8 +103,8 @@ long c_gui_custom_bitmap_widget::get_allocated_size()
     return 0;
 }
 
-// @address 0x4a93a8 ?get_overhang_size@c_gui_custom_bitmap_widget@@QAAJXZ
-long c_gui_custom_bitmap_widget::get_overhang_size()
+// @address 0x4a93a8 ?get_current_buffer_length@c_gui_custom_bitmap_widget@@QAAJXZ
+long c_gui_custom_bitmap_widget::get_current_buffer_length()
 {
     c_gui_custom_bitmap_storage_item *item = gui_custom_bitmap_storage_manager_get_bitmap(
         &g_gui_custom_bitmap_storage_data.data, m_storage_index);

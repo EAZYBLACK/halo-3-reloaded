@@ -1315,7 +1315,7 @@ void c_assault_engine::get_hud_interface_state(long player_index, game_engine_in
     player_datum *player = assault_player_get(player_index);
     long team_index = player->configuration.host.team_index;
     long bomb_index = team_index;
-    game_engine_ctf_update_sudden_death_state(player_index, state);
+    get_shared_hud_interface_state(player_index, state);
     if (g_assault_variant->m_game_type == 2)
         bomb_index = 8;
     const s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get((short)bomb_index);

@@ -137,7 +137,7 @@ struct s_download_compressed_chunk : s_blf_header
 // @address 0x3efff0 ?update@c_simulation_view@@QAAXXZ
 // @address 0x3f00d0 ?set_view_establishment@c_simulation_view@@QAAXW4e_simulation_view_establishment_mode@@J@Z
 // @address 0x3f02a0 ?handle_remote_establishment@c_simulation_view@@QAA_NW4e_simulation_view_establishment_mode@@JJPBX@Z
-// @address 0x3f0528 simulation_view_is_session_valid
+// @address 0x3f0528 simulation_view_establishment_verify_cache_file_signature
 // @address 0x3f0688 ?handle_player_acknowledge@c_simulation_view@@QAA_NKKPBUs_player_identifier@@@Z
 // @address 0x3f0a20 ?handle_synchronous_actions@c_simulation_view@@QAA_NJJKPBUplayer_action@@K@Z
 // @address 0x3f0b30 ?dispatch_synchronous_actions@c_simulation_view@@QAAXKPBUplayer_action@@K@Z
@@ -511,7 +511,7 @@ bool c_simulation_view::handle_remote_establishment(e_simulation_view_establishm
         {
             if (validation_identifier != -1)
             {
-                if (!simulation_view_is_session_valid(this, validation_identifier, validation_data))
+                if (!simulation_view_establishment_verify_cache_file_signature(this, validation_identifier, validation_data))
                     kill_view(_simulation_view_reason_signature_invalid);
             }
             else if (establishment_mode == 2)
@@ -525,7 +525,7 @@ bool c_simulation_view::handle_remote_establishment(e_simulation_view_establishm
     return result;
 }
 
-extern "C" bool simulation_view_is_session_valid(c_simulation_view *view, unsigned long identifier, const void *data)
+extern "C" bool simulation_view_establishment_verify_cache_file_signature(c_simulation_view *view, unsigned long identifier, const void *data)
 {
     unsigned long session_size = 0;
     const void *session_data = 0;

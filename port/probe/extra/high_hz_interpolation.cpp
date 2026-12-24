@@ -1708,7 +1708,7 @@ void offset_camera_relative_chud(long time)
         s_directional_damage *entries = users[user].m_directional_damage.instances;
         for (long index = 0; index < k_directional_damage_count; index++) {
             if (entries[index].end_time <= time)
-                continue; // not drawn (chud_draw_directional_damage_overlay)
+                continue; // not drawn (chud_directional_damage_generate_damage_flash_texture)
             real_point3d *point = &entries[index].tracker.m_position;
             point->x += offset->i;
             point->y += offset->j;

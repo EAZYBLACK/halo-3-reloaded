@@ -59,7 +59,7 @@ bool area_effect_damage_test_obstruction(long object_index, const real_point3d *
 
 extern "C" {
 float damage_get_object_scale(int object_index);
-bool vehicle_has_passengers(long object_index, bool players_only, bool include_protected_seats, long player_index,
+bool object_is_vehicle_occupied_by_object_or_player(long object_index, bool players_only, bool include_protected_seats, long player_index,
     bool *driver_is_enemy, long *enemy_passenger_count);
 // Stored to acceleration-info flags bit 1; no code path tests that bit (only bits 0 and 2 are read).
 void damage_acceleration_queue(long object_index, bool ignore_node_index, long node_index, bool unused, bool set_biped_flag,

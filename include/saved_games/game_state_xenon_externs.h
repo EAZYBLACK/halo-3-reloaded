@@ -6,7 +6,7 @@ struct s_game_state_xenon_write_task;
 struct s_file_handle;
 
 #include "saved_games/game_state_xenon_globals.h"
-extern "C" long async_write_file_callback(s_game_state_xenon_write_task *task);
+extern "C" long async_nuke_file_callback(s_game_state_xenon_write_task *task);
 extern "C" { void canonicalize_map_path(const char *path, char *buffer); }
 extern "C" { bool cached_map_file_open(s_file_handle *file_handle, const char *path); }
 

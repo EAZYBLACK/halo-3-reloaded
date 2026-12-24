@@ -156,7 +156,7 @@ class c_game_variant;
 // @address 0x3cbdd8 ?request_change@?$c_generic_network_session_parameter@F@@QAA_NPBF@Z
 // @address 0x3b8e18 ?set@?$c_generic_network_session_parameter@Us_network_session_parameter_synchronous_out_of_sync@@@@QAA_NPBUs_network_session_parameter_synchronous_out_of_sync@@@Z
 // @address 0x3cc008 ?set@?$c_generic_network_session_parameter@F@@QAA_NPBF@Z
-// @address 0x3cba48 network_session_interface_update_frame_rate
+// @address 0x3cba48 network_session_inteface_update_host_framerate_quality
 // @address 0x3c7890 ?network_squad_session_set_map_variant@@YA_NPBVc_map_variant@@@Z
 // @address 0x3c85f0 network_squad_session_delegate_leadership
 // @address 0x3c87d8 network_squad_session_boot_player
@@ -1012,8 +1012,8 @@ bool network_squad_session_set_campaign_difficulty(e_campaign_difficulty_level c
   return result;
 }
 
-// @address 0x3c7f10 network_squad_session_set_primary_skulls
-extern "C" bool network_squad_session_set_primary_skulls(long value)
+// @address 0x3c7f10 network_squad_session_set_campaign_active_primary_skulls
+extern "C" bool network_squad_session_set_campaign_active_primary_skulls(long value)
 {
   bool result = false;
   if (network_squad_session_can_set_game_settings()) {
@@ -1027,8 +1027,8 @@ extern "C" bool network_squad_session_set_primary_skulls(long value)
   return result;
 }
 
-// @address 0x3c7fe8 network_squad_session_set_secondary_skulls
-extern "C" bool network_squad_session_set_secondary_skulls(long value)
+// @address 0x3c7fe8 network_squad_session_set_campaign_active_secondary_skulls
+extern "C" bool network_squad_session_set_campaign_active_secondary_skulls(long value)
 {
   bool result = false;
   if (network_squad_session_can_set_game_settings()) {
@@ -1759,8 +1759,8 @@ bool c_network_session_parameter_ui_game_mode::set(const e_gui_game_mode *ui_gam
     return set(*ui_game_mode);
 }
 
-// @address 0x4846d8 network_life_cycle_session_get_primary_skulls
-extern "C" long network_life_cycle_session_get_primary_skulls(void)
+// @address 0x4846d8 network_life_cycle_session_get_campaign_active_primary_skulls
+extern "C" long network_life_cycle_session_get_campaign_active_primary_skulls(void)
 {
   s_network_session *session = 0;
   long result = 0;
@@ -1898,7 +1898,7 @@ static __forceinline long network_session_interface_system_time_get(void)
 long g_network_frame_rate_update_time;
 
 // 0x3b5630
-extern "C" void network_session_interface_update_frame_rate(void)
+extern "C" void network_session_inteface_update_host_framerate_quality(void)
 {
   long last = g_network_frame_rate_update_time;
   if (network_session_interface_system_time_get() - last >= 1000) {
@@ -1965,7 +1965,7 @@ void network_session_interface_handle_message(e_session_network_message message)
         else
             ((c_network_session *)squad)->disband_and_reestablish_as_host(false);
     }
-    network_life_cycle_handle_lost_connection();
+    network_life_cycle_notify_lost_connection();
     break;
   case _network_message_connected_to_live: network_session_interface_online_set_connected(true); break;
   case _network_message_lost_connection_to_live:
@@ -1977,7 +1977,7 @@ void network_session_interface_handle_message(e_session_network_message message)
         else
             ((c_network_session *)squad)->disband_and_reestablish_as_host(false);
     }
-    network_life_cycle_handle_lost_connection();
+    network_life_cycle_notify_lost_connection();
     break;
   case _network_message_all_players_signed_out:
     network_session_interface_online_set_connected(false);
@@ -1988,7 +1988,7 @@ void network_session_interface_handle_message(e_session_network_message message)
         else
             ((c_network_session *)squad)->disband_and_reestablish_as_host(false);
     }
-    network_life_cycle_handle_lost_connection();
+    network_life_cycle_notify_lost_connection();
     break;
   }
 }
@@ -2511,8 +2511,8 @@ static __forceinline bool network_session_interface_string_matches(const s_sessi
   const s_nsi_session_string *current = network_session_interface_parameter_data(&parameters->session_string);
   return current && strcmp(value->text, current->text) == 0;
 }
-// @address 0x3ca518 network_session_update_film_and_session_string
-extern "C" void network_session_update_film_and_session_string(c_network_session *session)
+// @address 0x3ca518 network_session_update_local_specific_parameters
+extern "C" void network_session_update_local_specific_parameters(c_network_session *session)
 {
   s_session_membership *parameters = (s_session_membership *)session->get_session_parameters();
   network_session_interface_globals *globals = (network_session_interface_globals *)(&g_network_session_interface_globals);
@@ -2570,7 +2570,7 @@ extern "C" void network_session_update_film_and_session_string(c_network_session
 // @address 0x3cbb50 network_session_interface_calculate_map_progress
 extern "C" float network_session_interface_calculate_map_progress(long scenario_type, short map_index, const char *path)
 {
-  long load_status = loading_get_map_load_state(map_index, path);
+  long load_status = main_load_map_status_with_insertion_point(map_index, path);
   float progress = cache_file_get_load_progress(scenario_type, map_index, path);
   s_network_session_interface_map_load *map_load = &g_network_session_interface_globals.map_load;
   float result;
@@ -2620,7 +2620,7 @@ extern "C" void network_session_interface_update()
     if (session->m_local_state != 0)
       network_session_update_properties((c_network_session *)session);
   }
-  network_session_interface_update_frame_rate();
+  network_session_inteface_update_host_framerate_quality();
   s_network_session *session = 0;
   if (network_life_cycle_in_squad_session(&session)) {
     const s_session_membership *membership = network_session_interface_parameters(session);
@@ -3000,7 +3000,7 @@ void network_session_interface_update_local_state()
           *map_loading = false;
         } else {
           long scenario_type = map->campaign_id == -1;
-          long load_status = loading_get_map_load_state(map_index, map->scenario_path);
+          long load_status = main_load_map_status_with_insertion_point(map_index, map->scenario_path);
           map_progress = network_session_interface_calculate_map_progress(scenario_type, map_index, map->scenario_path);
           if (load_status == 4) {
             map_status = 1;
@@ -3108,7 +3108,7 @@ void network_session_update_properties(c_network_session *session)
     const s_network_session_peer *local_peer = membership->get_peer(membership->m_local_peer_index);
     network_session_update_peer_properties(session, local_peer);
     if (network_session_interface_membership_is_leader(membership))
-      network_session_update_film_and_session_string(session);
+      network_session_update_local_specific_parameters(session);
     for (long user_index = 0; user_index < 4; user_index++) {
       bool remove_player = false;
       bool add_player = false;

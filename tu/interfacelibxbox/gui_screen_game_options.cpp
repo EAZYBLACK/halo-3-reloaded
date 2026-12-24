@@ -901,7 +901,7 @@ void c_gui_screen_game_options::setup_game_variant_for_write(
     base_variant->set_built_in(false);
     game_engine_base_variant_set_description(base_variant, description_utf8);
 
-    unsigned __int64 identifier = game_variant_compute_unique_id(variant);
+    unsigned __int64 identifier = game_variant_get_unique_id(variant);
     saved_game_item_metadata_initialize((s_saved_game_item_metadata_record *)&blf->get_metadata(), controller,
         game_engine_index_to_saved_game_file_type((e_game_engine_type)engine_type), name, description, identifier, 956);
     blf->get_metadata().game_engine_index = engine_type;
@@ -1092,8 +1092,8 @@ bool parse_current_selected_name(void *context, wchar_t *output, long capacity)
 typedef long (__cdecl *gui_screen_game_options_delete_async_abi)(int controller_index, const unsigned short *path, int file_type,
     c_synchronized_long *completion, c_synchronized_long *done, c_synchronized_long *status);
 
-// @address 0x4ecec8 ?delete_variant_file@c_gui_screen_game_options@@IAA_NPB_W@Z
-bool c_gui_screen_game_options::delete_variant_file(const wchar_t *path)
+// @address 0x4ecec8 ?start_create_game_variant@c_gui_screen_game_options@@IAA_NPB_W@Z
+bool c_gui_screen_game_options::start_create_game_variant(const wchar_t *path)
 {
     int file_type = game_engine_index_to_saved_game_file_type((e_game_engine_type)m_original_variant.m_game_engine_index);
     if (file_type != -1)
@@ -1455,7 +1455,7 @@ void c_gui_screen_game_options::propagate_changes_from_newly_created_game_varian
     char path[256];
     path[0] = 0;
     bool success = false;
-    if (content_catalogue_get_item_file_path(catalogue, content_item_index, path, 256))
+    if (content_catalogue_content_item_get_game_file_path(catalogue, content_item_index, path, 256))
         success = true;
 
     if (success)
@@ -1465,7 +1465,7 @@ void c_gui_screen_game_options::propagate_changes_from_newly_created_game_varian
         utf8_string_to_wchar_string((const utf8 *)m_original_variant.get_active_variant()->m_metadata.description, description, 256, NULL);
 
         long engine_type = m_original_variant.m_game_engine_index;
-        unsigned __int64 unique_id = game_variant_compute_unique_id(&m_original_variant);
+        unsigned __int64 unique_id = game_variant_get_unique_id(&m_original_variant);
         s_saved_game_item_metadata record;
         saved_game_item_metadata_initialize(&record, controller, game_engine_index_to_saved_game_file_type((e_game_engine_type)engine_type),
             m_original_variant.get_name(), description, unique_id, 956);
@@ -1473,8 +1473,8 @@ void c_gui_screen_game_options::propagate_changes_from_newly_created_game_varian
 
         s_gui_selected_items_block metadata;
         gui_selected_items_unpack_metadata((s_gui_selected_items_block *)(&metadata), (const s_saved_game_item_metadata_packed *)(&record));
-        bool is_new = content_catalogue_is_item_created(catalogue, content_item_index);
-        bool corrupt = content_catalogue_is_item_corrupt(catalogue, content_item_index);
+        bool is_new = content_catalogue_content_item_is_new(catalogue, content_item_index);
+        bool corrupt = content_catalogue_content_item_is_corrupt(catalogue, content_item_index);
         s_file_reference file;
         c_gui_game_variant_selected_item selected_item(&metadata, static_cast<e_gui_selected_item_location>(1), controller,
             file_reference_create_from_path(&file, path, false), -1, -1, corrupt, is_new);
@@ -1878,7 +1878,7 @@ void c_gui_screen_game_options::update_save_as_new_operation()
                     }
                     else
                     {
-                        finished = delete_variant_file(name_buffer);
+                        finished = start_create_game_variant(name_buffer);
                     }
                 }
                 else
@@ -1902,7 +1902,7 @@ void c_gui_screen_game_options::update_save_as_new_operation()
         {
             if (m_string_verify_task.m_results[0])
             {
-                finished = delete_variant_file((const wchar_t *)m_virtual_keyboard_results_buffer);
+                finished = start_create_game_variant((const wchar_t *)m_virtual_keyboard_results_buffer);
             }
             else if (!(unsigned long)m_variant_progress.value)
             {
@@ -1931,7 +1931,7 @@ void c_gui_screen_game_options::update_save_as_new_operation()
         switch (m_dialog_result)
         {
         case 1:
-            finished = delete_variant_file(m_original_variant.get_name());
+            finished = start_create_game_variant(m_original_variant.get_name());
             m_dialog_action = -1;
             m_dialog_result = 0;
             break;
@@ -2047,7 +2047,7 @@ void c_gui_screen_game_options::update_rename_operation()
             if (m_keyboard_task->get_task_state() == _overlapped_task_state_success)
             {
                 ustrnzcpy_inline((wchar_t *)m_virtual_keyboard_results_buffer, m_keyboard_task->get_keyboard_results(), 256);
-                finished = delete_variant_file((const wchar_t *)m_virtual_keyboard_results_buffer);
+                finished = start_create_game_variant((const wchar_t *)m_virtual_keyboard_results_buffer);
             }
             else
             {

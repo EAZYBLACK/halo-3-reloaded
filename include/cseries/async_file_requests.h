@@ -12,6 +12,6 @@ void async_create_file(const char *path, unsigned long access, e_file_open_dispo
 extern "C" long async_read_header(void *handle, void *buffer, long size, unsigned long offset, long category, long priority,
     c_synchronized_long *progress, c_synchronized_long *done, bool unbuffered);
 extern "C" e_async_completion async_copy_position_callback(s_async_task *task);
-extern "C" e_async_completion async_write_header_callback(s_async_task *task);
+extern "C" e_async_completion async_validify_file_callback(s_async_task *task);
 
 #endif // CSERIES_ASYNC_FILE_REQUESTS_H

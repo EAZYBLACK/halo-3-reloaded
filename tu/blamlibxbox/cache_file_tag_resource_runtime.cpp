@@ -216,7 +216,7 @@ struct s_cache_file_tag_interop_bulk_sizer
 struct s_cache_file_tag_resource_page_reader
 {
     virtual c_basic_buffer<void> get_buffer() const;
-    virtual bool next_matching_page(long *out_handle, c_basic_buffer<void> *buffer, bool *out_pending);
+    virtual bool next_page(long *out_handle, c_basic_buffer<void> *buffer, bool *out_pending);
     c_cache_file_tag_resource_runtime_manager_storage *m_manager;
     long m_index;
 };
@@ -1051,8 +1051,8 @@ static __forceinline void cache_file_tag_resource_definition_set_pending(long *f
     *flags |= 1;
 }
 
-// @address 0x1c1e18 cache_file_tag_resource_definition_initialize
-void cache_file_tag_resource_definition_initialize(
+// @address 0x1c1e18 cache_file_tag_resource_runtime_manager_open_cache_file
+void cache_file_tag_resource_runtime_manager_open_cache_file(
     s_cache_file_runtime_handle_set *set, long index, const char *path, const s_cache_file_resource_shared_file *shared_file, bool pending)
 {
     // The handle set is the manager's storage; the handle-set spelling stays because
@@ -1062,22 +1062,22 @@ void cache_file_tag_resource_definition_initialize(
         = datum_get<s_cache_file_runtime_definition>(cache_file_tag_resource_definitions(manager), index);
     if (pending)
     {
-        long file_index = game_state_xenon_find_file_by_path(path);
+        long file_index = cached_map_files_find_map(path);
         xenon_game_state_globals.pending_file_index = file_index;
         cache_file_tag_resource_definition_set_pending(&definition->file_index, &definition->flags, file_index);
     }
     {
-        long file_index = game_state_xenon_find_file_by_path(path);
+        long file_index = cached_map_files_find_map(path);
         if (game_state_xenon_is_file_valid(file_index))
             definition->io_file_index = xenon_game_state_globals.files[file_index].bulk_read_handle;
     }
     {
-        long file_index = game_state_xenon_find_file_by_path(path);
+        long file_index = cached_map_files_find_map(path);
         if (game_state_xenon_is_file_valid(file_index))
             definition->file_handle = xenon_game_state_globals.files[file_index].handle;
     }
     {
-        long file_index = game_state_xenon_find_file_by_path(path);
+        long file_index = cached_map_files_find_map(path);
         if (game_state_xenon_is_file_valid(file_index))
             definition->overlapped_handle = xenon_game_state_globals.files[file_index].overlapped_handle;
     }
@@ -1085,7 +1085,7 @@ void cache_file_tag_resource_definition_initialize(
         definition->file_offset = shared_file->io_offset;
     else
     {
-        long file_index = game_state_xenon_find_file_by_path(path);
+        long file_index = cached_map_files_find_map(path);
         if (game_state_xenon_is_file_valid(file_index))
             definition->file_offset = xenon_game_state_globals.files[file_index].header.map_file_offsets[1];
     }
@@ -2837,7 +2837,7 @@ extern "C" void tag_resource_reset_active_zone(c_cache_file_tag_resource_runtime
         do
         {
             handle = cache_file_resource_get_datum_index(set, index);
-            tag_resource_page_table_reset_page(table, handle);
+            tag_resource_page_table_flush_page_data_no_notification(table, handle);
             ::datum_delete(table->m_pages, handle);
             ::datum_delete(cache->m_inverse_page_table.page_resource_references, handle);
             index = index + 1;
@@ -2869,7 +2869,7 @@ extern "C" void tag_resource_dispose_zone_data(c_cache_file_tag_resource_runtime
         do
         {
             long handle = cache_file_resource_get_datum_index(set, index);
-            tag_resource_page_table_reset_page(table, handle);
+            tag_resource_page_table_flush_page_data_no_notification(table, handle);
             ::datum_delete(table->m_pages, handle);
             ::datum_delete(cache->m_inverse_page_table.page_resource_references, handle);
             index = index + 1;
@@ -2990,7 +2990,7 @@ static __forceinline bool cache_file_tag_resource_map_file_index_valid(long inde
 static __forceinline bool cache_file_tag_resource_map_file_valid(const char *path)
 {
     bool result = false;
-    long index = game_state_xenon_find_file_by_path(path);
+    long index = cached_map_files_find_map(path);
     if (index != -1 && cache_file_tag_resource_map_file_index_valid(index))
         result = true;
     return result;
@@ -3027,7 +3027,7 @@ extern "C" void tag_resource_update_active_map_file(c_cache_file_tag_resource_ru
                 if (cache_file_tag_resource_map_file_valid(manager->m_zone_names.m_second.m_name.get_string()))
                 {
                     new_index = datum_new_at_absolute_index((s_data_array *)cache_file_tag_resource_definitions(manager), 4);
-                    cache_file_tag_resource_definition_initialize((s_cache_file_runtime_handle_set *)manager, new_index,
+                    cache_file_tag_resource_runtime_manager_open_cache_file((s_cache_file_runtime_handle_set *)manager, new_index,
                         manager->m_zone_names.m_second.m_name.get_string(), NULL, true);
                 }
                 index = new_index;
@@ -3111,8 +3111,8 @@ bool c_cache_file_tag_resource_runtime_manager_storage::page_is_necessary(long r
 }
 
 // 0x1b13f8: advance to the next element whose page location still matches its owning file
-// @address 0x1c13d8 ?next_matching_page@s_cache_file_tag_resource_page_reader@@UAA_NPAJPAV?$c_basic_buffer@X@@PA_N@Z
-bool s_cache_file_tag_resource_page_reader::next_matching_page(
+// @address 0x1c13d8 ?next_page@s_cache_file_tag_resource_page_reader@@UAA_NPAJPAV?$c_basic_buffer@X@@PA_N@Z
+bool s_cache_file_tag_resource_page_reader::next_page(
     long *out_handle, c_basic_buffer<void> *buffer, bool *out_pending)
 {
     bool found = false;
@@ -3199,7 +3199,7 @@ extern "C" bool cache_file_tag_resource_runtime_manager_try_to_open_shared_file(
             long handle = datum_new_at_absolute_index((s_data_array *)cache_file_tag_resource_definitions(manager), slot);
             if (handle != -1)
             {
-                cache_file_tag_resource_definition_initialize((s_cache_file_runtime_handle_set *)manager, handle, entry->name, entry, false);
+                cache_file_tag_resource_runtime_manager_open_cache_file((s_cache_file_runtime_handle_set *)manager, handle, entry->name, entry, false);
                 result = true;
                 cache_file_tag_resource_handles(manager)[slot] = handle;
             }
@@ -3676,8 +3676,8 @@ void c_cache_file_tag_resource_runtime_manager::commit_active_zones()
         table->m_async_requests_idle = false;
     }
 }
-// @address 0x1c3248 tag_resource_iterate_dependencies
-extern "C" void tag_resource_iterate_dependencies(s_cache_file_tag_dependency_visitor *visitor, const s_cache_file_tag_dependency *dependency)
+// @address 0x1c3248 resource_owner_traversal_mark_tag
+extern "C" void resource_owner_traversal_mark_tag(s_cache_file_tag_dependency_visitor *visitor, const s_cache_file_tag_dependency *dependency)
 {
     long tag_index = dependency->tag.index;
     if (tag_index != -1 && tag_try_and_get_unsafe(dependency->tag.group_tag, tag_index) &&
@@ -3691,7 +3691,7 @@ extern "C" void tag_resource_iterate_dependencies(s_cache_file_tag_dependency_vi
             for (long i = 0; i < dependency->child_indices.count(); i++)
             {
                 long child_index = dependency->child_indices[i];
-                tag_resource_iterate_dependencies(visitor, &visitor->resource_gestalt->parentages[child_index]);
+                resource_owner_traversal_mark_tag(visitor, &visitor->resource_gestalt->parentages[child_index]);
             }
             visitor->indent--;
         }
@@ -3739,7 +3739,7 @@ bool c_cache_file_tag_resource_runtime_manager_storage::visit_tag_resources(long
         const s_cache_file_tag_dependency *dependency = cache_file_tag_dependency_lower_bound(
             graph->parentages.begin(), graph->parentages.end(), tag_index);
         if (dependency->tag.index == tag_index)
-            tag_resource_iterate_dependencies(&dependency_visitor, dependency);
+            resource_owner_traversal_mark_tag(&dependency_visitor, dependency);
     }
     for (long index = 0; result && index < graph->resources.count; index++)
     {
@@ -3885,7 +3885,7 @@ __forceinline void c_tag_resource_cache_new::unsetup_bulk_tracked_pages(s_cache_
     {
         long handle = resource_handle;
         c_tag_resource_page_table *table = &m_page_table;
-        tag_resource_page_table_reset_page(table, handle);
+        tag_resource_page_table_flush_page_data_no_notification(table, handle);
         ::datum_delete((::s_data_array *)table->m_pages, handle);
         ::datum_delete((::s_data_array *)m_inverse_page_table.page_resource_references, handle);
     }
@@ -4074,7 +4074,7 @@ static __forceinline bool cache_file_tag_resource_flag_test(unsigned short flags
 
 static __forceinline void cache_file_tag_resource_read_page_table(c_tag_resource_cache_new *cache, s_cache_file_tag_resource_page_reader *reader)
 {
-    tag_resource_page_table_read_pages(&cache->m_page_table, reader, (c_tag_resource_controller_page_table_io_listener *)&cache->m_page_io_listener_owner);
+    tag_resource_page_table_restore_pages(&cache->m_page_table, reader, (c_tag_resource_controller_page_table_io_listener *)&cache->m_page_io_listener_owner);
 }
 static __forceinline void *cache_file_tag_resource_allocate(c_allocation_base *allocator, unsigned int size, const char *name)
 {

@@ -355,7 +355,7 @@ bool c_gui_saved_film_subitem_datasource::get_integer_value(long element_handle,
             if (item->get_location() == 2) {
                 s_gui_selected_items_block metadata;
                 const unsigned __int64 *unique_id = (const unsigned __int64 *)item->get_metadata(&metadata);
-                *value = (unsigned char)saved_game_files_has_unique_id(this->controller, *unique_id);
+                *value = (unsigned char)saved_game_files_does_file_exist(this->controller, *unique_id);
                 valid = true;
             } else {
                 *value = 1;
@@ -409,10 +409,10 @@ typedef char saved_film_screen_queue_offset[(sizeof(void *) != 4 || ((offsetof(c
 void c_gui_saved_film_subitem_datasource::update()
 {
     if (this->category == 1) {
-        gui_saved_film_screen_load_from_queue(this);
+        gui_saved_film_subitem_datasource_update_autosave_enumeration(this);
         return;
     }
-    gui_saved_film_screen_load_from_catalogue(this);
+    gui_saved_film_subitem_datasource_update_content_enumeration(this);
 }
 
 // @address 0x508a28 ?get_column_names@c_gui_saved_film_subitem_datasource@@UAAXQAJPAJ@Z
@@ -518,8 +518,8 @@ bool c_gui_saved_film_subitem_datasource::is_busy()
 
 
 extern "C" {
-// @address 0x509458 gui_saved_film_screen_test_entry
-bool gui_saved_film_screen_test_entry(const c_gui_saved_film_subitem_datasource *screen, const s_saved_game_item_metadata_packed *entry)
+// @address 0x509458 gui_saved_film_subitem_datasource_film_matches_category
+bool gui_saved_film_subitem_datasource_film_matches_category(const c_gui_saved_film_subitem_datasource *screen, const s_saved_game_item_metadata_packed *entry)
 {
     switch (screen->category) {
     case 1:
@@ -541,8 +541,8 @@ bool gui_saved_film_screen_test_entry(const c_gui_saved_film_subitem_datasource 
 }
 // 0x4ef490
 
-// @address 0x509298 gui_saved_film_screen_load_from_catalogue
-extern "C" void gui_saved_film_screen_load_from_catalogue(c_gui_saved_film_subitem_datasource *screen)
+// @address 0x509298 gui_saved_film_subitem_datasource_update_content_enumeration
+extern "C" void gui_saved_film_subitem_datasource_update_content_enumeration(c_gui_saved_film_subitem_datasource *screen)
 {
     s_saved_game_item_metadata_packed entry;
     s_file_reference reference;
@@ -553,34 +553,34 @@ extern "C" void gui_saved_film_screen_load_from_catalogue(c_gui_saved_film_subit
         return;
     if (!(_rotl(catalogue->m_flags.value, 31) & 1))
         return;
-    int index = content_catalogue_get_first_item_index(catalogue);
+    int index = content_catalogue_first_content_item_index(catalogue);
     {
         while (index != -1) {
             if (screen->saved_film_count >= 151)
                 break;
             if (content_catalogue_item_metadata_matches(catalogue, index, &entry)) {
                 if (entry.file_type == 11 || entry.file_type == 12) {
-                    if (gui_saved_film_screen_test_entry(screen, &entry) &&
+                    if (gui_saved_film_subitem_datasource_film_matches_category(screen, &entry) &&
                         c_start_menu_game_editor::load_progress_ui_for_catalogue((c_start_menu_game_editor *)catalogue, (e_controller_index)index,
                             (s_file_reference *)&reference))
                     {
                         long slot = screen->saved_film_count++;
                         screen->items[slot] = c_gui_saved_film_selected_item(&entry,
                             static_cast<e_saved_film_category>(screen->category), _gui_stored_item_location_saved_game_file,
-                            screen->controller, &reference, 0, content_catalogue_is_item_corrupt(catalogue, index),
-                            content_catalogue_is_item_created(catalogue, index));
+                            screen->controller, &reference, 0, content_catalogue_content_item_is_corrupt(catalogue, index),
+                            content_catalogue_content_item_is_new(catalogue, index));
                     }
                 }
             }
-            index = content_catalogue_get_next_item_index(catalogue, index);
+            index = content_catalogue_next_content_item_index(catalogue, index);
         }
     }
-    qsort(screen->items, screen->saved_film_count, sizeof(c_gui_saved_film_selected_item), (int (*)(const void *, const void *))gui_saved_film_item_compare);
+    qsort(screen->items, screen->saved_film_count, sizeof(c_gui_saved_film_selected_item), (int (*)(const void *, const void *))saved_film_sort_proc);
     screen->enumeration_complete = 1;
 }
 
-// @address 0x509570 gui_saved_film_item_compare
-extern "C" int gui_saved_film_item_compare(const c_gui_saved_film_selected_item *item_a, const c_gui_saved_film_selected_item *item_b)
+// @address 0x509570 saved_film_sort_proc
+extern "C" int saved_film_sort_proc(const c_gui_saved_film_selected_item *item_a, const c_gui_saved_film_selected_item *item_b)
 {
     int result;
     s_gui_selected_items_block metadata_a;
@@ -602,8 +602,8 @@ extern "C" int gui_saved_film_item_compare(const c_gui_saved_film_selected_item 
     return result;
 }
 
-// @address 0x509068 gui_saved_film_screen_load_from_queue
-extern "C" void gui_saved_film_screen_load_from_queue(c_gui_saved_film_subitem_datasource *screen)
+// @address 0x509068 gui_saved_film_subitem_datasource_update_autosave_enumeration
+extern "C" void gui_saved_film_subitem_datasource_update_autosave_enumeration(c_gui_saved_film_subitem_datasource *screen)
 {
     if (!screen->enumeration_complete)
     {
@@ -616,10 +616,10 @@ extern "C" void gui_saved_film_screen_load_from_queue(c_gui_saved_film_subitem_d
             long read_count = queue->read_count.value;
             __lwsync();
             bool has_items = write_count > read_count;
-            if (!has_items || !saved_game_queue_try_and_get_next(queue, &scratch.item))
+            if (!has_items || !autosave_queue_enumerator_dequeue_item(queue, &scratch.item))
                 break;
             if (scratch.item.state == 1 &&
-                gui_saved_film_screen_test_entry(screen, &scratch.item.metadata))
+                gui_saved_film_subitem_datasource_film_matches_category(screen, &scratch.item.metadata))
             {
                 if (screen->saved_film_count < 151)
                 {
@@ -630,7 +630,7 @@ extern "C" void gui_saved_film_screen_load_from_queue(c_gui_saved_film_subitem_d
                 }
             }
         }
-        qsort(screen->items, screen->saved_film_count, sizeof(c_gui_saved_film_selected_item), (int (*)(const void *, const void *))gui_saved_film_item_compare);
+        qsort(screen->items, screen->saved_film_count, sizeof(c_gui_saved_film_selected_item), (int (*)(const void *, const void *))saved_film_sort_proc);
         bool busy = queue->state.peek() != 0 && queue->state.peek() != 3;
         if (!busy)
         {

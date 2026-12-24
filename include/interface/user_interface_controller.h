@@ -6,8 +6,8 @@
 void user_interface_controller_initialize(void);
 void user_interface_controller_update(void);
 extern "C" long user_interface_controller_get_rumble_enabled(long user_index);
-extern "C" unsigned char user_interface_controller_has_blocked_communications(void);
-extern "C" unsigned char user_interface_controller_has_friends_only_communications(void);
+extern "C" unsigned char user_interface_any_controller_voice_not_allowed(void);
+extern "C" unsigned char user_interface_any_controller_voice_is_for_friends_only(void);
 
 class c_player_profile_interface;
 enum e_controller_index;
@@ -30,6 +30,6 @@ extern "C" long calculate_campaign_completion(c_player_profile_interface *config
 
 e_controller_index user_interface_controller_get_first_xbox_live_signed_in_non_guest(void);
 
-extern "C" long levels_get_main_campaign_map_count(long campaign_id);
+extern "C" long levels_get_campaign_level_count(long campaign_id);
 
 #endif // INTERFACE_USER_INTERFACE_CONTROLLER_H

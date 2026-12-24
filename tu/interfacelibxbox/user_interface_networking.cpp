@@ -154,8 +154,8 @@ bool user_interface_networking_get_closed(void)
 }
 
 
-// @address 0x48ff48 user_interface_networking_is_throttled
-extern "C" bool user_interface_networking_is_throttled(void)
+// @address 0x48ff48 user_interface_networking_xbox_guide_was_active_recently
+extern "C" bool user_interface_networking_xbox_guide_was_active_recently(void)
 {
     bool result = false;
     if (g_message_globals.flag)
@@ -513,8 +513,8 @@ static __forceinline void user_interface_networking_get_last_game_setup(s_gui_ga
     memcpy(last_game_setup, global_preferences_get_game_setup_storage(), sizeof(s_gui_game_setup_storage));
 }
 
-// @address 0x491608 user_interface_networking_reset_theater_campaign
-extern "C" void user_interface_networking_reset_theater_campaign(void)
+// @address 0x491608 user_interface_sanitize_game_setup_preferences_for_remote_squad_join
+extern "C" void user_interface_sanitize_game_setup_preferences_for_remote_squad_join(void)
 {
     // match: 0x491608: constructs the three mode settings without the outer setup constructor.
     unsigned char last_game_setup_storage[sizeof(s_gui_game_setup_storage)];
@@ -845,8 +845,8 @@ bool user_interface_networking_should_show_teams(void)
     return result;
 }
 
-// @address 0x490ec0 user_interface_networking_has_found_game
-extern "C" int user_interface_networking_has_found_game(void)
+// @address 0x490ec0 user_interface_networking_should_show_skill
+extern "C" int user_interface_networking_should_show_skill(void)
 {
     int result = 0;
     if (network_life_cycle_in_matchmaking()) {
@@ -899,8 +899,8 @@ extern "C" void user_interface_initialize_coop_game_settings(int unused_context,
     if (read_ok
         && user_interface_squad_set_map(options.campaign_id, options.map_id)
         && network_squad_session_set_campaign_difficulty((e_campaign_difficulty_level)options.campaign_difficulty)
-        && network_squad_session_set_primary_skulls(options.primary_skulls)
-        && network_squad_session_set_secondary_skulls(options.secondary_skulls)
+        && network_squad_session_set_campaign_active_primary_skulls(options.primary_skulls)
+        && network_squad_session_set_campaign_active_secondary_skulls(options.secondary_skulls)
         && network_squad_session_set_campaign_metagame_scoring(options.campaign_metagame_scoring)
         && network_squad_session_set_campaign_insertion_point(options.campaign_insertion_point)) {
         __lwsync();
@@ -1029,7 +1029,7 @@ void user_interface_join_remote_session(bool from_title, e_network_session_class
         network_join_to_remote_squad(!::network_life_cycle_squad_local_peer_is_leader(), from_title, true, session_class, session_id, key, host_address);
     }
     if (display_dialog)
-        user_interface_networking_reset_theater_campaign();
+        user_interface_sanitize_game_setup_preferences_for_remote_squad_join();
 }
 
 
@@ -1301,7 +1301,7 @@ void user_interface_network_dialogs_update()
             controller_index = k_any_controller;
         }
     } while (++user_index < k_number_of_controllers);
-    if (!user_interface_networking_is_throttled() && active_controller_count == 0 && state < _network_session_interface_user_state_error_everybody_signed_out &&
+    if (!user_interface_networking_xbox_guide_was_active_recently() && active_controller_count == 0 && state < _network_session_interface_user_state_error_everybody_signed_out &&
         (network_life_cycle_in_squad_session(0)
             || globals.error == _user_interface_networking_string_no_profile_sent_to_main_menu)
         && user_interface_networking_dialog_game_in_progress()) {

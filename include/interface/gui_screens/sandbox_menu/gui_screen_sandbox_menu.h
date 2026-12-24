@@ -82,7 +82,7 @@ public:
     virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
     virtual bool get_string_id_value(long element_handle, long value_name, long *value);
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
-    friend void gui_placeable_object_datasource_update_from_block(c_gui_placeable_object_datasource *datasource, s_sandbox_placeable_object_block *block);
+    friend void gui_placeable_object_datasource_add_palette(c_gui_placeable_object_datasource *datasource, s_sandbox_placeable_object_block *block);
 protected:
     virtual long get_current_item_count_internal();
     c_static_array<s_sandbox_placeable_object, 64> m_placeable_object_types;

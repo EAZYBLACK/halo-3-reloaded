@@ -55,7 +55,7 @@ typedef c_contrail_system s_effect_update_location;
 struct s_location;
 
 extern "C" void effect_send_render_message(const s_effect_message *message);
-void effect_update_first_person_user_flags(long object_index, long user_index, bool first_person);
+void effects_notify_unit_user_change(long object_index, long user_index, bool first_person);
 long effect_location_find_next_of_type(const effect_datum *effect, long location_index, short type);
 void effect_set_location_vector(long effect_index, const real_vector3d *vector);
 extern "C" void effect_set_camera_info(const s_effect_camera_source *source);
@@ -85,11 +85,11 @@ void effect_send_sample_lightmap_message(long effect_index);
 extern "C" void effect_update_location_from_object(effect_datum *effect);
 struct s_game_non_bsp_zone_set;
 class c_scenario_resource_registry;
-extern "C" void effects_delete_unused_for_new_map(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
+extern "C" void effects_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
     c_scenario_resource_registry *pending_zone_registry);
 extern "C" void effect_create_lens_flares(long effect_index, long user_index);
 void event_create_particle_systems(long effect_index, long event_index);
-extern "C" void effect_damage_batch_flush(c_render_batch *batch);
+extern "C" void aoe_damage_batchifier_flush(c_render_batch *batch);
 extern "C" void effect_update_contrail_locations(const effect_datum *effect, s_effect_update_location *record, float value);
 extern "C" void effects_flush_pending_effects();
 void event_generate_parts(long effect_index, long event_index, bool create);

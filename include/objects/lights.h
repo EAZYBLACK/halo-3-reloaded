@@ -59,7 +59,7 @@ extern "C" bool light_adjust_position_from_attachment(light_datum *light);
 void lights_initialize(void);
 
 class c_player_view;
-extern "C" void light_update_fade_intensity(long light_index, long player_index, const real_matrix4x3 *camera, float scale);
+extern "C" void light_prepare_for_window(long light_index, long player_index, const real_matrix4x3 *camera, float scale);
 struct s_lights_attachment_definition;
 union real_euler_angles2d;
 struct s_lights_reference_table;

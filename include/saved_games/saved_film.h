@@ -28,7 +28,7 @@ int saved_film_get_target_tick(void);
 extern "C" bool saved_film_try_and_get_game_state(void);
 extern "C" bool saved_film_can_skip(int mode);
 extern "C" void saved_film_reset_playback_state(void);
-extern "C" unsigned long saved_film_is_update_pending(void);
+extern "C" unsigned long saved_film_manager_has_pending_global_state_change(void);
 extern "C" void saved_film_reset_playback_upload(s_saved_film_playback *playback);
 extern "C" long *saved_film_try_and_get_slot(s_saved_film_slot_globals *globals, long index);
 extern "C" bool saved_film_test_slot_available(void);
@@ -70,7 +70,7 @@ extern "C" void saved_film_handle_pending_screen_update(void);
 extern "C" void saved_film_update_recording(const simulation_update *update);
 extern "C" void saved_film_render_load_screen(s_saved_film_playback *playback, long unused);
 extern "C" unsigned char saved_film_update_buffer_padding(void);
-extern "C" unsigned char saved_film_try_and_get_verified_game_state(c_saved_film *film, long *chunk_type, void *buffer,
+extern "C" unsigned char saved_film_read_gamestate(c_saved_film *film, long *chunk_type, void *buffer,
 	long max_size, long *out_size, long *out_extra);
 extern "C" bool saved_film_try_and_get_update_header(long *output);
 extern "C" void saved_film_handle_keyboard_save(e_controller_index controller_index);
@@ -81,7 +81,7 @@ template<long> class c_static_wchar_string;
 
 extern "C" bool saved_film_manager_should_record_film(const game_options *options);
 extern "C" void saved_film_get_unique_name(long controller_index, c_static_wchar_string<16> *out_name);
-extern "C" void saved_film_get_default_description(long controller_index, c_static_wchar_string<128> *out_description);
+extern "C" void saved_film_snippet_build_auto_description(long controller_index, c_static_wchar_string<128> *out_description);
 extern c_physical_memory_allocation g_saved_film_memory_allocator;
 
 class c_allocation_base;

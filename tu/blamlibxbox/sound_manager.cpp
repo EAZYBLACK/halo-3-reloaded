@@ -833,8 +833,8 @@ void sound_start_fade(short mode, sound_event_fade_reason reason, float seconds,
     }
 }
 
-// @address 0x1b77f8 ?sound_manager_fade_ratio_gain@@YA?AUreal_decibel@@W4e_sound_manager_gain_scale_type@@MM@Z
-real_decibel sound_manager_fade_ratio_gain(e_sound_manager_gain_scale_type, float numerator, float denominator)
+// @address 0x1b77f8 ?sound_calculate_fade_db_value@@YA?AUreal_decibel@@W4e_sound_manager_gain_scale_type@@MM@Z
+real_decibel sound_calculate_fade_db_value(e_sound_manager_gain_scale_type, float numerator, float denominator)
 {
     float fv1 = fabs(numerator / denominator);
     fv1 = PIN(fv1, 0.0f, 1.0f);
@@ -1791,9 +1791,9 @@ bool channel_touch(short channel_index)
     return result;
 }
 
-// @address 0x1b65a8 sound_compute_environment_gain
+// @address 0x1b65a8 calculate_reverb_path_Q
 // combines the two gains of the pair (1 - (1-a)(1-b)), lifts the result above the floor and shapes it by the exponent
-extern "C" float sound_compute_environment_gain(const s_sound_environment_parameters *pair, float exponent, float floor)
+extern "C" float calculate_reverb_path_Q(const s_sound_environment_parameters *pair, float exponent, float floor)
 {
     float gain = (1.0f - (1.0f - pair->occlusion) * (1.0f - pair->exclusion)) * (1.0f - floor) + floor;
     if (exponent > 0.001f && gain > 0.001f)
@@ -2889,7 +2889,7 @@ void channel_refresh_location(short channel_index, const s_sound_environment_par
             float exponent = sound_class->transmission_multiplier;
             if (exponent > 0.001f && direct > 0.001f) direct = (float)pow(PIN(direct, 0.0f, 1.0f), 1.0f / exponent);
             else direct = 0.0f;
-            float reverb = sound_compute_environment_gain((const s_sound_environment_parameters *)environment, exponent, floor);
+            float reverb = calculate_reverb_path_Q((const s_sound_environment_parameters *)environment, exponent, floor);
             float direct_lpf = coefficients[2] + (1.0f - coefficients[2]) * direct;
             float reverb_lpf = coefficients[3] + (1.0f - coefficients[3]) * reverb;
             update.obstruction = PIN(direct_lpf, 0.0f, 1.0f);
@@ -2928,7 +2928,7 @@ void channel_refresh_location(short channel_index, const s_sound_environment_par
             const sound_class_definition *sound_class = (const sound_class_definition *)sound_class_get(definition->sound_class);
             s_sound_listener *listener = &sound_manager_globals_view_get()->listeners[sound->listener_index];
             const float *coefficients = listener->underwater ? sound_class->alternate : sound_class->normal;
-            float attenuation = sound_compute_environment_gain((const s_sound_environment_parameters *)environment, sound_class->transmission_multiplier,
+            float attenuation = calculate_reverb_path_Q((const s_sound_environment_parameters *)environment, sound_class->transmission_multiplier,
                 sound_manager_globals_view_get()->additional_occlusion_multiplier * sound_class->cortana_gravemind_occlusion_factor);
             float transmission = coefficients[3] + (1.0f - coefficients[3]) * attenuation;
             sound->source.scale *= 1.0f - PIN(transmission, 0.0f, 1.0f);
@@ -3925,8 +3925,8 @@ void channel_update_spatialization(short channel_index, real_decibel *gain, s_so
             if (elapsed > 1000)
                 channel->transition_start = 0;
             else {
-                forward = sound_manager_fade_ratio_gain(_sound_manager_gain_scale_power, (float)elapsed, 1000.0f);
-                reverse = sound_manager_fade_ratio_gain(_sound_manager_gain_scale_power,
+                forward = sound_calculate_fade_db_value(_sound_manager_gain_scale_power, (float)elapsed, 1000.0f);
+                reverse = sound_calculate_fade_db_value(_sound_manager_gain_scale_power,
                     (float)(now - channel->transition_start), -1000.0f);
             }
         }

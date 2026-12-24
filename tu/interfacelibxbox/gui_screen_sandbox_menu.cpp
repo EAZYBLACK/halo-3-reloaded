@@ -610,8 +610,8 @@ bool c_gui_placeable_object_datasource::get_element(long element_handle, void *e
 }
 
 
-// @address 0x4bfa80 ?gui_placeable_object_datasource_update_from_block@@YAXPAVc_gui_placeable_object_datasource@@PAUs_sandbox_placeable_object_block@@@Z
-void gui_placeable_object_datasource_update_from_block(c_gui_placeable_object_datasource *datasource, s_sandbox_placeable_object_block *block)
+// @address 0x4bfa80 ?gui_placeable_object_datasource_add_palette@@YAXPAVc_gui_placeable_object_datasource@@PAUs_sandbox_placeable_object_block@@@Z
+void gui_placeable_object_datasource_add_palette(c_gui_placeable_object_datasource *datasource, s_sandbox_placeable_object_block *block)
 {
     for (short index = 0; index < block->count; index++)
     {
@@ -682,7 +682,7 @@ bool c_gui_placeable_object_datasource::initialize(long context)
         default:
             return true;
         }
-        gui_placeable_object_datasource_update_from_block(this, (s_sandbox_placeable_object_block *)block);
+        gui_placeable_object_datasource_add_palette(this, (s_sandbox_placeable_object_block *)block);
     }
     return true;
 }

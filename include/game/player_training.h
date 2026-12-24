@@ -15,7 +15,7 @@ void player_training_update_player(long player_index);
 void player_training_handle_saved_game(long saved_game_index);
 bool unit_in_driving_seat(long unit_index, long seat_index, bool include_any_driver);
 void __tls_set_g_player_training_globals_allocator(void *globals);
-extern "C" void player_training_set_user_bit(int bit);
+extern "C" void player_training_activate_internal(int bit);
 bool training_is_completed(long user_index, long training_index);
 
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>

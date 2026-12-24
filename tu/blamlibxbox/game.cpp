@@ -343,8 +343,8 @@ void game_clusters_or(const s_game_cluster_bit_vectors *a, const s_game_cluster_
             out->bit_vectors[i].get_writeable_bits_direct());
 }
 
-// @address 0x9b480 game_is_scoreboard_blocked
-extern "C" unsigned char game_is_scoreboard_blocked(int *out_reason)
+// @address 0x9b480 user_interface_should_show_console_scoreboard
+extern "C" unsigned char user_interface_should_show_console_scoreboard(int *out_reason)
 {
     bool result = false;
     bool can_run = false;
@@ -735,13 +735,13 @@ const s_game_system g_game_systems[92] =
         game_system_empty_proc, c_decal_system::initialize_for_new_structure_bsp, c_decal_system::dispose_from_old_structure_bsp,
         c_decal_system::change_pvs, NULL, decal_system_prepare_for_non_bsp_zone_set_switch, game_system_empty_proc, game_system_empty_proc },
     { effects_initialize, effects_dispose, effects_initialize_for_new_map, effects_dispose_from_old_map, game_system_empty_proc,
-        effects_initialize_for_new_structure_bsp, effects_process_pending_effects, NULL, NULL, effects_delete_unused_for_new_map,
+        effects_initialize_for_new_structure_bsp, effects_process_pending_effects, NULL, NULL, effects_prepare_for_non_bsp_zone_set_switch,
         game_system_empty_proc, game_system_empty_proc },
     { point_physics_initialize, point_physics_dispose, point_physics_initialize_for_new_map, point_physics_dispose_from_old_map },
     { c_atmosphere_fog_interface::initialize, c_atmosphere_fog_interface::dispose, render_objects_reset_cached_indices,
         c_atmosphere_fog_interface::dispose_from_old_map, NULL, c_atmosphere_fog_interface::initialize_for_new_structure_bsp,
         c_atmosphere_fog_interface::dispose_from_old_structure_bsp, c_atmosphere_fog_interface::change_pvs },
-    { screen_effects_initialize, screen_effects_dispose, screen_effects_reset, screen_effects_make_invalid },
+    { screen_effects_initialize, screen_effect_dispose, screen_effects_reset, screen_effects_make_invalid },
     { sound_classes_initialize, sound_classes_dispose, sound_classes_initialize_for_new_map, sound_classes_dispose_from_old_map },
     { sound_initialize, sound_dispose, sound_initialize_for_new_map, sound_dispose_from_old_map, NULL, sound_initialize_for_new_structure_bsp,
         sound_dispose_from_old_structure_bsp },
@@ -759,7 +759,7 @@ const s_game_system g_game_systems[92] =
     { overhead_map_initialize, overhead_map_dispose, overhead_map_initialize_for_new_map, overhead_map_dispose_from_old_map },
     { cheats_initialize, cheats_dispose, cheats_initialize_for_new_map, cheats_dispose_from_old_map },
     { cinematic_initialize, cinematic_dispose, cinematic_initialize_for_new_map, cinematic_dispose_from_old_map, game_system_empty_proc,
-        game_system_empty_proc, game_system_empty_proc, NULL, NULL, cinematic_update_activation, game_system_empty_proc, game_system_empty_proc },
+        game_system_empty_proc, game_system_empty_proc, NULL, NULL, cinematic_prepare_for_non_bsp_zone_set_switch, game_system_empty_proc, game_system_empty_proc },
     { closed_caption_initialize, closed_caption_dispose, closed_caption_initialize_for_new_map, closed_caption_dispose_from_old_map },
     { game_system_empty_proc, game_system_empty_proc, game_system_empty_proc, saved_film_reset_active_playback },
     { user_interface_controller_clear_signin_cache, game_system_empty_proc },
@@ -976,7 +976,7 @@ void game_create_players()
                 player_new(player_index, &options->players[player_index], false);
         }
         if (game_is_cooperative_inline())
-            players_remap_cooperative_users(1);
+            players_rebuild_user_mapping(1);
         game_simulation_notify_players_created();
     }
 }
@@ -1588,8 +1588,8 @@ static __forceinline void game_pvs_clear_inactive(s_game_cluster_bit_vectors *pv
     }
 }
 
-// @address 0x1c92b8 game_pvs_compute_combined
-extern "C" void game_pvs_compute_combined(
+// @address 0x1c92b8 game_compute_pvs
+extern "C" void game_compute_pvs(
     s_game_cluster_bit_vectors *pvs, bool use_observers, c_static_array<c_static_array<long, 256>, 16> *activation_reasons)
 {
     memset(pvs, 0, sizeof(*pvs));
@@ -1667,8 +1667,8 @@ extern "C" void game_update_pvs()
     s_game_cluster_bit_vectors old_pvs = *(const s_game_cluster_bit_vectors *)game_globals->cluster_pvs;
     s_game_cluster_bit_vectors old_local_pvs = *(const s_game_cluster_bit_vectors *)game_globals->cluster_pvs_local;
 
-    game_pvs_compute_combined((s_game_cluster_bit_vectors *)game_globals->cluster_pvs, false, 0);
-    game_pvs_compute_combined((s_game_cluster_bit_vectors *)game_globals->cluster_pvs_local, true, 0);
+    game_compute_pvs((s_game_cluster_bit_vectors *)game_globals->cluster_pvs, false, 0);
+    game_compute_pvs((s_game_cluster_bit_vectors *)game_globals->cluster_pvs_local, true, 0);
 
     for (long bsp_index = game_pvs_first_active_bsp(); bsp_index != -1; bsp_index = game_pvs_next_active_bsp(bsp_index))
     {
@@ -1871,7 +1871,7 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
 void game_time_get_date_and_time(s_date_and_time *date_and_time)
 {
     memset(date_and_time, 0, sizeof(s_date_and_time));
-    restricted_region_is_available(1);
+    restricted_region_primary_locked_for_current_thread(1);
     SYSTEMTIME local_time;
     GetLocalTime(&local_time);
     date_and_time->year = local_time.wYear;
@@ -2072,7 +2072,7 @@ extern "C" void game_award_level_complete_achievements(void)
         c_player_profile_interface *profile = controller->get_player_profile_interface();
         if (first_insertion_point)
         {
-            campaign_metagame_grant_map_achievement(controller_index, options->map_id, difficulty); // TU2: checks difficulty itself
+            campaign_metagame_award_level_completion_achivement(controller_index, options->map_id, difficulty); // TU2: checks difficulty itself
             profile->set_map_completed_at_difficulty_level(campaign_game_mode, map_index, (e_campaign_difficulty_level)difficulty, true, true);
             if (game_won_controller_signed_in(controller))
             {

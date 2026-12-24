@@ -41,7 +41,7 @@ struct s_saved_game_queue
 };
 
 extern "C" void autosave_queue_enumerator_start(s_saved_game_queue *queue, long category);
-extern "C" unsigned char saved_game_queue_try_and_get_next(s_saved_game_queue *queue, s_saved_game_queue_item *item);
+extern "C" unsigned char autosave_queue_enumerator_dequeue_item(s_saved_game_queue *queue, s_saved_game_queue_item *item);
 
 // match: 0x239548: write_map_autosave keeps count in r27 across the call; without it count spills to 80(r1), reloads into r11, frame saves r27.
 extern "C" { __declspec(noalias) bool enumerate_synchronously( long category,

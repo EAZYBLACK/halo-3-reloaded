@@ -197,8 +197,8 @@ extern "C" void screen_effects_make_invalid(void)
     data->valid = 0;
 }
 
-// @address 0x24e1b8 screen_effects_dispose
-extern "C" void screen_effects_dispose(void)
+// @address 0x24e1b8 screen_effect_dispose
+extern "C" void screen_effect_dispose(void)
 {
     s_data_array *data = (s_data_array *)g_screen_effect_data;
     if (data != 0)

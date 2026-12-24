@@ -60,7 +60,7 @@ class c_network_session;
 // @address 0x3b7650 ?get_state_string@c_life_cycle_state_handler_matchmaking_prepare_map@@UAAPBDXZ
 // @address 0x3b7660 ?get_state_string@c_life_cycle_state_handler_end_match_write_stats@@UAAPBDXZ
 // @address 0x3b7670 ?get_state_string@c_life_cycle_state_handler_post_match@@UAAPBDXZ
-// @address 0x3b8ae8 network_life_cycle_handle_lost_connection
+// @address 0x3b8ae8 network_life_cycle_notify_lost_connection
 // @address 0x3b8b48 network_life_cycle_can_download_files
 // @address 0x3b8bd8 ?network_life_cycle_create_local_squad@@YA_NW4e_network_session_class@@@Z
 // @address 0x3b74e0 ?leaving_session@c_network_session@@QBA_NXZ
@@ -539,7 +539,7 @@ bool network_life_cycle_set_pre_game_state()
 }
 
 // 0x3a2c68
-extern "C" void network_life_cycle_handle_lost_connection(void)
+extern "C" void network_life_cycle_notify_lost_connection(void)
 {
     c_life_cycle_state_manager *state_manager = &g_network_life_cycle_globals.manager;
 #if !defined(_XBOX) || defined(__clang__)

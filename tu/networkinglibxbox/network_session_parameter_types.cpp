@@ -132,8 +132,8 @@ static __forceinline void network_session_parameter_types_register_all(c_network
     collection->register_session_parameter_type(_network_session_parameter_type_matchmaking_messaging, "matchmaking-messaging",
         matchmaking_messaging_encode_function, matchmaking_messaging_decode_function, 12, matchmaking_messaging_encode_function, matchmaking_messaging_decode_function, 12);
     collection->register_session_parameter_type(_network_session_parameter_type_host_frame_quality, "host-frame-quality",
-        simulation_protocol_encode_function, (t_decode_network_session_parameter)host_frame_quality_decode, 4,
-        simulation_protocol_encode_function, (t_decode_network_session_parameter)host_frame_quality_decode, 4);
+        simulation_protocol_encode_function, (t_decode_network_session_parameter)host_frame_quality_decode_function, 4,
+        simulation_protocol_encode_function, (t_decode_network_session_parameter)host_frame_quality_decode_function, 4);
     collection->register_session_parameter_type(_network_session_parameter_type_request_campaign_quit, "request-campaign-quit",
         request_campaign_quit_encode_function, request_campaign_quit_decode_function, 8, request_campaign_quit_encode_function,
         request_campaign_quit_decode_function, 8);

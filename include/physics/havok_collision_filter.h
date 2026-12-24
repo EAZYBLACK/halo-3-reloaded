@@ -20,7 +20,7 @@ class c_group_filter;
 
 extern "C" bool group_filter_is_disabled_shape_vs_phantom_collision(const phys_collider *a, const phys_collider *b, const phys_collision_proxy *body_a,
     const phys_collision_proxy *body_b, const phys_shape_container *container, unsigned long key);
-extern "C" unsigned char havok_collision_filter_try_and_get_primitive_collision(const phys_group_filter *filter,
+extern "C" unsigned char group_filter_collidable_b_evalulate_primitive_collision_group(const phys_group_filter *filter,
     const phys_collision_proxy *a, const phys_collision_proxy *b, const phys_shape *shape_b, bool *collision);
 extern "C" {
 inline bool group_filter_is_phantom_shape_a_versus_phantom_b_collision(const phys_collider *, const phys_collider *, bool *);

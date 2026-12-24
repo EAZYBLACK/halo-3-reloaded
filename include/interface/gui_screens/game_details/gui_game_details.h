@@ -74,21 +74,21 @@ extern "C" bool parse_player_name(c_gui_screen_widget *screen, wchar_t *destinat
 extern "C" bool parse_party_joinable(c_gui_screen_widget *screen, wchar_t *destination, long count);
 bool parse_party_player_count(void *screen, wchar_t *buffer, long size);
 bool parse_party_player_max(void *screen, wchar_t *buffer, long size);
-extern "C" bool parse_first_player_name(c_gui_screen_widget *screen, wchar_t *destination, long count);
+extern "C" bool parse_party_leader(c_gui_screen_widget *screen, wchar_t *destination, long count);
 extern "C" bool parse_mode(c_gui_screen_widget *screen, wchar_t *destination, long count);
 extern "C" bool parse_status(c_gui_screen_widget *screen, wchar_t *destination, long count);
-extern "C" bool parse_map_name_alias(c_gui_screen_widget *screen, wchar_t *destination, long count);
-extern "C" bool parse_difficulty_name(c_gui_screen_widget *screen, wchar_t *destination, long count);
-extern "C" bool parse_variant_name(c_gui_screen_widget *screen, wchar_t *destination, long count);
-extern "C" bool parse_description_text(c_gui_screen_widget *screen, wchar_t *destination, long count);
+extern "C" bool parse_level(c_gui_screen_widget *screen, wchar_t *destination, long count);
+extern "C" bool parse_difficulty(c_gui_screen_widget *screen, wchar_t *destination, long count);
+extern "C" bool parse_film(c_gui_screen_widget *screen, wchar_t *destination, long count);
+extern "C" bool parse_playlist(c_gui_screen_widget *screen, wchar_t *destination, long count);
 extern "C" bool parse_time_remaining(void *screen, wchar_t *buffer, long size);
-extern "C" bool parse_first_detail_number(c_gui_screen_widget *screen, wchar_t *destination, long count);
-extern "C" bool parse_second_detail_number(c_gui_screen_widget *screen, wchar_t *destination, long count);
-extern "C" bool parse_campaign_name(c_gui_screen_widget *screen, wchar_t *destination, long count);
-extern "C" bool parse_campaign_detail_text(c_gui_screen_widget *screen, wchar_t *destination, long count);
-extern "C" bool parse_map_name(c_gui_screen_widget *screen, wchar_t *destination, long count);
-extern "C" bool parse_variant_short_name(c_gui_screen_widget *screen, wchar_t *destination, long count);
-extern "C" bool parse_team_count(c_gui_screen_widget *screen, wchar_t *destination, long count);
+extern "C" bool parse_score_to_win(c_gui_screen_widget *screen, wchar_t *destination, long count);
+extern "C" bool parse_leading_score(c_gui_screen_widget *screen, wchar_t *destination, long count);
+extern "C" bool parse_game(c_gui_screen_widget *screen, wchar_t *destination, long count);
+extern "C" bool parse_game_variant(c_gui_screen_widget *screen, wchar_t *destination, long count);
+extern "C" bool parse_map(c_gui_screen_widget *screen, wchar_t *destination, long count);
+extern "C" bool parse_map_variant(c_gui_screen_widget *screen, wchar_t *destination, long count);
+extern "C" bool parse_teams(c_gui_screen_widget *screen, wchar_t *destination, long count);
 
 extern "C" {
 extern const wchar_t k_game_details_tag_selected_player_name[];

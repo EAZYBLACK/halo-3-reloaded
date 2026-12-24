@@ -211,8 +211,8 @@ int thread_execution_crash_handler(_EXCEPTION_POINTERS *exception_pointers, long
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
-// @address 0x1c6190 thread_execute_start_routine
-extern "C" int thread_execute_start_routine(int thread_index)
+// @address 0x1c6190 initialize_thread
+extern "C" int initialize_thread(int thread_index)
 {
     int result = 1;
     const s_thread_default_row *definition = &k_thread_default_definitions[thread_index];
@@ -289,7 +289,7 @@ void start_thread(long thread_index)
     if (k_thread_default_definitions[thread_index].start_routine) {
         int thread_id;
         HANDLE handle = CreateThread(0, k_thread_default_definitions[thread_index].stack_size,
-            (LPTHREAD_START_ROUTINE)thread_execute_start_routine,
+            (LPTHREAD_START_ROUTINE)initialize_thread,
             reinterpret_cast<void *>(static_cast<intptr_t>(thread_index)), 0, (unsigned long *)&thread_id);
         const char *name = k_thread_default_definitions[thread_index].name;
         g_thread_globals.handles[thread_index] = handle;

@@ -18,7 +18,7 @@ void director_setup_flying_camera_at_scenario_point(const char *name, long flag_
 
 class c_director;
 
-void director_set_authored_cameras(void);
+void saved_film_manager_update_snippet_authored_cameras(void);
 extern "C" void director_set_watched_player(c_director *director, long player_index);
 extern "C" void director_draw_fade_and_camera_debug(void);
 extern "C" void director_reset(void);
@@ -32,7 +32,7 @@ extern "C" void director_initialize_portal_bitvectors_reset(void);
 
 // The debug camera speed scale (placed by the // @address lines in director.cpp and flying_camera.cpp).
 extern "C" float g_debug_camera_speed;
-extern "C" void director_reset_from_saved_slots(void);
+extern "C" void update_vtables(void);
 extern "C" long director_get_user_unit(int user_index);
 extern "C" void director_initialize_for_new_map(void);
 extern "C" bool director_try_and_get_user_player(long user_index, long *out_player_index);

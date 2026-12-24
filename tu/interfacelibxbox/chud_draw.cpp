@@ -1200,7 +1200,7 @@ void c_chud_cortana_effect::begin_frame()
         set_real_rectangle2d(&texture_rect, -0.39999998f, 1.4f, -0.39999998f, 1.4f);
         real_rectangle2d rect;
         set_real_rectangle2d(&rect, -radius, radius, -radius, radius);
-        chud_draw_cortana_effect_background(&rect, &position, &up, &left, &texture_rect, dynamic_render_targets_set_accumulation_texture, 13);
+        cortana_effect_draw_quad(&rect, &position, &up, &left, &texture_rect, dynamic_render_targets_set_accumulation_texture, 13);
     }
 }
 
@@ -1330,8 +1330,8 @@ void c_chud_cortana_effect::update_noise(float blend)
     }
 }
 
-// @address 0x4b7040 chud_draw_cortana_effect_background
-void chud_draw_cortana_effect_background(real_rectangle2d *rect, const real_point3d *position, const real_vector3d *up,
+// @address 0x4b7040 cortana_effect_draw_quad
+void cortana_effect_draw_quad(real_rectangle2d *rect, const real_point3d *position, const real_vector3d *up,
     const real_vector3d *left, real_rectangle2d *texture_rect, void (*callback)(), long shader_index)
 {
     s_widget_geometry geometry;
@@ -2083,7 +2083,7 @@ extern "C" void chud_draw_bitmap_widget(long user_index, s_chud_draw_widget_data
     geometry.texture_handle = NONE;
     s_chud_render_data render;
     real_matrix4x3 basis;
-    if (!chud_build_widget_render_data(draw, &render, text))
+    if (!chud_compute_render_data(draw, &render, text))
         return;
     chud_compute_anchor_basis(user_index, draw, placement->anchor, &basis);
     if (!chud_bitmap_widget_compute_geometry(draw, &geometry))
@@ -2158,8 +2158,8 @@ extern "C" void chud_draw_bitmap_widget(long user_index, s_chud_draw_widget_data
         c_rasterizer::set_sampler_texture(1, c_rasterizer_texture_ref(NONE));
 }
 
-// @address 0x4b3f78 chud_build_widget_render_data
-extern "C" bool chud_build_widget_render_data(s_chud_draw_widget_data *draw, s_chud_render_data *render_data, bool text)
+// @address 0x4b3f78 chud_compute_render_data
+extern "C" bool chud_compute_render_data(s_chud_draw_widget_data *draw, s_chud_render_data *render_data, bool text)
 {
     if (g_chud_default_widget_init_needed)
     {
@@ -2244,7 +2244,7 @@ extern "C" void chud_draw_text_widget(int p0, s_chud_draw_widget_data *draw, boo
         if (element != 0 && !(draw->widget->flags & 1))
         {
             geometry.texture_handle = -1;
-            if (chud_build_widget_render_data(draw, &render, p2) != 0)
+            if (chud_compute_render_data(draw, &render, p2) != 0)
             {
                 chud_compute_anchor_basis(p0, draw, *(unsigned short *)element, &anchor);
                 if (chud_text_widget_compute_geometry(draw, &geometry, &render))
@@ -3305,8 +3305,8 @@ extern "C" void chud_draw_widget(long user_index, s_chud_runtime_widget_datum *w
     }
 }
 
-// @address 0x4b75d0 chud_draw_directional_damage_overlay
-extern "C" bool chud_draw_directional_damage_overlay(s_directional_damage *entries, long user_index)
+// @address 0x4b75d0 chud_directional_damage_generate_damage_flash_texture
+extern "C" bool chud_directional_damage_generate_damage_flash_texture(s_directional_damage *entries, long user_index)
 {
     bool result = false;
     if (chud_draw_has_active_timed_slots(entries, user_index) && g_render_enable_screen_flashes)

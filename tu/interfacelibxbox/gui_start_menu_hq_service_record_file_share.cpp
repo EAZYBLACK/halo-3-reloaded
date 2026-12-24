@@ -598,8 +598,8 @@ void c_gui_start_menu_hq_service_record_file_share::initialize_datasource()
 
 
 
-// @address 0x4c8ae8 ?get_quota_flags@c_gui_start_menu_hq_service_record_file_share@@AAAXPAVc_gui_list_widget@@JPA_N1@Z
-void c_gui_start_menu_hq_service_record_file_share::get_quota_flags(
+// @address 0x4c8ae8 ?get_bnet_status_for_slot@c_gui_start_menu_hq_service_record_file_share@@AAAXPAVc_gui_list_widget@@JPA_N1@Z
+void c_gui_start_menu_hq_service_record_file_share::get_bnet_status_for_slot(
     c_gui_list_widget *list, long element_handle, bool *has_first, bool *has_second)
 {
     c_gui_data *data = list ? (list)->get_data() : 0;
@@ -670,7 +670,7 @@ void c_gui_start_menu_hq_service_record_file_share::update_slots()
         bool occupied = !transferring && slot && slot->file_state == 2;
         bool has_first = false;
         bool has_second = false;
-        get_quota_flags((c_gui_list_widget *)list, element_handle, &has_first, &has_second);
+        get_bnet_status_for_slot((c_gui_list_widget *)list, element_handle, &has_first, &has_second);
         gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_type, occupied && !has_first);
         gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_map, occupied && !has_first);
         gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_game_variant, occupied && !has_first);
@@ -963,7 +963,7 @@ void c_gui_start_menu_hq_service_record_file_share::update_info_pane()
             (&((c_online_file_manager *)&g_online_file_manager)->m_active_transfer_tracker)
                 ->get_transfer_status_by_slot(m_share_xuid, element_handle, &status);
         bool occupied = !transferring && slot && slot->file_state == 2;
-        get_quota_flags(list, element_handle, &has_first, 0);
+        get_bnet_status_for_slot(list, element_handle, &has_first, 0);
         empty_slot = !occupied && !transferring && !has_first;
     }
     gui_start_menu_hq_service_record_file_share_set_child_visible(this, _gui_group_widget, _start_menu_string_empty_owner,

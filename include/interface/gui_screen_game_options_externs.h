@@ -9,7 +9,7 @@ class c_game_variant;
 class c_game_engine_base_variant;
 extern "C" {
 void game_engine_base_variant_set_description(c_game_engine_base_variant *variant, const char *description);
-unsigned __int64 game_variant_compute_unique_id(const c_game_variant *variant);
+unsigned __int64 game_variant_get_unique_id(const c_game_variant *variant);
 c_gui_widget *gui_widget_get_first_child_widget_by_type(c_gui_widget *widget, long type);
 }
 

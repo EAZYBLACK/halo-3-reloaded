@@ -409,7 +409,7 @@ void simulation_dispose_from_old_map()
             if (results[1] == 0) {
                 results[2] = 1;
                 results[1] = 1;
-                game_results_grant_top_player_achievement(results);
+                game_results_award_achievements_from_finalized_results(results);
             }
         }
         if (!simulation_dispose_main_game_reset_in_progress())
@@ -872,7 +872,7 @@ void simulation_initialize_for_saved_game(long flags)
   ((c_simulation_watcher *)g_simulation_globals.watcher)->handle_new_gamestate(flags);
   ((c_simulation_world *)g_simulation_globals.world)->recreate_players((e_game_simulation_type)simulation_game_simulation_type_get());
   if (game_is_playback())
-    players_remap_cooperative_users(1);
+    players_rebuild_user_mapping(1);
   g_simulation_globals.gamestate_load_in_progress = false;
 }
 
@@ -1303,9 +1303,9 @@ void simulation_update(void)
 {
   if (g_simulation_globals.initialized && g_simulation_globals.aborted && game_in_progress()
       && tls_game_globals()->options.game_mode == 3)
-    main_menu_update_launch_options();
+    main_menu_launch_force();
   if (g_simulation_globals.initialized && g_simulation_globals.simulation_deferred)
-    g_simulation_globals.simulation_deferred = saved_film_is_update_pending();
+    g_simulation_globals.simulation_deferred = saved_film_manager_has_pending_global_state_change();
   if (g_simulation_globals.initialized && !g_simulation_globals.aborted && game_in_progress()) {
     if (g_simulation_globals.fatal_error)
       simulation_abort_immediate(_simulation_abort_reason_fatal_error);
@@ -1327,7 +1327,7 @@ void simulation_update(void)
       if (!flush_queue && ((c_simulation_world *)g_simulation_globals.world)->m_time_running
           && ((c_simulation_world *)g_simulation_globals.world)->m_world_state == 4
           && !g_simulation_globals.world->is_out_of_sync())
-        update_queue_delete_ready_head((s_world_update_queue *)g_simulation_globals.world);
+        simulation_world_process_playback_events((s_world_update_queue *)g_simulation_globals.world);
     }
     if (!g_simulation_globals.aborted && !g_simulation_globals.simulation_deferred) {
       long world_type = ((c_simulation_world *)g_simulation_globals.world)->m_world_type;

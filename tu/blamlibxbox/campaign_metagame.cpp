@@ -206,7 +206,7 @@ void campaign_metagame_award_points(long object_index, short score_delta)
     s_campaing_metagame_player *m = slot;
     s_campaign_metagame_definition *block = campaign_metagame_scale_block_get();
     int timer = campaign_metagame_seconds_to_ticks_round(block->window_seconds);
-    float scale = campaign_metagame_get_score_scale();
+    float scale = campaign_metagame_scenario_subtotal_multiplier_get();
     float f_delta = (float)score_delta;
     int delta = (int)(scale * f_delta);
     m->last_delta = delta;
@@ -218,8 +218,8 @@ void campaign_metagame_award_points(long object_index, short score_delta)
 
 // TU2 (12070), guessed name: Vidmaster Annual, finishing Halo on Legendary in four-player co-op with the
 // Iron skull on and all four players riding vehicles of type 3 (needs the network configuration's switch).
-// @address 0x228398 campaign_metagame_try_and_grant_vidmaster_annual
-static void campaign_metagame_try_and_grant_vidmaster_annual(long controller_index, long difficulty)
+// @address 0x228398 campaign_metagame_check_for_vidmaster_alpha_achievement
+static void campaign_metagame_check_for_vidmaster_alpha_achievement(long controller_index, long difficulty)
 {
     if (difficulty != _campaign_difficulty_level_legendary || players_get_active_and_in_game_count(false) != 4)
         return;
@@ -243,8 +243,8 @@ static void campaign_metagame_try_and_grant_vidmaster_annual(long controller_ind
         game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_vidmaster_annual, false);
 }
 
-// @address 0x2284b0 campaign_metagame_grant_map_achievement
-extern "C" void campaign_metagame_grant_map_achievement(long player_index, long key, long difficulty)
+// @address 0x2284b0 campaign_metagame_award_level_completion_achivement
+extern "C" void campaign_metagame_award_level_completion_achivement(long player_index, long key, long difficulty)
 {
     if (difficulty <= 0)
         return;
@@ -263,7 +263,7 @@ extern "C" void campaign_metagame_grant_map_achievement(long player_index, long 
                 return;
             game_grant_achievement_to_local_player((e_controller_index)player_index, (e_achievement)achievement, false);
             if (key == 0xc30) // TU2: Halo, the last level
-                campaign_metagame_try_and_grant_vidmaster_annual(player_index, difficulty);
+                campaign_metagame_check_for_vidmaster_alpha_achievement(player_index, difficulty);
             return;
         }
     }
@@ -430,8 +430,8 @@ float campaign_metagame_get_time_multiplier(long ticks, float *time)
   return result;
 }
 
-// @address 0x2289d8 campaign_metagame_update_scores_before_revert
-extern "C" void campaign_metagame_update_scores_before_revert(void)
+// @address 0x2289d8 campaign_metagame_notify_reverting
+extern "C" void campaign_metagame_notify_reverting(void)
 {
     s_game_globals *metagame_definitions;
     s_campaign_metagame_definition *kill_config;
@@ -463,7 +463,7 @@ extern "C" void campaign_metagame_update_scores_before_revert(void)
                 kill_player_slot = campaign_metagame_try_and_get_player_slot(
                     &g_campaign_metagame_player_globals, scored_player_index, 1);
                 campaign_metagame_update_player_score(scored_player_index,
-                    campaign_metagame_get_score_scale() * (float)(double)(int)kill_config->suicide_points);
+                    campaign_metagame_scenario_subtotal_multiplier_get() * (float)(double)(int)kill_config->suicide_points);
                 kill_player_slot->deaths++;
             }
         }
@@ -472,8 +472,8 @@ extern "C" void campaign_metagame_update_scores_before_revert(void)
     }
 }
 
-// @address 0x228b10 campaign_metagame_update_scores_after_revert
-extern "C" void campaign_metagame_update_scores_after_revert(void)
+// @address 0x228b10 campaign_metagame_notify_reverting_finished
+extern "C" void campaign_metagame_notify_reverting_finished(void)
 {
     if (tls_game_globals()->options.game_mode == 1 && (g_campaing_metagame_globals->flags & 1) == 0) {
         s_game_globals *game_globals = global_game_globals;
@@ -549,8 +549,8 @@ float campaign_metagame_get_skull_bonus(void)
 }
 
 // The player-count scale for the game mode: the larger of the 1.0 floor and the skull bonus, times the count scale.
-// @address 0x2297d8 campaign_metagame_get_score_scale
-float campaign_metagame_get_score_scale(void)
+// @address 0x2297d8 campaign_metagame_scenario_subtotal_multiplier_get
+float campaign_metagame_scenario_subtotal_multiplier_get(void)
 {
   short count = campaign_metagame_player_count_get();
   float scale = campaign_metagame_get_player_count_scale();
@@ -1005,8 +1005,8 @@ extern "C" void campaign_metagame_dispose_atexit(void)
 {
 }
 
-// @address 0x229898 campaign_metagame_update_final_scores
-extern "C" void campaign_metagame_update_final_scores(void)
+// @address 0x229898 campaign_metagame_finalize
+extern "C" void campaign_metagame_finalize(void)
 {
     s_campaing_metagame_globals *globals = g_campaing_metagame_globals;
     if ((globals->flags & 4) == 0) {
@@ -1056,7 +1056,7 @@ extern "C" void metagame_postgame_start(void)
 {
     if (g_campaing_metagame_globals == 0 || (g_campaing_metagame_globals->flags & 2) == 0)
         return;
-    campaign_metagame_update_final_scores();
+    campaign_metagame_finalize();
     void *memory = ::user_interface_malloc_tracked(sizeof(c_load_screen_message), (char const *)(0), 0);
     if (memory == 0)
         return;
@@ -1267,7 +1267,7 @@ extern "C" void campaign_metagame_process_kill(
                     s_campaign_metagame_player_slot *killer_slot = campaign_metagame_try_and_get_player_slot(
                         &g_campaign_metagame_player_globals, player_index, 1);
                     float multiplier = campaign_metagame_medal_multiplier(config, medal);
-                    float scale = campaign_metagame_get_score_scale() * multiplier;
+                    float scale = campaign_metagame_scenario_subtotal_multiplier_get() * multiplier;
                     s_campaign_metagame_player_slot *victim_slot = campaign_metagame_try_and_get_player_slot(
                         &g_campaign_metagame_player_globals, victim_player_index, 1);
                     victim_slot->deaths++;
@@ -1287,7 +1287,7 @@ extern "C" void campaign_metagame_process_kill(
                         (const s_campaign_metagame_damage_definition *)campaign_metagame_try_and_get_kill_definition(object_index);
                     if (definition)
                     {
-                        float scale = campaign_metagame_get_score_scale();
+                        float scale = campaign_metagame_scenario_subtotal_multiplier_get();
                         long points = (long)((float)abs(definition->score) + 0.5f);
                         float award = scale * (float)points;
                         campaign_metagame_set_points(owner, award);
@@ -1321,9 +1321,9 @@ extern "C" void campaign_metagame_process_kill(
                     {
                         long controller_index = iterator.output_user_index;
                         if (medal != -1 && controller_index >= 0)
-                            chud_messaging_post_medal_for_user(controller_index, medal);
+                            chud_messaging_post_metagame_medal(controller_index, medal);
                         if (event->multikill && controller_index >= 0)
-                            chud_messaging_post_medal_for_user(controller_index, 7);
+                            chud_messaging_post_metagame_medal(controller_index, 7);
                     }
                 }
             }
@@ -1340,7 +1340,7 @@ extern "C" void campaign_metagame_process_kill(
             s_campaign_metagame_player_slot *victim_slot = campaign_metagame_try_and_get_player_slot(
                 &g_campaign_metagame_player_globals, victim->unit.player_index, 1);
             float multiplier = campaign_metagame_medal_multiplier(config, medal);
-            float scale = campaign_metagame_get_score_scale() * multiplier;
+            float scale = campaign_metagame_scenario_subtotal_multiplier_get() * multiplier;
             float points = scale * (float)config->suicide_points;
             campaign_metagame_set_points(owner, points);
             campaign_metagame_update_player_score(victim->unit.player_index, points);
@@ -1443,13 +1443,13 @@ void campaign_metagame_update()
                     float points = (float)event.score * multiplier;
                     if (expired)
                         slot->bucket_kills[event.category][event.kind]++;
-                    float scale = campaign_metagame_get_score_scale();
+                    float scale = campaign_metagame_scenario_subtotal_multiplier_get();
                     long rounded = (long)(points + 0.5f);
                     long score = (long)(scale * (float)rounded);
                     if (expired) {
                         slot->awarded_bonus = score + slot->awarded_bonus;
                         float bonus_score = (float)score;
-                        float reroll = campaign_metagame_get_score_scale();
+                        float reroll = campaign_metagame_scenario_subtotal_multiplier_get();
                         long base_points = (long)((float)event.score + 0.5f);
                         long residual = (long)(bonus_score - reroll * (float)base_points);
                         slot->bonus_difference = residual + slot->bonus_difference;

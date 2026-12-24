@@ -321,7 +321,7 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
     unsigned char old_flag = this->m_catalogues_busy;
     unsigned long busy_catalogue_mask;
     s_player_identifier identifiers[4];
-    unsigned char flag = network_join_test_catalogues_busy(&busy_catalogue_mask);
+    unsigned char flag = content_catalogue_enumeration_active_on_controllers(&busy_catalogue_mask);
     this->m_catalogues_busy = flag;
     if (old_flag != flag)
         dirty = true;

@@ -40,11 +40,11 @@ extern "C" s_autosave_queue *g_gui_custom_bitmap_storage_manager;
 
 extern "C" void gui_custom_bitmap_storage_manager_release_bitmap(s_data_array **array_reference, unsigned long index);
 extern "C" c_gui_custom_bitmap_storage_item *gui_custom_bitmap_storage_manager_get_bitmap(s_data_array **array_reference, unsigned long index);
-extern "C" s_autosave_queue *gui_custom_bitmap_storage_get_manager(long controller_index);
-extern "C" bool gui_custom_bitmap_storage_load_chunk_into_widget(
+extern "C" s_autosave_queue *screenshots_handler_acquire(long controller_index);
+extern "C" bool screenshots_handler_build_image(
     s_autosave_queue *queue, c_gui_custom_bitmap_widget *widget, bool use_compressed_format, long aspect_index);
-extern "C" void gui_custom_bitmap_storage_release_manager(void);
-extern "C" void gui_custom_bitmap_storage_reset(void);
+extern "C" void screenshots_handler_release(void);
+extern "C" void screenshots_handler_terminate_with_extreme_prejudice(void);
 
 extern "C" void gui_custom_bitmap_storage_release_texture(c_gui_custom_bitmap_storage_item *storage);
 

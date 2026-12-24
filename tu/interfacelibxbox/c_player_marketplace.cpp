@@ -41,8 +41,8 @@ c_marketplace_request_consume_assets_task g_marketplace_consume_assets_task;
 c_http_stored_buffer_downloader<4096> g_marketplace_http_downloader;
 #endif
 
-// @address 0x4bb758 player_marketplace_request_user_catalog
-extern "C" bool player_marketplace_request_user_catalog(s_player_marketplace_user *user, c_controller_interface *controller)
+// @address 0x4bb758 player_marketplace_start_subscription_get_details
+extern "C" bool player_marketplace_start_subscription_get_details(s_player_marketplace_user *user, c_controller_interface *controller)
 {
     s_network_http_buffer_url url;
     unsigned __int64 xuid = 0;
@@ -79,9 +79,9 @@ static __forceinline unsigned __int64 c_player_marketplace_xuid(c_controller_int
     return xuid;
 }
 
-// TU2 (12070): the consume URLs moved out of player_marketplace_handle_request_state and name the title.
-// @address 0x4bbda8 player_marketplace_request_begin_consume
-extern "C" bool player_marketplace_request_begin_consume(s_player_marketplace_user *user, c_controller_interface *controller)
+// TU2 (12070): the consume URLs moved out of player_marketplace_transition_state and name the title.
+// @address 0x4bbda8 player_marketplace_start_asset_consume_pre_updating_website
+extern "C" bool player_marketplace_start_asset_consume_pre_updating_website(s_player_marketplace_user *user, c_controller_interface *controller)
 {
     s_network_http_buffer_url url;
     long asset_id = user->asset.asset_id;
@@ -100,8 +100,8 @@ extern "C" bool player_marketplace_request_begin_consume(s_player_marketplace_us
     return true;
 }
 
-// @address 0x4bbe88 player_marketplace_request_complete_consume
-extern "C" bool player_marketplace_request_complete_consume(s_player_marketplace_user *user, c_controller_interface *controller)
+// @address 0x4bbe88 player_marketplace_start_asset_consume_post_updating_website
+extern "C" bool player_marketplace_start_asset_consume_post_updating_website(s_player_marketplace_user *user, c_controller_interface *controller)
 {
     s_network_http_buffer_url url;
     long asset_id = user->asset.asset_id;
@@ -120,8 +120,8 @@ extern "C" bool player_marketplace_request_complete_consume(s_player_marketplace
     return true;
 }
 
-// @address 0x4bb560 player_marketplace_handle_request_state
-extern "C" void player_marketplace_handle_request_state(s_player_marketplace_user *user, c_controller_interface *controller, long unused, long state)
+// @address 0x4bb560 player_marketplace_transition_state
+extern "C" void player_marketplace_transition_state(s_player_marketplace_user *user, c_controller_interface *controller, long unused, long state)
 {
     bool success = false;
     switch (state)
@@ -149,7 +149,7 @@ extern "C" void player_marketplace_handle_request_state(s_player_marketplace_use
         break;
     case 2:
         {
-            success = player_marketplace_request_begin_consume(user, controller);
+            success = player_marketplace_start_asset_consume_pre_updating_website(user, controller);
             if (!success)
                 break;
             void *memory = ::user_interface_malloc_tracked(sizeof(c_load_in_progress_screen_message), (char const *)(0), 0);
@@ -168,10 +168,10 @@ extern "C" void player_marketplace_handle_request_state(s_player_marketplace_use
         success = overlapped_task_start_internal(&g_marketplace_consume_assets_task, "..\\interface\\c_player_marketplace.cpp" /* __FILE__ */, 0x233);
         break;
     case 4:
-        success = player_marketplace_request_complete_consume(user, controller);
+        success = player_marketplace_start_asset_consume_post_updating_website(user, controller);
         break;
     case 5:
-        success = player_marketplace_request_user_catalog(user, controller);
+        success = player_marketplace_start_subscription_get_details(user, controller);
         break;
     }
     user->current_state = success ? state : 0;

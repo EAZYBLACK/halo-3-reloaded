@@ -488,8 +488,8 @@ bool is_change_teams_allowed(e_controller_index controller_index)
     return allowed;
 }
 
-// @address 0x4c3320 start_menu_game_multiplayer_parse_hopper_name
-extern "C" bool start_menu_game_multiplayer_parse_hopper_name(void *context, wchar_t *output, long capacity)
+// @address 0x4c3320 parse_game_type
+extern "C" bool parse_game_type(void *context, wchar_t *output, long capacity)
 {
     const wchar_t *source = ((c_start_menu_game_multiplayer *)context)->m_hopper_name;
     if (source != 0)
@@ -499,8 +499,8 @@ extern "C" bool start_menu_game_multiplayer_parse_hopper_name(void *context, wch
     return true;
 }
 
-// @address 0x4c3358 start_menu_game_multiplayer_parse_hopper_description
-extern "C" bool start_menu_game_multiplayer_parse_hopper_description(void *context, wchar_t *output, long capacity)
+// @address 0x4c3358 parse_game_description
+extern "C" bool parse_game_description(void *context, wchar_t *output, long capacity)
 {
     const wchar_t *source = ((c_start_menu_game_multiplayer *)context)->m_hopper_description;
     if (source != 0)
@@ -560,7 +560,7 @@ bool c_start_menu_game_multiplayer::handle_dialog_result(const c_dialog_result_m
                     const s_game_preferences_mode_settings *settings = game_preferences_get_mode_settings();
                     memcpy(obj.b, settings->map_editor_settings, sizeof(settings->map_editor_settings));
                     tls_game_engine_globals()->runtime_map_variant.save_to((c_map_variant *)&obj.b[2]);
-                    global_preferences_set_mode_setup(&obj.a);
+                    global_preferences_update_last_game_setup(&obj.a);
                     close_start_menu();
                 }
                 handled = true;
@@ -620,9 +620,9 @@ void c_start_menu_game_multiplayer::initialize()
     unsigned short hopper = network_squad_session_get_hopper();
     c_gui_screen_widget::initialize();
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(k_magic_string_hopper_name, this, start_menu_game_multiplayer_parse_hopper_name));
+            c_magic_string_game_tag_parser(k_magic_string_hopper_name, this, parse_game_type));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(k_magic_string_hopper_description, this, start_menu_game_multiplayer_parse_hopper_description));
+            c_magic_string_game_tag_parser(k_magic_string_hopper_description, this, parse_game_description));
     add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<lobby-privacy", this, parse_lobby_privacy));
     ustrnzcpy_inline(m_hopper_name, L"", 32);
     ustrnzcpy_inline(m_hopper_description, L"", 256);

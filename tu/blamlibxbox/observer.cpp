@@ -463,8 +463,8 @@ void observer_fix_focus_position_to_safe_position(
     }
 }
 
-// @address 0x215d60 observer_test_collision_line
-extern "C" bool observer_test_collision_line(long user_index, const real_point3d *point0, const real_point3d *point1,
+// @address 0x215d60 observer_collision_test_with_t
+extern "C" bool observer_collision_test_with_t(long user_index, const real_point3d *point0, const real_point3d *point1,
     long first_ignore_object_index, long second_ignore_object_index, float *fraction, bool underwater)
 {
 #if defined(_XBOX) && !defined(__clang__)
@@ -682,8 +682,8 @@ static __forceinline void observer_motion_build_matrix(const float *forward, con
     matrix->position.z = 0.0f;
 }
 
-// @address 0x214930 observer_compute_motion_delta
-extern "C" void observer_compute_motion_delta(const float *before, const float *after, float *delta)
+// @address 0x214930 observer_find_displacement
+extern "C" void observer_find_displacement(const float *before, const float *after, float *delta)
 {
     short index = 0;
     for (; index < 10; ++index)
@@ -1092,7 +1092,7 @@ extern "C" void observer_test_water(const real_point3d *origin, real_vector3d *d
         point = *position;
     float z = point.z - k_observer_water_surface_offset;
     point.z = z;
-    float water_height = water_physics_get_depth_at_point(&point);
+    float water_height = scenario_position_water_depth(&point);
     if (water_height != -3.4028234663852886e+38f)
     {
         float surface_z = water_height + z;
@@ -1117,7 +1117,7 @@ extern "C" void observer_test_water(const real_point3d *origin, real_vector3d *d
     }
 }
 
-static __forceinline bool observer_collision_test_with_t(long user_index, const real_point3d *point0, const real_point3d *point1,
+static __forceinline bool observer_collision_test_with_t_inline(long user_index, const real_point3d *point0, const real_point3d *point1,
     long first_ignore_object_index, long second_ignore_object_index, float *fraction, bool underwater)
 {
 #if defined(_XBOX) && !defined(__clang__)
@@ -1141,7 +1141,7 @@ static __forceinline bool observer_collision_test_offset(long user_index, const 
 {
     real_point3d end;
     point_from_line3d(origin, offset, t, &end);
-    return observer_collision_test_with_t(user_index, point, &end, first_ignore_object_index, second_ignore_object_index,
+    return observer_collision_test_with_t_inline(user_index, point, &end, first_ignore_object_index, second_ignore_object_index,
         fraction, underwater);
 }
 // @address 0x2157c0 observer_check_penetration
@@ -1155,7 +1155,7 @@ extern "C" void observer_check_penetration(long user_index, real_point3d *point,
     real_point3d position;
     real_vector3d vector;
     observer_collision_get_initial_configuration(user_index, point, direction, 0.02f, distance, &vector, &position, dt);
-    observer_test_collision_line(user_index, point, &position, first_ignore_object_index, second_ignore_object_index, &fraction,
+    observer_collision_test_with_t(user_index, point, &position, first_ignore_object_index, second_ignore_object_index, &fraction,
         underwater);
 
     float best_fraction = fraction;
@@ -1234,7 +1234,7 @@ extern "C" void observer_result_set_position(long user_index, const real_point3d
     real_point3d water_point = *position;
     float z = water_point.z - k_observer_water_surface_offset;
     water_point.z = z;
-    float water_height = water_physics_get_depth_at_point(&water_point);
+    float water_height = scenario_position_water_depth(&water_point);
     if (water_height != -3.4028234663852886e+38f) {
         float surface_z = water_height + z;
         float offset = 0.0f;
@@ -1531,8 +1531,8 @@ static __forceinline float observer_normalize_up_vector(real_vector3d *vector)
     return length;
 }
 
-// @address 0x214458 observer_update_interpolation
-extern "C" void observer_update_interpolation(long user_index)
+// @address 0x214458 observer_update_positions
+extern "C" void observer_update_positions(long user_index)
 {
     s_observer_globals *globals = observer_globals_get();
     s_observer *observer = (s_observer *)observer_get(user_index);
@@ -1759,11 +1759,11 @@ void observer_update(float elapsed)
                 s_observer *observer = &block->observers[user_index];
                 float *timer = observer->last_command.parameter_timers;
                 if ((observer->pending_command->flags & 0x80) == 0) {
-                    observer_compute_motion_delta(observer->focus_point.n, observer->last_command.focus_position.n, observer->displacements.all);
+                    observer_find_displacement(observer->focus_point.n, observer->last_command.focus_position.n, observer->displacements.all);
                     observer_update_polynomial(user_index);
                     observer_update_accelerations(user_index);
                     observer_update_velocities(user_index);
-                    observer_update_interpolation(user_index);
+                    observer_update_positions(user_index);
                     for (short parameter = 0; parameter < 6; ++parameter, ++timer) {
                         float remaining = *timer - update_globals->dtime;
                         *timer = remaining > 0.0f ? remaining : 0.0f;

@@ -12,7 +12,7 @@ void main_game_unload_and_prepare_for_next_game(const game_options *options);
 void main_game_load_panic();
 void main_game_reset_map(bool reset_random_seed);
 bool main_game_change_immediate(const game_options *options);
-extern "C" void main_menu_update_launch_options(void);
+extern "C" void main_menu_launch_force(void);
 extern "C" void main_game_dispose_from_old_structure_bsp(int flags);
 extern "C" void main_game_change(const game_options *options);
 void main_menu_build_game_options(game_options *options);

@@ -894,8 +894,8 @@ void rasterizer_rebuild_hierarchical_z_buffer(void)
 }
 
 
-// @address 0x45fa10 rasterizer_set_stencil_mode_with_ref
-void rasterizer_set_stencil_mode_with_ref(c_rasterizer::e_stencil_mode mode, unsigned char reference)
+// @address 0x45fa10 rasterizer_set_stencil_mode_with_value
+void rasterizer_set_stencil_mode_with_value(c_rasterizer::e_stencil_mode mode, unsigned char reference)
 {
     if (mode != g_rasterizer_stencil_mode) {
         g_rasterizer_stencil_mode = mode;

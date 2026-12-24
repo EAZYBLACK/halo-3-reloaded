@@ -31,13 +31,13 @@ extern "C" long chud_get_layout_index(long user_index);
 extern "C" void chud_draw_composite(int width, int height);
 extern "C" void chud_picked_up_ammunition(long user_index, long definition_index, short count);
 extern "C" void chud_picked_up_grenade(long user_index, long grenade_index);
-extern "C" void chud_set_cutscene_title(const wchar_t *text, float seconds);
+extern "C" void chud_set_campaign_objective(const wchar_t *text, float seconds);
 extern "C" void chud_texture_cam_set(bool value);
 extern "C" void chud_stop_screen_effect(void);
 extern "C" void cortana_effect_play(long index);
 extern "C" void chud_point_tracker_clamp_target_vector_to_cone(const real_vector3d *desired, const real_vector3d *current, const real_euler_angles2d *reference,
     float maximum_angle, real_vector3d *result, float *turn_direction);
-extern "C" float chud_get_cinematic_fov_scale(void);
+extern "C" float cortana_effect_get_fov_scale(void);
 extern "C" float chud_get_cinematic_fade(void);
 extern "C" void chud_draw_text_widgets(long user_index);
 extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha, bool draw_cortana_effect, bool curved_hud);

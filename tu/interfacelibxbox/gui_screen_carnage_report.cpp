@@ -209,9 +209,9 @@ void c_gui_screen_carnage_report::initialize()
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<game-variant", this, parse_xml_game_variant));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<map-name", this, gui_screen_carnage_report_parse_map_name));
-    add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<mvp", this, parse_xml_player_name));
-    add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<save-film-reminder", this, parse_xml_match_outcome));
+            c_magic_string_game_tag_parser(L"<map-name", this, parse_xml_map_name));
+    add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<mvp", this, parse_xml_most_valuable_player));
+    add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<save-film-reminder", this, parse_xml_save_film_reminder));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<lobby-campaign-level", this, levels_get_campaign_map_display_name));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
@@ -430,8 +430,8 @@ bool parse_xml_game_variant(void *context, wchar_t *output_buffer, long output_c
 }
 
 
-// @address 0x4f0ec0 gui_screen_carnage_report_parse_map_name
-extern "C" bool gui_screen_carnage_report_parse_map_name(void *context, wchar_t *buffer, long buffer_length)
+// @address 0x4f0ec0 parse_xml_map_name
+extern "C" bool parse_xml_map_name(void *context, wchar_t *buffer, long buffer_length)
 {
     const c_game_results *results = carnage_final_game_results();
     bool result = false;
@@ -445,8 +445,8 @@ extern "C" bool gui_screen_carnage_report_parse_map_name(void *context, wchar_t 
     return result;
 }
 
-// @address 0x4f0f78 parse_xml_player_name
-extern "C" bool parse_xml_player_name(void *context, wchar_t *buffer, long buffer_length)
+// @address 0x4f0f78 parse_xml_most_valuable_player
+extern "C" bool parse_xml_most_valuable_player(void *context, wchar_t *buffer, long buffer_length)
 {
     c_gui_screen_carnage_report *screen = (c_gui_screen_carnage_report *)context;
     bool result = false;
@@ -458,8 +458,8 @@ extern "C" bool parse_xml_player_name(void *context, wchar_t *buffer, long buffe
     return result;
 }
 
-// @address 0x4f1010 parse_xml_match_outcome
-extern "C" bool parse_xml_match_outcome(void *context, wchar_t *buffer, long buffer_length)
+// @address 0x4f1010 parse_xml_save_film_reminder
+extern "C" bool parse_xml_save_film_reminder(void *context, wchar_t *buffer, long buffer_length)
 {
     c_gui_screen_carnage_report *screen = (c_gui_screen_carnage_report *)context;
     bool flag = (g_saved_game_files_globals.flags & 1) != 0;
@@ -531,7 +531,7 @@ void c_gui_game_results_data::update()
             }
         }
         g_game_results_sort_results = results;
-        qsort(player_indices, player_count, sizeof(long), game_results_sort_players_by_standing);
+        qsort(player_indices, player_count, sizeof(long), post_game_carnage_players_sort_proc);
         g_game_results_sort_results = 0;
     }
 }
@@ -844,8 +844,8 @@ bool c_gui_game_results_data::get_text_value(long element_index, long value_name
     return result;
 }
 
-// @address 0x50f590 ?get_player_configuration@c_gui_game_results_data@@UAA_NJPAUs_player_configuration@@@Z
-bool c_gui_game_results_data::get_player_configuration(long element_index, s_player_configuration *configuration)
+// @address 0x50f590 ?get_player_configuration_value@c_gui_game_results_data@@UAA_NJPAUs_player_configuration@@@Z
+bool c_gui_game_results_data::get_player_configuration_value(long element_index, s_player_configuration *configuration)
 {
     bool result = false;
     const c_game_results *results = carnage_final_game_results();
@@ -864,7 +864,7 @@ bool c_gui_game_results_data::get_player_configuration(long element_index, s_pla
 bool c_gui_game_results_data::get_player_appearance(long element_index, s_player_appearance *appearance)
 {
     s_player_configuration configuration;
-    if (get_player_configuration(element_index, &configuration)) {
+    if (get_player_configuration_value(element_index, &configuration)) {
         *appearance = configuration.client.appearance;
         return true;
     }
@@ -1534,7 +1534,7 @@ extern "C" short gui_game_results_data_find_first_player_for_team(c_gui_game_res
                             data->sorted_player_indices[count++] = player;
                     }
                     g_game_results_sort_results = results;
-                    qsort(data->sorted_player_indices, count, sizeof(long), game_results_sort_players_by_statistics);
+                    qsort(data->sorted_player_indices, count, sizeof(long), post_game_carnage_mvp_sort_proc);
                     data->mvp_sorted = true;
                     g_game_results_sort_results = 0;
                 }

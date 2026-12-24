@@ -3527,7 +3527,7 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
                             task->decompress_file.transfer.destination_file);
                         if (item_index != -1)
                         {
-                            content_catalogue_set_item_metadata((c_content_catalogue *)catalogue, item_index,
+                            content_catalogue_content_item_set_saved_game_metadata((c_content_catalogue *)catalogue, item_index,
                                 (const s_saved_game_item_metadata_packed *)&content_header.metadata);
                             if (file_write(task->decompress_file.transfer.destination_file, 264, &content_header))
                                 success = true;

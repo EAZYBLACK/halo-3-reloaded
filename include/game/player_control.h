@@ -21,10 +21,10 @@ extern "C" void player_control_set_user_unit(long input_user_index, long unit_in
 extern "C" float player_control_get_look_pitch(void);
 extern "C" void player_control_set_input_scale(float value, float duration);
 extern "C" void player_control_lock_gaze(long player_index, long point_reference, float angle);
-extern "C" void player_control_set_action_from_unit(long unit_index, control *action);
+extern "C" void player_control_copy_state_from_unit(long unit_index, control *action);
 extern "C" void player_control_update_state_actions(long user_index);
 float evaluate_piecewise_linear_function(short sample_count, float samples[], float input);
-extern "C" void player_control_clear_action(control *action);
+extern "C" void player_control_state_clear(control *action);
 extern "C" void player_control_register_globals_tls_callback(void);
 extern "C" void player_control_register_deterministic_tls_callback(void);
 extern "C" void player_control_update_player(long player_index, long input_user_index, long controller_index,

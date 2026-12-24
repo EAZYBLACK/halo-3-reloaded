@@ -557,8 +557,8 @@ void c_network_storage_cache::clean_cache_directory()
 }
 
 
-// @address 0x3ea9f8 network_storage_cache_reset_manifest
-extern "C" void network_storage_cache_reset_manifest(c_network_storage_manifest *manifest_state)
+// @address 0x3ea9f8 network_storage_manifest_reset
+extern "C" void network_storage_manifest_reset(c_network_storage_manifest *manifest_state)
 {
     c_network_storage_manifest *manifest = manifest_state;
     s_network_storage_cache_url url;
@@ -693,7 +693,7 @@ extern "C" e_async_completion load_image_from_blf_file_callback(s_cache_load_ope
     if (operation->state == 0) {
         if (!abort) {
             char path[256];
-            operation->mounted = content_catalogue_make_ready_for_path(file_reference_get_name(operation->file, 13, path, 256), true);
+            operation->mounted = content_catalogue_open_dlc(file_reference_get_name(operation->file, 13, path, 256), true);
 #if !defined(_XBOX) || defined(__clang__)
             if (port_config_modded_maps()) {
                 bool is_raw_file = false;

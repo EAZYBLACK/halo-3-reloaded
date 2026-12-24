@@ -143,7 +143,7 @@ extern "C" bool saved_film_write_game_state_from_buffer(long zone_set_index, con
 
 extern "C" {
 bool saved_film_try_and_get_update_header(long *output);
-unsigned char saved_film_try_and_get_verified_game_state(c_saved_film *, long *, void *, long, long *, long *);
+unsigned char saved_film_read_gamestate(c_saved_film *, long *, void *, long, long *, long *);
 bool saved_film_write_data(c_saved_film *film, const void *data, long size);
 bool saved_film_initialize_from_file(c_saved_film *film, const char *file_path, long controller_index, bool ignore_version);
 bool saved_film_initialize_from_name(long controller_index, const char *name);
@@ -190,7 +190,7 @@ private:
     friend bool saved_film_open_for_write(c_saved_film *, const char *, const s_game_options *, e_controller_index);
     friend bool saved_film_load_game_state(long index);
     friend bool saved_film_try_and_get_update_header(long *output);
-    friend unsigned char saved_film_try_and_get_verified_game_state(c_saved_film *, long *, void *, long, long *, long *);
+    friend unsigned char saved_film_read_gamestate(c_saved_film *, long *, void *, long, long *, long *);
     friend bool saved_film_write_data(c_saved_film *film, const void *data, long size);
     friend bool saved_film_initialize_from_file(c_saved_film *film, const char *file_path, long controller_index, bool ignore_version);
     friend bool saved_film_initialize_from_name(long controller_index, const char *name);

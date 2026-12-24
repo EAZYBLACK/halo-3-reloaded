@@ -13,6 +13,6 @@ void session_size_encode_function(c_bitstream *packet, const void *data, long si
 bool session_size_decode_function(c_bitstream *stream,void *data,long size);
 void session_mode_encode_function(c_bitstream *packet, const void *data, long size);
 bool session_mode_decode_function(c_bitstream *stream, void *data, long size);
-bool host_frame_quality_decode(c_bitstream *stream, unsigned long *out);
+bool host_frame_quality_decode_function(c_bitstream *stream, unsigned long *out);
 
 #endif // NETWORKING_SESSION_NETWORK_SESSION_PARAMETERS_SESSION_H

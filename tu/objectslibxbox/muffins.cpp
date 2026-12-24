@@ -349,8 +349,8 @@ void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0),
     restricted_region_free_member(3, m_member_index);
 }
 
-// @address 0x382ed0 muffins_destroy_piece_with_effect
-extern "C" void muffins_destroy_piece_with_effect(s_muffin_piece *piece, s_muffin_datum *muffin,
+// @address 0x382ed0 muffin_kill_muffin
+extern "C" void muffin_kill_muffin(s_muffin_piece *piece, s_muffin_datum *muffin,
     const s_muffin_definition_piece *piece_definition)
 {
     piece->flags |= 4;
@@ -401,7 +401,7 @@ void muffins_transfer(long widget_index, long old_object_index, long new_object_
             object_marker new_marker;
             object_get_markers_by_string_id(old_object_index, piece->marker_name, &old_marker, 1);
             if (object_get_markers_by_string_id(new_object_index, piece->marker_name, &new_marker, 1) <= 0) {
-                muffins_destroy_piece_with_effect(piece, muffin, piece_definition);
+                muffin_kill_muffin(piece, muffin, piece_definition);
             } else {
                 short old_node_index = piece->attached_node_index;
                 piece->attached_node_index = (unsigned char)new_marker.node_index;

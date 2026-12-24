@@ -12,10 +12,10 @@ struct s_blffile_webstats_multiplayer_game_result;
 class c_game_results;
 class c_game_variant;
 
-extern "C" void game_lsp_statistics_get_display_info(display_statistics *out);
-extern "C" unsigned __int64 game_variant_compute_unique_id(const c_game_variant *variant);
+extern "C" void store_local_info(display_statistics *out);
+extern "C" unsigned __int64 game_variant_get_unique_id(const c_game_variant *variant);
 #include "game/map_variant_files.h"
-extern "C" void game_lsp_statistics_copy_game_info(s_blffile_webstats_multiplayer_game_result *webstats,
+extern "C" void store_game(s_blffile_webstats_multiplayer_game_result *webstats,
     const c_game_results *game_results);
 
 extern "C" {

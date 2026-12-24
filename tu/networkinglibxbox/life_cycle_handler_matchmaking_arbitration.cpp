@@ -668,7 +668,7 @@ void c_life_cycle_state_handler_matchmaking_arbitration::update()
         arbitration_network_time_since(completion_start_time) >= g_network_configuration.matchmaking_arbitration_completion_timeout_seconds * 1000) {
         PORT_NOTE_DISBAND("arbitration") disband_group_session();
     } else if (!(((const c_network_session *)(group_session))->is_host() && !membership->all_peers_established())
-        && !(((const c_network_session *)(group_session))->is_host() && !network_session_membership_is_synchronized(membership))) {
+        && !(((const c_network_session *)(group_session))->is_host() && !network_session_membership_all_peers_have_connectivity_information(membership))) {
         if (((const c_network_session *)(group_session))->is_host() && !life_cycle_handler_matchmaking_arbitration_composition_valid(group_session)) {
         PORT_NOTE_DISBAND("arbitration") disband_group_session();
     } else if (((const c_network_session *)(group_session))->is_host() && !pick_teams_for_group_internal(false, 0)) {
@@ -724,7 +724,7 @@ void c_life_cycle_state_handler_matchmaking_arbitration::update()
         flags = arbitration_flags;
         if (!life_cycle_arbitration_flag_test(flags, 6) &&
             membership->peer_property_flag_test(_peer_property_flag_test_host, _network_session_peer_properties_status_match_teams_selected_bit)) {
-            if (!network_banhammer_test_local_player_xuids(this)) {
+            if (!life_cycle_state_handler_matchmaking_arbitration_ready_to_update_repeated_play(this)) {
                 if (!life_cycle_arbitration_flag_test(flags, 17))
                     life_cycle_arbitration_update_set(&arbitration_flags, 17, 1);
             } else {

@@ -879,7 +879,7 @@ void c_network_message_handler::handle_channel_message(
         c_simulation_world *world = view->m_world;
         const s_network_message_synchronous_update_ack_message *message =
             (const s_network_message_synchronous_update_ack_message *)&g_network_message_decode_buffer;
-        simulation_world_handle_synchronous_update_ack(world, message->mode, message->received_time, message->update_number);
+        simulation_world_handle_synchronous_playback_control(world, message->mode, message->received_time, message->update_number);
         return;
     }
     case _network_message_type_synchronous_actions:

@@ -52,7 +52,7 @@ class c_tag_resource_cache_controller;
 
 extern "C" void tag_resource_paging_controller_reset(c_tag_resource_cache_controller *controller,
     c_tag_resource_page_table_control_interface *control_interface);
-extern "C" unsigned char tag_resource_cache_is_loaded(c_tag_resource_page_table *page_table);
+extern "C" unsigned char tag_resource_page_table_all_pending_pages_processed(c_tag_resource_page_table *page_table);
 extern "C" void tag_resource_page_table_try_to_buyback_memory_from_optional_pages(c_tag_resource_page_table *table, unsigned int minimum_size);
 extern "C" void tag_resource_page_table_defragment_pages(c_tag_resource_page_table *table);
 extern "C" void tag_resource_page_table_get_necessary_resource_space(c_tag_resource_page_table *table,
@@ -87,7 +87,7 @@ template<typename> class c_basic_buffer;
 class c_tag_resource_page_datum;
 
 extern "C" void tag_resource_page_handle_pending_flags(c_tag_resource_error_receiver *pending_flag_receiver, c_tag_resource_page_datum page_datum);
-extern "C" void tag_resource_page_table_new_page(c_tag_resource_page_table *table, long handle, c_basic_buffer<void> buffer, bool verify,
+extern "C" void tag_resource_page_table_restore_page(c_tag_resource_page_table *table, long handle, c_basic_buffer<void> buffer, bool verify,
     c_tag_resource_controller_page_table_io_listener *listener);
 extern c_tag_resource_paging_secondary_task g_tag_resource_paging_secondary_context;
 extern "C" void *tag_resource_paging_get_task_context(void);

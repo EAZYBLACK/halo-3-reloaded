@@ -106,17 +106,17 @@ typedef char settings_datasource_size[(sizeof(void *) != 4 || ((sizeof(s_start_m
 
 extern "C" void start_menu_settings_update_list_bitmaps(s_gui_start_menu_settings_screenshots *screen);
 extern "C" bool start_menu_settings_load_item_bitmap(s_gui_start_menu_settings_screenshots *screen, c_gui_list_item_widget *list_item);
-extern "C" void start_menu_settings_copy_item_bitmap(s_gui_start_menu_settings_screenshots *screen,
+extern "C" void gui_start_menu_hq_screenshots_transfer_preview_image(s_gui_start_menu_settings_screenshots *screen,
     c_gui_widget *previous_widget, c_gui_list_item_widget *list_item);
 extern "C" void start_menu_settings_reset_item_bitmap(s_gui_start_menu_settings_screenshots *screen, c_gui_list_item_widget *list_item);
 extern "C" void gui_start_menu_hq_screenshots_transfer_big_preview_image(s_gui_start_menu_settings_screenshots *screen,
     c_gui_list_widget *list, c_gui_custom_bitmap_widget *bitmap);
 
-extern "C" bool parse_xml_focused_item_name(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length);
-extern "C" bool parse_xml_focused_item_description(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length);
-extern "C" bool parse_xml_focused_item_author(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length);
-extern "C" bool parse_xml_focused_item_date(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length);
-extern "C" bool parse_xml_focused_item_size(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length);
+extern "C" bool parse_screenshot_title(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length);
+extern "C" bool parse_screenshot_details(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length);
+extern "C" bool parse_screenshot_author(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length);
+extern "C" bool parse_screenshot_date(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length);
+extern "C" bool parse_screenshot_size(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length);
 
 
 #endif // INTERFACE_GUI_SCREENS_START_MENU_PANES_SETTINGS_START_MENU_SETTINGS_H

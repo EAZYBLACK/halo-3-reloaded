@@ -19,14 +19,14 @@ struct s_saved_game_item_metadata_packed;
 
 extern "C" void content_catalogue_close_items_for_scenario();
 extern "C" void content_catalogue_storage_devices_changed();
-extern "C" int content_catalogue_get_next_item_index(c_content_catalogue *catalogue, int index);
+extern "C" int content_catalogue_next_content_item_index(c_content_catalogue *catalogue, int index);
 extern "C" void content_catalogue_close_all_dlc(bool active);
 extern "C" void content_catalogue_trim_whitespace(unsigned short *string);
 #include "saved_games/content_catalogue_lookup.h"
 extern "C" void content_catalogue_content_item_delete(c_content_catalogue *catalogue, long content_item_index, bool synchronous);
-extern "C" bool content_catalogue_get_item_display_name(const c_content_catalogue *catalogue, long content_item_index, wchar_t *display_name, long size);
-extern "C" bool content_catalogue_is_item_corrupt(const c_content_catalogue *catalogue, long content_item_index);
-extern "C" bool content_catalogue_is_item_created(const c_content_catalogue *catalogue, long content_item_index);
+extern "C" bool content_catalogue_content_item_get_display_name(const c_content_catalogue *catalogue, long content_item_index, wchar_t *display_name, long size);
+extern "C" bool content_catalogue_content_item_is_corrupt(const c_content_catalogue *catalogue, long content_item_index);
+extern "C" bool content_catalogue_content_item_is_new(const c_content_catalogue *catalogue, long content_item_index);
 extern "C" bool content_catalogue_item_metadata_matches(const c_content_catalogue *catalogue, long content_item_index,
     s_saved_game_item_metadata_packed *metadata);
 extern "C" unsigned char content_catalogue_content_item_retrieve_saved_game_metadata_internal(c_content_catalogue *catalogue, int content_item_index);
@@ -43,7 +43,7 @@ extern "C" bool content_catalogue_verify_name_or_show_error(c_content_catalogue 
 struct s_content_item;
 
 extern "C" void content_catalogue_block_until_finished(c_content_catalogue *catalogue, const s_content_item *item, bool first, bool second);
-extern "C" s_content_item *content_catalogue_try_and_get_item(const c_content_catalogue *catalogue, long content_item_index);
+extern "C" s_content_item *content_catalogue_content_item_try_and_get_absolute(const c_content_catalogue *catalogue, long content_item_index);
 
 enum e_game_content_type;
 #include "saved_games/content_catalogue_close.h"

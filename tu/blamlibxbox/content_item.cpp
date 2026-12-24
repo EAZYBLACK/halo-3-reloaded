@@ -352,7 +352,7 @@ bool s_content_item::make_ready_for_access(long content_item_index, bool synchro
     bool success = false;
     if (content_catalogue_has_storage_device(((c_content_catalogue *)this))) {
         c_saved_game_scope_lock lock;
-        s_content_item *content_item = content_catalogue_try_and_get_item(((c_content_catalogue *)this), content_item_index);
+        s_content_item *content_item = content_catalogue_content_item_try_and_get_absolute(((c_content_catalogue *)this), content_item_index);
         if (content_item != 0)
             success = content_item->open(false, false, 0, synchronous);
     }
@@ -388,19 +388,19 @@ extern "C" void content_catalogue_close_item(c_content_catalogue *catalogue, lon
 {
     if (content_catalogue_has_storage_device(catalogue)) {
         c_saved_game_scope_lock lock;
-        s_content_item *content_item = content_catalogue_try_and_get_item(catalogue, content_item_index);
+        s_content_item *content_item = content_catalogue_content_item_try_and_get_absolute(catalogue, content_item_index);
         if (content_item != 0)
             content_item->close(true); // TU2: always synchronous
     }
 }
 
-// @address 0x295ca8 ?content_catalogue_get_game_content_type@@YA?AW4e_game_content_type@@PAVc_content_catalogue@@J@Z
-e_game_content_type content_catalogue_get_game_content_type(c_content_catalogue *catalogue, long content_item_index)
+// @address 0x295ca8 ?content_catalogue_content_item_get_game_content_type@@YA?AW4e_game_content_type@@PAVc_content_catalogue@@J@Z
+e_game_content_type content_catalogue_content_item_get_game_content_type(c_content_catalogue *catalogue, long content_item_index)
 {
     e_game_content_type game_content_type = _game_content_type_none;
     c_saved_game_scope_lock lock;
     if (content_catalogue_has_storage_device(catalogue)) {
-        s_content_item *content_item = content_catalogue_try_and_get_item(catalogue, content_item_index);
+        s_content_item *content_item = content_catalogue_content_item_try_and_get_absolute(catalogue, content_item_index);
         if (content_item != 0)
             game_content_type = content_item->get_game_content_type();
     }

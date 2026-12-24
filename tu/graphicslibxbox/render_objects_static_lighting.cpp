@@ -1068,8 +1068,8 @@ extern "C" bool interpoloate_lighting_sample(
     return result;
 }
 
-// @address 0x595158 render_objects_apply_cinematic_lighting
-extern "C" void render_objects_apply_cinematic_lighting(long object_index, render_lighting *lighting)
+// @address 0x595158 cinematic_sh_lighting_interface_apply_cinematic_lighting
+extern "C" void cinematic_sh_lighting_interface_apply_cinematic_lighting(long object_index, render_lighting *lighting)
 {
     s_cinematic_light_globals *cinematic = g_cinematic_light_globals;
     long object_entry_index = lights_find_cinematic_object_entry(cinematic, object_index, false);
@@ -1150,7 +1150,7 @@ render_lighting *object_update_cached_render_lighting(long object_index, float v
         g_fallback_render_lighting.cubemap.update(&object->bounding_center, 0.1f);
     }
     if ((object->flags_bytes[BIG_ENDIAN_VIEW_INDEX(0, 4)] & 1) != 0)
-        render_objects_apply_cinematic_lighting(object_index, result);
+        cinematic_sh_lighting_interface_apply_cinematic_lighting(object_index, result);
     else if (result)
         result->cinematic_sh_light_index = -1;
     if (result)
@@ -1763,7 +1763,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool fla
         }
         else if (lighting->air_probe_index >= 0)
         {
-            if (geometry_sampling_get_lightmap_probe(&object->bounding_center, lighting->air_probe_index,
+            if (geometry_sampler_sample_one_air_probe(&object->bounding_center, lighting->air_probe_index,
                 (s_geometry_sampling_probe *)sample) == 0)
                 sampled = true;
         }

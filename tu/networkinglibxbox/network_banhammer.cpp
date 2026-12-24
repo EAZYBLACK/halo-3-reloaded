@@ -528,9 +528,9 @@ extern "C" void network_banhammer_update_banned_sessions(void)
 
 // session types for find_cheaters_in_current_session and 0x46da20
 
-// @address 0x401a88 network_banhammer_test_local_player_xuids
+// @address 0x401a88 life_cycle_state_handler_matchmaking_arbitration_ready_to_update_repeated_play
 // 0x3e8d30 (no dev name): every local-peer player must hold a flagged controller with its xuid, at least one such player
-extern "C" bool network_banhammer_test_local_player_xuids(const c_life_cycle_state_handler *state_handler)
+extern "C" bool life_cycle_state_handler_matchmaking_arbitration_ready_to_update_repeated_play(const c_life_cycle_state_handler *state_handler)
 {
     const c_network_session_membership *membership = state_handler->get_manager()->get_group_session()->get_session_membership();
     long local_peer_index = membership->local_peer_index();

@@ -191,7 +191,7 @@ void game_engine_scoring_build_score_list(s_game_engine_score_list *score_list, 
             long team_count = list->team_count;
             if ((unsigned long)team_count >= 2)
                 templated_sort<long>::qsort(list->team_indices, team_count,
-                    (bool (*)(long, long, const void *))game_engine_scoring_sort_teams_compare, &team_context);
+                    (bool (*)(long, long, const void *))game_engine_scoring_sort_teams_compare_function, &team_context);
             for (long index = 0; index < list->team_count; index++)
                 list->team_ranks[index] = game_engine_scoring_build_team_compound_rank_from_score_list((e_game_team)list->team_indices[index], list, mode);
         }
@@ -415,8 +415,8 @@ bool game_engine_scoring_sort_players_compare_function(long player_a, long playe
     return result;
 }
 
-// @address 0x2b07f8 game_engine_scoring_sort_teams_compare
-extern "C" bool game_engine_scoring_sort_teams_compare(e_game_team team_a, e_game_team team_b, const s_team_comparison *context)
+// @address 0x2b07f8 game_engine_scoring_sort_teams_compare_function
+extern "C" bool game_engine_scoring_sort_teams_compare_function(e_game_team team_a, e_game_team team_b, const s_team_comparison *context)
 {
     return game_engine_scoring_compare_teams_by_key_set(team_a, team_b, context->keys, context->descending) > 0;
 }

@@ -80,7 +80,7 @@ public:
 
 // @address 0x301c78 ?submit_nav_points@c_vip_engine@@UBAXJJ@Z
 // @address 0x302f38 ?select_area@?$c_area_set@Vc_destination_zone@@$0M@@@QAAXW4e_area_cycle_options@@@Z
-// @address 0x367da8 multiplayer_object_build_boundary_primitive
+// @address 0x367da8 multiplayer_object_submit_boundary
 
 
 
@@ -610,7 +610,7 @@ void c_vip_engine::update() const
         c_area_set<c_destination_zone, 12> *area_set = &tls_game_engine_globals()->vip().destination_zones;
         for (c_destination_zone *area = area_set->begin(); area != area_set->end(); ++area) {
             if (area->is_selected())
-                multiplayer_object_build_boundary_primitive(
+                multiplayer_object_submit_boundary(
                     (const vip_s_implicit_geometry_shape *)area->get_boundary_geometry(), area->get_color(), area->get_object_index());
         }
     }
@@ -954,7 +954,7 @@ void c_area_set<t_area, k_count>::update_areas()
 
 template void c_area_set<c_destination_zone, 12>::update_areas();
 
-extern "C" void multiplayer_object_build_boundary_primitive(const vip_s_implicit_geometry_shape *shape_view, const void *color, long object_index)
+extern "C" void multiplayer_object_submit_boundary(const vip_s_implicit_geometry_shape *shape_view, const void *color, long object_index)
 {
     const s_multiplayer_object_boundary_geometry_data *shape = (const s_multiplayer_object_boundary_geometry_data *)shape_view;
     if (object_index != NONE)

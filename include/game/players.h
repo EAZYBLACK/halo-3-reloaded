@@ -138,7 +138,7 @@ extern "C" void players_set_unit_for_player_views(int index, int value);
 extern "C" void players_remove_local_player(long player_index);
 extern "C" void players_set_controller_mapping(int active_index, int value);
 extern "C" bool player_iterate_output_users(player_iterator *iterator);
-extern "C" void players_set_user_unit(int user_index, int unit_index);
+extern "C" void player_mapping_output_user_set_unit(int user_index, int unit_index);
 extern "C" bool players_is_zone_loading_required(const s_scenario_game_state *zone_state, long zone_set_index);
 bool players_arm_unit_from_persistent_campaign_data(struct s_persistent_campaign_player const * _sym_p0, long _sym_p1);
 extern "C" bool player_appearance_valid(const s_player_appearance *appearance);
@@ -146,13 +146,13 @@ extern "C" short players_get_nearest_player_distance(const cs_point *scenario_po
 extern "C" bool player_action_valid(player_action *action);
 extern "C" bool zone_set_switches_compatible(long transition_index, long source_index, long unused, long previous_index);
 void players_update_activation(void);
-extern "C" void players_remap_cooperative_users(int value);
+extern "C" void players_rebuild_user_mapping(int value);
 extern "C" unsigned char player_handle_interaction_press(long player_index, const s_player_interaction *interaction);
 extern "C" void players_set_input_controller(long player_index, long controller_index);
 extern "C" float player_evaluate_interaction_compute_weight(long p0, long p1);
 extern "C" void player_teleport_internal_postprocess(long player_index, long source_index, bool teleported);
 extern "C" void players_set_input_user(long player_index, long input_user_index);
-extern "C" void players_remap_local_players(s_machine_identifier *local_machine_identifier, game_player_options *local_players);
+extern "C" void players_remap_local_machine(s_machine_identifier *local_machine_identifier, game_player_options *local_players);
 extern "C" bool player_teleport_internal(long player_index, long unit_index, const real_point3d *position, bool single_pass, bool teleported);
 extern "C" void players_coop_update_respawn(long player_index);
 

@@ -329,7 +329,7 @@ void c_life_cycle_state_handler_start_game::set_unique_game_parameters()
             }
             parameter_value.language = language;
             parameters->language.set(&parameter_value.language);
-            parameter_value.determinism_version = network_session_membership_get_common_determinism_version(life_cycle_handler_start_game_membership(session));
+            parameter_value.determinism_version = network_session_membership_get_compatible_determinism_version_from_peers(life_cycle_handler_start_game_membership(session));
             parameters->determinism_version.set(&parameter_value.determinism_version);
 #if !defined(_XBOX) || defined(__clang__)
             life_cycle_handler_start_game_choose_campaign_netcode(session, parameters, game_mode);

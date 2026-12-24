@@ -372,7 +372,7 @@ extern "C" long lens_flares_create_internal(long definition_index, e_lens_flare_
 // @address 0x471b58 ?lens_flare_render_occlusion@@YAXJ@Z
 void lens_flare_render_occlusion(long index)
 {
-    lens_flare_render(-1, index, 1.0f, -1, 0);
+    lens_flare_render_internal(-1, index, 1.0f, -1, 0);
 }
 
 extern "C" void lens_flares_submit_occlusions(long user_index, int query_type)
@@ -440,7 +440,7 @@ void lens_flares_render(long user_index)
             ratio = PIN(ratio, 0.0f, 1.0f);
         }
         if (current && ratio > 0.05f)
-            lens_flare_render(user_index, index, ratio, occlusion[1], 1);
+            lens_flare_render_internal(user_index, index, ratio, occlusion[1], 1);
     }
     if (c_rasterizer::g_current_alpha_blend_mode != c_rasterizer::_alpha_blend_opaque) {
         c_rasterizer::g_current_alpha_blend_mode = c_rasterizer::_alpha_blend_opaque;
@@ -761,8 +761,8 @@ static __forceinline float render_lens_flares_half_pixel_extent(short extent, fl
 // match: 0x471b78: restore default float control after the half-pixel-extent helper
 #pragma float_control(pop)
 
-// @address 0x471b78 lens_flare_render
-extern "C" void lens_flare_render(int user_index, int lens_flare_index, float occlusion_factor, int query, int screen_space)
+// @address 0x471b78 lens_flare_render_internal
+extern "C" void lens_flare_render_internal(int user_index, int lens_flare_index, float occlusion_factor, int query, int screen_space)
 {
     lens_flare_entry *flare = &g_lens_flare_globals.entries[lens_flare_index];
     long definition_index = flare->tag_index;

@@ -145,7 +145,7 @@ void c_achievements_enumerate_overlapped_task::success(unsigned long return_resu
 #if !defined(_XBOX) || defined(__clang__)
  // PC fix for the 2008 Security armor glitch. Bungie stored each achievement's gamerscore by its place in the
  // enumeration (the SPA's order, by id), but the armor unlocks (c_player_profile_interface::
- // get_total_achievement_value) read it by the game's own achievement index, whose order differs from index 12
+ // get_total_achievement_points) read it by the game's own achievement index, whose order differs from index 12
  // on. The total then added the wrong achievements' gamerscore and the 250/500/750/1000 unlocks came early, late
  // or never. Each value is now stored under the achievement it belongs to; one the game does not know is skipped.
  memset(g_achievement_progress, 0, sizeof(g_achievement_progress));

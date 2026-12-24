@@ -258,7 +258,7 @@ static const float k_render_texture_camera_zero = 0.0f;
 static __forceinline void render_texture_camera_build_simple_lights(c_lights_view *lights)
 {
     render_lights_iterate_lights(lights, lights->user_index, 0, g_player_render_tuning.gpu_dynamic_light_max_count, 0, 1, lights->exposure,
-        render_lights_add_simple_light);
+        add_simple_light_callback);
 }
 
 static __forceinline void render_texture_camera_restore_viewport_and_scissor()

@@ -65,8 +65,8 @@ bool render_method_submit_bind_shaders(const c_render_method *render_method,
 void render_method_submit_apply_bindings(const s_render_method_postprocess_definition *postprocess,
     const rasterizer_implicit_geometry_template *shader_template, long entry_point, long *last_sampler_textures);
 
-// @address 0x465478 render_method_submit_set_shader_state
-extern "C" bool render_method_submit_set_shader_state(const c_render_method *render_method, int vertex_type, int transfer_type, int entry_point, bool force)
+// @address 0x465478 render_method_submit_volatile_per_shader
+extern "C" bool render_method_submit_volatile_per_shader(const c_render_method *render_method, int vertex_type, int transfer_type, int entry_point, bool force)
 {
     if (!render_method)
         return false;

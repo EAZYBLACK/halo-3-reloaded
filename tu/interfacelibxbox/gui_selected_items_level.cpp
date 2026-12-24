@@ -242,8 +242,8 @@ int __cdecl level_selected_item_sort_proc(const void *element_a, const void *ele
     return result;
 }
 
-// @address 0x50a7f8 gui_selected_items_level_compare_entries
-extern "C" int __cdecl gui_selected_items_level_compare_entries(const void *element_a, const void *element_b)
+// @address 0x50a7f8 level_selected_sub_item_sort_proc
+extern "C" int __cdecl level_selected_sub_item_sort_proc(const void *element_a, const void *element_b)
 {
     const s_gui_level_list_entry *a = (const s_gui_level_list_entry *)element_a;
     const s_gui_level_list_entry *b = (const s_gui_level_list_entry *)element_b;
@@ -357,7 +357,7 @@ bool c_gui_level_subitem_selectable_item_datasource::initialize_levels(long cont
                 }
             }
         }
-        qsort(m_entries, m_item_count, sizeof(m_entries[0]), gui_selected_items_level_compare_entries);
+        qsort(m_entries, m_item_count, sizeof(m_entries[0]), level_selected_sub_item_sort_proc);
     }
     return true;
 }

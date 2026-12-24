@@ -38,7 +38,7 @@
 #include "interface/gui_screens/saved_film/gui_screen_saved_film_control_pad.h"
 #include "saved_games/saved_film_recording_state.h"
 #include "interface/c_gui_list_item_widget.h"
-// @address 0x4f70f0 ?refresh_button_keys@c_saved_film_control_pad@@QAAXXZ
+// @address 0x4f70f0 ?update_enabled_menu_items@c_saved_film_control_pad@@QAAXXZ
 // @address 0x4f6b08 ?post_initialize@c_saved_film_control_pad@@UAAXXZ
 // @address 0x49c830 ?post_initialize@c_gui_screen_widget@@UAAXXZ
 // @address 0x1f1de0 saved_film_get_save_state
@@ -74,7 +74,7 @@ static __forceinline long saved_film_control_pad_current_tick()
 }
 
 // Disable film controls that are unavailable in the current playback and recording state.
-void c_saved_film_control_pad::refresh_button_keys()
+void c_saved_film_control_pad::update_enabled_menu_items()
 {
     c_gui_data *data = saved_film_control_pad_find_data(this, 0x1055e);
     if (data == 0)
@@ -131,7 +131,7 @@ void c_saved_film_control_pad::refresh_button_keys()
 
 void c_saved_film_control_pad::post_initialize()
 {
-    refresh_button_keys();
+    update_enabled_menu_items();
     c_gui_screen_widget::post_initialize();
 }
 
@@ -353,7 +353,7 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
     c_gui_data *data = saved_film_control_pad_find_data(this, 0x1055e);
     c_gui_widget *list = this->get_child_widget(_gui_list_widget, 0x1055f);
     c_gui_screen_widget::update(current_milliseconds);
-    refresh_button_keys();
+    update_enabled_menu_items();
     if (data && list)
     {
         if (state == 0)

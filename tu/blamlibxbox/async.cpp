@@ -1,7 +1,7 @@
 // blamlibxbox/async.obj: from the records 0x815a8 0x84f90 0x8db10 0x19e920 0x19ea00 0x19eac8 0x19eb80 0x19ed68 0x19ed90 0x19eee0 0x19efc0 0x1f45a0 0x4785f8
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
-// @address 0x1aea38 async_task_remove
+// @address 0x1aea38 work_list_remove
 #include <ppcintrinsics.h>
 #include "multithreading/synchronized_value.h"
 #include "multithreading/thread_tls.h"
@@ -155,7 +155,7 @@ void work_list_add_internal_assumes_locked_does_not_set_id_does_not_resume(s_asy
     async_queue_element->next = 0;
 }
 
-extern "C" void async_task_remove(s_async_queue_element *task)
+extern "C" void work_list_remove(s_async_queue_element *task)
 {
     internal_mutex_take(1);
     async_work_list_remove(task);
@@ -248,7 +248,7 @@ void async_work_function(void)
                             _InterlockedExchange((long *)tr11, 1);
                         }
                     }
-                    async_task_remove((s_async_queue_element *)g_async_globals.current_task);
+                    work_list_remove((s_async_queue_element *)g_async_globals.current_task);
                     tr30 = g_async_globals.current_task;
                     internal_mutex_take(0);
                     tr30->next = g_async_globals.free_list;

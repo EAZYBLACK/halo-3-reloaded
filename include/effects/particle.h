@@ -39,7 +39,7 @@ struct s_particle_collision_entry;
 class c_particle_collision_event;
 class c_particle_state_list;
 
-extern "C" void particle_handle_collision_event(const c_particle *particle, long type, long definition_index,
+extern "C" void particle_play_attachments(const c_particle *particle, long type, long definition_index,
     const c_particle_collision_event *collision_event, const c_particle_state_list *state_list);
 
 class c_particle
@@ -80,7 +80,7 @@ public:
 
 private:
     void spawn_sound(const s_particle_collision_entry *entry, const c_particle_collision_event *) const;
-    friend void particle_handle_collision_event(const c_particle *, long, long, const c_particle_collision_event *,
+    friend void particle_play_attachments(const c_particle *, long, long, const c_particle_collision_event *,
         const c_particle_state_list *);
 };
 

@@ -7,7 +7,7 @@
 
 struct s_sound_source;
 
-void looping_sound_delete_all_of_sound_class(long sound_class);
+void stop_looping_sounds_by_sound_class(long sound_class);
 void looping_sound_manager_reset();
 float looping_sound_try_to_get_mouth_apeture(long tag_index, long identifier, long unused, const s_sound_source *source);
 void process_looping_sounds(bool p0);

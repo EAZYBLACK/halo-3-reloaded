@@ -8,7 +8,7 @@
 extern "C" void particle_system_initialize_for_game(void);
 struct s_game_non_bsp_zone_set;
 class c_scenario_resource_registry;
-extern "C" void effects_delete_unused_for_new_map(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
+extern "C" void effects_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
     c_scenario_resource_registry *pending_zone_registry);
 
 class c_particle_state_list;
@@ -85,7 +85,7 @@ public:
     unsigned short m_particle_count;
 
 private:
-    friend void effects_delete_unused_for_new_map(const s_game_non_bsp_zone_set *, const s_game_non_bsp_zone_set *, c_scenario_resource_registry *);
+    friend void effects_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp_zone_set *, const s_game_non_bsp_zone_set *, c_scenario_resource_registry *);
     void release_particles();
     __forceinline void set_flag(unsigned short mask, bool value)
     {

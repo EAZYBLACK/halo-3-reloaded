@@ -230,7 +230,7 @@ extern "C" void screenshot_render_engine_composite_single_tile(s_screenshot_opti
     bounds.y0 = -((float)(options->tile_height * tile_y) - (float)(c_rasterizer::render_globals.height - options->tile_height) * 0.5f) / render_height;
     bounds.x1 = bounds.x0 + (float)options->width / render_width;
     bounds.y1 = bounds.y0 + (float)options->height / render_height;
-    rasterizer_set_hue_saturation_constants(g_screenshot_hue_saturation, options->hue_end - options->hue_start,
+    hue_saturation_control_set_hue_saturaton_and_color_filters(g_screenshot_hue_saturation, options->hue_end - options->hue_start,
         options->saturation_end - options->saturation_start, options->brightness, &options->filter, &options->offset);
     float exposure_value = options->exposure_offset + 1.0f - options->exposure_bias;
     float minimum_exposure = 0.01f;

@@ -890,8 +890,8 @@ long unit_ignore_object_index_get(long unit_index)
     return result;
 }
 
-// @address 0x28a050 ?unit_get_aim_assist_parameters@@YA_NJV?$c_flags@W4e_aim_assist_flags@@E$01@@FPAUaim_assist_parameters@@@Z
-bool unit_get_aim_assist_parameters(long unit_index, c_flags<e_aim_assist_flags, unsigned char, 2> flags,
+// @address 0x28a050 ?aim_assist_build_query_parameters@@YA_NJV?$c_flags@W4e_aim_assist_flags@@E$01@@FPAUaim_assist_parameters@@@Z
+bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_flags, unsigned char, 2> flags,
     short zoom_level, aim_assist_parameters *parameters)
 {
     unit_datum *unit;
@@ -1121,7 +1121,7 @@ bool player_aim_projectile(long player_index, const s_aim_assist_targeting_resul
     c_flags<e_aim_assist_flags, unsigned char, 2> flags;
     if ((targeting->flags & 1) != 0)
         aim_assist_parameter_flags_set(&flags, _aim_assist_compute_only_for_target_lead_vector_bit, true);
-    if (unit_get_aim_assist_parameters(aiming_unit_index, flags, unit_zoom_level(aiming_unit_index), &parameters))
+    if (aim_assist_build_query_parameters(aiming_unit_index, flags, unit_zoom_level(aiming_unit_index), &parameters))
     {
         real_point3d camera_position;
         real_vector3d camera_forward;
@@ -1282,7 +1282,7 @@ extern "C" void player_aim_assist(long input_user_index, c_flags<e_aim_assist_fl
     else
         source_object_index = -1;
     aim_assist_parameters parameters;
-    if (unit_get_aim_assist_parameters(aiming_unit_index, flags, zoom_level, &parameters))
+    if (aim_assist_build_query_parameters(aiming_unit_index, flags, zoom_level, &parameters))
     {
         long ignore_object_index = unit_ignore_object_index_get(player->unit_index);
         real_point3d camera_position;

@@ -13,7 +13,7 @@ struct c_controller_interface;
 #include "networking/logic/storage/network_http_buffer_downloader.h"
 
 // One per controller: the marketplace request state machine
-// (player_marketplace_handle_request_state) and its subscription and asset results.
+// (player_marketplace_transition_state) and its subscription and asset results.
 #pragma pack(push, 4)
 struct s_player_marketplace_user
 {
@@ -64,7 +64,7 @@ typedef char player_marketplace_user_consume_pending_offset[(offsetof(s_player_m
 
 extern "C" s_player_marketplace_user g_player_marketplace_users[4];
 
-extern "C" void player_marketplace_handle_request_state(s_player_marketplace_user *user, c_controller_interface *controller, long unused, long state);
+extern "C" void player_marketplace_transition_state(s_player_marketplace_user *user, c_controller_interface *controller, long unused, long state);
 
 // Data the marketplace requests use.
 extern "C" {

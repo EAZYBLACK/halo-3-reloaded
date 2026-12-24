@@ -1522,7 +1522,7 @@ extern "C" bool havok_cleanup_large_simulation_islands(long level, bool active, 
             return true;
         }
         s_object_header *header = object_header_get(best_object);
-        object_activation_regions_update_for_object(best_object, true);
+        object_activation_regions_add_region(best_object, true);
         object_disconnect_from_physics(best_object);
         havok_object_delete(best_object);
         if ((header->flags & 16) == 0)

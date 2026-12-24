@@ -133,8 +133,8 @@ void c_load_hq_screenshots_item_options_screen_message::apply_initial_state(c_gu
     static_cast<s_gui_start_menu_hq_screenshots_submenu *>(screen)->selected_index = m_selected_index;
 }
 
-// @address 0x4cd8b0 parse_xml_focused_item_name
-extern "C" bool parse_xml_focused_item_name(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length)
+// @address 0x4cd8b0 parse_screenshot_title
+extern "C" bool parse_screenshot_title(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length)
 {
     c_static_wchar_string<1024> text;
     bool success = false;
@@ -163,8 +163,8 @@ extern "C" bool parse_xml_focused_item_name(c_gui_widget *widget, wchar_t *buffe
     return success;
 }
 
-// @address 0x4cd998 parse_xml_focused_item_description
-extern "C" bool parse_xml_focused_item_description(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length)
+// @address 0x4cd998 parse_screenshot_details
+extern "C" bool parse_screenshot_details(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length)
 {
     c_static_wchar_string<1024> text;
     bool success = false;
@@ -190,8 +190,8 @@ extern "C" bool parse_xml_focused_item_description(c_gui_widget *widget, wchar_t
     return success;
 }
 
-// @address 0x4cda78 parse_xml_focused_item_author
-extern "C" bool parse_xml_focused_item_author(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length)
+// @address 0x4cda78 parse_screenshot_author
+extern "C" bool parse_screenshot_author(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length)
 {
     c_static_wchar_string<1024> text;
     bool success = false;
@@ -217,8 +217,8 @@ extern "C" bool parse_xml_focused_item_author(c_gui_widget *widget, wchar_t *buf
     return success;
 }
 
-// @address 0x4cdb60 parse_xml_focused_item_date
-extern "C" bool parse_xml_focused_item_date(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length)
+// @address 0x4cdb60 parse_screenshot_date
+extern "C" bool parse_screenshot_date(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length)
 {
     c_static_wchar_string<1024> text;
     bool success = false;
@@ -244,8 +244,8 @@ extern "C" bool parse_xml_focused_item_date(c_gui_widget *widget, wchar_t *buffe
     return success;
 }
 
-// @address 0x4cdc48 parse_xml_focused_item_size
-extern "C" bool parse_xml_focused_item_size(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length)
+// @address 0x4cdc48 parse_screenshot_size
+extern "C" bool parse_screenshot_size(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length)
 {
     c_static_wchar_string<1024> text;
     bool success = false;
@@ -295,7 +295,7 @@ bool s_start_menu_settings_datasource::initialize(long value)
 {
     bool result = true;
     m_name = value;
-    queue = gui_custom_bitmap_storage_get_manager(player_index);
+    queue = screenshots_handler_acquire(player_index);
     if (!queue)
         result = false;
     return result;
@@ -306,7 +306,7 @@ void s_start_menu_settings_datasource::dispose()
 {
     if (queue)
     {
-        gui_custom_bitmap_storage_release_manager();
+        screenshots_handler_release();
         queue = 0;
     }
 }
@@ -396,17 +396,17 @@ bool s_start_menu_settings_datasource::get_text_value(
 void s_gui_start_menu_settings_screenshots::initialize()
 {
     gui_screen_widget_initialize(this);
-    array = gui_custom_bitmap_storage_get_manager(get_any_responding_controller());
+    array = screenshots_handler_acquire(get_any_responding_controller());
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<screenshot-title", this, (t_magic_string_callback)parse_xml_focused_item_name));
+            c_magic_string_game_tag_parser(L"<screenshot-title", this, (t_magic_string_callback)parse_screenshot_title));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
-        L"<screenshot-description", this, (t_magic_string_callback)parse_xml_focused_item_description));
+        L"<screenshot-description", this, (t_magic_string_callback)parse_screenshot_details));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<screenshot-author", this, (t_magic_string_callback)parse_xml_focused_item_author));
+            c_magic_string_game_tag_parser(L"<screenshot-author", this, (t_magic_string_callback)parse_screenshot_author));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<screenshot-date", this, (t_magic_string_callback)parse_xml_focused_item_date));
+            c_magic_string_game_tag_parser(L"<screenshot-date", this, (t_magic_string_callback)parse_screenshot_date));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<screenshot-size", this, (t_magic_string_callback)parse_xml_focused_item_size));
+            c_magic_string_game_tag_parser(L"<screenshot-size", this, (t_magic_string_callback)parse_screenshot_size));
 }
 
 // @address 0x4ce370 ?initialize_datasource@s_gui_start_menu_settings_screenshots@@UAAXXZ
@@ -440,7 +440,7 @@ extern "C" void start_menu_settings_refresh_list_bitmaps(s_gui_start_menu_settin
     {
         c_gui_list_widget *list = (c_gui_list_widget *)screen->get_child_widget(_gui_list_widget, _start_menu_string_screenshots_list);
         c_gui_data *data = list ? ((c_gui_data *)(list)->get_data()) : 0;
-        autosave_queue_update(screen->array);
+        screenshots_handler_update(screen->array);
         start_menu_settings_update_list_bitmaps(screen);
         if (list && data)
         {
@@ -468,7 +468,7 @@ void s_gui_start_menu_settings_screenshots::dispose()
     c_gui_screen_widget::dispose();
     if (array)
     {
-        gui_custom_bitmap_storage_release_manager();
+        screenshots_handler_release();
         array = 0;
     }
 }
@@ -631,7 +631,7 @@ extern "C" void start_menu_settings_update_list_bitmaps(s_gui_start_menu_setting
                     if (slot && !slot->get_enabled())
                     {
                         if (previous)
-                            start_menu_settings_copy_item_bitmap(screen, previous, list_item);
+                            gui_start_menu_hq_screenshots_transfer_preview_image(screen, previous, list_item);
                         else
                         {
                             long selected_index = screen->array->selection_valid ? screen->array->selected_index : -1;
@@ -761,7 +761,7 @@ extern "C" bool start_menu_settings_load_item_bitmap(s_gui_start_menu_settings_s
         (c_gui_custom_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, _start_menu_string_image);
     if (bitmap && screen->array)
     {
-        if (gui_custom_bitmap_storage_load_chunk_into_widget(screen->array, bitmap, false,
+        if (screenshots_handler_build_image(screen->array, bitmap, false,
                 !start_menu_settings_rasterizer_is_widescreen() + 1))
         {
             int current = list_item->get_element_handle();
@@ -776,8 +776,8 @@ extern "C" bool start_menu_settings_load_item_bitmap(s_gui_start_menu_settings_s
     return result;
 }
 
-// @address 0x4cef58 start_menu_settings_copy_item_bitmap
-extern "C" void start_menu_settings_copy_item_bitmap(s_gui_start_menu_settings_screenshots *screen,
+// @address 0x4cef58 gui_start_menu_hq_screenshots_transfer_preview_image
+extern "C" void gui_start_menu_hq_screenshots_transfer_preview_image(s_gui_start_menu_settings_screenshots *screen,
     c_gui_widget *previous_widget, c_gui_list_item_widget *list_item)
 {
     c_gui_custom_bitmap_widget *source = static_cast<c_gui_custom_bitmap_widget *>(previous_widget->get_child_widget(

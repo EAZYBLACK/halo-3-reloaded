@@ -14,8 +14,8 @@ extern "C" unsigned char gui_custom_bitmap_widget_load_from_buffer(
     c_gui_custom_bitmap_widget *widget, bool a, const char *buffer, long size, long aspect_index);
 extern "C" bool internal_async_yield_until_done(
     c_synchronized_long *done, bool (*yield_function)(c_synchronized_long *), bool idle, bool with_idle, long file, long line);
-extern "C" long autosave_queue_clear_entries(s_autosave_queue *manager);
-extern "C" void autosave_queue_finish_task(s_autosave_queue *manager);
+extern "C" long screenshots_handler_reset_screenshot_enumeration(s_autosave_queue *manager);
+extern "C" void screenshots_handler_end_screenshot_load(s_autosave_queue *manager);
 
 
 #endif

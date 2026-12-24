@@ -3,7 +3,7 @@
 
 // Functions defined in tu/blamlibxbox/observer_director.cpp.
 
-extern "C" long observer_director_get_dead_camera_mode(long unit_index, long user_index);
+extern "C" long game_director_get_dead_desired_camera_mode(long unit_index, long user_index);
 
 class c_observer_director;
 

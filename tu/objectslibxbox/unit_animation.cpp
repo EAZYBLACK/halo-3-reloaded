@@ -562,7 +562,7 @@ bool unit_animation_build_root_matrix_by_seat_and_state(long unit_index, long se
             (const unit_definition *)tag_get(0, unit->object.definition_index);
         const render_model_definition *render_model = unit_animation_model_get_render_model(definition->model.index);
         // match: 0x377c38: the graph argument is the graph tag index stored at +0x7c.
-        animation_definitions_get_animation_root_matrix(
+        animation_graph_get_animation_root_matrix(
             animation->m_graph_tag_index, animation_id, k_real_zero_storage, render_model, matrix);
         result = true;
     }

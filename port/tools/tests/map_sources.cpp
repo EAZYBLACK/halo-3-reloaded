@@ -89,11 +89,11 @@ long cached_map_files_find_free_map(long, short) { return 6; }
 void cache_file_copy_do_action() { std::exit(1); }
 void cache_file_map_has_failed(const char *, long) { std::exit(1); }
 bool cache_files_windows_is_external_map_path(const char *) { return false; }
-void content_catalogue_make_ready_for_path(const char *, bool) {}
-long game_state_xenon_find_file_by_path(const char *) { return NONE; }
+void content_catalogue_open_dlc(const char *, bool) {}
+long cached_map_files_find_map(const char *) { return NONE; }
 void cached_map_files_delete(e_map_file_index, e_map_file_index);
-void cache_files_windows_update_language() { cached_map_files_delete(_map_file_index_mainmenu, k_number_of_map_files); }
-void cache_files_windows_update_build_number() {}
+void cache_files_delete_if_language_has_changed() { cached_map_files_delete(_map_file_index_mainmenu, k_number_of_map_files); }
+void cache_files_delete_if_build_number_has_changed() {}
 bool game_state_read_from_file(long);
 bool game_state_xenon_open_file(long i, const char *path)
 {

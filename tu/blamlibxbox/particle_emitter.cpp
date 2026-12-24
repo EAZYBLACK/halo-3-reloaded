@@ -553,7 +553,7 @@ void c_particle_emitter::spawn_particle(class c_particle_state_list *state_list,
     if ((bool)((effect_flags >> 6) & 1))
     {
         collision_event.initialize(&particle->m_position, &particle->m_velocity, &global_identity4x3->up, c_global_material_type::_default);
-        particle_handle_collision_event(particle, 0, emitter->m_particle_list_head, &collision_event, state_list);
+        particle_play_attachments(particle, 0, emitter->m_particle_list_head, &collision_event, state_list);
     }
 
     if (definition->is_gpu())
@@ -771,7 +771,7 @@ extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_par
                 if (particle_emitter_frame_test_long_flag(def2->flags, 8)) {
                     particle->m_age = 1.0f;
                     particle_state_list_set_particle(state_list, (const c_particle *)particle);
-                    particle_handle_collision_event(particle, 2, -1, 0, state_list);
+                    particle_play_attachments(particle, 2, -1, 0, state_list);
                 }
                 particle->m_next_particle = -1;
                 emitter->m_particle_cpu_count = emitter->m_particle_cpu_count + 0xffff;

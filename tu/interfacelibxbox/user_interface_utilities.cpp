@@ -57,7 +57,7 @@
 // @address 0x49bf70 user_interface_get_year_number
 // @address 0x49b570 ?tint_widget_to_change_color@@YAXPAVc_gui_widget@@J_N@Z
 // @address 0x49bfd0 ?print@?$c_static_wchar_string@$0EAA@@@QAAPB_WPB_WZZ
-// @address 0x4f7eb8 user_interface_parse_date_string
+// @address 0x4f7eb8 parse_timestamp
 // @address 0x49ab70 user_interface_precache_common_characters
 // @address 0x1992c0 ??0c_draw_string@@QAA@XZ
 // @address 0x199788 ??0c_font_cache@@QAA@XZ
@@ -699,7 +699,7 @@ extern "C" int user_interface_precache_common_characters(long font)
 }
 
 // 0x4dfa10
-extern "C" bool user_interface_parse_date_string(void *context, wchar_t *buffer, long buffer_length)
+extern "C" bool parse_timestamp(void *context, wchar_t *buffer, long buffer_length)
 {
     bool result = false;
     c_static_wchar_string<1024> date_string;

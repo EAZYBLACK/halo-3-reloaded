@@ -130,8 +130,8 @@ static __forceinline bool gui_screen_campaign_select_level_insertion_unlocked(
     return unlocked;
 }
 
-// @address 0x4db828 ?update_insertions@c_gui_campaign_insertion_datasource@@QAAFJJ@Z
-short c_gui_campaign_insertion_datasource::update_insertions(long campaign_id, long map_id)
+// @address 0x4db828 ?set_campaign_level_id@c_gui_campaign_insertion_datasource@@QAAFJJ@Z
+short c_gui_campaign_insertion_datasource::set_campaign_level_id(long campaign_id, long map_id)
 {
     short unlocked_count = 0;
     levels_insertion_datum insertion;
@@ -424,7 +424,7 @@ bool c_gui_screen_campaign_select_level::handle_list_item_chosen(
             (const c_gui_level_selected_item *)levels->get_gui_selected_item(list_item->get_element_handle());
         if (selected->m_map_id != -1) {
             long campaign_id = selected->m_campaign_id;
-            short count = insertions->update_insertions(campaign_id, selected->m_map_id);
+            short count = insertions->set_campaign_level_id(campaign_id, selected->m_map_id);
             if (count > 0) {
                 if (gui_widget_get_parent_list(list_item)->invoke_submenu(
                         _campaign_select_level_string_insertion_point, _campaign_select_level_string_insertion_point, false)) {

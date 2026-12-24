@@ -67,7 +67,7 @@ bool get_font_modification_date(struct s_file_last_modification_date * file_last
     memset(file_last_modification_date, 0, sizeof(file_attributes.ftLastWriteTime.dwLowDateTime));
     file_reference_create_from_path(&base_reference, "d:\\maps\\fonts\\", true);
     memcpy(&reference, &base_reference, offsetof(s_file_reference, handle));
-    font_group_get_package_name((e_language)g_font_globals.language, font_table_name, sizeof(font_table_name));
+    get_font_master_filename((e_language)g_font_globals.language, font_table_name, sizeof(font_table_name));
     file_reference_set_name(&reference, font_table_name);
     full_path[0] = '\0';
     memset(full_path + 1, 0, sizeof(full_path) - 1);
@@ -96,7 +96,7 @@ extern "C" void font_group_initialize_language(void)
         s_file_reference base_reference;
         s_file_reference reference;
 
-        font_group_get_package_name(language, font_package_name, sizeof(font_package_name));
+        get_font_master_filename(language, font_package_name, sizeof(font_package_name));
         file_reference_create_from_path(&base_reference, "d:\\maps\\fonts\\", true);
         memcpy(&reference, &base_reference, offsetof(s_file_reference, handle));
         file_reference_set_name(&reference, font_package_name);
@@ -108,8 +108,8 @@ extern "C" void font_group_initialize_language(void)
     g_font_globals.language = language;
 }
 
-// @address 0x1b0800 font_group_get_package_name
-extern "C" void font_group_get_package_name(e_language language, char *name, unsigned int size)
+// @address 0x1b0800 get_font_master_filename
+extern "C" void get_font_master_filename(e_language language, char *name, unsigned int size)
 {
     strncpy(name, "font_package", 256);
     name[255] = '\0';
@@ -136,8 +136,8 @@ template<> const char *c_static_string<256>::append(const char *source)
 // @address 0x94f90 ?simple_yield_function@@YA_NPAVc_synchronized_long@@@Z
 
 
-// @address 0x1b0b50 font_cache_file_block_until_finished
-extern "C" void font_cache_file_block_until_finished(s_font_cache_file *file)
+// @address 0x1b0b50 font_block_until_load_completes
+extern "C" void font_block_until_load_completes(s_font_cache_file *file)
 {
     if (file->started.peek() != 0 && file->finished.peek() == 0)
     {
@@ -164,9 +164,9 @@ extern "C" void font_cache_file_load(s_font_cache_file *file, long font_index, c
     memset(&task, 0, sizeof(task));
     task.font_loading_task.file = file;
     file->task_id = async_task_add_ex(priority, &task, _async_category_fonts,
-        font_group_handle_load_task, &file->finished, true);
+        font_load_callback, &file->finished, true);
     if (block)
-        font_cache_file_block_until_finished(file);
+        font_block_until_load_completes(file);
 }
 
 static __forceinline bool font_group_in_range(long value, long minimum, long maximum)
@@ -363,8 +363,8 @@ static __forceinline font_cache_swap_definition *font_group_entry_swap_definitio
 }
 
 
-// @address 0x1b0bc8 font_group_handle_load_task
-extern "C" e_async_completion font_group_handle_load_task(s_async_task *task)
+// @address 0x1b0bc8 font_load_callback
+extern "C" e_async_completion font_load_callback(s_async_task *task)
 {
     s_font_cache_file *file = task->font_loading_task.file;
     bool finished = false;
@@ -620,7 +620,7 @@ void cache_files_copy_fonts()
             }
         }
         if (success) {
-            font_group_get_package_name((e_language)font_globals->language, name, sizeof(name));
+            get_font_master_filename((e_language)font_globals->language, name, sizeof(name));
             memcpy(&source, &source_directory, offsetof(s_file_reference, handle));
             file_reference_set_name(&source, name);
             memcpy(&destination, &destination_directory, offsetof(s_file_reference, handle));

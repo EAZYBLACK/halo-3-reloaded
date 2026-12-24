@@ -5,8 +5,8 @@
 #include "shell/shell.h"
 // @address 0x4fd5e8 parse_version_number
 // @address 0x4fdd40 parse_year
-// @address 0x4fddb8 parse_time
-// @address 0x4fde38 parse_short_time
+// @address 0x4fddb8 parse_time_hours_mins_secs
+// @address 0x4fde38 parse_time_hours_mins
 // @address 0x4fd2b8 user_interface_register_global_text_parsers
 // @address 0x4fd4b0 user_interface_unregister_global_text_parsers
 // @address 0x4fd658 ?parse_controller0_gamertag@@YA_NPAXPA_WJ@Z
@@ -258,7 +258,7 @@ extern "C" bool parse_year(void *context, wchar_t *buffer, long buffer_length)
 }
 
 // 0x4e41a8
-extern "C" bool parse_time(void *context, wchar_t *buffer, long buffer_length)
+extern "C" bool parse_time_hours_mins_secs(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     __time64_t current_time = _time64(NULL);
@@ -272,7 +272,7 @@ extern "C" bool parse_time(void *context, wchar_t *buffer, long buffer_length)
 }
 
 // 0x4e4228
-extern "C" bool parse_short_time(void *context, wchar_t *buffer, long buffer_length)
+extern "C" bool parse_time_hours_mins(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     __time64_t current_time = _time64(NULL);
@@ -320,6 +320,6 @@ c_magic_string_game_tag_parser g_day_tag_parser = c_magic_string_game_tag_parser
 c_magic_string_game_tag_parser g_month_name_tag_parser = c_magic_string_game_tag_parser(L"<month_name", NULL, parse_month_name);
 c_magic_string_game_tag_parser g_month_tag_parser = c_magic_string_game_tag_parser(L"<month", NULL, parse_month);
 c_magic_string_game_tag_parser g_year_tag_parser = c_magic_string_game_tag_parser(L"<year", NULL, parse_year);
-c_magic_string_game_tag_parser g_time_hms_tag_parser = c_magic_string_game_tag_parser(L"<time_hms", NULL, parse_time);
-c_magic_string_game_tag_parser g_time_hm_tag_parser = c_magic_string_game_tag_parser(L"<time_hm", NULL, parse_short_time);
+c_magic_string_game_tag_parser g_time_hms_tag_parser = c_magic_string_game_tag_parser(L"<time_hms", NULL, parse_time_hours_mins_secs);
+c_magic_string_game_tag_parser g_time_hm_tag_parser = c_magic_string_game_tag_parser(L"<time_hm", NULL, parse_time_hours_mins);
 

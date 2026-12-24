@@ -77,7 +77,7 @@ enum { _network_channel_state_connected, _network_message_type_distributed_game_
 struct Channel { int get_state() { return _network_channel_state_connected; } } channel;
 c_simulation_view *simulation_get_remote_view_by_channel(Channel *) { return &view; }
 int grants;
-void game_results_grant_top_player_achievement(c_game_results *) { ++grants; }
+void game_results_award_achievements_from_finalized_results(c_game_results *) { ++grants; }
 void game_results_apply_achievement_update(long,Stat const *) { assert(false); }
 #pragma clang diagnostic ignored "-Wunused-parameter"
 #pragma clang diagnostic ignored "-Wunused-but-set-variable"

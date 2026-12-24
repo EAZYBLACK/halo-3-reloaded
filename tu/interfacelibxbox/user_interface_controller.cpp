@@ -16,8 +16,8 @@
 // @address 0x486df0 ?user_interface_set_last_campaign_level@@YAXW4e_campaign_id@@W4e_map_id@@@Z
 // @address 0x486e98 ?user_interface_controller_voice_allowed@@YA_NW4e_controller_index@@@Z
 // @address 0x486fa8 ?user_interface_controller_voice_is_for_friends_only@@YA_NW4e_controller_index@@@Z
-// @address 0x487080 user_interface_controller_has_blocked_communications
-// @address 0x487158 user_interface_controller_has_friends_only_communications
+// @address 0x487080 user_interface_any_controller_voice_not_allowed
+// @address 0x487158 user_interface_any_controller_voice_is_for_friends_only
 // @address 0x487238 ?user_interface_controller_detached@@YAXW4e_controller_index@@@Z
 // @address 0x487310 ?event_manager_update@@YAXK@Z
 // @address 0x487ce8 ?event_manager_button_pressed@@YAXW4e_controller_index@@E@Z
@@ -301,7 +301,7 @@ bool user_interface_controller_voice_is_for_friends_only(e_controller_index cont
   return result;
 }
 
-extern "C" unsigned char user_interface_controller_has_blocked_communications(void)
+extern "C" unsigned char user_interface_any_controller_voice_not_allowed(void)
 {
   bool result = false;
   if (network_squad_session_get_session_class() != 1) {
@@ -318,7 +318,7 @@ extern "C" unsigned char user_interface_controller_has_blocked_communications(vo
   return result;
 }
 
-extern "C" unsigned char user_interface_controller_has_friends_only_communications(void)
+extern "C" unsigned char user_interface_any_controller_voice_is_for_friends_only(void)
 {
   bool result = false;
   if (network_squad_session_get_session_class() != 1) {
@@ -782,7 +782,7 @@ static __forceinline bool user_interface_controller_progress_test(const c_player
 extern "C" long calculate_campaign_completion(c_player_profile_interface *configuration_profile)
 {
   long result = 4;
-  long map_count = levels_get_main_campaign_map_count(1);
+  long map_count = levels_get_campaign_level_count(1);
   if (0 < map_count) {
     bool completed[4][64];
     bool any_completed[4];

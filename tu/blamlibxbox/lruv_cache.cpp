@@ -14,7 +14,7 @@
 // @address 0x297cd8 ?lruv_flush@@YAXPAUs_lruv_cache@@@Z
 // @address 0x297d50 lruv_should_use_hole
 // @address 0x297e40 ?lruv_cache_find_hole@@YA_NPAUs_lruv_cache@@JJPAUs_lruv_cache_hole@@PAJPA_N@Z
-// @address 0x298140 lruv_block_new_at_page
+// @address 0x298140 lruv_block_new_at_index_and_page
 // @address 0x2982d0 lruv_block_delete
 // @address 0x46c408 lruv_block_delete_internal
 
@@ -513,8 +513,8 @@ extern "C" long lruv_block_new(s_lruv_cache *cache, long datum_index, unsigned l
 }
 
 
-// @address 0x298140 lruv_block_new_at_page
-extern "C" long lruv_block_new_at_page(s_lruv_cache *cache, long datum_index, long page_index, unsigned long size_in_bytes)
+// @address 0x298140 lruv_block_new_at_index_and_page
+extern "C" long lruv_block_new_at_index_and_page(s_lruv_cache *cache, long datum_index, long page_index, unsigned long size_in_bytes)
 {
     long result = -1;
     s_data_array *blocks = cache->header.block_data;

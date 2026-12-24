@@ -124,8 +124,8 @@ void predicted_resources_find_material_index(long material_id, s_index_array arr
     *count = n + 1;
 }
 
-// @address 0x22fa28 predicted_resources_get_shader_materials
-long predicted_resources_get_shader_materials(long tag_index, s_index_array array)
+// @address 0x22fa28 render_method_get_materials
+long render_method_get_materials(long tag_index, s_index_array array)
 {
     long count = 0;
     if (tag_index != -1) {
@@ -199,8 +199,8 @@ void predicted_resources_add_resources_from_render_geometry_instances(c_visitor 
 }
 
 
-// @address 0x22ffe8 predicted_resources_iterate_bsp_permutation
-extern "C" void predicted_resources_iterate_bsp_permutation(c_predicted_resources_index_visitor *visitor, long tag_index, s_cluster_reference key)
+// @address 0x22ffe8 predicted_resources_add_materials_from_cluster
+extern "C" void predicted_resources_add_materials_from_cluster(c_predicted_resources_index_visitor *visitor, long tag_index, s_cluster_reference key)
 {
     signed char bsp_index = key.bsp_index;
     unsigned char cluster_index = key.cluster_index;
@@ -210,7 +210,7 @@ extern "C" void predicted_resources_iterate_bsp_permutation(c_predicted_resource
     structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&bsp->clusters, cluster_index, structure_cluster);
     const s_render_geometry *geometry = (const s_render_geometry *)scenario_structure_bsp_get_render_geometry(tag_index, bsp_index);
     void *auxiliary = &bsp->materials;
-    predicted_resources_iterate_geometry_group(visitor, geometry, auxiliary, cluster->mesh_index);
+    predicted_resources_add_materials_from_render_geometry_mesh(visitor, geometry, auxiliary, cluster->mesh_index);
     const s_mesh *mesh = TAG_BLOCK_GET_ELEMENT(&geometry->meshes, cluster->mesh_index, s_mesh);
     long bucket_index = 0;
     if (mesh->instance_buckets.count > 0) {
@@ -218,7 +218,7 @@ extern "C" void predicted_resources_iterate_bsp_permutation(c_predicted_resource
         do {
             const s_mesh_instance_bucket *bucket =
                 (const s_mesh_instance_bucket *)((char *)mesh->instance_buckets.address + bucket_offset);
-            predicted_resources_iterate_geometry_group(visitor, geometry, auxiliary, bucket->mesh_index);
+            predicted_resources_add_materials_from_render_geometry_mesh(visitor, geometry, auxiliary, bucket->mesh_index);
             bucket_index++;
             bucket_offset += sizeof(s_mesh_instance_bucket);
         } while (bucket_index < mesh->instance_buckets.count);
@@ -271,7 +271,7 @@ void predicted_resources_add_resources_from_cluster_surface_materials(c_visitor 
         if (!visitor->has_handle(handle)) {
             visitor->enter(handle);
             c_predicted_resources_index_visitor visited;
-            predicted_resources_iterate_bsp_permutation(&visited, tag_index, key);
+            predicted_resources_add_materials_from_cluster(&visited, tag_index, key);
             s_game_globals *definition = TAG_GET('matg', s_game_globals, tag_datum);
             for (long i = 0; i < 256; i++) {
                 if ((visited.bits[i >> 5] & (1 << (i & 31))) != 0) {
@@ -330,8 +330,8 @@ void predicted_resources_add_resources_from_object_defintion_render_model_permut
     }
 }
 
-// @address 0x22ff00 predicted_resources_iterate_geometry_group
-extern "C" void predicted_resources_iterate_geometry_group(c_predicted_resources_index_visitor *visitor,
+// @address 0x22ff00 predicted_resources_add_materials_from_render_geometry_mesh
+extern "C" void predicted_resources_add_materials_from_render_geometry_mesh(c_predicted_resources_index_visitor *visitor,
     const void *geometry, const void *auxiliary, long group_index)
 {
     const s_render_geometry *resources = (const s_render_geometry *)geometry;
@@ -346,7 +346,7 @@ extern "C" void predicted_resources_iterate_geometry_group(c_predicted_resources
             c_static_array<c_global_material_type, 4> materials;
             s_index_array view(materials);
             const s_index_array *view_pointer = &view;
-            long count = predicted_resources_get_shader_materials(section->render_method.index, *view_pointer);
+            long count = render_method_get_materials(section->render_method.index, *view_pointer);
             for (long index = 0; index < count; ++index)
                 visitor->visit(view_pointer->elements[index]);
         }

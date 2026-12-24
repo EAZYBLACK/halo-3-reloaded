@@ -10,14 +10,14 @@
 #include "game/player_types.h"
 #include "game/game_results_storage_types.h"
 // @address 0x25c330 game_lsp_submit_campaign_result
-// @address 0x25c820 game_lsp_statistics_copy_game_info
+// @address 0x25c820 store_game
 // @address 0x25c658 game_lsp_submit_matchmaking_quality
 // @address 0x21efb0 ?overlapped_task_block_until_finished@@YAXPAVc_overlapped_task@@@Z
 // @address 0x3bdc60 ?network_webstats_submit_buffer@@YA_NW4e_online_lsp_service_type@@PBXJPBDJ@Z
 // @address 0x45dca8 ?rasterizer_get_is_widescreen@@YAPAUXVIDEO_MODE@@XZ
 // @address 0x25c740 ??0s_blffile_webstats_matchmaking_quality@@QAA@XZ
 // @address 0x3c3798 ??0s_blf_chunk_author@@QAA@XZ
-// @address 0x25ca10 game_lsp_statistics_get_controller_stats
+// @address 0x25ca10 store_local_players
 #include <string.h>
 #include <stdlib.h>
 #include "cseries/async_xoverlapped.h"
@@ -490,7 +490,7 @@ s_lsp_local_game_chunk::~s_lsp_local_game_chunk()
 {
 }
 
-extern "C" void game_lsp_statistics_get_controller_stats(s_lsp_local_game_chunk *stats)
+extern "C" void store_local_players(s_lsp_local_game_chunk *stats)
 {
     for (long controller_index = 0; controller_index < k_number_of_controllers; controller_index++) {
         const c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
@@ -537,8 +537,8 @@ s_blffile_webstats_matchmaking_quality::s_blffile_webstats_matchmaking_quality()
 {
 }
 
-// @address 0x25c998 game_lsp_statistics_get_display_info
-void game_lsp_statistics_get_display_info(display_statistics *out)
+// @address 0x25c998 store_local_info
+void store_local_info(display_statistics *out)
 {
     rectangle2d bounds;
     c_rasterizer::get_display_pixel_bounds(&bounds);
@@ -570,7 +570,7 @@ bool game_lsp_submit_campaign_result(game_options *options, s_campaing_metagame_
     csstrnzcpy(campaign_file.author.build_string, "12070.08.09.05.2031.halo3_ship", 28);
     csstrnzcpy(campaign_file.author.user, "", 16);
     campaign_file.campaign.state = *options;
-    game_lsp_statistics_get_controller_stats(&campaign_file.local_game_lsp);
+    store_local_players(&campaign_file.local_game_lsp);
     s_campaing_metagame_globals *metagame_destination = &campaign_file.metagame_globals.globals;
     if (metagame_globals) {
         campaign_file.metagame_globals.valid = 1;
@@ -586,14 +586,14 @@ bool game_lsp_submit_campaign_result(game_options *options, s_campaing_metagame_
         campaign_file.metagame_player_globals.valid = 0;
         memset(&campaign_file.metagame_player_globals.globals, 0, sizeof(campaign_file.metagame_player_globals.globals));
     }
-    game_lsp_statistics_get_display_info(&campaign_file.local_info);
+    store_local_info(&campaign_file.local_info);
     campaign_file.end_of_file.total_file_size = offsetof(s_blffile_webstats_campaign_result, end_of_file);
     submitted = network_webstats_submit_buffer(online_lsp_service_webstats, &campaign_file, sizeof(campaign_file),
         "application/x-halo3-campaign", -1);
     return submitted;
 }
 
-extern "C" void game_lsp_statistics_copy_game_info(s_blffile_webstats_multiplayer_game_result *webstats,
+extern "C" void store_game(s_blffile_webstats_multiplayer_game_result *webstats,
     const c_game_results *game_results)
 {
     game_globals_storage *globals = tls_game_globals();
@@ -614,7 +614,7 @@ extern "C" void game_lsp_statistics_copy_game_info(s_blffile_webstats_multiplaye
     game_lsp_statistics_copy_wide(webstats->game_description.map_name, game_results->map_name);
     __int64 game_variant_unique_id;
     if (options)
-        game_variant_unique_id = game_variant_compute_unique_id(&options->multiplayer_variant);
+        game_variant_unique_id = game_variant_get_unique_id(&options->multiplayer_variant);
     else
         game_variant_unique_id = 0;
     webstats->game_description.game_variant_unique_id = game_variant_unique_id;
@@ -694,7 +694,7 @@ bool game_lsp_submit_multiplayer_result(const s_game_results *source) {
  file.author.program_build_number=0x100002e4fui64;
  csstrnzcpy(file.author.build_string,"12070.08.09.05.2031.halo3_ship", 28);
  csstrnzcpy(file.author.user,"",16);
- game_lsp_statistics_copy_game_info(&file,results);
+ store_game(&file,results);
  game_lsp_statistics_fill_description(&file,results);
  memcpy(&file.game_variant.variant,&results->game_variant,sizeof(results->game_variant));
  game_lsp_statistics_fill_players(&file,results);
@@ -704,8 +704,8 @@ bool game_lsp_submit_multiplayer_result(const s_game_results *source) {
  memcpy(file.statistics.team_statistics.data.elements,results->statistics.pvp_statistics,sizeof(file.statistics.team_statistics.data.elements));
  memcpy(file.statistics.objectives.data.elements,results->statistics.team,sizeof(file.statistics.objectives.data.elements));
  memcpy(file.events.data.elements,results->events,sizeof(file.events.data.elements));
- game_lsp_statistics_get_controller_stats(&file.local_game_lsp);
- game_lsp_statistics_get_display_info(&file.local_info);
+ store_local_players(&file.local_game_lsp);
+ store_local_info(&file.local_info);
  file.end_of_file.total_file_size=offsetof(s_blffile_webstats_multiplayer_game_result, end_of_file);
  bool success=network_webstats_submit_buffer(online_lsp_service_webstats,&file,sizeof(file),"application/x-halo3-multi",-1);
  return success;

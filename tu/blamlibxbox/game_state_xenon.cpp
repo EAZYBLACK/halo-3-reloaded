@@ -72,7 +72,7 @@ extern "C" bool game_state_xenon_open_file(long file_index, const char *path)
     canonicalize_map_path(path, clean_path);
     // TU2: an external map's content package is mounted before the map is opened
     if (cache_files_windows_is_external_map_path(clean_path))
-        content_catalogue_make_ready_for_path(clean_path, true);
+        content_catalogue_open_dlc(clean_path, true);
 #if !defined(_XBOX) || defined(__clang__)
     cache_file_mod_log(clean_path, "opening direct");
 #endif
@@ -102,7 +102,7 @@ extern "C" bool game_state_xenon_open_file(long file_index, const char *path)
 extern "C" char *game_state_xenon_try_and_get_data(const char *path)
 {
     char *result = NULL;
-    long file_index = game_state_xenon_find_file_by_path(path);
+    long file_index = cached_map_files_find_map(path);
     if (game_state_xenon_is_file_valid(file_index))
     {
         s_cached_map_file *file = &xenon_game_state_globals.files[file_index];
@@ -137,11 +137,11 @@ bool game_state_xenon_is_file_valid(long file_index)
 
 // @address 0x9fe260 g_cache_files_windows_pending_load
 
-// @address 0x2059b8 game_state_xenon_get_file_version
-extern "C" long game_state_xenon_get_file_version(const char *path)
+// @address 0x2059b8 cache_files_individual_map_size
+extern "C" long cache_files_individual_map_size(const char *path)
 {
     long result = 0;
-    long file_index = game_state_xenon_find_file_by_path(path);
+    long file_index = cached_map_files_find_map(path);
     if (file_index != -1 && game_state_xenon_file_index_valid(file_index))
         result = xenon_game_state_globals.files[file_index].header.file_size;
     else if (cache_files_get_file_status(path) == 2 &&
@@ -235,8 +235,8 @@ bool file_compare_last_modification_dates(const s_cache_file_header *snapshot, u
     return all_match;
 }
 
-// @address 0x205c70 game_state_xenon_find_file_by_path
-long game_state_xenon_find_file_by_path(const char *path)
+// @address 0x205c70 cached_map_files_find_map
+long cached_map_files_find_map(const char *path)
 {
     long result = -1;
     char clean_path[256];
@@ -266,7 +266,7 @@ extern "C" long game_state_xenon_write_file(long file_index, long category, long
     task.write_file.buffer = file->buffer;
     task.write_file.result = result;
     return async_task_add_ex((e_async_priority)priority, &task, (e_async_category)category,
-        (e_async_completion (*)(s_async_task *))async_write_file_callback, (c_synchronized_long *)done, true);
+        (e_async_completion (*)(s_async_task *))async_nuke_file_callback, (c_synchronized_long *)done, true);
 }
 
 // @address 0x96c50c g_game_state_async_file_state

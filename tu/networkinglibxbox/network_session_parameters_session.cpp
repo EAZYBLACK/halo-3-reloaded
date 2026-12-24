@@ -11,7 +11,7 @@
 // @address 0x406510 ?handle_change_request_payload@c_network_session_parameter_session_mode@@EAA_NPBX@Z
 // @address 0x406518 ?session_mode_encode_function@@YAXPAVc_bitstream@@PBXJ@Z
 // @address 0x406568 ?session_mode_decode_function@@YA_NPAVc_bitstream@@PAXJ@Z
-// @address 0x406658 ?host_frame_quality_decode@@YA_NPAVc_bitstream@@PAK@Z
+// @address 0x406658 ?host_frame_quality_decode_function@@YA_NPAVc_bitstream@@PAK@Z
 // @address 0x42bcf8 network_session_parameter_matchmaking_messaging_set
 // @address 0x405ef0 ?remote_join_data_encode_function@@YAXPAVc_bitstream@@PBXJ@Z
 // @address 0x231d70 ?write_bits_internal@c_bitstream@@AAAXPBEJ@Z
@@ -231,7 +231,7 @@ bool session_mode_decode_function(c_bitstream *stream, void *data, long size)
     return success;
 }
 
-bool host_frame_quality_decode(c_bitstream *stream, unsigned long *out)
+bool host_frame_quality_decode_function(c_bitstream *stream, unsigned long *out)
 {
     bool success = true;
     *out = stream->read_integer("host-frame-quality", 2);

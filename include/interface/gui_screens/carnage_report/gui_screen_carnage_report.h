@@ -8,9 +8,9 @@ extern "C" int carnage_report_compare_teams_by_place(const void *a, const void *
 bool parse_xml_current_page_name(void *context, wchar_t *buffer, long buffer_length);
 bool parse_xml_rematch_timer(void *context, wchar_t *buffer, long buffer_length);
 bool parse_xml_game_variant(void *context, wchar_t *buffer, long buffer_length);
-extern "C" bool gui_screen_carnage_report_parse_map_name(void *context, wchar_t *buffer, long buffer_length);
-extern "C" bool parse_xml_player_name(void *context, wchar_t *buffer, long buffer_length);
-extern "C" bool parse_xml_match_outcome(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_map_name(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_most_valuable_player(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_save_film_reminder(void *context, wchar_t *buffer, long buffer_length);
 extern "C" bool parse_xml_difficulty(void *context, wchar_t *buffer, long buffer_length);
 
 class c_game_results;
@@ -114,7 +114,7 @@ public:
     virtual bool get_integer_value(long element_index, long value_name, long *value);
     virtual bool get_text_value(long element_index, long value_name, c_static_wchar_string<1024> *value);
     virtual bool get_player_appearance(long element_index, s_player_appearance *appearance);
-    virtual bool get_player_configuration(long element_index, s_player_configuration *configuration);
+    virtual bool get_player_configuration_value(long element_index, s_player_configuration *configuration);
 
     long player_indices[16];
     long player_count;

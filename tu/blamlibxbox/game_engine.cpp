@@ -494,7 +494,7 @@ void game_engine_update_after_game(void)
             }
             g_game_results_globals.recording_paused = true;
             g_current_game_results.finalized = true;
-            game_results_grant_top_player_achievement(&g_current_game_results);
+            game_results_award_achievements_from_finalized_results(&g_current_game_results);
         }
     }
 }
@@ -2518,7 +2518,7 @@ void user_interface_update_console_scoreboard(void)
         }
     }
     c_gui_screen_scoreboard::m_any_controller_scoreboard_alpha = value;
-    if (game_is_scoreboard_blocked(0))
+    if (user_interface_should_show_console_scoreboard(0))
     {
         bool ok = false;
         c_gui_screen_scoreboard *user = c_gui_screen_scoreboard::get_scoreboard_screen(k_any_controller);
@@ -3010,7 +3010,7 @@ void game_engine_game_starting(void)
             s_game_options *options = &game_globals->options;
             if (options->map_variant.map_id != -1 &&
                 map_variant_is_valid((const s_map_variant_validation *)&options->map_variant))
-                game_engine_apply_map_variant_quotas(&game_engine_globals->runtime_map_variant, (const s_game_engine_map_variant_quotas *)&options->map_variant);
+                map_variant_copy_quotas_from(&game_engine_globals->runtime_map_variant, (const s_game_engine_map_variant_quotas *)&options->map_variant);
         }
         get_current_entry()->game_starting();
         unlock_resources_and_resume_render_thread(lock);
@@ -3234,8 +3234,8 @@ static __forceinline byte game_engine_pin_quota(byte value, byte minimum, byte m
 {
     return MIN(MAX(value, minimum), maximum);
 }
-// @address 0x1deb68 game_engine_apply_map_variant_quotas
-extern "C" void game_engine_apply_map_variant_quotas(s_game_engine_map_info *info, const s_game_engine_map_variant_quotas *map_variant)
+// @address 0x1deb68 map_variant_copy_quotas_from
+extern "C" void map_variant_copy_quotas_from(s_game_engine_map_info *info, const s_game_engine_map_variant_quotas *map_variant)
 {
     if (map_variant->m_number_of_placeable_object_quotas > 0)
     {
@@ -3469,8 +3469,8 @@ static __forceinline bool game_engine_player_was_betrayed(long controller)
         betrayed = g_game_grief_globals.player_betrayed[controller];
     return betrayed;
 }
-// @address 0x13c678 game_engine_update_scoreboard
-extern "C" void game_engine_update_scoreboard(float param)
+// @address 0x13c678 game_engine_interface_update
+extern "C" void game_engine_interface_update(float param)
 {
     game_globals_storage *globals = game_globals;
     bool ready = false;
@@ -3495,7 +3495,7 @@ extern "C" void game_engine_update_scoreboard(float param)
             else {
                 g_local_game_engine_globals->round_or_game_over_timer = 0x7fffffff;
             }
-            if (game_is_scoreboard_blocked(0)) {
+            if (user_interface_should_show_console_scoreboard(0)) {
                 c_gui_screen_scoreboard::hide_scoreboard((e_controller_index)controller);
             }
             else {
@@ -3528,7 +3528,7 @@ extern "C" void game_engine_update_scoreboard(float param)
                         c_gui_screen_scoreboard::hide_scoreboard((e_controller_index)controller);
                 }
             }
-            gui_screen_scoreboard_save_text_alpha(controller);
+            gui_screen_scoreboard_update_scoreboard_alpha(controller);
             if (current_game_engine() != 0) {
                 long other_index = -1;
                 if ((unsigned char)game_engine_player_is_dead_and_betrayed_by_griefer((unsigned long)player_index, &other_index) != 0 &&

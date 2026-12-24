@@ -6621,8 +6621,8 @@ static void units_physics_get_center(const c_havok_component *component, real_po
     center->z = body->get_contact_position()(2);
 }
 
-// @address 0x35e4d8 unit_clamp_point_to_physics_shape
-extern "C" void unit_clamp_point_to_physics_shape(long object_index, real_point3d *point, float margin)
+// @address 0x35e4d8 biped_fix_position_to_pill
+extern "C" void biped_fix_position_to_pill(long object_index, real_point3d *point, float margin)
 {
     unit_datum *unit = unit_get(object_index);
     biped_definition *definition = (biped_definition *)tag_get(0, unit->object.definition_index);
@@ -7154,7 +7154,7 @@ void unit_cause_player_melee_attack(long unit_index, long animation, short mode,
                     point_from_line3d(&start, &vector, k_units_melee_attack_ray_offset / bounds->k, &start);
                 }
                 if (unit->object.parent_object_index == NONE && ((1 << definition->type) & 1))
-                    unit_clamp_point_to_physics_shape(unit_index, &start, (g_havok_constants.minimum_radius));
+                    biped_fix_position_to_pill(unit_index, &start, (g_havok_constants.minimum_radius));
                 if (collision_test_vector(k_projectiles_collision_test_flags, true, &start, &vector, unit_index, NONE, NONE, &collision))
                 {
                     long original_hit_index = NONE;

@@ -81,13 +81,13 @@ bool game_state_header_prepare_to_load(game_state_header *, bool, bool, bool *ch
 bool game_state_header_matches(game_state_header *, game_state_header *) {
     return fault != post_load_mismatch || restores == 0;
 }
-bool game_state_verify_hash(game_state_header *state, bool) {
+bool game_state_security_verify_signature_internal(game_state_header *state, bool) {
     assert(state && state != &live);
     return fault != bad_digest;
 }
 void *game_state_procs_try_and_get_slot(int, int, long, int *) { return lend_slot ? &staging : nullptr; }
 void game_state_call_after_load_procs(int, void *buffer) { assert(buffer == &staging); ++releases; }
-bool saved_game_files_get_game_state_options(e_controller_index, game_state_header *out, long) {
+bool saved_game_files_get_saved_game_state_header_blocking(e_controller_index, game_state_header *out, long) {
     *out = disk;
     return fault != missing;
 }

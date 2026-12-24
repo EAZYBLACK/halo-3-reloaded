@@ -260,14 +260,14 @@ void network_join_update()
       }
       data->request_leave_group = false;
     } else if (data->remote_join_data.nonce != 0) {
-      if (!user_interface_networking_is_throttled() &&
+      if (!user_interface_networking_xbox_guide_was_active_recently() &&
           ::managed_session_can_create_session(data->remote_join_data.session_class))
       {
         data->join_status = 1;
         data->join_result = 1;
       }
     } else if (squad_requested_join_data && squad_requested_join_data->nonce != 0) {
-      if (!user_interface_networking_is_throttled() && ::managed_session_can_create_session(squad_requested_join_data->session_class)
+      if (!user_interface_networking_xbox_guide_was_active_recently() && ::managed_session_can_create_session(squad_requested_join_data->session_class)
           && network_join_session_established(squad_session) && squad_session->m_session_membership.m_current_membership.player_count > 0) {
         if (network_join_managed_session_created(squad_session->m_managed_session_index)) {
           s_network_session_remote_session_join_data new_join_data = *squad_requested_join_data;
@@ -617,7 +617,7 @@ static __forceinline bool network_join_globals_idle(void)
 extern "C" unsigned char network_join_is_busy(void)
 {
   unsigned long busy_catalogue_mask;
-  unsigned char result = network_join_test_catalogues_busy(&busy_catalogue_mask);
+  unsigned char result = content_catalogue_enumeration_active_on_controllers(&busy_catalogue_mask);
   // TU2: joining also waits while the level enumeration still has info or DLC files to read.
   const s_levels_globals *levels = &network_join_levels_globals();
   bool levels_busy = levels->enumerate_info_files || levels->enumerate_dlc_files || network_join_globals_idle();
@@ -637,8 +637,8 @@ static __forceinline bool network_join_catalogue_busy(const c_content_catalogue 
       || catalogue->m_enumeration_task.get_task_state() == 2
       || catalogue->m_enumeration_task.get_task_state() == 3;
 }
-// @address 0xa27d0 network_join_test_catalogues_busy
-bool network_join_test_catalogues_busy(unsigned long *mask)
+// @address 0xa27d0 content_catalogue_enumeration_active_on_controllers
+bool content_catalogue_enumeration_active_on_controllers(unsigned long *mask)
 {
   *mask = 0;
   for (long controller_index = 0; controller_index < 4; controller_index++) {

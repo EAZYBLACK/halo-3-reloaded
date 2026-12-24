@@ -845,8 +845,8 @@ const c_model_animation_tag_resource_member *c_model_animation_graph::get_local_
     return member;
 }
 
-// @address 0x312a48 animation_definitions_get_animation_root_matrix
-extern "C" void animation_definitions_get_animation_root_matrix(long graph_index, c_animation_id reference, float frame,
+// @address 0x312a48 animation_graph_get_animation_root_matrix
+extern "C" void animation_graph_get_animation_root_matrix(long graph_index, c_animation_id reference, float frame,
     const render_model_definition *model, real_matrix4x3 *matrix)
 {
     real_orientation orientation = k_real_math_identity_orientation_storage;

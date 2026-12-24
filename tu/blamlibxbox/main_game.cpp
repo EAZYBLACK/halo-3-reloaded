@@ -446,8 +446,8 @@ void main_menu_launch(void)
     }
 }
 
-// @address 0x1f4680 main_menu_update_launch_options
-extern "C" void main_menu_update_launch_options(void)
+// @address 0x1f4680 main_menu_launch_force
+extern "C" void main_menu_launch_force(void)
 {
     game_options options;
     main_menu_build_game_options(&options);
@@ -593,8 +593,8 @@ extern "C" void main_game_reset_zone_state_for_unload(void)
 struct tag_header;
 // @address 0x3c1b0 ??_7s_cache_file_tag_resource_handler_table_resolver@@6B@
 
-// @address 0x1f3f90 main_game_initialize_map_resources
-extern "C" bool main_game_initialize_map_resources(const game_options *options)
+// @address 0x1f3f90 main_game_internal_open_caches
+extern "C" bool main_game_internal_open_caches(const game_options *options)
 {
     bool success = true;
     success &= scenario_language_pack_load(options);
@@ -876,7 +876,7 @@ extern "C" unsigned char main_game_load_map(game_options *options)
     bool result = false;
     long phase = 0;
     char *path = options->scenario_path;
-    long load_status = loading_get_map_load_state(-1, path);
+    long load_status = main_load_map_status_with_insertion_point(-1, path);
     if (load_status == 0 || load_status == 1) {
         main_game_unload_and_prepare_for_next_game(0);
         main_game_configure_map_memory_push(1);
@@ -897,7 +897,7 @@ extern "C" unsigned char main_game_load_map(game_options *options)
         g_main_game_previous_game_mode = options->game_mode;
     }
     if (cache_files_windows_is_external_map_path(path) != 0)
-        content_catalogue_make_ready_for_path(path, true);
+        content_catalogue_open_dlc(path, true);
     if ((unsigned long)load_status >= 2) {
         if ((unsigned long)load_status == 3)
             phase = 1;
@@ -914,7 +914,7 @@ extern "C" unsigned char main_game_load_map(game_options *options)
         main_game_physical_memory_stage_push();
         main_game_globals.status = 1;
         if (scenario_load(options->campaign_id, options->map_id, path) != 0) {
-            unsigned long populate = main_game_initialize_map_resources(options);
+            unsigned long populate = main_game_internal_open_caches(options);
             main_game_globals.status = 2;
             csstrnzcpy(main_game_globals.scenario_path, path, sizeof(main_game_globals.scenario_path));
             if ((populate & 1) != 0) {

@@ -133,7 +133,7 @@ typedef char http_buffer_downloader_retry_offset_check[(sizeof(void *) != 4 || (
 
 extern "C" void http_buffer_downloader_set_extra_headers(c_http_buffer_downloader *downloader, const char *headers);
 extern "C" void http_buffer_downloader_update_cache_retrieve(c_http_buffer_downloader *downloader);
-extern "C" unsigned char http_buffer_downloader_is_cache_invalid(
+extern "C" unsigned char http_buffer_downloader_does_cache_entry_need_to_be_updated(
     c_http_buffer_downloader *downloader, const s_network_storage_cache_key *key);
 
 #endif

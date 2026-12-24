@@ -665,7 +665,7 @@ extern "C" void saved_film_handle_save_with_profile_name(long controller_index)
         {
             g_saved_film_recording_globals.controller_index = controller_index;
             saved_film_get_unique_name(controller_index, &g_saved_film_recording_globals.snippet_name);
-            saved_film_get_default_description(g_saved_film_recording_globals.controller_index, &g_saved_film_recording_globals.snippet_description);
+            saved_film_snippet_build_auto_description(g_saved_film_recording_globals.controller_index, &g_saved_film_recording_globals.snippet_description);
             success = true;
             g_saved_film_recording_globals.current_state = _saved_film_recording_copy;
         }
@@ -705,7 +705,7 @@ extern "C" void saved_film_handle_resume_without_save(void)
 extern "C" unsigned char saved_film_set_playback_limit(int limit, unsigned char flag)
 {
     bool result = false;
-    if ((unsigned char)saved_film_is_recording() != 0 && (unsigned char)saved_film_is_update_pending() == 0 && limit <= g_saved_film_playback_tick) {
+    if ((unsigned char)saved_film_is_recording() != 0 && (unsigned char)saved_film_manager_has_pending_global_state_change() == 0 && limit <= g_saved_film_playback_tick) {
         saved_film_set_playback_rate(1.0f, 1);
         g_saved_film_timer_globals.seek_film_tick = limit;
         g_saved_film_timer_globals.seek_and_stop = flag;
@@ -826,7 +826,7 @@ extern "C" bool saved_film_try_and_get_game_state(void)
             if (saved_film_try_and_get_update_header(header) && header[0] == 1)
             {
                 header[0] = 0;
-                if (saved_film_try_and_get_verified_game_state(&g_saved_film_timer_globals.film, header, game_state_globals.compressed.compressed_buffer,
+                if (saved_film_read_gamestate(&g_saved_film_timer_globals.film, header, game_state_globals.compressed.compressed_buffer,
                         game_state_globals.compressed.compressed_size, header, extra))
                 {
                     result = true;
@@ -952,8 +952,8 @@ bool saved_film_can_control_playback(void)
     return result;
 }
 
-// @address 0x94c68 saved_film_is_update_pending
-extern "C" unsigned long saved_film_is_update_pending(void)
+// @address 0x94c68 saved_film_manager_has_pending_global_state_change
+extern "C" unsigned long saved_film_manager_has_pending_global_state_change(void)
 {
     unsigned long result = 0;
     if (game_in_progress_inline() && game_is_playback())
@@ -1320,7 +1320,7 @@ extern "C" bool saved_film_write_game_state_from_buffer(long zone_set_index, con
     if (g_saved_film_recording_globals.current_state == 1)
     {
         bool written = false;
-        game_state_update_hash(0, 0);
+        game_state_security_write_signature(0, 0);
         void *out_buffer = 0;
         unsigned long out_size = 0;
         if (game_state_try_and_get_compressed_buffer(&game_state_globals.compressed))
@@ -2210,8 +2210,8 @@ extern "C" void saved_film_handle_pending_screen_update(void)
         g_saved_film_recording_globals.progress_spinner_active = 0;
     }
 }
-// @address 0x295078 content_catalogue_get_first_item_index
-extern "C" int content_catalogue_get_first_item_index(const c_content_catalogue *content_catalogue)
+// @address 0x295078 content_catalogue_first_content_item_index
+extern "C" int content_catalogue_first_content_item_index(const c_content_catalogue *content_catalogue)
 {
     int result = -1;
     internal_critical_section_enter(21);
@@ -2234,7 +2234,7 @@ extern "C" void saved_film_initialize_timer(void)
         if (game_is_film_playback_active())
         {
             if (game_in_progress_inline())
-                simulation_world_update_views_with_message(simulation_globals_get()->world, 1, -1, -1);
+                simulation_world_notify_playback_control(simulation_globals_get()->world, 1, -1, -1);
         }
     }
 }
@@ -2468,8 +2468,8 @@ extern "C" void saved_film_get_unique_name(long controller_index, c_static_wchar
     out_name->set(name);
 }
 
-// @address 0x292de8 saved_film_get_default_description
-extern "C" void saved_film_get_default_description(long controller_index, c_static_wchar_string<128> *out_description)
+// @address 0x292de8 saved_film_snippet_build_auto_description
+extern "C" void saved_film_snippet_build_auto_description(long controller_index, c_static_wchar_string<128> *out_description)
 {
     const s_saved_game_item_metadata_packed *metadata = 0;
     long mode = g_saved_film_timer_globals.film.get_mode();
@@ -2528,7 +2528,7 @@ extern "C" void saved_film_manager_set_reproduction_enabled(bool value)
             for (long input_user_index = 0; input_user_index < 4; input_user_index++) {
                 long player_index = globals->output_user_player_mapping[input_user_index];
                 if (player_index != -1) {
-                    players_set_user_unit(input_user_index, -1);
+                    player_mapping_output_user_set_unit(input_user_index, -1);
                     globals = player_mapping_globals;
                     globals->player_output_user_mapping.player_output_user_mapping[datum_index_to_absolute_index(player_index)] &= ~(1 << input_user_index);
                     globals->output_user_player_mapping[input_user_index] = -1;
@@ -2536,14 +2536,14 @@ extern "C" void saved_film_manager_set_reproduction_enabled(bool value)
                 }
             }
             if (game_is_playback())
-                players_remap_cooperative_users(1);
+                players_rebuild_user_mapping(1);
         }
     }
 }
 
 
-// @address 0x28fab0 saved_film_try_and_get_verified_game_state
-extern "C" unsigned char saved_film_try_and_get_verified_game_state(
+// @address 0x28fab0 saved_film_read_gamestate
+extern "C" unsigned char saved_film_read_gamestate(
     c_saved_film *film, long *chunk_type, void *buffer, long max_size, long *out_size, long *out_extra)
 {
     s_saved_film_chunk_header header;
@@ -2654,7 +2654,7 @@ extern "C" bool saved_film_open_for_write(c_saved_film *film, const char *file_p
         }
         wchar_t name[16];
         wchar_t description[128];
-        saved_game_files_get_film_name(controller_index, metadata_type, variant_name, scenario_path,
+        saved_game_files_get_default_film_save_name(controller_index, metadata_type, variant_name, scenario_path,
             metadata.campaign_difficulty, 0, name, 16);
         saved_game_files_get_default_film_save_description(controller_index, metadata_type, variant_name, scenario_path,
             metadata.campaign_difficulty, description, 128);
@@ -2738,7 +2738,7 @@ extern "C" void saved_film_handle_game_state_load()
         (unsigned char)game_state_try_and_get_compressed_buffer(&game_state_globals.compressed) != 0)
     {
         update_header[0] = loaded;
-        if ((unsigned char)saved_film_try_and_get_verified_game_state(
+        if ((unsigned char)saved_film_read_gamestate(
                 &g_saved_film_timer_globals.film, update_header, game_state_globals.compressed.compressed_buffer,
                 game_state_globals.compressed.compressed_size, update_header, game_state_tick) != 0)
         {
@@ -2863,7 +2863,7 @@ extern "C" unsigned char saved_film_update_save_flow()
             globals = ::user_interface_shared_tag_globals_try_and_get();
             if (globals && globals->ui_string_list.index != -1)
                 string_list_get_interface_string(globals->ui_string_list.index, 0x10576, &message);
-            saved_film_get_default_description(g_saved_film_recording_globals.controller_index, &description);
+            saved_film_snippet_build_auto_description(g_saved_film_recording_globals.controller_index, &description);
             ((c_virtual_keyboard_task *)g_saved_film_recording_globals.virtual_keyboard_task)->m_controller_index =
                 (e_controller_index)g_saved_film_recording_globals.controller_index;
             ((c_virtual_keyboard_task *)g_saved_film_recording_globals.virtual_keyboard_task)->set_default_text(description.m_string);
@@ -2928,7 +2928,7 @@ extern "C" unsigned char saved_film_update_save_flow()
         g_saved_film_recording_globals.snippet_save_done.set(0);
         if (g_saved_film_recording_globals.snippet_name.m_string[0])
             request =
-                saved_game_files_copy_screenshot(controller, 13, g_saved_film_recording_globals.snippet_name.m_string,
+                saved_game_files_create_content_item_and_copy_file(controller, 13, g_saved_film_recording_globals.snippet_name.m_string,
                                                  "cache1:\\sf_snippet.film",
                                                  &g_saved_film_recording_globals.snippet_save_success,
                                                  &g_saved_film_recording_globals.snippet_save_done,
@@ -3017,7 +3017,7 @@ static __forceinline bool saved_film_sound_classes_available()
 // @address 0x9e9f8 saved_film_manager_update
 extern "C" void saved_film_manager_update(void)
 {
-    gui_screen_scoreboard_update_coop_message();
+    saved_film_manager_update_ui_screens();
     if (game_in_progress_inline() && game_is_playback())
     {
         bool paused = false;
@@ -3028,7 +3028,7 @@ extern "C" void saved_film_manager_update(void)
             XEnableScreenSaver(paused);
             g_saved_film_timer_globals.screen_saver_enabled = paused;
         }
-        director_set_authored_cameras();
+        saved_film_manager_update_snippet_authored_cameras();
         if (g_saved_film_work_globals.buffer)
         {
             if (!saved_film_async_buffer_busy(g_saved_film_work_globals.buffer))
@@ -3088,7 +3088,7 @@ extern "C" void saved_film_manager_update(void)
                 real_decibel paused_gain = { -64.0f };
 #endif
                 sound_class_set_gain_db("game_event", paused_gain, 0.0f, 1);
-                cinematic_set_paused(1);
+                cinematic_game_pause_handler(1);
             }
             else
             {
@@ -3099,15 +3099,15 @@ extern "C" void saved_film_manager_update(void)
                 real_decibel playing_gain = { 0.0f };
 #endif
                 sound_class_set_gain_db("game_event", playing_gain, 1.0f, 1);
-                cinematic_set_paused(0);
+                cinematic_game_pause_handler(0);
                 if (g_saved_film_timer_globals.playback_speed != 1.0f)
                 {
                     sound_stop_all_of_sound_class(38, 20);
-                    ((void (__cdecl *)(long, long))looping_sound_delete_all_of_sound_class)(38, 20);
+                    ((void (__cdecl *)(long, long))stop_looping_sounds_by_sound_class)(38, 20);
                     sound_stop_all_of_sound_class(49, 20);
-                    ((void (__cdecl *)(long, long))looping_sound_delete_all_of_sound_class)(49, 20);
+                    ((void (__cdecl *)(long, long))stop_looping_sounds_by_sound_class)(49, 20);
                     sound_stop_all_of_sound_class(48, 20);
-                    ((void (__cdecl *)(long, long))looping_sound_delete_all_of_sound_class)(48, 20);
+                    ((void (__cdecl *)(long, long))stop_looping_sounds_by_sound_class)(48, 20);
                 }
             }
         }
@@ -3182,7 +3182,7 @@ extern "C" bool saved_film_load_game_state(long index)
                 unsigned long checksum;
                 game_state_prepare_for_load(0);
                 buffer->read(game_state, 0x7e0000, &bytes_read);
-                if (game_state_verify_hash(0, true))
+                if (game_state_security_verify_signature_internal(0, true))
                 {
                     saved_film_snippet_handle_message(index, entry->padc, game_state, 0x7e0000);
                     checksum = fast_checksum_buffer(-1, game_state, 4);

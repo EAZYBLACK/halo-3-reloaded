@@ -121,8 +121,8 @@ void c_authored_camera::update(long user_index, float elapsed_time, s_observer_c
 
 
 
-// @address 0x2a9548 authored_camera_clear_target
-void authored_camera_clear_target(c_authored_camera *camera, long object_index)
+// @address 0x2a9548 authored_camera_handle_deleted_object
+void authored_camera_handle_deleted_object(c_authored_camera *camera, long object_index)
 {
     if (camera->m_camera.get_target() == object_index)
     {

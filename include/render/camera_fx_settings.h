@@ -7,8 +7,8 @@ struct s_global_modifier;
 
 void animate_global_exposure_modifier(s_global_modifier *modifier, float delta_time);
 void __tls_set_g_scripted_exposure_globals_allocator(void *value);
-extern "C" void camera_fx_animate_exposure(float start_a, float target_a, float start_b, float target_b, float duration_seconds);
-extern "C" void camera_fx_set_exposure(float scale);
+extern "C" void render_animate_exposure_full(float start_a, float target_a, float start_b, float target_b, float duration_seconds);
+extern "C" void render_exposure_set_environment_darken(float scale);
 
 class c_camera_fx_settings;
 

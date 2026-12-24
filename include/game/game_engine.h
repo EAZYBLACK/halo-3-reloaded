@@ -57,7 +57,7 @@ extern "C" void game_engine_get_multiplayer_string(long string_index, c_static_w
 extern "C" void game_engine_game_ending(void);
 extern "C" void game_engine_boot_player(long player_index);
 extern "C" s_player_waypoint_data *player_waypoint_set_action(s_player_waypoint_data *entry, signed char state);
-extern "C" void game_engine_update_scoreboard(float param);
+extern "C" void game_engine_interface_update(float param);
 extern "C" void map_variant_create_additional_objects(void *map_variant_data);
 extern "C" long game_engine_get_team_place(long team);
 

@@ -58,7 +58,7 @@ extern "C" bool network_session_interface_get_live_connection_info(s_network_qua
 extern "C" bool network_session_get_membership(const s_network_session *session, long *update_number, long *local_peer_index, long *host_peer_index,
 	long *leader_peer_index, long *peer_count, unsigned long *peer_valid_mask, const s_network_session_peer **peers,
 	long *player_count, unsigned long *player_valid_mask, const s_network_session_player **players);
-extern "C" long network_life_cycle_session_get_primary_skulls(void);
+extern "C" long network_life_cycle_session_get_campaign_active_primary_skulls(void);
 extern "C" long network_life_cycle_session_get_global_map_precache_status(void);
 extern "C" long network_life_cycle_session_get_campaign_metagame_scoring(void);
 extern "C" bool network_squad_session_end_game(void);

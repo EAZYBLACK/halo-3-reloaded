@@ -155,7 +155,7 @@ extern "C" unsigned short teleporter_update_players(unsigned short player_mask)
         long bit = 1 << (short)index;
         bool desired = (player_mask & bit) != 0;
         if (desired && !player_in_edit_mode(index)) {
-            bool success = game_engine_sandbox_spawn_monitor_for_player(index);
+            bool success = detach_biped_from_player(index);
             if (success) result |= bit;
             else result &= ~bit;
         } else if (!desired && player_in_edit_mode(index)) {
@@ -332,8 +332,8 @@ extern "C" bool game_engine_sandbox_exit_edit_mode(long player_index)
     }
     return true;
 }
-// @address 0x2adea8 teleporter_clear_object_area_flags
-extern "C" void teleporter_clear_object_area_flags()
+// @address 0x2adea8 update_objects_before_teleporters
+extern "C" void update_objects_before_teleporters()
 {
     c_teleporter_object_iterator objects;
     objects.begin(2, 0, 0);
@@ -344,8 +344,8 @@ extern "C" void teleporter_clear_object_area_flags()
             properties->flags.set(_multiplayer_object_in_teleporter, false);
     }
 }
-// @address 0x2adfb0 teleporter_clear_expired_teleport_flags
-extern "C" void teleporter_clear_expired_teleport_flags()
+// @address 0x2adfb0 update_objects_after_teleporters
+extern "C" void update_objects_after_teleporters()
 {
     c_teleporter_object_iterator objects;
     objects.begin(2, 0, 0);
@@ -357,13 +357,13 @@ extern "C" void teleporter_clear_expired_teleport_flags()
     }
 }
 
-// @address 0x2ae0c8 teleporter_update_area
-extern "C" void teleporter_update_area(c_teleporter_area *area)
+// @address 0x2ae0c8 teleporter_area_update
+extern "C" void teleporter_area_update(c_teleporter_area *area)
 {
     if (area->recharge_timer == 0) {
         area->cant_send = 0;
         if (area->can_teleport_players())
-            teleporter_update_players_in_area(area);
+            teleporter_area_update_players(area);
         bool skip_teleporter_updates = false;
         if (game_globals->options.game_simulation == 4)
             skip_teleporter_updates = true;
@@ -393,8 +393,8 @@ extern "C" void teleporter_update_area(c_teleporter_area *area)
 // @rdata 0x82022e1c
 static const float game_engine_teleporters_player_boundary_expansion = 0.5f;
 
-// @address 0x2ae248 teleporter_update_players_in_area
-extern "C" void teleporter_update_players_in_area(c_teleporter_area *area)
+// @address 0x2ae248 teleporter_area_update_players
+extern "C" void teleporter_area_update_players(c_teleporter_area *area)
 {
     unit_datum *object = teleporter_get_area_object_datum(area);
     bool update = ((s_multiplayer_object_properties *)((char *)object + object->object.multiplayer_data_offset))->object_type.get() == 9 ||
@@ -571,9 +571,9 @@ void game_engine_teleporters_update()
         player_datum *player = (player_datum *)it.datum;
         player->flags &= ~(1 << 8);
     }
-    teleporter_clear_object_area_flags();
+    update_objects_before_teleporters();
     for (c_teleporter_area *area = teleporter_get_area_set()->begin(); area != teleporter_get_area_set()->end(); ++area)
-        teleporter_update_area(area);
+        teleporter_area_update(area);
     it.iterator.absolute_index = -1;
     it.iterator.index = -1;
     it.iterator.data = player_data;
@@ -585,7 +585,7 @@ void game_engine_teleporters_update()
         if (!(observed_player->flags & (1 << 8)))
             player->flags &= ~(1 << 9);
     }
-    teleporter_clear_expired_teleport_flags();
+    update_objects_after_teleporters();
 }
 
 // @address 0x2ae860 ?teleporter_try_and_get_random_available_receiver@@YAPAVc_teleporter_area@@PAV1@JPAJ@Z

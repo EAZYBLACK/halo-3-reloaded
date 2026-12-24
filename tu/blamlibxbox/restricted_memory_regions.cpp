@@ -42,8 +42,8 @@ __declspec(thread) char *g_restricted_address[5];
 __declspec(thread) bool g_restricted_alias[5];
 
 /* natural 0x9cd60: no March name or pairing is available. */
-// @address 0xacb40 restricted_region_is_available
-extern "C" bool restricted_region_is_available(int index)
+// @address 0xacb40 restricted_region_primary_locked_for_current_thread
+extern "C" bool restricted_region_primary_locked_for_current_thread(int index)
 {
     return g_restricted_address[index] != 0 && !restricted_region_mirror_locked_for_current_thread(index);
 }

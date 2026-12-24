@@ -1886,8 +1886,8 @@ static __forceinline prop_ref_datum *moving_prop_ref_iterator_next(moving_prop_r
     return result;
 }
 
-// @address 0xc8a58 actor_moving_update_player_visibility
-extern "C" void actor_moving_update_player_visibility(long actor_index)
+// @address 0xc8a58 actor_player_update_combat_movement
+extern "C" void actor_player_update_combat_movement(long actor_index)
 {
     long actor_offset = (unsigned short)actor_index * 2700;
     long game_mode = game_globals->options.game_mode;
@@ -2033,7 +2033,7 @@ void actor_move_update(long actor_index)
     long flags = actor->flags;
     if ((flags & 1) != 0 || (flags & 0x8000000) != 0)
         actor->flags = flags | 0x8000000;
-    actor_moving_update_player_visibility(actor_index);
+    actor_player_update_combat_movement(actor_index);
     do
     {
         switch (actor->vehicle_driver_type)

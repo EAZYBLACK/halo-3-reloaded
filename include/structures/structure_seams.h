@@ -17,7 +17,7 @@ extern "C" bool structure_seams_connected_cluster_references_get(long scenario_t
 
 #include "memory/static_arrays.h"
 
-extern "C" void structure_seams_compute_bsp_flags(long scenario_tag, c_static_flags<512> *flags, long bsp_index);
+extern "C" void collision_materials_extant_flags_initialize(long scenario_tag, c_static_flags<512> *flags, long bsp_index);
 c_static_flags<64> structure_seams_calculate_active_seams_mask();
 
 

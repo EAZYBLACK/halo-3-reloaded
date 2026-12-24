@@ -23,7 +23,7 @@ struct s_saved_game_file_copy_task
 
 typedef char saved_game_file_copy_task_size[(sizeof(void *) != 4 || ((sizeof(s_saved_game_file_copy_task) == 0x20))) ? 1 : -1];
 
-extern "C" bool saved_game_files_get_film_name(long controller_index, unsigned long type, const wchar_t *first_string, const wchar_t *second_string,
+extern "C" bool saved_game_files_get_default_film_save_name(long controller_index, unsigned long type, const wchar_t *first_string, const wchar_t *second_string,
     long campaign_difficulty, long unused, wchar_t *output);
 extern "C" long saved_game_files_read(long catalogue_index, long content_item_index, void *buffer, unsigned long size,
     c_synchronized_long *completion, c_synchronized_long *done);

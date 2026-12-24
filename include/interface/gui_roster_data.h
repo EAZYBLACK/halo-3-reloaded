@@ -86,7 +86,7 @@ public:
     virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
     virtual bool get_player_appearance(long element_handle, s_player_appearance *appearance);
     virtual bool get_player_identifier(long element_handle, s_player_identifier *identifier);
-    virtual bool get_player_configuration(long element_handle, s_player_configuration *configuration);
+    virtual bool get_player_configuration_value(long element_handle, s_player_configuration *configuration);
 protected:
     c_gui_roster_data(e_controller_index controller_index);
     virtual long get_current_item_count_internal();
@@ -119,6 +119,6 @@ extern "C" int network_squad_session_boot_player(int, int);
 #endif
 
 extern "C" long user_interface_session_get_controller_index(long player_index);
-extern "C" bool user_interface_networking_has_found_game(void);
+extern "C" bool user_interface_networking_should_show_skill(void);
 
 #endif // INTERFACE_GUI_ROSTER_DATA_H

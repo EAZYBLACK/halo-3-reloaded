@@ -191,7 +191,7 @@ void c_life_cycle_state_handler_in_match::update()
     }
     else
     {
-        life_cycle_precache_mainmenu_after_game(this);
+        life_cycle_state_handler_update_main_menu_precaching(this);
         bool ready = g_simulation_globals.initialized != 0 && g_simulation_globals.aborted != 0;
         if (ready)
         {

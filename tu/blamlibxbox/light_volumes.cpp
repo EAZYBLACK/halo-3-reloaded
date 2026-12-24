@@ -157,7 +157,7 @@ long c_beam_system::add_beam_location(struct real_matrix4x3 const * matrix, unsi
     s_data_array *systems = (s_data_array *)g_beam_system_data;
     long handle = (long)(this - (c_beam_system *)systems->data) |
         ((unsigned long)this->m_identifier << 16);
-    long index = beam_location_new(this->m_priority, handle, matrix, value);
+    long index = beam_location_create(this->m_priority, handle, matrix, value);
     if (index != -1)
     {
         if (this->m_first_location_index == -1)
@@ -377,8 +377,8 @@ void c_beam_system::frame_advance_all(float dt)
 
 
 
-// @address 0x2cca08 beam_location_new
-extern "C" long beam_location_new(unsigned char type, unsigned long handle, const real_matrix4x3 *matrix, unsigned long value)
+// @address 0x2cca08 beam_location_create
+extern "C" long beam_location_create(unsigned char type, unsigned long handle, const real_matrix4x3 *matrix, unsigned long value)
 {
     long index = -1;
     if (((s_data_array *)g_beam_location_data)->actual_count + 1 <= g_effect_budget_limits->table->blocks[6].limits[type].budget)

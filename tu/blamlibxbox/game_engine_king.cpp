@@ -623,7 +623,7 @@ void c_king_engine::update() const
         selected_area->set_color(color);
         for (c_area *area = &areas->m_areas[0]; area != &areas->m_areas[0] + areas->m_area_count; ++area) {
             if (area->is_selected())
-                multiplayer_object_build_boundary_primitive((const vip_s_implicit_geometry_shape *)area, area->get_color(), area->get_object_index());
+                multiplayer_object_submit_boundary((const vip_s_implicit_geometry_shape *)area, area->get_color(), area->get_object_index());
         }
     }
 }

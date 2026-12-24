@@ -68,7 +68,7 @@ extern "C" void network_session_parameter_map_variant_reset_data(
     validity_padding[2] = 0;
     validity_padding[1] = 0;
     validity_padding[0] = 0;
-    map_variant_reset_transient_state(&data->map_variant, (c_map_variant *)&variant->map_variant);
+    map_variant_lossily_compare_to(&data->map_variant, (c_map_variant *)&variant->map_variant);
 }
 
 void c_network_session_parameter_map_variant::encode_change_request(c_bitstream *packet, const s_network_session_parameter_map_variant *data)
@@ -86,7 +86,7 @@ extern "C" void network_session_parameter_map_variant_reset_transmit_data(
     void *, s_network_session_parameter_saved_film_game_options *data,
     const s_network_session_parameter_saved_film_game_options *variant)
 {
-    map_variant_reset_transient_state(&data->options.map_variant, (c_map_variant *)&variant->options.map_variant);
+    map_variant_lossily_compare_to(&data->options.map_variant, (c_map_variant *)&variant->options.map_variant);
 }
 
 // @address 0x429b48 ?decode_update@c_network_session_parameter_map_variant@@EAA_NPAVc_bitstream@@PAUs_network_session_parameter_map_variant@@@Z

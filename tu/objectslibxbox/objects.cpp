@@ -290,7 +290,7 @@ __declspec(thread) cluster_partition noncollideable_object_cluster_partition;
 // @address 0x1ca6c0 ?get_object_postion_controlling_rigid_body_index@c_havok_component@@QBA?BFXZ
 // @address 0x1222b0 ?objects_untrack_object@@YAXJ@Z
 // @address 0x24e2a8 ?effects_node_attachment_try_and_get_object@@YAJPAUeffects_node_attachment@@@Z
-// @address 0x24e2f8 ?effects_node_attachment_new@@YAXJJFPBTreal_point3d@@@Z
+// @address 0x24e2f8 ?screen_effect_new@@YAXJJFPBTreal_point3d@@@Z
 // @address 0xf2f78 ?object_header_block_allocate@@YA_NJFFF@Z
 // @address 0x336628 objects_compact_memory_pool
 // @address 0x1e7330 ?get_maximum_shield_vitality@c_player_trait_shield_vitality@@QBAMXZ
@@ -1540,7 +1540,7 @@ long effects_node_attachment_try_and_get_object(effects_node_attachment *attachm
     return result;
 }
 
-void effects_node_attachment_new(long owner, long object_index, short node_index, const real_point3d *point)
+void screen_effect_new(long owner, long object_index, short node_index, const real_point3d *point)
 {
     long attachment_index = datum_new(objects_effect_node_attachments_get());
     if (attachment_index != -1) {
@@ -2788,7 +2788,7 @@ void objects_unregister_scenario_object(long object_index)
 // @address 0x336770 objects_is_main_thread_with_lock
 bool objects_is_main_thread_with_lock(void)
 {
-    return get_current_thread_index() == 1 && restricted_region_is_available(3);
+    return get_current_thread_index() == 1 && restricted_region_primary_locked_for_current_thread(3);
 }
 
 // 0x320998
@@ -5477,7 +5477,7 @@ void object_compute_bounding_sphere_recursive(long object_index, const real_poin
     const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
     real_point3d recursive_center;
     float bound_radius;
-    bool check_havok_thread = get_current_thread_index() == 1 && restricted_region_is_available(3);
+    bool check_havok_thread = get_current_thread_index() == 1 && restricted_region_primary_locked_for_current_thread(3);
     if (!(check_havok_thread
         && object->havok_component_index != -1
         && ((1 << object->identifier_type) & (1 << 10)) != 0
@@ -7231,8 +7231,8 @@ extern "C" bool object_update_soft_ceiling(long object_index, real_point3d *posi
             real_vector3d pull_normal;
             float push_height, pull_height;
             float push_magnitude, pull_magnitude;
-            if (scenario_soft_ceilings_compute_collision_normal(&contacts, &center, &push_indices, &push_normal, &push_height, &push_magnitude, false) &&
-                (!scenario_soft_ceilings_compute_collision_normal(&contacts, &center, &pull_indices, &pull_normal, &pull_height, &pull_magnitude, true) ||
+            if (soft_ceiling_contact_normal_calculate(&contacts, &center, &push_indices, &push_normal, &push_height, &push_magnitude, false) &&
+                (!soft_ceiling_contact_normal_calculate(&contacts, &center, &pull_indices, &pull_normal, &pull_height, &pull_magnitude, true) ||
                  push_indices.count > pull_indices.count || push_magnitude < pull_magnitude)) {
                 float timestep = game_time_globals->tick_length;
                 real_vector3d new_velocity;

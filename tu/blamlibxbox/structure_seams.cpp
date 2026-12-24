@@ -118,8 +118,8 @@ void __tls_set_g_structure_seam_globals_allocator(void *value)
 }
 
 
-// @address 0x1c6598 structure_seams_compute_bsp_flags
-void structure_seams_compute_bsp_flags(long scenario_tag, c_static_flags<512> *flags, long bsp_index)
+// @address 0x1c6598 collision_materials_extant_flags_initialize
+void collision_materials_extant_flags_initialize(long scenario_tag, c_static_flags<512> *flags, long bsp_index)
 {
     unsigned long *active_seam_flags = g_structure_seam_globals->active_seam_flags.m_storage;
     scenario *scenario_data = (scenario *)tag_get(0, scenario_tag);
@@ -392,7 +392,7 @@ void scenario_initialize_for_new_structure_bsp(unsigned long structure_bsp_mask)
     bsp_index = 0;
     do {
         if (((1 << bsp_index) & active_mask) != 0)
-            structure_seams_compute_bsp_flags((global_scenario_index), &g_structure_seam_globals->bsp_seam_flags[bsp_index], bsp_index);
+            collision_materials_extant_flags_initialize((global_scenario_index), &g_structure_seam_globals->bsp_seam_flags[bsp_index], bsp_index);
         ++bsp_index;
     } while (bsp_index < 16);
 }

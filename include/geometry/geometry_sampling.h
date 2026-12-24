@@ -20,7 +20,7 @@ void calculate_dominant_light_from_lightprobe(const float *key_light, const floa
 union real_point3d;
 struct s_geometry_sampling_probe;
 
-extern "C" long geometry_sampling_get_lightmap_probe(const real_point3d *point, long probe_index, s_geometry_sampling_probe *result);
+extern "C" long geometry_sampler_sample_one_air_probe(const real_point3d *point, long probe_index, s_geometry_sampling_probe *result);
 
 struct s_geometry_sample;
 enum e_geometry_sample_result;

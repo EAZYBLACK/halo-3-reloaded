@@ -38,7 +38,7 @@
 // @address 0x2114b0 ?__tls_set_g_director_globals_allocator@@YAXPAX@Z
 // @address 0x2114c0 ?__tls_set_g_director_camera_scripted_allocator@@YAXPAX@Z
 // @address 0x2a46d0 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_camera_script_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
-// @address 0x1f30b0 ?director_set_authored_cameras@@YAXXZ
+// @address 0x1f30b0 ?saved_film_manager_update_snippet_authored_cameras@@YAXXZ
 // @address 0x293940 director_try_and_get_user_player
 #include "cache/restricted_memory_regions.h"
 #include "game/game.h"
@@ -455,8 +455,8 @@ __forceinline c_authored_camera::c_authored_camera() :
     m_last_zoomed = false;
 }
 
-// @address 0x211580 director_reset_from_saved_slots
-void director_reset_from_saved_slots(void)
+// @address 0x211580 update_vtables
+void update_vtables(void)
 {
     for (long i = 0; i < 4; i++) {
         switch (TABLE->slots[i].mode) {
@@ -487,7 +487,7 @@ void director_reset_from_saved_slots(void)
 // @address 0x211818 ?director_reset_all_directors@@YAXXZ
 void director_reset_all_directors(void)
 {
-    director_reset_from_saved_slots();
+    update_vtables();
 }
 
 // 0x201618
@@ -652,7 +652,7 @@ bool c_director::set_camera_mode(e_camera_mode camera_mode, float blend, unsigne
 // 0x1e3138
 // Put every active player's orbiting director into the authored camera and
 // record it in the global camera-mode-changed bit mask.
-void director_set_authored_cameras(void)
+void saved_film_manager_update_snippet_authored_cameras(void)
 {
     int bit;
     int user_index;

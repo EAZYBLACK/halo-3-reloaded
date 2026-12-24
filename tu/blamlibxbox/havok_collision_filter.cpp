@@ -26,7 +26,7 @@
 // @address 0x1155c8 group_filter_is_phantom_shape_versus_environment_collision
 // @address 0x273760 ?allows_collision@c_group_filter@@UBA?AVphys_bool@@ABVphys_collider@@0@Z
 // @address 0x273b80 group_filter_is_no_collision_with_environment_rigid_body_vs_environment
-// @address 0x115a08 havok_collision_filter_try_and_get_primitive_collision
+// @address 0x115a08 group_filter_collidable_b_evalulate_primitive_collision_group
 // @address 0x63bf30 ??0phys_group_filter@@QAA@XZ
 // @address 0x63be40 ?disable_layer_bits@phys_group_filter@@QAAXII@Z
 // @address 0x63bd78 ?enable_collisions_by_mask@phys_group_filter@@QAAXII@Z
@@ -243,7 +243,7 @@ __forceinline bool c_group_filter::is_primitive_collision(
     {
         shape_b = body_b.get_shape();
     }
-    return havok_collision_filter_try_and_get_primitive_collision(
+    return group_filter_collidable_b_evalulate_primitive_collision_group(
         this,
         &body_a,
         &body_b,
@@ -463,8 +463,8 @@ inline bool group_filter_is_phantom_shape_a_versus_phantom_b_collision(const phy
 }
 
 
-// @address 0x115a08 havok_collision_filter_try_and_get_primitive_collision
-extern "C" unsigned char havok_collision_filter_try_and_get_primitive_collision(const phys_group_filter *filter,
+// @address 0x115a08 group_filter_collidable_b_evalulate_primitive_collision_group
+extern "C" unsigned char group_filter_collidable_b_evalulate_primitive_collision_group(const phys_group_filter *filter,
     const phys_collision_proxy *a, const phys_collision_proxy *b, const phys_shape *shape_b, bool *collision)
 {
     const s_physics_model_primitive *primitive_a = a->m_proxy_shape ? havok_collision_filter_get_primitive(a->m_proxy_shape) : 0;
@@ -519,7 +519,7 @@ phys_bool c_group_filter::allows_collision(const phys_collider &a, const phys_co
         if (!group_filter_is_phantom_shape_versus_phantom_collision(this, &a, &b, &collision)
             && !group_filter_is_no_collision_with_environment_rigid_body_vs_environment(&a, &b)) {
             const phys_shape *shape_b = b.m_proxy_shape;
-            if (!havok_collision_filter_try_and_get_primitive_collision(this, &a, &b, shape_b, &collision))
+            if (!group_filter_collidable_b_evalulate_primitive_collision_group(this, &a, &b, shape_b, &collision))
             {
                 collision = phys_group_filter::allows_collision(a, b);
             }

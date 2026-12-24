@@ -241,8 +241,8 @@ class c_synchronized_long;
 extern "C" long async_read_entire_file(const char *path, void *buffer, unsigned long buffer_size,
     volatile unsigned long *file_size_out, e_async_category category, e_async_priority priority,
     c_synchronized_long *completion, c_synchronized_long *done);
-extern "C" e_async_completion async_close_file_callback(s_async_task *task);
-extern "C" e_async_completion async_close_file_no_flush_callback(s_async_task *task);
+extern "C" e_async_completion close_file_callback(s_async_task *task);
+extern "C" e_async_completion close_file_no_stfs_flush_callback(s_async_task *task);
 extern "C" e_async_completion get_file_size_callback(s_async_task *task);
 extern "C" e_async_completion async_flush_file_callback(s_async_task *task);
 extern "C" e_async_completion async_copy_file_callback(s_async_task *task);
@@ -265,7 +265,7 @@ static __forceinline long async_close_file(s_file_handle handle, long category, 
     s_async_task task;
     memset(&task, 0, sizeof(task));
     task.flush_file.handle = handle.handle;
-    return async_task_add_ex((e_async_priority)priority, &task, (e_async_category)category, async_close_file_callback,
+    return async_task_add_ex((e_async_priority)priority, &task, (e_async_category)category, close_file_callback,
         done, true);
 }
 

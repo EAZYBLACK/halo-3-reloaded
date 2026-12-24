@@ -1,7 +1,7 @@
 #ifndef INCLUDE_INTERFACE_WINDOW_MANAGER_DEPENDENCIES_H
 #define INCLUDE_INTERFACE_WINDOW_MANAGER_DEPENDENCIES_H
 
-extern "C" unsigned char game_is_scoreboard_blocked(void *);
+extern "C" unsigned char user_interface_should_show_console_scoreboard(void *);
 
 
 #endif // INCLUDE_INTERFACE_WINDOW_MANAGER_DEPENDENCIES_H

@@ -124,8 +124,8 @@ static __forceinline void build_saturation_matrix(float saturation, XMMATRIX *ma
     matrix->_41 = 0.0f; matrix->_42 = 0.0f; matrix->_43 = 0.0f; matrix->_44 = 1.0f;
 }
 
-// @address 0x194a60 rasterizer_set_hue_saturation_constants
-extern "C" void rasterizer_set_hue_saturation_constants(
+// @address 0x194a60 hue_saturation_control_set_hue_saturaton_and_color_filters
+extern "C" void hue_saturation_control_set_hue_saturaton_and_color_filters(
     const s_render_postprocess_color_tweaking *parameters, float hue_delta, float saturation_delta,
     float brightness, const real_rgb_color *filter, const real_rgb_color *offset)
 {

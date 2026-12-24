@@ -538,8 +538,8 @@ static __forceinline s_geometry_sampling_probe *geometry_sampling_copy_vector3d(
     result->direction = *source;
     return result;
 }
-// @address 0x16f038 geometry_sampling_get_lightmap_probe
-extern "C" long geometry_sampling_get_lightmap_probe(const real_point3d *point, long probe_index, s_geometry_sampling_probe *result)
+// @address 0x16f038 geometry_sampler_sample_one_air_probe
+extern "C" long geometry_sampler_sample_one_air_probe(const real_point3d *point, long probe_index, s_geometry_sampling_probe *result)
 {
     long status = 1;
     if (global_scenario->lightmap.index != -1)

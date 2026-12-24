@@ -83,8 +83,8 @@ struct s_water_physics_model {
 };
 
 
-// @address 0xbdd98 water_physics_try_and_get_material
-extern "C" bool water_physics_try_and_get_material(const real_point3d *point, c_global_material_type *material_type, long *material_name)
+// @address 0xbdd98 scenario_position_underwater
+extern "C" bool scenario_position_underwater(const real_point3d *point, c_global_material_type *material_type, long *material_name)
 {
     s_water_physics_test_sphere_result result;
     result.material_type.m_index = -1;
@@ -103,8 +103,8 @@ extern "C" bool water_physics_try_and_get_material(const real_point3d *point, c_
     }
     return found;
 }
-// @address 0x1325e8 water_physics_get_depth_at_point
-extern "C" float water_physics_get_depth_at_point(const real_point3d *point)
+// @address 0x1325e8 scenario_position_water_depth
+extern "C" float scenario_position_water_depth(const real_point3d *point)
 {
     float depth = -3.4028234663852886e+38f;
     s_water_physics_test_sphere_result result;
@@ -813,7 +813,7 @@ bool water_physics_update(long object_index)
                                                 ripple_effect = effects[6];
                                             }
                                             if (ripple_effect != -1 &&
-                                                water_physics_test_ripple_spawn(
+                                                water_physcis_model_sphere_should_create_rippple(
                                                     &model, object_index, depth, speed, sphere_sequence, model.sphere_count) &&
                                                 active_user_close_to_point_not_deterministic(
                                                     &surface_position, k_water_physics_update_ripple_radius, _adjust_for_fov_scale_none))
@@ -908,8 +908,8 @@ static __forceinline const s_object_definition *water_physics_object_definition_
     long definition_index = object_get(object_index)->definition_index;
     return (const s_object_definition *)tag_get('obje', definition_index);
 }
-// @address 0x1ca490 water_physics_test_ripple_spawn
-extern "C" unsigned char water_physics_test_ripple_spawn(
+// @address 0x1ca490 water_physcis_model_sphere_should_create_rippple
+extern "C" unsigned char water_physcis_model_sphere_should_create_rippple(
     const s_water_physics_model *model, long object_index, float depth, float speed, long sequence, long scale)
 {
     const s_object_definition *definition = water_physics_object_definition_get(object_index);

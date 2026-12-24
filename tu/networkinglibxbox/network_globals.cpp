@@ -990,7 +990,7 @@ void network_initialize()
                     storage_manifest->m_downloader.c_http_blf_simple_downloader<s_online_file_manifest>::c_http_blf_simple_downloader();
                     storage_manifest->m_downloader.set_automatic_retries_enabled(true);
                     memset(storage_manifest->m_untracked_entries, 0, sizeof(storage_manifest->m_untracked_entries));
-                    network_storage_cache_reset_manifest(storage_manifest);
+                    network_storage_manifest_reset(storage_manifest);
                 }
                 g_network_storage_cache.initialize(0x3200000);
                 voice_initialize();

@@ -219,7 +219,7 @@ bool online_user_is_friend(e_controller_index controller_index, unsigned __int64
 void c_player_select_primary_skulls_datasource::update()
 {
     long first_mask = (long)controller_get_signed_in_mask1();
-    long second_mask = network_life_cycle_session_get_primary_skulls();
+    long second_mask = network_life_cycle_session_get_campaign_active_primary_skulls();
     for (short index = 0; index < 9; index++)
     {
         long bit = 1 << index;
@@ -455,8 +455,8 @@ bool c_player_select_medals_datasource::get_integer_value(long index, long prope
 
 
 
-// @address 0x4da8c0 player_select_test_and_show_load_dialog
-extern "C" bool player_select_test_and_show_load_dialog(c_gui_screen_widget *screen, e_controller_index controller)
+// @address 0x4da8c0 gui_screen_campaign_settings_warn_about_loss_of_saved_game_progress
+extern "C" bool gui_screen_campaign_settings_warn_about_loss_of_saved_game_progress(c_gui_screen_widget *screen, e_controller_index controller)
 {
     bool result = user_interface_squad_exists() && user_interface_networking_has_matching_saved_game(controller);
     if (result)
@@ -1244,8 +1244,8 @@ bool parse_xml_target_player_implement_count(void *context, wchar_t *out, long s
 }
 
 
-// @address 0x4e8fc8 parse_xml_target_player_first_player_name
-extern "C" bool parse_xml_target_player_first_player_name(void *context, wchar_t *out, long size)
+// @address 0x4e8fc8 parse_xml_target_player_most_killed_name
+extern "C" bool parse_xml_target_player_most_killed_name(void *context, wchar_t *out, long size)
 {
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
     const c_game_results *results = gui_player_select_screen_widget_final_game_results();
@@ -1255,8 +1255,8 @@ extern "C" bool parse_xml_target_player_first_player_name(void *context, wchar_t
     string.copy_to(out, size);
     return true;
 }
-// @address 0x4e90a0 parse_xml_target_player_first_player_count
-extern "C" bool parse_xml_target_player_first_player_count(void *context, wchar_t *out, long size)
+// @address 0x4e90a0 parse_xml_target_player_most_killed_count
+extern "C" bool parse_xml_target_player_most_killed_count(void *context, wchar_t *out, long size)
 {
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
     c_static_wchar_string<256> string;
@@ -1266,8 +1266,8 @@ extern "C" bool parse_xml_target_player_first_player_count(void *context, wchar_
 }
 
 
-// @address 0x4e9118 parse_xml_target_player_second_player_name
-extern "C" bool parse_xml_target_player_second_player_name(void *context, wchar_t *out, long size)
+// @address 0x4e9118 parse_xml_target_player_most_killed_by_name
+extern "C" bool parse_xml_target_player_most_killed_by_name(void *context, wchar_t *out, long size)
 {
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
     const c_game_results *results = gui_player_select_screen_widget_final_game_results();
@@ -1278,8 +1278,8 @@ extern "C" bool parse_xml_target_player_second_player_name(void *context, wchar_
     return true;
 }
 
-// @address 0x4e91f0 parse_xml_target_player_second_player_count
-extern "C" bool parse_xml_target_player_second_player_count(void *context, wchar_t *out, long size)
+// @address 0x4e91f0 parse_xml_target_player_most_killed_by_count
+extern "C" bool parse_xml_target_player_most_killed_by_count(void *context, wchar_t *out, long size)
 {
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
     c_static_wchar_string<256> string;
@@ -1692,7 +1692,7 @@ bool c_gui_screen_campaign_settings::handle_list_item_chosen(
     bool handled = false;
     if (list_name == _player_select_string_campaign_settings)
     {
-        if (!player_select_test_and_show_load_dialog(this, message->get_controller()))
+        if (!gui_screen_campaign_settings_warn_about_loss_of_saved_game_progress(this, message->get_controller()))
         {
             c_gui_list_widget *list =
                 static_cast<c_gui_list_widget *>(get_child_widget(_gui_list_widget, _player_select_string_spinner));
@@ -1708,7 +1708,7 @@ bool c_gui_screen_campaign_settings::handle_list_item_chosen(
     }
     else if (list_name == _player_select_string_spinner)
     {
-        if (!player_select_test_and_show_load_dialog(this, message->get_controller()))
+        if (!gui_screen_campaign_settings_warn_about_loss_of_saved_game_progress(this, message->get_controller()))
         {
             c_gui_list_item_widget *child = !m_suppress_focus && m_focused_widget
                 && m_focused_widget->type == 5 ? static_cast<c_gui_list_item_widget *>(m_focused_widget) : 0;
@@ -1732,13 +1732,13 @@ bool c_gui_screen_campaign_settings::handle_list_item_chosen(
         {
             if (((1 << element) & available) != 0)
             {
-                if (!player_select_test_and_show_load_dialog(this, message->get_controller()))
+                if (!gui_screen_campaign_settings_warn_about_loss_of_saved_game_progress(this, message->get_controller()))
                 {
-                    long current = network_life_cycle_session_get_primary_skulls();
+                    long current = network_life_cycle_session_get_campaign_active_primary_skulls();
                     if ((current & (1 << element)) == 0)
-                        network_squad_session_set_primary_skulls(current | (1 << element));
+                        network_squad_session_set_campaign_active_primary_skulls(current | (1 << element));
                     else
-                        network_squad_session_set_primary_skulls(current & ~(1 << element));
+                        network_squad_session_set_campaign_active_primary_skulls(current & ~(1 << element));
                 }
                 handled = true;
             }
@@ -1757,13 +1757,13 @@ bool c_gui_screen_campaign_settings::handle_list_item_chosen(
         {
             if (((1 << slot) & available) != 0)
             {
-                if (!player_select_test_and_show_load_dialog(this, message->get_controller()))
+                if (!gui_screen_campaign_settings_warn_about_loss_of_saved_game_progress(this, message->get_controller()))
                 {
                     long current = network_life_cycle_session_get_global_map_precache_status();
                     if ((current & (1 << slot)) == 0)
-                        network_squad_session_set_secondary_skulls(current | (1 << slot));
+                        network_squad_session_set_campaign_active_secondary_skulls(current | (1 << slot));
                     else
-                        network_squad_session_set_secondary_skulls(current & ~(1 << slot));
+                        network_squad_session_set_campaign_active_secondary_skulls(current & ~(1 << slot));
                 }
                 handled = true;
             }
@@ -1846,7 +1846,7 @@ bool c_gui_screen_campaign_settings::handle_controller_input_message(const c_con
                 break;
             case _event_type_button_press:
                 if (players->within_focus_chain() && message->get_component() == 0 &&
-                    player_select_test_and_show_load_dialog(this, message->get_controller()))
+                    gui_screen_campaign_settings_warn_about_loss_of_saved_game_progress(this, message->get_controller()))
                     suppress = true;
                 continue;
             default:
@@ -1915,13 +1915,13 @@ void c_gui_player_select_screen_widget::initialize()
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<implement-count", this, parse_xml_target_player_implement_count));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<most-killed-name", this, parse_xml_target_player_first_player_name));
+            c_magic_string_game_tag_parser(L"<most-killed-name", this, parse_xml_target_player_most_killed_name));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<most-killed-count", this, parse_xml_target_player_first_player_count));
+            c_magic_string_game_tag_parser(L"<most-killed-count", this, parse_xml_target_player_most_killed_count));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<most-killed-by-name", this, parse_xml_target_player_second_player_name));
+            c_magic_string_game_tag_parser(L"<most-killed-by-name", this, parse_xml_target_player_most_killed_by_name));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<most-killed-by-count", this, parse_xml_target_player_second_player_count));
+            c_magic_string_game_tag_parser(L"<most-killed-by-count", this, parse_xml_target_player_most_killed_by_count));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<rematch-timer", this, parse_xml_matchmaking_progress_value));
     gui_player_select_screen_widget_setup_player(this);
@@ -2334,7 +2334,7 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
                             if (next_element == -1)
                                 break;
                             if (data->get_player_identifier(next_element, &candidate) &&
-                                data->get_player_configuration(next_element, &candidate_configuration))
+                                data->get_player_configuration_value(next_element, &candidate_configuration))
                             {
                                 new_identifier = &candidate;
                                 new_configuration = &candidate_configuration;

@@ -256,7 +256,7 @@ bool c_start_menu_game_editor::load_progress_ui(e_controller_index controller_in
     c_saved_game_scope_lock lock;
     const c_content_catalogue *catalogue = static_cast<const c_content_catalogue *>(static_cast<const void *>(this));
     if (content_catalogue_has_storage_device(catalogue)) {
-        s_content_item *content_item = content_catalogue_try_and_get_item(catalogue, static_cast<long>(controller_index));
+        s_content_item *content_item = content_catalogue_content_item_try_and_get_absolute(catalogue, static_cast<long>(controller_index));
         if (content_item != 0)
             success = content_item->get_file_reference(reference);
     }
@@ -980,7 +980,7 @@ extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_st
         request.setup.file.valid = 1;
         request.setup.file.location = -1;
         request.setup.setup_type = 1;
-        global_preferences_set_mode_setup((int *)&request);
+        global_preferences_update_last_game_setup((int *)&request);
     }
     text.title[0] = 0;
     text.description[0] = 0;
@@ -1066,7 +1066,7 @@ extern "C" void start_menu_game_editor_update_save_operation(c_start_menu_game_e
                 map_variant_validate_for_all_engines((c_map_variant *)request.setup.map_variant_storage);
                 map_variant_quantize((c_map_variant *)request.setup.map_variant_storage);
                 request.setup.map_variant_edited = 1;
-                global_preferences_set_mode_setup(&request.mode);
+                global_preferences_update_last_game_setup(&request.mode);
             }
             else
             {
@@ -1216,14 +1216,14 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
                         request.mode = 3;
                         memcpy(&request.setup, &preferences->saved_setup, sizeof(request.setup));
                         s_start_menu_game_editor_saved_settings *setup = &request.setup;
-                        content_catalogue_get_item_file_path(catalogue, screen->m_content_item.peek(), setup->file.path, 256);
+                        content_catalogue_content_item_get_game_file_path(catalogue, screen->m_content_item.peek(), setup->file.path, 256);
                         setup->file.valid = true;
                         setup->file.location = 1;
                         request.setup.map_variant_edited = 1;
                         start_menu_game_editor_game_variant()->save_to((c_map_variant *)request.setup.map_variant_storage);
                         map_variant_validate_for_all_engines((c_map_variant *)request.setup.map_variant_storage);
                         map_variant_quantize((c_map_variant *)request.setup.map_variant_storage);
-                        global_preferences_set_mode_setup(&request.mode);
+                        global_preferences_update_last_game_setup(&request.mode);
                     }
                 }
             }

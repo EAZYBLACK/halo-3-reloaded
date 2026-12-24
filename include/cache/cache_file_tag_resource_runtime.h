@@ -78,7 +78,7 @@ struct s_cache_file_runtime_handle_set;
 struct s_cache_file_resource_shared_file;
 struct s_tag_block;
 
-extern "C" void cache_file_tag_resource_definition_initialize(s_cache_file_runtime_handle_set *set, long index,
+extern "C" void cache_file_tag_resource_runtime_manager_open_cache_file(s_cache_file_runtime_handle_set *set, long index,
     const char *path, const s_cache_file_resource_shared_file *shared_file, bool pending);
 extern "C" void cache_file_tag_resource_update_masked_bits(s_cache_file_bit_vector_target *target, const s_tag_block *list, unsigned long mask);
 extern "C" void cache_file_tag_resource_update_all_bits(s_cache_file_bit_vector_target *target, const s_tag_block *list);
@@ -120,7 +120,7 @@ struct s_cache_file_tag_resource_codec_resolver
     virtual void *resolve(const s_tag_persistent_identifier *codec) = 0;
 };
 
-// The resolver main_game_initialize_map_resources hands to initialize_for_new_map:
+// The resolver main_game_internal_open_caches hands to initialize_for_new_map:
 // runs every k_tag_resource_handler_table entry whose key equals the codec.
 struct s_cache_file_tag_resource_handler_table_resolver : s_cache_file_tag_resource_codec_resolver
 {
@@ -139,7 +139,7 @@ extern "C" void cache_file_tag_resource_sort_adjust_heap_by_key(s_cache_file_tag
     s_cache_file_tag_resource_relocation value, s_cache_file_tag_resource_sort_key_predicate predicate);
 extern "C" void cache_file_tag_resource_update_relocation_window(
     s_cache_file_tag_resource_relocation_list *list, c_basic_buffer<void> old_buffer, c_basic_buffer<void> buffer);
-extern "C" void tag_resource_page_table_reset_page(c_tag_resource_page_table *table, long handle);
+extern "C" void tag_resource_page_table_flush_page_data_no_notification(c_tag_resource_page_table *table, long handle);
 extern "C" bool cached_map_file_exists(const char *path);
 extern "C" bool tag_resource_page_table_prefetching_is_idle(c_tag_resource_page_table *page_table);
 extern "C" void cache_file_bulk_reader_initialize_hash_state(s_sound_cache_hash_state *state, unsigned long read_size,
@@ -150,7 +150,7 @@ extern "C" long indirect_cache_file_read_blocking(c_asynchronous_io_arena *arena
 extern "C" void tag_resource_cache_controller_mark_necessary_resources(void *state, void *filter, void *state2, unsigned char *changed);
 extern "C" void main_loop_pregame(void);
 extern "C" void tag_resource_cache_new_setup_bulk_tracked_resources(c_tag_resource_cache_new *cache, long resource, long unknown);
-extern "C" bool tag_resource_page_table_read_pages(c_tag_resource_page_table *table, s_cache_file_tag_resource_page_reader *reader,
+extern "C" bool tag_resource_page_table_restore_pages(c_tag_resource_page_table *table, s_cache_file_tag_resource_page_reader *reader,
     c_tag_resource_controller_page_table_io_listener *listener);
 extern "C" { extern const s_tag_resource_interop_type *k_tag_resource_interop_types[]; }
 struct s_cache_file_tag_resource_cursor_storage;

@@ -369,7 +369,7 @@ void rasterizer_text_cache_flush(void)
                 lruv_block_delete_internal(&font_cache, index);
         }
     }
-    rasterizer_text_reset_cache();
+    reset_hardware_character_array();
 }
 
 // @address 0x46bad0 rasterizer_text_cache_dispose
@@ -403,8 +403,8 @@ void rasterizer_text_cache_dispose(void)
     } while ((unsigned int)remaining != 0);
 }
 
-// @address 0x46bbb0 rasterizer_text_reset_cache
-void rasterizer_text_reset_cache(void)
+// @address 0x46bbb0 reset_hardware_character_array
+void reset_hardware_character_array(void)
 {
     for (int i = 0; i < 512; i++) {
         s_hardware_character *entry = &g_rasterizer_text_glyph_cache.entries[i];
@@ -719,7 +719,7 @@ extern "C" int rasterizer_text_cache_initialize(void)
         else
             result = 0;
     }
-    rasterizer_text_reset_cache();
+    reset_hardware_character_array();
     if ((unsigned char)result != 0)
         g_rasterizer_text_glyph_cache.initialized = 1;
     unsigned int count = 2;

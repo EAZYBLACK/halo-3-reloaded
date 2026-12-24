@@ -126,7 +126,7 @@ bool c_gui_model_widget::handle_camera_input(float angle_delta, float position_f
     angle_delta *= console_frames;
     position_factor *= console_frames;
 #endif
-    s_model_widget_camera_settings_block *slot = get_current_model_element();
+    s_model_widget_camera_settings_block *slot = get_camera_settings_block();
     float displacement = slot->camera_radial_step_size * position_factor;
     float span = slot->final_camera_radial_offset - slot->initial_camera_radial_offset;
     float position = m_zoom + displacement;
@@ -283,7 +283,7 @@ void c_gui_model_widget::assemble_render_data(s_gui_widget_render_data *render_d
     long object_index = user_interface_get_player_appearance_biped(&m_player_appearance);
     if (object_index != NONE)
     {
-        s_model_widget_camera_settings_block *slot = get_current_model_element();
+        s_model_widget_camera_settings_block *slot = get_camera_settings_block();
         float distance_range = slot->final_camera_radial_offset - slot->initial_camera_radial_offset;
         float height_range = slot->final_camera_vertical_offset - slot->initial_camera_vertical_offset;
         float abs_distance_range = distance_range < 0.0f ? -distance_range : distance_range;

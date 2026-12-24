@@ -285,9 +285,9 @@ void impact() {
     objects[0].biped.physics.immune = true;
     assert(!hit(8));
     distributed = false;
-    assert(havok_collision_damage_can_damage_objects(0,2));
+    assert(havok_collision_damage_game_can_apply_to_object(0,2));
     distributed = true;
-    assert(!havok_collision_damage_can_damage_objects(0,2));
+    assert(!havok_collision_damage_game_can_apply_to_object(0,2));
 }
 
 void hierarchy() {
@@ -321,11 +321,11 @@ void hierarchy() {
     objects[2].object.parent_object_index = 0;
     objects[2].unit.parent_seat_index = 0;
     int ids[513]{};
-    havok_collision_damage_collect_objects(0,ids);
+    havok_collision_damage_can_apply_to_object(0,ids);
     assert(ids[0] == 2 && ids[1] == 0 && ids[2] == 2);
     boarding = true;
     ids[0] = 0;
-    havok_collision_damage_collect_objects(0,ids);
+    havok_collision_damage_can_apply_to_object(0,ids);
     assert(ids[0] == 1 && ids[1] == 0);
 }
 

@@ -3,7 +3,7 @@
 
 class c_network_session_membership;
 
-extern "C" long network_session_membership_get_common_determinism_version(const c_network_session_membership *membership);
-extern "C" bool network_session_membership_is_synchronized(const c_network_session_membership *membership);
+extern "C" long network_session_membership_get_compatible_determinism_version_from_peers(const c_network_session_membership *membership);
+extern "C" bool network_session_membership_all_peers_have_connectivity_information(const c_network_session_membership *membership);
 
 #endif

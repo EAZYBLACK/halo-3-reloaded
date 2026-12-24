@@ -136,7 +136,7 @@ typedef char game_options_off_players[(offsetof(game_options, players) == 0xe590
 struct s_game_engine_base_variant_metadata_view;
 struct s_saved_game_item_metadata_packed;
 
-extern "C" int game_options_find_player(const void *identifier, const void *address);
+extern "C" int game_options_get_game_options_player_index_from_player_identifier(const void *identifier, const void *address);
 extern "C" bool game_variant_decode(c_game_variant *variant, c_bitstream *packet);
 extern "C" void game_variant_copy_from_unsafe(c_game_variant *variant, const c_game_variant *source);
 extern "C" void game_engine_variant_set_metadata(void *variant, const s_saved_game_item_metadata_packed *metadata);

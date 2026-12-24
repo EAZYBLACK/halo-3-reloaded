@@ -24,8 +24,8 @@ extern "C" void game_state_handle_after_load(long arg);
 extern "C" void saved_game_files_delete_saved_game_state_blocking(long controller_index);
 extern "C" bool saved_game_write_metadata_to_open_file_internal(s_buffered_file_writer *writer);
 extern "C" void map_variant_set_metadata(c_map_variant *variant, const s_saved_game_item_metadata_packed *metadata);
-bool content_catalogue_set_item_metadata(const c_content_catalogue *catalogue, long content_item_index, const s_saved_game_item_metadata_packed *metadata);
-extern "C" bool content_catalogue_get_item_file_path(const c_content_catalogue *catalogue, long content_item_index, char *path, long path_size);
+bool content_catalogue_content_item_set_saved_game_metadata(const c_content_catalogue *catalogue, long content_item_index, const s_saved_game_item_metadata_packed *metadata);
+extern "C" bool content_catalogue_content_item_get_game_file_path(const c_content_catalogue *catalogue, long content_item_index, char *path, long path_size);
 extern "C" bool marketplace_consume_assets(s_player_marketplace_user *user, unsigned __int64 offer_id);
 extern "C" void saved_game_files_uniquify_name(long controller_index, long file_type, wchar_t *name, unsigned long name_size);
 extern "C" void saved_game_files_write_map_autosave(bool);
@@ -52,18 +52,18 @@ bool saved_game_read_metadata_from_open_file_internal(s_file_reference *referenc
 extern "C" int saved_game_write_metadata_to_open_file(s_file_reference *reference, const s_saved_game_item_metadata_packed *metadata, int file_type);
 extern "C" void saved_game_files_register_text_parsers(const s_saved_game_files_context *context);
 extern "C" void saved_game_files_unregister_text_parsers(void);
-extern "C" bool saved_game_files_parse_first_string(void *context, wchar_t *output, long capacity);
-extern "C" bool saved_game_files_parse_second_string(void *context, wchar_t *output, long capacity);
-extern "C" bool saved_game_files_parse_third_string(void *context, wchar_t *output, long capacity);
+extern "C" bool saved_game_files_parse_map_variant_name(void *context, wchar_t *output, long capacity);
+extern "C" bool saved_game_files_parse_game_variant_name(void *context, wchar_t *output, long capacity);
+extern "C" bool saved_game_files_parse_campaign_map_name(void *context, wchar_t *output, long capacity);
 extern "C" bool saved_game_files_parse_difficulty_string(void *context, wchar_t *output, long capacity);
-extern "C" bool saved_game_files_has_unique_id(long controller_index, unsigned __int64 unique_id);
+extern "C" bool saved_game_files_does_file_exist(long controller_index, unsigned __int64 unique_id);
 extern "C" int saved_game_synchronize_contents_from_metadata(s_file_reference *file, const s_saved_game_item_metadata_packed *metadata, int file_type);
 
 class c_synchronized_long;
 
 extern "C" long saved_game_files_delete(long catalogue_index, long content_item_index, c_synchronized_long *completion,
     c_synchronized_long *done);
-extern "C" long saved_game_files_copy_screenshot(long catalogue_index, long content_type, const wchar_t *display_name, const char *source_file_name,
+extern "C" long saved_game_files_create_content_item_and_copy_file(long catalogue_index, long content_type, const wchar_t *display_name, const char *source_file_name,
     c_synchronized_long *done, c_synchronized_long *completion, long *out_content_item_index);
 
 struct c_controller_interface;
@@ -87,7 +87,7 @@ long saved_game_files_get_personal_storage_content_item(e_controller_index contr
 template<long> class c_static_wchar_string;
 
 bool saved_game_files_create_saved_game_file_reference(enum e_controller_index, wchar_t const *, char const *, struct s_file_reference *, bool, bool);
-extern "C" bool saved_game_files_get_game_state_options(e_controller_index controller_index, void *buffer, long buffer_size);
+extern "C" bool saved_game_files_get_saved_game_state_header_blocking(e_controller_index controller_index, void *buffer, long buffer_size);
 bool saved_game_files_get_saved_game_state_header(e_controller_index controller_index, game_state_header *header, long header_size);
 extern "C" bool saved_game_files_get_content_item_file_path(long catalogue_index, long content_item_index, char *path, long max_path);
 extern "C" bool get_saved_game_metadata_text(unsigned __int64 unique_id, const wchar_t *name, const wchar_t *description, const char *author,

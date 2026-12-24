@@ -14,14 +14,14 @@ FUNCTIONS = {
     ),
     "blamlibxbox/havok_collision_damage.cpp": (
         "havok_collision_damage_collision_damage_definition_get",
-        "havok_collision_damage_test_biped_state", "havok_collision_damage_can_damage_objects",
+        "havok_collision_damage_test_biped_state", "havok_collision_damage_game_can_apply_to_object",
         "havok_collision_damage_biped_is_sentinel_mode", "havok_collision_damage_biped_is_melee",
         "havok_collision_damage_object_can_take_damage", "havok_collision_damage_test_physics_flag",
         "havok_collision_damage_magnitude_squared3d", "havok_collision_damage_index_is_valid",
         "havok_collision_damage_object_is_type", "havok_collision_damage_objects_are_allies",
         "havok_collision_damage_calculate_multiplier", "havok_collision_damage_apply_game_damage",
         "havok_collision_damage_compute_multiplier", "havok_collision_damage_apply_absolute_damage",
-        "havok_collision_damage_collect_objects", "havok_collision_damage_apply_game_damage_recursive",
+        "havok_collision_damage_can_apply_to_object", "havok_collision_damage_apply_game_damage_recursive",
     ),
     "blamlibxbox/character_physics_mode_melee.cpp": (
         "character_physics_mode_melee_velocity_magnitude", "character_physics_mode_melee_velocity_offset",

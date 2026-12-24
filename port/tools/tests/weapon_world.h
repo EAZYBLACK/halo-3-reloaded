@@ -231,7 +231,7 @@ bool action_submit_event(long i,long action) {
 void simulation_action_unit_reload(long,bool,bool) {}
 bool player_is_on_local_machine(long p) { return p==6; }
 long first_person_weapon_state_from_message(short m) { return m; }
-void weapon_stop_first_person_sound(...) {}
+void emulated_first_person_handle_sound_interruptions(...) {}
 void weapon_send_message_to_unit(long, int id) { world.message = id; }
 long weapon_effect_new(long,long,long effect,float,float) { return world.effect = effect; }
 void weapon_detonate(long) { ++world.detonations; }
@@ -307,7 +307,7 @@ IGNORE(unit_active_camouflage_ding)
 IGNORE(game_engine_set_player_waypoint_action)
 IGNORE(weapons_campaign_player_fired_weapon)
 IGNORE(ai_handle_unit_effect)
-IGNORE(effect_create_on_object)
+IGNORE(effect_new_from_object_explicit)
 IGNORE(effect_delete_internal)
 IGNORE(object_set_model_state_property_per_region)
 IGNORE(damage_effect_new_on_weapon)
