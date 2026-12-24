@@ -22,9 +22,9 @@ struct mover_state
         short smash_ticks;
         struct {
             char task_prefix_storage[16];
-            bool has_vector;
+            bool phase_destination_valid;
             char vector_alignment[3];
-            real_point3d vector;
+            real_point3d phase_destination;
         } surge;
     };
     long target;
@@ -35,7 +35,7 @@ struct mover_state
             char target_prefix_storage[8];
             short timer;
             short squad_index;
-            short spawn_index;
+            short fire_team_index;
             short location_index;
         } emit_ai;
         struct { char target_prefix_storage[18]; unsigned char deployed; } turret;
@@ -62,8 +62,8 @@ typedef char mover_prediction_active_offset[(offsetof(mover_state, prediction_ac
 typedef char mover_action_size[(sizeof(mover_state) == 0x6c) ? 1 : -1];
 typedef char mover_smash_target_offset[(offsetof(mover_state, smash_target_index) == 0x18) ? 1 : -1];
 typedef char mover_smash_ticks_offset[(offsetof(mover_state, smash_ticks) == 0x1c) ? 1 : -1];
-typedef char mover_surge_flag_offset[(offsetof(mover_state, surge.has_vector) == 0x2c) ? 1 : -1];
-typedef char mover_surge_vector_offset[(offsetof(mover_state, surge.vector) == 0x30) ? 1 : -1];
+typedef char mover_surge_flag_offset[(offsetof(mover_state, surge.phase_destination_valid) == 0x2c) ? 1 : -1];
+typedef char mover_surge_phase_destination_offset[(offsetof(mover_state, surge.phase_destination) == 0x30) ? 1 : -1];
 typedef char mover_emit_timer_offset[(offsetof(mover_state, emit_ai.timer) == 0x48) ? 1 : -1];
 typedef char mover_emit_flags_offset[(offsetof(mover_state, turret.deployed) == 0x52) ? 1 : -1];
 typedef char mover_berserk_offset[(offsetof(mover_state, berserk.stow_weapon) == 0x50) ? 1 : -1];

@@ -51,7 +51,7 @@ struct cs_command
 {
     signed char atom_type;
     char flags;
-    short index;                                  // the atom's integer argument (direction, vocalization, formation, grenade mode)
+    short atom_modifier;                                  // the atom's integer argument (direction, vocalization, formation, grenade mode)
     union {
         float parameter;
         long formation_index;
@@ -65,7 +65,7 @@ struct cs_command
         long point_ref;
         long object_index;                        // the target atoms
     };
-    long seat_ref;
+    long ref_index2;
 };
 
 // The running state of one atom. cs_command_start stores the command's atom type at +0 and the start result at

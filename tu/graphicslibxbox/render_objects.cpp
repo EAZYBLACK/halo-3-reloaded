@@ -392,7 +392,7 @@ static __forceinline void render_objects_clear_element_weights(s_sky_atm_paramet
   for (long i = 0; i < element_tag->atmosphere_settings.count; i++) {
     c_atmosphere_setting *element = (c_atmosphere_setting *)(&((c_atmosphere_setting *)element_tag->atmosphere_settings.address)[i]);
     element->weight = 0.0f;
-    element->cluster_weight = 0.0f;
+    element->effect_weight = 0.0f;
   }
 }
 
@@ -423,7 +423,7 @@ extern "C" void render_objects_update_element_weights(s_cluster_reference cluste
     c_atmosphere_setting *element = (c_atmosphere_setting *)render_objects_get_cluster_element(cluster_reference, &name);
     if (element != 0) {
       element->weight = 1.0f;
-      element->cluster_weight = 1.0f;
+      element->effect_weight = 1.0f;
     }
     return;
   }
@@ -450,9 +450,9 @@ extern "C" void render_objects_update_element_weights(s_cluster_reference cluste
       render_objects_element_add_weight(&element->weight, weight);
       if (element_tag->flags & 1) {
         if (render_objects_cluster_references_equal(cluster_references[i], cluster_reference))
-          element->cluster_weight = 1.0f;
+          element->effect_weight = 1.0f;
       } else {
-        render_objects_element_add_weight(&element->cluster_weight, weight);
+        render_objects_element_add_weight(&element->effect_weight, weight);
       }
     }
   }
@@ -508,7 +508,7 @@ long c_object_renderer::add_context_mesh_part(struct s_mesh_part_counter *counte
     s_context_mesh_part *part = &globals->mesh_parts[index];
     part->flags = ((unsigned long)_sym_p7);
     part->object_info = _sym_p1;
-    part->data = data;
+    part->subpart_bitvector = data;
     part->part_index = part_index;
     part->mesh_index = mesh_index;
     part->region_index = region_index;
@@ -888,7 +888,7 @@ extern "C" void render_objects_accumulate_atmosphere(s_cluster_reference cluster
 {
   if ((setting->flags & 1) != 0) {
     if (weight > 0.0f)
-      parameters->valid = true;
+      parameters->atmosphere_enabled = true;
     real_rgb_color color;
     real_vector3d direction;
     atmosphere_get_sun_parameters(cluster, setting, &color, &direction);
@@ -898,39 +898,39 @@ extern "C" void render_objects_accumulate_atmosphere(s_cluster_reference cluster
     parameters->sun_direction.i = direction.i * weight + parameters->sun_direction.i;
     parameters->sun_direction.j = direction.j * weight + parameters->sun_direction.j;
     parameters->sun_direction.k = direction.k * weight + parameters->sun_direction.k;
-    parameters->sun_intensity = setting->distance_bias * weight + parameters->sun_intensity;
-    parameters->distance_bias = setting->max_fog_thickness * weight + parameters->distance_bias;
+    parameters->distance_bias = setting->distance_bias * weight + parameters->distance_bias;
+    parameters->max_fog_thickness = setting->max_fog_thickness * weight + parameters->max_fog_thickness;
     parameters->rayleigh_scattering.red = setting->beta_m.i * weight + parameters->rayleigh_scattering.red;
     parameters->rayleigh_scattering.green = setting->beta_m.j * weight + parameters->rayleigh_scattering.green;
     parameters->rayleigh_scattering.blue = setting->beta_m.k * weight + parameters->rayleigh_scattering.blue;
     parameters->mie_scattering.red = setting->beta_p.i * weight + parameters->mie_scattering.red;
     parameters->mie_scattering.green = setting->beta_p.j * weight + parameters->mie_scattering.green;
     parameters->mie_scattering.blue = setting->beta_p.k * weight + parameters->mie_scattering.blue;
-    parameters->fog_color.red = setting->beta_m_theta_prefix.i * weight + parameters->fog_color.red;
-    parameters->fog_color.green = setting->beta_m_theta_prefix.j * weight + parameters->fog_color.green;
-    parameters->fog_color.blue = setting->beta_m_theta_prefix.k * weight + parameters->fog_color.blue;
-    parameters->mie_color.red = setting->beta_p_theta_prefix.i * weight + parameters->mie_color.red;
-    parameters->mie_color.green = setting->beta_p_theta_prefix.j * weight + parameters->mie_color.green;
-    parameters->mie_color.blue = setting->beta_p_theta_prefix.k * weight + parameters->mie_color.blue;
-    parameters->mie_anisotropy = setting->sun_phase_function * weight + parameters->mie_anisotropy;
-    parameters->rayleigh_height = setting->sea_level * weight + parameters->rayleigh_height;
-    parameters->fog_intensity = setting->mie_height_scale * weight + parameters->fog_intensity;
-    parameters->mie_height = setting->rayleigh_height_scale * weight + parameters->mie_height;
+    parameters->fog_color.red = setting->beta_m_angular_prefix.i * weight + parameters->fog_color.red;
+    parameters->fog_color.green = setting->beta_m_angular_prefix.j * weight + parameters->fog_color.green;
+    parameters->fog_color.blue = setting->beta_m_angular_prefix.k * weight + parameters->fog_color.blue;
+    parameters->mie_color.red = setting->beta_p_angular_prefix.i * weight + parameters->mie_color.red;
+    parameters->mie_color.green = setting->beta_p_angular_prefix.j * weight + parameters->mie_color.green;
+    parameters->mie_color.blue = setting->beta_p_angular_prefix.k * weight + parameters->mie_color.blue;
+    parameters->henyey_greenstein = setting->hg * weight + parameters->henyey_greenstein;
+    parameters->reference_datum_plane = setting->reference_datum_plane * weight + parameters->reference_datum_plane;
+    parameters->mie_height = setting->mie_height_scale * weight + parameters->mie_height;
+    parameters->rayleigh_height = setting->rayleigh_height_scale * weight + parameters->rayleigh_height;
     if ((setting->flags & 4) != 0) {
-      parameters->patchy_density = setting->sheet_density * weight + parameters->patchy_density;
-      parameters->patchy_start_distance = setting->full_intensity_height * weight + parameters->patchy_start_distance;
-      parameters->patchy_end_distance = setting->half_intensity_height * weight + parameters->patchy_end_distance;
-      parameters->patchy_velocity.i = setting->wind_direction.i * weight + parameters->patchy_velocity.i;
-      parameters->patchy_velocity.j = setting->wind_direction.j * weight + parameters->patchy_velocity.j;
-      parameters->patchy_velocity.k = setting->wind_direction.k * weight + parameters->patchy_velocity.k;
+      parameters->patchy_density = setting->patchy_fog_density * weight + parameters->patchy_density;
+      parameters->full_intensity_height = setting->full_intensity_height * weight + parameters->full_intensity_height;
+      parameters->half_intensity_height = setting->half_intensity_height * weight + parameters->half_intensity_height;
+      parameters->wind_direction.i = setting->wind_direction.i * weight + parameters->wind_direction.i;
+      parameters->wind_direction.j = setting->wind_direction.j * weight + parameters->wind_direction.j;
+      parameters->wind_direction.k = setting->wind_direction.k * weight + parameters->wind_direction.k;
     }
   }
 }
 
-typedef char render_objects_lighting_probe_offset[(offsetof(render_lighting, sample.red) == 0x18) ? 1 : -1];
+typedef char render_objects_lighting_probe_offset[(offsetof(render_lighting, sample.light_probe_r) == 0x18) ? 1 : -1];
 typedef char render_objects_lighting_direction_offset[(offsetof(render_lighting, sample.dominant_light_direction) == 0x1e0) ? 1 : -1];
-typedef char render_objects_lighting_scale_offset[(offsetof(render_lighting, sample.light_scale) == 0x200) ? 1 : -1];
-typedef char render_objects_lighting_index_offset[(offsetof(render_lighting, unknown) == 0x214) ? 1 : -1];
+typedef char render_objects_lighting_scale_offset[(offsetof(render_lighting, sample.chocalate_mountain_scale) == 0x200) ? 1 : -1];
+typedef char render_objects_lighting_index_offset[(offsetof(render_lighting, cinematic_sh_light_index) == 0x214) ? 1 : -1];
 
 // @address 0x8e6898 g_lighting_debug_mode
 
@@ -967,7 +967,7 @@ static __forceinline void render_objects_clip_plane_from_entry(const s_cinematic
 extern "C" void render_objects_update_clip_planes(void *view)
 {
     const s_cinematics_new_group *entries = cinematic_new_globals->groups;
-    long count = cinematic_new_globals->group_count;
+    long count = cinematic_new_globals->clip_count;
     D3DXMATRIX projection;
     memcpy(&projection, &c_player_view::get_current()->get_rasterizer_projection()->projection_matrix, sizeof(projection));
     D3DXMatrixTranspose(&projection, &projection);
@@ -1020,11 +1020,11 @@ static __forceinline const s_model_skinning_matrix *render_objects_skinning_regi
     const s_model_skinning *skinning, long region_index, long *matrix_count)
 {
   *matrix_count = skinning->regions[region_index].node_matrix_count;
-  return &skinning->base_node_matrices[(short)skinning->regions[region_index].first_node_matrix];
+  return &skinning->base_node_matrices[(short)skinning->regions[region_index].first_matrix_index];
 }
 static __forceinline const s_model_skinning_matrix *render_objects_skinning_rigid_matrix(const s_model_skinning *skinning, long region_index)
 {
-  return &skinning->base_node_matrices[(short)skinning->regions[region_index].first_node_matrix];
+  return &skinning->base_node_matrices[(short)skinning->regions[region_index].first_matrix_index];
 }
 
 // @address 0x480b80 ?render_object_context_mesh_part@c_object_renderer@@SAXPAUs_context_mesh_part@@W4e_entry_point@@@Z
@@ -1102,28 +1102,28 @@ extern "C" long render_objects_set_lighting_constants(const render_lighting *lig
         const render_lighting *entry = lighting;
         if (lighting)
         {
-            long index = lighting->unknown;
-            if (index >= 0 && index < globals->object_entry_count)
+            long index = lighting->cinematic_sh_light_index;
+            if (index >= 0 && index < globals->sh_light_count)
                 entry = &globals->object_entries[index].lighting;
             if (entry)
             {
                 float scale = 1.0f;
-                if (lighting->sample.light_scale > 0.0f && g_lighting_debug_mode == 0)
+                if (lighting->sample.chocalate_mountain_scale > 0.0f && g_lighting_debug_mode == 0)
                 {
-                    const float *red = entry->sample.red;
-                    const float *green = entry->sample.green;
-                    const float *blue = entry->sample.blue;
+                    const float *red = entry->sample.light_probe_r;
+                    const float *green = entry->sample.light_probe_g;
+                    const float *blue = entry->sample.light_probe_b;
                     float sum = render_objects_lighting_luminance_sum(red, green, blue);
                     if (sum <= 0.001f)
                         sum = 0.001f;
-                    float requested = lighting->sample.light_scale / sum;
+                    float requested = lighting->sample.chocalate_mountain_scale / sum;
                     if (requested > scale)
                         scale = requested;
                 }
-                c_lighting_interface::calculate_and_set_ravi_constants(entry->sample.red, entry->sample.green,
-                    entry->sample.blue, scale);
+                c_lighting_interface::calculate_and_set_ravi_constants(entry->sample.light_probe_r, entry->sample.light_probe_g,
+                    entry->sample.light_probe_b, scale);
                 c_lighting_interface::set_object_dominant_light_direction_and_intensity(
-                    &entry->sample.dominant_light_direction, &entry->sample.dominant_light_color);
+                    &entry->sample.dominant_light_direction, &entry->sample.dominant_light_intensity);
                 result = 1;
             }
         }
@@ -1185,7 +1185,7 @@ extern "C" void render_objects_render_object_context(long object_index, long ent
       }
       if ((part->flags & p2) != 0) {
         if ((part->flags & 8) != 0) {
-          c_object_renderer::render_object_context_instances(part, (e_entry_point)entry_point, part->data, context->parameters, p2);
+          c_object_renderer::render_object_context_instances(part, (e_entry_point)entry_point, part->subpart_bitvector, context->parameters, p2);
         } else {
           render_objects_render_clipped_mesh_part(part, entry_point, p2, first_part == 0);
           first_part = false;
@@ -1307,12 +1307,12 @@ extern "C" void render_objects_update_visible_subparts(long render)
     {
         render_objects_static_lighting_hierarchy_levels levels = {{255, 255, 255, 255}};
         s_object_marker_globals *state = render_objects_get_subpart_state();
-        state->active = true;
-        ++state->mark;
+        state->object_marker_initialized = true;
+        ++state->marker_magic_number;
         render_objects_add_visible_hierarchy(c_visible_items::m_items.skies.entries[0], global_origin3d, 999999.0f, render,
             true, true, true, -1, levels, false, false, -1);
         c_visibility_collection::render_objects_generate_visible_subparts();
-        render_objects_get_subpart_state()->active = false;
+        render_objects_get_subpart_state()->object_marker_initialized = false;
     }
 }
 
@@ -1361,7 +1361,7 @@ extern "C" void render_objects_render_transparent_pass(c_player_view *view)
     globals->marker_object_counts[globals->marker_depth] = globals->object_count;
     globals->marker_mesh_part_counts[globals->marker_depth] = globals->mesh_part_count;
   }
-  c_transparency_renderer::m_markers[transparency_depth].first_transparent_index = saved_count;
+  c_transparency_renderer::m_markers[transparency_depth].starting_transparent_index = saved_count;
   c_transparency_renderer::transparent_sorted_order.set_count(saved_count);
   c_visible_items::push_marker();
   render_objects_update_visible_subparts(user_index);
@@ -1609,7 +1609,7 @@ extern "C" void render_objects_submit_active_camo_parts(
                                     real_point3d position = *global_origin3d;
                                     if (part->transparent_sorting_index != -1 && (mesh->flags & 2) == 0)
                                         position =
-                                            ((const s_transparent_sorting_node *)render_geometry->part_sorting_position.address)
+                                            ((const s_transparent_sorting_node *)render_geometry->positioning.address)
                                                 [part->transparent_sorting_index].position;
                                     c_object_renderer::add_transparent_mesh_part(
                                         (const s_render_geometry *)render_geometry, (const s_mesh *)mesh, (const s_part *)part,
@@ -1686,7 +1686,7 @@ extern "C" void render_objects_submit_object_mesh_parts(s_object_render_context 
                                 real_point3d position = *global_origin3d;
                                 if (part->transparent_sorting_index != -1 && (mesh->flags & 2) == 0)
                                     position =
-                                            ((const s_transparent_sorting_node *)render_geometry->part_sorting_position.address)
+                                            ((const s_transparent_sorting_node *)render_geometry->positioning.address)
                                                 [part->transparent_sorting_index].position;
                                 if (is_transparent) {
                                     unsigned char sort_layer =
@@ -1727,10 +1727,10 @@ extern "C" void render_objects_submit_primary_hierarchy(long *visibility_object_
     unsigned char lighting_flag = (submit_flags >> 3) & 1;
     bool shield_impact = submit_transparent && (submit_flags & 4) == 0 &&
         (((visibility->render_setup.flags & 8) != 0 && ((s_shader_extern_info *)object_info->shader_extern_info)->shield_damage) ||
-            ((s_shader_extern_info *)object_info->shader_extern_info)->shield);
+            ((s_shader_extern_info *)object_info->shader_extern_info)->overshield_amount);
     long active_camo_value = inherited_active_camo;
-    if (((s_shader_extern_info *)object_info->shader_extern_info)->camouflage != 0)
-        active_camo_value = ((s_shader_extern_info *)object_info->shader_extern_info)->camouflage;
+    if (((s_shader_extern_info *)object_info->shader_extern_info)->active_camo_amount != 0)
+        active_camo_value = ((s_shader_extern_info *)object_info->shader_extern_info)->active_camo_amount;
     if ((visibility->render_setup.flags & 4) != 0 || (submit_flags & 2) != 0)
         active_camo_value = 0;
     bool submit_mesh_parts = false;
@@ -1753,7 +1753,7 @@ extern "C" void render_objects_submit_primary_hierarchy(long *visibility_object_
         }
         else
         {
-            if (((s_shader_extern_info *)object_info->shader_extern_info)->override_material)
+            if (((s_shader_extern_info *)object_info->shader_extern_info)->tron_amount)
             {
                 submit_mesh_parts = true;
                 flags = (flags & ~1) | 128;
@@ -1811,10 +1811,10 @@ extern "C" void render_objects_submit_special_hierarchy(long *visibility_object_
     unsigned char lighting_flag = (submit_flags >> 3) & 1;
     bool shield_impact = submit_transparent && (submit_flags & 4) == 0 &&
         (((visibility->render_setup.flags & 8) != 0 && ((s_shader_extern_info *)object_info->shader_extern_info)->shield_damage) ||
-            ((s_shader_extern_info *)object_info->shader_extern_info)->shield);
+            ((s_shader_extern_info *)object_info->shader_extern_info)->overshield_amount);
     long active_camo_value = inherited_active_camo;
-    if (((s_shader_extern_info *)object_info->shader_extern_info)->camouflage != 0)
-        active_camo_value = ((s_shader_extern_info *)object_info->shader_extern_info)->camouflage;
+    if (((s_shader_extern_info *)object_info->shader_extern_info)->active_camo_amount != 0)
+        active_camo_value = ((s_shader_extern_info *)object_info->shader_extern_info)->active_camo_amount;
     if ((visibility->render_setup.flags & 4) != 0 || (submit_flags & 2) != 0)
         active_camo_value = 0;
     s_object_render_context *context = 0;
@@ -1938,7 +1938,7 @@ static __forceinline void render_objects_shield_time_constant(const s_object_ren
 {
     constant->i = game_time_get_safe_in_seconds();
     constant->j = context->shader_extern_info->shield_damage * (1.0f / 255.0f);
-    constant->k = context->shader_extern_info->shield * (1.0f / 51.0f);
+    constant->k = context->shader_extern_info->overshield_amount * (1.0f / 51.0f);
 }
 
 // @address 0x4804d0 render_objects_render_shield_impact
@@ -1958,7 +1958,7 @@ extern "C" void render_objects_render_shield_impact(const void *user_data, long 
         const c_rasterizer_globals *rasterizer_globals =
             global_game_globals->rasterizer_globals_ref.index != -1 ?
             (const c_rasterizer_globals *)tag_get('rasg', global_game_globals->rasterizer_globals_ref.index) : 0;
-        long shield_impact_index = rasterizer_globals->m_default_shield_impact.index;
+        long shield_impact_index = rasterizer_globals->m_shield_impact_parameters.index;
         shield = shield_impact_index != -1 ?
             (const s_shield_impact_definition *)global_tag_instances[datum_index_to_absolute_index(shield_impact_index)].definition : 0;
     }
@@ -2030,7 +2030,7 @@ extern "C" void render_objects_render_shield_impact(const void *user_data, long 
         real_vector4d vertex_constants;
         vertex_constants.i = shield->vertex_scale;
         c_rasterizer::set_vertex_shader_constant(228, 1, &vertex_constants);
-        render_mesh_part_no_material(geometry, part->mesh_index, part->part_index, part->data);
+        render_mesh_part_no_material(geometry, part->mesh_index, part->part_index, part->subpart_bitvector);
     }
     if (g_render_static_lighting_active == 0)
         c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_off);
@@ -2366,7 +2366,7 @@ void c_player_view::render()
     lights->user_index = light_owner;
     lights->build_simple_light_draw_list(user_index, lights->exposure);
     s_weighted_atmosphere_parameters atmosphere;
-    atmosphere.valid = false;
+    atmosphere.atmosphere_enabled = false;
     atmosphere_constants_index = -1;
     memset(&atmosphere.sun_color, 0, sizeof(atmosphere) - offsetof(s_weighted_atmosphere_parameters, sun_color));
     c_atmosphere_fog_interface::populate_atmosphere_parameters(starting_cluster, &atmosphere);

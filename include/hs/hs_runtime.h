@@ -20,14 +20,14 @@ struct hs_destination_pointer {
 
 struct hs_global_runtime {
     short identifier;
-    short type;
+    short distributed_global_runtime_index;
     hs_value value;
 };
 
 struct hs_stack_frame {
     long expression_index;
     long script_index;
-    hs_destination_pointer destination;
+    hs_destination_pointer child_result;
     short parameters_offset;
     short previous;
     short size;

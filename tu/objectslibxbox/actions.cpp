@@ -223,7 +223,7 @@ enum e_action_hoist;
 
 
 
-struct s_unit_action_player_melee_strike { long animation_name, unit_message, animation; };
+struct s_unit_action_player_melee_strike { long melee_action, first_person_weapon_message, animation; };
 
 #include "units/unit_messages.h"
 
@@ -261,8 +261,8 @@ struct s_unit_action_player_melee_strike { long animation_name, unit_message, an
 #include "physics/collision_types.h"
 
 typedef char actions_layout_guard_7[(sizeof(void *) != 4 || ((sizeof(s_damage_data) == 0x94))) ? 1 : -1];
-typedef char actions_layout_guard_8[(offsetof(s_damage_data, cone_direction) == 0x6c) ? 1 : -1];
-typedef char actions_layout_guard_9[(sizeof(void *) != 4 || ((offsetof(s_damage_data, proximity) == 0x8c))) ? 1 : -1];
+typedef char actions_layout_guard_8[(offsetof(s_damage_data, area_of_effect_forward) == 0x6c) ? 1 : -1];
+typedef char actions_layout_guard_9[(sizeof(void *) != 4 || ((offsetof(s_damage_data, optional_batchifier) == 0x8c))) ? 1 : -1];
 typedef char actions_layout_guard_10[(sizeof(void *) != 4 || ((sizeof(collision_result) == 0x60))) ? 1 : -1];
 typedef char actions_layout_guard_11[(sizeof(void *) != 4 || ((offsetof(collision_result, global_material) == 0x20))) ? 1 : -1];
 typedef char actions_layout_guard_12[(sizeof(void *) != 4 || ((offsetof(collision_result, material_index) == 0x5a))) ? 1 : -1];
@@ -321,7 +321,7 @@ void c_motor_request::setup_leap_anticipation(e_action action_index, long animat
     }
     else
         leap.has_vector = false;
-    m_valid = true;
+    m_initialized = true;
 }
 
 
@@ -354,7 +354,7 @@ bool action_stop_custom_animation_submit(long unit_index, const action_request *
     motor_request.m_force = false;
     motor_request.action = (e_action)(request->action);
     motor_request.m_task = _motor_task_stop_animation;
-    motor_request.m_valid = true;
+    motor_request.m_initialized = true;
     if (motor_system_submit(unit_index,&motor_request) != 0)
         result = true;
     return result;
@@ -377,7 +377,7 @@ bool unit_action_vehicle_entry_submit(long object_index, const action_request *s
     update.m_force = source->update.flag;
     update.action = _action_vehicle_enter;
     update.m_task = (e_motor_task)(0x1a);
-    update.m_valid = true;
+    update.m_initialized = true;
     return motor_system_submit(object_index, &update) != 0;
 }
 
@@ -489,7 +489,7 @@ bool unit_action_vehicle_exit_and_detach_submit(long unit_index, const action_re
     motor_request.m_task = _motor_task_exit;
     motor_request.bytes.a = 1;
     motor_request.bytes.d = 1;
-    motor_request.m_valid = true;
+    motor_request.m_initialized = true;
     return motor_system_submit(unit_index, &motor_request) != 0;
 }
 
@@ -501,7 +501,7 @@ bool unit_action_takeoff_submit(long object_index, const action_request *source)
     update.m_force = false;
     update.action = _action_takeoff;
     update.m_task = (e_motor_task)(0xc);
-    update.m_valid = true;
+    update.m_initialized = true;
     return motor_system_submit(object_index, &update) != 0;
 }
 
@@ -515,7 +515,7 @@ bool unit_action_perch_submit(long object_index, const action_request *source)
     update.m_force = false;
     update.action = _action_perch;
     update.m_task = (e_motor_task)(13);
-    update.m_valid = true;
+    update.m_initialized = true;
     return motor_system_submit(object_index, &update) != 0;
 }
 
@@ -528,7 +528,7 @@ bool unit_action_climb_attach_submit(long object_index, const action_request *so
     motor_request.attach.point = source->attach.point;
     motor_request.attach.vector = source->attach.vector;
     motor_request.attach.flag = source->attach.flag;
-    motor_request.m_valid = true;
+    motor_request.m_initialized = true;
     return motor_system_submit(object_index, &motor_request) != _motor_result_failed;
 }
 
@@ -540,7 +540,7 @@ bool unit_action_climb_detach_submit(long object_index, const action_request *so
     r.aligned_vectors.b = source->motion.velocity;
     r.action = _action_climb_detach;
     r.m_task = (e_motor_task)(16);
-    r.m_valid = true;
+    r.m_initialized = true;
     r.aligned_vectors.a = source->motion.position;
     return motor_system_submit(object_index, &r) != 0;
 }
@@ -555,7 +555,7 @@ bool unit_action_open_submit(long object_index, struct action_request const * so
     update.m_force = false;
     update.action = _action_open;
     update.m_task = _motor_task_open;
-    update.m_valid = true;
+    update.m_initialized = true;
     return motor_system_submit(object_index, &update) == 2;
 }
 
@@ -568,7 +568,7 @@ bool unit_action_close_submit(long object_index, const action_request *source)
     update.m_force = false;
     update.action = _action_close;
     update.m_task = (e_motor_task)(24);
-    update.m_valid = true;
+    update.m_initialized = true;
     return motor_system_submit(object_index, &update) == 2;
 }
 
@@ -580,7 +580,7 @@ bool unit_action_vehicle_flip_submit(long object_index, const action_request *so
     update.m_force = false;
     update.action = _action_vehicle_flip;
     update.m_task = (e_motor_task)(0x19);
-    update.m_valid = true;
+    update.m_initialized = true;
     return motor_system_submit(object_index, &update) != 0;
 }
 
@@ -594,7 +594,7 @@ bool unit_action_wall_lean_submit(long object_index, const action_request *sourc
     update.m_force = false;
     update.action = _action_wall_lean;
     update.m_task = (e_motor_task)(18);
-    update.m_valid = true;
+    update.m_initialized = true;
     return motor_system_submit(object_index, &update) != 0;
 }
 
@@ -608,7 +608,7 @@ bool unit_action_wall_lean_open_submit(long object_index, const action_request *
     update.m_force = false;
     update.action = _action_wall_lean_open;
     update.m_task = (e_motor_task)(17);
-    update.m_valid = true;
+    update.m_initialized = true;
     return motor_system_submit(object_index, &update) != 0;
 }
 
@@ -638,7 +638,7 @@ extern "C" void unit_action_clear_target(long unit_index, long action)
     mover_state *state = (mover_state *)((char *)unit + unit->unit.action_offset);
     if ((1 << object_header_get(unit_index)->object_type) & 0x1003)
     {
-        if (unit->unit.actor_index != -1 && !state->interaction.type)
+        if (unit->unit.actor_index != -1 && !state->interaction.object_interaction)
             actor_hint_reserve(unit->unit.actor_index, state->interaction.hint, false);
     }
     state->interaction.clear();
@@ -690,8 +690,8 @@ extern "C" void unit_action_reset_player_ticks(long handle)
     player = datum_get_typed<actor_datum>(actor_data, object->unit.actor_index);
     player->morph.pending_form = -1;
     player->morph.pending_form_priority = -1;
-    player->morph.immediate_morph = 0;
-    player->morph.force_morph = 0;
+    player->morph.pending_form_is_default = 0;
+    player->morph.pending_form_propagate = 0;
 }
 
 // 0x37d488
@@ -710,7 +710,7 @@ bool unit_action_leap_submit(long object_index, const action_request *source)
     r.aligned_vectors.a = source->vectors.position;
     r.action = _action_leap;
     r.m_task = (e_motor_task)(42);
-    r.m_valid = true;
+    r.m_initialized = true;
     r.aligned_vectors.b = source->vectors.velocity;
     return motor_system_submit(object_index, &r) != 0;
 }
@@ -720,15 +720,15 @@ bool action_surge_submit(long unit_index, const action_request *request)
 {
     bool result = false;
     c_motor_request motor_request;
-    motor_request.setup_surge(48, request->surge.value);
+    motor_request.setup_surge(48, request->surge.time);
     if (motor_system_submit(unit_index, &motor_request) != 0)
     {
-        if (request->surge.has_vector)
+        if (request->surge.phase_destination_valid)
         {
             unit_datum *datum = (unit_datum *)object_header_get(unit_index)->datum;
             mover_state *state = (mover_state *)((char *)datum + datum->unit.action_offset);
-            state->surge.has_vector = true;
-            state->surge.vector = request->surge.vector;
+            state->surge.phase_destination_valid = true;
+            state->surge.phase_destination = request->surge.phase_destination;
         }
         result = true;
     }
@@ -761,13 +761,13 @@ void action_surge_finished(long unit_index, e_action action)
         {
             actor_datum *actor = datum_get_typed<actor_datum>(actor_data, datum->unit.actor_index);
             character_vitality_properties *vitality = character_definition_vitality_properties_get(actor->character_index);
-            datum->object.shield_stun_ticks = (short)actions_seconds_to_ticks_round(vitality->surge_duration);
+            datum->object.shield_stun_ticks = (short)actions_seconds_to_ticks_round(vitality->shield_stun_time);
         }
     }
-    if (state->surge.has_vector)
+    if (state->surge.phase_destination_valid)
     {
         has_point = true;
-        point = state->surge.vector;
+        point = state->surge.phase_destination;
     }
     else if (((1 << object_header_get(unit_index)->object_type) & 0x1003) != 0 && datum->unit.actor_index != -1)
     {
@@ -782,7 +782,7 @@ void action_surge_finished(long unit_index, e_action action)
                 surge = (character_guardian_properties *)definition->guardian_properties.address;
                 break;
             }
-            tag_index = definition->parent_character.index;
+            tag_index = definition->parent_reference.index;
         }
         has_point = actions_surge_actor_point_get(actor, &point);
         if (has_point && surge != 0 && surge->phase_time > 0.0f)
@@ -809,7 +809,7 @@ bool action_posture_exit_submit(long object_index, const action_request *source)
     update.m_force = false;
     update.m_task = (e_motor_task)(0x20);
     update.bytes.a = 1;
-    update.m_valid = true;
+    update.m_initialized = true;
     update.bytes.d = 0;
     return motor_system_submit(object_index, &update) != 0;
 }
@@ -823,7 +823,7 @@ bool action_infect_submit(long object_index, const action_request *source)
     update.update.index = source->update.index;
     update.m_force = false;
     update.m_task = (e_motor_task)(0x16);
-    update.m_valid = true;
+    update.m_initialized = true;
     return motor_system_submit(object_index, &update) != 0;
 }
 
@@ -835,7 +835,7 @@ bool action_get_infected_submit(long object_index, const action_request *source)
     update.update.value = source->update.value;
     update.m_force = false;
     update.m_task = (e_motor_task)(0x15);
-    update.m_valid = true;
+    update.m_initialized = true;
     return motor_system_submit(object_index, &update) != 0;
 }
 
@@ -877,8 +877,8 @@ bool unit_action_deploy_turret_submit(long unit_index, const action_request *req
 {
     bool success = false;
     c_motor_request motor;
-    motor.setup_animation(38, 226, 710, 0.2f, request->surge.has_vector ? &request->surge.vector : 0, false);
-    if (motor_system_submit(unit_index, &motor) == _motor_result_success)
+    motor.setup_animation(38, 226, 710, 0.2f, request->surge.phase_destination_valid ? &request->surge.phase_destination : 0, false);
+    if (motor_system_submit(unit_index, &motor) == _motor_persistent)
     {
         unit_datum *datum = (unit_datum *)object_header_get(unit_index)->datum;
         mover_state *state = (mover_state *)((char *)datum + datum->unit.action_offset);
@@ -956,22 +956,22 @@ extern "C" bool unit_action_emit_ai_submit(long index, const action_request *req
     unit_datum *datum = (unit_datum *)object_header_get(index)->datum;
     mover_state *state = (mover_state *)((char *)datum + datum->unit.action_offset);
     state->emit_ai.squad_index = request->emit_ai.squad_index;
-    state->emit_ai.spawn_index = request->emit_ai.spawn_index;
+    state->emit_ai.fire_team_index = request->emit_ai.fire_team_index;
     short location_index = request->emit_ai.location_index;
     state->emit_ai.timer = -1;
     state->emit_ai.location_index = location_index;
     c_motor_request motor;
     motor.m_force = false;
     motor.m_open.immediate = false;
-    motor.m_open.pause = false;
+    motor.m_open.startup_only = false;
     motor.action = _action_emit_ai;
     motor.m_task = _motor_task_open;
-    motor.m_valid = true;
+    motor.m_initialized = true;
     bool result;
     unsigned long motor_result = motor_system_submit(index, &motor);
-    if (motor_result >= _motor_result_pending)
+    if (motor_result >= _motor_immediate)
     {
-        if (motor_result != _motor_result_pending)
+        if (motor_result != _motor_immediate)
         {
             if (motor_result >= 3)
                 result = false;
@@ -996,7 +996,7 @@ bool unit_action_emit_ai_update(long unit_index, e_action action)
     {
         bool suppress_squad = (datum->object.damage_flags >> 2) & 1;
         if (!suppress_squad)
-            squad_create(state->emit_ai.squad_index, state->emit_ai.spawn_index, state->emit_ai.location_index, 1, true, false, false);
+            squad_create(state->emit_ai.squad_index, state->emit_ai.fire_team_index, state->emit_ai.location_index, 1, true, false, false);
         result = false;
         state->emit_ai.squad_index = -1;
         state->emit_ai.location_index = -1;
@@ -1018,10 +1018,10 @@ bool unit_action_resurrect_submit(long index, const action_request *request)
     c_motor_request motor_request;
     bool success=false;
     action_interrupt(index,_action_death_ping);
-    motor_request.setup_resurrect(5,request->resurrect.second,request->resurrect.first);
+    motor_request.setup_resurrect(5,request->resurrect.type,request->resurrect.first);
     if(motor_system_submit(index,&motor_request)!=0) {
         if((1<<object_header_get(index)->object_type)&1) {
-            if((unsigned long)(request->resurrect.second-3)<=1) {
+            if((unsigned long)(request->resurrect.type-3)<=1) {
                 mover_datum *object=((mover_datum *)object_get_and_verify_type(index,1));
                 biped_definition *definition=(biped_definition *)tag_get(0, object->object.definition_index);
                 if(definition->reanimation_morph_muffins.index!=-1) widget_type_new_on_object(index,3,definition->reanimation_morph_muffins.index);
@@ -1048,12 +1048,12 @@ void unit_action_morph_finished(long unit_index, e_action action)
 
 
 // The unit's old private view of the manager had this as reset_interpolation(); c_interpolator_control::disable()
-// stores m_duration before m_flags, so the private store order is kept here.
+// stores m_seconds_total before m_flags, so the private store order is kept here.
 static __forceinline void actions_reset_interpolation(c_animation_manager *object)
 {
-    object->m_interpolator.m_time = 0.0f;
+    object->m_interpolator.m_seconds_elapsed = 0.0f;
     object->m_interpolator.m_flags = 0;
-    object->m_interpolator.m_duration = 0.0f;
+    object->m_interpolator.m_seconds_total = 0.0f;
 }
 static __forceinline void actions_object_reset_interpolation(long object_index)
 {
@@ -1095,9 +1095,9 @@ bool action_posture_submit(long index, const action_request *request) {
     c_motor_request motor_request;
     real_point3d position;
     real_vector3d forward;
-    if(request->posture.has_position) { position=request->posture.position; forward=request->posture.forward; }
+    if(request->posture.point_and_alignment_valid) { position=request->posture.position; forward=request->posture.alignment; }
     else { object_get_origin(index,&position); ::object_get_orientation(index, &forward, 0); }
-    motor_request.setup_posture(request->action,request->posture.posture,&position,&forward,request->posture.a,request->posture.b);
+    motor_request.setup_posture(request->action,request->posture.mode_name,&position,&forward,request->posture.immediate,request->posture.use_posture_physics);
     result=motor_system_submit(index,&motor_request);
     return result!=0;
 }
@@ -1127,7 +1127,7 @@ static __forceinline void actions_board_passenger_iterator_new(long unit_index, 
 static __forceinline void actions_board_setup_request(c_motor_request *request, long action)
 {
     request->m_force = false;
-    request->m_valid = true;
+    request->m_initialized = true;
     request->action = (e_action)action;
     request->m_task = _motor_task_board;
 }
@@ -1154,7 +1154,7 @@ bool unit_action_vehicle_entry_update(long unit_index, e_action action)
     {
         if (game_ticks_to_seconds((float)unit->unit.seat_impulse_ticks) < 0.2f)
         {
-            biped_impulse_vehicle_seat(unit_index, _biped_seat_impulse_exit);
+            biped_impulse_vehicle_seat(unit_index, _biped_seat_impulse_enter);
             unit->unit.seat_impulse_ticks++;
         }
     }
@@ -1170,7 +1170,7 @@ bool unit_action_vehicle_exit_update(long unit_index, e_action action)
     {
         if (game_ticks_to_seconds((float)unit->unit.seat_impulse_ticks) < 0.2f)
         {
-            biped_impulse_vehicle_seat(unit_index, _biped_seat_impulse_enter);
+            biped_impulse_vehicle_seat(unit_index, _biped_seat_impulse_exit);
             unit->unit.seat_impulse_ticks++;
         }
     }
@@ -1250,7 +1250,7 @@ bool unit_action_leap_recovery_submit(long unit_index, const action_request *req
 {
     bool success = false;
     c_motor_request motor_request;
-    real_vector3d velocity = request->leap_recovery.velocity;
+    real_vector3d velocity = request->leap_recovery.arrival_velocity;
     real_vector3d normal = request->leap_recovery.normal;
 
     motor_request.setup_leap_recovery(34, 226, 872, k_standard_interpolation_time, 0);
@@ -1392,7 +1392,7 @@ bool unit_action_vehicle_board_submit(long unit_index, const action_request *req
                         }
                     }
 
-                    if (actions_seat_test_flag(seat, _unit_seat_boarding_must_open_target_seat_bit))
+                    if (actions_seat_test_flag(seat, _unit_seat_boarding_enter_seat_bit))
                     {
                         unit_seat *boarding_seat = (unit_seat *)tag_block_get_element_with_size(
                             &parent_definition->seats, seat->index, sizeof(unit_seat));
@@ -1424,13 +1424,13 @@ bool unit_action_vehicle_board_update(long unit_index, e_action action)
     {
         if (game_ticks_to_seconds((float)unit->unit.seat_impulse_ticks) < 0.2f)
         {
-            biped_impulse_vehicle_seat(unit_index, _biped_seat_impulse_exit);
+            biped_impulse_vehicle_seat(unit_index, _biped_seat_impulse_enter);
             unit->unit.seat_impulse_ticks++;
         }
     }
 
     e_unit_animation_key_frame_status key_frame_status = unit_animation_get_key_frame_status(unit_index, true);
-    if (key_frame_status != _unit_animation_key_frame_status_after)
+    if (key_frame_status != _unit_animation_key_frame_status_future)
     {
         unit_evict_parent_seat_occupant(unit_index, false, false);
         finished = true;
@@ -1494,7 +1494,7 @@ bool unit_action_vehicle_ejection_submit(long unit_index, const action_request *
         motor_request.bytes.b = request->bytes.b;
         motor_request.action = _action_vehicle_ejection;
         motor_request.m_task = _motor_task_ejection;
-        motor_request.m_valid = true;
+        motor_request.m_initialized = true;
         if (motor_system_submit(unit_index, &motor_request) != 0)
         {
             unit_update_driver_and_gunner(parent_index);
@@ -1518,7 +1518,7 @@ bool unit_action_melee_ai_submit(long unit_index, const action_request *request)
         else if (state == 77) melee_action = 78;
         else if (!airborne && state != 31)
         {
-            switch (request->melee_ai.melee_type)
+            switch (request->melee_ai.melee_direction)
             {
             case 0: melee_action = 10; break;
             case 1: melee_action = 599; break;
@@ -1530,7 +1530,7 @@ bool unit_action_melee_ai_submit(long unit_index, const action_request *request)
         }
         else melee_action = 70;
         c_motor_request motor_request;
-        motor_request.setup_melee(request->action, melee_action, request->melee_ai.has_vector ? &request->melee_ai.vector : 0, true);
+        motor_request.setup_melee(request->action, melee_action, request->melee_ai.align_facing ? &request->melee_ai.alignment_vector : 0, true);
         if (motor_system_submit(unit_index, &motor_request) != 0) result = true;
     }
     return result;
@@ -1679,8 +1679,8 @@ extern "C" bool unit_action_start_melee_strike(long unit_index, long melee_type,
                 const s_unit_action_player_melee_strike *strike = unit_action_melee_player_choose_strike(weapon_index);
                 if (strike != 0)
                 {
-                    melee_animation = strike->animation_name;
-                    unit_message = (e_unit_messages)strike->unit_message;
+                    melee_animation = strike->melee_action;
+                    unit_message = (e_unit_messages)strike->first_person_weapon_message;
                     first_person_animation = strike->animation;
                 }
             }
@@ -1904,17 +1904,17 @@ bool unit_action_melee_player_submit(long unit_index, const action_request *requ
     if (unit->unit.player_index != -1)
     {
         player_datum *player = datum_get_typed<player_datum>(player_data, unit->unit.player_index);
-        if (player->melee_remaining_ticks > 0 && request->melee_player.flag == 0) can_start = false;
+        if (player->melee_remaining_ticks > 0 && request->melee_player.ignore_melee_suppression_timer == 0) can_start = false;
     }
     if (can_start)
     {
         action_submit_event(unit_index, 47);
         ::unit_unzoom(unit_index, 0);
         if (unit_action_start_melee_strike(unit_index, request->melee_player.type, request->melee_player.target,
-            request->melee_player.mode, request->melee_player.weapon_slot))
+            request->melee_player.target_unit_override, request->melee_player.melee_prediction_type))
         {
             state->last_melee_time = -1;
-            simulation_action_unit_melee_initiate(unit_index, request->melee_player.target, request->melee_player.type, request->melee_player.weapon_slot);
+            simulation_action_unit_melee_initiate(unit_index, request->melee_player.target, request->melee_player.type, request->melee_player.melee_prediction_type);
             ::unit_active_camouflage_ding(unit_index, 0.6f, 0.0f);
             result = true;
         }
@@ -2135,7 +2135,7 @@ bool leap_anticipation_update(long unit_index, e_action action)
         c_animation_channel *channel = motor_animation_task_get_channel(unit_index, task);
         float playback_ratio = 0.0f;
         if (channel->valid())
-            playback_ratio = channel->m_playback_ratio;
+            playback_ratio = channel->m_frame_ratio;
         if (playback_ratio * channel->get_playback_duration() > 0.4f)
         {
             channel->jump_to_last_frame_and_stop();
@@ -2158,7 +2158,7 @@ void leap_anticipation_finished(long unit_index, e_action action)
     action_request request;
     memset(&request, 0, sizeof(request));
     request.action = 33;
-    request.leap_recovery.velocity = datum->biped.leap_recovery_velocity;
+    request.leap_recovery.arrival_velocity = datum->biped.leap_recovery_velocity;
     request.leap_recovery.normal = datum->biped.leap_recovery_normal;
     action_submit(unit_index, &request);
 }
@@ -2200,7 +2200,7 @@ bool action_phase_submit(long unit_index, const action_request *request)
                 unsigned long *physics_flags = &projectile->object.physics_flags;
                 *flags &= ~0x20000;
                 *physics_flags &= ~2;
-                projectile->projectile.flags.set(_projectile_perception_attached_bit, false);
+                projectile->projectile.flags.set(_projectile_attached_bit, false);
                 object_detach(child_index);
                 if (saved)
                     projectile->object.flags |= 0x20000;
@@ -2335,7 +2335,7 @@ static __forceinline short actions_swarm_num_spawners_of_type(long definition_in
  short count=0;
  for(short index=0;index<5;++index) {
   const s_swarm_spawner *spawner=&g_swarm_spawners[index];
-  if(spawner->creature_count>0 && spawner->definition_index==definition_index) ++count;
+  if(spawner->lifetime_ticks>0 && spawner->definition_index==definition_index) ++count;
  }
  return count;
 }
@@ -2364,7 +2364,7 @@ bool unit_action_infection_spew_submit(long unit_index,const action_request *req
     actions_swarm_spawner_definition_new(&spawner);
     spawner.reference.definition_index=infection_definition;
     spawner.reference.starting_location_index=unit_index;
-    spawner.reference.marker_name=properties->infection_marker;
+    spawner.reference.marker_name=properties->tank_spew_marker;
     spawner.count=(short)actions_infection_spawn_ticks();
     object_marker marker;
     if(spawner.reference.marker_name==0 || internal_object_get_markers_by_string_id(unit_index,spawner.reference.marker_name,&marker,1,false)==0)
@@ -2383,7 +2383,7 @@ bool unit_action_infection_spew_submit(long unit_index,const action_request *req
      state->spawner_index=spawner_index;
      c_motor_request motor_request;
      motor_request.setup_animation(52,602,602,actions_infection_blend,0,false);
-     result=motor_system_submit(unit_index,&motor_request)==_motor_result_success;
+     result=motor_system_submit(unit_index,&motor_request)==_motor_persistent;
      if(!result) swarm_spawner_end(spawner_index);
     }
    }
@@ -2504,15 +2504,15 @@ bool unit_action_smash_update(long unit_index, e_action action)
         s_damage_data damage_data;
         damage_data_new(&damage_data, unit_index);
         damage_data.reporting_info = actions_smash_damage_reporting_info_build(3, 0);
-        damage_data.scale[0] = 1.0f;
+        damage_data.scales[0] = 1.0f;
         damage_compute_damage_owner_from_object_index(unit_index, &damage_data.owner);
-        damage_data.damage_owner_object_index = unit_index;
-        damage_data.effect = unit_definition->obstacle_smash_damage.index;
+        damage_data.collision_damage_object_index = unit_index;
+        damage_data.definition_index = unit_definition->obstacle_smash_damage.index;
         damage_data.origin = origin;
-        damage_data.position = damage_data.origin;
+        damage_data.epicenter = damage_data.origin;
         damage_data.direction = smash_vector;
         normalize3d(&damage_data.direction);
-        damage_data.initial_direction = damage_data.direction;
+        damage_data.aoe_force_direction = damage_data.direction;
         actions_smash_object_cause_damage_simple(&damage_data, state->smash_target_index);
     }
 
@@ -2539,7 +2539,7 @@ bool unit_action_smash_update(long unit_index, e_action action)
                             (e_sweetener_size)((unsigned char)target_definition->sweetener_size <= (unsigned char)biped_definition->sweetener_size
                                     ? (unsigned char)target_definition->sweetener_size
                                     : (unsigned char)biped_definition->sweetener_size);
-                        actions_smash_material_effect_new(biped_definition->material_effects.index, unit_index, _effect_type_obstacle_smash,
+                        actions_smash_material_effect_new(biped_definition->material_effects.index, unit_index, _material_effect_collision_medium,
                             sweetener_size, material_type.m_index, true, &origin, global_down3d, &effect_direction, &unit->object.location, 1.0f);
                     }
                 }
@@ -2554,7 +2554,7 @@ bool unit_action_smash_submit(long unit_index, const action_request *request)
 {
     long goal = -1;
     bool valid = true;
-    short melee_type = request->melee_ai.melee_type;
+    short melee_type = request->melee_ai.melee_direction;
     unit_datum *unit = (unit_datum *)object_header_get(unit_index)->datum;
     mover_state *state = (mover_state *)((char *)unit + unit->unit.action_offset);
     switch (melee_type)
@@ -2586,11 +2586,11 @@ bool unit_action_smash_submit(long unit_index, const action_request *request)
         motor_request.action = _action_smash;
         motor_request.m_task = _motor_task_animation;
         motor_request.flurry.animation = 226;
-        motor_request.m_valid = true;
-        state->smash.melee_type = (unsigned char)request->melee_ai.melee_type;
+        motor_request.m_initialized = true;
+        state->smash.melee_type = (unsigned char)request->melee_ai.melee_direction;
         state->smash_target_index = request->play.animation;
         state->smash_ticks = 0;
-        state->smash.weapon_slot = (unsigned char)request->melee_player.weapon_slot;
+        state->smash.weapon_slot = (unsigned char)request->melee_player.melee_prediction_type;
         if (motor_system_submit(unit_index, &motor_request) != _motor_result_failed)
         {
             c_motor_task *task = motor_task_find_by_action(unit_index, _action_smash);
@@ -2628,7 +2628,7 @@ bool unit_action_berserk_submit(long unit_index, const action_request *request)
 
     c_motor_request motor_request;
     motor_request.setup_animation(36, 226, 52, 0.2f, 0, false);
-    if (motor_system_submit(unit_index, &motor_request) == _motor_result_success)
+    if (motor_system_submit(unit_index, &motor_request) == _motor_persistent)
     {
         c_motor_task *task = motor_task_find_by_action(unit_index, _action_berserk);
         if (task && !(motor_animation_task_get_channel(unit_index, task)->m_future_event_flags.get_unsafe() & 1))
@@ -2701,7 +2701,7 @@ static __forceinline bool actions_ping_setup_damage_channel(long unit_index, con
 bool unit_action_ping_submit(long unit_index, const action_request *request)
 {
     signed char type = request->ping.type;
-    signed char region = request->ping.region;
+    signed char region = request->ping.damage_part;
     bool has_direction = false;
     float angle = 0.0f;
     bool result = true;
@@ -2915,7 +2915,7 @@ bool unit_action_vehicle_exit_submit(long unit_index, const action_request *requ
         motor_request.bytes.b = immediate;
         motor_request.bytes.c = false;
         motor_request.bytes.d = false;
-        motor_request.m_valid = true;
+        motor_request.m_initialized = true;
         result = motor_system_submit(unit_index, &motor_request) != 0;
     }
     return result;

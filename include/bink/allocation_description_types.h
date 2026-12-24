@@ -5,9 +5,9 @@
 
 struct s_allocation_description {
     void **destination;
+    unsigned long count;
     unsigned long element_size;
-    unsigned long element_count;
-    unsigned long size;
+    unsigned long unaligned_size;
     long alignment_bits;
 };
 

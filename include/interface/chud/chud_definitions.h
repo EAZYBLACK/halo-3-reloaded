@@ -67,7 +67,7 @@ struct s_chud_widget_base
     string_id name;
     short scripting_class;
     unsigned char flags;
-    unsigned char anchor;
+    unsigned char sort_layer;
     c_typed_tag_block<state> states;
     s_tag_block placement;
     s_tag_block animations;

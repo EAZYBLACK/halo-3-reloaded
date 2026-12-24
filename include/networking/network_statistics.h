@@ -19,7 +19,7 @@ public:
     {
         m_period_duration_msec = 0;
         m_interval_duration_msec = 0;
-        m_period_reciprocal = 0.0f;
+        m_period_inverse_seconds = 0.0f;
     }
     ~c_network_time_statistics() {}
     void initialize(long period_duration_msec);
@@ -45,7 +45,7 @@ public:
     s_network_interval_statistics m_current;
     long m_period_duration_msec;
     long m_interval_duration_msec;
-    float m_period_reciprocal;
+    float m_period_inverse_seconds;
     long m_next_interval_index;
     s_network_interval_statistics m_intervals[20];
     s_network_interval_statistics m_stored_total;

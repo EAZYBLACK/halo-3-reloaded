@@ -103,7 +103,7 @@ float simulation_calculate_position_relevance(const real_point3d *position, floa
         }
         else
         {
-            float cosine = dot_product3d(&player_to_position, &telemetry_data->players[player_index].forward);
+            float cosine = dot_product3d(&player_to_position, &telemetry_data->players[player_index].desired_aiming_vector);
             if (cosine > configuration->maximum_cosine)
             {
                 relevance = 1.0f;
@@ -224,7 +224,7 @@ float simulation_calculate_entity_relevance(long count, const long *indices, flo
                                 view_relevance = entity_relevance_configuration().zoom_relevance[1];
                                 break;
                             }
-                            cosine = dot_product3d(&to_object, &telemetry->players[player].forward);
+                            cosine = dot_product3d(&to_object, &telemetry->players[player].desired_aiming_vector);
                             if (cosine >= minimum_cosine)
                                 in_view = true;
                         }
@@ -508,7 +508,7 @@ void simulation_apply_position_update(long object_index, long context, long resu
         if ((unsigned short)object->object.map_variant_index != 0xffff)
         {
             s_variant_object_datum variant_object;
-            tls_game_engine_globals()->map_info.get_variant_object_datum((short)object->object.map_variant_index, &variant_object);
+            tls_game_engine_globals()->runtime_map_variant.get_variant_object_datum((short)object->object.map_variant_index, &variant_object);
             if (position)
                 variant_object.position = *position;
             if (forward || up)
@@ -516,7 +516,7 @@ void simulation_apply_position_update(long object_index, long context, long resu
                 variant_object.forward = *forward;
                 variant_object.up = *up;
             }
-            tls_game_engine_globals()->map_info.set_variant_object_datum((short)object->object.map_variant_index, &variant_object, false);
+            tls_game_engine_globals()->runtime_map_variant.set_variant_object_datum((short)object->object.map_variant_index, &variant_object, false);
         }
     }
     bool simulation_mode_4 = false;
@@ -583,7 +583,7 @@ e_simulation_game_position_update_result simulation_evaluate_position_update(lon
             small_distance = biped->unit.death_state ? 1.5f : 0.8f;
         }
         float large_distance;
-        if (context == _simulation_game_position_update_context_predicted)
+        if (context == _position_update_context_correction)
             large_distance = vehicle ? g_network_configuration.vehicle_position_update_distance : g_network_configuration.position_update_distance;
         else
             large_distance = vehicle ? g_network_configuration.vehicle_position_update_distance_remote
@@ -626,7 +626,7 @@ e_simulation_game_position_update_result simulation_evaluate_position_update(lon
             else
                 result = _simulation_game_position_update_result_adjust_velocity;
             break;
-        case _simulation_game_position_update_context_predicted:
+        case _position_update_context_correction:
             if (large_update || (position && teleporter_are_points_linked(&current_position, position)))
                 result = vehicle ? _simulation_game_position_update_result_warp : _simulation_game_position_update_result_warp_position;
             else

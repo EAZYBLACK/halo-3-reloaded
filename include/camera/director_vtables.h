@@ -13,7 +13,7 @@ enum e_director_mode
     _director_mode_saved_film,
     _director_mode_observer,
     _director_mode_debug,
-    _director_mode_unused,
+    _director_mode_cable_cam,
     _director_mode_editor
 };
 
@@ -48,10 +48,10 @@ public:
         unsigned char m_camera_storage[0x4c];
 #endif
     };
-    s_observer_command stored_command;
-    __forceinline const s_observer_command *get_last_observer_command() const { return &stored_command; }
+    s_observer_command m_last_observer_command;
+    __forceinline const s_observer_command *get_last_observer_command() const { return &m_last_observer_command; }
     __forceinline c_camera *get_camera() const { return (c_camera *)&m_camera; }
-    float blend;
+    float m_change_camera_pause;
     long m_user_index;
     long watched_player_index;
     union
@@ -66,7 +66,7 @@ public:
 };
 
 typedef char director_size[(sizeof(void *) != 4 || ((sizeof(c_director) == 0x14c))) ? 1 : -1];
-typedef char director_command_offset[(sizeof(void *) != 4 || ((offsetof(c_director, stored_command) == 0x50))) ? 1 : -1];
+typedef char director_command_offset[(sizeof(void *) != 4 || ((offsetof(c_director, m_last_observer_command) == 0x50))) ? 1 : -1];
 typedef char director_user_offset[(sizeof(void *) != 4 || ((offsetof(c_director, m_user_index) == 0x140))) ? 1 : -1];
 
 #endif // CAMERA_DIRECTOR_VTABLES_H

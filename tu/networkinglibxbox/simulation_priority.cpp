@@ -123,22 +123,22 @@ float simulation_calculate_entity_update_priority(const s_simulation_entity *ent
     if (simulation_priority_entity_uses_special_configuration(entity))
         configuration = &g_network_configuration.records[k_simulation_entity_type_count].update;
 
-    if (configuration->base_priority > 0.0f)
-        return configuration->base_priority;
+    if (configuration->constant_priority > 0.0f)
+        return configuration->constant_priority;
 
     float priority = 0.0f;
     bool special = false;
     unsigned long update_flags = update_data->update_mask;
-    float relevance = simulation_calculate_entity_relevance(1, &entity->entity_index, configuration->relevance_radius, update_data->telemetry, &special);
+    float relevance = simulation_calculate_entity_relevance(1, &entity->entity_index, configuration->zero_relevance_distance, update_data->telemetry, &special);
     if (relevance_out)
         *relevance_out = relevance;
 
     if (entity_type == _simulation_entity_type_first_object)
     {
         if (special)
-            return configuration->special_priority;
+            return configuration->player_priority;
         if (update_flags & 1)
-            return configuration->flagged_priority;
+            return configuration->dead_priority;
     }
 
     if (simulation_entity_type_is_object(entity_type) &&
@@ -153,17 +153,17 @@ float simulation_calculate_entity_update_priority(const s_simulation_entity *ent
     if (period_out)
         *period_out = period;
 
-    unsigned long last_update_time = update_data->last_update_time;
+    unsigned long last_update_time = update_data->update_timestamp;
     long time_since_update = (g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount()) - last_update_time;
     if (time_since_update < period)
     {
-        priority = configuration->initial_minimum_priority +
-            (configuration->initial_maximum_priority - configuration->initial_minimum_priority) * relevance;
+        priority = configuration->normal_minimum_priority +
+            (configuration->normal_maximum_priority - configuration->normal_minimum_priority) * relevance;
     }
-    else if (time_since_update < configuration->maximum_delay)
+    else if (time_since_update < configuration->delayed_time_threshold)
     {
-        priority = configuration->late_minimum_priority +
-            (configuration->late_maximum_priority - configuration->late_minimum_priority) * relevance;
+        priority = configuration->delayed_minimum_priority +
+            (configuration->delayed_maximum_priority - configuration->delayed_minimum_priority) * relevance;
     }
     else
     {
@@ -184,7 +184,7 @@ float simulation_calculate_entity_update_priority(const s_simulation_entity *ent
                     || (vehicle->object.first_child_object_index != -1 && campaign_carrier_priority())
 #endif
                     )
-                    priority += configuration->occupied_vehicle_bonus;
+                    priority += configuration->in_motion_by_unit;
             }
         }
     }
@@ -203,12 +203,12 @@ float simulation_calculate_entity_creation_priority(const s_simulation_entity *e
     if (simulation_priority_entity_uses_special_configuration(entity))
         configuration = &g_network_configuration.records[k_simulation_entity_type_count].creation;
 
-    float priority = configuration->base_priority;
+    float priority = configuration->constant_priority;
     if (priority <= 0.0f)
     {
         float relevance = 0.0f;
         float priority_range = configuration->maximum_priority - configuration->minimum_priority;
-        relevance = simulation_calculate_entity_relevance(1, &entity->entity_index, configuration->relevance_radius, telemetry, 0);
+        relevance = simulation_calculate_entity_relevance(1, &entity->entity_index, configuration->creation_zero_relevance_distance, telemetry, 0);
         if (relevance_out)
             *relevance_out = relevance;
         priority = configuration->minimum_priority + priority_range * relevance;

@@ -40,7 +40,7 @@ struct s_model_definition { long physics_model_index; } model;
 struct s_physics_model_definition {} physics;
 struct s_physics_model_instance {
     long object_index,component_index,model_index,physics_model_index;
-    real_matrix4x3 world_matrix;
+    real_matrix4x3 object_matrix;
     s_model_definition *model;
     s_physics_model_definition *physics_model;
     char *regions;
@@ -54,8 +54,8 @@ struct scenario_structure_bsp_reference { ref structure_bsp; } link_bsp;
 struct scenario { struct { void *address; } structure_bsps; ref lightmap; } scene;
 struct s_scenario_lightmap_bsp_data {
     long structure_checksum;
-    s_render_geometry render_geometry;
-    ref coefficients_bitmap,dominant_light_bitmap;
+    s_render_geometry imported_geometry;
+    ref lightprobe_textures_bitmap_group_reference,dominant_light_bitmap;
 } lightmap;
 bool loaded;
 s_scenario_lightmap_bsp_data *scenario_lightmap_find_bsp(long, long) { return loaded ? &lightmap : nullptr; }
@@ -135,18 +135,18 @@ int main() {
     obj.flags=1<<11;
     assert(physics_model_instance_new(&instance,1));
     assert(instance.regions==obj.region_data+16 && instance.node_matrices==&obj.matrix);
-    assert(instance.world_matrix.data[0]==42 && instance.physics_model==&physics);
+    assert(instance.object_matrix.data[0]==42 && instance.physics_model==&physics);
     obj.flags=0;
     assert(physics_model_instance_new(&instance,1) && instance.regions==obj.region_data+24);
 
     scene.structure_bsps.address=&link_bsp;
-    auto baked=[] { return scenario_structure_bsp_get_render_geometry(0,0)==&lightmap.render_geometry; };
+    auto baked=[] { return scenario_structure_bsp_get_render_geometry(0,0)==&lightmap.imported_geometry; };
     assert(!baked());
     loaded=true;
     assert(baked());
-    for (long *field : {&scene.lightmap.index,&lightmap.coefficients_bitmap.index,
+    for (long *field : {&scene.lightmap.index,&lightmap.lightprobe_textures_bitmap_group_reference.index,
                         &lightmap.dominant_light_bitmap.index,&lightmap.structure_checksum,
-                        &lightmap.render_geometry.meshes.count}) {
+                        &lightmap.imported_geometry.meshes.count}) {
         *field=-1;
         assert(!baked() && scenario_structure_bsp_get_render_geometry(0,0)==&bsp.render_geometry);
         *field=0;

@@ -197,7 +197,7 @@ extern "C" {
 #endif
 struct s_game_state_file_handle { void * value; };
 typedef char game_state_watcher_initial_player_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_simulation_watcher, m_initial_player_update) == 0x13f5))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_simulation_watcher, m_game_revert_occurred) == 0x13f5))) ? 1 : -1];
 struct game_state_header;
 typedef void (*game_state_member_proc_t)(void *address);
 typedef char s_game_state_header_size_check[(sizeof(s_game_state_header) == 0xf998) ? 1 : -1];
@@ -1434,8 +1434,8 @@ extern "C" void game_state_handle_coop_load(void)
             if (user_director->get_type() == 1) {
                 s_controllers *g = tls_director_globals();
                 c_saved_film_director *director = static_cast<c_saved_film_director *>(g->directors[user].get_director());
-                director->m_adjusting_playback_speed = false;
-                float f0 = -g_camera_globals.saved_film_revert_transition_time;
+                director->m_speed_controled_by_trigger = false;
+                float f0 = -g_camera_globals.saved_film_rewind_fade_in_time;
                 g->transition = f0;
                 g->transition_remaining = f0;
             }
@@ -1496,7 +1496,7 @@ void game_state_revert(unsigned long flags)
             if (loaded && game_state_header_matches(game_state_current_header(), &header)) {
                 players_update_for_checkpoint();
                 if (game_in_progress())
-                    simulation_globals_get()->watcher->m_initial_player_update = true;
+                    simulation_globals_get()->watcher->m_game_revert_occurred = true;
                 reverted = true;
             }
         }
@@ -1762,7 +1762,7 @@ void game_state_try_and_load_from_persistent_storage(e_controller_index controll
 // @address 0x948a8 game_state_process_pending_changes
 extern "C" void game_state_process_pending_changes()
 {
-    if (main_game_globals.game_won) {
+    if (main_game_globals.map_advance_pending) {
         bool metagame_blocks_change = false;
         if (g_campaing_metagame_globals != 0) {
             long flags = g_campaing_metagame_globals->flags;
@@ -1808,25 +1808,25 @@ extern "C" void game_state_process_pending_changes()
                     }
                     if (!session_is_established || local_peer_is_leader) {
                         if (!game_is_in_progress() || tls_game_globals()->options.game_mode != 3)
-                            simulation_abort_immediate(_simulation_abort_reason_2);
+                            simulation_abort_immediate(_simulation_abort_reason_failed_to_find_next_level);
                         if (user_interface_networking_set_pre_game_state() == false)
                             main_menu_launch();
                     }
                 }
             }
-            main_game_globals.game_won = false;
+            main_game_globals.map_advance_pending = false;
         }
     }
-    if (main_game_globals.game_change_in_progress) {
-        if (main_game_globals.game_unload_pending) {
+    if (main_game_globals.map_change_pending) {
+        if (main_game_globals.map_change_pending_unload) {
             if (main_game_globals.status != 6)
                 main_game_change_immediate(0);
         } else {
             main_game_change_immediate(&main_game_globals.options);
         }
-        main_game_globals.game_change_in_progress = false;
-        main_game_globals.game_unload_pending = false;
-        main_game_globals.game_change_timer = 0;
+        main_game_globals.map_change_pending = false;
+        main_game_globals.map_change_pending_unload = false;
+        main_game_globals.map_change_timer = 0;
     }
 #if !defined(_XBOX) || defined(__clang__)
     // main_menu_launch queues another map change. Do it after clearing

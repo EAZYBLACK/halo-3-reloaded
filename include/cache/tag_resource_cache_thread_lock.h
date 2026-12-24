@@ -76,13 +76,13 @@ public:
 
     __forceinline void clear()
     {
-        for (void **element = m_resource_values.begin(), **last = m_resource_values.get_element(m_resource_values.count());
+        for (void **element = m_cached_resources.begin(), **last = m_cached_resources.get_element(m_cached_resources.count());
             element != last; element++)
             *element = 0;
         for (long *element = m_resource_handles.begin(), *last = m_resource_handles.get_element(m_resource_handles.count());
             element != last; element++)
             *element = -1;
-        for (__int64 *element = m_resource_pages.begin(), *last = m_resource_pages.get_element(m_resource_pages.count());
+        for (__int64 *element = m_cached_resource_snapshots.begin(), *last = m_cached_resource_snapshots.get_element(m_cached_resource_snapshots.count());
             element != last; element++)
             *element = -1;
         for (unsigned long *element = m_resource_flags.begin(), *last = m_resource_flags.get_element(m_resource_flags.count());
@@ -91,13 +91,13 @@ public:
     }
     __forceinline void set_resource(long handle, void *address, __int64 page) {
         long index = (unsigned short)handle;
-        m_resource_values.begin()[index] = address;
+        m_cached_resources.begin()[index] = address;
         m_resource_handles.begin()[index] = handle;
-        m_resource_pages.begin()[index] = page;
+        m_cached_resource_snapshots.begin()[index] = page;
     }
     __forceinline void set_resource_flag(long handle, long flag) { m_resource_flags.begin()[(unsigned short)handle] |= 1 << flag; }
-    c_wrapped_array<__int64> m_resource_pages;
-    c_wrapped_array<void *> m_resource_values;
+    c_wrapped_array<__int64> m_cached_resource_snapshots;
+    c_wrapped_array<void *> m_cached_resources;
     c_wrapped_array<long> m_resource_handles;
     c_wrapped_array<unsigned long> m_resource_flags;
     c_allocation_base *m_allocator;

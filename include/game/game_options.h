@@ -33,14 +33,14 @@ struct s_campaign_armaments {
 struct s_game_matchmaking_options {
     unsigned short hopper_identifier;                       // (copied only for matchmade games)
     unsigned char xlast_index;                              // (in_game rejects >= 32: 1 << k_xlast_index_bits)
-    bool is_ranked;                                         // (game_results: hopper_ranked)
+    bool hopper_ranked;                                         // (game_results: hopper_ranked)
     bool is_team_game;                                      // (game_results: hopper_team_based)
     wchar_t hopper_name[32];
     long trueskill_draw_probability;
     float trueskill_beta_performance_variation;
     float trueskill_tau_dynamics_factor;
-    long team_count;                                        // (life_cycle_handler_in_game: rejects < 0)
-    long player_count;                                      // (life_cycle_handler_in_game: rejects < 0)
+    long experience_base_increment;                                        // (life_cycle_handler_in_game: rejects < 0)
+    long experience_penalty_decrement;                                      // (life_cycle_handler_in_game: rejects < 0)
 };
 
 // The machines taking part (encoded as one 864-bit block "machines" by game_options_encode/decode, copied whole by
@@ -102,7 +102,7 @@ struct game_options {
     bool matchmade_game;
     char alignment_1c5[7];
     s_game_matchmaking_options matchmaking_options;
-    c_game_variant game_variant;
+    c_game_variant multiplayer_variant;
     c_map_variant map_variant;
     union {
         game_machine_options machine_options;
@@ -127,7 +127,7 @@ typedef char game_options_size_armaments[(sizeof(s_campaign_armaments) == 120) ?
 typedef char game_options_size_matchmaking[(sizeof(s_game_matchmaking_options) == 92) ? 1 : -1];
 typedef char game_machine_options_size[(sizeof(game_machine_options) == 0x6c) ? 1 : -1];
 typedef char game_options_size_check[(sizeof(game_options) == 0xf810) ? 1 : -1];
-typedef char game_options_off_game_variant[(offsetof(game_options, game_variant) == 0x228) ? 1 : -1];
+typedef char game_options_off_multiplayer_variant[(offsetof(game_options, multiplayer_variant) == 0x228) ? 1 : -1];
 typedef char game_options_off_map_variant[(offsetof(game_options, map_variant) == 0x490) ? 1 : -1];
 typedef char game_options_off_machines[(offsetof(game_options, machine_valid_mask) == 0xe520) ? 1 : -1];
 typedef char game_options_off_players[(offsetof(game_options, players) == 0xe590) ? 1 : -1];

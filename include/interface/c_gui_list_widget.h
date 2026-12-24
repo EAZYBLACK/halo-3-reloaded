@@ -50,10 +50,10 @@ typedef char runtime_list_widget_definition_size[(sizeof(s_runtime_list_widget_d
 class c_gui_list_widget : public c_gui_widget {
 public:
     enum e_list_scroll_direction {
-        _list_scroll_direction_up = 1,
-        _list_scroll_direction_left = 2,
-        _list_scroll_direction_down = 3,
-        _list_scroll_direction_right = 4
+        _list_scroll_direction_forward = 1,
+        _list_scroll_direction_backward = 2,
+        _list_scroll_direction_page_next = 3,
+        _list_scroll_direction_page_previous = 4
     };
 
     c_gui_list_widget();
@@ -91,8 +91,8 @@ public:
     void get_child_list_item_text_bounds(c_font_cache *font_cache, rectangle2d *bounds, bool *all_text_precached);
 
     long get_datasource_name() { return m_datasource_name; }
-    c_gui_bitmap_widget *get_more_items_preceeding_indicator() { return m_more_items_preceeding_indicator; }
-    c_gui_bitmap_widget *get_more_items_following_indicator() { return m_more_items_following_indicator; }
+    c_gui_bitmap_widget *get_more_items_preceeding_indicator() { return m_more_items_preceeding_bitmap; }
+    c_gui_bitmap_widget *get_more_items_following_indicator() { return m_more_items_following_bitmap; }
     void set_selectable_item_cap_count(long count) { m_selectable_item_cap_count = count; }
     bool list_selection_visible_without_focus() const { return (m_definition.flags & 0x40) != 0; }
     bool list_wraps() const { return (m_definition.flags & 0x20) != 0; }
@@ -119,8 +119,8 @@ public:
     // Units still read some of these directly; Bungie's access for data members is not attested.
     s_runtime_list_widget_definition m_definition;
     long m_datasource_name;
-    c_gui_bitmap_widget *m_more_items_preceeding_indicator;
-    c_gui_bitmap_widget *m_more_items_following_indicator;
+    c_gui_bitmap_widget *m_more_items_preceeding_bitmap;
+    c_gui_bitmap_widget *m_more_items_following_bitmap;
     long m_focused_item_index;
     long m_last_scroll_direction;                             // use: handle_tab_direction stores the direction, update() reads and clears it
     long m_scroll_position;

@@ -20,21 +20,21 @@ enum e_metadata_file_type;
 enum e_variant_object_placement_flags {
     _variant_object_placement_occupied_slot_bit = 0,
     _variant_object_placement_edited_bit = 1,
-    _variant_object_placement_registered_bit = 2,
-    _variant_object_placement_runtime_candidate_bit = 3,
+    _map_variant_never_created_scenario_object = 2,
+    _map_variant_scenario_object_bit = 3,
     _variant_object_placement_scenario_object_removed_bit = 5,
-    _variant_object_placement_runtime_created_bit = 6,
-    _variant_object_placement_preserve_helper_bit = 7,
+    _map_variant_object_suspended = 6,
+    _map_variant_object_candy_monitored = 7,
     _variant_object_placement_spawn_from_object_bit = 8,
-    _variant_object_placement_spawn_relative_bit = 9,
+    _map_variant_hard_attachment = 9,
     k_variant_object_placement_flags_count = 10
 };
 
 
 enum e_object_removal_origin {
-    _object_removal_origin_0 = 0,
-    _object_removal_origin_1 = 1,
-    _object_removal_origin_2 = 2
+    _map_variant_object_removed_from_game_engine = 0,
+    _map_variant_object_removed_from_candy_monitor = 1,
+    _map_variant_object_removed_from_editor = 2
 };
 
 #include "saved_games/saved_game_item_metadata.h"
@@ -46,11 +46,11 @@ struct s_variant_object_datum {
     short reuse_timeout;
     long object_index;
     long helper_object_index;
-    long quota_index;
+    long definition_index;
     real_point3d position;
     real_vector3d forward;
     real_vector3d up;
-    c_object_identifier parent_object_identifier;
+    c_object_identifier spawn_attached_to;
     s_variant_multiplayer_object_properties_definition properties;
 };
 
@@ -119,10 +119,7 @@ public:
         short m_number_of_variant_objects;
         short variant_object_count;
     };
-    union {
-        short m_number_of_placeable_object_quotas;
-        short quota_count;
-    };
+    short m_number_of_placeable_object_quotas;
     union {
         long map_id;
         e_map_id m_map_id;
@@ -142,7 +139,7 @@ public:
         float budget_spent;
         float current_budget;
     };
-    unsigned char m_flag;
+    unsigned char m_showing_helpers;
     union {
         bool m_built_in;
         bool built_in;

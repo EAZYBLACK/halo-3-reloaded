@@ -10,10 +10,10 @@ enum e_network_session_tracker_session_undesirable_reason {
     _session_undesirable_none,
     _session_undesirable_latency
 };
-enum e_session_tracker_flags { _session_tracker_initialized_bit, _session_tracker_allocated_bit };
+enum e_session_tracker_flags { _session_tracker_initialized_bit, _session_tracker_sort_required_bit };
 enum e_session_tracker_session_flags {
     _session_tracker_session_valid_bit,
-    _session_tracker_session_retry_qos_bit,
+    _session_tracker_session_refresh_bit,
     _session_tracker_session_unsuitable_bit,
     _session_tracker_session_undesirable_bit
 };
@@ -49,7 +49,7 @@ struct s_session_tracker_qos_attempt {
     long qos_index;
     long qos_type;
     long target_count;
-    long start_time;
+    long attempt_timestamp;
 };
 
 typedef char session_tracker_qos_status_size[(sizeof(void *) != 4 || ((sizeof(s_transport_qos_result) == 0x20))) ? 1 : -1];

@@ -149,7 +149,7 @@ private:
     {
         if (available && m_item_count < 8)
         {
-            m_item_ids[m_item_count] = action;
+            m_actions[m_item_count] = action;
             m_item_count++;
         }
     }
@@ -157,7 +157,7 @@ private:
     s_player_identifier m_player;
     s_player_identifier m_target_player;
     s_player_configuration m_target_configuration;
-    long m_item_ids[8];
+    long m_actions[8];
     long m_item_count;
 };
 
@@ -416,7 +416,7 @@ bool c_player_select_actions_datasource::get_string_id_value(long index, long pr
     bool result = false;
     if (index >= 0 && index < m_item_count) {
         if (property == _player_select_string_name) {
-            *out_value = m_item_ids[index];
+            *out_value = m_actions[index];
             result = true;
         }
     }
@@ -525,7 +525,7 @@ void c_load_player_select_screen_message::apply_initial_state(c_gui_screen_widge
     screen->m_player_identifier = m_player_identifier;
     screen->m_configuration = m_configuration;
     screen->m_valid = m_valid;
-    screen->m_show_service_record = m_show_service_record;
+    screen->m_show_service_record = m_full_details;
 }
 
 long c_player_select_medals_datasource::get_current_item_count_internal()
@@ -539,7 +539,7 @@ static __forceinline const c_game_results *gui_player_select_screen_widget_final
 {
     const c_game_results *results = 0;
     bool finalized = g_current_game_results.initialized && g_current_game_results.finalized;
-    if (finalized && g_current_game_results.finish_valid)
+    if (finalized && g_current_game_results.finished)
         results = &g_current_game_results;
     return results;
 }
@@ -1109,10 +1109,10 @@ bool parse_xml_target_player_implement(void *data, wchar_t *buffer, long buffer_
     {
         const s_user_interface_shared_globals *shared_globals =
             ((const s_user_interface_shared_globals *)::user_interface_shared_tag_globals_try_and_get());
-        if (shared_globals && shared_globals->damage_reporting_strings.index != -1)
+        if (shared_globals && shared_globals->ui_damage_reporting_list.index != -1)
         {
             c_static_wchar_string<1024> name;
-            if (text_group_get_string(shared_globals->damage_reporting_strings.index, g_damage_reporting_type_string_list[screen->m_implement_index], &name))
+            if (text_group_get_string(shared_globals->ui_damage_reporting_list.index, g_damage_reporting_type_string_list[screen->m_implement_index], &name))
                 text.print(L"%s", name.m_string);
         }
     }
@@ -1137,8 +1137,8 @@ static __forceinline bool gui_player_select_screen_widget_player_string(long str
 {
     bool result = false;
     const s_user_interface_shared_globals *shared_globals = ((const s_user_interface_shared_globals *)::user_interface_shared_tag_globals_try_and_get());
-    if (shared_globals && shared_globals->global_strings.index != -1)
-        result = text_group_get_string(shared_globals->global_strings.index, string_id, string);
+    if (shared_globals && shared_globals->ui_string_list.index != -1)
+        result = text_group_get_string(shared_globals->ui_string_list.index, string_id, string);
     return result;
 }
 
@@ -1156,7 +1156,7 @@ extern "C" void player_select_update_rank_display(c_gui_player_select_screen_wid
             c_gui_bitmap_widget *rank_bitmap =
                 (c_gui_bitmap_widget *)((c_gui_widget *)screen)->get_child_widget(_gui_bitmap_widget, _player_select_string_experience);
             if (rank_bitmap)
-                rank_bitmap->m_bitmap_override = gui_player_select_screen_widget_rank_element_handle(configuration->host.global_rank,
+                rank_bitmap->m_override_sprite_frame = gui_player_select_screen_widget_rank_element_handle(configuration->host.global_rank,
                     configuration->host.global_grade);
             c_static_wchar_string<1024> rank_name;
             bool has_rank_name;
@@ -1173,11 +1173,11 @@ extern "C" void player_select_update_rank_display(c_gui_player_select_screen_wid
                 gui_screen_widget_set_text_widget_text((c_gui_screen_widget *)screen, _player_select_string_service_tag, text.m_string);
             }
             if (skill_bitmap)
-                skill_bitmap->m_bitmap_override = configuration->client.bungienet_user_role;
+                skill_bitmap->m_override_sprite_frame = configuration->client.campaign_difficulty_completed;
             long skill_string;
-            if (configuration->client.bungienet_user_role >= 5 && configuration->client.bungienet_user_role <= 8)
+            if (configuration->client.campaign_difficulty_completed >= 5 && configuration->client.campaign_difficulty_completed <= 8)
                 skill_string = _player_select_string_campaign_completion_partial;
-            else if (configuration->client.bungienet_user_role >= 0 && configuration->client.bungienet_user_role <= 3)
+            else if (configuration->client.campaign_difficulty_completed >= 0 && configuration->client.campaign_difficulty_completed <= 3)
                 skill_string = _player_select_string_campaign_completion_complete;
             else
                 skill_string = _player_select_string_campaign_completion_none;
@@ -1354,7 +1354,7 @@ c_load_player_select_screen_message::c_load_player_select_screen_message(long sc
     m_target_player_identifier(*target_player_identifier),
     m_player_identifier(*player_identifier),
     m_valid(false),
-    m_show_service_record(true)
+    m_full_details(true)
 {
     const s_player_configuration *configuration = player_select_find_player_configuration(player_identifier);
     memset(&m_configuration, 0, sizeof(m_configuration));
@@ -1418,7 +1418,7 @@ extern "C" void player_select_actions_datasource_rebuild(c_player_select_actions
         bool silver_or_gold_live = controller->is_silver_or_gold_live();
         bool local_guest = silver_or_gold_live && gui_player_select_screen_widget_xuid_is_guest_account(local_xuid);
         bool target_local = target_index != -1 ? user_interface_session_is_local_peer_player(target_index) : false;
-        bool target_silver_or_gold_live = datasource->m_target_configuration.client.online;
+        bool target_silver_or_gold_live = datasource->m_target_configuration.client.is_silver_or_gold_live;
         bool target_guest = target_silver_or_gold_live && gui_player_select_screen_widget_xuid_is_guest_account(target_xuid);
         bool friends = online && target_silver_or_gold_live && !target_guest && silver_or_gold_live && !local_guest &&
             online_user_is_friend(datasource->m_controller_index, target_xuid);
@@ -2008,7 +2008,7 @@ extern "C" void player_select_update_playlist_experience_display(c_gui_player_se
         (const wchar_t *)hopper_information.name, experience_label, (wchar_t)0xe409, experience);
     c_gui_text_widget *experience_text = (c_gui_text_widget *)text_widget;
     experience_text->set_text(text);
-    experience_text->definition.string_list = 0;
+    experience_text->definition.value_identifier = 0;
     experience_text->definition.color.alpha = 1.0f;
     experience_text->definition.color.rgb.red = 216.0f / 255.0f;
     experience_text->definition.color.rgb.green = 216.0f / 255.0f;
@@ -2021,7 +2021,7 @@ extern "C" void player_select_update_playlist_experience_display(c_gui_player_se
     bounds.y1 = scaling.j * 78.0f;
     s_runtime_core_widget_definition *definition = text_widget->get_core_definition();
     definition->authored_bounds = bounds;
-    scale_and_position_rectangle_for_display_resolution(text_widget->get_type(), &bounds, (e_widget_anchoring)definition->unknown);
+    scale_and_position_rectangle_for_display_resolution(text_widget->get_type(), &bounds, (e_widget_anchoring)definition->scaled_anchoring);
     definition->current_bounds = bounds;
 }
 
@@ -2056,7 +2056,7 @@ extern "C" void player_select_update_statistics_display(c_gui_player_select_scre
                     short frame_count = gui_player_select_screen_widget_bitmap_frame_count(
                         ((c_gui_bitmap_widget *)implement)->m_definition.bitmap_definition_index);
                     visible = true;
-                    ((c_gui_bitmap_widget *)implement)->m_bitmap_override = best_implement % frame_count;
+                    ((c_gui_bitmap_widget *)implement)->m_override_sprite_frame = best_implement % frame_count;
                     screen->m_implement_index = best_implement;
                 }
                 implement->set_visible(visible);

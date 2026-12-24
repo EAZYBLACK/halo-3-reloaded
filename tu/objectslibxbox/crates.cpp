@@ -43,7 +43,7 @@ bool crate_new(long object_index, object_placement_data *placement_data, bool *o
         if (definition->crate_flags & 2)
         {
             s_render_texture_camera_globals *camera = tls_render_texture_camera_globals();
-            camera->enabled = true;
+            camera->active = true;
             camera->render_mode = 0;
             render_texture_camera_set_position_object(object_index, 0);
             camera->orientation_type = 4;
@@ -80,8 +80,8 @@ bool crate_new(long object_index, object_placement_data *placement_data, bool *o
 void crate_place(long object_index, s_scenario_crate *scenario_crate)
 {
     crate_datum *crate = (crate_datum *)object_get_and_verify_type(object_index, _object_mask_crate);
-    crate->object.flag_bits.set(_object_data_flag_22, false);
-    crate->object.flag_bits.set(_object_data_flag_23, false);
+    crate->object.flag_bits.set(_object_static_pathfinding_bit, false);
+    crate->object.flag_bits.set(_object_dynamic_pathfinding_disabled_bit, false);
     short policy = -1;
     switch (scenario_crate->pathfinding_policy)
     {
@@ -103,12 +103,12 @@ void crate_place(long object_index, s_scenario_crate *scenario_crate)
     {
     case 0:
     case 3:
-        crate->object.flag_bits.set(_object_data_flag_23, true);
+        crate->object.flag_bits.set(_object_dynamic_pathfinding_disabled_bit, true);
         break;
     case 1:
-        crate->object.flag_bits.set(_object_data_flag_22, true);
+        crate->object.flag_bits.set(_object_static_pathfinding_bit, true);
         object_refresh_reference_frames(object_index);
-        crate->object.flag_bits.set(_object_data_flag_23, true);
+        crate->object.flag_bits.set(_object_dynamic_pathfinding_disabled_bit, true);
         break;
     }
     object_update_collision_culling(object_index);

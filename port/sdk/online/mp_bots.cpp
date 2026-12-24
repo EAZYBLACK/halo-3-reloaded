@@ -449,24 +449,24 @@ static void sync_virtual_bot_peer_properties(c_network_session *session)
             continue;
 
         s_network_session_peer_properties desired = peer->properties;
-        desired.map_content_mask = host_peer->properties.map_content_mask;
+        desired.available_multiplayer_map_mask = host_peer->properties.available_multiplayer_map_mask;
         desired.map_id = host_peer->properties.map_id;
         desired.map_status = host_peer->properties.map_status;
         desired.map_progress = host_peer->properties.map_progress;
         desired.hopper_identifier = host_peer->properties.hopper_identifier;
-        desired.hopper_error = 0;
-        desired.has_gamestate_bonus = host_peer->properties.has_gamestate_bonus;
-        desired.upstream_bandwidth = 0xA00000;
-        desired.downstream_bandwidth = 0xA00000;
-        desired.is_peer_flagged = false;
+        desired.game_start_error = 0;
+        desired.has_hard_drive = host_peer->properties.has_hard_drive;
+        desired.peer_estimated_downstream_bandwidth_bps = 0xA00000;
+        desired.peer_estimated_upstream_bandwidth_bps = 0xA00000;
+        desired.peer_upstream_estimate_is_reliable = false;
         desired.nat_type = 1; // Open
-        desired.connection_quality = 100;
-        desired.connectivity_badness = 0;
-        desired.host_badness = 100; // Worst host badness as belt-and-suspenders
+        desired.connectivity_badness_rating = 100;
+        desired.host_badness_rating = 0;
+        desired.client_badness_rating = 100; // Worst host badness as belt-and-suspenders
         desired.connectivity.peer_connectivity_mask = valid_peer_mask;
         desired.connectivity.peer_probe_mask = valid_peer_mask;
         desired.connectivity.latency_minimum_msec = 1;
-        desired.connectivity.latency_average_msec = 1;
+        desired.connectivity.latency_estimate_msec = 1;
         desired.connectivity.latency_maximum_msec = 1;
         desired.language = host_peer->properties.language;
         desired.determinism_version = host_peer->properties.determinism_version;
@@ -602,8 +602,8 @@ static void balance_custom_bot_teams(c_network_session *session, const c_game_va
         if (!player)
             continue;
         // all three: what the bot "asked for", what the lobby granted, and the team it is on
-        player->configuration.client.desired_team_index = (signed char)bot_team[b];
-        player->configuration.host.user_team_index = bot_team[b];
+        player->configuration.client.user_selected_team_index = (signed char)bot_team[b];
+        player->configuration.host.assigned_team_index = bot_team[b];
         player->configuration.host.team_index = bot_team[b];
     }
     update->increment_update();
@@ -686,9 +686,7 @@ static bool add_virtual_bot_peer(c_network_session *session, unsigned __int64 fo
     bool is_online = (session->m_session_class == _network_session_class_xbox_live);
     const s_network_session_player *host_player = local_player >= 0 ? membership->get_player(local_player) : 0;
 
-    // Start from the host player's client configuration so all capability/permission flags match Halo 3's checks
-    // (note the decompiled field names: online=is-silver-or-gold-live, silver=is-online-enabled,
-    //  is_content_creator=controller-connected/error-62, guest=has-beta/UGC-permissions, bot=has-external-storage).
+    // Start from the host player's client configuration so all capability/permission flags match Halo 3's checks.
     s_player_configuration_from_client cfg;
     if (host_player) {
         cfg = host_player->configuration.client;
@@ -705,19 +703,19 @@ static bool add_virtual_bot_peer(c_network_session *session, unsigned __int64 fo
     memset(cfg.name, 0, sizeof(cfg.name));
     format_bot_gamertag(cfg.name, persona.name);
     cfg.xuid = xuid;
-    cfg.online = host_player ? host_player->configuration.client.online : is_online;
-    cfg.silver = host_player ? host_player->configuration.client.silver : is_online;
-    cfg.is_content_creator = true; // Must be true or pre-game thinks controller is disconnected (error 62)
-    cfg.guest = true;              // has-beta-permissions / UGC allowed (needed for custom Forge maps like New Foundry)
-    cfg.bot = true;                // has-external-storage
-    cfg.ready = false;             // desires-veto: bots never vote to veto
+    cfg.is_silver_or_gold_live = host_player ? host_player->configuration.client.is_silver_or_gold_live : is_online;
+    cfg.is_online_enabled = host_player ? host_player->configuration.client.is_online_enabled : is_online;
+    cfg.is_controler_attached = true; // Must be true or pre-game thinks controller is disconnected (error 62)
+    cfg.is_user_created_content_allowed = true; // (needed for custom Forge maps like New Foundry)
+    cfg.is_friend_created_content_allowed = true;
+    cfg.desires_veto = false; // bots never vote to veto
     cfg.desires_rematch = false;
     cfg.is_griefer = false;
     cfg.cheat_flags = 0;
-    cfg.player_flags = 0;          // ban flags: never banned
+    cfg.ban_flags = 0;
     cfg.experience_growth_banned = false;
     cfg.repeated_play_coefficient = 100; // a new opponent to this machine every time: a match counts in full for it
-    cfg.desired_team_index = -1;
+    cfg.user_selected_team_index = -1;
     bot_profile_start_statistics(&cfg); // its own rank and skill (mp_bots_profiles.inl), not the host's
 
     // Appearance: varied armor, colors, emblem, service tag.
@@ -738,7 +736,7 @@ static bool add_virtual_bot_peer(c_network_session *session, unsigned __int64 fo
     copy_ascii_to_wchar(cfg.appearance.service_tag, 4, persona.tag);
 
     long player_index = membership->find_or_add_player(
-        free_peer, 0, &pid, xuid, cfg.online, cfg.silver, cfg.guest, cfg.bot, false);
+        free_peer, 0, &pid, xuid, cfg.is_silver_or_gold_live, cfg.is_online_enabled, cfg.is_user_created_content_allowed, cfg.is_friend_created_content_allowed, false);
     if (player_index < 0) {
         membership->remove_peer(free_peer);
         return false;
@@ -1735,13 +1733,13 @@ static bool bot_object_walk_through(long object_index)
         (const s_model_definition *)tag_get('hlmt', odef->model.index) : 0;
     const s_physics_model_definition *phmo = (mdef && mdef->physics_model_index != NONE) ?
         (const s_physics_model_definition *)tag_get('phmo', mdef->physics_model_index) : 0;
-    if (phmo && phmo->phantoms.count > 0 && phmo->phantoms.address && phmo->phantom_types.count > 0 &&
+    if (phmo && phmo->materials.count() > 0 && phmo->materials.address && phmo->phantom_types.count > 0 &&
         phmo->phantom_types.address)
     {
-        const auto *parts = (const s_physics_model_phantom *)phmo->phantoms.address;
+        const auto *parts = (const s_physics_model_phantom *)phmo->materials.address;
         const auto *types = (const s_physics_model_phantom_type *)phmo->phantom_types.address;
         through = true;
-        for (long i = 0; i < phmo->phantoms.count && through; i++) {
+        for (long i = 0; i < phmo->materials.count() && through; i++) {
             const long type = parts[i].phantom_type_index;
             // (Bit 5 and up: the kinds of object the volume ignores, bipeds first.)
             through = type >= 0 && type < phmo->phantom_types.count && (types[type].flags & (1ul << 5)) != 0;
@@ -2776,7 +2774,7 @@ static unsigned long bot_map_layout_hash(const c_map_variant *variant)
         const s_variant_object_datum &o = variant->objects[i];
         if (!o.flags.test(_variant_object_placement_occupied_slot_bit))
             continue;
-        long definition = (o.quota_index >= 0 && o.quota_index < 256) ? variant->quotas[o.quota_index].object_definition_index : -1;
+        long definition = (o.definition_index >= 0 && o.definition_index < 256) ? variant->quotas[o.definition_index].object_definition_index : -1;
         h = bot_map_hash_bytes(h, &definition, sizeof(definition));
         h = bot_map_hash_bytes(h, &o.position, sizeof(o.position));
         h = bot_map_hash_bytes(h, &o.forward, sizeof(o.forward));
@@ -2807,7 +2805,7 @@ static unsigned long bot_map_terrain_hash(unsigned long *out_count = 0)
             continue;
         const object_datum *obj = (const object_datum *)hdr->datum;
         if (obj->parent_object_index != NONE || obj->bounding_radius < 0.6f ||
-            !(obj->object_flags & (1ul << _object_has_collision_model_bit)) ||
+            !(obj->object_flags & (1ul << _object_uses_collidable_list_bit)) ||
             (obj->object_flags & ((1ul << _object_hidden_bit) | (1ul << _object_in_limbo_bit))))
             continue;
         // (Not a game type's own marker - a flag stand, a hill, a bomb plate, a territory, a spawn point: those come
@@ -3131,7 +3129,7 @@ static bool bot_map_memory_begin(long current_tick)
     s_game_engine_globals *ge = game_engine_globals;
     if (!ge)
         return false;
-    const c_map_variant *variant = &ge->map_info;
+    const c_map_variant *variant = &ge->runtime_map_variant;
     g_map_memory.map_id = variant->map_id;
     g_map_memory.layout = bot_map_layout_hash(variant);
     g_map_memory.engine = ge->game_engine_index;
@@ -5646,11 +5644,11 @@ static void obj_choose_ctf(int abs, long my_handle, const real_point3d &my_pos, 
     const s_multiplayer_weapon_tracker *own = 0, *held = 0;
     for (long i = 0; i < count; i++) {
         const s_multiplayer_weapon_tracker &tr = ge->multiplayer_weapons[i];
-        if (tr.weapon_index == NONE || tr.id < 0 || tr.id > 8)
+        if (tr.weapon_index == NONE || tr.multiplayer_weapon_identifier < 0 || tr.multiplayer_weapon_identifier > 8)
             continue;
         if (tr.carrier_player_index == my_handle)
             held = &tr;
-        if (tr.id == team)
+        if (tr.multiplayer_weapon_identifier == team)
             own = &tr;
     }
     real_point3d home = my_pos;
@@ -5677,7 +5675,7 @@ static void obj_choose_ctf(int abs, long my_handle, const real_point3d &my_pos, 
     if (abs >= 0 && abs < 16 && now_tick < g_brains[abs].juggle_regrab_until) {
         for (long i = 0; i < count; i++) {
             const s_multiplayer_weapon_tracker &tr = ge->multiplayer_weapons[i];
-            if (tr.weapon_index == NONE || tr.id < 0 || tr.id > 8 || tr.id == team || tr.carrier_player_index != NONE)
+            if (tr.weapon_index == NONE || tr.multiplayer_weapon_identifier < 0 || tr.multiplayer_weapon_identifier > 8 || tr.multiplayer_weapon_identifier == team || tr.carrier_player_index != NONE)
                 continue;
             real_point3d p;
             if (obj_reported_position(abs, now_tick, tr, &p) && vec_dist(my_pos, p) < 10.0f) {
@@ -5692,7 +5690,7 @@ static void obj_choose_ctf(int abs, long my_handle, const real_point3d &my_pos, 
     bool anything_to_take = false;
     for (long i = 0; i < count; i++) {
         const s_multiplayer_weapon_tracker &tr = ge->multiplayer_weapons[i];
-        if (tr.weapon_index != NONE && tr.id >= 0 && tr.id <= 8 && tr.id != team)
+        if (tr.weapon_index != NONE && tr.multiplayer_weapon_identifier >= 0 && tr.multiplayer_weapon_identifier <= 8 && tr.multiplayer_weapon_identifier != team)
             anything_to_take = true;
     }
     real_point3d ctf_def_pos = home;
@@ -5730,7 +5728,7 @@ static void obj_choose_ctf(int abs, long my_handle, const real_point3d &my_pos, 
     float target_d = 1e30f;
     for (long i = 0; i < count; i++) {
         const s_multiplayer_weapon_tracker &tr = ge->multiplayer_weapons[i];
-        if (tr.weapon_index == NONE || tr.id < 0 || tr.id > 8 || tr.id == team)
+        if (tr.weapon_index == NONE || tr.multiplayer_weapon_identifier < 0 || tr.multiplayer_weapon_identifier > 8 || tr.multiplayer_weapon_identifier == team)
             continue;
         real_point3d p;
         if (!obj_reported_position(abs, now_tick, tr, &p))
@@ -5797,11 +5795,11 @@ static void obj_choose_assault(int abs, long my_handle, const real_point3d &my_p
     const s_multiplayer_weapon_tracker *held = 0, *ours = 0, *theirs = 0;
     for (long i = 0; i < count; i++) {
         const s_multiplayer_weapon_tracker &tr = ge->multiplayer_weapons[i];
-        if (tr.weapon_index == NONE || tr.id < 0 || tr.id > 8)
+        if (tr.weapon_index == NONE || tr.multiplayer_weapon_identifier < 0 || tr.multiplayer_weapon_identifier > 8)
             continue;
         if (tr.carrier_player_index == my_handle)
             held = &tr;
-        if (tr.id == team || tr.id == 8)
+        if (tr.multiplayer_weapon_identifier == team || tr.multiplayer_weapon_identifier == 8)
             ours = &tr;
         else
             theirs = &tr;
@@ -5838,7 +5836,7 @@ static void obj_choose_assault(int abs, long my_handle, const real_point3d &my_p
     // defenders right on site so a single grenade doesn't wipe all defusers; in theirs, guard until detonation.
     for (long i = 0; i < count; i++) {
         const s_multiplayer_weapon_tracker &tr = ge->multiplayer_weapons[i];
-        if (tr.weapon_index == NONE || tr.id < 0 || tr.id > 8 || (ge->bomb_weapon_flags[tr.id] & 4) == 0)
+        if (tr.weapon_index == NONE || tr.multiplayer_weapon_identifier < 0 || tr.multiplayer_weapon_identifier > 8 || (ge->bomb_weapon_flags[tr.multiplayer_weapon_identifier] & 4) == 0)
             continue;
         real_point3d bomb, goal = my_pos;
         if (!obj_reported_position(abs, now_tick, tr, &bomb))
@@ -6018,12 +6016,12 @@ static void obj_choose_oddball(int abs, long my_handle, const real_point3d &my_p
 static float world_king_guard_share(int side); // (mp_bots_game.inl)
 
 // King of the Hill. 1-2 players score inside while teammates guard exterior sightlines/chokes.
-// When the gametype uses ordered hills (`_area_cycle_in_order`) and the legal HUD timer has <= 9s left,
+// When the gametype uses ordered hills (`_area_cycle_sequential`) and the legal HUD timer has <= 9s left,
 // non-scoring guards / distant players pre-rotate to the next ordered hill (never cheats random hills!).
 static void obj_choose_king(int abs, const real_point3d &my_pos, long now_tick, s_bot_task *t)
 {
     s_game_engine_globals *ge = game_engine_globals;
-    const c_area *hill = obj_selected_area(ge->king().areas);
+    const c_area *hill = obj_selected_area(ge->king().the_hills);
     if (!hill)
         return;
     real_point3d centre;
@@ -6105,9 +6103,9 @@ static void obj_choose_territories(int abs, const real_point3d &my_pos, s_bot_ta
         const s_territory_data &a = tg.areas[i];
         if (a.m_object_index == NONE || a.team_designator != des)
             continue;
-        if (a.flags != 1)
+        if (a.state != 1)
             owned++;
-        if (a.flags != 2 && a.flags != 3)
+        if (a.state != 2 && a.state != 3)
             continue;
         real_point3d c;
         a.get_center(&c);
@@ -6132,7 +6130,7 @@ static void obj_choose_territories(int abs, const real_point3d &my_pos, s_bot_ta
     float take_score = 1e30f, take_d = 0.0f;
     for (long i = 0; i < n; i++) {
         const s_territory_data &a = tg.areas[i];
-        if (a.m_object_index == NONE || a.team_designator == des || a.flags == 1)
+        if (a.m_object_index == NONE || a.team_designator == des || a.state == 1)
             continue;
         real_point3d c;
         a.get_center(&c);
@@ -6146,7 +6144,7 @@ static void obj_choose_territories(int abs, const real_point3d &my_pos, s_bot_ta
             }
         }
         bool covered = false;
-        bool entrant = team_area_claim(abs, _team_territory, c, &a, -1, a.flags == 3, true, &covered);
+        bool entrant = team_area_claim(abs, _team_territory, c, &a, -1, a.state == 3, true, &covered);
         float score = d + 9.0f * (float)going;
         if (!entrant) score += covered ? 22.0f : 7.0f;
         if (des >= 0 && des < 8 && a.capture_progress[des] > 0)
@@ -6163,7 +6161,7 @@ static void obj_choose_territories(int abs, const real_point3d &my_pos, s_bot_ta
     if (owned > 0) {
         for (long i = 0; i < n; i++) {
             const s_territory_data &a = tg.areas[i];
-            if (a.m_object_index != NONE && a.team_designator == des && a.flags != 1) {
+            if (a.m_object_index != NONE && a.team_designator == des && a.state != 1) {
                 a.get_center(&terr_def_pos);
                 has_terr_def = true;
                 break;
@@ -6189,7 +6187,7 @@ static void obj_choose_territories(int abs, const real_point3d &my_pos, s_bot_ta
         int pick = abs % owned;
         for (long i = 0; i < n; i++) {
             const s_territory_data &a = tg.areas[i];
-            if (a.m_object_index == NONE || a.team_designator != des || a.flags == 1)
+            if (a.m_object_index == NONE || a.team_designator != des || a.state == 1)
                 continue;
             if (pick-- == 0) {
                 real_point3d c;
@@ -6211,7 +6209,7 @@ static void obj_choose_vip(int abs, long my_handle, const real_point3d &my_pos, 
     const s_obj_player &me = g_obj_players[abs];
     s_vip_globals &vg = ge->vip();
     int des = (int)game_engine_team_index_to_team_designator((e_game_team)me.team);
-    long my_vip = (des >= 0 && des < 8) ? vg.vip_player_indices[des] : NONE;
+    long my_vip = (des >= 0 && des < 8) ? vg.vip_player_index[des] : NONE;
     bool zones = (g_game_engine_vip_variant && g_game_engine_vip_variant->get_destination_zones_enabled());
     if (my_vip != NONE && my_vip == my_handle) {
         if (zones) {
@@ -6237,7 +6235,7 @@ static void obj_choose_vip(int abs, long my_handle, const real_point3d &my_pos, 
     float quarry_d = 1e30f;
     real_point3d quarry_pos = {};
     for (int d = 0; d < 8; d++) {
-        long h = vg.vip_player_indices[d];
+        long h = vg.vip_player_index[d];
         if (d == des || h == NONE)
             continue;
         int c = (int)(h & 0xFFFF);
@@ -6526,8 +6524,8 @@ static bool bot_weapon_use(long def_index, bool melee_only, s_bot_weapon_use *ou
             if (!de)
                 return;
             float r = de->radius.upper;
-            if (de->damage.aoe_core_radius > r && de->damage.aoe_core_radius < 20.0f)
-                r = de->damage.aoe_core_radius;
+            if (de->damage.area_of_effect_core_radius > r && de->damage.area_of_effect_core_radius < 20.0f)
+                r = de->damage.area_of_effect_core_radius;
             if (de->forward_radius > r && de->forward_radius < 20.0f)
                 r = de->forward_radius;
             if (de->outward_radius > r && de->outward_radius < 20.0f)
@@ -7171,7 +7169,7 @@ static void update_hazards(long now_tick)
         real_point3d pos = obj->position;
         if (obj->parent_object_index != NONE) {
             // (Still in the hand of whoever is about to throw it: no danger to anybody yet, least of all to him.)
-            if (((const projectile_datum *)obj)->projectile.parent_unit_index == obj->parent_object_index)
+            if (((const projectile_datum *)obj)->projectile.ignore_object_index == obj->parent_object_index)
                 continue;
             // Stuck to someone or something: it is wherever that is.
             const object_datum *parent =
@@ -7874,7 +7872,7 @@ static void matchmaking_fill(c_network_session *group, long elapsed_ms, bool fin
         if (network_session_build_matchmaking_composition(group, &composition) !=
             _network_session_matchmaking_composition_build_result_success)
             return;
-        if (composition.big_squad_count > 0 && composition.big_squad_count < hopper->get_team_count())
+        if (composition.big_party_count > 0 && composition.big_party_count < hopper->get_team_count())
             for (long i = 0; i < composition.party_count; ++i)
                 party_size = MAX(party_size, composition.parties[i].player_count);
     }
@@ -8666,7 +8664,7 @@ static void rec_tick(const player_action *actions, unsigned long valid_mask, boo
 
     if (!g_rec.active) {
         memset(&g_rec, 0, sizeof(g_rec));
-        const c_map_variant *variant = &game_engine_globals->map_info;
+        const c_map_variant *variant = &game_engine_globals->runtime_map_variant;
         ++g_diagnostic_epoch;
         memset(&g_evidence, 0, sizeof(g_evidence));
         g_rec.active = true;
@@ -8985,7 +8983,7 @@ static void bot_aim_assist(long player_index, const player_datum *me, const real
         return;
     c_flags<e_aim_assist_flags, unsigned char, 2> flags;
     flags.clear();
-    flags.set(_aim_assist_multiplayer_bit, true);
+    flags.set(_aim_assist_compute_target_lead_vector_bit, true);
     aim_assist_parameters parameters;
     if (!unit_get_aim_assist_parameters(aiming_unit, flags, zoom_level, &parameters))
         return;
@@ -9002,13 +9000,13 @@ static void bot_aim_assist(long player_index, const player_datum *me, const real
     if (!aim_assist_compute(&parameters, &aim_point, &aiming, source, (e_game_team)unit_ignore_object_index_get(me->unit_index),
             (long)me->configuration.host.team_index, &target))
         return;
-    if (target.friendly || (target.primary_score <= 0.0f && target.secondary_score <= 0.0f))
+    if (target.friendly || (target.primary_autoaim_level <= 0.0f && target.secondary_autoaim_level <= 0.0f))
         return;
     const unit_datum *aimed = (const unit_datum *)object_try_and_get_unsafe_and_verify_type(target.object_index, _object_mask_unit);
     if (!aimed || (target.object_index != enemy_unit_index && aimed->unit.player_index == NONE))
         return;
-    out->primary_autoaim_level = target.primary_score;
-    out->secondary_autoaim_level = target.secondary_score;
+    out->primary_autoaim_level = target.primary_autoaim_level;
+    out->secondary_autoaim_level = target.secondary_autoaim_level;
     out->target_object_index = target.object_index;
     out->model_target = target.model_target;
     out->target_player_index = aimed->unit.player_index;

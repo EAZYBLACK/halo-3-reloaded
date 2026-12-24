@@ -39,10 +39,7 @@ extern "C" void object_activation_regions_dispose(void);
 struct object_marker {
     short node_index;
     short padding;
-    union {
-        real_matrix4x3 node_to_marker;
-        real_matrix4x3 node_matrix;
-    };
+    real_matrix4x3 node_matrix;
     union {
         real_matrix4x3 matrix;
         real_matrix4x3 world_matrix;
@@ -75,52 +72,37 @@ struct object_placement_data {
     real_point3d position;
     real_vector3d forward;
     real_vector3d up;
-    real_vector3d linear_velocity;
+    real_vector3d translational_velocity;
     real_vector3d angular_velocity;
     float scale;
     long player_index;
-    long owner_object_index;
+    long creator_object_index;
     union {
         long team_index;
         long owner_team;
         long team;
     };
     s_damage_owner damage_owner;
-    unsigned long active_change_colors;
+    unsigned long change_color_override_mask;
     real_rgb_color change_colors[4];
-    long region_permutation_count;
+    long model_customization_override_count;
     s_object_region_permutation region_permutations[16];
     union {
         unsigned long region_permutation_flags;
         long unconnected_region_mask;
     };
-    unsigned short broken_constraints;
+    unsigned short destroyed_constraints;
     unsigned short loosened_constraints;
-    union {
-        short destroyed_constraints;
-        short ai_state_type;
-    };
+    short ai_state_type;
     short ai_state_size;
     short ai_state_alignment_bits;
-    bool placed_by_script;
+    bool location_valid;
     s_location location;
-    union {
-        bool multiplayer_cinematic_object;
-        bool placement_flag;
-    };
-    union {
-        long parent_object_index;
-        long location_bsp_index;
-    };
-    union {
-        long parent_marker;
-        long location_cluster_index;
-    };
-    union {
-        long child_marker;
-        long location_leaf_index;
-    };
-    s_scenario_multiplayer_object_properties multiplayer_properties;
+    bool multiplayer_cinematic_object;
+    long parent_object_index;
+    long parent_marker;
+    long child_marker;
+    s_scenario_multiplayer_object_properties multiplayer_placement_data;
 };
 typedef object_placement_data s_object_placement_data;
 
@@ -128,8 +110,8 @@ typedef char obj_place_size_marker[(sizeof(object_marker) == 0x70) ? 1 : -1];
 typedef char obj_place_size_reg_perm[(sizeof(s_object_region_permutation) == 8) ? 1 : -1];
 typedef char obj_place_size_placement[(sizeof(object_placement_data) == 0x184) ? 1 : -1];
 typedef char obj_place_variant_offset[(offsetof(object_placement_data, variant) == 0xc) ? 1 : -1];
-typedef char obj_place_placement_flag_offset[(offsetof(object_placement_data, placement_flag) == 0x140) ? 1 : -1];
-typedef char obj_place_multiplayer_properties_offset[(offsetof(object_placement_data, multiplayer_properties) == 0x150) ? 1 : -1];
+typedef char obj_place_multiplayer_cinematic_object_offset[(offsetof(object_placement_data, multiplayer_cinematic_object) == 0x140) ? 1 : -1];
+typedef char obj_place_multiplayer_placement_data_offset[(offsetof(object_placement_data, multiplayer_placement_data) == 0x150) ? 1 : -1];
 
 // Datum of the object activation regions array (128 entries of 40 bytes).
 struct object_placement_activation_region

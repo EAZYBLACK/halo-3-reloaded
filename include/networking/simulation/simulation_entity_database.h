@@ -16,7 +16,7 @@ struct s_simulation_entity
     char event_reference_count;
     long gamestate_index;
     unsigned long update_mask;
-    unsigned long latched_update_mask;
+    unsigned long force_update_mask;
     long creation_data_size;
     void *creation_data;
     long state_data_size;
@@ -27,7 +27,7 @@ struct s_simulation_entity
 struct s_entity_update_data
 {
     unsigned long update_mask;
-    unsigned long last_update_time;                         // network time
+    unsigned long update_timestamp;                         // network time
     const s_simulation_view_telemetry_data *telemetry;
 };
 

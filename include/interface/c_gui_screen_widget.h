@@ -56,7 +56,7 @@ struct s_window_manager_screen_render_data {
     long current_buffer_offset;
     s_window_manager_render_list_entry render_list[384];
     unsigned long current_count;
-    rectangle2d render_bounds; // the window bounds the render list was assembled for
+    rectangle2d built_for_viewport_bounds; // the window bounds the render list was assembled for
 };
 
 typedef char window_manager_screen_render_data_size[(sizeof(void *) != 4 || ((sizeof(s_window_manager_screen_render_data) == 0x1818) )) ? 1 : -1];

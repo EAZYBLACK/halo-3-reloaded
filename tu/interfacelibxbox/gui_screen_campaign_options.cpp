@@ -306,7 +306,7 @@ void c_gui_screen_download_widget::update(unsigned long current_milliseconds)
     c_gui_screen_widget::update(current_milliseconds);
     gui_screen_download_widget_update(this);
     bool visible;
-    if (m_download_state == 3 && (!bitmap || bitmap->bitmap_index == -1))
+    if (m_download_state == 3 && (!bitmap || bitmap->m_async_task_id == -1))
         visible = false;
     else
         visible = true;
@@ -334,7 +334,7 @@ void c_gui_screen_campaign_options::update(unsigned long current_milliseconds)
     c_gui_screen_widget::update(current_milliseconds);
     autosave_queue_update(m_queue);
     bool visible;
-    if (m_queue->busy == 0 && (!bitmap || bitmap->bitmap_index == -1))
+    if (m_queue->busy == 0 && (!bitmap || bitmap->m_async_task_id == -1))
         visible = false;
     else
         visible = true;

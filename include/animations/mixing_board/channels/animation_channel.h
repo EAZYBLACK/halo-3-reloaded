@@ -26,19 +26,19 @@ enum e_animation_frame_event_types {
     _animation_frame_event_type_primary_keyframe,
     _animation_frame_event_type_left_foot = 2,
     _animation_frame_event_type_right_foot = 3,
-    _animation_frame_event_type_4 = 4,
+    _animation_frame_event_allow_interruption_bit = 4,
     _animation_frame_event_type_both_feet_shuffle = 9,
     _animation_frame_event_type_body_impact = 10,
 };
 
 enum e_animation_state_flag_bits {
     _animation_state_paused_bit,
-    _animation_state_finished_bit,
-    _animation_state_stopped_bit,
+    _animation_state_reached_last_frame_bit,
+    _animation_state_playback_complete_bit,
     // Set by seeks and setups, consumed by update_to_frame_position to force an update with no frame advance.
-    _animation_state_unknown3_bit,
+    _animation_state_change_requested_bit,
     // Set when update_to_frame_position processes frames; returned by update.
-    _animation_state_unknown4_bit,
+    _animation_state_active_bit,
     _animation_state_blending_locked_bit = 5,
 };
 
@@ -57,9 +57,9 @@ public:
 
     c_flags<e_animation_channel_settings_flags, long, 2> m_flags;
     float m_playback_ratio;
-    float m_playback_rate;
+    float m_playback_speed;
     c_animation_id m_blend_ids[2];
-    float m_blend_ratios[2];
+    float m_blended_animation_weight[2];
 };
 typedef char animation_channel_settings_size[(sizeof(c_animation_channel_settings) == 44) ? 1 : -1];
 
@@ -73,13 +73,13 @@ public:
 
     bool paused() const;
     bool playing() const;
-    __forceinline bool reached_last_frame() const { return m_state_flags.test(_animation_state_finished_bit); }
-    __forceinline bool playback_complete() const { return m_state_flags.test(_animation_state_stopped_bit); }
+    __forceinline bool reached_last_frame() const { return m_state_flags.test(_animation_state_reached_last_frame_bit); }
+    __forceinline bool playback_complete() const { return m_state_flags.test(_animation_state_playback_complete_bit); }
     __forceinline void set_playback_complete()
     {
         access_playback_flags().set(_animation_playback_autoplay_bit, false);
         enable_looping(false);
-        m_state_flags.set(_animation_state_stopped_bit, true);
+        m_state_flags.set(_animation_state_playback_complete_bit, true);
         m_state_flags.set(_animation_state_paused_bit, true);
     }
 
@@ -96,7 +96,7 @@ public:
     {
         float playback_ratio = 0.0f;
         if (valid())
-            playback_ratio = m_playback_ratio;
+            playback_ratio = m_frame_ratio;
         return playback_ratio;
     }
     float get_playback_ratio_remaining() const;
@@ -202,7 +202,7 @@ private:
 public:
     float m_playback_speed;
     float m_frame_position;
-    float m_playback_ratio;
+    float m_frame_ratio;
     c_animation_id m_animation_ids[2];
     t_short_fixed<13> m_weights[2];
     c_flags<e_animation_frame_event_types, unsigned short, 13> m_event_flags;

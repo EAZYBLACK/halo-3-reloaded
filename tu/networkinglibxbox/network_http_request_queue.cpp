@@ -32,7 +32,7 @@ const char k_http_request_queue_name_format[] = "http request queue - %s";
 c_network_http_request_description::c_network_http_request_description(const char *url, e_http_request_type request_type) :
     m_url(url),
     m_request_type(request_type),
-    m_hash_valid(false),
+    m_has_file_hash(false),
     m_extra_headers(),
     m_post_source()
 {
@@ -72,7 +72,7 @@ e_network_http_request_result c_network_http_request_queue::acquire_server(c_net
         stream->set_headers(description->get_headers());
         make_url(description->get_url(), url.m_string);
         if (m_http_client.start((c_http_stream *)stream, m_server_address, m_server_port, url.m_string, false)) {
-            item->set_request_state(_network_http_request_state_started);
+            item->set_request_state(_network_http_request_state_running);
             result = _network_http_request_result_pending;
         }
     } else if (acquire_result == acquire_pending) {
@@ -339,6 +339,6 @@ e_network_http_request_result c_network_http_request_queue::read_bytes_internal(
 c_static_string<256> g_storage_url_subdirectory = "";
 c_network_http_request_queue g_network_http_request_queues[2] = {
     c_network_http_request_queue(_network_http_request_queue_type_default),
-    c_network_http_request_queue(_network_http_request_queue_files),
+    c_network_http_request_queue(_network_http_request_queue_type_optional),
 };
 

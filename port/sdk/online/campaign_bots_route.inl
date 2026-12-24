@@ -193,21 +193,21 @@ static bool bot_search(path_state *state, const s_bot_brain *brain, long my_unit
     path_input input;
     memset(&input, 0, sizeof(input));
     input.radius = hard ? 0.2f : 0.3f;
-    input.unit_index = my_unit;
-    input.destination_object_index = goal_unit;
+    input.ignore_source_object_index = my_unit;
+    input.ignore_target_object_index = goal_unit;
     input.attractor_object_index = NONE;
-    input.start = start.point;
+    input.start_point = start.point;
     input.start_sector_ref = start.sector;
-    input.start_set = true;
-    input.hint_cost = fighting ? 1.0f : 5.0f; // a jump or a climb is worth going round for, less so in a fight
+    input.start_valid = true;
+    input.hint_link_penalty = fighting ? 1.0f : 5.0f; // a jump or a climb is worth going round for, less so in a fight
     if (!goal) {
         input.bounded_search = true;
         input.maximum_distance = radius;
     }
     if (brain && now < brain->blocked_until) {
         // Where it was held up just now is a place to go round, the way the AI goes round a danger.
-        input.use_attractor = true;
-        input.pad47 = true;
+        input.attractor_valid = true;
+        input.obstacle_avoid_attractor = true;
         input.attractor = brain->blocked;
         input.attractor_radius = 1.2f;
         input.attractor_strength = 1.2f;
@@ -218,7 +218,7 @@ static bool bot_search(path_state *state, const s_bot_brain *brain, long my_unit
     // The links every actor takes, jumps (1) and climbs (5). Climbs of every height (step, crouch and stand): the
     // highest are about a unit, and a person jumps higher than that.
     movement.hint_types = 0x301 | (1ul << 1) | (1ul << 5);
-    movement.movement_hints = 0x400 | 0x800 | 0x1000;
+    movement.hint_type_flags = 0x400 | 0x800 | 0x1000;
     movement.jump_heights = (1 << (hard ? 4 : 3)) - 1;
     // path_error: the links it has been held up on, left out of the search as the AI leaves out its own.
     path_error_info error;
@@ -227,8 +227,8 @@ static bool bot_search(path_state *state, const s_bot_brain *brain, long my_unit
         error = brain->path_error;
     path_state_new(&input, state, &error, 0, &movement, 0);
     if (goal) {
-        state->goal.set(&goal->point, &goal->sector, 0.0f);
-        state->has_goal = true;
+        state->destination.set(&goal->point, &goal->sector, 0.0f);
+        state->destination_valid = true;
     }
     path_state_find(state);
     state->error = error; // its stage moves on when the bot is held up, not when there is no way
@@ -244,9 +244,9 @@ static bool bot_search_doable(path_state *state, const s_bot_place &goal)
     for (int guard = 0; index != NONE && guard < state->node_count; guard++) {
         const path_node &node = state->node_list[index];
         const path_step_source &source = node.source;
-        if ((source.type == 1 || source.type == 6) && source.structure_bsp_index != 0xffff && source.index != NONE) {
+        if ((source.type == 1 || source.type == 6) && source.structure_bsp_index != 0xffff && source.sector_link_index != NONE) {
             const pathfinding_data *data = pathfinding_data_get(source.structure_bsp_index);
-            const pathfinding_hint *hint = TAG_BLOCK_GET_ELEMENT(&data->hints, source.index, pathfinding_hint);
+            const pathfinding_hint *hint = TAG_BLOCK_GET_ELEMENT(&data->hints, source.sector_link_index, pathfinding_hint);
             // (Within one section of the level: the landing of one that leads to another is in that one's map.)
             if (!(hint->fields.flags & 4) && hint->fields.index1 != 0xffff && hint->fields.index3 != 0xffff &&
                 TAG_BLOCK_GET_ELEMENT(&data->vertices, hint->fields.index3, real_point3d)->z -
@@ -265,8 +265,8 @@ static float bot_search_distance(path_state *state, const s_bot_place &place)
     if (index == NONE)
         return 1.0e6f;
     real_point3d at;
-    ai_point_get_position(&state->node_list[index].point, &at);
-    return state->node_list[index].x30 + dist3(at, place.world);
+    ai_point_get_position(&state->node_list[index].entry_point, &at);
+    return state->node_list[index].path_distance_from_origin + dist3(at, place.world);
 }
 
 // The search of everything near someone (radius on foot). Someone on a bit of the map with no way off it (the top of
@@ -312,7 +312,7 @@ static int bot_way_find(s_bot_brain &brain, long my_unit, const real_point3d &fr
         }
     }
     // Not from there, or not to there. Everything there is a way to from the best place to start.
-    if (brain.path_error.a > 0)
+    if (brain.path_error.error_stage > 0)
         memset(&brain.path_error, 0, sizeof(brain.path_error)); // (the link it was held up on may be the only way)
     goal_count += bot_places_around(to_unit, to, goals + goal_count, 8 - goal_count);
     int best = NONE;
@@ -352,11 +352,11 @@ static int bot_way_find(s_bot_brain &brain, long my_unit, const real_point3d &fr
     float nearest = 1e30f;
     for (short i = 0; i < state->node_count; i++) {
         real_point3d at;
-        ai_point_get_position(&state->node_list[i].point, &at);
+        ai_point_get_position(&state->node_list[i].entry_point, &at);
         const float d = dist3(at, to);
         if (d < nearest) {
             nearest = d;
-            goal->point = state->node_list[i].point;
+            goal->point = state->node_list[i].entry_point;
             goal->sector = state->node_list[i].sector_ref;
             goal->world = at;
         }
@@ -458,8 +458,8 @@ static bool bot_route_plan(s_bot_brain &brain, long my_unit, const real_point3d 
     if (way != _bot_way_there && to_leader && dist2d(from, goal.world) < 1.5f && bot_route_trail(brain, my_unit, from))
         return true;
     path_state *state = &g_path_state;
-    state->goal.set(&goal.point, &goal.sector, 0.0f);
-    state->has_goal = true;
+    state->destination.set(&goal.point, &goal.sector, 0.0f);
+    state->destination_valid = true;
     if (way != _bot_way_near)
         brain.route_left = bot_search_distance(state, goal) + dist3(goal.world, to);
 
@@ -471,13 +471,13 @@ static bool bot_route_plan(s_bot_brain &brain, long my_unit, const real_point3d 
     short count = 0;
     bool finished = false;
     const bool clear = path_state_build_path(NONE, state, &result);
-    if (brain.path_error.a == 0) {
+    if (brain.path_error.error_stage == 0) {
         brain.path_error = result.error; // the links on this route
-        brain.path_error.a = 0;
+        brain.path_error.error_stage = 0;
     }
     if (clear && result.count > 0) {
         count = result.count;
-        finished = result.final_point;
+        finished = result.steps_finish_path;
         // The engine keeps its path_steps in the result as they are (path_point names the first two fields the
         // other way about), so they are read back as path_steps.
         memcpy(steps, result.points, (size_t)count * sizeof(steps[0]));
@@ -488,8 +488,8 @@ static bool bot_route_plan(s_bot_brain &brain, long my_unit, const real_point3d 
         short source_count = 0;
         finished = true;
         memset(&result, 0, sizeof(result));
-        result.destination = state->goal;
-        const short raw_count = build_raw_path(NONE, state, &result, path_node_from_hash_table(state, state->goal.sector), 40,
+        result.endpoint = state->destination;
+        const short raw_count = build_raw_path(NONE, state, &result, path_node_from_hash_table(state, state->destination.sector), 40,
             raw, &finished, &source_count, sources, 10);
         if (raw_count <= 0)
             return to_leader && bot_route_trail(brain, my_unit, from);
@@ -621,7 +621,7 @@ static void bot_route_blocked(s_bot_brain &brain, const real_point3d &at, float 
     brain.blocked.x += cosf(yaw) * 0.9f;
     brain.blocked.y += sinf(yaw) * 0.9f;
     brain.blocked_until = now + 150;
-    if (++brain.path_error.a > 32)
-        brain.path_error.a = 0;
+    if (++brain.path_error.error_stage > 32)
+        brain.path_error.error_stage = 0;
     bot_route_clear(brain);
 }

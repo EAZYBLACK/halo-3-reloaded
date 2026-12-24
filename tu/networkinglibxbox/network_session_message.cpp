@@ -321,7 +321,7 @@ bool c_network_session::handle_host_reestablish(
                 response.peer_exists = 1;
                 response.host_exists = 1;
                 memcpy(&response.host_address, &m_session_membership.m_current_membership.peers[peer].secure_address, sizeof(s_transport_secure_address));
-                session->send_message_to_all_peers(_session_message_transmission_type_direct, _network_message_type_host_decline, 48, &response);
+                session->send_message_to_all_peers(_session_message_reliable, _network_message_type_host_decline, 48, &response);
                 was_host = true;
                 if (*state == _network_session_state_host_handoff && m_local_state_data.host_handoff.host_leaving)
                     leaving = true;
@@ -468,7 +468,7 @@ bool c_network_session::handle_election(const transport_address *incoming_addres
     bool reestablish = false;
     long state = m_local_state;
     if (state == 0)
-        *refuse_reason = _network_election_refuse_unknown_session;
+        *refuse_reason = _network_election_refuse_reason_no_session;
     else if (state == 10)
         process_election = true;
     else
@@ -856,16 +856,16 @@ bool c_network_session::handle_player_add(c_network_channel *network_channel, co
             {
                 const s_player_identifier *identifier = &network_message_player_add->player_identifier;
                 int reason = session->can_accept_player_join_request(identifier, peer, network_message_player_add->user_index,
-                    network_message_player_add->configuration.xuid,
-                    network_message_player_add->configuration.silver,
-                    network_message_player_add->configuration.guest,
-                    network_message_player_add->configuration.bot, 1);
+                    network_message_player_add->player_data_from_client.xuid,
+                    network_message_player_add->player_data_from_client.is_online_enabled,
+                    network_message_player_add->player_data_from_client.is_user_created_content_allowed,
+                    network_message_player_add->player_data_from_client.is_friend_created_content_allowed, 1);
                 if (reason == 0)
                 {
                     membership->add_player_to_player_add_queue(identifier, peer, network_message_player_add->user_index,
                         network_message_player_add->player_update_number,
                         (::e_controller_index)network_message_player_add->controller_index,
-                        &network_message_player_add->configuration,
+                        &network_message_player_add->player_data_from_client,
                         network_message_player_add->voice);
                 }
                 else
@@ -989,7 +989,7 @@ bool c_network_session::handle_player_properties(c_network_channel *channel, con
                     if (player != -1)
                     {
                         membership->set_player_properties(player, message->update_number, (e_controller_index)message->controller_index,
-                            &message->configuration, message->voice);
+                            &message->player_data_from_client, message->voice);
                         result = true;
                     }
                 }

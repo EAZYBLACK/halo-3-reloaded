@@ -42,11 +42,11 @@ struct s_muffin_datum
 {
     short identifier;
     unsigned char flags;
-    unsigned char piece_count;
+    unsigned char muffin_count;
     s_muffin_piece pieces[32];
     long definition_index;
     long object_index;
-    float time;
+    float time_accumulator;
 
     static s_muffin_datum *get(long muffin_index);
 };

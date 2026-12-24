@@ -107,7 +107,7 @@ struct s_aim_assist_control_result
 {
     float yaw;
     float pitch;
-    float scale;
+    float magnetism_level;
 };
 
 
@@ -470,7 +470,7 @@ bool aim_assist_evaluate_target(const aim_assist_parameters *parameters, float s
     if (target->cone_angle > 0.0f) {
         real_vector3d reverse_direction;
         negate_vector3d(&target->direction, &reverse_direction);
-        float cosine = dot_product3d(&reverse_direction, &target->forward);
+        float cosine = dot_product3d(&reverse_direction, &target->cone_axis);
 // match: 0x28b4c0: keeps the call to arccosine at 0x27a128 after the dot product is clamped.
 #pragma inline_depth(0)
         eligible = ::arccosine(PIN(cosine, -1.0f, 1.0f)) <= target->cone_angle;
@@ -483,7 +483,7 @@ bool aim_assist_evaluate_target(const aim_assist_parameters *parameters, float s
         unsigned long weapon_flags = parameters->weapon_flags;
         if ((weapon_flags & (1 << 3)) || (weapon_flags & (1 << 5))) {
             if (target->flags & 1) {
-                float tracking_range = target->tracking_distance != 0.0f ? target->tracking_distance : parameters->tracking_range;
+                float tracking_range = target->lock_on_distance != 0.0f ? target->lock_on_distance : parameters->tracking_range;
                 if (tracking_range < target->distance)
                     eligible = false;
             } else if (!(weapon_flags & (1 << 5))) {
@@ -491,7 +491,7 @@ bool aim_assist_evaluate_target(const aim_assist_parameters *parameters, float s
             }
         }
         if (target->flags & 2) {
-            float tracking_range = target->tracking_distance != 0.0f ? target->tracking_distance : parameters->tracking_range;
+            float tracking_range = target->lock_on_distance != 0.0f ? target->lock_on_distance : parameters->tracking_range;
             if (tracking_range < target->distance)
                 target->flags &= ~2;
         }
@@ -500,22 +500,22 @@ bool aim_assist_evaluate_target(const aim_assist_parameters *parameters, float s
         if (!target->friendly) {
             float distance = target->distance;
             float angle = target->angle;
-            target->primary_score = compute_composite_attenuation(
+            target->primary_autoaim_level = compute_composite_attenuation(
                 angle, parameters->autoaim_angle, distance, parameters->autoaim_falloff_range, parameters->autoaim_range);
-            target->secondary_score = compute_composite_attenuation(angle, parameters->secondary_autoaim_angle, distance,
+            target->secondary_autoaim_level = compute_composite_attenuation(angle, parameters->secondary_autoaim_angle, distance,
                 parameters->secondary_autoaim_falloff_range, parameters->secondary_autoaim_range);
-            target->tertiary_score = compute_composite_attenuation(angle, parameters->magnetism_angle, distance,
+            target->magnetism_level = compute_composite_attenuation(angle, parameters->magnetism_angle, distance,
                                          parameters->magnetism_falloff_range, parameters->magnetism_range) *
                 strength;
-            if (target->primary_score == 0.0f && target->secondary_score == 0.0f && target->tertiary_score == 0.0f)
+            if (target->primary_autoaim_level == 0.0f && target->secondary_autoaim_level == 0.0f && target->magnetism_level == 0.0f)
                 return false;
         } else {
             float score = compute_composite_attenuation(
                 target->angle, parameters->autoaim_angle, target->distance, parameters->autoaim_falloff_range,
     parameters->autoaim_range);
-            target->primary_score = 0.0f;
-            target->secondary_score = 0.0f;
-            target->tertiary_score = 0.0f;
+            target->primary_autoaim_level = 0.0f;
+            target->secondary_autoaim_level = 0.0f;
+            target->magnetism_level = 0.0f;
             if (score < 1.0f)
                 return false;
         }
@@ -557,8 +557,8 @@ int compare_targets(const void *first, const void *second)
 {
     const s_aim_assist_target *a = static_cast<const s_aim_assist_target *>(first);
     const s_aim_assist_target *b = static_cast<const s_aim_assist_target *>(second);
-    float first_score = a->primary_score;
-    float second_score = b->primary_score;
+    float first_score = a->primary_autoaim_level;
+    float second_score = b->primary_autoaim_level;
 
     if (g_aim_assist_parameters)
     {
@@ -576,10 +576,10 @@ int compare_targets(const void *first, const void *second)
 
     if (first_score > second_score) return -1;
     if (first_score < second_score) return 1;
-    if (a->secondary_score > b->secondary_score) return -1;
-    if (a->secondary_score < b->secondary_score) return 1;
-    if (a->tertiary_score > b->tertiary_score) return -1;
-    if (a->tertiary_score < b->tertiary_score) return 1;
+    if (a->secondary_autoaim_level > b->secondary_autoaim_level) return -1;
+    if (a->secondary_autoaim_level < b->secondary_autoaim_level) return 1;
+    if (a->magnetism_level > b->magnetism_level) return -1;
+    if (a->magnetism_level < b->magnetism_level) return 1;
     if (a->distance < b->distance) return -1;
     if (a->distance > b->distance) return 1;
     if (a->angle < b->angle) return -1;
@@ -789,15 +789,15 @@ bool aim_assist_from_targeting(const aim_assist_parameters *parameters, const re
             {
                 if (!friendly)
                 {
-                    target->primary_score = targeting_result->primary_autoaim_level;
-                    target->secondary_score = targeting_result->secondary_autoaim_level;
+                    target->primary_autoaim_level = targeting_result->primary_autoaim_level;
+                    target->secondary_autoaim_level = targeting_result->secondary_autoaim_level;
                 }
                 else
                 {
-                    target->primary_score = 0.0f;
-                    target->secondary_score = 0.0f;
+                    target->primary_autoaim_level = 0.0f;
+                    target->secondary_autoaim_level = 0.0f;
                 }
-                target->tertiary_score = 0.0f;
+                target->magnetism_level = 0.0f;
                 if (aim_assist_clear_line_of_sight(point,&target->position,target->radius,ignored_index,target->object_index,false))
                     result = true;
             }
@@ -919,7 +919,7 @@ bool unit_get_aim_assist_parameters(long unit_index, c_flags<e_aim_assist_flags,
         if (!weapon_can_be_fired(primary_weapon_index) || ((object_datum *)unit)->parent_object_index != -1)
             break;
     }
-    if (zoom_level == -1 && flags_test(definition->flags, 5) && !flags.test(_aim_assist_secondary_bit))
+    if (zoom_level == -1 && flags_test(definition->flags, 5) && !flags.test(_aim_assist_compute_only_for_target_lead_vector_bit))
         break;
     float magnification = weapon_get_zoom_magnification(primary_weapon_index, zoom_level);
     float autoaim_angle = definition->autoaim_angle;
@@ -944,7 +944,7 @@ bool unit_get_aim_assist_parameters(long unit_index, c_flags<e_aim_assist_flags,
         parameters->weapon_flags |= 0x40;
     else
         parameters->weapon_flags &= ~0x40;
-    if (flags.test(_aim_assist_secondary_bit))
+    if (flags.test(_aim_assist_compute_only_for_target_lead_vector_bit))
     {
         parameters->autoaim_angle = 0.17453292f;
         parameters->autoaim_range = MAX(parameters->autoaim_range, 1000.0f);
@@ -1120,7 +1120,7 @@ bool player_aim_projectile(long player_index, const s_aim_assist_targeting_resul
     aim_assist_parameters parameters;
     c_flags<e_aim_assist_flags, unsigned char, 2> flags;
     if ((targeting->flags & 1) != 0)
-        aim_assist_parameter_flags_set(&flags, _aim_assist_secondary_bit, true);
+        aim_assist_parameter_flags_set(&flags, _aim_assist_compute_only_for_target_lead_vector_bit, true);
     if (unit_get_aim_assist_parameters(aiming_unit_index, flags, unit_zoom_level(aiming_unit_index), &parameters))
     {
         real_point3d camera_position;
@@ -1148,7 +1148,7 @@ bool player_aim_projectile(long player_index, const s_aim_assist_targeting_resul
             vector_from_points3d(position, &target.position, &seek_direction);
             if (normalize3d(&seek_direction) == 0.0f)
                 seek_direction = *aim_direction;
-            blend_factor = use_primary ? target.primary_score : target.secondary_score;
+            blend_factor = use_primary ? target.primary_autoaim_level : target.secondary_autoaim_level;
             target_index = target.object_index;
             if (projectile_definition_index != -1)
             {
@@ -1269,7 +1269,7 @@ extern "C" void aim_assist_compute_control(long input_user_index, c_flags<e_aim_
 {
     memset(out_aim_assist_control, 0, sizeof(*out_aim_assist_control));
     aim_assist_targeting_clear(out_aim_assist_targeting);
-    if (flags.test(_aim_assist_secondary_bit))
+    if (flags.test(_aim_assist_compute_only_for_target_lead_vector_bit))
         out_aim_assist_targeting->flags |= 1;
     long player_index = -1;
     if (input_user_index != -1)
@@ -1297,13 +1297,13 @@ extern "C" void aim_assist_compute_control(long input_user_index, c_flags<e_aim_
         if (aim_assist_compute(&parameters, &aim_point, aiming_vector, source_object_index,
                 (e_game_team)ignore_object_index, player->configuration.host.team_index, &target))
         {
-            out_aim_assist_targeting->primary_autoaim_level = target.primary_score;
+            out_aim_assist_targeting->primary_autoaim_level = target.primary_autoaim_level;
 #if !defined(_XBOX) || defined(__clang__)
-            PD_EVENT(PD_ASSIST, input_user_index, pd_scaled(target.primary_score, 1000),
-                     pd_scaled(target.secondary_score, 1000), pd_scaled(target.tertiary_score, 1000));
+            PD_EVENT(PD_ASSIST, input_user_index, pd_scaled(target.primary_autoaim_level, 1000),
+                     pd_scaled(target.secondary_autoaim_level, 1000), pd_scaled(target.magnetism_level, 1000));
 #endif
-            out_aim_assist_targeting->secondary_autoaim_level = target.secondary_score;
-            out_aim_assist_control->scale = (parameters.weapon_flags & 2) != 0 ? aim_assist_one : target.tertiary_score;
+            out_aim_assist_targeting->secondary_autoaim_level = target.secondary_autoaim_level;
+            out_aim_assist_control->magnetism_level = (parameters.weapon_flags & 2) != 0 ? aim_assist_one : target.magnetism_level;
             real_vector3d unit_velocity;
             long unit_early_mover_index;
             long unit_support_object_index;
@@ -1336,7 +1336,7 @@ extern "C" void aim_assist_compute_control(long input_user_index, c_flags<e_aim_
             }
             real_vector3d relative_velocity;
             subtract_vectors3d(&target_velocity, &unit_velocity, &relative_velocity);
-            const real_vector3d *direction = &target.direction_to_target;
+            const real_vector3d *direction = &target.vector;
             const real_vector3d *velocity = &relative_velocity;
             float horizontal_squared = direction->i * direction->i + direction->j * direction->j;
             if (horizontal_squared > 0.0001f)
@@ -1365,7 +1365,7 @@ extern "C" void aim_assist_compute_control(long input_user_index, c_flags<e_aim_
                         out_aim_assist_targeting->target_object_index, 0x1003);
                     out_aim_assist_targeting->target_player_index = unit->unit.player_index;
                 }
-                if (flags.test(_aim_assist_multiplayer_bit))
+                if (flags.test(_aim_assist_compute_target_lead_vector_bit))
                 {
                     real_point3d target_position;
                     aim_assist_get_target_position(out_aim_assist_targeting->target_object_index,
@@ -1430,7 +1430,7 @@ extern "C" bool aim_assist_compute_target_from_model(const aim_assist_parameters
     bool result = false;
     target->object_index = object_index;
     target->model_target = model_target_index;
-    target->tracking_distance = 0.0f;
+    target->lock_on_distance = 0.0f;
     target->flags = 0;
     object_get_velocities(object_index, &target->velocity, 0);
     if (model_target_index == -1)
@@ -1446,24 +1446,24 @@ extern "C" bool aim_assist_compute_target_from_model(const aim_assist_parameters
                 target->flags &= ~2;
             else
                 target->flags |= 2;
-            target->tracking_distance = definition->autoaim_width;
+            target->lock_on_distance = definition->autoaim_width;
             target->radius = object->bounding_radius;
             target->cone_angle = 0.0f;
             result = true;
         }
     }
     else if ((object_index != source_index || !(model_target->flags & 0x20)) &&
-        (!(model_target->flags & 0x40) || parameters->flags.test(_aim_assist_secondary_bit)))
+        (!(model_target->flags & 0x40) || parameters->flags.test(_aim_assist_compute_only_for_target_lead_vector_bit)))
     {
         if (matrix2)
         {
             real_vector3d axis;
             vector_from_points3d(&matrix->position, &matrix2->position, &axis);
-            pill_compute_autoaim_target(&matrix->position, &axis, model_target->size, point, vector, &target->position);
+            pill_compute_autoaim_target(&matrix->position, &axis, model_target->radius_or_width, point, vector, &target->position);
         }
         else
         {
-            sphere_compute_autoaim_target(&matrix->position, model_target->size, point, vector, &target->position);
+            sphere_compute_autoaim_target(&matrix->position, model_target->radius_or_width, point, vector, &target->position);
         }
         if (model_target->flags & 1)
             target->flags |= 1;
@@ -1473,17 +1473,17 @@ extern "C" bool aim_assist_compute_target_from_model(const aim_assist_parameters
             target->flags &= ~2;
         else
             target->flags |= 2;
-        target->tracking_distance = model_target->damage_modifier;
-        target->radius = model_target->size;
+        target->lock_on_distance = model_target->damage_modifier;
+        target->radius = model_target->radius_or_width;
         target->cone_angle = model_target->cone_angle;
-        target->forward = matrix->forward;
+        target->cone_axis = matrix->forward;
         result = true;
     }
 
     if (result)
     {
-        vector_from_points3d(point, &target->position, &target->direction_to_target);
-        target->direction = target->direction_to_target;
+        vector_from_points3d(point, &target->position, &target->vector);
+        target->direction = target->vector;
         target->distance = normalize3d(&target->direction);
         target->friendly = friendly;
         float cosine = dot_product3d(&target->direction, vector);

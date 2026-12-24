@@ -12,7 +12,7 @@ class c_replication_outgoing_event;
 struct s_replication_outgoing_request
 {
     long priority;
-    long size_in_bits;
+    long minimum_bits_required;
     union
     {
         LONG_PTR identifier;

@@ -65,7 +65,7 @@ void c_gui_alert_screen_widget::update(unsigned long current_milliseconds)
         }
         if (icon)
         {
-            icon->set_visible(!queued_error->show_buttons);
+            icon->set_visible(!queued_error->uses_spinner);
             bitmap_group *definition =
                 TAG_GET('bitm', bitmap_group, icon->m_definition.bitmap_definition_index);
             short count = 0;
@@ -83,7 +83,7 @@ void c_gui_alert_screen_widget::update(unsigned long current_milliseconds)
             icon->set_sprite_frame(sprite_frame);
         }
         if (buttons)
-            buttons->set_visible(queued_error->show_buttons);
+            buttons->set_visible(queued_error->uses_spinner);
         if (data)
         {
             for (long element = data->get_first_element_handle(); element != -1; element = data->get_next_element_handle(element))

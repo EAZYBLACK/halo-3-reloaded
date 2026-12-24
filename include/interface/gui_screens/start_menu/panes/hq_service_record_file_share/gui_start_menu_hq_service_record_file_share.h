@@ -102,7 +102,7 @@ protected:
     long m_controller_index;
     s_gui_file_share_slot m_slots[25];
     long m_slot_count;
-    bool m_show_quota;
+    bool m_is_owner;
 public:
     virtual void get_column_names(long *const column_names, long *column_count);
 };

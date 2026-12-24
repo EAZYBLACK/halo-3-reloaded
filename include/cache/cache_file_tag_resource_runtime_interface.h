@@ -233,7 +233,7 @@ public:
             m_resource_gestalt_index = zone_tag_index;
             m_data = runtime_data;
             m_streaming = streaming;
-            m_element_set = element_set;
+            m_file_location_table = element_set;
         }
         __forceinline void dispose_from_old_map()
         {
@@ -248,7 +248,7 @@ public:
         long m_resource_gestalt_index;
         c_wrapped_array<s_cache_file_resource_runtime_data_new> m_data;
         bool m_streaming;
-        s_cache_file_resource_element_set *m_element_set;
+        s_cache_file_resource_element_set *m_file_location_table;
     };
 
     void initialize_for_new_map(tag_header *header, long game_mode, long gestalt_index,

@@ -221,7 +221,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_post_match::update
     e_life_cycle_state_transition_type transition = _life_cycle_state_transition_none;
     switch (group->get_session_parameters()->m_parameters.session_mode.get()) {
     case _network_session_mode_post_game:
-        transition = _life_cycle_state_transition_continue;
+        transition = _life_cycle_state_transition_unchanged;
         break;
     case _network_session_mode_matchmaking_disbanding:
         if (squad->is_host()) {
@@ -231,14 +231,14 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_post_match::update
             else
                 parameters->set(_network_session_mode_matchmaking_start);
         }
-        transition = _life_cycle_state_transition_continue;
+        transition = _life_cycle_state_transition_unchanged;
         break;
     }
-    if (transition == _life_cycle_state_transition_continue) {
+    if (transition == _life_cycle_state_transition_unchanged) {
         transition = _life_cycle_state_transition_none;
         switch (squad->get_session_parameters()->m_parameters.session_mode.get()) {
         case _network_session_mode_matchmaking_slave:
-            transition = _life_cycle_state_transition_continue;
+            transition = _life_cycle_state_transition_unchanged;
             break;
         case _network_session_mode_idle:
             manager->request_state_change(_life_cycle_state_pre_game, 0, 0);
@@ -261,11 +261,11 @@ void c_life_cycle_state_handler_post_match::enter(c_life_cycle_state_handler *pr
     g_network_session_interface_local_users[0].hopper_identifier = 0xffff;
     g_network_session_interface_local_users[0].hopper_error = 0;
     m_flags = 0;
-    m_start_time = 0;
-    m_settle_start_time = 0;
-    m_2c = 0;
-    m_30 = 0;
-    m_3c = -1;
+    m_ready_for_next_match_timer = 0;
+    m_waiting_for_stats_replication_timer = 0;
+    m_countdown_seconds_timer = 0;
+    m_rematch_squad_host_update_timer = 0;
+    m_pre_rematch_squad_peer_count = -1;
     network_group_session_set_disable_host_election(3);
     if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_matchmaking)
         network_join_flush_join_queue();
@@ -378,7 +378,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
                                     &host_description, &platform))
                             {
                                 if (!life_cycle_handler_post_match_flag_test(&m_flags, 2)) {
-                                    m_30 = network_time_get();
+                                    m_rematch_squad_host_update_timer = network_time_get();
                                     first_request = true;
                                     life_cycle_handler_post_match_flag_set(&m_flags, 2, true);
                                 }
@@ -387,7 +387,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
                                     send_request = true;
                                 }
                             }
-                            if (send_request && (first_request || network_time_since(m_30) >= 500)) {
+                            if (send_request && (first_request || network_time_since(m_rematch_squad_host_update_timer) >= 500)) {
                                 s_network_session_parameter_matchmaking_rematch_data change_request;
                                 memset(&change_request, 0, sizeof(change_request));
                                 SET_BIT(change_request.team_rematch_mask, team_index, true);
@@ -395,7 +395,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
                                 change_request.teams[team_index].join_data_valid = true;
                                 memcpy(&change_request.teams[team_index].host_description, &host_description, sizeof(host_description));
                                 group_parameters->matchmaking_rematch_data.request_change(&change_request);
-                                m_30 = network_time_get();
+                                m_rematch_squad_host_update_timer = network_time_get();
                             }
                         }
                     }
@@ -460,7 +460,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
                             = group_parameters->matchmaking_rematch_data.get();
                         const s_network_session_parameter_matchmaking_rematch_team_data *team_data = &rematch_data->teams[team_index];
                         if (!life_cycle_handler_post_match_flag_test(&m_flags, 7)) {
-                            m_3c = squad_membership->m_current_membership.peer_count;
+                            m_pre_rematch_squad_peer_count = squad_membership->m_current_membership.peer_count;
                             life_cycle_handler_post_match_flag_set(&m_flags, 7, true);
                         }
                         if (team_data->host_peer_index == group_membership->local_peer_index()) {
@@ -501,7 +501,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
 
         if (ready_for_matchmaking_start) {
             if (life_cycle_handler_post_match_flag_test(&m_flags, 7) &&
-                squad_membership->m_current_membership.peer_count == m_3c) {
+                squad_membership->m_current_membership.peer_count == m_pre_rematch_squad_peer_count) {
                 c_network_session_parameters::s_network_session_parameters_internal *squad_parameters =
                     &get_manager()->get_active_squad_session()->get_session_parameters()->m_parameters;
                 network_session_request_parameter_set_value(&squad_parameters->matchmaking_messaging, 3);
@@ -513,7 +513,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
     if (life_cycle_handler_post_match_flag_test(&m_flags, 5) && life_cycle_handler_post_match_is_settled(this)) {
         c_network_session_parameters::s_network_session_parameters_internal *squad_parameters = &squad_session->get_session_parameters()->m_parameters;
         const c_network_session_membership *squad_membership = squad_session->get_session_membership();
-        if (squad_membership->peer_property_flag_test_any_peer(_network_session_peer_properties_status_leader_idle_controller_bit)) {
+        if (squad_membership->peer_property_flag_test_any_peer(_network_session_peer_properties_status_match_has_idle_controller_bit)) {
             network_session_request_parameter_set_value(
                 &squad_parameters->matchmaking_messaging, 0);
             squad_parameters->session_mode.set(_network_session_mode_idle);
@@ -585,7 +585,7 @@ bool life_cycle_handler_post_match_is_settled(c_life_cycle_state_handler_post_ma
     c_life_cycle_state_manager *manager;
     manager = handler->get_manager();
     int start_time;
-    start_time = handler->m_start_time;
+    start_time = handler->m_ready_for_next_match_timer;
     unsigned char time_locked;
     time_locked = g_network_time_globals.enabled;
     const c_network_session_membership *squad_membership;
@@ -614,7 +614,7 @@ bool life_cycle_handler_post_match_is_settled(c_life_cycle_state_handler_post_ma
                 time_value = g_network_time_globals.time;
                 time_locked = g_network_time_globals.enabled;
             }
-            handler->m_settle_start_time = now;
+            handler->m_waiting_for_stats_replication_timer = now;
             unsigned short *flags_ref;
             flags_ref = &handler->m_flags;
             *flags_ref = (unsigned short)(*flags_ref | 256);
@@ -638,7 +638,7 @@ bool life_cycle_handler_post_match_is_settled(c_life_cycle_state_handler_post_ma
         }
         if (!all_ready) {
             int settle_start;
-            settle_start = handler->m_settle_start_time;
+            settle_start = handler->m_waiting_for_stats_replication_timer;
             if (time_locked != 0) {
                 now = time_value;
             } else {
@@ -676,7 +676,7 @@ void c_life_cycle_state_handler_post_match::update_leader_idle_controllers()
             }
         }
         if (idle_controller && !active_controller)
-            network_session_interface_set_peer_status_flag(_network_session_peer_properties_status_leader_idle_controller_bit, true);
+            network_session_interface_set_peer_status_flag(_network_session_peer_properties_status_match_has_idle_controller_bit, true);
     }
 }
 
@@ -688,7 +688,7 @@ void c_life_cycle_state_handler_post_match::update()
     c_network_session *squad_session = manager->get_active_squad_session();
     matchmaking_update_required_files_for_hopper();
     update_leader_idle_controllers();
-    if (!life_cycle_handler_post_match_flag_test(&m_flags, 0) && game_is_in_progress() && main_game_globals.game_change_in_progress == 0 &&
+    if (!life_cycle_handler_post_match_flag_test(&m_flags, 0) && game_is_in_progress() && main_game_globals.map_change_pending == 0 &&
         game_globals->options.game_mode == 3) {
         network_session_interface_set_peer_status_flag(11, true);
         m_flags |= 1;
@@ -708,7 +708,7 @@ void c_life_cycle_state_handler_post_match::update()
             unsigned long time_locked = g_network_time_globals.enabled;
             life_cycle_handler_post_match_flag_set(&m_flags, 6, true);
             network_session_interface_set_peer_status_flag(_network_session_peer_properties_status_match_ready_for_next_match_bit, true);
-            m_start_time = time_locked ? g_network_time_globals.time : GetTickCount();
+            m_ready_for_next_match_timer = time_locked ? g_network_time_globals.time : GetTickCount();
         }
     }
     if (squad_session->get_session_membership()->is_leader())
@@ -734,13 +734,13 @@ void c_life_cycle_state_handler_post_match::update_group_host()
     if (membership->peer_property_flag_test(_peer_property_flag_test_all, (e_network_session_peer_properties_status_flags)11)) {
         if ((_rotl(m_flags, 31) & 1) == 0) {
             unsigned short *flags_ptr = &m_flags;
-            m_2c = network_time_get();
+            m_countdown_seconds_timer = network_time_get();
             *flags_ptr |= 2;
         }
-        long seconds = network_time_since(m_2c) / 1000;
+        long seconds = network_time_since(m_countdown_seconds_timer) / 1000;
         if (seconds > 0) {
             state.countdown = (state.countdown - seconds < 0) ? 0 : (state.countdown - seconds);
-            m_2c = network_time_get();
+            m_countdown_seconds_timer = network_time_get();
         }
         state.countdown_running = true;
     }
@@ -769,7 +769,7 @@ void c_life_cycle_state_handler_post_match::update_group_host()
                 unsigned long valid_peer_mask = membership->m_current_membership.valid_peer_mask.get_bits_direct()[0];
                 unsigned long excluded_mask = valid_peer_mask ^ team_masks[team_index];
                 long host_peer_index = group_session->find_good_peer_to_be_host(
-                    _bandwidth_configuration_host_preference_connectivity, false, false, false,
+                    _host_preference_lobby, false, false, false,
                     count, excluded_mask, 0, false).host_peer_index;
                 if (host_peer_index != -1) {
                     const s_network_session_parameter_matchmaking_rematch_team_data *existing_team = &existing_teams->teams[team_index];

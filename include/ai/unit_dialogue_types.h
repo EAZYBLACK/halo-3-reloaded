@@ -27,7 +27,7 @@ struct s_unit_dialogue
 
 typedef char unit_dialogue_playback_offset[(offsetof(s_unit_dialogue, playback_label) == 8) ? 1 : -1];
 
-typedef char unit_dialogue_current_type_offset[(offsetof(s_unit_dialogue, current) + offsetof(unit_speech_item, type) == 0xe) ? 1 : -1];
+typedef char unit_dialogue_current_type_offset[(offsetof(s_unit_dialogue, current) + offsetof(unit_speech_item, priority) == 0xe) ? 1 : -1];
 
 typedef char unit_dialogue_duration_offset[(offsetof(s_unit_dialogue, duration) == 0x50) ? 1 : -1];
 typedef char unit_dialogue_state_size[(sizeof(s_unit_dialogue) == 0x5c) ? 1 : -1];

@@ -88,7 +88,7 @@ static __forceinline void game_engine_player_about_to_spawn(long player_index)
 static __forceinline const c_game_variant *juggernaut_current_game_variant()
 {
     s_game_options *options = &tls_game_globals()->options;
-    return options->game_mode == 2 ? &options->game_variant : 0;
+    return options->game_mode == 2 ? &options->multiplayer_variant : 0;
 }
 namespace {
 static __forceinline long juggernaut_player_index_from_user_index(long user_index)
@@ -240,7 +240,7 @@ void c_juggernaut_engine::emit_game_start_event(long player_index) const
         event.type = 8;
         event.event = 0;
         event.identifier = -1;
-        event.data = 0;
+        event.event_quantity = 0;
         event.audience_player_index = player_index;
         event.cause_player_index = -1;
         event.cause_team_index = -1;
@@ -317,12 +317,12 @@ static __forceinline void juggernaut_initialize_event(s_game_engine_event_data *
     event->type = type;
     event->event = event_type;
     event->identifier = -1;
-    event->flags = -1;
+    event->audience_player_index = -1;
     event->cause_player_index = -1;
     event->cause_team_index = -1;
     event->effect_player_index = -1;
     event->effect_team_index = -1;
-    event->data = 0;
+    event->event_quantity = 0;
     event->data_word = -1;
 }
 }
@@ -347,12 +347,12 @@ void c_juggernaut_engine::submit_nav_points(long user_index, long target_player_
         long player_index = juggernaut_player_index_from_user_index(user_index);
         s_chud_navpoint navpoint;
         navpoint.flags = 1;
-        navpoint.name[0] = 0;
+        navpoint.navpoint_text[0] = 0;
         navpoint.type = 2;
         navpoint.icon = 4;
-        navpoint.state = !player_is_juggernaut(player_index);
-        navpoint.object_index = 0;
-        navpoint.scale = 1.0f;
+        navpoint.color_type = !player_is_juggernaut(player_index);
+        navpoint.navpoint_identifier = 0;
+        navpoint.alpha = 1.0f;
         area->get_center(&navpoint.position);
         juggernaut_chud_submit_navpoint(user_index, &navpoint);
     }
@@ -866,7 +866,7 @@ bool player_is_juggernaut(long player_index)
 void cycle_zones(bool send_event)
 {
     get_juggernaut_spawn_state()->areas.select_area(
-        g_juggernaut_variant->m_zone_order.m_storage != 0 ? _area_cycle_in_order : _area_cycle_random);
+        g_juggernaut_variant->m_zone_order.m_storage != 0 ? _area_cycle_sequential : _area_cycle_random);
     if (get_juggernaut_spawn_state()->areas.m_area_count > 1)
     {
         if (send_event)
@@ -887,7 +887,7 @@ void c_area_set<t_area, k_area_count>::initialize(long type_mask, long match_fla
 {
     m_team_designator = _multiplayer_team_designator_none;
     m_area_type_flags = 0x440;
-    m_area_flags = match_flags;
+    m_area_iteration_match_flags = match_flags;
     update_areas();
     if (juggernaut_game_is_authoritative())
     {
@@ -906,10 +906,10 @@ void c_area_set<t_area, k_area_count>::select_area(e_area_cycle_options area_cyc
         if (current_area)
             current_area->set_selected(false);
         else
-            area_cycle_options = _area_cycle_in_order;
+            area_cycle_options = _area_cycle_sequential;
         t_area *selected_area = 0;
         switch (area_cycle_options) {
-        case _area_cycle_in_order: {
+        case _area_cycle_sequential: {
             if (m_area_count <= 0)
                 return;
             long current_index = !current_area ? -1 : get_absolute_index(current_area);
@@ -957,7 +957,7 @@ void c_area_set<t_area, k_area_count>::update_areas()
     c_juggernaut_object_iterator iterator;
     long count = 0;
 
-    iterator.begin(m_area_type_flags, 0, m_area_flags);
+    iterator.begin(m_area_type_flags, 0, m_area_iteration_match_flags);
     while (iterator.next() && count < 20)
     {
         long handle = iterator.get_index();

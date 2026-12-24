@@ -12,12 +12,12 @@ struct s_game_engine_event_data
     long type;
     long event;
     long identifier;
-    union { long flags; long audience_player_index; };
+    long audience_player_index;
     long cause_player_index;
     long cause_team_index;
     long effect_player_index;
     long effect_team_index;
-    long data;
+    long event_quantity;
     short data_word;
 };
 
@@ -29,12 +29,12 @@ static __forceinline void game_engine_initialize_event(long event_type, long typ
     event_data->type = event_type;
     event_data->event = type;
     event_data->identifier = -1;
-    event_data->flags = -1;
+    event_data->audience_player_index = -1;
     event_data->cause_player_index = -1;
     event_data->cause_team_index = -1;
     event_data->effect_player_index = -1;
     event_data->effect_team_index = -1;
-    event_data->data = 0;
+    event_data->event_quantity = 0;
     event_data->data_word = -1;
 }
 

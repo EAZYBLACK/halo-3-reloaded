@@ -7,7 +7,7 @@ struct cluster_partition
 {
     s_data_array *data;
     s_data_array *references;
-    long *cluster_heads;
+    long *cluster_first_data_references;
 };
 
 struct s_cluster_partition_element

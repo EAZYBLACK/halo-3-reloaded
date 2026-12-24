@@ -31,13 +31,13 @@ public:
 #endif
         };
     };
-    long owner_identifier;
+    long controler_identifier;
     unsigned long random_seed;
     union { long sources[4]; float doppler_shifts[4]; };
 
     __forceinline void initialize(long identifier, unsigned long seed, unsigned char flip_flop)
     {
-        owner_identifier = identifier;
+        controler_identifier = identifier;
         random_seed = seed;
         flag_a = ~flip_flop;
         flags &= 3;
@@ -45,14 +45,14 @@ public:
         flags &= ~2;
         memset(sources, 0, sizeof(sources));
     }
-    __forceinline bool matches_identifier(long identifier) const { return owner_identifier == identifier; }
+    __forceinline bool matches_identifier(long identifier) const { return controler_identifier == identifier; }
     __forceinline bool can_start_synchronized_sounds() const
     {
-        return !(flags & 1) && owner_identifier != NONE && (flags >> 2) == 0;
+        return !(flags & 1) && controler_identifier != NONE && (flags >> 2) == 0;
     }
     __forceinline bool can_restart_synchronized_sound() const
     {
-        return (flags & 1) && owner_identifier != NONE && (flags >> 2) == 0;
+        return (flags & 1) && controler_identifier != NONE && (flags >> 2) == 0;
     }
     __forceinline void on_synch_playback()
     {
@@ -62,12 +62,12 @@ public:
 
     __forceinline void add_synch_count(long count)
     {
-        if (owner_identifier != -1)
+        if (controler_identifier != -1)
             synchronized_sound_count += count;
     }
     __forceinline signed char synchronized_sound_ready(signed char synchronized_marker)
     {
-        if (owner_identifier != -1)
+        if (controler_identifier != -1)
         {
             if (synchronized_marker == -1)
             {
@@ -80,7 +80,7 @@ public:
     }
     __forceinline void synchronized_sound_ready()
     {
-        if (owner_identifier != -1)
+        if (controler_identifier != -1)
         {
             synchronized_sound_count--;
             synchronized_sounds_ready = false;

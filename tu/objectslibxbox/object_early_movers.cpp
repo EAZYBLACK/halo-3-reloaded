@@ -65,7 +65,7 @@ typedef s_collision_model_region early_mover_region;
 typedef collision_model_definition early_mover_collision_definition;
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_early_movers_globals_allocator> early_movers_allocation_manager;
-struct s_object_early_mover_obb { real_rectangle3d bounds; real_matrix4x3 transform; };
+struct s_object_early_mover_obb { real_rectangle3d aabb; real_matrix4x3 transform; };
 struct s_early_mover_obb_entry {
     long node_name;
     real_rectangle3d bounds;
@@ -247,10 +247,10 @@ extern "C" void object_early_mover_update_state(long object_index, long early_mo
                 collision_model_bsp_iterator_new(
                     &scratch.iterator, scratch.instance.model, scratch.instance.collision_model, scratch.instance.region_permutations);
                 while (collision_model_bsp_iterator_next(&scratch.iterator)) {
-                    if ((unsigned char)scratch.iterator.index == node_index) {
+                    if ((unsigned char)scratch.iterator.bsp_reference == node_index) {
                         if (mover->bsp_count < 8) {
                             long slot = mover->bsp_count++;
-                            mover->bsps[slot] = scratch.iterator.index;
+                            mover->bsps[slot] = scratch.iterator.bsp_reference;
                         }
                     }
                 }
@@ -509,7 +509,7 @@ bool object_early_mover_get_obb(long early_mover_array_index, s_object_early_mov
         real_matrix4x3 local_rotation;
         early_mover_rotation_from_quaternion(&local_rotation, &rotation);
         matrix4x3_compute_product(&transform, &local_rotation, &transform);
-        obb->bounds = entry->bounds;
+        obb->aabb = entry->bounds;
         obb->transform = transform;
         result = true;
     }
@@ -683,7 +683,7 @@ void object_early_mover_notify_local_objects(long early_mover_object_index)
             real_point3d center = object->bounding_center;
             real_point3d local_center;
             if (!obb_valid || (matrix4x3_inverse_transform_point(&obb.transform, &center, &local_center),
-                              point_in_rectangle3d(&local_center, &obb.bounds))) {
+                              point_in_rectangle3d(&local_center, &obb.aabb))) {
                 bool already_local = notify_physics_flag(object, 3) &&
                                      early_mover_object_index == object->local_physics_object_index;
                 notify_flag_set(&object->physics_flags, 3, already_local);

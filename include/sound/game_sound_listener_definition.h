@@ -16,8 +16,8 @@ struct s_planar_fog_definition
     string_id global_material_name;
     short runtime_global_material_index;
     real maximum_density;
-    real opaque_distance;
-    real opaque_depth;
+    real max_distance;
+    real max_depth;
     real_bounds atmospheric_planar_depth;
     real eye_offset_scale;
     real_rgb_color color;

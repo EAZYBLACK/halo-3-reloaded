@@ -14,18 +14,18 @@
 
 enum e_network_session_matchmaking_composition_flags
 {
-    _network_session_matchmaking_composition_flag_0,
-    _network_session_matchmaking_composition_flag_1,
-    _network_session_matchmaking_composition_flag_2,
+    _network_session_matchmaking_composition_session_of_quitters_bit,
+    _network_session_matchmaking_composition_mixed_skill_bit,
+    _network_session_matchmaking_composition_enable_mixed_skill_restriction_bit,
     k_network_session_matchmaking_composition_flag_count = 4
 };
 
 enum e_matchmaking_session_search_query_flags
 {
-    _matchmaking_session_search_query_flag_0,
-    _matchmaking_session_search_query_flag_1,
-    _matchmaking_session_search_query_final_strict_step,
-    _matchmaking_session_search_query_progressive,
+    _matchmaking_session_search_query_average_skill_excluded,
+    _matchmaking_session_search_query_average_mu_excluded,
+    _matchmaking_session_search_query_average_experience_excluded,
+    _matchmaking_session_search_query_gamer_zone_excluded,
     k_matchmaking_session_search_query_flag_count = 9
 };
 
@@ -33,13 +33,13 @@ enum { _online_nat_type_none = _online_nat_type_unknown };
 
 enum e_matchmaking_seeker_flags
 {
-    _matchmaking_seeker_flag_0,
-    _matchmaking_seeker_flag_1,
+    _matchmaking_seeker_search_in_progress_bit,
+    _matchmaking_seeker_expect_local_machine_in_search_results_bit,
     _matchmaking_seeker_online_search_in_progress_bit,
-    _matchmaking_seeker_query_failed_bit,
+    _matchmaking_seeker_online_search_failed_bit,
     _matchmaking_seeker_online_search_results_being_tracked_bit,
-    _matchmaking_seeker_flag_5,
-    _matchmaking_seeker_flag_6,
+    _matchmaking_seeker_online_search_blocked_bit,
+    _matchmaking_seeker_search_failed_bit,
     k_matchmaking_seeker_flag_count
 };
 

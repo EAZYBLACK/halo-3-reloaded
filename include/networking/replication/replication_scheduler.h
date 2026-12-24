@@ -27,7 +27,7 @@ public:
     virtual void notify_packet_acknowledged(long packet_index);
     virtual void notify_packet_retired(long packet_index, bool delivered);
     bool m_initialized;
-    long m_channel_index;
+    long m_view_index;
     c_replication_scheduler_client *m_clients[3];
     long m_client_terminator_bits[3];
     long m_total_terminator_bits;

@@ -217,21 +217,21 @@ bool actor_get_weapon_bounds(long actor_index, character_weapon_properties *prop
   {
   default:
    if (minimum)
-    *minimum = weapon->default_minimum;
+    *minimum = weapon->normal_combat_range_lower_bound;
    if (maximum)
-    *maximum = weapon->default_maximum;
+    *maximum = weapon->normal_combat_range_upper_bound;
    break;
   case 2:
    if (minimum)
-    *minimum = weapon->mode2_minimum;
+    *minimum = weapon->aggressive_combat_range_lower_bound;
    if (maximum)
-    *maximum = weapon->mode2_maximum;
+    *maximum = weapon->aggressive_combat_range_upper_bound;
    break;
   case 1:
    if (minimum)
-    *minimum = weapon->mode1_minimum;
+    *minimum = weapon->timid_combat_range_lower_bound;
    if (maximum)
-    *maximum = weapon->mode1_maximum;
+    *maximum = weapon->timid_combat_range_upper_bound;
    break;
   }
   if (distance)
@@ -260,21 +260,21 @@ bool character_firing_pattern_calculate(long actor_index, float weight, characte
    {
     character_firing_pattern *second = &properties->patterns[1];
     output->rate = first->rate * (1.0f - weight) + second->rate * weight;
-    output->burst_time = first->burst_time * (1.0f - weight) + second->burst_time * weight;
-    output->burst_separation = first->burst_separation * (1.0f - weight) + second->burst_separation * weight;
-    output->damage_modifier = first->damage_modifier * (1.0f - weight) + second->damage_modifier * weight;
-    output->projectile_error = first->projectile_error * (1.0f - weight) + second->projectile_error * weight;
-    output->projectile_error_minimum = first->projectile_error_minimum * (1.0f - weight) + second->projectile_error_minimum * weight;
-    output->projectile_error_maximum = first->projectile_error_maximum * (1.0f - weight) + second->projectile_error_maximum * weight;
-    output->burst_error = first->burst_error * (1.0f - weight) + second->burst_error * weight;
+    output->target_track_fraction = first->target_track_fraction * (1.0f - weight) + second->target_track_fraction * weight;
+    output->target_lead_fraction = first->target_lead_fraction * (1.0f - weight) + second->target_lead_fraction * weight;
+    output->burst_origin_radius = first->burst_origin_radius * (1.0f - weight) + second->burst_origin_radius * weight;
+    output->burst_origin_angle = first->burst_origin_angle * (1.0f - weight) + second->burst_origin_angle * weight;
+    output->burst_return_length_lower_bound = first->burst_return_length_lower_bound * (1.0f - weight) + second->burst_return_length_lower_bound * weight;
+    output->burst_return_length_upper_bound = first->burst_return_length_upper_bound * (1.0f - weight) + second->burst_return_length_upper_bound * weight;
+    output->burst_return_angle = first->burst_return_angle * (1.0f - weight) + second->burst_return_angle * weight;
     output->burst_error_minimum = first->burst_error_minimum * (1.0f - weight) + second->burst_error_minimum * weight;
-    output->burst_error_maximum = first->burst_error_maximum * (1.0f - weight) + second->burst_error_maximum * weight;
-    output->leading = first->leading * (1.0f - weight) + second->leading * weight;
-    output->leading_variance = first->leading_variance * (1.0f - weight) + second->leading_variance * weight;
-    output->aiming = first->aiming * (1.0f - weight) + second->aiming * weight;
-    output->aiming_variance = first->aiming_variance * (1.0f - weight) + second->aiming_variance * weight;
-    output->tracking = first->tracking * (1.0f - weight) + second->tracking * weight;
-    output->tracking_variance = first->tracking_variance * (1.0f - weight) + second->tracking_variance * weight;
+    output->burst_duration_upper_bound = first->burst_duration_upper_bound * (1.0f - weight) + second->burst_duration_upper_bound * weight;
+    output->burst_separation_lower_bound = first->burst_separation_lower_bound * (1.0f - weight) + second->burst_separation_lower_bound * weight;
+    output->burst_separation_upper_bound = first->burst_separation_upper_bound * (1.0f - weight) + second->burst_separation_upper_bound * weight;
+    output->weapon_damage_modifier = first->weapon_damage_modifier * (1.0f - weight) + second->weapon_damage_modifier * weight;
+    output->projectile_error_angle = first->projectile_error_angle * (1.0f - weight) + second->projectile_error_angle * weight;
+    output->burst_maximum_angular_velocity = first->burst_maximum_angular_velocity * (1.0f - weight) + second->burst_maximum_angular_velocity * weight;
+    output->burst_maximum_error_angle = first->burst_maximum_error_angle * (1.0f - weight) + second->burst_maximum_error_angle * weight;
    }
   }
  }
@@ -334,17 +334,17 @@ void actor_handle_projectile_impact(long projectile_index, long object_index)
 {
  s_object_header *object_headers = (s_object_header *)((s_object_header *)object_header_data->data);
  projectile_datum *projectile = (projectile_datum *)object_headers[DATUM_INDEX_TO_ABSOLUTE_INDEX(projectile_index)].datum;
- object_datum *owner = (object_datum *)object_try_and_get_and_verify_type(projectile->projectile.parent_unit_index, -1);
+ object_datum *owner = (object_datum *)object_try_and_get_and_verify_type(projectile->projectile.ignore_object_index, -1);
  if (owner && owner->object_type == 0)
  {
   if (((unit_datum *)owner)->unit.actor_index != -1)
   {
    actor_datum *actor = datum_get<actor_datum>(actor_data, ((unit_datum *)owner)->unit.actor_index);
    if (!((long)actor->flags & 0x8000) && actor->firing_start_time > 0 && actor->firing_type == 1 &&
-    actor->target_prop_ref_index != -1 && TLS_GAME_TIME_GLOBALS->time - actor->firing_start_time >= projectile->projectile.age)
+    actor->target_prop_ref_index != -1 && TLS_GAME_TIME_GLOBALS->time - actor->firing_start_time >= projectile->projectile.time_of_flight_ticks)
    {
     bool missed = true;
-    if (projectile->projectile.time + 0.5f > actor->firing_time)
+    if (projectile->projectile.odometer + 0.5f > actor->firing_time)
     {
      missed = false;
     }
@@ -415,7 +415,7 @@ bool actor_combat_check_collateral_damage(long actor_index, float radius, float 
    if (!(nearby.distance_squared >= radius_squared)) {
     swarm_index = nearby_actor->swarm_index;
     if (swarm_index != -1)
-     actor_count = (short)(datum_get<swarm_datum>(g_swarm_data, swarm_index)->creature_count + actor_count);
+     actor_count = (short)(datum_get<swarm_datum>(g_swarm_data, swarm_index)->member_count + actor_count);
     else
      actor_count = (short)(actor_count + 1);
    }
@@ -544,7 +544,7 @@ bool actor_combat_find_grenade_target(long actor_index, const real_point3d *posi
  if (properties)
  {
   float distance = distance3d(&actor->position.body, position);
-  if (((long)actor->flags & 0x400000) || (distance > properties->minimum_distance && distance < properties->maximum_distance))
+  if (((long)actor->flags & 0x400000) || (distance > properties->grenade_range_lower_bound && distance < properties->grenade_range_upper_bound))
   {
    if (target_index != -1)
    {
@@ -568,8 +568,8 @@ bool actor_combat_find_grenade_target(long actor_index, const real_point3d *posi
 // @address 0x536dd8 ?actor_start_pause@@YAXJPAUcharacter_weapon_properties@@PAUcharacter_firing_pattern@@@Z
 void actor_start_pause(long actor_index, character_weapon_properties *weapon, character_firing_pattern *pattern)
 {
- float leading = pattern->leading;
- float leading_variance = pattern->leading_variance;
+ float leading = pattern->burst_separation_lower_bound;
+ float leading_variance = pattern->burst_separation_upper_bound;
  actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
  unsigned long *seed = TLS_RANDOM_SEED;
  random_seed_next(seed);
@@ -884,7 +884,7 @@ void actor_start_burst(long actor_index, long weapon_object_index, character_wea
         weapon_definition = weapon_definition_get(weapon_object->definition_index);
     }
     if (TEST_BIT(actor->flags, 14)) {
-        if (!actor_combat_allow_special_fire_situation(actor_index, weapon_properties->fire_mode)) {
+        if (!actor_combat_allow_special_fire_situation(actor_index, weapon_properties->special_fire_situation)) {
             ACTOR_COMBAT_SET_BIT(actor->flags, 14, false);
         } else if (weapon_definition && weapon_definition->barrel_count <= 1) {
             ACTOR_COMBAT_SET_BIT(actor->flags, 14, false);
@@ -892,18 +892,18 @@ void actor_start_burst(long actor_index, long weapon_object_index, character_wea
     }
     ACTOR_COMBAT_SET_BIT(actor->flags, 13, TEST_BIT(actor->flags, 14));
     ACTOR_COMBAT_SET_BIT(actor->flags, 14, false);
-    float burst_time = combat_real_random_range(combat_random_seed_address(), pattern->burst_error_minimum, pattern->burst_error_maximum);
+    float burst_time = combat_real_random_range(combat_random_seed_address(), pattern->burst_error_minimum, pattern->burst_duration_upper_bound);
     actor->delay = (short)actor_combat_burst_seconds_to_ticks_round(burst_time);
     actor->firing_start_time = game_time_get();
     ACTOR_COMBAT_SET_BIT(actor->flags, 15, TEST_BIT(actor->flags, 0));
-    actor->burst_aim_velocity = pattern->aiming_variance;
+    actor->burst_aim_velocity = pattern->projectile_error_angle;
     actor->burst_aim_delay = 0.0f;
-    if (pattern->aiming > 0.0f)
-        actor->burst_aim_delay = pattern->aiming;
+    if (pattern->weapon_damage_modifier > 0.0f)
+        actor->burst_aim_delay = pattern->weapon_damage_modifier;
     if (TEST_BIT(actor->flags, 13) || TEST_BIT(actor->flags, 12)) {
-        if (weapon_properties->special_fire_delay > 0.0f)
-            actor->burst_aim_delay *= weapon_properties->special_fire_delay;
-        actor->burst_aim_velocity += weapon_properties->special_fire_aim_velocity;
+        if (weapon_properties->special_damage_modifier > 0.0f)
+            actor->burst_aim_delay *= weapon_properties->special_damage_modifier;
+        actor->burst_aim_velocity += weapon_properties->special_projectile_error;
     }
     float nearby_target_distance = weapon_properties->bombardment_range;
     if (nearby_target_distance > 0.0f && actor->firing_type == 1) {
@@ -925,24 +925,24 @@ void actor_start_burst(long actor_index, long weapon_object_index, character_wea
     actor->firing_time = distance;
     if (actor_combat_random_boolean(combat_random_seed_address()))
         negate_vector3d(&perpendicular, &perpendicular);
-    float max_offset_angle = pattern->projectile_error;
-    float max_return_angle = pattern->burst_error;
-    float offset_radius = pattern->damage_modifier;
-    float min_return_radius = pattern->projectile_error_minimum;
-    float max_return_radius = pattern->projectile_error_maximum;
-    float tracking = pattern->tracking;
+    float max_offset_angle = pattern->burst_origin_angle;
+    float max_return_angle = pattern->burst_return_angle;
+    float offset_radius = pattern->burst_origin_radius;
+    float min_return_radius = pattern->burst_return_length_lower_bound;
+    float max_return_radius = pattern->burst_return_length_upper_bound;
+    float tracking = pattern->burst_maximum_angular_velocity;
     float offset_angle = combat_real_random_range(combat_random_seed_address(), -max_offset_angle, max_offset_angle);
     float return_angle = offset_angle + combat_real_random_range(combat_random_seed_address(), -max_return_angle, max_return_angle);
     float return_radius = combat_real_random_range(combat_random_seed_address(), min_return_radius, max_return_radius);
     if (offset_radius > 0.0f && distance > 0.0f) {
         float angle = arctangent(offset_radius, distance);
-        if (angle > pattern->tracking_variance)
-            offset_radius = distance * actor_combat_tangent(pattern->tracking_variance);
+        if (angle > pattern->burst_maximum_error_angle)
+            offset_radius = distance * actor_combat_tangent(pattern->burst_maximum_error_angle);
     }
     if (return_radius > 0.0f && distance > 0.0f) {
         float angle = arctangent(return_radius, distance);
-        if (angle > 2.0f * pattern->tracking_variance)
-            return_radius = distance * actor_combat_tangent(2.0f * pattern->tracking_variance);
+        if (angle > 2.0f * pattern->burst_maximum_error_angle)
+            return_radius = distance * actor_combat_tangent(2.0f * pattern->burst_maximum_error_angle);
     }
     if (actor->delay > 0 && tracking > 0.0f) {
         float max_track_angle = tracking * game_ticks_to_seconds((float)actor->delay);
@@ -1000,7 +1000,7 @@ void actor_get_weapon_vector(long actor_index, real_vector3d *weapon_vector)
   {
    vehicle_definition *definition =
        (vehicle_definition *)tag_get(NONE, header->datum->definition_index);
-   if (definition->definition_flags.test(_vehicle_definition_weapon_vector))
+   if (definition->definition_flags.test(_vehicle_ai_weapon_cannot_rotate_bit))
    {
     object_get_orientation(actor->gun_unit_index, weapon_vector, 0);
     found = true;
@@ -1119,7 +1119,7 @@ static bool actor_combat_update_grenade_target(long actor_index, const c_ai_poin
  bool result = false;
  real_point3d position;
  ai_point_get_position(target_point, &position);
- if (properties && actor_combat_check_collateral_damage(actor_index, properties->throw_velocity, properties->damage_radius, &position, 0, 0))
+ if (properties && actor_combat_check_collateral_damage(actor_index, properties->enemy_radius, properties->damage_radius, &position, 0, 0))
  {
   actor->grenade_target_point = *target_point;
   result = true;
@@ -1320,7 +1320,7 @@ bool actor_target_choose_target_marker(long actor_index, long object_index)
   object_get_origin(object_index, &origin);
   if (weapon)
   {
-   if (distance_squared3d(&actor->position.body, &origin) < weapon->maximum_targeting_distance * weapon->maximum_targeting_distance)
+   if (distance_squared3d(&actor->position.body, &origin) < weapon->max_special_target_distance * weapon->max_special_target_distance)
    {
     if (object_definition->model.index != -1)
     {
@@ -1742,7 +1742,7 @@ void actor_combat_update(long actor_index)
     }
    }
    if (special)
-    special = actor_combat_enable_special_fire_situation(actor_index, properties->fire_mode);
+    special = actor_combat_enable_special_fire_situation(actor_index, properties->special_fire_situation);
    if (special)
    {
     float time = combat_real_random_range(combat_random_seed_address(), 0.0f, 1.5f) + properties->special_fire_time;
@@ -1751,11 +1751,11 @@ void actor_combat_update(long actor_index)
     special = roll < chance;
    }
    if (special)
-    special = actor_combat_allow_special_fire_situation(actor_index, properties->fire_mode);
+    special = actor_combat_allow_special_fire_situation(actor_index, properties->special_fire_situation);
    if (special)
    {
-    if ((unsigned short)properties->fire_mode == 3)
-     actor->special_fire_situation = properties->fire_mode;
+    if ((unsigned short)properties->special_fire_situation == 3)
+     actor->special_fire_situation = properties->special_fire_situation;
     switch (properties->special_fire_mode)
     {
     case 1:
@@ -1800,7 +1800,7 @@ void actor_combat_update(long actor_index)
       break;
      }
     }
-    if (state->b6d)
+    if (state->underwater)
      actor->flags |= 0x20000;
     else
      actor->flags &= ~0x20000;
@@ -1905,7 +1905,7 @@ void actor_combat_update(long actor_index)
    { should_fire = false; goto fire_decided; }
   if (!ready && has_ranged_weapon && actor->target_distance >= properties->maximum_range)
    { should_fire = false; goto fire_decided; }
-  if (!ready && has_ranged_weapon && actor->target_distance <= properties->maximum_firing_range)
+  if (!ready && has_ranged_weapon && actor->target_distance <= properties->minimum_firing_range)
    { should_fire = false; goto fire_decided; }
   should_fire = true;
   actor->flags |= 0x800000;
@@ -1966,7 +1966,7 @@ fire_decided:
       short count = seat_count;
       for (short seat = 0; seat < count; seat++)
       {
-       if (actor_combat_update_flag_test(seats[seat].definition->flags, 11))
+       if (actor_combat_update_flag_test(seats[seat].seat->flags, 11))
        {
         long occupant_index = unit_seat_get_occupant(seats[seat].unit_index, seats[seat].seat_index);
         if (occupant_index != -1)
@@ -2102,7 +2102,7 @@ fire_decided:
     if (target->object.parent_object_index != -1 && ((1 << actor_combat_update_header_get(target->object.parent_object_index)->object_type) & 0x1003))
      ignore_object_index = target->object.parent_object_index;
     const character_firing_pattern *firing_pattern = &pattern;
-    float tracking = firing_pattern->burst_time;
+    float tracking = firing_pattern->target_track_fraction;
     float tracking_value = game_difficulty_get_value_by_difficulty(15, actor_combat_update_difficulty()) + tracking;
     if ((tracking_value >= k_actor_combat_update_one || tracking_value > 0.0f) && !TEST_BIT(actor->flags, 19))
     {
@@ -2114,7 +2114,7 @@ fire_decided:
      vector_from_points3d(&burst_position, &target_point, &delta);
      point_from_line3d(&actor->burst_target_position, &delta, tracking, &actor->burst_target_position);
     }
-    float leading = firing_pattern->burst_separation;
+    float leading = firing_pattern->target_lead_fraction;
     if (leading >= k_actor_combat_update_one || leading > 0.0f)
     {
      real_vector3d velocity;
@@ -2128,12 +2128,12 @@ fire_decided:
    if (TEST_BIT(actor->flags, 13))
     actor_get_gun_position(actor_index, false, &gun_position);
    float distance_squared = distance_squared3d(&gun_position, &actor->burst_aim_point);
-   if (distance_squared < properties->maximum_firing_range * properties->maximum_firing_range)
+   if (distance_squared < properties->minimum_firing_range * properties->minimum_firing_range)
    {
     real_vector3d direction;
     vector_from_points3d(&gun_position, &actor->burst_aim_point, &direction);
     if (normalize3d(&direction) > 0.0f)
-     point_from_line3d(&actor->burst_aim_point, &direction, properties->maximum_firing_range - sqrtf(distance_squared), &actor->burst_aim_point);
+     point_from_line3d(&actor->burst_aim_point, &direction, properties->minimum_firing_range - sqrtf(distance_squared), &actor->burst_aim_point);
    }
    float aim_speed;
    bool aiming_success;

@@ -301,7 +301,7 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
         {
             m_histogram_loaded = false;
         }
-        set_child_visible(_gui_group_widget, 0x100b3, m_histogram_downloader.get_download_status() == 1 || histogram->bitmap_index != -1);
+        set_child_visible(_gui_group_widget, 0x100b3, m_histogram_downloader.get_download_status() == 1 || histogram->m_async_task_id != -1);
         long status = m_histogram_downloader.get_download_status();
         set_child_visible(_gui_bitmap_widget, 0x1003a, status == 3 || status == 4);
     }
@@ -335,7 +335,7 @@ static bool parse_xml_hopper_population(void *context, wchar_t *buffer, long cou
 // @address 0x4e37c0 ?create_bitmap_widget@c_gui_screen_matchmaking_advanced_options@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 c_gui_bitmap_widget *c_gui_screen_matchmaking_advanced_options::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name == _matchmaking_advanced_options_string_statistics)
+    if (definition->widget_identifier == _matchmaking_advanced_options_string_statistics)
     {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_custom_bitmap_widget), 0, 0);
         if (memory != 0)
@@ -350,5 +350,5 @@ c_gui_bitmap_widget *c_gui_screen_matchmaking_advanced_options::create_bitmap_wi
     return 0;
 }
 
-typedef char advanced_options_hopper_number_offset[(offsetof(s_hopper_information, number) == 0x4c) ? 1 : -1];
+typedef char advanced_options_hopper_image_index_offset[(offsetof(s_hopper_information, image_index) == 0x4c) ? 1 : -1];
 typedef char advanced_options_hopper_size[(sizeof(s_hopper_information) == 0x54) ? 1 : -1];

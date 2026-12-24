@@ -328,7 +328,7 @@ e_network_join_refuse_reason user_interface_squad_is_joinable(void)
 {
   e_network_join_refuse_reason reason = network_squad_session_is_joinable();
   if (reason == _network_join_refuse_reason_none && user_interface_session_squad_get_open_player_slot_count() == 0)
-    reason = _network_join_refuse_reason_squad_full;
+    reason = _network_join_refuse_reason_session_full;
   return reason;
 }
 
@@ -359,7 +359,7 @@ bool user_interface_remote_squad_is_joinable(const s_network_squad_status_data *
           result = false;
           for (long player_index = 0; player_index < squad->details.player_count; player_index++) {
             unsigned __int64 user_id = squad->details.players[player_index].configuration.client.xuid;
-            if (squad->details.players[player_index].configuration.client.silver) {
+            if (squad->details.players[player_index].configuration.client.is_online_enabled) {
               for (long controller_index = 0; controller_index < 4; controller_index++) {
                 if (g_online_cached_users[controller_index].signed_in &&
                     online_user_is_friend((e_controller_index)controller_index, user_id)) {
@@ -728,7 +728,7 @@ static __forceinline unsigned __int64 user_interface_session_membership_get_usab
 {
   unsigned __int64 xuid = 0;
   const s_network_session_player *player = &membership->m_current_membership.players[player_index];
-  if (player->configuration.client.online || membership->m_local_peer_index == player->peer_index)
+  if (player->configuration.client.is_silver_or_gold_live || membership->m_local_peer_index == player->peer_index)
     xuid = player->configuration.client.xuid;
   return xuid;
 }
@@ -1384,8 +1384,8 @@ static __forceinline bool user_interface_session_global_string(long id, c_static
   bool result = false;
   text->m_string[0] = 0;
   const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
-  if (globals && globals->global_strings.index != -1)
-    result = text_group_get_string(globals->global_strings.index, id, text);
+  if (globals && globals->ui_string_list.index != -1)
+    result = text_group_get_string(globals->ui_string_list.index, id, text);
   return result;
 }
 
@@ -1686,12 +1686,12 @@ extern "C" bool user_interface_squad_set_film(const s_saved_film_description *so
 {
   bool result = false;
   bool valid = true;
-  if (source->film_type != 0)
+  if (source->category != 0)
   {
-    if (source->film_type == 6)
+    if (source->category == 6)
       valid = false;
     else if (source->controller_index != -1)
-      valid = saved_film_can_load(source->controller_index, source->file_path);
+      valid = saved_film_can_load(source->controller_index, source->film_path);
   }
   s_saved_film_description film;
   if (valid)
@@ -1732,7 +1732,7 @@ extern "C" bool user_interface_squad_set_film(const s_saved_film_description *so
     memset(&film, 0, sizeof(film));
     film.difficulty = _campaign_difficulty_level_normal;
     film.controller_index = -1;
-    film.film_type = valid ? 0 : 6;
+    film.category = valid ? 0 : 6;
     return network_squad_session_set_film(&film);
   }
   return result;

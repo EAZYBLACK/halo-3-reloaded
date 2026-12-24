@@ -12,14 +12,14 @@ struct s_havok_vehicle_physics_instance;
 
 struct s_vehicle_human_tank_definition
 {
-    float maximum_angle;
+    float forward_arc;
     float forward_turn_scale;
     float reverse_turn_scale;
     physics_variable_speed forward_differential;
     physics_variable_speed reverse_differential;
     s_vehicle_engine_definition engine;
     float wheel_circumference;
-    float gravity_adjust;
+    float off_axis_gravity_scale;
 };
 
 typedef char vehicle_human_tank_definition_size[(sizeof(s_vehicle_human_tank_definition) == 0x58) ? 1 : -1];

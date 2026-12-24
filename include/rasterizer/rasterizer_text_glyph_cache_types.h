@@ -19,22 +19,22 @@ struct s_hardware_character
     };
     short previous;
     short next;
-    short x;
-    short y;
+    short x0;
+    short y0;
 };
 
 struct s_hardware_character_cache_globals
 {
     bool initialized;
-    long head_index;
-    long tail_index;
+    long read_index;
+    long write_index;
     long cursor_x;
     long cursor_y;
-    long row_height;
+    long maximum_character_height;
     bitmap_data *bitmap;
     long handle;
     float texture_scale_x;
-    float texture_scale_y;
+    float one_over_bitmap_width;
     char map[1024];
     s_hardware_character entries[512];
 };

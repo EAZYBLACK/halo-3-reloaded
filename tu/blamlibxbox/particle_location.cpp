@@ -48,8 +48,8 @@ static __forceinline const c_particle_system_definition *get_location_system_def
 {
     const s_effect_definition *effect =
         TAG_GET('effe', const s_effect_definition, system->m_tag_index);
-    const s_particle_location_effect_event *event = &static_cast<const s_particle_location_effect_event *>(effect->events.address)[system->m_def_index];
-    return &event->particle_systems[system->m_sub_index];
+    const s_particle_location_effect_event *event = &static_cast<const s_particle_location_effect_event *>(effect->events.address)[system->m_event_block_index];
+    return &event->particle_systems[system->m_particle_system_definition_index];
 }
 
 // @address 0x8e6404 g_effect_budget_limits
@@ -68,12 +68,12 @@ static __forceinline long particle_location_emitter_get_index(const c_particle_e
 static __forceinline void particle_location_add_emitter(c_particle_location *location, c_particle_emitter *emitter)
 {
     long emitter_index = particle_location_emitter_get_index(emitter);
-    emitter->m_next_emitter = -1;
-    if (location->first_emitter_index == -1)
-        location->first_emitter_index = emitter_index;
-    if (location->last_emitter_index != -1)
-        datum_get<c_particle_emitter>(g_particle_emitter_data, location->last_emitter_index)->m_next_emitter = emitter_index;
-    location->last_emitter_index = emitter_index;
+    emitter->m_next_sibling_index = -1;
+    if (location->emitter_list_head == -1)
+        location->emitter_list_head = emitter_index;
+    if (location->emitter_list_tail != -1)
+        datum_get<c_particle_emitter>(g_particle_emitter_data, location->emitter_list_tail)->m_next_sibling_index = emitter_index;
+    location->emitter_list_tail = emitter_index;
 }
 // @address 0x153120 particle_location_new
 extern "C" long particle_location_new(unsigned char type, long system_index, unsigned long flags)
@@ -83,20 +83,20 @@ extern "C" long particle_location_new(unsigned char type, long system_index, uns
     if (locations->actual_count + 1 <= g_effect_budget_limits->table->blocks[_particle_location_budget].limits[type].maximum_count) {
         result = datum_new((s_data_array *)g_particle_location_data_array);
         c_particle_location *location = particle_location_get(result);
-        location->first_emitter_index = -1;
-        location->last_emitter_index = -1;
-        location->next_location_index = -1;
+        location->emitter_list_head = -1;
+        location->emitter_list_tail = -1;
+        location->next_sibling_index = -1;
         location->matrix = *global_identity4x3;
         location->velocity = *global_zero_vector3d;
         location->age = 0.0f;
         location->state = 0;
-        location->scale = 1.0f;
+        location->lod_amount = 1.0f;
         location->system_index = system_index;
-        location->flags = (unsigned char)flags;
+        location->random_seed = (unsigned char)flags;
         const c_particle_system *system = &((c_particle_system *)g_particle_system_data_array->data)[datum_index_to_absolute_index(system_index)];
         const c_particle_system_definition *definition = get_location_system_definition(system);
         for (long i = 0; i < definition->get_emitter_count(); ++i) {
-            long emitter_index = particle_emitter_new(system->m_type, result, i);
+            long emitter_index = particle_emitter_new(system->m_priority, result, i);
             if (emitter_index != -1) {
                 particle_location_add_emitter(location,
                     &((c_particle_emitter *)g_particle_emitter_data->data)[datum_index_to_absolute_index(emitter_index)]);
@@ -116,11 +116,11 @@ extern "C" int particle_location_update(s_particle_location_datum *location, flo
         &((c_particle_system *)g_particle_system_data_array->data)[datum_index_to_absolute_index(location->system_index)];
     const c_particle_system_definition *definition = get_location_system_definition(system);
     bool flag = particle_location_test_long_flag(location->state, 2) || !particle_location_test_long_flag(location->state, 3);
-    bool update_emitters = location->scale > 0.0f
+    bool update_emitters = location->lod_amount > 0.0f
         && (flag || flag_test(definition->flags, 1));
-    bool remove_emitters = location->scale == 0.0f
+    bool remove_emitters = location->lod_amount == 0.0f
         || (!flag && (definition->flags & 1) == 0);
-    long emitter_index = location->first_emitter_index;
+    long emitter_index = location->emitter_list_head;
     if (emitter_index != -1) {
         do {
             c_particle_emitter *emitter =
@@ -129,7 +129,7 @@ extern "C" int particle_location_update(s_particle_location_datum *location, flo
                 count += particle_emitter_spawn_particles(emitter, delta, state_list);
             else if (remove_emitters)
                 count -= particle_emitter_clear_particles((c_particle_emitter *)emitter);
-            emitter_index = emitter->m_next_emitter;
+            emitter_index = emitter->m_next_sibling_index;
         } while (emitter_index != -1);
     }
     unsigned long flags = location->state | 16;
@@ -167,11 +167,11 @@ extern "C" int particle_location_update(s_particle_location_datum *location, flo
 extern "C" void particle_location_delete(unsigned long location_index)
 {
     c_particle_location *location = datum_get<c_particle_location>(g_particle_location_data_array, location_index);
-    long emitter_index = location->first_emitter_index;
+    long emitter_index = location->emitter_list_head;
     while (emitter_index != -1)
     {
         c_particle_emitter *emitter = datum_get<c_particle_emitter>(g_particle_emitter_data, emitter_index);
-        long next_emitter_index = emitter->m_next_emitter;
+        long next_emitter_index = emitter->m_next_sibling_index;
         particle_emitter_clear_particles((c_particle_emitter *)emitter);
         long gpu_index = emitter->m_gpu_index;
         if (gpu_index != -1)

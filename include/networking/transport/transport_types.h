@@ -16,7 +16,7 @@ struct s_transport_globals
     transport_transition_function_t startup_functions[8];
     transport_transition_function_t shutdown_functions[8];
     transport_transition_function_t reset_functions[8];
-    void *callback_datas[8];
+    void *transport_function_context[8];
 };
 
 typedef char transport_globals_initialized_offset[(offsetof(s_transport_globals, initialized) == 0) ? 1 : -1];

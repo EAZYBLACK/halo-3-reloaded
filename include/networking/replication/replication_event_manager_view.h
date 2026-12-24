@@ -66,10 +66,10 @@ public:
 
 public: // Storage shared with simulation view initialization and teardown.
     bool m_initialized;
-    bool m_client_disabled;
+    bool m_fatal_error;
     long m_view_index;
-    c_packet_record *m_packet_records;
-    long m_packet_count;
+    c_packet_record *m_packet_list;
+    long m_packet_list_length;
     c_replication_event_manager *m_manager;
     long m_events_delivered;
     long m_events_pending;

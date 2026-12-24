@@ -459,7 +459,7 @@ static unit_datum *bot_unit(long unit_index)
 
 static bool bot_unit_alive(const unit_datum *unit)
 {
-    return unit && !unit->object.m_damage_flags.test(_object_damage_body_depleted_bit);
+    return unit && !unit->object.m_damage_flags.test(_object_dead_bit);
 }
 
 // Where a unit is in the world. (Its own `position` is measured from the vehicle it rides in, once aboard one.)

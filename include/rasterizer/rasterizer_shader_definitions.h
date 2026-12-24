@@ -24,7 +24,7 @@ class c_rasterizer_pixel_shader
 public:
     static const c_rasterizer_pixel_shader *get(long index) { return (const c_rasterizer_pixel_shader *)tag_get('pixl', index); }
 private:
-    long m_flags;
+    long m_available_entry_points;
     c_typed_tag_block<s_compiled_shader_reference> m_entry_point_shaders;
     long m_version;
     c_typed_tag_block<c_rasterizer_compiled_pixel_shader> m_shaders;
@@ -51,7 +51,7 @@ public:
 class c_rasterizer_vertex_shader
 {
 private:
-    long m_flags;
+    long m_available_entry_points;
     c_typed_tag_block<s_rasterizer_vertex_shader_entry_point> m_entry_point_shaders;
     long m_version;
     c_typed_tag_block<c_rasterizer_compiled_vertex_shader> m_shaders;

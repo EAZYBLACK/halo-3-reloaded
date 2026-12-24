@@ -171,7 +171,7 @@ void c_start_menu_screen_widget::reconstruct()
 {
     m_pane = -1;
     m_return_breadcrumb.screen = -1;
-    m_return_breadcrumb.index = -1;
+    m_return_breadcrumb.element_handle = -1;
     m_returning = false;
     m_breadcrumbs.clear();
     c_gui_screen_widget::reconstruct();
@@ -221,7 +221,7 @@ void c_start_menu_screen_widget::update_pane()
                 focused->start_animation_at_time(static_cast<e_animation_state>(k_start_menu_sidebar_focus_animation), (unsigned long)-1, true);
         }
         m_return_breadcrumb.screen = -1;
-        m_return_breadcrumb.index = -1;
+        m_return_breadcrumb.element_handle = -1;
         m_returning = false;
     }
 }
@@ -239,7 +239,7 @@ void c_start_menu_screen_widget::clean_up_old_panes(void)
                 widget = gui_widget_get_next_sibling_of_type(widget, _gui_screen_widget))
             {
                 if (widget != focused && !static_cast<c_gui_screen_widget *>(widget)->transitioning_out())
-                    static_cast<c_gui_screen_widget *>(widget)->transition_out_with_transition_type(0, _screen_transition_start_menu_back);
+                    static_cast<c_gui_screen_widget *>(widget)->transition_out_with_transition_type(0, _screen_transition_type_custom1);
             }
         }
     }
@@ -285,7 +285,7 @@ void c_start_menu_screen_widget::load_pane(long pane, bool clear, e_screen_trans
     {
         s_start_menu_breadcrumb crumb;
         crumb.screen = pane;
-        crumb.index = -1;
+        crumb.element_handle = -1;
         if (clear)
         {
             m_breadcrumbs.clear();
@@ -303,7 +303,7 @@ void c_start_menu_screen_widget::load_pane(long pane, bool clear, e_screen_trans
                     index = list_item ? list_item->get_element_handle() : -1;
                 }
             }
-            top->index = index;
+            top->element_handle = index;
         }
         m_breadcrumbs.push_back(crumb);
         load_pane_direct(pane, transition, -1, -1, translation, rotation);
@@ -486,7 +486,7 @@ bool c_start_menu_screen_widget::load_start_menu_for_file_share(e_controller_ind
         g_file_share_selected_slot = slot_index;
         bool is_file_share = gui_screen_start_menu_does_xuid_point_to_a_bungie_file_share(*xuid);
         s_start_menu_breadcrumb breadcrumb;
-        breadcrumb.index = slot_index;
+        breadcrumb.element_handle = slot_index;
         breadcrumb.screen = is_file_share ? _start_menu_string_start_menu_bungie_file_share : _start_menu_string_start_menu_file_share;
         breadcrumbs[count++] = breadcrumb;
         result = load_start_menu_internal(controller, identifier, xuid, identity, breadcrumbs, count, true, true);
@@ -601,7 +601,7 @@ void c_start_menu_screen_widget::back_out_current_pane()
     if (m_pane != -1) {
         pane = (c_gui_screen_widget *)get_child_widget(_gui_screen_widget, m_pane);
         if (pane)
-            pane->transition_out_with_transition_type(0, _screen_transition_start_menu_back);
+            pane->transition_out_with_transition_type(0, _screen_transition_type_custom1);
     }
     m_breadcrumbs.pop();
     s_start_menu_breadcrumb *breadcrumb = m_breadcrumbs.get_top();
@@ -611,8 +611,8 @@ void c_start_menu_screen_widget::back_out_current_pane()
         ? ((c_start_menu_pane_screen_widget *)pane)->m_translation : 0.0f;
     float fade_out = pane && start_menu_pane_is_valid_type(pane)
         ? ((c_start_menu_pane_screen_widget *)pane)->m_rotation : 0.0f;
-    load_pane_direct(m_return_breadcrumb.screen, _screen_transition_start_menu_back,
-        _start_menu_string_start_menu_items, m_return_breadcrumb.index, fade_in, fade_out);
+    load_pane_direct(m_return_breadcrumb.screen, _screen_transition_type_custom1,
+        _start_menu_string_start_menu_items, m_return_breadcrumb.element_handle, fade_in, fade_out);
 }
 
 
@@ -754,13 +754,13 @@ bool c_start_menu_screen_widget::handle_controller_input_message(const c_control
         {
             c_gui_data *data = ((c_gui_data *)((c_gui_list_widget *)list)->get_data());
             element = data->get_next_element_handle(element);
-            transition = _screen_transition_start_menu_next;
+            transition = _screen_transition_type_cycle_next;
         }
         else
         {
             c_gui_data *data = ((c_gui_data *)((c_gui_list_widget *)list)->get_data());
             element = data->get_previous_element_handle(element);
-            transition = _screen_transition_start_menu_previous;
+            transition = _screen_transition_type_cycle_previous;
         }
         c_gui_data *data = ((c_gui_data *)((c_gui_list_widget *)list)->get_data());
         if (data->get_string_id_value(element, _start_menu_string_screen_name, &pane_name) && pane_name != -1 && pane_name != 0)

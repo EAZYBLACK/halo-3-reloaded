@@ -80,7 +80,7 @@ static const short k_gui_screen_terminals_string_counts[4] = {0, 5, 11, 15};
 
 
 
-enum e_terminal_screen_state { _terminal_screen_state_none, _terminal_screen_state_reading, _terminal_screen_state_exiting, k_terminal_screen_state_count = 6 };
+enum e_terminal_screen_state { _terminal_screen_state_none, _terminal_screen_intro, _terminal_screen_dummy, k_terminal_screen_state_count = 6 };
 
 
 
@@ -88,7 +88,7 @@ enum e_terminal_screen_state { _terminal_screen_state_none, _terminal_screen_sta
 
 c_gui_bitmap_widget *c_gui_screen_terminal::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name == _terminals_string_images) {
+    if (definition->widget_identifier == _terminals_string_images) {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_custom_bitmap_widget), 0, 0);
         if (memory != 0) {
             return new (memory) c_gui_custom_bitmap_widget();
@@ -340,16 +340,16 @@ float k_terminal_translate_threshold_min;
 static __forceinline long gui_terminal_impulse_sound_new(long sound_index, float scale)
 {
     s_game_sound_impulse_internal_parameters parameters;
-    parameters.additional_override_flags = 0;
+    parameters.valid_overrides = 0;
     parameters.source.volume_type = 0;
     parameters.source.flags = 0;
     parameters.source.spatialization = 0;
-    parameters.source.volume = scale;
+    parameters.source.scale = scale;
     parameters.source.name = 0;
     parameters.object_index = -1;
-    parameters.playback_label = -1;
+    parameters.playback_designator = -1;
     parameters.tracking_data = 0;
-    parameters.tracking = 0;
+    parameters.tracker = 0;
     parameters.permutation = 0;
     return game_sound_impulse_new_internal(sound_index, &parameters);
 }
@@ -454,8 +454,8 @@ void gui_screen_terminal_update_translated_text(c_gui_screen_terminal *terminal,
             threshold = PIN(threshold, k_terminal_translate_threshold_min, k_terminal_translate_threshold_max);
 
             s_terminal_datum *object = gui_terminal_object_get(terminal->m_terminal_index);
-            if (object->screen_state == _terminal_screen_state_exiting &&
-                gui_terminal_get_screen_state(terminal->m_terminal_index) == _terminal_screen_state_exiting && !object->screen_flags.test(3))
+            if (object->screen_state == _terminal_screen_dummy &&
+                gui_terminal_get_screen_state(terminal->m_terminal_index) == _terminal_screen_dummy && !object->screen_flags.test(3))
             {
                 long ticks_remaining = game_seconds_to_ticks_round(k_gui_screen_terminals_exit_seconds) - object->screen_state_ticks;
                 float seconds_remaining;

@@ -74,7 +74,7 @@ static s_bot_grenade_info bot_grenade_info(short slot)
         for (long ri = 0; ri < rcount; ri++) {
             const s_projectile_material_response_definition *mr =
                 (const s_projectile_material_response_definition *)(base + ri * 64);
-            if (mr->response == 3 || mr->potential_response == 3)
+            if (mr->response == 3 || mr->possible_response == 3)
                 has_attach = true;
             if (mr->response == 4 || mr->response == 5)
                 has_bounce = true;
@@ -243,7 +243,7 @@ static bool find_equipment_worth_taking(int self_abs, int side, const real_point
         const equipment_datum *eq = (const equipment_datum *)hdr->datum;
         if (eq->item.object.parent_object_index != NONE)
             continue;
-        if (eq->item.object.m_damage_flags.test(_object_damage_body_depleted_bit))
+        if (eq->item.object.m_damage_flags.test(_object_dead_bit))
             continue;
         long eq_index = ((long)(unsigned short)hdr->identifier << 16) | (i & 0xFFFF);
         // Skip already deployed/active equipment on the ground (e.g. live trip mine or active regenerator!).

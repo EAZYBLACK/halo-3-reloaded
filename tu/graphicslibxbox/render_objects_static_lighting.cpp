@@ -336,8 +336,8 @@ long object_get_cached_render_state(long object_index)
                 state->valid = 0;
 
                 initialize_default_shader_extern_info(&state->shader_info);
-                state->shader_info.object_index = object_index;
-                state->shader_info.function_value_simple_callback = object_get_function_value_simple;
+                state->shader_info.context = object_index;
+                state->shader_info.context_interface = object_get_function_value_simple;
 
                 state->cubemap_sample.set_defaults();
 
@@ -458,7 +458,7 @@ void render_object_update_change_colors(long object_index, bool force)
         s_object_render_thread_message message;
         message.object_index = object_index;
         message.type = 2;
-        message.unknown = force != false;
+        message.message_param = force != false;
         g_object_message_queue->add_message(&message);
     }
     else
@@ -603,7 +603,7 @@ void render_object_invalidate_render_state(long object_index)
         s_object_render_thread_message message;
         message.object_index = object_index;
         message.type = 1;
-        message.unknown = 0;
+        message.message_param = 0;
         g_object_message_queue->add_message(&message);
     }
     else
@@ -702,7 +702,7 @@ extern "C" __declspec(noalias) bool render_objects_add_transparent_element(const
         c_transparency_renderer::transparent_sorted_order.m_count =
             (short)MAX((int)(unsigned short)c_transparency_renderer::transparent_sorted_order.m_count, next_count);
 
-        entry->has_plane = (plane != 0 && radius > 0.0001f && sqrtf(plane->n.j * plane->n.j + plane->n.i * plane->n.i +
+        entry->use_plane = (plane != 0 && radius > 0.0001f && sqrtf(plane->n.j * plane->n.j + plane->n.i * plane->n.i +
             plane->n.k * plane->n.k) > 0.5f);
 
         c_player_view::get_player_render_camera_orientation(&camera);
@@ -713,7 +713,7 @@ extern "C" __declspec(noalias) bool render_objects_add_transparent_element(const
         float cam_fwd_j = camera.forward.j;
         float cam_fwd_i = camera.forward.i; float cam_up_k = camera.up.k;
 
-        if (entry->has_plane)
+        if (entry->use_plane)
         {
             if (!(plane->n.j * cam_pos_y + plane->n.i * cam_pos_x + plane->n.k * cam_pos_z - plane->d >= 0.0f))
             {
@@ -737,7 +737,7 @@ extern "C" __declspec(noalias) bool render_objects_add_transparent_element(const
             }
 
             float clamped_dot = PIN(-dot_product3d(&camera.forward, &entry->plane.n), 0.0f, 1.0f);
-            entry->radius = (clamped_dot * (radius * radius)) / distance;
+            entry->importance = (clamped_dot * (radius * radius)) / distance;
 
             {
             real_vector3d basis1;
@@ -765,7 +765,7 @@ extern "C" __declspec(noalias) bool render_objects_add_transparent_element(const
 
             for (unsigned short i = 0; i < 9; ++i)
             {
-                real_point3d *sample_point = &entry->sample_points[i];
+                real_point3d *sample_point = &entry->anchor_points[i];
                 float scaled[3];
                 scale_x = k_sample_table.points[i].x * radius;
                 scaled[0] = basis1.i * scale_x;
@@ -787,17 +787,17 @@ extern "C" __declspec(noalias) bool render_objects_add_transparent_element(const
         }
         else
         {
-            entry->radius = 0.0f;
+            entry->importance = 0.0f;
         }
 
-        entry->position = *point;
+        entry->centroid = *point;
         float to_x = point->x - cam_pos_x; float to_y = point->y - cam_pos_y; float to_z = point->z - cam_pos_z;
         c_transparency_renderer::m_total_transparent_count = next_count;
         entry->sort_layer = sort_layer;
         entry->render_callback = callback;
         entry->render_data = context;
-        entry->user_data = user;
-        entry->sort_key = -(to_x * cam_fwd_i + (to_y * cam_fwd_j + to_z * cam_fwd_k)) - bias;
+        entry->user_context = user;
+        entry->z_sort = -(to_x * cam_fwd_i + (to_y * cam_fwd_j + to_z * cam_fwd_k)) - bias;
 
         result = true;
     }
@@ -869,20 +869,20 @@ extern "C" void render_objects_decode_lightprobe(const s_lightmap_half_rgb_probe
     result->diffuse.j = 0.0f;
     result->diffuse.k = 0.0f;
     result->normal = *global_up3d;
-    result->valid = false;
-    result->position = *point;
-    result->dominant_light_intensity = 10.0f;
+    result->needs_interpolation = false;
+    result->sample_point = *point;
+    result->dominant_light_contrast = 10.0f;
     result->dominant_light_direction.i = ::half_to_real(probe->dominant_light_direction[0]);
     result->dominant_light_direction.j = ::half_to_real(probe->dominant_light_direction[1]);
     result->dominant_light_direction.k = ::half_to_real(probe->dominant_light_direction[2]);
-    result->dominant_light_color.red = ::half_to_real(probe->dominant_light_intensity[0]);
-    result->dominant_light_color.green = ::half_to_real(probe->dominant_light_intensity[1]);
-    result->dominant_light_color.blue = ::half_to_real(probe->dominant_light_intensity[2]);
+    result->dominant_light_intensity.red = ::half_to_real(probe->dominant_light_intensity[0]);
+    result->dominant_light_intensity.green = ::half_to_real(probe->dominant_light_intensity[1]);
+    result->dominant_light_intensity.blue = ::half_to_real(probe->dominant_light_intensity[2]);
     for (long i = 0; i < 9; ++i)
     {
-        result->red[i] = ::half_to_real(probe->channel_coefficients[0][i]);
-        result->green[i] = ::half_to_real(probe->channel_coefficients[1][i]);
-        result->blue[i] = ::half_to_real(probe->channel_coefficients[2][i]);
+        result->light_probe_r[i] = ::half_to_real(probe->channel_coefficients[0][i]);
+        result->light_probe_g[i] = ::half_to_real(probe->channel_coefficients[1][i]);
+        result->light_probe_b[i] = ::half_to_real(probe->channel_coefficients[2][i]);
     }
 }
 // Callee returns 0/1; declared long so the caller keeps a plain copy (no bool narrow).
@@ -935,14 +935,14 @@ extern "C" long render_objects_get_sky_lightprobe(long object_index, s_geometry_
                         const render_model_definition *render_model =
                             (const render_model_definition
                                 *)global_tag_instances[datum_index_to_absolute_index(render_model_index)].definition;
-                        memcpy(info->red, (const long *)render_model->ravi_red, 9 * sizeof(long));
-                        memcpy(info->green, (const long *)render_model->ravi_green, 9 * sizeof(long));
-                        memcpy(info->blue, (const long *)render_model->ravi_blue, 9 * sizeof(long));
+                        memcpy(info->light_probe_r, (const long *)render_model->default_lightprobe_r, 9 * sizeof(long));
+                        memcpy(info->light_probe_g, (const long *)render_model->default_lightprobe_g, 9 * sizeof(long));
+                        memcpy(info->light_probe_b, (const long *)render_model->default_lightprobe_b, 9 * sizeof(long));
                         calculate_dominant_light_from_lightprobe(
-                            render_model->ravi_red, render_model->ravi_green, render_model->ravi_blue,
-                            &info->dominant_light_direction, &info->dominant_light_color, &intensity);
+                            render_model->default_lightprobe_r, render_model->default_lightprobe_g, render_model->default_lightprobe_b,
+                            &info->dominant_light_direction, &info->dominant_light_intensity, &intensity);
                         info->normal = global_identity4x3->up;
-                        info->dominant_light_intensity = intensity;
+                        info->dominant_light_contrast = intensity;
                         info->diffuse.i = 0.0f;
                         info->diffuse.j = 0.0f;
                         info->diffuse.k = 0.0f;
@@ -954,11 +954,11 @@ extern "C" long render_objects_get_sky_lightprobe(long object_index, s_geometry_
         }
     }
     if (result != 0 && c_visible_items::m_items.skies.count != 0
-        && lighting_interface_get_visible_sky_lighting((long *)info->red, (long *)info->green, (long *)info->blue,
-            &info->dominant_light_direction, &info->dominant_light_color) != 0)
+        && lighting_interface_get_visible_sky_lighting((long *)info->light_probe_r, (long *)info->light_probe_g, (long *)info->light_probe_b,
+            &info->dominant_light_direction, &info->dominant_light_intensity) != 0)
     {
         info->normal = global_identity4x3->up;
-        info->dominant_light_intensity = 10.0f;
+        info->dominant_light_contrast = 10.0f;
         info->diffuse.i = 1.0f;
         info->diffuse.j = 1.0f;
         info->diffuse.k = 1.0f;
@@ -995,12 +995,12 @@ extern "C" bool render_objects_interpolate_lightprobe(
     float b_sum1 = 0.0f;
     for (unsigned long i = 0; i < 9; ++i)
     {
-        r_sum0 = (r_sum0 + (sample->red[i] * sample->red[i]));
-        g_sum0 = (g_sum0 + (sample->green[i] * sample->green[i]));
-        b_sum0 = (b_sum0 + (sample->blue[i] * sample->blue[i]));
-        r_sum1 = (r_sum1 + (target->red[i] * target->red[i]));
-        g_sum1 = (g_sum1 + (target->green[i] * target->green[i]));
-        b_sum1 = (b_sum1 + (target->blue[i] * target->blue[i]));
+        r_sum0 = (r_sum0 + (sample->light_probe_r[i] * sample->light_probe_r[i]));
+        g_sum0 = (g_sum0 + (sample->light_probe_g[i] * sample->light_probe_g[i]));
+        b_sum0 = (b_sum0 + (sample->light_probe_b[i] * sample->light_probe_b[i]));
+        r_sum1 = (r_sum1 + (target->light_probe_r[i] * target->light_probe_r[i]));
+        g_sum1 = (g_sum1 + (target->light_probe_g[i] * target->light_probe_g[i]));
+        b_sum1 = (b_sum1 + (target->light_probe_b[i] * target->light_probe_b[i]));
     }
     float epsilon = 0.00001f;
     real_rgb_color sample_magnitude;
@@ -1027,37 +1027,37 @@ extern "C" bool render_objects_interpolate_lightprobe(
     float inverse_rate = 1.0f - rate;
     for (unsigned long i = 0; i < 9; ++i)
     {
-        sample->red[i] = ((((sample->red[i] / sample_magnitude.red) * inverse_rate) +
-                                          ((target->red[i] / target_magnitude.red) * rate)) *
+        sample->light_probe_r[i] = ((((sample->light_probe_r[i] / sample_magnitude.red) * inverse_rate) +
+                                          ((target->light_probe_r[i] / target_magnitude.red) * rate)) *
             magnitude.red);
-        sample->green[i] = ((((sample->green[i] / sample_magnitude.green) * inverse_rate) +
-                                          ((target->green[i] / target_magnitude.green) * rate)) *
+        sample->light_probe_g[i] = ((((sample->light_probe_g[i] / sample_magnitude.green) * inverse_rate) +
+                                          ((target->light_probe_g[i] / target_magnitude.green) * rate)) *
             magnitude.green);
-        sample->blue[i] = ((((sample->blue[i] / sample_magnitude.blue) * inverse_rate) +
-                                          ((target->blue[i] / target_magnitude.blue) * rate)) *
+        sample->light_probe_b[i] = ((((sample->light_probe_b[i] / sample_magnitude.blue) * inverse_rate) +
+                                          ((target->light_probe_b[i] / target_magnitude.blue) * rate)) *
             magnitude.blue);
     }
 
-    sample->dominant_light_intensity = (inverse_rate * sample->dominant_light_intensity) +
-        (target->dominant_light_intensity * rate);
-    sample->dominant_light_color.red = inverse_rate * sample->dominant_light_color.red +
-        target->dominant_light_color.red * rate;
-    sample->dominant_light_color.green = inverse_rate * sample->dominant_light_color.green +
-        target->dominant_light_color.green * rate;
-    sample->dominant_light_color.blue = inverse_rate * sample->dominant_light_color.blue +
-        target->dominant_light_color.blue * rate;
+    sample->dominant_light_contrast = (inverse_rate * sample->dominant_light_contrast) +
+        (target->dominant_light_contrast * rate);
+    sample->dominant_light_intensity.red = inverse_rate * sample->dominant_light_intensity.red +
+        target->dominant_light_intensity.red * rate;
+    sample->dominant_light_intensity.green = inverse_rate * sample->dominant_light_intensity.green +
+        target->dominant_light_intensity.green * rate;
+    sample->dominant_light_intensity.blue = inverse_rate * sample->dominant_light_intensity.blue +
+        target->dominant_light_intensity.blue * rate;
 
     interpolate_vector3d(&sample->dominant_light_direction, &target->dominant_light_direction, rate);
 
     for (unsigned long i = 0; i < 9; ++i)
     {
-        error = (error + (fabs((sample->red[i] - target->red[i]))));
-        error = (error + (fabs((sample->green[i] - target->green[i]))));
-        error = (error + (fabs((sample->blue[i] - target->blue[i]))));
+        error = (error + (fabs((sample->light_probe_r[i] - target->light_probe_r[i]))));
+        error = (error + (fabs((sample->light_probe_g[i] - target->light_probe_g[i]))));
+        error = (error + (fabs((sample->light_probe_b[i] - target->light_probe_b[i]))));
     }
-    error = (error + fabs(sample->dominant_light_color.red - target->dominant_light_color.red));
-    error += fabs(sample->dominant_light_color.green - target->dominant_light_color.green);
-    error += fabs(sample->dominant_light_color.blue - target->dominant_light_color.blue);
+    error = (error + fabs(sample->dominant_light_intensity.red - target->dominant_light_intensity.red));
+    error += fabs(sample->dominant_light_intensity.green - target->dominant_light_intensity.green);
+    error += fabs(sample->dominant_light_intensity.blue - target->dominant_light_intensity.blue);
     error += fabs(sample->dominant_light_direction.i - target->dominant_light_direction.i);
     error += fabs(sample->dominant_light_direction.j - target->dominant_light_direction.j);
     error += fabs(sample->dominant_light_direction.k - target->dominant_light_direction.k);
@@ -1075,9 +1075,9 @@ extern "C" void render_objects_apply_cinematic_lighting(long object_index, rende
     long object_entry_index = lights_find_cinematic_object_entry(cinematic, object_index, false);
     if (object_entry_index != -1)
     {
-        lighting->unknown = object_entry_index;
+        lighting->cinematic_sh_light_index = object_entry_index;
         s_cinematic_object_entry *entry = &cinematic->object_entries[object_entry_index];
-        real_vector3d *negated_key_color = &entry->lighting.down;
+        real_vector3d *negated_key_color = &entry->lighting.shadow_direction;
         memcpy(negated_key_color, lighting, sizeof(*lighting));
         s_geometry_sample *sample = &entry->lighting.sample;
         float scale = entry->scale;
@@ -1085,14 +1085,14 @@ extern "C" void render_objects_apply_cinematic_lighting(long object_index, rende
         float k2 = k;
         for (long i = 0; i < 9; i++)
         {
-            sample->red[i] = sample->red[i] * scale + entry->values0[i] * k;
-            sample->green[i] = sample->green[i] * scale + entry->values1[i] * k;
-            sample->blue[i] = sample->blue[i] * scale + entry->values2[i] * k2;
+            sample->light_probe_r[i] = sample->light_probe_r[i] * scale + entry->values0[i] * k;
+            sample->light_probe_g[i] = sample->light_probe_g[i] * scale + entry->values1[i] * k;
+            sample->light_probe_b[i] = sample->light_probe_b[i] * scale + entry->values2[i] * k2;
         }
         real_vector3d *key_color = &sample->dominant_light_direction;
         calculate_dominant_light_from_lightprobe(
-            sample->red, sample->green, sample->blue, key_color, &sample->dominant_light_color,
-                &sample->dominant_light_intensity);
+            sample->light_probe_r, sample->light_probe_g, sample->light_probe_b, key_color, &sample->dominant_light_intensity,
+                &sample->dominant_light_contrast);
         negated_key_color->i = -key_color->i;
         negated_key_color->j = -key_color->j;
         negated_key_color->k = -key_color->k;
@@ -1152,14 +1152,14 @@ render_lighting *object_update_cached_render_lighting(long object_index, float v
     if ((object->flags_bytes[BIG_ENDIAN_VIEW_INDEX(0, 4)] & 1) != 0)
         render_objects_apply_cinematic_lighting(object_index, result);
     else if (result)
-        result->unknown = -1;
+        result->cinematic_sh_light_index = -1;
     if (result)
         render_object_compute_light_scale(
             ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type,
-            result->sample.red,
-            result->sample.green,
-            result->sample.blue,
-            &result->sample.light_scale);
+            result->sample.light_probe_r,
+            result->sample.light_probe_g,
+            result->sample.light_probe_b,
+            &result->sample.chocalate_mountain_scale);
     return result;
 }
 
@@ -1367,7 +1367,7 @@ void render_object_calculate_alphas(long object_index, const real_point3d *posit
                 {
                     float brightness = PIN(
                         datum_get<s_visibility_cached_object_render_state>(g_cached_object_render_states, cached_index)
-                            ->shader_info.lightprobe_sample.dominant_light_intensity,
+                            ->shader_info.lightprobe_sample.dominant_light_contrast,
                         k_render_objects_static_lighting_alpha_minimum, 8.0f);
                     fade[2] = (unsigned char)(((brightness - k_render_objects_static_lighting_alpha_minimum) *
                         (float)fade[2]) * 0.16666667f);
@@ -1624,7 +1624,7 @@ static __forceinline s_object_marker_globals *render_objects_static_lighting_obj
 static __forceinline bool render_objects_static_lighting_object_mark(long object_index)
 {
     s_object_marker_globals *markers = render_objects_static_lighting_object_marker_globals_get();
-    long mark = markers->mark;
+    long mark = markers->marker_magic_number;
     long previous = markers->object_marks[datum_index_to_absolute_index(object_index)];
     markers->object_marks[datum_index_to_absolute_index(object_index)] = mark;
     return previous != mark;
@@ -1632,7 +1632,7 @@ static __forceinline bool render_objects_static_lighting_object_mark(long object
 
 static __forceinline void render_objects_static_lighting_object_mark_set_data(long object_index, long data)
 {
-    render_objects_static_lighting_object_marker_globals_get()->mark_data[datum_index_to_absolute_index(object_index)]
+    render_objects_static_lighting_object_marker_globals_get()->object_user_datas[datum_index_to_absolute_index(object_index)]
         = data;
 }
 
@@ -1921,18 +1921,18 @@ extern "C" void render_objects_refresh_lighting(long cached_index, long object_i
             (const render_model_definition
                 *)global_tag_instances[datum_index_to_absolute_index(model->render_model_index)].definition;
         render_lighting *lighting = &state->shader_info.lighting;
-        memcpy(lighting->sample.red, render_model->ravi_red, 9 * sizeof(*lighting->sample.red));
-        memcpy(lighting->sample.green, render_model->ravi_green, 9 * sizeof(*lighting->sample.green));
-        memcpy(lighting->sample.blue, render_model->ravi_blue, 9 * sizeof(*lighting->sample.blue));
+        memcpy(lighting->sample.light_probe_r, render_model->default_lightprobe_r, 9 * sizeof(*lighting->sample.light_probe_r));
+        memcpy(lighting->sample.light_probe_g, render_model->default_lightprobe_g, 9 * sizeof(*lighting->sample.light_probe_g));
+        memcpy(lighting->sample.light_probe_b, render_model->default_lightprobe_b, 9 * sizeof(*lighting->sample.light_probe_b));
         real_vector3d direction;
         real_rgb_color color;
         float intensity;
-        calculate_dominant_light_from_lightprobe(render_model->ravi_red, render_model->ravi_green,
-            render_model->ravi_blue, &direction, &color, &intensity);
-        lighting->down = direction;
+        calculate_dominant_light_from_lightprobe(render_model->default_lightprobe_r, render_model->default_lightprobe_g,
+            render_model->default_lightprobe_b, &direction, &color, &intensity);
+        lighting->shadow_direction = direction;
         lighting->sample.dominant_light_direction = direction;
-        lighting->sample.dominant_light_color = color;
-        lighting->sample.dominant_light_intensity = intensity;
+        lighting->sample.dominant_light_intensity = color;
+        lighting->sample.dominant_light_contrast = intensity;
         state->valid = true;
         state->converged = true;
     }
@@ -2016,7 +2016,7 @@ extern "C" void render_objects_refresh_lighting(long cached_index, long object_i
                     state->target_down = *global_down3d;
                 normalize3d(&state->target_down);
                 state->converged = false;
-                if (!state->target_sample.valid)
+                if (!state->target_sample.needs_interpolation)
                     snap = true;
             }
         }
@@ -2036,13 +2036,13 @@ extern "C" void render_objects_refresh_lighting(long cached_index, long object_i
                 fraction /= (radius > k_render_objects_static_lighting_refresh_epsilon ? radius : 1.0f);
                 fraction = PIN(fraction, 0.0f, 1.0f);
                 float rate = fraction * k_render_objects_static_lighting_refresh_rate;
-                rate *= (game_is_in_progress() ? game_time_globals->rate_scale : 1.0f)
+                rate *= (game_is_in_progress() ? game_time_globals->speed : 1.0f)
                     * (game_is_playback() ? g_saved_film_timer_globals.playback_speed : 1.0f);
                 rate = MAX(rate, 0.08f);
                 state->converged = render_objects_interpolate_lightprobe(&lighting->sample,
                     &target->sample, MAX(0.0f, MIN(rate, 1.0f)), 0);
                 render_objects_static_lighting_refresh_cubemap(&lighting->cubemap, rate * 0.5f);
-                interpolate_vector3d(&lighting->down, &target->down, rate *
+                interpolate_vector3d(&lighting->shadow_direction, &target->shadow_direction, rate *
                     k_render_objects_static_lighting_refresh_cubemap_rate);
             }
             else

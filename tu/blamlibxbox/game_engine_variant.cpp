@@ -122,8 +122,8 @@ bool game_engine_tag_defined_variant_get_strings(
             }
             break;
         case 8:
-            if (index >= 0 && index < settings->king.count) {
-                const s_tag_defined_variant_entry *entry = (const s_tag_defined_variant_entry *)((const char *)settings->king.address + index * 88);
+            if (index >= 0 && index < settings->assault_definitions.count) {
+                const s_tag_defined_variant_entry *entry = (const s_tag_defined_variant_entry *)((const char *)settings->assault_definitions.address + index * 88);
                 text.string[0] = 0;
                 game_engine_get_multiplayer_string(entry->name_index, &text);
                 name->set(text.string);
@@ -133,8 +133,8 @@ bool game_engine_tag_defined_variant_get_strings(
             }
             break;
         case 9:
-            if (index >= 0 && index < settings->vip.count) {
-                const s_tag_defined_variant_entry *entry = (const s_tag_defined_variant_entry *)((const char *)settings->vip.address + index * 92);
+            if (index >= 0 && index < settings->infection_definitions.count) {
+                const s_tag_defined_variant_entry *entry = (const s_tag_defined_variant_entry *)((const char *)settings->infection_definitions.address + index * 92);
                 text.string[0] = 0;
                 game_engine_get_multiplayer_string(entry->name_index, &text);
                 name->set(text.string);
@@ -144,8 +144,8 @@ bool game_engine_tag_defined_variant_get_strings(
             }
             break;
         case 3:
-            if (index >= 0 && index < settings->juggernaut.count) {
-                const s_tag_defined_variant_entry *entry = (const s_tag_defined_variant_entry *)((const char *)settings->juggernaut.address + index * 76);
+            if (index >= 0 && index < settings->king_definitions.count) {
+                const s_tag_defined_variant_entry *entry = (const s_tag_defined_variant_entry *)((const char *)settings->king_definitions.address + index * 76);
                 text.string[0] = 0;
                 game_engine_get_multiplayer_string(entry->name_index, &text);
                 name->set(text.string);
@@ -166,8 +166,8 @@ bool game_engine_tag_defined_variant_get_strings(
             }
             break;
         case 5:
-            if (index >= 0 && index < settings->infection.count) {
-                const s_tag_defined_variant_entry *entry = (const s_tag_defined_variant_entry *)((const char *)settings->infection.address + index * 92);
+            if (index >= 0 && index < settings->vip_definitions.count) {
+                const s_tag_defined_variant_entry *entry = (const s_tag_defined_variant_entry *)((const char *)settings->vip_definitions.address + index * 92);
                 text.string[0] = 0;
                 game_engine_get_multiplayer_string(entry->name_index, &text);
                 name->set(text.string);
@@ -177,8 +177,8 @@ bool game_engine_tag_defined_variant_get_strings(
             }
             break;
         case 6:
-            if (index >= 0 && index < settings->assault.count) {
-                const s_tag_defined_variant_entry *entry = (const s_tag_defined_variant_entry *)((const char *)settings->assault.address + index * 84);
+            if (index >= 0 && index < settings->juggernaut_definitions.count) {
+                const s_tag_defined_variant_entry *entry = (const s_tag_defined_variant_entry *)((const char *)settings->juggernaut_definitions.address + index * 84);
                 text.string[0] = 0;
                 game_engine_get_multiplayer_string(entry->name_index, &text);
                 name->set(text.string);
@@ -326,8 +326,8 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type eng
             }
             break;
         case 8:
-            if (index >= 0 && index < settings->king.count) {
-                const void *definition = (const char *)settings->king.address + index * 88;
+            if (index >= 0 && index < settings->assault_definitions.count) {
+                const void *definition = (const char *)settings->assault_definitions.address + index * 88;
                 char *storage = game_engine_variant_begin_built_in(game_variant, 9);
                 game_engine_assault_variant_set_from_definition(
                     (c_game_engine_assault_variant *)storage, (const s_game_engine_assault_variant_definition *)definition);
@@ -335,16 +335,16 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type eng
             }
             break;
         case 9:
-            if (index >= 0 && index < settings->vip.count) {
-                const void *definition = (const char *)settings->vip.address + index * 92;
+            if (index >= 0 && index < settings->infection_definitions.count) {
+                const void *definition = (const char *)settings->infection_definitions.address + index * 92;
                 char *storage = game_engine_variant_begin_built_in(game_variant, 10);
                 game_engine_king_variant_set_from_definition(storage, definition);
                 result = true;
             }
             break;
         case 3:
-            if (index >= 0 && index < settings->juggernaut.count) {
-                const void *definition = (const char *)settings->juggernaut.address + index * 76;
+            if (index >= 0 && index < settings->king_definitions.count) {
+                const void *definition = (const char *)settings->king_definitions.address + index * 76;
                 char *storage = game_engine_variant_begin_built_in(game_variant, 4);
                 ((c_game_engine_king_variant *)storage)->set((const s_game_engine_king_variant_definition *)definition);
                 result = true;
@@ -370,8 +370,8 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type eng
             }
             break;
         case 5:
-            if (index >= 0 && index < settings->infection.count) {
-                const void *definition = (const char *)settings->infection.address + index * 92;
+            if (index >= 0 && index < settings->vip_definitions.count) {
+                const void *definition = (const char *)settings->vip_definitions.address + index * 92;
                 char *storage = game_engine_variant_begin_built_in(game_variant, 6);
                 game_engine_territories_variant_set_from_definition(
                     (c_game_engine_vip_variant *)storage, (const s_game_engine_vip_settings_definition *)definition);
@@ -379,8 +379,8 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type eng
             }
             break;
         case 6:
-            if (index >= 0 && index < settings->assault.count) {
-                const void *definition = (const char *)settings->assault.address + index * 84;
+            if (index >= 0 && index < settings->juggernaut_definitions.count) {
+                const void *definition = (const char *)settings->juggernaut_definitions.address + index * 84;
                 char *storage = game_engine_variant_begin_built_in(game_variant, 7);
                 game_engine_juggernaut_variant_set_from_definition(
                     (s_assault_unit_variant *)storage, (const s_assault_unit_definition *)definition);

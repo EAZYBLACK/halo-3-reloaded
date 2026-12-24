@@ -196,9 +196,9 @@ bool behavior_plan_grenade_throw(long actor_index, const c_ai_point3d *target, l
                         else
                         {
                             short enemy_count, collateral_count;
-                            if (actor_combat_check_collateral_damage(actor_index, properties->throw_velocity, properties->damage_radius,
+                            if (actor_combat_check_collateral_damage(actor_index, properties->enemy_radius, properties->damage_radius,
                                     &target_position, &collateral_count, &enemy_count))
-                                valid = enemy_count >= 1 || collateral_count >= properties->collateral_damage_limit;
+                                valid = enemy_count >= 1 || collateral_count >= properties->minimum_enemy_count;
                         }
                         if (valid &&
                             actor_combat_plan_grenade_trajectory(

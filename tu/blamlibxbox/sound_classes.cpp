@@ -105,7 +105,7 @@ void sound_classes_initialize_for_new_map(void)
         {
             datum->target_gain_db[channel_index] = k_sound_classes_zero_gain_db;
             datum->gain_db[channel_index] = k_sound_classes_zero_gain_db;
-            datum->time[channel_index] = 0.0f;
+            datum->seconds[channel_index] = 0.0f;
         }
     }
 }
@@ -128,7 +128,7 @@ extern "C" void sound_class_set_gain_by_index(long sound_class_index, real_decib
     sound_class_datum *datum = &sound_class_data()[sound_class_index];
 
     datum->gain_db[channel_index] = pin_gain_db(gain_db);
-    datum->time[channel_index] = time < k_sound_class_minimum_fade_time ? k_sound_class_minimum_fade_time : time;
+    datum->seconds[channel_index] = time < k_sound_class_minimum_fade_time ? k_sound_class_minimum_fade_time : time;
     if (time == k_sound_class_minimum_fade_time)
         datum->target_gain_db[channel_index] = datum->gain_db[channel_index];
 }
@@ -150,30 +150,30 @@ extern "C" void sound_class_update_ducking_gain(short sound_class_index)
 
     if (online_guide_is_active())
     {
-        if (datum->state == 1)
+        if (datum->ui_suppression_state == 1)
             return;
-        datum->state = 1;
+        datum->ui_suppression_state = 1;
         time = tls_game_globals()->options.game_mode == k_game_mode_multiplayer ? 5.0f : 1.0f;
         gain = 0.15f;
     }
     else if (screen && tls_game_globals()->options.game_mode != k_game_mode_multiplayer)
     {
-        if (datum->state == 2)
+        if (datum->ui_suppression_state == 2)
             return;
-        datum->state = 2;
+        datum->ui_suppression_state = 2;
         time = 1.0f;
         gain = 0.2f;
     }
     else
     {
-        if (datum->state == 0)
+        if (datum->ui_suppression_state == 0)
             return;
-        datum->state = 0;
+        datum->ui_suppression_state = 0;
         time = tls_game_globals()->options.game_mode == k_game_mode_multiplayer ? 5.0f : 1.0f;
         gain = 1.0f;
     }
 
-    datum->time[k_sound_class_ducking_channel] = time;
+    datum->seconds[k_sound_class_ducking_channel] = time;
     datum->gain_db[k_sound_class_ducking_channel] = real_gain_to_decibels(gain);
 }
 

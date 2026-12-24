@@ -74,7 +74,7 @@ public:
 };
 struct s_water_physics_model {
     struct s_sphere { real_point3d center; float radius; };
-    struct s_rigid_body { long alternate; c_water_static_stack<s_sphere, 8> spheres; };
+    struct s_rigid_body { long water_density_type; c_water_static_stack<s_sphere, 8> spheres; };
     c_water_static_stack<s_rigid_body, 10> rigid_bodies;
     c_global_material_type material_type;
     short pad;
@@ -110,7 +110,7 @@ extern "C" float water_physics_get_depth_at_point(const real_point3d *point)
     s_water_physics_test_sphere_result result;
     result.material_type.m_index = -1;
     if (water_physics_test_sphere(true, point, 0.0f, &result))
-        depth = result.depth;
+        depth = result.surface_distance;
     return depth;
 }
 
@@ -178,7 +178,7 @@ bool water_physics_test_sphere(bool point_test, const real_point3d *point, float
     bool found = false;
     result->structure_bsp_index = -1;
     result->water_instance_index = -1;
-    result->flow = *global_zero_vector3d;
+    result->water_velocity = *global_zero_vector3d;
     result->fraction = 0.0f;
     result->plane.n = *global_up3d;
     result->plane.d = 0.0f;
@@ -260,7 +260,7 @@ bool water_physics_test_sphere(bool point_test, const real_point3d *point, float
                             const real_plane3d);
                         result->water_instance_index = instance_index;
                         result->fraction = best_fraction;
-                        result->depth = surface_depth - radius;
+                        result->surface_distance = surface_depth - radius;
                         result->structure_bsp_index = structure_bsp_index;
                         found = true;
                         result->surface_plane = surface_plane;
@@ -302,7 +302,7 @@ bool water_physics_test_sphere(bool point_test, const real_point3d *point, float
             &design->water_instances, result->water_instance_index, const s_water_physics_instance);
         float flow_speed = instance->flow_velocity * 0.63661975f;
         float velocity = flow_speed * g_water_physics_flow_maximum + g_water_physics_flow_minimum;
-        scale_vector3d(&instance->flow_direction, velocity, &result->flow);
+        scale_vector3d(&instance->flow_direction, velocity, &result->water_velocity);
     }
     return found;
 }
@@ -575,9 +575,9 @@ bool water_physics_model_new(long object_index, s_water_physics_model *model)
                 {
                     water_rigid_body->spheres.resize(0);
                 }
-                water_rigid_body->alternate = (unsigned char)definition->water_density;
-                if (water_rigid_body->alternate == 0)
-                    water_rigid_body->alternate = object_get_water_properties_index(object_index) != 1 ? 2 : 5;
+                water_rigid_body->water_density_type = (unsigned char)definition->water_density;
+                if (water_rigid_body->water_density_type == 0)
+                    water_rigid_body->water_density_type = object_get_water_properties_index(object_index) != 1 ? 2 : 5;
                 result = true;
             }
         }
@@ -709,7 +709,7 @@ bool water_physics_update(long object_index)
                         s_water_physics_model::s_rigid_body *water_rigid_body = model.rigid_bodies.get(rigid_body_index);
                         const long &sphere_count = water_rigid_body->spheres.count_reference();
                         // match: 0xee5b0: keep the density-derived factor first in the surface-scale multiplication.
-                        long density_index = (long)_rotl(water_rigid_body->alternate, 0);
+                        long density_index = (long)_rotl(water_rigid_body->water_density_type, 0);
                         float in_water_time = TLS_GAME_TIME_GLOBALS->tick_length * (float)MAX(object->physics_reconnect_time, 0);
                         if (in_water_time > k_water_physics_update_density_delay)
                             density_index = (long)((in_water_time - k_water_physics_update_density_delay) / 3.0f + (float)density_index +
@@ -761,7 +761,7 @@ bool water_physics_update(long object_index)
                                             }
                                             real_vector3d velocity;
                                             component->get_rigid_body_linear_velocity_at_point(rigid_body_index, &velocity, &center);
-                                            subtract_vectors3d(&velocity, &result.flow, &velocity);
+                                            subtract_vectors3d(&velocity, &result.water_velocity, &velocity);
                                             float fraction = result.fraction;
                                             // match: 0xee5b0: zero-bit rotate preserves 32-bit GPR value
                                             const unsigned long &apply_buoyancy = _rotl((unsigned long)buoyant, 0);
@@ -803,7 +803,7 @@ bool water_physics_update(long object_index)
                                                 effect_normal = result.plane.n;
                                                 effect_position = surface_position;
                                                 interaction.direction = surface_velocity;
-                                                interaction.velocity = result.flow;
+                                                interaction.velocity = result.water_velocity;
                                                 in_water = true;
                                                 water_physics_update_set_flag(&object->physics_flags, 10, true);
                                                 long effects[7];
@@ -818,7 +818,7 @@ bool water_physics_update(long object_index)
                                                 active_user_close_to_point_not_deterministic(
                                                     &surface_position, k_water_physics_update_ripple_radius, _adjust_for_fov_scale_none))
                                                 c_water_renderer::game_interation_event_add(ripple_effect, &surface_position,
-                                                    &surface_velocity, &result.flow);
+                                                    &surface_velocity, &result.water_velocity);
                                             if (fraction < k_water_physics_update_one)
                                                 completely_submerged = false;
                                             continue;
@@ -850,7 +850,7 @@ bool water_physics_update(long object_index)
                     &center_of_mass, &global_identity4x3->up, -1, 0);
                 if (component->find_impact_which_includes_contact(&contact, false) == -1)
                 {
-                    float score = c_impact::calculate_score(&contact.position, c_impact::state1);
+                    float score = c_impact::calculate_score(&contact.position, c_impact::_state_contact);
                     if (component->make_space_for_new_impact(score, contact.node_index_a))
                     {
                         long impact_index = impact_new_from_contact(&contact, 1);
@@ -866,13 +866,13 @@ bool water_physics_update(long object_index)
                         float scale = PIN(maximum_velocity / 3.0f, 0.001f, k_water_physics_update_one);
                         if (completely_submerged)
                         {
-                            impact->volume_a = zero;
-                            impact->volume_b = scale;
+                            impact->grinding_scale = zero;
+                            impact->rolling_scale = scale;
                         }
                         else
                         {
-                            impact->volume_a = scale;
-                            impact->volume_b = zero;
+                            impact->grinding_scale = scale;
+                            impact->rolling_scale = zero;
                         }
                     }
                 }

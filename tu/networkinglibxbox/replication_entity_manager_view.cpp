@@ -93,9 +93,9 @@ static __forceinline void unlink_entity_update(s_replication_entity_view_packet 
 static __forceinline bool encode_entity_update(c_simulation_entity_database *database, long index, unsigned long mask, const
     s_simulation_view_telemetry_data *context, c_bitstream *packet, long leave, unsigned long *written) {
         c_simulation_entity_database *data = database;
-        s_simulation_entity *entity = &data->channels[index & 1023];
+        s_simulation_entity *entity = &data->entity_data[index & 1023];
         bool force = true;
-        c_simulation_entity_definition *definition = data->listeners[entity->entity_type + 1];
+        c_simulation_entity_definition *definition = data->type_collection[entity->entity_type + 1];
         *written = 0;
         return definition->entity_update_encode(false, mask, written, entity->state_data_size, entity->state_data, context, packet, leave, force);
     }
@@ -107,7 +107,7 @@ __forceinline void c_replication_entity_manager::replication_entity_manager_view
 {
     s_replication_entity_data *entity = manager->get_entity(entity_index);
     entity->flags |= 2;
-    entity->views = 0;
+    entity->deletion_mask = 0;
     manager->m_client->c_simulation_entity_database::notify_mark_entity_for_deletion(entity_index, force_cleanup);
     manager->m_client->entity_delete_internal(entity_index);
     entity->flags &= ~1;
@@ -118,7 +118,7 @@ __forceinline void c_replication_entity_manager::replication_entity_manager_view
     s_replication_entity_data *entity = manager->get_entity(entity_index);
     entity->flags = 1;
     entity->seed = (unsigned char)((unsigned long)entity_index >> 28);
-    entity->views = 0;
+    entity->deletion_mask = 0;
     manager->m_client->c_simulation_entity_database::process_creation(entity_index, entity_type, update_mask, block_count, blocks);
 }
 
@@ -126,8 +126,8 @@ __forceinline s_replication_entity_view_entry *c_replication_entity_manager_view
 __forceinline void c_replication_entity_manager_view::set_pending_update(unsigned long index, bool enabled) {
     unsigned long word_index = index >> 6;
     unsigned long bit_index = index & 63;
-    if (enabled) pending_bits[word_index] |= (unsigned __int64)1 << bit_index;
-    else pending_bits[word_index] &= ~((unsigned __int64)1 << bit_index);
+    if (enabled) valid_entity_mask[word_index] |= (unsigned __int64)1 << bit_index;
+    else valid_entity_mask[word_index] &= ~((unsigned __int64)1 << bit_index);
 }
 __forceinline void c_replication_entity_manager_view::push_status_record(long entity_index, long type) {
     s_replication_entity_view_status_record *record = new s_replication_entity_view_status_record;
@@ -150,29 +150,29 @@ void c_replication_entity_manager_view::reset()
     for (long index = 0; index < 1024; index++) {
         if (entries[index].state != _replication_entity_view_state_none) {
             long entity_index = entries[index].id;
-            s_replication_entity_data *entity = definitions->get_entity(entity_index);
-            if (entity->views & (1 << local_index)) {
-                entity->views &= ~(1 << local_index);
-                definitions->acknowledge_entity_deletion(local_index, entity_index);
+            s_replication_entity_data *entity = entity_manager->get_entity(entity_index);
+            if (entity->deletion_mask & (1 << view_index)) {
+                entity->deletion_mask &= ~(1 << view_index);
+                entity_manager->acknowledge_entity_deletion(view_index, entity_index);
             }
             entries[index].state = _replication_entity_view_state_none;
             entries[index].id = -1;
             entries[index].flags.clear();
         }
     }
-    memset(pending_bits, 0, sizeof(pending_bits));
+    memset(valid_entity_mask, 0, sizeof(valid_entity_mask));
     statistics.creations_pending = 0;
-    statistics.creations_completed = 0;
+    statistics.creations_sent = 0;
     statistics.updates_pending = 0;
-    statistics.updates_completed = 0;
+    statistics.updates_sent = 0;
 }
 
 // @address 0x431288 ?set_entity_dirty@c_replication_entity_manager_view@@QAAXJK@Z
 void c_replication_entity_manager_view::set_entity_dirty(long entity_index, unsigned long update_mask)
 {
     s_replication_entity_view_entry *view_data = get_entity(entity_index);
-    s_replication_entity_data *entity_data = definitions->get_entity(entity_index);
-    if (view_data->state == _replication_entity_view_state_replicated && !(entity_data->views & (1 << local_index)) && view_data->update_mask == 0) {
+    s_replication_entity_data *entity_data = entity_manager->get_entity(entity_index);
+    if (view_data->state == _replication_entity_view_state_active && !(entity_data->deletion_mask & (1 << view_index)) && view_data->update_mask == 0) {
         ++statistics.updates_pending;
         unsigned long absolute_index = entity_index & 0x3ff;
         set_pending_update(absolute_index, true);
@@ -184,7 +184,7 @@ void c_replication_entity_manager_view::set_entity_dirty(long entity_index, unsi
 bool c_replication_entity_manager_view::has_data_to_transmit()
 {
     bool has_data = false;
-    if (transmitting) {
+    if (replicating) {
         has_data |= statistics.updates_pending != 0;
         has_data |= statistics.creations_pending != 0;
         has_data |= statistics.deletions_pending != 0;
@@ -248,7 +248,7 @@ bool c_replication_entity_manager_view::write_creation_to_packet(
     packet->write_integer("code", 1, 3);
     packet->write_integer("entity-index", entity_index & 0x3ff, 10);
     packet->write_value_internal((unsigned long)entity_index >> 28, 4);
-    if (definitions->get_client()->entity_write_update(entity_index, entries[absolute_index].update_mask, (const s_simulation_view_telemetry_data
+    if (entity_manager->get_client()->entity_write_update(entity_index, entries[absolute_index].update_mask, (const s_simulation_view_telemetry_data
         *)data, packet, bits_reserved, &written_mask)
         && packet->get_space_left_in_bits() >= bits_reserved) {
         packet->pop_position(false);
@@ -263,7 +263,7 @@ bool c_replication_entity_manager_view::write_creation_to_packet(
             fatal_error = true;
         }
         entries[entity_slot].flags.set(_creation_sent_bit, true);
-        set_state(entity_index, _replication_entity_view_state_creating);
+        set_state(entity_index, _replication_entity_view_state_replicating);
         if (written_mask)
             record_entity_update(entity_index, written_mask);
         success = true;
@@ -286,7 +286,7 @@ bool c_replication_entity_manager_view::write_deletion_to_packet(long absolute_i
     if (packet->get_space_left_in_bits() >= bits_reserved) {
         packet->pop_position(false);
         push_status_record(entity_index, 2);
-        set_state(entity_index, _replication_entity_view_state_pending_deletion);
+        set_state(entity_index, _replication_entity_view_state_deleting);
         success = true;
     } else packet->pop_position(true);
     return success;
@@ -303,7 +303,7 @@ bool c_replication_entity_manager_view::write_update_to_packet(long absolute_ind
     packet->write_integer("code", 3, 3);
     packet->write_integer("entity-index", entity_index & 0x3ff, 10);
     packet->write_value_internal((unsigned long)entity_index >> 28, 4);
-    bool update = encode_entity_update(definitions->get_client(), 
+    bool update = encode_entity_update(entity_manager->get_client(), 
                           entity_index, entries[absolute_index].update_mask, (const s_simulation_view_telemetry_data *)data, packet, bits_reserved,
                               &written_mask);
     wrote = update && written_mask != 0;
@@ -356,7 +356,7 @@ void c_replication_entity_manager_view::record_entity_update(long entity_index, 
     }
 #endif
     entries[absolute_index].last_update_time = network_time_get();
-    if (entries[absolute_index].state == _replication_entity_view_state_replicated && entries[absolute_index].update_mask == 0) {
+    if (entries[absolute_index].state == _replication_entity_view_state_active && entries[absolute_index].update_mask == 0) {
         --statistics.updates_pending;
         set_pending_update(absolute_index, false);
     }
@@ -367,7 +367,7 @@ struct s_game_state;
 static __forceinline void replication_entity_manager_view_process_update(c_replication_entity_manager *manager, long entity_index,
     unsigned long update_mask, long block_count, s_replication_allocation_block *blocks)
 {
-    s_simulation_entity *entity = &manager->get_client()->channels[entity_index & 1023];
+    s_simulation_entity *entity = &manager->get_client()->entity_data[entity_index & 1023];
     memcpy(entity->state_data, blocks[0].block_data, entity->state_data_size);
     simulation_get_world()->simulation_queue_enqueue((s_simulation_queue_element *)*(void **)blocks[1].block_data);
     ::network_heap_free_block(blocks[1].block_data);
@@ -384,9 +384,9 @@ e_network_read_result c_replication_entity_manager_view::read_from_packet(
         unsigned long code = packet->read_integer("code", 3);
         long entity_count;
         if (code < 4) entity_count = code != 0;
-        else result = _network_read_result_error;
+        else result = _network_read_result_corrupt;
         if (result == _network_read_result_success && count >= maximum_requests && entity_count > 0)
-            result = _network_read_result_error;
+            result = _network_read_result_corrupt;
         if (result != _network_read_result_success || !entity_count) break;
         s_replication_request_data data;
         memset(&data, 0, sizeof(data));
@@ -400,20 +400,20 @@ e_network_read_result c_replication_entity_manager_view::read_from_packet(
         long absolute_index = entity_index & 1023;
         switch (code) {
         case 1:
-            result = definitions->get_client()->c_simulation_entity_database::read_creation_from_packet(
+            result = entity_manager->get_client()->c_simulation_entity_database::read_creation_from_packet(
                 entity_index, &data.entity_type, &data.entity_update_mask, 8, &block_count, blocks, packet);
             break;
         case 2:
             break;
         case 3: {
-            if (entries[absolute_index].id == entity_index && (unsigned short)entries[absolute_index].state == _replication_entity_view_state_replicated) {
-                result = definitions->get_client()->c_simulation_entity_database::read_update_from_packet(
+            if (entries[absolute_index].id == entity_index && (unsigned short)entries[absolute_index].state == _replication_entity_view_state_active) {
+                result = entity_manager->get_client()->c_simulation_entity_database::read_update_from_packet(
                     entity_index, &data.entity_update_mask, 8, &block_count, blocks, packet);
             } else result = _network_read_result_discard;
             break;
         }
         default:
-            result = _network_read_result_error;
+            result = _network_read_result_corrupt;
             break;
         }
         if (result == _network_read_result_success) {
@@ -463,21 +463,21 @@ void c_replication_entity_manager_view::process_incoming_request(s_replication_i
         }
         if (success) {
             c_replication_entity_manager::replication_entity_manager_view_process_creation(
-                definitions, index, data->entity_type, data->entity_update_mask, r->block_count, r->blocks);
-            set_state(data->entity_index, _replication_entity_view_state_replicated);
+                entity_manager, index, data->entity_type, data->entity_update_mask, r->block_count, r->blocks);
+            set_state(data->entity_index, _replication_entity_view_state_active);
         }
         break;
     }
     case 2:
         if (entries[absolute].state != _replication_entity_view_state_none
             && entries[absolute].id == index
-            && entries[absolute].state == _replication_entity_view_state_replicated) {
+            && entries[absolute].state == _replication_entity_view_state_active) {
             set_state(index, _replication_entity_view_state_none);
-            c_replication_entity_manager::replication_entity_manager_view_notify_delete_remote_entity(definitions, index, false);
+            c_replication_entity_manager::replication_entity_manager_view_notify_delete_remote_entity(entity_manager, index, false);
         }
         break;
     case 3: {
-        replication_entity_manager_view_process_update(definitions, index, data->entity_update_mask, r->block_count, r->blocks);
+        replication_entity_manager_view_process_update(entity_manager, index, data->entity_update_mask, r->block_count, r->blocks);
         break;
     }
     // match: 0x431f50: unreachable hint omits dead branch check
@@ -504,7 +504,7 @@ bool c_replication_entity_manager_view::handle_incoming_creation(long entity_ind
         }
         if (replace) {
             set_state(existing_entity_index, _replication_entity_view_state_none);
-            c_replication_entity_manager::replication_entity_manager_view_notify_delete_remote_entity(definitions, existing_entity_index, true);
+            c_replication_entity_manager::replication_entity_manager_view_notify_delete_remote_entity(entity_manager, existing_entity_index, true);
             result = true;
         }
     } else {
@@ -516,17 +516,17 @@ bool c_replication_entity_manager_view::handle_incoming_creation(long entity_ind
 // @address 0x4324c8 ?mark_entity_for_deletion@c_replication_entity_manager_view@@QAAXJ@Z
 void c_replication_entity_manager_view::mark_entity_for_deletion(long entity_index)
 {
-    s_replication_entity_data *entity_data = definitions->get_entity(entity_index);
+    s_replication_entity_data *entity_data = entity_manager->get_entity(entity_index);
     unsigned long absolute_index = entity_index & 0x3ff;
     s_replication_entity_view_entry *view_data = &entries[absolute_index];
-    if (view_data->state == _replication_entity_view_state_active && !view_data->creation_sent()) {
+    if (view_data->state == _replication_entity_view_state_ready && !view_data->creation_sent()) {
         set_state(entity_index, _replication_entity_view_state_none);
-        ++statistics.deletions_completed;
+        ++statistics.deletions_sent;
     } else {
-        if (view_data->state == _replication_entity_view_state_active)
-            set_state(entity_index, _replication_entity_view_state_replicated);
-        entity_data->views |= 1 << local_index;
-        if (view_data->state == _replication_entity_view_state_replicated) {
+        if (view_data->state == _replication_entity_view_state_ready)
+            set_state(entity_index, _replication_entity_view_state_active);
+        entity_data->deletion_mask |= 1 << view_index;
+        if (view_data->state == _replication_entity_view_state_active) {
             if (view_data->update_mask != 0) {
                 --statistics.updates_pending;
                 set_pending_update(absolute_index, false);
@@ -545,34 +545,34 @@ void c_replication_entity_manager_view::set_state(long id, e_replication_entity_
     long old_state = manager->entries[index].state;
     if (state == old_state)
         return;
-    s_replication_entity_data *element = &manager->definitions->m_entity_data[index];
+    s_replication_entity_data *element = &manager->entity_manager->m_entity_data[index];
     if (old_state == 1) {
         manager->statistics.creations_pending--;
-        { unsigned long word_index = index >> 6; unsigned long bit_index = index & 63; manager->pending_bits[word_index] &= ~((unsigned __int64)1 <<
+        { unsigned long word_index = index >> 6; unsigned long bit_index = index & 63; manager->valid_entity_mask[word_index] &= ~((unsigned __int64)1 <<
             bit_index); }
     } else if (old_state == 3) {
-        if (element->views & (1 << manager->local_index)) {
+        if (element->deletion_mask & (1 << manager->view_index)) {
             manager->statistics.deletions_pending--;
-            { unsigned long word_index = index >> 6; unsigned long bit_index = index & 63; manager->pending_bits[word_index] &= ~((unsigned __int64)1
+            { unsigned long word_index = index >> 6; unsigned long bit_index = index & 63; manager->valid_entity_mask[word_index] &= ~((unsigned __int64)1
                 << bit_index); }
         } else if (manager->entries[index].update_mask) {
             manager->statistics.updates_pending--;
-            { unsigned long word_index = index >> 6; unsigned long bit_index = index & 63; manager->pending_bits[word_index] &= ~((unsigned __int64)1
+            { unsigned long word_index = index >> 6; unsigned long bit_index = index & 63; manager->valid_entity_mask[word_index] &= ~((unsigned __int64)1
                 << bit_index); }
         }
     }
     if (state == 1) {
         manager->statistics.creations_pending++;
-        { unsigned long word_index = index >> 6; unsigned long bit_index = index & 63; manager->pending_bits[word_index] |= (unsigned __int64)1 <<
+        { unsigned long word_index = index >> 6; unsigned long bit_index = index & 63; manager->valid_entity_mask[word_index] |= (unsigned __int64)1 <<
             bit_index; }
     } else if (state == 3) {
-        if (element->views & (1 << manager->local_index)) {
+        if (element->deletion_mask & (1 << manager->view_index)) {
             manager->statistics.deletions_pending++;
-            { unsigned long word_index = index >> 6; unsigned long bit_index = index & 63; manager->pending_bits[word_index] |= (unsigned __int64)1 <<
+            { unsigned long word_index = index >> 6; unsigned long bit_index = index & 63; manager->valid_entity_mask[word_index] |= (unsigned __int64)1 <<
                 bit_index; }
         } else if (manager->entries[index].update_mask) {
             manager->statistics.updates_pending++;
-            { unsigned long word_index = index >> 6; unsigned long bit_index = index & 63; manager->pending_bits[word_index] |= (unsigned __int64)1 <<
+            { unsigned long word_index = index >> 6; unsigned long bit_index = index & 63; manager->valid_entity_mask[word_index] |= (unsigned __int64)1 <<
                 bit_index; }
         }
     }
@@ -608,7 +608,7 @@ void c_replication_entity_manager_view::notify_packet_retired(long packet_index,
         c_replication_entity_update_record *next_update = update->packet_next;
         long entity_index = update->entity_index;
         unsigned long absolute_index = entity_index & 0x3ff;
-        s_replication_entity_data *entity = definitions->get_entity(entity_index);
+        s_replication_entity_data *entity = entity_manager->get_entity(entity_index);
         if (!delivered) {
             unsigned long remaining_mask = update->update_mask;
             for (s_replication_entity_view_packet *later = packet->next; later; later = later->next) {
@@ -619,14 +619,14 @@ void c_replication_entity_manager_view::notify_packet_retired(long packet_index,
             }
             if (remaining_mask != 0
                 && entries[absolute_index].update_mask == 0
-                && entries[absolute_index].state == _replication_entity_view_state_replicated
-                && ((1 << local_index) & entity->views) == 0) {
+                && entries[absolute_index].state == _replication_entity_view_state_active
+                && ((1 << view_index) & entity->deletion_mask) == 0) {
                 ++statistics.updates_pending;
                 set_pending_update(absolute_index, true);
             }
             entries[absolute_index].update_mask = remaining_mask | entries[absolute_index].update_mask;
         } else {
-            ++statistics.updates_completed;
+            ++statistics.updates_sent;
         }
         unlink_entity_update(packets, packet, entity_index, update);
         ::network_heap_free_block(update);
@@ -636,24 +636,24 @@ void c_replication_entity_manager_view::notify_packet_retired(long packet_index,
         s_replication_entity_view_status_record *next_status = status->next;
         long status_type = status->type;
         long status_entity_index = status->entity_index;
-        s_replication_entity_data *status_entity = definitions->get_entity(status_entity_index);
+        s_replication_entity_data *status_entity = entity_manager->get_entity(status_entity_index);
         if (status_type == 1) {
             if (!delivered) {
-                if (((1 << local_index) & status_entity->views) != 0)
-                    set_state(status_entity_index, _replication_entity_view_state_replicated);
-                else
+                if (((1 << view_index) & status_entity->deletion_mask) != 0)
                     set_state(status_entity_index, _replication_entity_view_state_active);
+                else
+                    set_state(status_entity_index, _replication_entity_view_state_ready);
             } else {
-                set_state(status_entity_index, _replication_entity_view_state_replicated);
-                ++statistics.creations_completed;
+                set_state(status_entity_index, _replication_entity_view_state_active);
+                ++statistics.creations_sent;
             }
         } else if (!delivered) {
-            set_state(status_entity_index, _replication_entity_view_state_replicated);
+            set_state(status_entity_index, _replication_entity_view_state_active);
         } else {
             set_state(status_entity_index, _replication_entity_view_state_none);
-            status_entity->views &= ~(1 << local_index);
-            definitions->acknowledge_entity_deletion(local_index, status_entity_index);
-            ++statistics.deletions_completed;
+            status_entity->deletion_mask &= ~(1 << view_index);
+            entity_manager->acknowledge_entity_deletion(view_index, status_entity_index);
+            ++statistics.deletions_sent;
         }
         ::network_heap_free_block(status);
         status = next_status;
@@ -675,11 +675,11 @@ static __forceinline long replication_entity_manager_view_update_requirements(co
 {
     s_entity_update_data update;
     long size = -1;
-    if (telemetry->view_inactive) {
+    if (telemetry->joining) {
         *priority = 0;
     } else {
         update.update_mask = update_mask;
-        update.last_update_time = last_update_time;
+        update.update_timestamp = last_update_time;
         update.telemetry = telemetry;
         size = definition->update_minimum_required_bits(entity, &update);
         *priority = (long)(simulation_calculate_entity_update_priority(entity, &update, 0, 0) * 65536.0f);
@@ -700,12 +700,12 @@ static __forceinline unsigned __int64 replication_entity_manager_view_pending_bi
 // @address 0x431360 ?build_outgoing_requests@c_replication_entity_manager_view@@UAAJPBXJPAUs_replication_outgoing_request@@@Z
 long c_replication_entity_manager_view::build_outgoing_requests(const void *data, long maximum_requests, s_replication_outgoing_request *requests)
 {
-    long view_mask = 1 << local_index;
+    long view_mask = 1 << view_index;
     long count = 0;
-    if (transmitting) {
+    if (replicating) {
         long absolute_index = 0;
         do {
-            unsigned __int64 pending = pending_bits[(unsigned long)absolute_index >> 6];
+            unsigned __int64 pending = valid_entity_mask[(unsigned long)absolute_index >> 6];
             if (pending == 0) absolute_index += 64;
             else {
                 unsigned long bit = 0;
@@ -720,28 +720,28 @@ long c_replication_entity_manager_view::build_outgoing_requests(const void *data
                         if (state_value == 3) {
                             long entity_index = entries[absolute_index].id;
                             long entity_slot = entity_index & 1023;
-                            if (definitions->m_entity_data[entity_slot].views & view_mask) {
+                            if (entity_manager->m_entity_data[entity_slot].deletion_mask & view_mask) {
                                 replication_entity_manager_view_initialize_request(
                                     request, absolute_index, 2, m_client_index);
                                 c_simulation_entity_database *database =
-                                    (c_simulation_entity_database *)definitions->get_client();
+                                    (c_simulation_entity_database *)entity_manager->get_client();
                                 if (replication_entity_manager_view_deletion_requirements(
-                                        &database->channels[entity_slot], &request->priority)) {
-                                    request->size_in_bits = 17;
+                                        &database->entity_data[entity_slot], &request->priority)) {
+                                    request->minimum_bits_required = 17;
                                     ++count; ++request;
                                 }
                             } else {
                                 replication_entity_manager_view_initialize_request(
                                     request, absolute_index, 3, m_client_index);
                                 c_simulation_entity_database *update_database =
-                                    (c_simulation_entity_database *)definitions->get_client();
-                                const s_simulation_entity *update_entity = &update_database->channels[entity_slot];
-                                c_simulation_entity_definition *const update_definition = update_database->listeners[update_entity->entity_type + 1];
+                                    (c_simulation_entity_database *)entity_manager->get_client();
+                                const s_simulation_entity *update_entity = &update_database->entity_data[entity_slot];
+                                c_simulation_entity_definition *const update_definition = update_database->type_collection[update_entity->entity_type + 1];
                                 long size = replication_entity_manager_view_update_requirements(update_entity, update_definition,
                                     entries[absolute_index].update_mask, entries[absolute_index].last_update_time,
                                     (const s_simulation_view_telemetry_data *)data, &request->priority);
                                 if (size != -1) {
-                                    request->size_in_bits = size + 17;
+                                    request->minimum_bits_required = size + 17;
                                     ++count; ++request;
                                 }
                             }
@@ -749,10 +749,10 @@ long c_replication_entity_manager_view::build_outgoing_requests(const void *data
                             long creation_entity_index = entries[absolute_index].id;
                             replication_entity_manager_view_initialize_request(
                                 request, absolute_index, 1, m_client_index);
-                            long size = definitions->get_client()->c_simulation_entity_database::calculate_creation_requirements(
+                            long size = entity_manager->get_client()->c_simulation_entity_database::calculate_creation_requirements(
                                 creation_entity_index, entries[absolute_index].update_mask, data, &request->priority);
                             if (size != -1) {
-                                request->size_in_bits = size + 17;
+                                request->minimum_bits_required = size + 17;
                                 ++count; ++request;
                             }
                         }

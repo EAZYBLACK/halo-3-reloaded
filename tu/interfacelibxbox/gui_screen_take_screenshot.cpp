@@ -116,8 +116,8 @@ static __forceinline void take_screenshot_global_string_get(long string_id, c_st
 {
     string->clear();
     const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
-    if (globals && globals->global_strings.index != -1) {
-        text_group_get_string(globals->global_strings.index, string_id, string);
+    if (globals && globals->ui_string_list.index != -1) {
+        text_group_get_string(globals->ui_string_list.index, string_id, string);
     }
 }
 

@@ -147,7 +147,7 @@ struct c_compact_auxilary_channel_settings : public c_base_channel_settings {
 };
 
 struct s_matched_animation_state {
-    long name;
+    long state_a;
     long state;
 };
 
@@ -185,7 +185,7 @@ static __forceinline bool animation_manager_setup_animation_channel_by_index(
 // match: 0xd0af0: free-function form keeps the address arithmetic in integer registers; the method form reallocates them.
 static __forceinline const c_mixing_board_slider *animation_manager_get_mixing_board_slider(const c_animation_manager *object, long slider_index)
 {
- long slider_offset = mixing_board_definition_get_by_type(object->m_mixing_board_type)->component_types[0].offset;
+ long slider_offset = mixing_board_definition_get_by_type(object->m_mixing_board_definition_index)->component_types[0].offset;
  return reinterpret_cast<const c_mixing_board_slider *>(object->get_mixing_board_buffer() + slider_offset + g_mixing_board_component_sizes[0] * slider_index);
 }
 
@@ -223,17 +223,17 @@ static __forceinline void animation_manager_pause_playback(c_animation_channel *
 static __forceinline void animation_manager_reset_auxilary(c_auxilary_channel *channel)
 {
  channel->m_graph_index = -1;
- channel->m_definition_index = -1;
+ channel->m_impulse_name = -1;
  channel->m_animation_id.clear();
  channel->m_playback_flags.set_unsafe(0);
  channel->m_location = _animation_location_none;
- channel->m_frame_position = 0.0f;
+ channel->m_frame_time = 0.0f;
 }
 static __forceinline bool animation_manager_setup_auxilary(c_auxilary_channel *channel, const c_auxilary_channel_settings *settings)
 {
  animation_manager_reset_auxilary(channel);
  if (channel->setup_channel_base(settings))
-  channel->m_frame_position = settings->m_yaw;
+  channel->m_frame_time = settings->m_yaw;
  return channel->valid();
 }
 
@@ -289,20 +289,20 @@ bool c_animation_manager::update_state_animation(void (*event_callback)(const s_
 // @address 0xeb868 ?find_next_vehicle_suspension@c_animation_manager@@QBA_NPAVsuspension_animation_iterator@@@Z
 bool c_animation_manager::find_next_vehicle_suspension(suspension_animation_iterator *iterator) const {
     const c_model_animation_graph *graph = (const c_model_animation_graph *)tag_get(0, m_graph_tag_index);
-    short suspension_index = (short)(iterator->cursor + 1);
+    short suspension_index = (short)(iterator->index + 1);
     if (suspension_index < graph->m_vehicle_suspensions.count) {
-        iterator->cursor = suspension_index;
-        const s_vehicle_suspension *suspension = &((const s_vehicle_suspension *)graph->m_vehicle_suspensions.address)[iterator->cursor];
+        iterator->index = suspension_index;
+        const s_vehicle_suspension *suspension = &((const s_vehicle_suspension *)graph->m_vehicle_suspensions.address)[iterator->index];
         iterator->animation = suspension->animation;
-        iterator->rate = suspension->rate;
-        iterator->compression = suspension->compression;
+        iterator->compression_distance = suspension->rate;
+        iterator->extension_distance = suspension->compression;
         iterator->marker = suspension->marker;
-        iterator->extension = suspension->extension;
+        iterator->offset = suspension->extension;
         iterator->suspension_index = suspension_index;
         iterator->region = suspension->region;
-        iterator->limit = suspension->limit;
-        iterator->offset = suspension->offset;
-        iterator->scale = suspension->scale;
+        iterator->destroyed_compression_distance = suspension->limit;
+        iterator->destroyed_extension_distance = suspension->offset;
+        iterator->destroyed_offset = suspension->scale;
         return true;
     } else {
         return false;
@@ -411,7 +411,7 @@ extern "C" c_animation_id animation_manager_resolve_animation_id(const c_animati
 // @address 0x1128e8 ?apply_random_permutations_to_settings@c_animation_manager@@ABAXPAVc_animation_channel_settings@@@Z
 void c_animation_manager::apply_random_permutations_to_settings(c_animation_channel_settings *settings) const
 {
- if (settings->m_playback_flags.test(_animation_playback_unknown4_bit))
+ if (settings->m_playback_flags.test(_animation_playback_allow_random_variation))
  {
   if (settings->m_animation_id.valid())
   {
@@ -476,7 +476,7 @@ static __forceinline long animation_manager_find_matched_state(long name, const 
 {
     for (long index = 0; index < count; ++index)
     {
-        if (name == states[index].name)
+        if (name == states[index].state_a)
             return states[index].state;
     }
     return -1;
@@ -559,7 +559,7 @@ c_animation_id c_animation_manager::locate_transition_animation(long mode, long 
 // @address 0x130a58 ?execute_state_change@c_animation_manager@@QAA_NPBUs_animation_state_change_settings@@@Z
 bool c_animation_manager::execute_state_change(const s_animation_state_change_settings *settings)
 {
- m_transition_flags &= ~3;
+ m_internal_flags &= ~3;
  if ((bool)((settings->flags.get_unsafe() >> 4) & 1))
  {
   m_transition_channel.reset();
@@ -663,7 +663,7 @@ bool c_aiming_channel::setup_channel(const c_aiming_channel_settings *settings)
 {
  float zero = k_real_zero_storage;
  this->m_graph_index = -1;
- this->m_definition_index = -1;
+ this->m_impulse_name = -1;
  this->m_animation_id.clear();
  { unsigned short *flags = &this->m_playback_flags.m_storage; *flags = 0; }
  { char *location = &this->m_location.m_storage; *location = 0; }
@@ -695,7 +695,7 @@ bool c_aiming_channel::setup_channel(const c_aiming_channel_settings *settings)
    this->m_target_pitch = pitch;
   }
  }
- return this->m_enabled && this->m_graph_index != -1 && (unsigned short)this->m_animation_id.m_animation_index < 0x8000;
+ return this->m_initialized && this->m_graph_index != -1 && (unsigned short)this->m_animation_id.m_animation_index < 0x8000;
 }
 
 // @address 0x1320d8 ?setup_animation_channel_by_parallel_impulse@c_animation_manager@@QBA_NPAVc_animation_channel@@JJJK@Z
@@ -716,7 +716,7 @@ bool c_animation_manager::setup_animation_channel_by_parallel_impulse(
   {
    c_animation_channel_settings settings;
    settings.m_graph_index = m_graph_tag_index;
-   settings.m_definition_index = impulse;
+   settings.m_impulse_name = impulse;
    settings.m_animation_id = animation;
    settings.m_location = _animation_location_overlay;
    settings.m_playback_flags.set_unsafe((unsigned short)flags);
@@ -749,7 +749,7 @@ bool c_animation_manager::setup_auxilary_channel(c_auxilary_channel *channel, lo
   c_compact_auxilary_channel_settings settings;
   settings.m_graph_index = m_graph_tag_index;
   settings.m_animation_id = animation;
-  settings.m_definition_index = overlay;
+  settings.m_impulse_name = overlay;
   settings.m_location = (e_animation_graph_location)location;
   settings.m_playback_flags.set_unsafe((unsigned short)flags);
   settings.m_yaw = k_real_zero_storage;
@@ -771,7 +771,7 @@ void c_animation_manager::initialize(long object_index, long mixing_board_index)
     m_state_channel.initialize();
     m_transition_channel.initialize();
     m_flags = 0;
-    m_transition_flags = 0;
+    m_internal_flags = 0;
     m_graph_tag_index = -1;
     m_interpolator.disable();
     m_current_goal.state = -1;
@@ -779,10 +779,10 @@ void c_animation_manager::initialize(long object_index, long mixing_board_index)
     m_current_goal.weapon_type = -1;
     m_current_goal.mode = -1;
     m_previous_goal = m_current_goal;
-    m_mixing_board_type = mixing_board_index;
-    if (m_mixing_board_type != -1)
+    m_mixing_board_definition_index = mixing_board_index;
+    if (m_mixing_board_definition_index != -1)
     {
-        const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(m_mixing_board_type);
+        const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(m_mixing_board_definition_index);
         if (definition)
 #if defined(__clang__)
             ::reset_mixing_board(this, get_mixing_board_buffer(), definition);
@@ -830,12 +830,12 @@ bool c_animation_manager::reset_graph(long graph_tag_index, long model_tag_index
   reset_weapon();
   m_state_channel.reset();
   m_transition_channel.reset();
-  if (m_mixing_board_type != -1)
+  if (m_mixing_board_definition_index != -1)
    reset_mixing_board();
   set_goal(1, 1, 1, 1, 0xb17, 31);
   m_interpolator.disable();
   m_interpolator.m_interpolation_type = 1;
-  m_transition_flags = 0;
+  m_internal_flags = 0;
   result = true;
  }
  if (result)
@@ -910,11 +910,11 @@ bool c_animation_manager::internal_setup_animation_channel(c_animation_channel *
 static __forceinline void animation_manager_auxilary_clear(c_auxilary_channel *channel, float zero)
 {
  channel->m_graph_index = -1;
- channel->m_definition_index = -1;
+ channel->m_impulse_name = -1;
  channel->m_animation_id.clear();
  { unsigned short *flags = &channel->m_playback_flags.m_storage; *flags = 0; }
  { char *location = &channel->m_location.m_storage; *location = 0; }
- channel->m_frame_position = zero;
+ channel->m_frame_time = zero;
 }
 
 bool c_animation_manager::internal_setup_auxilary_channel(c_auxilary_channel *channel, c_auxilary_channel_settings *settings) const
@@ -922,14 +922,14 @@ bool c_animation_manager::internal_setup_auxilary_channel(c_auxilary_channel *ch
  bool result = false;
  if (m_graph_tag_index != -1 && (unsigned short)settings->m_animation_id.m_animation_index < 0x8000)
  {
-  if (settings->m_playback_flags.test(_animation_playback_unknown4_bit))
+  if (settings->m_playback_flags.test(_animation_playback_allow_random_variation))
    settings->m_animation_id = animation_manager_resolve_animation_id(this, settings->m_animation_id);
-  if (settings->m_playback_flags.test(_animation_playback_unknown2_bit))
+  if (settings->m_playback_flags.test(_animation_playback_allow_random_start))
    settings->m_yaw = k_real_zero_storage;
   settings->m_graph_index = m_graph_tag_index;
   animation_manager_auxilary_clear(channel, k_real_zero_storage);
   if (channel->setup_channel_base(settings))
-   channel->m_frame_position = settings->m_yaw;
+   channel->m_frame_time = settings->m_yaw;
   if (channel->valid())
    result = true;
  }
@@ -950,7 +950,7 @@ bool c_animation_manager::setup_animation_channel_by_name(c_animation_channel *c
   {
    c_animation_channel_settings settings;
    settings.m_graph_index = m_graph_tag_index;
-   settings.m_definition_index = name;
+   settings.m_impulse_name = name;
    settings.m_animation_id = animation;
    settings.m_location = _animation_location_action;
    settings.m_playback_flags.set_unsafe(64);
@@ -1068,7 +1068,7 @@ bool c_animation_manager::setup_animation_channel_by_death_or_damage(c_animation
  {
   c_animation_channel_settings settings;
   settings.m_graph_index = m_graph_tag_index;
-  settings.m_definition_index = damage;
+  settings.m_impulse_name = damage;
   settings.m_animation_id = animation;
   settings.m_location = _animation_location_damage;
   settings.m_playback_flags.set_unsafe(29);
@@ -1200,7 +1200,7 @@ float animation_channel_get_playback_ratio(const c_animation_channel *channel)
  if (channel->valid())
  {
   if (channel->valid())
-   result = channel->m_playback_ratio;
+   result = channel->m_frame_ratio;
  }
  return result;
 }
@@ -1274,7 +1274,7 @@ void c_animation_manager::set_state_position_to_last_frame()
 
 static __forceinline bool animation_manager_facial_has_frames(const c_facial_animation_channel *channel)
 {
-    return channel->m_lipsync_frames_remaining.m_value > 0;
+    return channel->m_blink_weight.m_value > 0;
 }
 static __forceinline bool animation_manager_facial_needs_update(const c_facial_animation_channel *channel)
 {
@@ -1293,7 +1293,7 @@ extern "C" int animation_manager_update_facial_channels(c_animation_manager *man
 #endif
 {
     int result = 0;
-    const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(manager->m_mixing_board_type);
+    const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(manager->m_mixing_board_definition_index);
     if (definition)
     {
         c_mixing_board_component_iterator<c_facial_animation_channel> iterator;
@@ -1317,7 +1317,7 @@ bool c_animation_manager::update_mixing_board_components(void (*event_callback)(
 {
  event_callback = object_animation_callback;
  bool result = false;
- const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(m_mixing_board_type);
+ const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(m_mixing_board_definition_index);
  if (definition)
  {
   c_mixing_board_component_iterator<c_mixing_board_slider> slider_iterator;
@@ -1382,7 +1382,7 @@ void c_animation_manager::get_mixing_board_node_orientations(const render_model_
     const c_static_flags<255> *node_mask, long node_orientations_count, real_orientation *node_orientations,
     animation_manager_channel_callback callback, long user_data)
 {
-    const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(this->m_mixing_board_type);
+    const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(this->m_mixing_board_definition_index);
     if (!definition)
         return;
     {
@@ -1439,7 +1439,7 @@ void c_animation_manager::get_mixing_board_node_orientations(const render_model_
                     continue;
             }
             ((c_channel_base *)aux_channel)
-                ->internal_apply_weighted_node_orientations(aux_channel->m_animation_id, aux_channel->m_frame_position, render_model,
+                ->internal_apply_weighted_node_orientations(aux_channel->m_animation_id, aux_channel->m_frame_time, render_model,
                     aux_weight, node_mask, node_orientations_count, node_orientations, 0, user_data, false);
         }
     }
@@ -1490,7 +1490,7 @@ void c_animation_manager::apply_facial_node_orientations(const render_model_defi
     const c_static_flags<255> *node_mask, long node_orientations_count, real_orientation *node_orientations,
     animation_node_orientations_callback animation_function, long user_data)
 {
-    const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(m_mixing_board_type);
+    const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(m_mixing_board_definition_index);
     if (definition)
     {
         c_mixing_board_component_iterator<c_facial_animation_channel> iterator;
@@ -1668,7 +1668,7 @@ bool c_animation_manager::internal_validate_goal_state(long mode, long weapon_cl
 // @address 0x1205f8 ?apply_transition_delta@c_animation_manager@@AAAXMPAUreal_orientation@@@Z
 static __forceinline bool transition_channel_valid(const c_channel_base *channel)
 {
-    return channel->m_enabled && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
+    return channel->m_initialized && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
 }
 
 static __forceinline void animation_manager_apply_root_delta(const real_vector3d *translation, float ratio, float scale, real_orientation
@@ -1685,7 +1685,7 @@ static __forceinline void animation_manager_apply_root_delta(const real_vector3d
 
 void c_animation_manager::apply_transition_delta(float scale, real_orientation *orientation)
 {
-    if ((m_transition_flags & 2) == 0)
+    if ((m_internal_flags & 2) == 0)
         return;
 
     if (!transition_channel_valid(&m_transition_channel))
@@ -1693,7 +1693,7 @@ void c_animation_manager::apply_transition_delta(float scale, real_orientation *
 
     float ratio = 0.0f;
     if (transition_channel_valid(&m_transition_channel))
-        ratio = m_transition_channel.m_playback_ratio;
+        ratio = m_transition_channel.m_frame_ratio;
 
     animation_manager_apply_root_delta(&m_transition_translation, ratio, scale, orientation);
 }
@@ -1735,7 +1735,7 @@ static __forceinline void animation_manager_assign_blend_id(c_animation_channel_
 
 static __forceinline bool animation_manager_channel_valid_on_graph_change(const c_animation_channel *channel)
 {
- return channel->m_enabled && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
+ return channel->m_initialized && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
 }
 
 // @address 0x310818 ?set_frame_position_from_playback_ratio@c_animation_channel@@QAAXM@Z
@@ -1743,7 +1743,7 @@ static __forceinline float animation_manager_channel_playback_ratio(const c_anim
 {
  float result = 0.0f;
  if (animation_manager_channel_valid_on_graph_change(channel))
-  result = channel->m_playback_ratio;
+  result = channel->m_frame_ratio;
  return result;
 }
 
@@ -1770,7 +1770,7 @@ bool c_animation_manager::update_animation_channel_on_graph_change(c_animation_c
   c_animation_channel_settings settings;
   channel->get_channel_settings(&settings);
   settings.m_graph_index = m_graph_tag_index;
-  settings.m_animation_id = locate_new_animation_id_on_graph_change(settings.m_animation_id, settings.m_definition_index,
+  settings.m_animation_id = locate_new_animation_id_on_graph_change(settings.m_animation_id, settings.m_impulse_name,
       (e_animation_graph_location)(signed char)settings.m_location.m_value, weapon_class, weapon_type);
   for (long blend_index = 0; blend_index < 2; ++blend_index)
   {
@@ -1778,10 +1778,10 @@ bool c_animation_manager::update_animation_channel_on_graph_change(c_animation_c
    if ((unsigned short)animation_index < 0x8000)
    {
     animation_manager_assign_blend_id(&settings, blend_index,
-        locate_new_animation_id_on_graph_change(settings.m_blend_ids[blend_index], settings.m_definition_index,
+        locate_new_animation_id_on_graph_change(settings.m_blend_ids[blend_index], settings.m_impulse_name,
             (e_animation_graph_location)(signed char)settings.m_location.m_value, weapon_class, weapon_type));
     if ((unsigned short)animation_index >= 0x8000)
-     settings.m_blend_ratios[blend_index] = 0.0f;
+     settings.m_blended_animation_weight[blend_index] = 0.0f;
    }
   }
   if (settings.m_animation_id.valid())
@@ -1812,14 +1812,14 @@ extern "C" void map_variant_ensure_required_objects(c_map_variant *map_variant)
   long first = map_variant->object_type_start[10];
   for (long index = first; index < scenario_count; index++) {
     s_variant_object_datum *object = &map_variant->objects[index];
-    if (object->properties.teleporter_channel == 20 && !object->flags.test(_variant_object_placement_scenario_object_removed_bit)) {
+    if (object->properties.cached_object_type == 20 && !object->flags.test(_variant_object_placement_scenario_object_removed_bit)) {
       if (object->properties.placement_flags.test(_variant_placement_symmetric_bit)) symmetric++;
       if (object->properties.placement_flags.test(_variant_placement_asymmetric_bit)) asymmetric++;
     }
   }
   for (long index = map_variant->m_number_of_scenario_objects; index < map_variant->m_number_of_variant_objects; index++) {
     s_variant_object_datum *object = &map_variant->objects[index];
-    if (!object->flags.is_empty() && object->properties.teleporter_channel == 20) {
+    if (!object->flags.is_empty() && object->properties.cached_object_type == 20) {
       if (object->properties.placement_flags.test(_variant_placement_symmetric_bit)) symmetric++;
       if (object->properties.placement_flags.test(_variant_placement_asymmetric_bit)) asymmetric++;
     }
@@ -1827,15 +1827,15 @@ extern "C" void map_variant_ensure_required_objects(c_map_variant *map_variant)
   if (!symmetric || !asymmetric) {
     for (long index = first; index < scenario_count; index++) {
       s_variant_object_datum *object = &map_variant->objects[index];
-      if (object->properties.teleporter_channel == 20) {
+      if (object->properties.cached_object_type == 20) {
         const s_scenario_multiplayer_object_properties *properties = map_variant_try_and_get_multiplayer_properties(map_variant, index);
-        if (properties && (properties->symmetry == 0 || (properties->symmetry == 2 && !asymmetric) || (properties->symmetry == 1 && !symmetric))) {
+        if (properties && (properties->game_engine_symmetric_placement == 0 || (properties->game_engine_symmetric_placement == 2 && !asymmetric) || (properties->game_engine_symmetric_placement == 1 && !symmetric))) {
           object->flags.set_unsafe((object->flags.get_unsafe() & 0xffd6) | 9);
-          object->properties.team_designator = static_cast<e_variant_team_designator>(_multiplayer_team_designator_none);
+          object->properties.team_affiliation = static_cast<e_variant_team_designator>(_multiplayer_team_designator_none);
           object->properties.placement_flags.set(_variant_placement_symmetric_bit, true);
           object->properties.placement_flags.set(_variant_placement_asymmetric_bit, true);
-          if (properties->symmetry != 0) {
-            if (properties->symmetry == 2) {
+          if (properties->game_engine_symmetric_placement != 0) {
+            if (properties->game_engine_symmetric_placement == 2) {
               object->properties.placement_flags.set(_variant_placement_symmetric_bit, false);
               asymmetric++;
             } else {
@@ -1855,17 +1855,17 @@ extern "C" void map_variant_ensure_required_objects(c_map_variant *map_variant)
     long count = 0;
     for (long index = first; index < scenario_count; index++) {
       s_variant_object_datum *object = &map_variant->objects[index];
-      if (object->properties.teleporter_channel == 18 && !object->flags.test(_variant_object_placement_scenario_object_removed_bit)) count++;
+      if (object->properties.cached_object_type == 18 && !object->flags.test(_variant_object_placement_scenario_object_removed_bit)) count++;
     }
     if (!count) {
       for (long index = map_variant->m_number_of_scenario_objects; index < map_variant->m_number_of_variant_objects; index++) {
         s_variant_object_datum *object = &map_variant->objects[index];
-        if (!object->flags.is_empty() && object->properties.teleporter_channel == 18) count++;
+        if (!object->flags.is_empty() && object->properties.cached_object_type == 18) count++;
       }
       if (!count) {
         for (long index = first; index < scenario_count; index++) {
           s_variant_object_datum *object = &map_variant->objects[index];
-          if (object->properties.teleporter_channel == 18 && object->flags.test(_variant_object_placement_scenario_object_removed_bit)) {
+          if (object->properties.cached_object_type == 18 && object->flags.test(_variant_object_placement_scenario_object_removed_bit)) {
             object->flags.set_unsafe((object->flags.get_unsafe() & 0xffd6) | 9);
             break;
           }
@@ -1877,17 +1877,17 @@ extern "C" void map_variant_ensure_required_objects(c_map_variant *map_variant)
     long count = 0;
     for (long index = first; index < scenario_count; index++) {
       s_variant_object_datum *object = &map_variant->objects[index];
-      if (object->properties.teleporter_channel == 14 && !object->flags.test(_variant_object_placement_scenario_object_removed_bit)) count++;
+      if (object->properties.cached_object_type == 14 && !object->flags.test(_variant_object_placement_scenario_object_removed_bit)) count++;
     }
     if (!count) {
       for (long index = map_variant->m_number_of_scenario_objects; index < map_variant->m_number_of_variant_objects; index++) {
         s_variant_object_datum *object = &map_variant->objects[index];
-        if (!object->flags.is_empty() && object->properties.teleporter_channel == 14) count++;
+        if (!object->flags.is_empty() && object->properties.cached_object_type == 14) count++;
       }
       if (!count) {
         for (long index = first; index < scenario_count; index++) {
           s_variant_object_datum *object = &map_variant->objects[index];
-          if (object->properties.teleporter_channel == 14 && object->flags.test(_variant_object_placement_scenario_object_removed_bit)) {
+          if (object->properties.cached_object_type == 14 && object->flags.test(_variant_object_placement_scenario_object_removed_bit)) {
             object->flags.set_unsafe((object->flags.get_unsafe() & 0xffd6) | 9);
             break;
           }
@@ -1899,17 +1899,17 @@ extern "C" void map_variant_ensure_required_objects(c_map_variant *map_variant)
     long count = 0;
     for (long index = first; index < scenario_count; index++) {
       s_variant_object_datum *object = &map_variant->objects[index];
-      if (object->properties.teleporter_channel == 23 && !object->flags.test(_variant_object_placement_scenario_object_removed_bit)) count++;
+      if (object->properties.cached_object_type == 23 && !object->flags.test(_variant_object_placement_scenario_object_removed_bit)) count++;
     }
     if (!count) {
       for (long index = map_variant->m_number_of_scenario_objects; index < map_variant->m_number_of_variant_objects; index++) {
         s_variant_object_datum *object = &map_variant->objects[index];
-        if (!object->flags.is_empty() && object->properties.teleporter_channel == 23) count++;
+        if (!object->flags.is_empty() && object->properties.cached_object_type == 23) count++;
       }
       if (!count) {
         for (long index = first; index < scenario_count; index++) {
           s_variant_object_datum *object = &map_variant->objects[index];
-          if (object->properties.teleporter_channel == 23 && object->flags.test(_variant_object_placement_scenario_object_removed_bit)) {
+          if (object->properties.cached_object_type == 23 && object->flags.test(_variant_object_placement_scenario_object_removed_bit)) {
             object->flags.set_unsafe((object->flags.get_unsafe() & 0xffd6) | 9);
             break;
           }
@@ -1921,14 +1921,14 @@ extern "C" void map_variant_ensure_required_objects(c_map_variant *map_variant)
   symmetric = 0;
 for (long index = first; index < scenario_count; index++) {
     s_variant_object_datum *object = &map_variant->objects[index];
-    if (object->properties.teleporter_channel == 22 && !object->flags.test(_variant_object_placement_scenario_object_removed_bit)) {
+    if (object->properties.cached_object_type == 22 && !object->flags.test(_variant_object_placement_scenario_object_removed_bit)) {
       if (object->properties.placement_flags.test(_variant_placement_symmetric_bit)) symmetric++;
       if (object->properties.placement_flags.test(_variant_placement_asymmetric_bit)) asymmetric++;
     }
   }
   for (long index = map_variant->m_number_of_scenario_objects; index < map_variant->m_number_of_variant_objects; index++) {
     s_variant_object_datum *object = &map_variant->objects[index];
-    if (!object->flags.is_empty() && object->properties.teleporter_channel == 22) {
+    if (!object->flags.is_empty() && object->properties.cached_object_type == 22) {
       if (object->properties.placement_flags.test(_variant_placement_symmetric_bit)) symmetric++;
       if (object->properties.placement_flags.test(_variant_placement_asymmetric_bit)) asymmetric++;
     }
@@ -1936,15 +1936,15 @@ for (long index = first; index < scenario_count; index++) {
   if (!symmetric || !asymmetric) {
     for (long index = first; index < scenario_count; index++) {
       s_variant_object_datum *object = &map_variant->objects[index];
-      if (object->properties.teleporter_channel == 22) {
+      if (object->properties.cached_object_type == 22) {
         const s_scenario_multiplayer_object_properties *properties = map_variant_try_and_get_multiplayer_properties(map_variant, index);
-        if (properties && (properties->symmetry == 0 || (properties->symmetry == 2 && !asymmetric) || (properties->symmetry == 1 && !symmetric))) {
+        if (properties && (properties->game_engine_symmetric_placement == 0 || (properties->game_engine_symmetric_placement == 2 && !asymmetric) || (properties->game_engine_symmetric_placement == 1 && !symmetric))) {
           object->flags.set_unsafe((object->flags.get_unsafe() & 0xffd6) | 9);
-          object->properties.team_designator = static_cast<e_variant_team_designator>(_multiplayer_team_designator_none);
+          object->properties.team_affiliation = static_cast<e_variant_team_designator>(_multiplayer_team_designator_none);
           object->properties.placement_flags.set(_variant_placement_symmetric_bit, true);
           object->properties.placement_flags.set(_variant_placement_asymmetric_bit, true);
-          if (properties->symmetry != 0) {
-            if (properties->symmetry == 2) {
+          if (properties->game_engine_symmetric_placement != 0) {
+            if (properties->game_engine_symmetric_placement == 2) {
               object->properties.placement_flags.set(_variant_placement_symmetric_bit, false);
               asymmetric++;
             } else {
@@ -2020,7 +2020,7 @@ bool c_animation_manager::setup_aiming_channel(c_aiming_channel *channel, long w
   animation_manager_capture_angles(channel, &settings);
   settings.m_graph_index = m_graph_tag_index;
   settings.m_animation_id = animation;
-  settings.m_definition_index = overlay;
+  settings.m_impulse_name = overlay;
   settings.m_location = (e_animation_graph_location)location;
   // match: 0x131668: the image ignores playback_flags (every caller passes 0; March sets the flags from it): +4 bytes otherwise
   settings.m_playback_flags.set_unsafe(0);
@@ -2051,7 +2051,7 @@ static __forceinline bool animation_manager_next_object_overlay(const c_animatio
  if (index < graph->m_object_overlays.count) {
   iterator->index = index;
   const s_object_overlay *overlay = &((const s_object_overlay *)graph->m_object_overlays.address)[index];
-  iterator->function_name = overlay->function_name;
+  iterator->function_name = overlay->object_function_reference;
   iterator->mode = overlay->mode;
   iterator->animation = overlay->animation;
   found = true;
@@ -2142,7 +2142,7 @@ extern "C" void animation_manager_apply_vehicle_ik(long object_index, long marke
    target.marker = -1;
    target.attach_to_marker = -1;
    target.index = -1;
-   target.mode = 0;
+   target.pass = 0;
    target.mode_name = -1;
    target.weapon_class_name = -1;
    biped_process_ik(object_index, marker_name, -1, false, weight, manager, &target, ik_index, matrix);
@@ -2218,7 +2218,7 @@ bool c_animation_manager::recommend_state_change(long mode, long weapon_class, l
         settings->goals = filtered;
         c_flags<e_goal_settings_comparison_bits, unsigned long, 4> difference = ((const s_animation_goal_settings
             *)&m_current_goal)->compare_goals(filtered);
-        if (difference.is_empty() && m_state_channel.valid() && m_state_channel.m_definition_index == actual.state && !(flags & 0x10))
+        if (difference.is_empty() && m_state_channel.valid() && m_state_channel.m_impulse_name == actual.state && !(flags & 0x10))
         {
             get_current_settings(settings);
             const c_model_animation *current = m_state_channel.get_dominant_animation();
@@ -2234,7 +2234,7 @@ bool c_animation_manager::recommend_state_change(long mode, long weapon_class, l
             result = true;
             settings->primary.m_graph_index = m_graph_tag_index;
             settings->primary.m_animation_id = animation;
-            settings->primary.m_definition_index = actual.state;
+            settings->primary.m_impulse_name = actual.state;
             settings->primary.m_location = _animation_location_action;
             settings->primary.m_playback_flags.set_unsafe((unsigned short)playback_flags);
             if (m_state_channel.valid())
@@ -2245,7 +2245,7 @@ bool c_animation_manager::recommend_state_change(long mode, long weapon_class, l
                     settings->primary.m_playback_ratio = m_state_channel.get_playback_ratio();
             }
             if (!settings->primary.m_playback_flags.test(_animation_playback_looping_bit) &&
-                animation_manager_animation_loops(settings->primary.m_definition_index))
+                animation_manager_animation_loops(settings->primary.m_impulse_name))
                 settings->primary.m_playback_flags.set(_animation_playback_looping_bit, true);
             long blend_state = -1;
             if (!(flags & 0x100))
@@ -2258,7 +2258,7 @@ bool c_animation_manager::recommend_state_change(long mode, long weapon_class, l
                     float weight = 0.0f;
                     c_animation_id blended = m_state_channel.get_blended_animation_id(0, &weight);
                     if (blended.valid())
-                        settings->primary.m_blend_ratios[0] = weight;
+                        settings->primary.m_blended_animation_weight[0] = weight;
                     else if (animation_manager_get_graph(this)->animation_contains_movement_data(animation) &&
                         animation_manager_get_graph(this)->animation_contains_movement_data(blend))
                     {
@@ -2267,8 +2267,8 @@ bool c_animation_manager::recommend_state_change(long mode, long weapon_class, l
                         float blend_ratio;
                         animation_definitions_compute_blend_and_playback(
                             animation_manager_get_graph(this), animation, blend, &velocity, false, &blend_ratio, &weight);
-                        settings->primary.m_blend_ratios[0] = blend_ratio;
-                        settings->primary.m_playback_rate = weight;
+                        settings->primary.m_blended_animation_weight[0] = blend_ratio;
+                        settings->primary.m_playback_speed = weight;
                     }
                 }
             }
@@ -2281,7 +2281,7 @@ bool c_animation_manager::recommend_state_change(long mode, long weapon_class, l
                 {
                     settings->transition.m_graph_index = m_graph_tag_index;
                     settings->transition.m_animation_id = transition;
-                    settings->transition.m_definition_index = filtered.state;
+                    settings->transition.m_impulse_name = filtered.state;
                     settings->transition.m_location = _animation_location_transition;
                     settings->transition.m_playback_flags.set_unsafe(21);
                     if (settings->primary.m_blend_ids[0].valid() && blend_state != -1)
@@ -2293,7 +2293,7 @@ bool c_animation_manager::recommend_state_change(long mode, long weapon_class, l
                         if (blend_transition.valid() && blend_delay == delay)
                         {
                             settings->transition.m_blend_ids[0] = blend_transition;
-                            settings->transition.m_blend_ratios[0] = settings->primary.m_blend_ratios[0];
+                            settings->transition.m_blended_animation_weight[0] = settings->primary.m_blended_animation_weight[0];
                         }
                     }
                     else
@@ -2312,7 +2312,7 @@ bool c_animation_manager::recommend_state_change(long mode, long weapon_class, l
                                 if (blend_transition.valid() && blend_delay == delay)
                                 {
                                     settings->transition.m_blend_ids[0] = blend_transition;
-                                    settings->transition.m_blend_ratios[0] = weight;
+                                    settings->transition.m_blended_animation_weight[0] = weight;
                                 }
                             }
                         }

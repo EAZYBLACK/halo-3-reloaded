@@ -322,7 +322,7 @@ private:
     bool packet_rate_is_limiting(float packet_rate, bool limited, bool high_overhead, bool halved) const
     {
         float maximum_packet_rate = packet_rate_maximum();
-        float limiting_packet_rate = maximum_packet_rate * m_configuration->stream_packet_rate_limiting_fraction;
+        float limiting_packet_rate = maximum_packet_rate * m_configuration->desired_minimum_packet_rate_multiplier;
         bool limiting = false;
         if (limited && packet_rate + 0.0001f < limiting_packet_rate)
             limiting = true;
@@ -338,7 +338,7 @@ private:
     __forceinline void stream_set_parameters(long observer_index, long bandwidth_bps, float packet_rate)
     {
         s_channel_observer *observer = &m_channel_observers[observer_index];
-        long minimum_bandwidth_bps = m_configuration->stream_minimum_bandwidth_bps;
+        long minimum_bandwidth_bps = m_configuration->stream_minimum_bps;
         long stream_bandwidth_bps = bandwidth_bps;
         if (bandwidth_bps <= minimum_bandwidth_bps)
             stream_bandwidth_bps = minimum_bandwidth_bps;

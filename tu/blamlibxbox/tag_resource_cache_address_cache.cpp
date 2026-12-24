@@ -79,28 +79,28 @@ void c_tag_resource_address_cache::initialize_resource_address(long handle, void
     long external_handle = tag_resource_cache_handle_get_external_handle(handle);
     long index = (unsigned short)external_handle;
     if (tag_resource_cache_handle_is_optional(handle))
-        { s_cached_resource_state *s = m_states.begin() + index; s->optional_address = address; }
+        { s_cached_resource_state *s = m_cached_access_datums.begin() + index; s->optional_address = address; }
     else
-        { s_cached_resource_state *s = m_states.begin() + index; s->required_address = address; }
-    { s_cached_resource_state *s = m_states.begin() + index; s->handle = external_handle; }
+        { s_cached_resource_state *s = m_cached_access_datums.begin() + index; s->required_address = address; }
+    { s_cached_resource_state *s = m_cached_access_datums.begin() + index; s->handle = external_handle; }
 }
 
 // Callers always pass false for required_only.
 void c_tag_resource_address_cache::populate_access_cache(c_tag_resource_cache_file_access_cache *access_cache, bool required_only)
 {
-    tag_resource_cache_address_cache_fill_array<void *>(&access_cache->m_resource_values, 0);
+    tag_resource_cache_address_cache_fill_array<void *>(&access_cache->m_cached_resources, 0);
     tag_resource_cache_address_cache_fill_array<long>(&access_cache->m_resource_handles, -1);
-    tag_resource_cache_address_cache_fill_array<__int64>(&access_cache->m_resource_pages, -1);
+    tag_resource_cache_address_cache_fill_array<__int64>(&access_cache->m_cached_resource_snapshots, -1);
     tag_resource_cache_address_cache_fill_array<unsigned long>(&access_cache->m_resource_flags, 0);
 
     s_published_resources_state *published_state = find_or_add_cached_published_state(access_cache);
-    bool &published = published_state->published;
+    bool &published = published_state->active;
     published = true;
-    published_state->available.clear();
+    published_state->locked_resources.clear();
     published_state->required.clear();
-    published_state->unknown.clear();
+    published_state->locked_pages.clear();
 
-    for (s_cached_resource_state *state = m_states.begin(), *states_end = m_states.end(); state < states_end; state++)
+    for (s_cached_resource_state *state = m_cached_access_datums.begin(), *states_end = m_cached_access_datums.end(); state < states_end; state++)
     {
         // match: 0x980c0: the _rotl(x, 0) handle test keeps the or of the published flags as or r27,r10,r27
         bool resource_is_valid = (long)_rotl(state->handle, 0) != NONE;
@@ -116,14 +116,14 @@ void c_tag_resource_address_cache::populate_access_cache(c_tag_resource_cache_fi
             long required_index = (unsigned short)required_handle;
             long optional_index = (unsigned short)optional_handle;
             published_state->mark_required(required_index);
-            published_state->available.set(optional_index, true);
-            access_cache->set_resource(state->handle, state->optional_address, m_pages.begin()[optional_index]);
+            published_state->locked_resources.set(optional_index, true);
+            access_cache->set_resource(state->handle, state->optional_address, m_cached_resource_snapshots.begin()[optional_index]);
         }
         else if (is_resource_address_available(required_handle))
         {
             unsigned long required_index = (unsigned short)required_handle;
             published_state->mark_required(required_index);
-            access_cache->set_resource(state->handle, state->required_address, m_pages.begin()[required_index]);
+            access_cache->set_resource(state->handle, state->required_address, m_cached_resource_snapshots.begin()[required_index]);
         }
 
         if (optional_available)
@@ -143,12 +143,12 @@ void c_tag_resource_address_cache::initialize_for_new_map(
     c_basic_buffer<void> published_bits;
     c_basic_buffer<void> published_pages;
     s_allocation_description_holder descriptions[] = {
-        { c_wrapped_array_allocation_description<s_cached_resource_state>(m_states, count) },
-        { c_wrapped_array_allocation_description<__int64>(m_pages, internal_count) },
+        { c_wrapped_array_allocation_description<s_cached_resource_state>(m_cached_access_datums, count) },
+        { c_wrapped_array_allocation_description<__int64>(m_cached_resource_snapshots, internal_count) },
         { c_wrapped_array_allocation_description<c_tag_resource_address_cache::s_published_resources_state>(m_published_states, published_count) },
         { c_buffer_allocation_description(published_bits, internal_count * published_count * 2, 2) },
         { c_buffer_allocation_description(published_pages, maximum_count * published_count, 2) },
-        { c_wrapped_flags_allocation_description(m_available_addresses, internal_count) },
+        { c_wrapped_flags_allocation_description(m_ready_resource_addresses, internal_count) },
         { c_wrapped_flags_allocation_description(m_required_resources, internal_count) },
         { c_wrapped_flags_allocation_description(m_demanded_resources, count) }
     };
@@ -161,17 +161,17 @@ void c_tag_resource_address_cache::initialize_for_new_map(
     for (unsigned long index = 0; index < published_count; index++)
     {
         m_published_states.begin()[index].access_cache = 0;
-        m_published_states.begin()[index].published = false;
-        m_published_states.begin()[index].available.set_bits(c_basic_buffer<void>(published_bits, index * 2 * state_bytes, state_bytes), internal_count);
+        m_published_states.begin()[index].active = false;
+        m_published_states.begin()[index].locked_resources.set_bits(c_basic_buffer<void>(published_bits, index * 2 * state_bytes, state_bytes), internal_count);
         m_published_states.begin()[index].required.set_bits(
             c_basic_buffer<void>(published_bits, (index * 2 + 1) * state_bytes, state_bytes), internal_count);
-        m_published_states.begin()[index].unknown.set_bits(c_basic_buffer<void>(published_pages, index * page_bytes, page_bytes), maximum_count);
+        m_published_states.begin()[index].locked_pages.set_bits(c_basic_buffer<void>(published_pages, index * page_bytes, page_bytes), maximum_count);
     }
-    m_available_addresses.clear();
+    m_ready_resource_addresses.clear();
     m_required_resources.clear();
     m_demanded_resources.clear();
     s_cached_resource_state empty_state = { NONE, 0, 0 };
-    tag_resource_cache_address_cache_fill_array(&m_states, empty_state);
-    tag_resource_cache_address_cache_fill_array<__int64>(&m_pages, -1);
+    tag_resource_cache_address_cache_fill_array(&m_cached_access_datums, empty_state);
+    tag_resource_cache_address_cache_fill_array<__int64>(&m_cached_resource_snapshots, -1);
     m_controller = this;
 }

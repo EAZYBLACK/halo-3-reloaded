@@ -19,7 +19,7 @@ public:
     {
         m_parent_slider_index = -1;
         m_parent_slider_type = _mixing_board_parent_slider_none;
-        m_enabled = true;
+        m_initialized = true;
         clear();
         clear();
         float zero = 0.0f;

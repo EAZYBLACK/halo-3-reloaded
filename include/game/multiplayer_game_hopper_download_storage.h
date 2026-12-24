@@ -216,17 +216,17 @@ struct s_hopper_configuration_table
   long count;
   long category_count;
   s_hopper_configuration_category categories[4];
-  c_hopper_configuration entries[32];
+  c_hopper_configuration hopper_configurations[32];
 };
 
 struct s_hopper_http_downloader : c_http_buffer_downloader
 {
     __forceinline void clear_hash()
     {
-        if (m_hash_valid == true)
+        if (m_use_specified_hash == true)
         {
             reset();
-            m_hash_valid = false;
+            m_use_specified_hash = false;
         }
     }
 
@@ -272,7 +272,7 @@ struct s_hopper_update_globals
     bool configuration_valid;
     bool configuration_failed;
     long configuration_download_id;
-    s_hopper_http_downloader configuration_downloader;   // (m_retry_count at 0x069c)
+    s_hopper_http_downloader configuration_downloader;   // (m_attempt_index at 0x069c)
 #ifdef HALO3_64BIT
     char configuration_buffer[sizeof(c_http_stored_buffer_downloader<21813>) - sizeof(c_http_buffer_downloader)];
     s_hopper_update_parsed_tail configuration_tail;
@@ -282,7 +282,7 @@ struct s_hopper_update_globals
     bool description_valid;
     bool description_failed;
     long description_download_id;
-    s_hopper_http_downloader description_downloader;     // (m_retry_count at 0x6278)
+    s_hopper_http_downloader description_downloader;     // (m_attempt_index at 0x6278)
 #ifdef HALO3_64BIT
     char description_buffer[sizeof(c_http_stored_buffer_downloader<19105>) - sizeof(c_http_buffer_downloader)];
     s_hopper_update_parsed_tail description_tail;
@@ -292,7 +292,7 @@ struct s_hopper_update_globals
     bool game_set_valid;
     bool game_set_failed;
     long game_set_download_id;
-    s_hopper_http_downloader game_set_downloader;        // (m_retry_count at 0xb3c0)
+    s_hopper_http_downloader game_set_downloader;        // (m_attempt_index at 0xb3c0)
 #ifdef HALO3_64BIT
     char game_set_buffer[sizeof(c_http_stored_buffer_downloader<17569>) - sizeof(c_http_buffer_downloader)];
 #else
@@ -306,7 +306,7 @@ struct s_hopper_update_globals
 #endif
     bool game_variant_valid;
     bool game_variant_failed;
-    s_hopper_http_downloader game_variant_downloader;    // (m_hash_valid at 0xf98c, m_internal_status at 0xfee0)
+    s_hopper_http_downloader game_variant_downloader;    // (m_use_specified_hash at 0xf98c, m_internal_status at 0xfee0)
 #ifdef HALO3_64BIT
     char game_variant_buffer[sizeof(c_http_stored_buffer_downloader<2817>) - sizeof(c_http_buffer_downloader)];
     s_hopper_update_parsed_tail game_variant_tail;
@@ -315,7 +315,7 @@ struct s_hopper_update_globals
 #endif
     bool map_variant_valid;
     bool map_variant_failed;
-    s_hopper_http_downloader map_variant_downloader;     // (m_hash_valid at 0x10b30, m_internal_status at 0x11084)
+    s_hopper_http_downloader map_variant_downloader;     // (m_use_specified_hash at 0x10b30, m_internal_status at 0x11084)
 #ifdef HALO3_64BIT
     char map_variant_buffer[sizeof(c_http_stored_buffer_downloader<59693>) - sizeof(c_http_buffer_downloader)];
     s_hopper_update_parsed_tail map_variant_tail;

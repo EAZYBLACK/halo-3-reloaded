@@ -228,17 +228,17 @@ struct s_blf_chunk_multiplayer_game_description
         struct
         {
             s_blf_header header;
-            unsigned char teams_enabled;
+            unsigned char team_game;
             unsigned __int64 unique_id;
             long map_id;
-            char map_path[260];
+            char scenario_path[260];
             unsigned short map_name[32];
             unsigned __int64 game_variant_unique_id;
             unsigned __int64 map_variant_unique_id;
-            unsigned char summary_valid;
-            long end_reason;
-            unsigned char finish_valid;
-            long finish_value;
+            unsigned char started;
+            long start_time;
+            unsigned char finished;
+            long finish_time;
             unsigned char final_flags[3];
         };
 #pragma pack(pop)
@@ -256,8 +256,8 @@ struct __declspec(align(4)) s_blf_chunk_multiplayer_matchmaking_options
     s_blf_header header;
     unsigned short hopper_identifier;
     unsigned short hopper_name[32];
-    unsigned char hopper_ranked, hopper_team_based, hopper_unknown48;
-    long hopper_mode, hopper_primary, hopper_secondary, hopper_score, hopper_map;
+    unsigned char hopper_ranked, hopper_team_based, xlast_index;
+    long draw_probability, hopper_primary, hopper_secondary, experience_base_increment, experience_penalty_decrement;
     // The wire chunk is rounded to a four-byte boundary.
 
     __forceinline s_blf_chunk_multiplayer_matchmaking_options()
@@ -387,7 +387,7 @@ struct s_blf_chunk_multiplayer_objective_statistics
 struct s_blf_chunk_multiplayer_statistics
 {
     s_blf_header header;
-    long count;
+    long number_of_children;
     s_blf_chunk_multiplayer_statistics_values values;
     s_blf_chunk_multiplayer_team_statistics team_statistics;
     s_blf_chunk_multiplayer_objective_statistics objectives;
@@ -395,7 +395,7 @@ struct s_blf_chunk_multiplayer_statistics
     __forceinline s_blf_chunk_multiplayer_statistics()
     {
         header.setup('_par', sizeof(*this), 1, 1);
-        count = 3;
+        number_of_children = 3;
     }
 };
 #pragma pack(push, 8)
@@ -445,7 +445,7 @@ typedef char s_blf_chunk_multiplayer_objective_statistics_size_check[(sizeof(s_b
 typedef char s_blf_chunk_multiplayer_events_data_offset_check[(offsetof(s_blf_chunk_multiplayer_events, data) == 0x10) ? 1 : -1];
 typedef char s_blf_chunk_multiplayer_events_size_check[(sizeof(s_blf_chunk_multiplayer_events) == 0x8cb0) ? 1 : -1];
 typedef char lsp_results_players_offset[(offsetof(c_game_results, players) == 0x430) ? 1 : -1];
-typedef char lsp_results_summary_offset[(offsetof(c_game_results, summary_valid) == 0x41c) ? 1 : -1];
+typedef char lsp_results_summary_offset[(offsetof(c_game_results, started) == 0x41c) ? 1 : -1];
 typedef char lsp_results_unique_id_offset[(offsetof(c_game_results, unique_id) == 0x68) ? 1 : -1];
 
 // @address 0x25ccf0 ??4c_string_verify_task@@QAAAAV0@ABV0@@Z
@@ -522,7 +522,7 @@ extern "C" void game_lsp_statistics_get_controller_stats(s_lsp_local_game_chunk 
 extern "C" bool game_lsp_submit_matchmaking_quality(const void *data) {
  bool success=false;
  s_blffile_webstats_matchmaking_quality file;
- csstrnzcpy(file.start_of_file.name,"halo3 match qual",32);
+ csstrnzcpy(file.start_of_file.file_type,"halo3 match qual",32);
  csstrnzcpy(file.author.build_name,"",16);
  file.author.build_identifier=0x100002e4fui64;
  csstrnzcpy(file.author.build_string,"12070.08.09.05.2031.halo3_ship", 28);
@@ -564,7 +564,7 @@ bool game_lsp_submit_campaign_result(game_options *options, s_campaing_metagame_
 {
     bool submitted;
     s_blffile_webstats_campaign_result campaign_file;
-    csstrnzcpy(campaign_file.start_of_file.name, "halo3 campaign", 32);
+    csstrnzcpy(campaign_file.start_of_file.file_type, "halo3 campaign", 32);
     csstrnzcpy(campaign_file.author.build_name, "", 16);
     campaign_file.author.build_identifier = 0x100002e4fui64;
     csstrnzcpy(campaign_file.author.build_string, "12070.08.09.05.2031.halo3_ship", 28);
@@ -605,16 +605,16 @@ extern "C" void game_lsp_statistics_copy_game_info(s_blffile_webstats_multiplaye
     game_options *options = &globals->options;
     if (!active)
         options = 0;
-    char *text = webstats->game_description.map_path;
-    webstats->game_description.teams_enabled = game_results->teams_enabled;
+    char *text = webstats->game_description.scenario_path;
+    webstats->game_description.team_game = game_results->teams_enabled;
     webstats->game_description.unique_id = game_results->unique_id;
     webstats->game_description.map_id = game_results->map_id;
-    strncpy(text, game_results->map_path, sizeof(webstats->game_description.map_path));
+    strncpy(text, game_results->map_path, sizeof(webstats->game_description.scenario_path));
     text[259] = 0;
     game_lsp_statistics_copy_wide(webstats->game_description.map_name, game_results->map_name);
     __int64 game_variant_unique_id;
     if (options)
-        game_variant_unique_id = game_variant_compute_unique_id(&options->game_variant);
+        game_variant_unique_id = game_variant_compute_unique_id(&options->multiplayer_variant);
     else
         game_variant_unique_id = 0;
     webstats->game_description.game_variant_unique_id = game_variant_unique_id;
@@ -624,10 +624,10 @@ extern "C" void game_lsp_statistics_copy_game_info(s_blffile_webstats_multiplaye
     else
         map_variant_unique_id = 0;
     webstats->game_description.map_variant_unique_id = map_variant_unique_id;
-    webstats->game_description.summary_valid = game_results->summary_valid;
-    webstats->game_description.end_reason = game_results->end_reason;
-    webstats->game_description.finish_valid = game_results->finish_valid;
-    webstats->game_description.finish_value = game_results->finish_value;
+    webstats->game_description.started = game_results->started;
+    webstats->game_description.start_time = game_results->start_time;
+    webstats->game_description.finished = game_results->finished;
+    webstats->game_description.finish_time = game_results->finish_time;
     webstats->game_description.final_flags[0] = game_results->final_flags[0];
     webstats->game_description.final_flags[1] = game_results->final_flags[1];
     webstats->game_description.final_flags[2] = game_results->final_flags[2];
@@ -648,12 +648,12 @@ static __forceinline void game_lsp_statistics_fill_description(s_blffile_webstat
  out->matchmaking_options.hopper_identifier=in->hopper_identifier;game_lsp_statistics_ustrncpy(out->matchmaking_options.hopper_name,in->hopper_name,32);
  out->matchmaking_options.hopper_ranked=in->hopper_ranked;
      out->matchmaking_options.hopper_team_based=in->hopper_team_based;
-     out->matchmaking_options.hopper_unknown48=in->hopper_unknown48;
-     out->matchmaking_options.hopper_mode=in->hopper_mode;
+     out->matchmaking_options.xlast_index=in->hopper_unknown48;
+     out->matchmaking_options.draw_probability=in->hopper_mode;
  out->matchmaking_options.hopper_primary=game_lsp_statistics_float_bits(&in->hopper_primary);
      out->matchmaking_options.hopper_secondary=game_lsp_statistics_float_bits(&in->hopper_secondary);
-     out->matchmaking_options.hopper_score=in->hopper_score;
-     out->matchmaking_options.hopper_map=in->hopper_map;
+     out->matchmaking_options.experience_base_increment=in->hopper_score;
+     out->matchmaking_options.experience_penalty_decrement=in->hopper_map;
 }
 static __forceinline void game_lsp_statistics_fill_players(s_blffile_webstats_multiplayer_game_result *out, const c_game_results *in)
 {
@@ -689,7 +689,7 @@ static __forceinline void game_lsp_statistics_fill_machines(s_blffile_webstats_m
 bool game_lsp_submit_multiplayer_result(const s_game_results *source) {
  const c_game_results *results = (const c_game_results *)source;
  s_blffile_webstats_multiplayer_game_result file;
- csstrnzcpy(file.start_of_file.name,"halo3 multiplayer",32);
+ csstrnzcpy(file.start_of_file.file_type,"halo3 multiplayer",32);
  csstrnzcpy(file.author.build_name,"",16);
  file.author.build_identifier=0x100002e4fui64;
  csstrnzcpy(file.author.build_string,"12070.08.09.05.2031.halo3_ship", 28);

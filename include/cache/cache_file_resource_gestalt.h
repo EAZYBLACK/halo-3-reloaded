@@ -12,7 +12,7 @@ struct s_cache_file_zone_resource_usage
     unsigned long deferred_required_size;
     unsigned long optional_memory_size;
     unsigned long streamed_size;
-    unsigned long dvd_memory_size;
+    unsigned long disk_size;
 };
 
 struct s_cache_file_zone_manifest
@@ -54,13 +54,13 @@ struct s_cache_file_tag_resource_data
 {
     s_tag_reference owner_tag;
     short salt;
-    signed char page_index;
+    signed char cache_file_build_time_type_index;
     char control_alignment_bits;
-    long data_offset;
-    long data_size;
-    long secondary_fixup_information_offset;
+    long control_offset_offset;
+    long control_size;
+    long optional_control_offset_offset;
     unsigned short flags;
-    short fixup_index;
+    short location_index;
     s_cache_file_runtime_location location;
     s_cache_file_runtime_block fixups;
     TAG_POINTER(void) fixups_definition;
@@ -70,9 +70,9 @@ struct s_cache_file_tag_resource_data
 struct s_cache_file_resource_shared_file
 {
     char name[256];
-    short global_page_offset;
+    short global_location_index_offset;
     unsigned short flags;
-    long extra;
+    long io_offset;
 };
 struct s_cache_file_tag_resource_cursor_source_slot;
 struct s_cache_file_resource_layout_table
@@ -164,7 +164,7 @@ STATIC_ASSERT(sizeof(s_cache_file_tag_resource_data) == 0x40, resource_data_size
 STATIC_ASSERT(offsetof(s_cache_file_tag_resource_data, owner_tag) + offsetof(s_tag_reference, index) == 0xc,
     resource_data_owner_tag_offset);
 STATIC_ASSERT(offsetof(s_cache_file_tag_resource_data, control_alignment_bits) == 0x13, resource_data_alignment_offset);
-STATIC_ASSERT(offsetof(s_cache_file_tag_resource_data, data_offset) == 0x14, resource_data_offset_offset);
+STATIC_ASSERT(offsetof(s_cache_file_tag_resource_data, control_offset_offset) == 0x14, resource_data_offset_offset);
 STATIC_ASSERT(offsetof(s_cache_file_tag_resource_data, flags) == 0x20, resource_data_flags_offset);
 STATIC_ASSERT(offsetof(s_cache_file_tag_resource_data, interop_locations) == 0x34, resource_data_interops_offset);
 STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, resources) == 0x58, resource_gestalt_resources_offset);
@@ -195,7 +195,7 @@ STATIC_ASSERT(offsetof(s_cache_file_tag_resource_type_definition, pageable_align
 STATIC_ASSERT(offsetof(s_cache_file_tag_resource_type_definition, optional_alignment_bits) == 0x16,
     resource_type_optional_alignment_offset);
 STATIC_ASSERT(offsetof(s_cache_file_tag_resource_type_definition, name) == 0x18, resource_type_name_offset);
-STATIC_ASSERT(offsetof(s_cache_file_tag_resource_data, secondary_fixup_information_offset) == 0x1c, resource_secondary_fixup_offset);
+STATIC_ASSERT(offsetof(s_cache_file_tag_resource_data, optional_control_offset_offset) == 0x1c, resource_secondary_fixup_offset);
 STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, global_resource_usage) == 0x164, resource_global_usage_offset);
 
 #endif // CACHE_CACHE_FILE_RESOURCE_GESTALT_H

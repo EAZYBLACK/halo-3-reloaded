@@ -12,11 +12,11 @@ enum e_online_session_flags
     _online_session_flag_stats,
     _online_session_flag_matchmaking,
     _online_session_flag_arbitration,
-    _online_session_flag_peer_network,
-    _online_session_flag_join_via_presence_disabled,
-    _online_session_flag_join_via_presence_friends_only,
+    _online_session_multiplayer_bit,
+    _online_session_invites_disabled_bit,
+    _online_session_join_via_presence_disabled_bit,
     _online_session_flag_join_disabled_while_in_progress,
-    _online_session_flag_join_via_presence_disabled_while_in_progress,
+    _online_session_join_via_presence_friends_only_bit,
     k_online_session_flags_count
 };
 

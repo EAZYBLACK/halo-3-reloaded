@@ -13,29 +13,29 @@ class c_replication_outgoing_event;
 class c_simulation_entity_database {
 public:
   bool initialized;
-  bool direct_access;
+  bool resetting;
 #ifdef HALO3_64BIT
   void *world;
 #else
   long world;
 #endif
-  manager *entities;
-  c_simulation_entity_definition **listeners;
-  s_simulation_entity channels[1024];
+  manager *entity_manager;
+  c_simulation_entity_definition **type_collection;
+  s_simulation_entity entity_data[1024];
 
-  __forceinline s_simulation_entity *entity_get(long entity_index) { return &channels[entity_index & 0x3ff]; }
+  __forceinline s_simulation_entity *entity_get(long entity_index) { return &entity_data[entity_index & 0x3ff]; }
   __forceinline s_simulation_entity *entity_try_and_get(long entity_index) {
     s_simulation_entity *entity = 0;
     if (entity_index != -1) {
       long absolute_index = entity_index & 0x3ff;
-      if (channels[absolute_index].entity_index == entity_index)
-        entity = &channels[absolute_index];
+      if (entity_data[absolute_index].entity_index == entity_index)
+        entity = &entity_data[absolute_index];
     }
     return entity;
   }
   __forceinline void event_reference_remove(long entity_index, const c_replication_outgoing_event *event);
   __forceinline void event_reference_add(long entity_index, const c_replication_outgoing_event *event);
-  __forceinline c_simulation_entity_definition *get_entity_definition(long entity_type) { return listeners[entity_type + 1]; }
+  __forceinline c_simulation_entity_definition *get_entity_definition(long entity_type) { return type_collection[entity_type + 1]; }
   __forceinline void entity_create_internal(long entity_index, e_simulation_entity_type entity_type, long creation_data_size,
       void *creation_data, long state_data_size, void *state_data);
   __forceinline bool entity_allocate_creation_data(e_simulation_entity_type entity_type, long *creation_data_size, void **creation_data);

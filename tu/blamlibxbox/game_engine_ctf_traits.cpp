@@ -291,7 +291,7 @@ void c_game_engine_ctf_variant::initialize()
     this->c_game_engine_base_variant::initialize();
     m_miscellaneous_options.set_teams_enabled(true);
     m_flags.clear();
-    m_flags.set(_ctf_variant_flags_0, false);
+    m_flags.set(_flag_at_home_to_score_bit, false);
     m_option_a = (e_ctf_option_a)(1);
     m_option_b = (e_ctf_option_b)(0);
     m_option_c = (e_ctf_option_c)(0);
@@ -313,7 +313,7 @@ void c_game_engine_ctf_variant::validate()
 void c_game_engine_ctf_variant::encode(c_bitstream *packet) const
 {
     c_game_engine_base_variant::encode(packet);
-    packet->write_bool("ctf-flag-at-home-to-score", m_flags.test(_ctf_variant_flags_0));
+    packet->write_bool("ctf-flag-at-home-to-score", m_flags.test(_flag_at_home_to_score_bit));
     packet->write_integer("ctf-home-flag-waypoint", m_option_a, 2);
     packet->write_integer("ctf-game-type", m_option_b, 2);
     packet->write_integer("ctf-respawn", m_option_c, 2);
@@ -336,11 +336,11 @@ void c_game_engine_ctf_variant::decode(c_bitstream *packet)
     c_game_engine_base_variant::decode(packet);
     if (packet->read_bool("ctf-flag-at-home-to-score"))
     {
-        m_flags.set(_ctf_variant_flags_0, true);
+        m_flags.set(_flag_at_home_to_score_bit, true);
     }
     else
     {
-        m_flags.set(_ctf_variant_flags_0, false);
+        m_flags.set(_flag_at_home_to_score_bit, false);
     }
     unsigned long option_a = packet->read_integer("ctf-home-flag-waypoint", 2);
     if (option_a <= 3)

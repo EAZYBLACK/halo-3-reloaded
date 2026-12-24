@@ -356,17 +356,17 @@ void c_rasterizer::set_DAC_LUT_curve()
 {
     D3DGAMMARAMP ramp;
     D3DPWLGAMMA pwl;
-    g_rasterizer_lut_desired.m_setting = global_preferences_get_brightness_setting();
+    g_rasterizer_lut_desired.m_display_brightness = global_preferences_get_brightness_setting();
     bool same = g_rasterizer_lut_desired.m_type == g_rasterizer_lut_current.m_type &&
-        g_rasterizer_lut_desired.m_brightness == g_rasterizer_lut_current.m_brightness &&
+        g_rasterizer_lut_desired.m_buffer_gamma == g_rasterizer_lut_current.m_buffer_gamma &&
         g_rasterizer_lut_desired.m_gamma == g_rasterizer_lut_current.m_gamma &&
-        g_rasterizer_lut_desired.m_setting == g_rasterizer_lut_current.m_setting &&
+        g_rasterizer_lut_desired.m_display_brightness == g_rasterizer_lut_current.m_display_brightness &&
         g_rasterizer_lut_desired.m_black.red == g_rasterizer_lut_current.m_black.red &&
         g_rasterizer_lut_desired.m_black.green == g_rasterizer_lut_current.m_black.green &&
         g_rasterizer_lut_desired.m_black.blue == g_rasterizer_lut_current.m_black.blue &&
-        g_rasterizer_lut_desired.m_white.red == g_rasterizer_lut_current.m_white.red &&
-        g_rasterizer_lut_desired.m_white.green == g_rasterizer_lut_current.m_white.green &&
-        g_rasterizer_lut_desired.m_white.blue == g_rasterizer_lut_current.m_white.blue;
+        g_rasterizer_lut_desired.m_color_balance.red == g_rasterizer_lut_current.m_color_balance.red &&
+        g_rasterizer_lut_desired.m_color_balance.green == g_rasterizer_lut_current.m_color_balance.green &&
+        g_rasterizer_lut_desired.m_color_balance.blue == g_rasterizer_lut_current.m_color_balance.blue;
     if (!same)
     {
         g_rasterizer_lut_current = g_rasterizer_lut_desired;
@@ -547,7 +547,7 @@ static void rasterizer_xenon_main_check_live_resolution(D3DDevice *device)
     device->Reset(&parameters);
     rasterizer_main_recreate_surfaces_for_resize();
     g_rasterizer_xenon_memory.reset();
-    g_rasterizer_lut_current.m_brightness = 0.0f;
+    g_rasterizer_lut_current.m_buffer_gamma = 0.0f;
     char text[96];
     csnzprintf(text, sizeof(text), "port: rasterizer: rendering at %ldx%ld%s\n", c_rasterizer::render_globals.width,
         c_rasterizer::render_globals.height, custom ? " (custom resolution)" : " (native)");
@@ -1097,7 +1097,7 @@ void c_rasterizer::update_tiling_configuration()
 #endif
         }
         g_device->Reset(&parameters);
-        g_rasterizer_lut_current.m_brightness = 0.0f;
+        g_rasterizer_lut_current.m_buffer_gamma = 0.0f;
     }
 }
 

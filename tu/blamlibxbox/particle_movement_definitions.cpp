@@ -67,7 +67,7 @@ void c_particle_collision_event::initialize(
     real_vector3d forward = *direction;
     normalize3d_with_default(&forward, global_down3d);
     m_material_type = material_type;
-    m_position = *position;
+    m_collision_point = *position;
     m_forward = forward;
     m_normal = *normal;
 }
@@ -150,7 +150,7 @@ void c_particle_controller::update_particles_physics(
     }
     while (particle_index != -1) {
         c_particle *particle = &((c_particle *)g_particle_data->data)[(unsigned short)particle_index];
-        particle_index = particle->m_next_index;
+        particle_index = particle->m_next_particle;
         if (particle->get_run_physics()) {
             state_list.set_particle(particle);
             for (unsigned long parameter_index = 0; parameter_index < 3; ++parameter_index) {
@@ -202,7 +202,7 @@ static __forceinline const c_particle *particle_movement_definitions_find_neares
     particle_movement_definitions_normalize3d(&direction);
     while (particle_index != -1) {
         const c_particle *other = particle_movement_definitions_get_particle(particle_index);
-        particle_index = other->m_next_index;
+        particle_index = other->m_next_particle;
         if (other != particle) {
             real_vector3d displacement;
             vector_from_points3d(&other->m_position, &particle->m_position, &displacement);
@@ -260,7 +260,7 @@ void c_particle_controller::update_particles_flocking(
     while (particle_index != -1) {
         c_particle *particle = particle_movement_definitions_get_particle(particle_index);
         state_list.set_particle(particle);
-        particle_index = particle->m_next_index;
+        particle_index = particle->m_next_particle;
         const c_particle *neighbor = particle_movement_definitions_find_nearest_particle(particle, first_particle_index, system);
         const float minimum_speed = parameter_list[6].get_property().evaluate(&state_list);
         float maximum_speed = parameter_list[7].get_property().evaluate(&state_list);
@@ -318,7 +318,7 @@ void c_particle_controller::update_particles_wind(
     }
     while (particle_index != -1) {
         c_particle *particle = &((c_particle *)g_particle_data->data)[(unsigned short)particle_index];
-        particle_index = particle->m_next_index;
+        particle_index = particle->m_next_particle;
         if (particle->get_run_physics()) {
             state_list.set_particle(particle);
             for (unsigned long parameter_index = 0; parameter_index < 3; ++parameter_index) {
@@ -383,7 +383,7 @@ void c_particle_controller::update_particles_collider(
     }
     while (particle_index != -1) {
         c_particle *particle = &((c_particle *)g_particle_data->data)[(unsigned short)particle_index];
-        particle_index = particle->m_next_index;
+        particle_index = particle->m_next_particle;
         if (particle->get_run_physics()) {
             if (!(particle->m_flags & 7)) {
                 s_collision_test_flags collision_test_flags;

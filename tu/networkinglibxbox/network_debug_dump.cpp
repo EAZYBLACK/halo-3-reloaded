@@ -89,7 +89,7 @@ void compute_task_file_upload_signatures(s_netdebug_upload_task *task)
         file_size = 0;
         file_get_size(&task->file, &file_size);
         unsigned long bytes_remaining = file_size;
-        task->file_crc = 0xFFFFFFFF;
+        task->checksum = 0xFFFFFFFF;
         char buffer[1024];
         while (success && bytes_remaining != 0)
         {
@@ -97,12 +97,12 @@ void compute_task_file_upload_signatures(s_netdebug_upload_task *task)
             success = file_read(&task->file, bytes_to_read, true, buffer);
             if (success)
             {
-                task->file_crc = crc_checksum_buffer(task->file_crc, buffer, bytes_to_read);
+                task->checksum = crc_checksum_buffer(task->checksum, buffer, bytes_to_read);
                 bytes_remaining -= bytes_to_read;
             }
         }
         if (!success)
-            task->file_crc = 0;
+            task->checksum = 0;
         file_close(&task->file);
     }
 }
@@ -171,10 +171,10 @@ extern "C" int network_debug_dump_handle_upload_task(c_http_client *client, c_ht
                         client->stop();
                         break;
                     }
-                    if (task->progress_callback)
+                    if (task->update_routine)
                     {
                         stream_length = client->get_upload_length();
-                        task->progress_callback(client->get_upload_position(), stream_length);
+                        task->update_routine(client->get_upload_position(), stream_length);
                     }
                     completed = status.completed;
                     if (completed)
@@ -239,8 +239,8 @@ extern "C" int network_debug_dump_update_upload_queue()
         {
             if ((unsigned char)netdebug_upload_file(&g_netdebug_globals.active_task))
             {
-                if (g_netdebug_globals.active_task.completion_callback)
-                    g_netdebug_globals.active_task.completion_callback(true, g_netdebug_globals.active_task.callback_data);
+                if (g_netdebug_globals.active_task.completion_routine)
+                    g_netdebug_globals.active_task.completion_routine(true, g_netdebug_globals.active_task.callback_data);
             }
             else
             {
@@ -249,8 +249,8 @@ extern "C" int network_debug_dump_update_upload_queue()
                     Sleep(1000);
                     continue;
                 }
-                if (g_netdebug_globals.active_task.completion_callback)
-                    g_netdebug_globals.active_task.completion_callback(false, g_netdebug_globals.active_task.callback_data);
+                if (g_netdebug_globals.active_task.completion_routine)
+                    g_netdebug_globals.active_task.completion_routine(false, g_netdebug_globals.active_task.callback_data);
             }
             memset(&g_netdebug_globals.active_task, 0, sizeof(g_netdebug_globals.active_task));
         }

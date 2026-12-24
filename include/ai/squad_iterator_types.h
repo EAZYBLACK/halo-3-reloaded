@@ -9,7 +9,7 @@ struct squad_group_squad_iterator
     squad_group_datum *root_squad_group;
     long squad_index;
     long next_squad_index;
-    long previous_squad_index;
+    long last_squad_index;
 };
 
 struct ai_index_squad_iterator
@@ -20,7 +20,7 @@ struct ai_index_squad_iterator
     long next_squad_index;
     short task_index;
     short objective_index;
-    bool objective_squads_started;
+    bool unassigned;
 };
 
 struct squad_actor_iterator
@@ -34,7 +34,7 @@ struct squad_actor_iterator
 struct ai_index_actor_iterator
 {
     long actor_index;
-    bool single;
+    bool one_time_return;
     bool done;
     ai_index_squad_iterator squad_iterator;
     squad_actor_iterator actor_iterator;

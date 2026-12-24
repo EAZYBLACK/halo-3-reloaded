@@ -517,12 +517,12 @@ static __forceinline const s_game_results_packet_player *game_results_packet_pla
 // @address 0x256058 game_results_encode_packet
 extern "C" void game_results_encode_packet(c_bitstream *stream, const s_game_results_incremental_update *results)
 {
-    stream->write_bool("started", results->summary_valid);
-    if (results->summary_valid)
-        stream->write_raw_data("start-time", &results->summary_value, 32);
-    stream->write_bool("finished", results->finish_valid);
-    if (results->finish_valid)
-        stream->write_raw_data("finish-time", &results->finish_value, 32);
+    stream->write_bool("started", results->started);
+    if (results->started)
+        stream->write_raw_data("start-time", &results->start_time, 32);
+    stream->write_bool("finished", results->finished);
+    if (results->finished)
+        stream->write_raw_data("finish-time", &results->finish_time, 32);
     stream->write_bool("finalized", results->finalized);
     // match: 0x256058: the loop walks the player identifiers, the address every player field access is based on.
     const unsigned char *player_identifier = results->players[0].definition.identifier;
@@ -590,8 +590,8 @@ extern "C" void game_results_encode_packet(c_bitstream *stream, const s_game_res
             for (long damage_index = 0; damage_index < 61; ++damage_index)
             {
                 const s_game_results_damage_statistics *damage = &player->damage[damage_index];
-                stream->write_bool("damage-statistics-active", damage->active);
-                if (damage->active)
+                stream->write_bool("damage-statistics-active", damage->valid);
+                if (damage->valid)
                     game_results_encode_statistics(stream, "damage-statistic-valid", damage->values, g_game_results_damage_statistic_definitions, 5);
             }
         }

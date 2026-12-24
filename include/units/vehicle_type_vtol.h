@@ -27,9 +27,9 @@ public:
     bool compute_function_value(long vehicle_index, long function, float *value, bool *active);
     float m_steering;
     float m_turn_position;
-    float target_altitude;
-    unsigned char engine_a[4];
-    unsigned char engine_b[4];
+    float m_target_elevation;
+    unsigned char m_lift_effect_scale_left_history[4];
+    unsigned char m_lift_effect_scale_right_history[4];
     real_euler_angles2d left_angles;
     union { struct { float lift_i, lift_j; }; real_euler_angles2d left_angles2; };
     real_euler_angles2d right_angles;
@@ -37,7 +37,7 @@ public:
     real_vector2d left_velocity, left_velocity2;
     real_vector2d right_velocity, right_velocity2;
     c_animation_id animation_ids[2];
-    float lift;
+    float m_gear_position;
 private:
     void compute_engine_scales(float *scale_a, float *scale_b) const;
   void update_lift_vector(long object_index, const s_havok_vehicle_physics_instance *havok, const real_vector3d *input_vector, float scale,

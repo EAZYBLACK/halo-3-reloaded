@@ -45,7 +45,7 @@ inline void fixed_memory_pool_free(s_memory_pool *pool)
 
 inline void memory_pool_toggle_reference_tracking(s_memory_pool *pool, bool enable)
 {
-    pool->reference_tracking_disabled = !enable;
+    pool->doesnt_track_references = !enable;
 }
 
 inline void memory_pool_toggle_allocation_from_anywhere_in_pool(s_memory_pool *pool, bool enable)

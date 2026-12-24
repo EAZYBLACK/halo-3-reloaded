@@ -23,15 +23,15 @@ public:
     static c_gui_screen_widget *get_location_screen();
 
     // Public so the static initializer can be spelled (layout and mangling unchanged).
-    bool m_initialized;
+    bool m_running;
     long m_squad_type;
     union
     {
         bool m_show_postgame_stats_upon_lobby_entrance;
         bool m_main_menu_launch_pending; // Existing gui_location_manager.cpp spelling.
     };
-    unsigned long m_last_update_time;
-    long m_change_location_timer;
+    unsigned long m_location_change_throttle_time;
+    long m_location_change_throttle_count;
 private:
     e_gui_location get_current_ui_location();
     static long get_pregame_lobby_name(e_gui_game_mode game_mode);

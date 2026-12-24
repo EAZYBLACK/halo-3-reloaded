@@ -21,7 +21,7 @@
 // @address 0x3fc420 ?update_for_state_transition@c_life_cycle_state_handler_joining@@UAA?AW4e_life_cycle_state_transition_type@@XZ
 e_life_cycle_state_transition_type c_life_cycle_state_handler_joining::update_for_state_transition()
 {
-    e_life_cycle_state_transition_type transition = _life_cycle_state_transition_continue;
+    e_life_cycle_state_transition_type transition = _life_cycle_state_transition_unchanged;
     if ((m_flags & 1) != 0)
     {
         c_life_cycle_state_manager *manager = m_manager;
@@ -51,14 +51,14 @@ void c_life_cycle_state_handler_leaving::update()
     if (!session->disconnected() && !session->leaving_session())
         port_bots_host_leaving(session);
 #endif
-    if (m_leaving_41) {
+    if (m_leave_and_disconnect) {
         if (session->disconnected()) m_flags |= 1;
         else if (!session->leaving_session()) {
             session->m_disconnect_reestablish_state = 1;
             session->initiate_leave_protocol(false);
         }
     } else {
-        if (session->disconnected()) m_leaving_41 = true;
+        if (session->disconnected()) m_leave_and_disconnect = true;
         else if (!session->leaving_session()) {
             if (session->is_host() && session->get_session_membership()->get_peer_count() <= 1) {
                 session->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_idle);
@@ -77,9 +77,9 @@ void c_life_cycle_state_handler_leaving::enter(c_life_cycle_state_handler *from_
     bool *entry_flag = (bool *)entry_data;
     c_network_session *squad_session = handler->get_manager()->m_active_squad_session;
     ((c_life_cycle_state_handler *)handler)->c_life_cycle_state_handler::enter(from_handler, 0, 0);
-    handler->m_leaving_41 = *entry_flag;
+    handler->m_leave_and_disconnect = *entry_flag;
     handler->m_flags = 0;
-    if (!handler->m_leaving_41) {
+    if (!handler->m_leave_and_disconnect) {
         long game_mode;
         if (!squad_session->disconnected() && squad_session->get_session_parameters()->m_parameters.ui_game_mode.get_allowed())
             game_mode = *squad_session->get_session_parameters()->m_parameters.ui_game_mode.get();
@@ -115,11 +115,11 @@ void c_life_cycle_state_handler_joining::enter(c_life_cycle_state_handler *from_
 // @address 0x3fc218 ?update_for_state_transition@c_life_cycle_state_handler_leaving@@UAA?AW4e_life_cycle_state_transition_type@@XZ
 e_life_cycle_state_transition_type c_life_cycle_state_handler_leaving::update_for_state_transition()
 {
-    e_life_cycle_state_transition_type transition = _life_cycle_state_transition_continue;
+    e_life_cycle_state_transition_type transition = _life_cycle_state_transition_unchanged;
     if ((m_flags & 1) != 0)
     {
         c_life_cycle_state_manager *manager = get_manager();
-        if (m_leaving_41 != 0)
+        if (m_leave_and_disconnect != 0)
             manager->request_state_change(_life_cycle_state_none, 0, 0);
         else
             manager->request_state_change(_life_cycle_state_pre_game, 0, 0);

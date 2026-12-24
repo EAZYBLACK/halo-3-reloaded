@@ -136,7 +136,7 @@ bool c_simulation_oddball_engine_globals_definition::entity_update_encode(bool i
             helper.finish_component();
             if (helper.write_component_header(9, "ownership-exists")) {
                 for (long i = 0; i < 5; ++i) {
-                    packet->write_integer("owner-player-absolute-index", state->owner_player_indices[i] + 1, 5);
+                    packet->write_integer("owner-player-absolute-index", state->ball_owner_player_absolute_index[i] + 1, 5);
                     packet->write_integer("ball-seconds", state->ball_seconds[i], 7);
                 }
             }
@@ -188,7 +188,7 @@ bool c_simulation_oddball_engine_globals_definition::entity_update_decode(bool, 
     }
     if (stream->read_bool("ownership-exists")) {
         for (long i = 0; i < 5; ++i) {
-            state->owner_player_indices[i] = (short)(stream->read_integer("owner-player-absolute-index", 5) - 1);
+            state->ball_owner_player_absolute_index[i] = (short)(stream->read_integer("owner-player-absolute-index", 5) - 1);
             state->ball_seconds[i] = (char)stream->read_integer("ball-seconds", 7);
         }
         flags |= 512;

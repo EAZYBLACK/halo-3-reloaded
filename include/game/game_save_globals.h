@@ -3,12 +3,12 @@
 
 struct s_game_save_globals
 {
-    long state;
-    long safe_check_ticks;
+    long save_priority;
+    long ticks_until_next_save_check;
     long start_time;
     long safe_count;
     long last_save_time;
-    long dangerous_object_index;
+    long unsafe_object_index;
 };
 
 extern "C" __declspec(thread) s_game_save_globals *g_game_save_globals;

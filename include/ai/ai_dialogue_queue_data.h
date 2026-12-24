@@ -5,10 +5,10 @@
 // halfwords; the March 2007 builds name neither the four floats nor the trailing short, so they stay unnamed.
 struct s_priority_definition
 {
-    short speech_type;
     short priority;
+    short overlap_priority;
     float unnamed_floats[4];
-    short unnamed_short;
+    short max_combat_status;
 };
 typedef char dialogue_priority_definition_size[(sizeof(s_priority_definition) == 24) ? 1 : -1];
 extern const s_priority_definition global_dialogue_priorities[16];

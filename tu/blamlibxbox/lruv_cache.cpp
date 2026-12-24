@@ -39,7 +39,7 @@ struct s_lruv_cache_hole
     long previous_block_index;
     unsigned long frame;
     long page_index;
-    long priority;
+    long page_count;
 };
 
 namespace {
@@ -106,7 +106,7 @@ s_lruv_cache *lruv_new(const char *name, long maximum_size, long page_size_bits,
     if (cache->maximum_page_count != 0 && (long)cache->header.block_data != 0)
 #endif
         allocation_ratio = (cache->maximum_page_count / cache->header.block_data->maximum_count) << 3;
-    cache->pages_per_block_ratio = allocation_ratio;
+    cache->fragmentation_threshold = allocation_ratio;
     for (long index = 0; index < 8; index++)
         cache->smallest_failed_page_counts[index] = 0x7fffffff;
     return cache;
@@ -126,7 +126,7 @@ void lruv_setup(s_lruv_cache *cache, const char *name, long page_size_bits, void
 
     cache->maximum_page_count = 0;
     cache->page_size_bits = page_size_bits;
-    cache->pages_per_block_ratio = -1;
+    cache->fragmentation_threshold = -1;
 
     s_lruv_block_header *header = &cache->header;
     header->block_data = 0;
@@ -158,7 +158,7 @@ void lruv_flush(s_lruv_cache *cache)
 static __forceinline bool should_use_this_hole_age(const s_lruv_cache *cache, const s_lruv_cache_hole *hole_a, const s_lruv_cache_hole *hole_b)
 {
     bool result = false;
-    if (hole_a->frame < hole_b->frame || (hole_a->frame == hole_b->frame && hole_a->priority < hole_b->priority))
+    if (hole_a->frame < hole_b->frame || (hole_a->frame == hole_b->frame && hole_a->page_count < hole_b->page_count))
         result = true;
     return result;
 }
@@ -172,7 +172,7 @@ static __forceinline bool should_use_this_hole_fragmentation(const s_lruv_cache 
         result = false;
     else if (age_a > age_b + 150)
         result = true;
-    else if (hole_a->priority < hole_b->priority)
+    else if (hole_a->page_count < hole_b->page_count)
         result = true;
     return result;
 }
@@ -181,7 +181,7 @@ static __forceinline bool should_use_this_hole_blend(const s_lruv_cache *cache, 
 {
     long age_a = MAX(cache->frame - hole_a->frame, 0);
     long age_b = MAX(cache->frame - hole_b->frame, 0);
-    return hole_b->priority * age_a > hole_a->priority * age_b;
+    return hole_b->page_count * age_a > hole_a->page_count * age_b;
 }
 
 extern "C" bool lruv_should_use_hole(const s_lruv_cache *cache, long unused, const s_lruv_cache_hole *hole_a, const s_lruv_cache_hole *hole_b)
@@ -331,7 +331,7 @@ bool lruv_cache_find_hole(
             hole->previous_block_index = previous_block_index;
             hole->page_index = page;
             hole->frame = 0;
-            hole->priority = 0;
+            hole->page_count = 0;
             hole_write_index = next_write_index;
         }
         bool unavailable;
@@ -385,8 +385,8 @@ bool lruv_cache_find_hole(
                 __dcbt(0, &holes[(hole_index + 1) % 256]);
                 if ((unsigned long)frame > hole->frame)
                     hole->frame = frame;
-                hole->priority = page_count + hole->priority;
-                if (hole->priority >= minimum_page_count)
+                hole->page_count = page_count + hole->page_count;
+                if (hole->page_count >= minimum_page_count)
                 {
                     if (!found || lruv_should_use_hole(cache, minimum_page_count, hole, &best_hole))
                     {
@@ -440,7 +440,7 @@ extern "C" void lruv_block_delete(s_lruv_cache *cache, long block_index, bool pu
 extern "C" void lruv_block_delete_internal(c_font_cache *glyph_font_cache, int hardware_block_index)
 {
     s_hardware_character *entry = &g_rasterizer_text_glyph_cache.entries[hardware_block_index];
-    if (!g_font_globals.disabled)
+    if (!g_font_globals.emergency_mode)
         glyph_font_cache->character_data_set_hardware_block_index((e_character_data_index)entry->character_data_index, -1);
     unsigned long entry_key = entry->key;
     short previous_entry_index = entry->previous;
@@ -532,7 +532,7 @@ extern "C" long lruv_block_new_at_page(s_lruv_cache *cache, long datum_index, lo
                 hole.previous_block_index = -1;
                 hole.frame = -1;
                 hole.page_index = page_index;
-                hole.priority = page_count;
+                hole.page_count = page_count;
                 result = lruv_block_new_at_index(cache, datum_index, -1, &hole, page_count);
             }
         }
@@ -553,7 +553,7 @@ extern "C" long lruv_block_new_at_page(s_lruv_cache *cache, long datum_index, lo
                     hole.previous_block_index = block->previous_block_index;
                     hole.frame = -1;
                     hole.page_index = page_index;
-                    hole.priority = page_count;
+                    hole.page_count = page_count;
                     result = lruv_block_new_at_index(cache, datum_index, -1, &hole, page_count);
                     break;
                 }
@@ -564,7 +564,7 @@ extern "C" long lruv_block_new_at_page(s_lruv_cache *cache, long datum_index, lo
                         hole.previous_block_index = cache->last_block_index;
                         hole.frame = -1;
                         hole.page_index = page_index;
-                        hole.priority = page_count;
+                        hole.page_count = page_count;
                         result = lruv_block_new_at_index(cache, datum_index, -1, &hole, page_count);
                         break;
                     }

@@ -261,11 +261,11 @@ extern "C" unsigned char lighting_interface_get_visible_sky_lighting(long *dst0,
                         if (render_model_index != -1) {
                             const render_model_definition *def3 =
                                 (const render_model_definition *)tag_get('mode', render_model_index);
-                            memcpy(dst0, def3->ravi_red, 9 * sizeof(long));
-                            memcpy(dst1, def3->ravi_green, 9 * sizeof(long));
-                            memcpy(dst2, def3->ravi_blue, 9 * sizeof(long));
+                            memcpy(dst0, def3->default_lightprobe_r, 9 * sizeof(long));
+                            memcpy(dst1, def3->default_lightprobe_g, 9 * sizeof(long));
+                            memcpy(dst2, def3->default_lightprobe_b, 9 * sizeof(long));
                             float out_value;
-                            calculate_dominant_light_from_lightprobe(def3->ravi_red, def3->ravi_green, def3->ravi_blue, dir, intensity, &out_value);
+                            calculate_dominant_light_from_lightprobe(def3->default_lightprobe_r, def3->default_lightprobe_g, def3->default_lightprobe_b, dir, intensity, &out_value);
                             result = true;
                         }
                     }
@@ -307,8 +307,8 @@ void c_lighting_interface::setup_default_lighting()
                     {
                         const render_model_definition *definition =
                             (const render_model_definition *)tag_get('mode', group0);
-                        calculate_and_set_ravi_constants(definition->ravi_red, definition->ravi_green, definition->ravi_blue, 1.0f);
-                        calculate_dominant_light_from_lightprobe(definition->ravi_red, definition->ravi_green, definition->ravi_blue,
+                        calculate_and_set_ravi_constants(definition->default_lightprobe_r, definition->default_lightprobe_g, definition->default_lightprobe_b, 1.0f);
+                        calculate_dominant_light_from_lightprobe(definition->default_lightprobe_r, definition->default_lightprobe_g, definition->default_lightprobe_b,
                             &light_direction, &light_intensity, light_scale);
                         set_object_dominant_light_direction_and_intensity(&light_direction, &light_intensity);
                         lighting_set = true;
@@ -319,8 +319,8 @@ void c_lighting_interface::setup_default_lighting()
     }
     if (!lighting_set)
     {
-        calculate_and_set_ravi_constants(c_geometry_sampler::m_default_lightprobe_sample.red, c_geometry_sampler::m_default_lightprobe_sample.green,
-            c_geometry_sampler::m_default_lightprobe_sample.blue, 1.0f);
+        calculate_and_set_ravi_constants(c_geometry_sampler::m_default_lightprobe_sample.light_probe_r, c_geometry_sampler::m_default_lightprobe_sample.light_probe_g,
+            c_geometry_sampler::m_default_lightprobe_sample.light_probe_b, 1.0f);
         const real_argb_color *white = objects_get_default_argb_white();
         const real_vector3d *down = lighting_interface_get_default_direction();
         set_object_dominant_light_direction_and_intensity(down, &white->rgb);

@@ -105,7 +105,7 @@ long c_infection_engine::get_type() const
 bool c_infection_engine::initialize_for_new_map() const
 {
     game_options *options = &((game_globals_storage *)tls_game_globals())->options;
-    const c_game_variant *variant = options->game_mode == 2 ? &options->game_variant : 0;
+    const c_game_variant *variant = options->game_mode == 2 ? &options->multiplayer_variant : 0;
     variant->get_active_variant()->can_be_cast_to(_game_engine_infection, (const void **)&g_infection_variant);
 
     game_engine_infection_state *state = &((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection;
@@ -273,7 +273,7 @@ e_simulation_entity_type c_infection_engine::get_simulation_entity_type() const
 
 class c_game_engine;
 static __forceinline c_game_statborg *infection_get_statborg() {
-    return current_game_engine() ? &((s_game_engine_globals *)tls_game_engine_globals())->statborg : 0;
+    return current_game_engine() ? &((s_game_engine_globals *)tls_game_engine_globals())->stats : 0;
 }
 // @address 0x3083c8 ?stats_reset_for_round_switch@c_infection_engine@@UBAXXZ
 void c_infection_engine::stats_reset_for_round_switch() const {
@@ -322,9 +322,9 @@ void c_infection_engine::emit_game_start_event(long player_index) const
         s_game_engine_event_data l50;
         l50.type = 11;
         l50.event = 0;
-        l50.data = 0;
+        l50.event_quantity = 0;
         l50.identifier = -1;
-        l50.flags = player_index;
+        l50.audience_player_index = player_index;
         l50.cause_player_index = -1;
         l50.cause_team_index = -1;
         l50.effect_player_index = -1;
@@ -396,7 +396,7 @@ struct s_multiplayer_object_boundary_geometry_data;
 static __forceinline c_game_variant *infection_game_engine_get()
 {
     game_options *options = &((game_globals_storage *)tls_game_globals())->options;
-    return (options->game_mode == 2) ? &options->game_variant : 0;
+    return (options->game_mode == 2) ? &options->multiplayer_variant : 0;
 }
 
 void c_infection_engine::apply_game_engine_traits_for_player(long player_index, c_player_traits *player_traits) const
@@ -482,7 +482,7 @@ void c_infection_engine::get_hud_interface_state(long player_index, game_engine_
 bool player_is_human(long player_index) { return infection_player_is_human(player_index); }
 static __forceinline c_game_statborg *infection_comparison_statborg() {
     c_game_statborg *result=0;
-    if(current_game_engine()) result=&((s_game_engine_globals *)tls_game_engine_globals())->statborg;
+    if(current_game_engine()) result=&((s_game_engine_globals *)tls_game_engine_globals())->stats;
     return result;
 }
 void compute_zombie_team_bitvector(void)
@@ -755,12 +755,12 @@ void infection_handle_player_infection(long p0, bool p1)
         l50.type = 11;
         l50.event = (p1 != 0) + 2;
         l50.identifier = -1;
-        l50.flags = -1;
+        l50.audience_player_index = -1;
         l50.cause_player_index = p0;
         l50.cause_team_index = -1;
         l50.effect_player_index = -1;
         l50.effect_team_index = -1;
-        l50.data = 0;
+        l50.event_quantity = 0;
         l50.data_word = -1;
         game_engine_send_event((s_game_engine_event_data *)&l50);
     }
@@ -799,8 +799,8 @@ static __forceinline game_engine_infection_state *infection_kill_tracking() {
 }
 static __forceinline void infection_initialize_event(long type, long index, s_game_engine_event_data *event) {
     event->type = type; event->event = index;
-    event->identifier = -1; event->flags = -1; event->cause_player_index = -1; event->cause_team_index = -1;
-    event->effect_player_index = -1; event->effect_team_index = -1; event->data = 0; event->data_word = -1;
+    event->identifier = -1; event->audience_player_index = -1; event->cause_player_index = -1; event->cause_team_index = -1;
+    event->effect_player_index = -1; event->effect_team_index = -1; event->event_quantity = 0; event->data_word = -1;
 }
 }
 

@@ -344,7 +344,7 @@ static void bot_profiles_session_update(c_network_session *session)
         bot_profile_fill_statistics(&cfg);
         if (memcmp(&cfg, &player->configuration.client, sizeof(cfg)) == 0)
             continue;
-        membership->set_player_properties(pl, player->desired_configuration_version,
+        membership->set_player_properties(pl, player->player_update_number,
             (e_controller_index)player->controller_index, &cfg, player->voice_settings);
         if (bot_log_enabled()) {
             char line[160];

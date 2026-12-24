@@ -82,8 +82,8 @@ void c_occlusion_view::compute_visibility(const real_point3d *point)
     s_visibility_input buffer;
     c_visibility_collection collection(&buffer);
     float separation = sqrtf(
-        m_object_bounding_box.half_extents.j * m_object_bounding_box.half_extents.j
-        + m_object_bounding_box.half_extents.k * m_object_bounding_box.half_extents.k);
+        m_projection_bounds.half_extents.j * m_projection_bounds.half_extents.j
+        + m_projection_bounds.half_extents.k * m_projection_bounds.half_extents.k);
     long structure_bsp_index;
     long leaf_index = scenario_leaf_index_from_point(point, &structure_bsp_index);
     s_cluster_reference cluster_reference;
@@ -91,7 +91,7 @@ void c_occlusion_view::compute_visibility(const real_point3d *point)
         cluster_reference = scenario_cluster_reference_from_leaf_index(structure_bsp_index, leaf_index);
     else
         cluster_reference_invalidate(&cluster_reference);
-    collection.compute(_collection_type_occlusion, 32, 0, 0, point, separation,
+    collection.compute(_visibility_collection_type_lightmap_shadow, 32, 0, 0, point, separation,
             ((s_visibility_region_build *)g_visibility_globals.collection_input)->marker_index, cluster_reference,
             ((s_visibility_region_build *)g_visibility_globals.collection_input)->option0,
             ((s_visibility_region_build *)g_visibility_globals.collection_input)->option1);
@@ -147,7 +147,7 @@ static __forceinline void render_occlusions()
 void c_occlusion_view::render(const real_point3d *point)
 {
     c_visible_items::push_marker();
-    memcpy(&m_object_bounding_box, &g_effect_camera_world_info, sizeof(m_object_bounding_box));
+    memcpy(&m_projection_bounds, &g_effect_camera_world_info, sizeof(m_projection_bounds));
     compute_visibility(point);
     setup_camera(c_rasterizer::render_globals.shadow_size, c_rasterizer::render_globals.shadow_size);
     render_setup();

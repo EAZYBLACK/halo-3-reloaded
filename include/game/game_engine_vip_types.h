@@ -7,19 +7,19 @@
 
 class c_destination_zone : public c_area {
 public:
-    __forceinline c_destination_zone() { team_designator_flags.clear(); }
+    __forceinline c_destination_zone() { team_has_visited.clear(); }
     void set_selected(bool selected);
-    __forceinline void clear_team_designators() { team_designator_flags.clear(); }
-    __forceinline bool has_team_visited(e_multiplayer_team_designator team_designator) const { return (team_designator_flags & (1 << team_designator)) != 0; }
+    __forceinline void clear_team_designators() { team_has_visited.clear(); }
+    __forceinline bool has_team_visited(e_multiplayer_team_designator team_designator) const { return (team_has_visited & (1 << team_designator)) != 0; }
     void team_visited(e_multiplayer_team_designator team_designator);
-    c_flags<e_multiplayer_team_designator, unsigned char, 8> team_designator_flags;
+    c_flags<e_multiplayer_team_designator, unsigned char, 8> team_has_visited;
 };
 
 struct s_vip_globals
 {
-    c_static_array<long, 8> vip_player_indices;
+    c_static_array<long, 8> vip_player_index;
     long defending_team_index;
-    c_static_array<s_multiplayer_object_boundary_geometry_data, 8> influence_boundaries;
+    c_static_array<s_multiplayer_object_boundary_geometry_data, 8> vip_influence_area;
     c_area_set<c_destination_zone, 12> destination_zones;
 };
 

@@ -67,7 +67,7 @@ static __forceinline void transport_security_register_transition_functions(trans
     transport_startup_state.startup_functions[transport_startup_state.transition_function_count] = startup_function;
     transport_startup_state.shutdown_functions[transport_startup_state.transition_function_count] = shutdown_function;
     transport_startup_state.reset_functions[transport_startup_state.transition_function_count] = reset_function;
-    transport_startup_state.callback_datas[transport_startup_state.transition_function_count] = callback_data;
+    transport_startup_state.transport_function_context[transport_startup_state.transition_function_count] = callback_data;
     transport_startup_state.transition_function_count++;
 }
 
@@ -228,14 +228,14 @@ e_transport_secure_connection transport_secure_connection_status(const transport
         switch (status)
         {
         case XNET_CONNECT_STATUS_IDLE: connection_status = _transport_secure_connection_idle; break;
-        case XNET_CONNECT_STATUS_PENDING: connection_status = _transport_secure_connection_pending; break;
-        case XNET_CONNECT_STATUS_CONNECTED: connection_status = _transport_secure_connection_connected; break;
+        case XNET_CONNECT_STATUS_PENDING: connection_status = _transport_secure_connection_connecting; break;
+        case XNET_CONNECT_STATUS_CONNECTED: connection_status = _transport_secure_connection_established; break;
         case XNET_CONNECT_STATUS_LOST: connection_status = _transport_secure_connection_lost; break;
-        default: connection_status = _transport_secure_connection_unknown; break;
+        default: connection_status = _transport_secure_connection_invalid; break;
         }
     }
     else
-        connection_status = _transport_secure_connection_unknown;
+        connection_status = _transport_secure_connection_invalid;
     return connection_status;
 }
 

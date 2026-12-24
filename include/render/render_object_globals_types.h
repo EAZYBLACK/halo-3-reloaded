@@ -30,7 +30,7 @@ struct s_object_render_context {              // 0x10 bytes
 struct s_context_mesh_part {
   long flags;
   s_render_object_info *object_info;
-  unsigned long *data;
+  unsigned long *subpart_bitvector;
   unsigned short part_index;
   unsigned short mesh_index;
   unsigned short region_index;

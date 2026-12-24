@@ -13,7 +13,7 @@ struct s_user_interface_controller
     unsigned char griefer;
     unsigned char notification_pending;
     char reserved09[7];
-    unsigned char reserved10;
+    unsigned char online_session_id_valid;
     unsigned char reserved11[8];
 };
 
@@ -21,14 +21,14 @@ struct s_user_interface_controller_globals
 {
     s_user_interface_controller controllers[4];
     __declspec(align(8)) s_event_record events[4];
-    unsigned char error_posted[4];
-    unsigned char inhibited;
+    unsigned char controler_removed_dialog_required[4];
+    unsigned char suppressed;
 };
 
 extern "C" s_user_interface_controller_globals g_user_interface_controller_globals;
 
 typedef char ui_controller_size[(sizeof(s_user_interface_controller) == 0x1c) ? 1 : -1];
 typedef char ui_controller_events_offset[(offsetof(s_user_interface_controller_globals, events) == 0x70) ? 1 : -1];
-typedef char ui_controller_errors_offset[(offsetof(s_user_interface_controller_globals, error_posted) == 0xb0) ? 1 : -1];
+typedef char ui_controller_errors_offset[(offsetof(s_user_interface_controller_globals, controler_removed_dialog_required) == 0xb0) ? 1 : -1];
 
 #endif

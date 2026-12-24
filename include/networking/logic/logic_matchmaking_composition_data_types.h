@@ -6,7 +6,7 @@
 // The composition builder (0x43ec80) fills these records for the life-cycle handlers.
 struct s_network_session_player_matchmaking_composition
 {
-    long hopper_skill;
+    long skill_level;
     long experience_rank;
     float mu;
     long adjusted_skill_level;
@@ -31,11 +31,11 @@ struct s_network_session_matchmaking_composition
     s_network_session_player_matchmaking_composition player_compositions[16];
     long team_imbalance;
     long party_count;
-    long big_squad_count;
-    long big_squad_size_imbalance;
+    long big_party_count;
+    long big_party_imbalance;
     s_network_session_party_matchmaking_composition parties[16];
     long host_bandwidth;
-    long host_capacity;
+    long best_host_estimated_upstream_bandwidth_bps;
 };
 
 typedef char network_session_player_matchmaking_composition_size[(sizeof(s_network_session_player_matchmaking_composition) == 0x10) ? 1 : -1];

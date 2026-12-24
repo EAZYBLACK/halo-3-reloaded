@@ -10,8 +10,8 @@ struct s_text_widget_definition
 {
     s_text_widget_definition();
     s_core_widget_definition core;
-    long string_id;
-    long string_list;
+    long value_override_list;
+    long value_identifier;
     long color_name;
     short font;
     short pad3a;

@@ -65,12 +65,12 @@ class c_gui_placeable_object_datasource : public c_gui_ordered_data
 {
 public:
     __forceinline c_gui_placeable_object_datasource(long block_type) :
-        number_of_placeable_object_types(0), m_block_type(block_type) {}
+        number_of_placeable_object_types(0), m_desired_category(block_type) {}
     struct s_sandbox_placeable_object
     {
         long name;
         long object_definition_index;
-        float weight;
+        float price_per_item;
     };
     __forceinline s_sandbox_placeable_object get_placeable_object(long index) const
     {
@@ -87,7 +87,7 @@ protected:
     virtual long get_current_item_count_internal();
     c_static_array<s_sandbox_placeable_object, 64> m_placeable_object_types;
     long number_of_placeable_object_types;
-    long m_block_type;
+    long m_desired_category;
 };
 
 class c_gui_budget_range_datasource : public c_gui_ordered_data
@@ -113,13 +113,13 @@ public:
     {
         m_base_datasource = base_datasource;
         m_screen = screen;
-        m_value = budget_item_string_id;
+        m_item_name = budget_item_string_id;
     }
     virtual void get_column_names(long *const column_names, long *column_count);
     virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
     virtual bool get_string_id_value(long element_handle, long value_name, long *value);
     c_sandbox_budget_summary_screen_widget *m_screen;
-    long m_value;
+    long m_item_name;
 };
 
 typedef char sandbox_range_size[(sizeof(void *) != 4 || ((sizeof(c_gui_budget_range_datasource) == 0x114))) ? 1 : -1];
@@ -166,11 +166,11 @@ public:
         c_load_screen_message(secondary ? _sandbox_menu_string_sandbox_budget_screen_splitscreen
                 : _sandbox_menu_string_sandbox_budget_screen,
             controller, window, 0x1000c),
-        m_budget_index(budget_index), m_invoked_from(invoked_from), m_budget_item_string_id(budget_item_string_id) {}
+        m_object_definition_index(budget_index), m_invoked_from(invoked_from), m_item_name(budget_item_string_id) {}
     virtual void apply_initial_state(c_gui_screen_widget *screen) const;
-    long m_budget_index;
+    long m_object_definition_index;
     long m_invoked_from;
-    long m_budget_item_string_id;
+    long m_item_name;
 };
 
 typedef char sandbox_budget_message_size[(sizeof(void *) != 4 || ((sizeof(c_load_budget_screen_message) == 0x48))) ? 1 : -1];

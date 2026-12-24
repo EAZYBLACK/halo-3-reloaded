@@ -95,17 +95,17 @@ short sentinel_enforcer_weapon_control_get_impulse(long actor_index, c_behavior_
             third_properties = actor_weapon_properties_get(actor_index, third_weapon);
 
         if (first_properties && majorly_scary &&
-            (!third_properties || distance < third_properties->maximum_firing_range ||
-             current_weapon_index == 0 && distance < 1.5f * third_properties->maximum_firing_range))
+            (!third_properties || distance < third_properties->minimum_firing_range ||
+             current_weapon_index == 0 && distance < 1.5f * third_properties->minimum_firing_range))
         {
             weapon_index = 0;
         }
         else if (first_properties && !second_properties &&
-            (!third_properties || target->distance < third_properties->maximum_firing_range))
+            (!third_properties || target->distance < third_properties->minimum_firing_range))
         {
             weapon_index = 0;
         }
-        else if (third_properties && distance >= third_properties->maximum_firing_range &&
+        else if (third_properties && distance >= third_properties->minimum_firing_range &&
             (actor_executing(actor_index, 49) || majorly_scary))
         {
             weapon_index = 1;

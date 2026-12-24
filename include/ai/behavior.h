@@ -33,15 +33,15 @@ class c_behavior_state
 {
 public:
     short behavior_index;
-    short child_index;
-    short execution_state;
+    short selected_child;
+    short child_status;
     short pad6;
-    long start_time;
+    long activation_time;
     s_behavior_impulse impulse;
 };
 
 typedef char behavior_state_size_must_be_0x24[(sizeof(c_behavior_state) == 0x24) ? 1 : -1];
-typedef char behavior_state_offset_start_time[((offsetof(c_behavior_state, start_time)) == 0x08) ? 1 : -1];
+typedef char behavior_state_offset_activation_time[((offsetof(c_behavior_state, activation_time)) == 0x08) ? 1 : -1];
 typedef char behavior_state_offset_impulse_index[((offsetof(c_behavior_state, impulse.index)) == 0x10) ? 1 : -1];
 typedef char behavior_state_offset_impulse_sector[((offsetof(c_behavior_state, impulse.sector)) == 0x20) ? 1 : -1];
 
@@ -71,7 +71,7 @@ typedef char deploy_turret_state_point_ref_offset[(offsetof(deploy_turret_state_
 // Behavior inputs, arguments and child tables shared by the behavior callbacks.
 struct s_behavior_input { unsigned char type; unsigned char mode; short pad; short index; };
 
-struct s_behavior_arguments { short script_index; short pad2; float distance; };
+struct s_behavior_arguments { short script_index; short short_val1; float distance; };
 
 struct child_entry
 {
@@ -92,7 +92,7 @@ struct child_entry
 
 struct custom_child_entry { short type; short behavior_index; child_entry entry; };
 
-struct custom_child_list { short behavior_index; custom_child_entry *entries; short count; };
+struct custom_child_list { short parent; custom_child_entry *entries; short count; };
 
 typedef char child_entry_size[(sizeof(void *) != 4 || sizeof(child_entry) == 0x28) ? 1 : -1];
 typedef char custom_child_list_size[(sizeof(void *) != 4 || sizeof(custom_child_list) == 0xc) ? 1 : -1];
@@ -147,7 +147,7 @@ short behavior_decide_sequential(long actor_index, short layer, c_behavior_state
 struct child_entry;
 struct precomputed_child_list
 {
-    short offset;
+    short index;
     signed char count;
     char pad3;
 };

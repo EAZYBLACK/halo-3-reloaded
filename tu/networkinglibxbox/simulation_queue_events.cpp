@@ -92,9 +92,9 @@ bool decode_event_from_buffer(unsigned char *buffer, long buffer_size, s_simulat
         for (long reference_index = 0; reference_index < event->reference_count; reference_index++)
         {
             if (packet.read_bool("gamestate-index-exists"))
-                simulation_gamestate_index_decode(&packet, &event->references[reference_index]);
+                simulation_gamestate_index_decode(&packet, &event->gamestate_indices[reference_index]);
             else
-                event->references[reference_index] = -1;
+                event->gamestate_indices[reference_index] = -1;
         }
         c_simulation_type_collection *type_collection = simulation_get_type_collection();
         c_simulation_event_definition *event_definition = type_collection->get_event_definition(event->event_type);

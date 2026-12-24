@@ -1715,7 +1715,7 @@ static __forceinline void players_control_set_unit(long user_index, long unit_in
     if (user_index != NONE) {
         s_player_control_globals *globals = (s_player_control_globals *)player_control_globals;
         s_player_control_state *state = &globals->states[user_index];
-        if (!globals->flag || state->unit_index != unit_index) {
+        if (!globals->initialized || state->unit_index != unit_index) {
             state->unit_index = unit_index;
             player_control_set_action_from_unit(unit_index, &state->action);
         }
@@ -1825,7 +1825,7 @@ bool players_is_zone_loading_required(const s_scenario_game_state *zone_state, l
     const s_scenario_zone_set *zone_set = &((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index];
     bool result = true;
     if (zone_state->zone_set_index == zone_set_index ||
-        (players_mask_contains(zone_state->active_structure_bsp_mask, zone_set->bsp_active_mask) &&
+        (players_mask_contains(zone_state->active_structure_bsp_mask, zone_set->bsp_zone_flags) &&
         players_mask_contains(zone_state->active_designer_zone_mask, zone_state->active_designer_zone_mask & ~(zone_set_index != NONE ?
             zone_set->designer_zone_forbidden_mask : 0)) &&
         players_mask_contains(zone_state->touched_cinematic_zone_mask, zone_set->cinematic_zones)))
@@ -1876,7 +1876,7 @@ static __forceinline long players_sandbox_editor_object_get(long player_index)
     long object_index = NONE;
     long editor_index = game_engine_globals->sandbox.owners[datum_index_to_absolute_index(player_index)];
     if (editor_index != NONE)
-        object_index = game_engine_globals->map_info.objects[editor_index].object_index;
+        object_index = game_engine_globals->runtime_map_variant.objects[editor_index].object_index;
     return object_index;
 }
 
@@ -2066,7 +2066,7 @@ bool players_arm_unit_from_persistent_campaign_data(struct s_persistent_campaign
       success = false;
     }
     if (((int)secondary_weapon_index != -1) && (inventory_value = ::unit_add_weapon_to_inventory(((unsigned int)unit_index),
-        secondary_weapon_index, _weapon_addition_method_silent_dual_wield), inventory_value == '\0')) {
+        secondary_weapon_index, _unit_add_weapon_as_secondary_weapon_silently), inventory_value == '\0')) {
       ::object_delete(secondary_weapon_index);
       success = false;
     }
@@ -2380,9 +2380,9 @@ void player_set_configuration(long player_index, const s_player_configuration *p
     signed char mode = configuration.client.appearance.player_model_choice;
     mode = (mode > 0 ? mode : 0) < 2 ? (mode > 0 ? mode : 0) : 2;
     configuration.client.appearance.player_model_choice = mode;
-    signed char model = configuration.client.bungienet_user_role;
+    signed char model = configuration.client.campaign_difficulty_completed;
     if (model >= 0 && model < 9)
-        configuration.client.bungienet_user_role = 4;
+        configuration.client.campaign_difficulty_completed = 4;
     game_engine_player_prepare_to_change_team(player_index, configuration.host.team_index);
     player->configuration = configuration;
     wcsncmp(previous.host.name, player->configuration.host.name, 16);
@@ -2784,13 +2784,13 @@ void unit_get_camera_info(long index,s_unit_camera_info *out){
  out->unit_index=index;out->seat_index=-1;out->camera=0;out->weapon_index=-1;
  if(index!=-1){
   unit_datum *u=players_camera_object_get(index,8195);
-  unit_get_camera_position(index,&out->position);
+  unit_get_camera_position(index,&out->unit_origin);
   if(u->unit.parent_seat_index!=-1){
    unit_datum *parent=players_camera_object_get(u->object.parent_object_index,8195);
    unit_definition *definition=(unit_definition*)tag_get('unit',parent->object.definition_index);
    unit_seat *seat=&definition->seats[u->unit.parent_seat_index];
    out->unit_index=u->object.parent_object_index;out->camera=&seat->camera;out->seat_index=u->unit.parent_seat_index;
-   if(((unsigned char)((seat->flags>>4)&1)) && ((unsigned char)((seat->flags>>2)&1)))object_get_center_of_mass(out->unit_index,&out->position);
+   if(((unsigned char)((seat->flags>>4)&1)) && ((unsigned char)((seat->flags>>2)&1)))object_get_center_of_mass(out->unit_index,&out->unit_origin);
   }else{unit_definition *definition=(unit_definition*)tag_get('unit',u->object.definition_index);out->camera=&definition->camera;}
   long weapon=players_camera_current_weapon(out->unit_index);
   if (weapon != -1)
@@ -2879,7 +2879,7 @@ void player_submit_control(long player_index, long unit_index, player_action *ac
     control.secondary_trigger = action->secondary;
     control.weapon_set = action->weapons;
     control.grenade_index = action->grenade;
-    control.animation_state = 138;
+    control.animation_seat = 138;
     control.zoom_level = action->zoom;
     control.aiming_speed = 0;
     memcpy(&control.targeting, &action->aim_assist, sizeof(control.targeting));
@@ -3118,7 +3118,7 @@ extern "C" void player_handle_death(long player_index)
     const game_options *options = &globals->options;
     const c_game_variant *variant = 0;
     if (options->game_mode == 2)
-        variant = &options->game_variant;
+        variant = &options->multiplayer_variant;
 #if !defined(_XBOX) || defined(__clang__)
     // A predicted campaign game (networking/campaign_netcode_setting.h) has no multiplayer variant,
     // and its respawns are the authority's (campaign co-op respawn).
@@ -3895,7 +3895,7 @@ bool player_try_to_put_away_weapon(long player_index, bool primary)
         {
             unit_weapon_pickup_result pickup_result;
             if (unit_can_pickup_weapon(player->unit_index, weapon_index, _weapon_addition_method_none, &pickup_result)
-                && pickup_result.primary[weapon_set_index])
+                && pickup_result.can_pick_up[weapon_set_index])
             {
                 if (game_simulation::game_is_predicted())
                 {
@@ -4289,7 +4289,7 @@ extern "C" void player_handle_nearby_item(long player_index, long object_index)
     if (TEST_BIT(1 << object_get_type(object_index), 2)) {
         unit_weapon_pickup_result pickup_result;
         if (unit_can_pickup_weapon(player->unit_index, object_index, _weapon_addition_method_none, &pickup_result)
-            && pickup_result.primary[0]
+            && pickup_result.can_pick_up[0]
             && player_should_auto_pickup_weapon(player_index, object_index)) {
             if (game_simulation::game_is_predicted()) {
                 simulation_action_pickup_weapon(player->unit_index, object_index, 3);
@@ -4436,14 +4436,14 @@ bool player_try_to_swap_weapons(long player_index, bool primary, const s_player_
             }
             long method = NONE;
             if (primary) {
-                if (pickup.primary[0])
+                if (pickup.can_pick_up[0])
                     method = 3;
-                else if (pickup.backpack[0])
+                else if (pickup.can_swap_for_current[0])
                     method = 4;
             } else {
-                if (pickup.primary[1])
+                if (pickup.can_pick_up[1])
                     method = 5;
-                else if (pickup.backpack[1])
+                else if (pickup.can_swap_for_current[1])
                     method = 6;
             }
             if (method != NONE) {
@@ -4763,9 +4763,9 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
                 request.melee_player.type = charged ? 3 : 1;
             request.melee_player.target = request_target_index;
             if (simulation_query_local_predictive_control(unit_index, 0))
-                request.melee_player.weapon_slot = lunge ? 2 : 1;
+                request.melee_player.melee_prediction_type = lunge ? 2 : 1;
             else
-                request.melee_player.weapon_slot = 0;
+                request.melee_player.melee_prediction_type = 0;
             if (action_submit(unit_index, (const action_request *)&request) && set_recovery)
                 player->melee_recovery_ticks = (unsigned char)players_submit_seconds_to_ticks(1.1f);
         }
@@ -5076,12 +5076,12 @@ void players_update_before_game(const simulation_update *update)
 
 #if !defined(_XBOX) || defined(__clang__)
     // A predicted campaign client's player asked to skip the cutscene.
-    if (simulation_campaign_state_take_cutscene_skip() && !cinematic_globals->skip &&
+    if (simulation_campaign_state_take_cutscene_skip() && !cinematic_globals->cinematic_fade_out_in_progress &&
         (cinematic_can_skip() || players_update_bink_playing())) {
         simulation_campaign_state_record_cutscene_skip();
-        cinematic_globals->skip = true;
+        cinematic_globals->cinematic_fade_out_in_progress = true;
         cinematic_globals->start_time = game_time_globals->time;
-        cinematic_globals->skip_end_time = game_time_globals->time + 10;
+        cinematic_globals->cinematic_fade_out_stop_time = game_time_globals->time + 10;
     }
 #endif
     player_iterator.begin(player_data);
@@ -5097,7 +5097,7 @@ void players_update_before_game(const simulation_update *update)
             if (TEST_BIT(unit->unit.unit_flags, 0)) {
                 if (TEST_BIT(action->action_flags, 12) && (cinematic_can_skip() || players_update_bink_playing())) {
                     s_cinematic_globals_definition *cinematic_globals = (s_cinematic_globals_definition *)::cinematic_globals;
-                    if (!cinematic_globals->skip
+                    if (!cinematic_globals->cinematic_fade_out_in_progress
 #if !defined(_XBOX) || defined(__clang__)
                         && !simulation_campaign_state_send_cutscene_skip()
 #endif
@@ -5105,9 +5105,9 @@ void players_update_before_game(const simulation_update *update)
 #if !defined(_XBOX) || defined(__clang__)
                         simulation_campaign_state_record_cutscene_skip();
 #endif
-                        cinematic_globals->skip = true;
+                        cinematic_globals->cinematic_fade_out_in_progress = true;
                         cinematic_globals->start_time = game_time_globals->time;
-                        cinematic_globals->skip_end_time = game_time_globals->time + 10;
+                        cinematic_globals->cinematic_fade_out_stop_time = game_time_globals->time + 10;
                     }
                     s_event datamine;
                     data_mining_event_initialize(&datamine, 0, "cinematic skipped", 1, "cinematics");
@@ -5338,7 +5338,7 @@ void players_update_after_game(const struct simulation_update *)
                 bsp_mask |= 1 << bsp_index;
         }
         long zone_set_index = zone_transition->begin_zone_set;
-        unsigned long zone_set_mask = zone_set_index != NONE ? ((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].bsp_active_mask : 0;
+        unsigned long zone_set_mask = zone_set_index != NONE ? ((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].bsp_zone_flags : 0;
         if ((zone_set_mask & bsp_mask) != 0) {
             main_set_active_zone_set(zone_set_index);
             switch_globals->pending = true;
@@ -6589,13 +6589,13 @@ bool player_consider_weapon_interaction(long player_index, long weapon_index, s_
         {
             s_player_interaction saved_interaction = context->interaction;
             unsigned long flags = 0;
-            if (pickup_result.primary[0])
+            if (pickup_result.can_pick_up[0])
                 SET_BIT(flags, 0, true);
-            else if (pickup_result.backpack[0])
+            else if (pickup_result.can_swap_for_current[0])
                 SET_BIT(flags, 1, true);
-            if (pickup_result.primary[1])
+            if (pickup_result.can_pick_up[1])
                 SET_BIT(flags, 2, true);
-            else if (pickup_result.backpack[1])
+            else if (pickup_result.can_swap_for_current[1])
                 SET_BIT(flags, 3, true);
             s_player_interaction interaction;
             memset(&interaction, 0, sizeof(interaction));
@@ -6707,12 +6707,12 @@ void player_approve_pickup_weapon(long player_index, long weapon_index, unit_wea
         {
             if (players_pickup_support_weapon(weapon_index) || players_pickup_must_be_readied(weapon_index))
             {
-                pickup_result->primary[weapon_set_index] = false;
+                pickup_result->can_pick_up[weapon_set_index] = false;
             }
             else
             {
-                pickup_result->primary[weapon_set_index] = false;
-                pickup_result->backpack[weapon_set_index] = false;
+                pickup_result->can_pick_up[weapon_set_index] = false;
+                pickup_result->can_swap_for_current[weapon_set_index] = false;
             }
         }
     }
@@ -6720,8 +6720,8 @@ void player_approve_pickup_weapon(long player_index, long weapon_index, unit_wea
     {
         for (long weapon_set_index = 0; weapon_set_index < 2; weapon_set_index++)
         {
-            pickup_result->primary[weapon_set_index] = false;
-            pickup_result->backpack[weapon_set_index] = false;
+            pickup_result->can_pick_up[weapon_set_index] = false;
+            pickup_result->can_swap_for_current[weapon_set_index] = false;
         }
     }
     for (long inventory_index = 0; inventory_index < 4; inventory_index++)
@@ -6747,24 +6747,24 @@ void player_approve_pickup_weapon(long player_index, long weapon_index, unit_wea
             if (weapon_set_index == 1)
             {
                 if (primary_weapons[weapon_set_index] != NONE && players_pickup_counts(primary_weapons[weapon_set_index]))
-                    pickup_result->primary[weapon_set_index] = false;
+                    pickup_result->can_pick_up[weapon_set_index] = false;
             }
             else if (weapon_counts_towards_inventory_limit(weapon_index))
             {
-                pickup_result->primary[weapon_set_index] = false;
+                pickup_result->can_pick_up[weapon_set_index] = false;
                 if (primary_weapons[weapon_set_index] != NONE
                     && !players_pickup_must_be_readied(primary_weapons[weapon_set_index])
                     && !players_pickup_counts(primary_weapons[weapon_set_index]))
                 {
-                    pickup_result->backpack[weapon_set_index] = false;
+                    pickup_result->can_swap_for_current[weapon_set_index] = false;
                 }
             }
         }
     }
 #if !defined(_XBOX) || defined(__clang__)
     PD_EVENT(PD_EQUIPMENT, player_index & 15, weapon_index & 0xffff,
-             pickup_result->primary[0] | (pickup_result->primary[1] << 1),
-             pickup_result->backpack[0] | (pickup_result->backpack[1] << 1));
+             pickup_result->can_pick_up[0] | (pickup_result->can_pick_up[1] << 1),
+             pickup_result->can_swap_for_current[0] | (pickup_result->can_swap_for_current[1] << 1));
 #endif
 }
 
@@ -7044,7 +7044,7 @@ extern "C" bool player_try_to_use_equipment(long unit_index, const action_reques
         } else if (!action_executing(unit_index, _action_equipment)) {
             c_motor_request motor_request;
             action_submit_event(unit_index, 47);
-            motor_request.m_valid = true;
+            motor_request.m_initialized = true;
             motor_request.action = (e_action)request->action;
             motor_request.m_task = _motor_task_equipment;
             if (motor_system_submit(unit_index, &motor_request) != _motor_result_none) {
@@ -7096,11 +7096,11 @@ static __forceinline void players_spawn_stop_screen_effect(long user_index)
 {
     player_effect_datum *effect = &g_player_effect_globals->effects[user_index];
     memset(&effect->flash, 0, sizeof(effect->flash));
-    effect->flash_ticks = 0;
+    effect->screen_flash_time_left = 0;
     effect->flags &= ~1;
     s_damage_response_screen_tint_definition *values = &effect->tint;
     memset(values, 0, sizeof(effect->tint));
-    effect->tint_ticks = 0;
+    effect->motion_blur_time_left = 0;
     effect->flags &= 0xfd;
 }
 
@@ -7217,7 +7217,7 @@ bool player_spawn(long player_index, const real_point3d *position, const float *
                 const s_player_appearance *appearance = &player->configuration.client.appearance;
                 game_engine_get_change_colors(player_index, appearance, team, colors, &valid);
                 if (valid) {
-                    placement.active_change_colors |= 7;
+                    placement.change_color_override_mask |= 7;
                     memcpy(placement.change_colors, colors, sizeof(colors));
                 }
                 if (globals->options.game_mode != 1)

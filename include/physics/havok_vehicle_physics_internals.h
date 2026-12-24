@@ -18,13 +18,13 @@ struct s_havok_sphere_test
     union { unsigned char hit; bool hit_found; };
     float distance;
     c_global_material_type material;
-    real_point3d position;
+    real_point3d collision_point;
     real_vector3d normal;
-    long surface_index;
+    long surface_flags;
     long object_index;
     long rigid_body_index;
-    unsigned char flag;
-    real_vector3d contact_velocity;
+    unsigned char is_moving_surface;
+    real_vector3d moving_surface_velocity;
 };
 
 typedef char havok_sphere_test_size[(sizeof(s_havok_sphere_test) == 0x40) ? 1 : -1];

@@ -206,7 +206,7 @@ static __forceinline void network_bandwidth_set_estimated_bandwidth(c_network_ob
       observer->m_bandwidth_bps = 0x200000; // Conservative 2 Mbps default until measured (still 16p-capable, avoids fake 16 Mbps)
       observer->m_stream_low_bandwidth = true;
     } else {
-      observer->m_bandwidth_bps = MIN(MAX(bandwidth, observer->m_configuration->stream_minimum_estimated_bandwidth_bps), 0x1000000);
+      observer->m_bandwidth_bps = MIN(MAX(bandwidth, observer->m_configuration->minimum_bandwidth_bps), 0x1000000);
       observer->m_stream_low_bandwidth = estimated;
     }
     observer->reset_bandwidth();

@@ -273,7 +273,7 @@ extern "C" float biped_compute_sprint_speed_scale(long unit_index)
             fraction = PIN(fraction, 0.0f, 1.0f);
             ramp = transition_function_evaluate(1, fraction);
             if (ramp > 0.0f) {
-                unit_flags->state |= 2;
+                unit_flags->generic_flags |= 2;
             }
         }
         speed_scale = (globals->sprint_speed_scale - 1.0f) * ramp + trait_speed;
@@ -584,10 +584,10 @@ bool motor_system_biped_move(long object_index, bool b1, bool b2, bool b3, bool 
         biped->unit.crouch_amount = PIN(biped->unit.crouch_amount + crouch_delta, 0.0f, 1.0f);
         long mover_offset = biped->unit.motor_offset;
         c_motor_program_state *mover = (c_motor_program_state *)((char *)biped + mover_offset);
-        mover->state &= ~1;
+        mover->generic_flags &= ~1;
         if (havok_component_has_active_entity(havok_entry) || !motor_system_biped_input_test_flag(biped->object.physics_flags, 7)) {
             biped->biped.flags &= ~8;
-            object_get_origin(object_index, &biped->biped.position);
+            object_get_origin(object_index, &biped->biped.pathfinding_point);
             biped_clear_pathfinding_cache(object_index);
             if ((biped->object.parent_object_index == -1 && motor_system_biped_input_test_flag(biped->object.physics_flags, 7))
                 || motor_system_biped_input_test_flag(biped->object.physics_flags, 4)) {
@@ -745,7 +745,7 @@ void biped_falling_damage(long object_index)
         real_vector3d early_axis;
         object_get_velocities(object_index, &linear, 0);
         velocity_z = linear.k;
-        short mover_flags = (short)mover->state;
+        short mover_flags = (short)mover->generic_flags;
         if ((mover_flags & 1) != 0 && biped_calculate_crouch_velocity_delta(object_index, &crouch_delta))
             velocity_z -= crouch_delta;
         object_get_center_of_mass(object_index, &center);
@@ -873,7 +873,7 @@ void biped_physics_update_crouch(long biped_index, s_character_physics_update_ou
                 if (internal_object_get_markers_by_string_id(closest_index, 177, &marker, 1, false) == 1)
                 {
                     biped_datum *closest = ((biped_datum *)object_get(closest_index));
-                    if (motor_system_is_relaxed(closest_index) != 1 && game_can_create_additonal_ragdoll(_ragdoll_source_death))
+                    if (motor_system_is_relaxed(closest_index) != 1 && game_can_create_additonal_ragdoll(_ragdoll_source_default))
                     {
                         c_motor_request request;
                         request.setup_force_relaxation_state(_action_none, 2, false);
@@ -907,7 +907,7 @@ void biped_physics_update_crouch(long biped_index, s_character_physics_update_ou
             }
         }
     }
-    mover->state |= 1;
+    mover->generic_flags |= 1;
 }
 
 
@@ -971,7 +971,7 @@ static __forceinline void motor_system_biped_update_input_initialize_dead(s_char
     const c_character_physics_mode_dead_datum *mode,
     bool size_increase, bool size_reset)
 {
-    const real_vector3d *ground_plane = mode->m_contact_ticks ? &mode->m_ground_plane : global_up3d;
+    const real_vector3d *ground_plane = mode->m_contact_ticks ? &mode->m_resting_surface_normal : global_up3d;
     input->desired_up = *ground_plane;
     input->dead_size_increase = size_increase;
     input->dead_size_reset = size_reset;
@@ -1041,7 +1041,7 @@ static __forceinline void motor_system_biped_input_snap_facing(c_character_physi
 
 static __forceinline bool motor_system_biped_transition_channel_valid_inline(const c_animation_channel *channel)
 {
-    return channel->m_enabled && motor_system_biped_update_input_word<36>(channel->m_graph_index) != -1
+    return channel->m_initialized && motor_system_biped_update_input_word<36>(channel->m_graph_index) != -1
         && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
 }
 static __forceinline const c_animation_channel *motor_system_biped_choose_active_channel(
@@ -1184,7 +1184,7 @@ void biped_initialize_character_physics_update_input(long biped_index, s_charact
                 target_position_words[1] = parameters.target_position_words[1];
                 target_position_words[2] = parameters.target_position_words[2];
                 target_radius = parameters.target_radius;
-                distance = parameters.distance;
+                distance = parameters.distance_to_target;
                 target_velocity = parameters.target_velocity;
                 movement = true;
             }
@@ -1236,20 +1236,20 @@ bool motor_system_biped_physics_preupdate_moving(long object_index, s_character_
     c_motor_program_state *motor = (c_motor_program_state *)((char *)biped + biped->unit.motor_offset);
     bool result = false;
     biped_initialize_character_physics_update_input(object_index, input, b0, b1, scale, b2, b3);
-    motor->state &= ~2;
+    motor->generic_flags &= ~2;
     if (!motor_system_biped_input_test_flag(biped->object.physics_flags, 9)
         || !motor_system_biped_input_test_flag(biped->object.damage_flags, 2)
         || (!animation->paused() && !animation->state_channel_finished()
             && !motor_system_biped_animation_flag(unit_animation_flags))) {
         if (motor_system_biped_input_test_flag(biped->biped.flags, 6)) {
             point_from_line2d(&input->acceleration.xy,
-                &biped->biped.velocity, 1.0f, &input->acceleration.xy);
-            biped->biped.velocity = k_real_math_zero_vector3d_storage.xy;
+                &biped->biped.pivot_fixup, 1.0f, &input->acceleration.xy);
+            biped->biped.pivot_fixup = k_real_math_zero_vector3d_storage.xy;
         }
         c_character_physics_component *physics = &biped->biped.physics;
         physics->update(output, input);
         real_vector3d old_facing = biped->object.forward;
-        biped->object.forward = output->facing;
+        biped->object.forward = output->forward;
         input->forward = biped->object.forward;
         unsigned long physics_flags = biped->object.physics_flags;
         biped->object.up = output->up;
@@ -1405,7 +1405,7 @@ void biped_update_desired_facing(long biped_index, bool use_up, short *facing_di
             desired_facing->k = 0.0f;
             limit3d(desired_facing, 1.0f);
             if (biped->unit.player_index == -1 &&
-                !motor_animation_resource_busy(biped_index, _motor_resource_0) &&
+                !motor_animation_resource_busy(biped_index, _motor_resource_state) &&
                 dot_product3d(&movement, movement_vector_ref) > 0.95f &&
                 *facing_direction_ref != -1 &&
                 *facing_direction_ref != facing_direction &&
@@ -1489,12 +1489,12 @@ void biped_update_pathfinding_cache(long object_index, s_character_physics_move_
             break;
         }
     }
-    if (!found && contact->m_other_object_index != -1) {
+    if (!found && contact->m_contact_point_object_index != -1) {
         object_datum *other =
-            (object_datum *)((biped_datum *)object_get_and_verify_type(contact->m_other_object_index, 1));
+            (object_datum *)((biped_datum *)object_get_and_verify_type(contact->m_contact_point_object_index, 1));
         if (motor_system_biped_input_test_flag(other->object_flags, 22)) {
             biped->biped.pathfinding_instanced_geometry_index = -1;
-            biped->biped.pathfinding_object_index = contact->m_other_object_index;
+            biped->biped.pathfinding_object_index = contact->m_contact_point_object_index;
             biped->biped.pathfinding_structure_index = contact->m_structure_bsp_index;
             biped->biped.pathfinding_surface_index = -1;
             biped->biped.pathfinding_bsp_reference = -1;
@@ -1502,8 +1502,8 @@ void biped_update_pathfinding_cache(long object_index, s_character_physics_move_
         }
     }
     biped->biped.ground_point = contact->m_position;
-    biped->biped.ground_normal = contact->m_normal;
-    normalize3d_with_default(&biped->biped.ground_normal, &k_real_math_identity_matrix_storage.up);
-    biped->biped.m_flags.set(_biped_flag_3, true);
-    biped->biped.position = biped->biped.ground_point;
+    biped->biped.pathfinding_ground_collision_normal = contact->m_normal;
+    normalize3d_with_default(&biped->biped.pathfinding_ground_collision_normal, &k_real_math_identity_matrix_storage.up);
+    biped->biped.m_flags.set(_biped_pathfinding_ground_collision_valid_bit, true);
+    biped->biped.pathfinding_point = biped->biped.ground_point;
 }

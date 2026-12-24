@@ -6,26 +6,26 @@
 
 struct s_player_spawn_influence
 {
-    float inner_radius, outer_radius, upper_height, lower_height, weight;
+    float full_weight_radius, falloff_radius, upper_height, lower_height, weight;
 };
 
 struct s_netgame_goal_spawn_influence
 {
-    float inner_radius, outer_radius, upper_height, lower_height, weight;
+    float full_weight_radius, falloff_radius, upper_height, lower_height, weight;
 };
 
 
 struct s_weapon_spawn_influence
 {
     s_tag_reference weapon;
-    float inner_radius, outer_radius, height, weight;
+    float full_weight_range, falloff_range, falloff_cone_radius, weight;
 };
 struct s_vehicle_spawn_influence
 {
     s_tag_reference vehicle;
-    float inner_radius;
-    float velocity_scale;
-    float minimum_speed;
+    float pill_radius;
+    float lead_time_seconds;
+    float minimum_velocity;
     float weight;
 };
 struct s_equipment_spawn_influence
@@ -36,8 +36,8 @@ struct s_equipment_spawn_influence
 struct s_projectile_spawn_influence
 {
     s_tag_reference projectile;
-    float velocity_scale;
-    float inner_radius;
+    float lead_time_seconds;
+    float collision_cylinder_radius;
     float weight;
 };
 struct s_multiplayer_constants

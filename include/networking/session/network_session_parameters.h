@@ -133,9 +133,9 @@ public:
     __forceinline bool get(const game_machine_options **machine_options, const game_player_options **player_options) const
     {
         bool result = false;
-        if (get_allowed() && m_data.valid)
+        if (get_allowed() && m_data.initial_participants_exist)
         {
-            *machine_options = &m_data.machine_options;
+            *machine_options = &m_data.initial_machines;
             *player_options = m_data.player_options;
             result = true;
         }

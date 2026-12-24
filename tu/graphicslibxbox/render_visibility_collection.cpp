@@ -112,7 +112,7 @@ extern "C" void render_visibility_camera_collection_compute(
     ::render_visibility_build_projection(
         camera, projection, cluster, &visibility);
     ((c_visibility_collection *)&g_visibility_globals.collection_input)
-        ->compute(_collection_type_0, flag ? 256 : 0, &visibility, 1, &visibility.basis_to_world.position, 1024.0f, 0, cluster, a, b);
+        ->compute(_visibility_collection_type_camera, flag ? 256 : 0, &visibility, 1, &visibility.basis_to_world.position, 1024.0f, 0, cluster, a, b);
 }
 
 // @address 0x16a978 render_visibility_compute_object_state
@@ -125,10 +125,10 @@ extern "C" void render_visibility_compute_object_state(long object_index, s_rend
         return;
     if (((1 << header->object_type) & 0x1003) != 0)
     {
-        info->shader_extern_info->camouflage = (unsigned char)(
+        info->shader_extern_info->active_camo_amount = (unsigned char)(
             PIN(((unit_datum *)object)->unit.active_camouflage, k_visibility_zero, k_visibility_one) * 255.0f);
         float shield_fraction = render_visibility_collection_saturate((object->shield_vitality - k_visibility_one) * 0.2f);
-        info->shader_extern_info->shield = (unsigned char)(shield_fraction * 255.0f);
+        info->shader_extern_info->overshield_amount = (unsigned char)(shield_fraction * 255.0f);
         float damage_fraction = render_visibility_collection_saturate(object->current_shield_damage);
         info->shader_extern_info->shield_damage = (unsigned char)(damage_fraction * 255.0f);
         const long &equipment_index = OBJECT_GET(object_index, unit_datum, _object_mask_unit)->unit.equipment_object_index;
@@ -137,17 +137,17 @@ extern "C" void render_visibility_compute_object_state(long object_index, s_rend
             float active_fraction = render_visibility_collection_equipment_fraction(equipment_index);
             if (active_fraction > k_visibility_epsilon)
             {
-                info->shader_extern_info->shield = MAX(info->shader_extern_info->shield, 127);
+                info->shader_extern_info->overshield_amount = MAX(info->shader_extern_info->overshield_amount, 127);
             }
         }
-        info->shader_extern_info->override_material = 0;
+        info->shader_extern_info->tron_amount = 0;
     }
     else
     {
-        info->shader_extern_info->camouflage = 0;
-        info->shader_extern_info->shield = 0;
+        info->shader_extern_info->active_camo_amount = 0;
+        info->shader_extern_info->overshield_amount = 0;
         info->shader_extern_info->shield_damage = 0;
-        info->shader_extern_info->override_material = 0;
+        info->shader_extern_info->tron_amount = 0;
     }
     info->shader_extern_info->bounding_sphere.i = object->bounding_center.x;
     info->shader_extern_info->bounding_sphere.j = object->bounding_center.y;
@@ -156,7 +156,7 @@ extern "C" void render_visibility_compute_object_state(long object_index, s_rend
     if (visibility_object_flag_test(object->flags))
     {
         info->cinematic_clip_plane_mask = 0UL;
-        long group_count = cinematic_new_globals->group_count;
+        long group_count = cinematic_new_globals->clip_count;
         s_cinematics_new_group *group = &cinematic_new_globals->groups[0];
         for (long group_index = 0; group_index < group_count; ++group_index)
         {
@@ -175,7 +175,7 @@ extern "C" void render_visibility_compute_object_state(long object_index, s_rend
     {
         s_model_definition *model_definition = TAG_GET('hlmt', s_model_definition, model_tag_index);
         if ((model_definition->flags & 1) != 0)
-            info->shader_extern_info->camouflage = 255;
+            info->shader_extern_info->active_camo_amount = 255;
     }
 }
 
@@ -338,8 +338,8 @@ extern "C" bool render_visibility_update_object(long object_index, float distanc
                 render_visibility_compute_object_state(object_index, info);
 
             bool reuse_skinning = previous_lod != -1 && info->level_of_detail == previous_lod && info->shader_extern_info &&
-                info->shader_extern_info->skinning_offset != -1 &&
-                info->shader_extern_info->frame_index == (c_render_globals::get_frame_index() & 0x3fffffff);
+                info->shader_extern_info->cpu_memory_pool_designator != -1 &&
+                info->shader_extern_info->render_frame_allocated == (c_render_globals::get_frame_index() & 0x3fffffff);
             bool changed;
             success = visibility_render_objects_update_geometry_cache(object_index, info->definition_index, view_index,
                                   &info->level_of_detail, previous_lod_argument,
@@ -363,8 +363,8 @@ extern "C" bool render_visibility_update_object(long object_index, float distanc
                     {
                         if (info->shader_extern_info && !changed && !lod_changed)
                         {
-                            info->shader_extern_info->frame_index = c_render_globals::get_frame_index() & 0x3fffffff;
-                            info->shader_extern_info->skinning_offset = info->skinning_memory_designator;
+                            info->shader_extern_info->render_frame_allocated = c_render_globals::get_frame_index() & 0x3fffffff;
+                            info->shader_extern_info->cpu_memory_pool_designator = info->skinning_memory_designator;
                         }
                         s_model_skinning *skinning = 0;
                         if (info->skinning_memory_designator != -1 && !(info->skinning_memory_designator & (long)0x80000000))
@@ -376,7 +376,7 @@ extern "C" bool render_visibility_update_object(long object_index, float distanc
                         success = false;
                 }
                 else
-                    info->skinning_memory_designator = info->shader_extern_info->skinning_offset;
+                    info->skinning_memory_designator = info->shader_extern_info->cpu_memory_pool_designator;
 
                 if (!reuse_skinning && success)
                 {
@@ -414,13 +414,13 @@ static __forceinline s_object_marker_globals *render_visibility_collection_get_o
 static __forceinline void render_visibility_collection_object_marker_begin()
 {
     s_object_marker_globals *globals = render_visibility_collection_get_object_marker_globals();
-    globals->active = true;
-    globals->mark++;
+    globals->object_marker_initialized = true;
+    globals->marker_magic_number++;
 }
 
 static __forceinline void render_visibility_collection_object_marker_end()
 {
-    render_visibility_collection_get_object_marker_globals()->active = false;
+    render_visibility_collection_get_object_marker_globals()->object_marker_initialized = false;
 }
 
 // @address 0x18d390

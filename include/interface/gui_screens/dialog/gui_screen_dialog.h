@@ -28,7 +28,7 @@ public:
     __forceinline c_dialog_screen_widget_dialog_items_datasource(long *values, long count) : m_current_item_count(count)
     {
         for (long i = 0; i < count; ++i)
-            m_values[i] = values[i];
+            m_item_names[i] = values[i];
     }
     virtual void get_column_names(long *const column_names, long *column_count)
     {
@@ -39,12 +39,12 @@ public:
 protected:
     virtual long get_current_item_count_internal();
 public:
-    long m_values[4];
+    long m_item_names[4];
     long m_current_item_count;
 };
 typedef char dialog_items_datasource_size[(sizeof(void *) != 4 || ((sizeof(c_dialog_screen_widget_dialog_items_datasource) == 0x120))) ? 1 : -1];
 typedef char dialog_items_datasource_values_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_dialog_screen_widget_dialog_items_datasource, m_values) == 0x10c))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_dialog_screen_widget_dialog_items_datasource, m_item_names) == 0x10c))) ? 1 : -1];
 
 class c_gui_dialog_screen_widget : public c_gui_screen_widget {
 public:

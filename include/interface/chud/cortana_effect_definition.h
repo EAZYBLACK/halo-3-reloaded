@@ -20,17 +20,17 @@ struct s_cortana_effect_sound
 
 struct s_cortana_effect_definition
 {
-    long scenario_name;
-    long frame_count;
+    long script_activation_name;
+    long effect_length_ticks;
     c_typed_tag_block<s_cortana_effect_sound> sounds;
     s_tag_data data1;
     s_tag_data data2;
     s_tag_reference cinematic_scene;
     long anchor_name;
     c_typed_tag_block<s_cortana_effect_postprocessing> postprocessing;
-    s_tag_block gravemind;
-    s_tag_block unused;
-    s_tag_block cortana;
+    s_tag_block texcam_effect_params;
+    s_tag_block widgets;
+    s_tag_block composite_effect_params;
 };
 typedef char cortana_effect_sound_size[(sizeof(s_cortana_effect_sound) == 0x14) ? 1 : -1];
 typedef char cortana_effect_sound_reference_offset[(offsetof(s_cortana_effect_sound, sound.index) == 0x10) ? 1 : -1];

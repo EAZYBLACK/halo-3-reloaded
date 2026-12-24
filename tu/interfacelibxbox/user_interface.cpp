@@ -181,8 +181,8 @@ void user_interface_update(float elapsed_seconds)
 #endif
     unsigned long milliseconds = clock->milliseconds.peek();
     long player_count = tls_player_mapping_globals()->local_player_count;
-    bool player_count_changed = clock->player_count != player_count;
-    clock->player_count = player_count;
+    bool player_count_changed = clock->active_user_count != player_count;
+    clock->active_user_count = player_count;
     if (g_main_halt_requested)
         main_halt_and_display_errors();
     game_globals_storage *game = tls_game_globals();
@@ -218,15 +218,15 @@ void user_interface_update(float elapsed_seconds)
         {
             long now = clock->milliseconds.peek();
             __lwsync();
-            _InterlockedExchange(&clock->last_input.value, now);
+            _InterlockedExchange(&clock->last_event_handled_milliseconds.value, now);
         }
         if (user_interface_is_idle_timeout_expired())
             bink_playback_play_idle_movie();
-        g_user_interface_globals.main_menu_music.update();
+        g_user_interface_globals.music_manager.update();
         if (tls_game_globals()->options.game_mode == 3)
         {
             __lwsync();
-            _InterlockedExchange(&clock->shell_last_input.value, milliseconds);
+            _InterlockedExchange(&clock->last_fancy_render_time.value, milliseconds);
         }
         do
         {
@@ -241,14 +241,14 @@ void user_interface_update(float elapsed_seconds)
             }
             else if (tls_game_globals()->options.game_mode != 1)
                 break;
-            if (!clock->error_posted && bink_is_idle_and_drive_empty())
+            if (!clock->campaign_custom_music_warning_shown && bink_is_idle_and_drive_empty())
             {
                 g_gui_error_manager.post_error_with_custom_message(0x20087, 0, 0, k_any_controller, false, true);
-                clock->error_posted = true;
+                clock->campaign_custom_music_warning_shown = true;
             }
         } while (false);
     }
-    if (clock->exit_start_time != -1 && GetTickCount() > (unsigned long)(clock->exit_start_time + 2000))
+    if (clock->user_interface_shutdown_start_time != -1 && GetTickCount() > (unsigned long)(clock->user_interface_shutdown_start_time + 2000))
     {
         if (g_utility_drive_mounted)
             XFlushUtilityDrive();
@@ -290,9 +290,9 @@ const s_user_interface_tag_globals *user_interface_tag_globals_try_and_get(void)
 c_gui_data *interface_get_global_datasource(long identifier)
 {
     c_gui_data *result = 0;
-    for (int i = 0; i < g_user_interface_globals.count; i++) {
-        if (g_user_interface_globals.entries[i].m_name == identifier) {
-            result = (c_gui_data *)&g_user_interface_globals.entries[i];
+    for (int i = 0; i < g_user_interface_globals.global_datasources_count; i++) {
+        if (g_user_interface_globals.global_datasources[i].m_name == identifier) {
+            result = (c_gui_data *)&g_user_interface_globals.global_datasources[i];
             break;
         }
     }
@@ -331,7 +331,7 @@ void c_user_interface_main_menu_music::update()
   bool flags_set = bink_globals.active && bink_globals.enabled;
   if (flags_set)
     value = 0;
-  if (g_user_interface_globals.exit_start_time != -1)
+  if (g_user_interface_globals.user_interface_shutdown_start_time != -1)
     value = 0;
   bool locked = render_is_load_recently_complete();
   if (locked)
@@ -360,8 +360,8 @@ void c_user_interface_main_menu_music::change_state_update()
   if (m_requested_state == 1)
   {
     const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
-    if (globals != 0 && globals->looping_sound.index != -1)
-      m_looping_sound_index = (int)unattached_looping_sound_start(globals->looping_sound.index, -1, 1.0f);
+    if (globals != 0 && globals->main_menu_music.index != -1)
+      m_looping_sound_index = (int)unattached_looping_sound_start(globals->main_menu_music.index, -1, 1.0f);
   }
   else if (m_looping_sound_index != -1)
   {
@@ -389,7 +389,7 @@ void c_user_interface_main_menu_music::update_game_shell_music_state()
   e_gui_location state = screen->get_gui_location();
   switch (state) {
   case 0:
-    if (g_user_interface_globals.exit_start_time != -1)
+    if (g_user_interface_globals.user_interface_shutdown_start_time != -1)
       return;
     m_game_shell_state = 1;
     return;
@@ -463,18 +463,18 @@ extern "C" void user_interface_dispose_from_old_map(void)
     }
     user_interface_dispose_custom_bitmaps(&g_gui_custom_bitmap_storage_data);
     for (long window_index = 0; window_index < k_number_of_windows; window_index++) {
-      while (g_window_manager.m_screen_count[window_index].peek() > 0)
-        g_window_manager.dispose_screen(g_window_manager.m_screens[window_index][0]);
+      while (g_window_manager.m_current_channel_count[window_index].peek() > 0)
+        g_window_manager.dispose_screen(g_window_manager.m_channels[window_index][0]);
     }
     g_window_manager.m_script_thread_index = -1;
     font_cache_unlock(&lock);
   }
-  g_user_interface_globals.main_menu_music.reset();
-  for (long i = 0; i < g_user_interface_globals.count; i++) {
-    c_gui_data *entry = &g_user_interface_globals.entries[i];
+  g_user_interface_globals.music_manager.reset();
+  for (long i = 0; i < g_user_interface_globals.global_datasources_count; i++) {
+    c_gui_data *entry = &g_user_interface_globals.global_datasources[i];
     entry->dispose();
   }
-  g_user_interface_globals.count = 0;
+  g_user_interface_globals.global_datasources_count = 0;
 }
 
 extern "C" {
@@ -486,8 +486,8 @@ static __forceinline bool user_interface_idle_screen_is_open()
     c_window_manager *stacks = &g_window_manager;
     c_gui_screen_widget *screen = 0;
     long screen_name = NONE;
-    if (stacks->m_screen_count[4].peek() > 0
-        && (screen = stacks->m_screens[4][stacks->m_screen_count[4].peek() - 1]) != 0)
+    if (stacks->m_current_channel_count[4].peek() > 0
+        && (screen = stacks->m_channels[4][stacks->m_current_channel_count[4].peek() - 1]) != 0)
         screen_name = screen->get_name();
     // TU2 (12070): the message-of-the-day popup (0x10005) over the main menu counts as idle too.
     return screen_name == 0x10080 || screen_name == 0x10005;
@@ -514,14 +514,14 @@ extern "C" bool user_interface_is_idle_timeout_expired(void)
                         const s_user_interface_shared_globals *shared = ::user_interface_shared_tag_globals_try_and_get();
                         long timeout_seconds;
                         if (shared != 0)
-                            timeout_seconds = shared->timeout;
+                            timeout_seconds = shared->attract_mode_delay_seconds;
                         else
                             timeout_seconds = 75;
                         s_user_interface_globals *clock
                             = &g_user_interface_globals;
                         long timeout_ms = timeout_seconds * 1000;
                         unsigned long milliseconds = clock->milliseconds.peek();
-                        unsigned long last_input = clock->last_input.peek();
+                        unsigned long last_input = clock->last_event_handled_milliseconds.peek();
                         unsigned long last = MAX(g_bink_last_activity_time, last_input);
                         unsigned long elapsed = milliseconds - last;
                         bool open = user_interface_idle_screen_is_open();
@@ -576,9 +576,9 @@ extern "C" void user_interface_set_player_count_mode(void)
 extern "C" void user_interface_get_projection_plane_distances(float *first, float *second, float *third)
 {
   const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
-  *first = globals ? globals->first : 10.0f;
-  *second = globals ? globals->second : 100.0f;
-  *third = globals ? globals->third : 1000.0f;
+  *first = globals ? globals->near_clip_plane_distance : 10.0f;
+  *second = globals ? globals->projection_plane_distance : 100.0f;
+  *third = globals ? globals->far_clip_plane_distance : 1000.0f;
 }
 
 // @address 0x485fc0 get_alpha_is_external_beta
@@ -621,15 +621,15 @@ struct s_user_interface_shared_globals const * user_interface_shared_tag_globals
 void user_interface_initialize_global_datasources(void)
 {
     const s_user_interface_shared_globals *tag = ::user_interface_shared_tag_globals_try_and_get();
-    g_user_interface_globals.count = 0;
+    g_user_interface_globals.global_datasources_count = 0;
     if (tag != 0) {
         for (int i = 0; i < tag->global_datasources.count; i++) {
             int index = ((s_tag_reference *)tag->global_datasources.address)[i].index;
             if (index != -1) {
                 int *p = TAG_GET('dsrc', int, index);
-                g_user_interface_globals.entries[g_user_interface_globals.count] = c_gui_tag_datasource(index);
-                g_user_interface_globals.entries[g_user_interface_globals.count].initialize(*p);
-                g_user_interface_globals.count++;
+                g_user_interface_globals.global_datasources[g_user_interface_globals.global_datasources_count] = c_gui_tag_datasource(index);
+                g_user_interface_globals.global_datasources[g_user_interface_globals.global_datasources_count].initialize(*p);
+                g_user_interface_globals.global_datasources_count++;
             }
         }
     }
@@ -681,15 +681,15 @@ void user_interface_initialize_for_new_map(void)
     zero = 0;
     g_window_manager.m_fade = visibility_projections_and_volumes_zero;
     g_window_manager.m_fade_in = zero;
-    g_window_manager.m_fade_held = zero;
+    g_window_manager.m_fade_out_and_quit_campaign = zero;
     // match: 0x485938: volatile pointer cast preserves memory access order
     clock_value = g_user_interface_globals.milliseconds.peek();
     __lwsync();
     // match: 0x485938: volatile pointer cast preserves memory access order
-    _InterlockedExchange(&g_user_interface_globals.new_map_milliseconds.value, clock_value);
+    _InterlockedExchange(&g_user_interface_globals.last_scenario_load_time_milliseconds.value, clock_value);
     __lwsync();
     // match: 0x485938: volatile pointer cast preserves memory access order
-    _InterlockedExchange(&g_user_interface_globals.shell_last_input.value, 0);
+    _InterlockedExchange(&g_user_interface_globals.last_fancy_render_time.value, 0);
     user_interface_initialize_global_datasources();
     user_interface_update_alternate_title();
     user_interface_set_player_count_mode();
@@ -723,7 +723,7 @@ void user_interface_initialize(void)
     __lwsync();
     _InterlockedExchange(&g_user_interface_globals.flags.value, 0);
     __lwsync();
-    _InterlockedExchange(&g_user_interface_globals.active_controller.value, -1);
+    _InterlockedExchange(&g_user_interface_globals.reload_from_persistent_storage_controler_at_next_map_load.value, -1);
     user_interface_controller_initialize();
     __lwsync();
     _InterlockedExchange(&g_user_interface_globals.campaign_id.value, -1);
@@ -732,10 +732,10 @@ void user_interface_initialize(void)
     __lwsync();
     _InterlockedExchange(&g_user_interface_globals.campaign_difficulty.value, -1);
     __lwsync();
-    _InterlockedExchange(&g_user_interface_globals.shell_last_input.value, 0);
-    g_user_interface_globals.exit_start_time = -1;
-    g_user_interface_globals.player_count = 0;
-    g_user_interface_globals.error_posted = 0;
+    _InterlockedExchange(&g_user_interface_globals.last_fancy_render_time.value, 0);
+    g_user_interface_globals.user_interface_shutdown_start_time = -1;
+    g_user_interface_globals.active_user_count = 0;
+    g_user_interface_globals.campaign_custom_music_warning_shown = 0;
     memset(&g_user_interface_networking_globals, 0, sizeof(g_user_interface_networking_globals));
     g_user_interface_networking_globals.controller = -1;
     g_user_interface_networking_globals.screen_name = -1;
@@ -894,8 +894,8 @@ extern "C" void user_interface_render_windows(
     }
 }
 
-typedef char ui_datasource_registry_entries_offset[(offsetof(s_user_interface_globals, entries) == 0x40) ? 1 : -1];
-typedef char ui_datasource_registry_count_offset[(sizeof(void *) != 4 || (offsetof(s_user_interface_globals, count) == 0x2240)) ? 1 : -1];
+typedef char ui_datasource_registry_global_datasources_offset[(offsetof(s_user_interface_globals, global_datasources) == 0x40) ? 1 : -1];
+typedef char ui_datasource_registry_global_datasources_count_offset[(sizeof(void *) != 4 || (offsetof(s_user_interface_globals, global_datasources_count) == 0x2240)) ? 1 : -1];
 
 s_user_interface_globals g_user_interface_globals;
 

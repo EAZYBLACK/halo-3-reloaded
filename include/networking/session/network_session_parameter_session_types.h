@@ -9,7 +9,7 @@ struct s_network_session_parameter_session_mode
 {
     long sequence;
     e_network_session_mode mode;
-    unsigned long time;
+    unsigned long session_mode_timestamp;
 };
 
 struct s_network_session_parameter_session_size

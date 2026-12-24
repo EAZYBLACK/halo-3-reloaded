@@ -32,11 +32,11 @@ public:
     __forceinline bool is_map_load_pending() const { return (m_flags & 1) != 0; }
 private:
     life_cycle_in_game_handler_flags m_flags;
-    bool m_x41;
-    unsigned long m_time;
-    unsigned long m_index;
+    bool m_handled_simulation_abort;
+    unsigned long m_time_of_handled_campaign_quit;
+    unsigned long m_simulation_aborted_timestamp;
 public:
-    __int64 m_match_start_time;
+    __int64 m_game_instance;
 };
 
 typedef char life_cycle_in_game_handler_size[(sizeof(void *) != 4 || ((sizeof(c_life_cycle_state_handler_in_game) == 0x40))) ? 1 : -1];

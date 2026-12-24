@@ -10,10 +10,10 @@
 
 struct s_sound_permutation_dialogue_info
 {
-    long mouth_aperture_offset;
-    long mouth_aperture_count;
+    long mouth_data_offset;
+    long mouth_data_size;
     long lipsync_data_offset;
-    long lipsync_data_count;
+    long lipsync_data_size;
 };
 struct s_lipsync_keyframe {
     short time;
@@ -43,7 +43,7 @@ struct s_sound_extra_info {
 
 struct s_sound_encoded_dialogue_section
 {
-    s_tag_data mouth_aperture;
+    s_tag_data encoded_data;
     c_typed_tag_block<s_sound_permutation_dialogue_info> dialogue_info;
     c_typed_tag_block<s_sound_extra_info> facial_animation;
 };
@@ -76,9 +76,9 @@ struct s_sound_promotion_rule
 {
     short pitch_range_index;
     short count;
-    float timeout_seconds;
-    long threshold;
-    long increment;
+    float playback_suppression_time;
+    long promotion_rollover_time;
+    long impulse_promotion_time;
 };
 struct s_sound_promotion
 {

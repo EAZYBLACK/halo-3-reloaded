@@ -9,8 +9,8 @@ enum e_matchmaking_prepare_map_flags
     _matchmaking_prepare_map_request_next_game_and_map_bit = 0,
     _matchmaking_prepare_map_downloading_bit = 1,
     _matchmaking_prepare_map_started_bit = 2,
-    _matchmaking_prepare_map_game_variant_downloaded_bit = 3,
-    _matchmaking_prepare_map_map_variant_downloaded_bit = 4
+    _matchmaking_prepare_map_game_variant_ready_bit = 3,
+    _matchmaking_prepare_map_map_variant_ready_bit = 4
 };
 
 #include "networking/logic/life_cycle/life_cycle_state_transition_types.h"
@@ -41,8 +41,8 @@ public:
     typedef c_flags_no_init<e_matchmaking_prepare_map_flags, unsigned char, 5> t_flags;
     t_flags m_flags;
     unsigned long m_start_time;
-    unsigned long m_time2;
-    unsigned long m_time3;
+    unsigned long m_countdown_start_time;
+    unsigned long m_loading_start_time;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
@@ -50,7 +50,7 @@ typedef char prepare_map_handler_size[(sizeof(void *) != 4 || ((sizeof(c_life_cy
 typedef char prepare_map_handler_start_time_offset[
     (sizeof(void *) != 4 || ((offsetof(c_life_cycle_state_handler_matchmaking_prepare_map, m_start_time) == 0x2c))) ? 1 : -1];
 typedef char prepare_map_handler_time3_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_life_cycle_state_handler_matchmaking_prepare_map, m_time3) == 0x34))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_life_cycle_state_handler_matchmaking_prepare_map, m_loading_start_time) == 0x34))) ? 1 : -1];
 #endif
 
 #endif // NETWORKING_LOGIC_LIFE_CYCLE_LIFE_CYCLE_HANDLER_MATCHMAKING_PREPARE_MAP_H

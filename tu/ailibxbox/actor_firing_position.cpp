@@ -115,7 +115,7 @@ struct relocate_unit_index { unsigned long value; };
 
 // Complete 0x584-byte dynamic firing set, shared by both lookup paths.
 typedef char dynamic_firing_set_size[(sizeof(dynamic_firing_set_datum) == 0x584) ? 1 : -1];
-typedef char dynamic_firing_set_points_offset[(offsetof(dynamic_firing_set_datum, points) == 0x44) ? 1 : -1];
+typedef char dynamic_firing_set_firing_positions_offset[(offsetof(dynamic_firing_set_datum, firing_positions) == 0x44) ? 1 : -1];
 
 firing_position_ref FP_REF_NONE = { -1, -1 };
 firing_position_ref FP_REF_CURRENT = { -2, -1 };
@@ -163,22 +163,22 @@ firing_position_definition *firing_position_ref_get_definition(firing_position_r
 {
   firing_position_definition *result = 0;
   if (!fp_ref_equals(handle, FP_REF_NONE)) {
-    if ((handle.block & 0x8000) && !fp_ref_equals(handle, FP_REF_CURRENT)) {
+    if ((handle.source_index & 0x8000) && !fp_ref_equals(handle, FP_REF_CURRENT)) {
       s_data_array *data = dynamic_firing_set_data;
-      long block_index = handle.block & 0x7fff;
+      long block_index = handle.source_index & 0x7fff;
       long index = handle.index;
       if (block_index != -1 && block_index >= 0 && block_index < data->first_unallocated) {
         dynamic_firing_set_datum *block = (dynamic_firing_set_datum *)(data->data + data->size * block_index);
         if (block->identifier != 0 && index >= 0 && index < block->position_count &&
             ((1 << (index & 31)) & block->initialized_points.get_bits_direct()[index >> 5]))
-          result = &block->points[index];
+          result = &block->firing_positions[index];
       }
     } else if (fp_ref_equals(handle, FP_REF_CURRENT)) {
       if (g_current_firing_position_valid)
         result = &global_current_firing_position_definition;
     } else {
       long index = handle.index;
-      zone_definition *block = &((zone_definition *)global_scenario->zones.address)[(unsigned short)handle.block];
+      zone_definition *block = &((zone_definition *)global_scenario->zones.address)[(unsigned short)handle.source_index];
       if (index >= 0 && index < block->firing_positions.count)
         result = &((firing_position_definition *)block->firing_positions.address)[index];
     }
@@ -188,12 +188,12 @@ firing_position_definition *firing_position_ref_get_definition(firing_position_r
 
 bool area_valid_firing_positions(short zone_index, short area_index, firing_position_ref reference) {
  bool result = false;
- if ((reference.block & 0x8000) == 0 && !fp_ref_equals(reference, FP_REF_CURRENT) &&
-     zone_index != -1 && area_index != -1 && zone_index == reference.block) {
+ if ((reference.source_index & 0x8000) == 0 && !fp_ref_equals(reference, FP_REF_CURRENT) &&
+     zone_index != -1 && area_index != -1 && zone_index == reference.source_index) {
   zone_definition *zone = &((zone_definition *)global_scenario->zones.address)[(unsigned short)zone_index];
   area_definition *area = &((area_definition *)zone->areas.address)[area_index];
-  result = reference.index >= area->first_firing_position &&
-           reference.index < area->first_firing_position + area->firing_position_count;
+  result = reference.index >= area->starting_index &&
+           reference.index < area->starting_index + area->firing_position_count;
  }
  return result;
 }
@@ -211,14 +211,14 @@ extern "C" bool consider_firing_position(long actor_index, actor_datum *actor, f
     definition = firing_position_ref_get_definition(reference);
     if (definition != 0 && (short)definition->cluster != -1) {
         if (context != 0) {
-            if (context->allow_unreachable == 0 && context->prefer_special == 0 &&
+            if (context->flying == 0 && context->allow_flying == 0 &&
                 (definition->sector == NONE ||
                  ((definition->flags & 64) == 0 && (definition->flags & 32) == 0))) {
                 tr30 = 0;
             } else {
                 tr30 = _rotl((unsigned short)definition->flags, 27) & 1;
-                if (context->require_special == 0) {
-                    if (context->allow_either != 0) {
+                if (context->perch_only == 0) {
+                    if (context->allow_perch != 0) {
                         tr30 = 1;
                     } else {
                         tr30 = tr30 == 0;
@@ -398,10 +398,10 @@ static __forceinline bool actor_firing_position_perch(c_destination_orders *orde
 {
  bool result = false;
  if (orders->type != 0) {
-  orders->action.type = 0;
+  orders->action.ai_action = 0;
   c_path_destination destination;
   if (orders->to_raw(actor_index, &destination, 0)) {
-   orders->action.type = 3;
+   orders->action.ai_action = 3;
    orders->action.point_valid = true;
    orders->action.point = destination.point;
    orders->action.direction.type = 5;
@@ -439,8 +439,8 @@ firing_position_ref actor_change_firing_position(
     result = orders.to_firing_position(reference);
     firing_position *corner = position;
     if (result && position && corner->cornering != 0) {
-     if (orders.corner(actor_index, &corner->cornering_point, &corner->cornering_normal, corner->cornering, corner->cornering_left)) {
-      actor->current_firing_position_point = corner->cornering_point;
+     if (orders.corner(actor_index, &corner->marker_point, &corner->marker_alignment, corner->cornering, corner->cornering_open)) {
+      actor->current_firing_position_point = corner->marker_point;
       actor->discarded_position_valid = true;
      }
     } else if (definition->flags & 32) {
@@ -499,7 +499,7 @@ void pre_evaluator_leader_dist(long actor_index, firing_position_evaluation_cont
   float leader_distance = 8.0f;
 #endif
   long leader_index = squad_get_leader((short)actor->squad_index);
-  if (properties && properties->leader_distance_override > k_real_zero_storage) leader_distance = properties->leader_distance_override;
+  if (properties && properties->absolute_max_dist_from_leader > k_real_zero_storage) leader_distance = properties->absolute_max_dist_from_leader;
   real_point3d destination;
   actor_get_destination(leader_index, &destination);
   short index = 0;
@@ -516,7 +516,7 @@ void pre_evaluator_leader_dist(long actor_index, firing_position_evaluation_cont
 // @address 0x578fc8 ?pre_evaluator_cornering@@YAXJPAUfiring_position_evaluation_context@@FPAUfiring_position@@@Z
 void pre_evaluator_cornering(long actor_index, firing_position_evaluation_context *context, short count, firing_position *positions)
 {
-  if (context->evaluate_cornering == 0) return;
+  if (context->allow_cornering == 0) return;
   if (count <= 0) return;
   for (short index = 0; index < count; index++, positions++) {
     if (positions->cornering != 0) positions->score += 2.5f;
@@ -541,12 +541,12 @@ void pre_evaluator_uncover(long actor_index, firing_position_evaluation_context 
   firing_position *position = positions;
   for (short index = 0; index < count; index++, position++) {
     if (position->valid) {
-      if (position->evaluation_distance < (float)context->minimum_distance || position->distance < (float)context->minimum_distance) continue;
+      if (position->path_distance_to_target < (float)context->target_distance_min || position->path_closest_approach_to_target < (float)context->target_distance_min) continue;
       float evaluation = 0.0f;
-      if ((float)context->maximum_distance <= 0.0f || position->evaluation_distance < (float)context->maximum_distance) {
+      if ((float)context->target_distance_max <= 0.0f || position->path_distance_to_target < (float)context->target_distance_max) {
         evaluation = 20.0f;
       } else {
-        float distance = (float)context->maximum_distance + 20.0f - position->evaluation_distance;
+        float distance = (float)context->target_distance_max + 20.0f - position->path_distance_to_target;
         if (distance > 0.0f) evaluation = distance;
       }
       actor_firing_position_uncover_add_evaluation(context, position, evaluation, 4, false);
@@ -565,10 +565,10 @@ void pre_evaluator_hint_plane(long actor_index, firing_position_evaluation_conte
   firing_position *position = positions;
   for (short index = 0; index < count; index++, position++) {
    if (position->valid) {
-    bool negative = hint_context->negative;
+    bool negative = hint_context->target_vector_avoid;
     real_vector3d direction;
-    if (!negative && hint_context->has_firing_direction) direction = position->firing_direction;
-    else direction = position->second;
+    if (!negative && hint_context->find_path_direction_from_target) direction = position->path_direction_from_target;
+    else direction = position->direction_from_target;
     direction.k = 0.0f;
     normalize3d(&direction);
     float alignment = actor_firing_position_hint_dot(&hint_context->target_hint_vector, &direction);
@@ -593,23 +593,23 @@ void pre_evaluator_panic(long actor_index, firing_position_evaluation_context *c
         if (position->valid) {
             float panic_score = 0.0f;
             // match: 0x579648: the zero branch keeps the bge-then-b pair and loads target_distance before the fmr of 0.0f
-            if (position->target_distance < context->panic_distance) {
+            if (position->path_distance_from_actor < context->panic_distance) {
                 panic_score = 0.0f;
             } else {
                 float double_panic_distance = context->panic_distance * 2.0f;
-                if (position->target_distance < double_panic_distance) {
-                    panic_score = (position->target_distance - context->panic_distance) / context->panic_distance * 8.0f;
-                } else if (position->target_distance < context->panic_maximum_distance) {
-                    panic_score = (context->panic_maximum_distance - position->target_distance) * 8.0f /
-                        (context->panic_maximum_distance - double_panic_distance);
+                if (position->path_distance_from_actor < double_panic_distance) {
+                    panic_score = (position->path_distance_from_actor - context->panic_distance) / context->panic_distance * 8.0f;
+                } else if (position->path_distance_from_actor < context->maximum_allowable_range) {
+                    panic_score = (context->maximum_allowable_range - position->path_distance_from_actor) * 8.0f /
+                        (context->maximum_allowable_range - double_panic_distance);
                 }
             }
             position->score += panic_score;
-            if (position->special && context->standing == 1) {
+            if (position->leader_area && context->standing == 1) {
                 position->score += 8.0f;
             }
             if (context->evaluate_danger) {
-                float danger_distance_squared = position->danger_distance_squared;
+                float danger_distance_squared = position->linear_distance_squared_to_target;
                 float danger_score;
                 if (danger_distance_squared < context->danger_minimum_distance * context->danger_minimum_distance) {
                     danger_score = 0.0f;
@@ -661,37 +661,37 @@ void pre_evaluator_guard(long actor_index, firing_position_evaluation_context *c
 {
  short index;
  firing_position *position;
- if (context->panic_maximum_distance > 0.0f) {
+ if (context->maximum_allowable_range > 0.0f) {
   for (index = 0, position = positions; index < count; index++, position++) {
    if (position->valid) {
-    float evaluation = actor_firing_position_guard_near_score * (1.0f - position->target_distance / context->panic_maximum_distance);
+    float evaluation = actor_firing_position_guard_near_score * (1.0f - position->path_distance_from_actor / context->maximum_allowable_range);
     evaluation = MAX(evaluation, 0.0f);
     actor_firing_position_add_evaluation(context, position, evaluation, 12, false);
    }
   }
  }
- if (context->facing_check) {
+ if (context->facing_preference_valid) {
   for (index = 0, position = positions; index < count; index++, position++) {
    if (position->valid) {
     real_vector3d direction;
-    actor_firing_position_guard_direction(&direction, position->definition->facing);
-    float facing_x = position->second.i;
-    float facing_y = position->second.j;
-    float facing_z = position->second.k;
-    if (facing_x * direction.i + facing_y * direction.j + facing_z * direction.k > context->facing_threshold) {
+    actor_firing_position_guard_direction(&direction, position->definition->yaw);
+    float facing_x = position->direction_from_target.i;
+    float facing_y = position->direction_from_target.j;
+    float facing_z = position->direction_from_target.k;
+    if (facing_x * direction.i + facing_y * direction.j + facing_z * direction.k > context->facing_preference_dot) {
      position->rejected = true;
-     if (!context->debug) position->valid = false;
+     if (!context->allow_rejected_positions) position->valid = false;
     }
    }
   }
  }
- if (context->guard) {
+ if (context->direction_preference_valid) {
   bool found = false;
   float minimum = actor_firing_position_guard_maximum;
   float maximum = actor_firing_position_guard_minimum;
   for (index = 0, position = positions; index < count; index++, position++) {
    if (position->valid) {
-    float distance = actor_firing_position_guard_dot(&position->position, &context->guard_plane);
+    float distance = actor_firing_position_guard_dot(&position->position, &context->direction_preference_vector);
     if (distance < minimum) minimum = distance;
     if (distance > maximum) maximum = distance;
     found = true;
@@ -702,10 +702,10 @@ void pre_evaluator_guard(long actor_index, firing_position_evaluation_context *c
    if (range > 0.2f && range < actor_firing_position_guard_maximum) {
     for (index = 0, position = positions; index < count; index++, position++) {
      if (position->valid) {
-      float distance = actor_firing_position_guard_dot(&position->position, &context->guard_plane);
+      float distance = actor_firing_position_guard_dot(&position->position, &context->direction_preference_vector);
       float evaluation = (distance - minimum) / range;
       evaluation = MIN(MAX(evaluation, 0.0f), 1.0f);
-      if (!context->guard_negative) evaluation = 1.0f - evaluation;
+      if (!context->direction_preference_maximize) evaluation = 1.0f - evaluation;
       evaluation *= actor_firing_position_guard_plane_score;
       actor_firing_position_add_evaluation(context, position, evaluation, 50, false);
      }
@@ -713,9 +713,9 @@ void pre_evaluator_guard(long actor_index, firing_position_evaluation_context *c
    }
   }
  }
- if (context->penalize_unconcealed) {
+ if (context->prefer_perch) {
   for (index = 0, position = positions; index < count; index++, position++) {
-   if (position->valid && !position->concealed) position->hide_score -= actor_firing_position_guard_concealment_score;
+   if (position->valid && !position->perch_point) position->hide_score -= actor_firing_position_guard_concealment_score;
   }
  }
 }
@@ -725,7 +725,7 @@ void pre_evaluator_postsearch(long actor_index,firing_position_evaluation_contex
  firing_position *position=positions;
  for(short i=0;i<count;i++,position++) {
   if(position->valid) {
-   float evaluation=8.0f * (1.0f-position->evaluation_distance/20.0f);
+   float evaluation=8.0f * (1.0f-position->path_distance_to_target/20.0f);
    evaluation=evaluation>0.0f ? evaluation:0.0f;
    actor_firing_position_add_evaluation(context,position,evaluation,12,false);
   }
@@ -733,8 +733,8 @@ void pre_evaluator_postsearch(long actor_index,firing_position_evaluation_contex
 }
 static __forceinline float actor_firing_position_hide_evaluate(const firing_position *position,float hide_distance) {
  float score=0.0f;
- if(position->distance<3.402823466e+38F) {
-  float fraction=position->distance/(0.8f*hide_distance);
+ if(position->path_closest_approach_to_target<3.402823466e+38F) {
+  float fraction=position->path_closest_approach_to_target/(0.8f*hide_distance);
   score=-8.0f*MIN(MAX(1.0f-fraction,0.0f),1.0f);
  }
  return score;
@@ -742,11 +742,11 @@ static __forceinline float actor_firing_position_hide_evaluate(const firing_posi
 // @address 0x579b18 ?pre_evaluator_hide@@YAXJPAUfiring_position_evaluation_context@@FPAUfiring_position@@@Z
 void pre_evaluator_hide(long actor_index,firing_position_evaluation_context *context,short count,firing_position *positions) {
  actor_datum *actor=&((actor_datum *)actor_data->data)[datum_index_to_absolute_index(actor_index)];
- if(context->hide && context->hide_distance>0.0f) {
+ if(context->hide && context->target_current_distance>0.0f) {
   firing_position *position=positions;
   for(short i=0;i<count;i++,position++) {
    if(position->valid) {
-    float score=actor_firing_position_hide_evaluate(position,context->hide_distance);
+    float score=actor_firing_position_hide_evaluate(position,context->target_current_distance);
     position->hide_score=score+position->hide_score;
    }
   }
@@ -763,13 +763,13 @@ void pre_evaluator_hide(long actor_index,firing_position_evaluation_context *con
 bool post_evaluator_flying(long actor_index, firing_position_evaluation_context *context, firing_position *position)
 {
  actor_datum *actor = &((actor_datum *)actor_data->data)[datum_index_to_absolute_index(actor_index)];
- if (context->allow_unreachable ||
-     (context->prefer_concealed && (!position || position->concealed)) ||
-     (context->prefer_special && (!position || position->reachable))) {
+ if (context->flying ||
+     (context->allow_fly_to_perch && (!position || position->perch_point)) ||
+     (context->allow_flying && (!position || position->flight_point))) {
   if (!position) {
-   context->score += 15.0f;
+   context->post_evaluation_bound += 15.0f;
   } else if (position->valid) {
-   if (path_3d_available(&context->test_position, (const c_ai_point3d *)position->definition,
+   if (path_3d_available(&context->center_of_mass, (const c_ai_point3d *)position->definition,
                          actor->root_vehicle_index, position->original_index,
                          &context->flight_cache)) {
     float evaluation = 15.0f;
@@ -793,7 +793,7 @@ bool post_evaluator_pursuit(long actor_index, firing_position_evaluation_context
  if (position) {
   if (context->danger_maximum) {
    float evaluation;
-   switch (position->type) {
+   switch (position->line_of_sight) {
    case 0: evaluation = 10.0f; break;
    case 1: evaluation = 5.0f; break;
    default: evaluation = 0.0f; break;
@@ -804,7 +804,7 @@ bool post_evaluator_pursuit(long actor_index, firing_position_evaluation_context
    long examined_time = -1;
    short examined_count = 0;
    bool unexamined = true;
-   if (position->type == 0 && position->target_distance < 6.0f) {
+   if (position->line_of_sight == 0 && position->path_distance_from_actor < 6.0f) {
     examined_time = time;
     examined_count = 7;
     unexamined = false;
@@ -839,10 +839,10 @@ bool post_evaluator_hide(long actor_index, firing_position_evaluation_context *c
  bool result = true;
  if (context->hide) {
   if (!position) {
-   context->score += 15.0f;
-  } else if (position->concealed && context->prefer_special) {
+   context->post_evaluation_bound += 15.0f;
+  } else if (position->perch_point && context->allow_flying) {
    float evaluation = 0.0f;
-   switch (position->type) {
+   switch (position->line_of_sight) {
    case 2: evaluation = 15.0f; break;
    case 4: evaluation = 12.0f; break;
    case 3: evaluation = 8.0f; break;
@@ -851,7 +851,7 @@ bool post_evaluator_hide(long actor_index, firing_position_evaluation_context *c
    actor_firing_position_add_evaluation(context, position, evaluation, 19, false);
   } else {
    float evaluation = 0.0f;
-   switch (position->type) {
+   switch (position->line_of_sight) {
    case 2: evaluation = 12.0f; break;
    case 4: evaluation = 10.0f; break;
    case 3: evaluation = 4.0f; break;
@@ -859,7 +859,7 @@ bool post_evaluator_hide(long actor_index, firing_position_evaluation_context *c
     if (position->definition->flags & 16) break;
     // fall through
    case 0:
-    if (context->allow_exposed) evaluation = -10.0f;
+    if (context->dont_reject_visible_points) evaluation = -10.0f;
     else if (actor_firing_position_reject(context, position)) position->valid = false;
     break;
    }
@@ -873,12 +873,12 @@ bool post_evaluator_hide(long actor_index, firing_position_evaluation_context *c
 // @address 0x57b1c0 ?post_evaluator_guard@@YA_NJPAUfiring_position_evaluation_context@@PAUfiring_position@@@Z
 bool post_evaluator_guard(long actor_index, firing_position_evaluation_context *context, firing_position *position)
 {
-  if (context->guard && context->guard_valid) {
+  if (context->direction_preference_valid && context->direction_preference_cover) {
     if (!position) {
-      context->score += 6.0f;
+      context->post_evaluation_bound += 6.0f;
     } else {
       float evaluation = 0.0f;
-      switch (position->type) {
+      switch (position->line_of_sight) {
       case 0: case 1: evaluation = 0.0f; break;
       case 2: case 4: evaluation = 6.0f; break;
       case 3: evaluation = 3.0f; break;
@@ -894,10 +894,10 @@ bool post_evaluator_guard(long actor_index, firing_position_evaluation_context *
 bool post_evaluator_vehicle_cover(long actor_index,firing_position_evaluation_context *context,firing_position *position) {
  if (context->vehicle_cover) {
   if (!position) {
-   context->score+=10.0f;
+   context->post_evaluation_bound+=10.0f;
   } else {
    float evaluation=0.0f;
-   long type=position->type;
+   long type=position->line_of_sight;
    switch(type) {
    case 1: case 4: evaluation=2.0f; break;
    case 0: evaluation=10.0f; break;
@@ -917,15 +917,15 @@ bool post_evaluator_uncover(long actor_index, firing_position_evaluation_context
   bool result = true;
   if (context->uncover) {
     if (!position) {
-      context->score += 20.0f;
+      context->post_evaluation_bound += 20.0f;
     } else {
       float evaluation = 0.0f;
-      switch (position->type) {
+      switch (position->line_of_sight) {
       case 0: evaluation = 20.0f; break;
       case 1: evaluation = 10.0f; break;
       default: {
-        float distance = context->hide_distance - 7.5f;
-        if (distance < 0.0f || position->danger_distance_squared > distance * distance) {
+        float distance = context->target_current_distance - 7.5f;
+        if (distance < 0.0f || position->linear_distance_squared_to_target > distance * distance) {
           if (actor_firing_position_reject(context, position)) position->valid = false;
         }
         break;
@@ -943,14 +943,14 @@ bool post_evaluator_attack(long actor_index, firing_position_evaluation_context 
   bool result = true;
   if (context->attack) {
     if (!position) {
-      context->score += context->special ? 6.0f : 15.0f;
+      context->post_evaluation_bound += context->target_line_of_sight_optional ? 6.0f : 15.0f;
     } else {
       float evaluation = 0.0f;
-      switch (position->type) {
-      case 0: evaluation = context->special ? 6.0f : 15.0f; break;
-      case 1: evaluation = context->special ? 2.5f : 5.0f; break;
+      switch (position->line_of_sight) {
+      case 0: evaluation = context->target_line_of_sight_optional ? 6.0f : 15.0f; break;
+      case 1: evaluation = context->target_line_of_sight_optional ? 2.5f : 5.0f; break;
       default:
-        if (!context->special && actor_firing_position_reject(context, position)) position->valid = false;
+        if (!context->target_line_of_sight_optional && actor_firing_position_reject(context, position)) position->valid = false;
         break;
       }
       actor_firing_position_add_evaluation(context, position, evaluation, 15, false);
@@ -980,7 +980,7 @@ static const s_firing_position_post_evaluator g_firing_position_post_evaluators[
 void firing_position_pre_evaluate(long actor_index, firing_position_evaluation_context *context, short count, firing_position *positions)
 {
   for (const s_firing_position_pre_evaluator *evaluator = g_firing_position_pre_evaluators; evaluator->function; evaluator++) {
-    if ((1 << context->type) & evaluator->mask) evaluator->function(actor_index, context, count, positions);
+    if ((1 << context->evaluation_mode) & evaluator->mask) evaluator->function(actor_index, context, count, positions);
   }
 }
 // @address 0x57b550 ?firing_position_post_evaluate@@YA_NJPAUfiring_position_evaluation_context@@PAUfiring_position@@@Z
@@ -990,7 +990,7 @@ bool firing_position_post_evaluate(long actor_index, firing_position_evaluation_
   const s_firing_position_post_evaluator *evaluator = g_firing_position_post_evaluators;
   do {
     if (!evaluator->function) break;
-    if ((1 << context->type) & evaluator->mask) result = evaluator->function(actor_index, context, position);
+    if ((1 << context->evaluation_mode) & evaluator->mask) result = evaluator->function(actor_index, context, position);
     evaluator++;
   } while (result);
   return result;
@@ -999,14 +999,14 @@ bool firing_position_post_evaluate(long actor_index, firing_position_evaluation_
 bool firing_position_forced_evaluation(long actor_index, firing_position_evaluation_context *context, firing_position *position)
 {
  position->penalty = 0.0f;
- position->preferred = false;
+ position->rejected = false;
  position->hide_score = 0.0f;
  position->valid = true;
- position->evaluated_penalty = 0.0f;
- position->forced = false;
- position->evaluated_hide_score = 0.0f;
- if (!context->allow_unreachable && !position->definition->sector_ref.valid()) {
-  position->preferred = true;
+ position->pre_preference = 0.0f;
+ position->avoided = false;
+ position->pre_avoidance = 0.0f;
+ if (!context->flying && !position->definition->sector_ref.valid()) {
+  position->rejected = true;
   position->valid = false;
  }
  if (position->valid) {
@@ -1014,8 +1014,8 @@ bool firing_position_forced_evaluation(long actor_index, firing_position_evaluat
   if (position->valid) {
    if (context->evaluate_danger)
     firing_position_compute_line_of_sight(actor_index, context, position);
-   position->evaluated_penalty = position->penalty;
-   position->evaluated_hide_score = position->hide_score;
+   position->pre_preference = position->penalty;
+   position->pre_avoidance = position->hide_score;
    position->valid = firing_position_post_evaluate(actor_index, context, position);
   }
  }
@@ -1027,8 +1027,8 @@ bool firing_position_compare(long index1,long index2,void *context) {
  const firing_position *position2=&global_temporary_sort_firing_position_array[index2];
  if(position1->valid != position2->valid)
   return (position1->valid ? -1 : 1)>0;
- if(position1->preferred != position2->preferred)
-  return (position1->preferred ? 1 : -1)>0;
+ if(position1->rejected != position2->rejected)
+  return (position1->rejected ? 1 : -1)>0;
  float score1=position1->base_score+position1->secondary_score;
  float score2=position2->base_score+position2->secondary_score;
  if(score1>score2) return false;
@@ -1071,7 +1071,7 @@ bool actor_nearby_firing_positions(long actor_index, c_ai_point3d *point, c_sect
   while (!found && squad_area_iterator_next(&iterator) != -1) {
    zone_definition *zone = &((zone_definition *)global_scenario->zones.address)[(unsigned short)iterator.zone_index];
    area_definition *area = &((area_definition *)zone->areas.address)[iterator.area_index];
-   for (short index = area->first_firing_position; index < area->first_firing_position + area->firing_position_count; index++) {
+   for (short index = area->starting_index; index < area->starting_index + area->firing_position_count; index++) {
     if (index >= 0 && index < zone->firing_positions.count) {
      firing_position_definition *position = &((firing_position_definition *)zone->firing_positions.address)[index];
      if (::ai_distance_squared3d(point, &position->point) < radius * radius) {
@@ -1101,8 +1101,8 @@ void path_distance_to_target_flying_point(firing_position *position, firing_posi
  real_vector3d vector;
  actor_firing_position_vector_from_points(&context->target_position, &position->position, &vector);
  if (!(actor_firing_position_magnitude_squared(&vector) >= 400.0f)) {
-  position->evaluation_distance = normalize3d(&vector);
-  if (context->has_firing_direction != 0) position->firing_direction = vector;
+  position->path_distance_to_target = normalize3d(&vector);
+  if (context->find_path_direction_from_target != 0) position->path_direction_from_target = vector;
  }
 }
 // @address 0xdb4b0 actor_get_area_flags
@@ -1169,30 +1169,30 @@ short area_get_available_firing_positions(long actor_index, long zone_index, lon
    area_definition *area = &((area_definition *)zone->areas.address)[area_index];
    if ((actor->root_vehicle_index != -1) == ((area->flags & 1) != 0)) {
     // every caller passes max_positions = 512
-    for (short index = area->first_firing_position; *position_count < 512 && index < area->first_firing_position + area->firing_position_count;
+    for (short index = area->starting_index; *position_count < 512 && index < area->starting_index + area->firing_position_count;
         index++) {
      firing_position_ref reference;
      reference.index = index;
-     reference.block = (short)zone_index;
+     reference.source_index = (short)zone_index;
      if (consider_firing_position(actor_index, actor, reference, context) &&
          new_firing_position(actor_index, reference, &positions[*position_count], context))
      {
       switch (type) {
       case 1:
-       positions[*position_count].primary = true;
+       positions[*position_count].search_area = true;
        break;
       case 2:
-       positions[*position_count].special = true;
+       positions[*position_count].leader_area = true;
        break;
       }
       short index = (*position_count)++;
       firing_position *position = &positions[index];
-      positions[index].enabled = (flags & 1) != 0;
-      positions[index].concealed = (position->definition->flags & 0x20) != 0;
-      positions[index].reachable = (position->definition->flags & 0x40) == 0;
+      positions[index].goal_area = (flags & 1) != 0;
+      positions[index].perch_point = (position->definition->flags & 0x20) != 0;
+      positions[index].flight_point = (position->definition->flags & 0x40) == 0;
      }
     }
-    if (context && context->prefer_special)
+    if (context && context->allow_flying)
      flight_evaluation_cache_add_area(&context->flight_cache, (short)zone_index, (short)area_index);
    }
   }
@@ -1210,7 +1210,7 @@ bool actor_get_dynamic_firing_positions(
  for (short index = 0; index < set->position_count && *position_count < 512; index++) {
   firing_position_ref reference;
   reference.index = index;
-  reference.block = (short)(dynamic_set_index | 0x8000);
+  reference.source_index = (short)(dynamic_set_index | 0x8000);
   if (consider_firing_position(actor_index, actor, reference, context) &&
       new_firing_position(actor_index, reference, &positions[*position_count], context))
   {
@@ -1241,7 +1241,7 @@ bool firing_position_setup_current_definition(long actor_index)
    definition->normal.yaw = 0.0f;
    definition->normal.pitch = 0.0f;
    definition->cluster = location->bsp_index == definition->sector.structure_bsp_index ? location->cluster_index : -1;
-   definition->facing = 0.0f;
+   definition->yaw = 0.0f;
    definition->flags = 0;
    definition->unknown = 0;
    definition->flags |= 64;
@@ -1273,7 +1273,7 @@ extern "C" void actor_move_to_firing_position_update_status(long actor_index, fi
    while (squad_area_iterator_next(&iterator) != -1) {
     if (area_valid_firing_positions(iterator.zone_index, iterator.area_index, reference)) {
      if (iterator.iterator_type == 2) {
-      squads_area_zone_set_entry *entry = &((squads_area_zone_set_entry *)iterator.zone_set->address)[iterator.zone_set_index];
+      squads_area_zone_set_entry *entry = &((squads_area_zone_set_entry *)iterator.zone_set->address)[iterator.area_ref_index];
       flag = (entry->flags & 1) != 0;
       valid = entry->type == 1;
      }
@@ -1311,22 +1311,22 @@ void pre_evaluator_combatmove(long actor_index, firing_position_evaluation_conte
 {
  actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
  bool following = false;
- if (context->combat_disabled) return;
+ if (context->directional_driving) return;
  float proximity_weight = 12.0f;
  if (context->evaluate_danger) {
   character_weapon_properties *weapon = actor_weapon_properties_get(actor_index);
   if (weapon) {
-   if (context->hide_distance > 1.5f * weapon->maximum_range) proximity_weight = 0.0f;
-   else if (context->hide_distance > weapon->maximum_range)
-    proximity_weight *= 1.0f - (context->hide_distance - weapon->maximum_range) / 0.5f * weapon->maximum_range;
+   if (context->target_current_distance > 1.5f * weapon->maximum_range) proximity_weight = 0.0f;
+   else if (context->target_current_distance > weapon->maximum_range)
+    proximity_weight *= 1.0f - (context->target_current_distance - weapon->maximum_range) / 0.5f * weapon->maximum_range;
   }
   proximity_weight = MAX(proximity_weight, 4.0f);
  }
  if (proximity_weight > 0.0f) {
   firing_position *position = positions;
   for (short index = 0; index < count; index++, position++) {
-   if (position->valid && position->target_distance < context->panic_maximum_distance) {
-    float fraction = position->target_distance / context->panic_maximum_distance;
+   if (position->valid && position->path_distance_from_actor < context->maximum_allowable_range) {
+    float fraction = position->path_distance_from_actor / context->maximum_allowable_range;
     float normalized = 1.0f - fraction;
     if (normalized < 0.0f) normalized = 0.0f;
     float evaluation = proximity_weight * normalized;
@@ -1339,16 +1339,16 @@ void pre_evaluator_combatmove(long actor_index, firing_position_evaluation_conte
   if (::squad_valid_task(squad) &&
       ((s_task *)((s_objective *)global_scenario->objectives.address)[squad->objective_index].tasks.address)[squad->task_index].follow_mode !=
           0 &&
-      squad->follow_object_index != -1)
+      squad->follow_target_unit_index != -1)
   {
-   unit_datum *object = (unit_datum *)datum_get<s_object_header>(object_header_data, squad->follow_object_index)->datum;
+   unit_datum *object = (unit_datum *)datum_get<s_object_header>(object_header_data, squad->follow_target_unit_index)->datum;
    if (!game_team_is_enemy((e_game_team)actor->team, (e_game_team)object->unit.team)) {
     float minimum_squared, maximum_squared;
-    actor_get_desired_follow_range(actor_index, squad->follow_object_index, &minimum_squared, &maximum_squared);
+    actor_get_desired_follow_range(actor_index, squad->follow_target_unit_index, &minimum_squared, &maximum_squared);
     float minimum = square_root(minimum_squared);
     float maximum = square_root(maximum_squared);
     real_point3d origin;
-    object_get_origin(squad->follow_object_index, &origin);
+    object_get_origin(squad->follow_target_unit_index, &origin);
     firing_position *position = positions;
     for (short index = 0; index < count; index++, position++) {
      if (position->valid) {
@@ -1365,7 +1365,7 @@ void pre_evaluator_combatmove(long actor_index, firing_position_evaluation_conte
    }
   }
  }
- if (context->combat_position_count > 0) {
+ if (context->friend_attack_vector_count > 0) {
   firing_position *position = positions;
   for (short index = 0; index < count; index++, position++) {
    short primary_blockage = 0;
@@ -1373,7 +1373,7 @@ void pre_evaluator_combatmove(long actor_index, firing_position_evaluation_conte
    short reverse_blockage = 0;
    if (position->valid) {
     float minimum_distance = 3.402823466e+38f;
-    for (short test_index = 0; test_index < context->combat_test_count; test_index++) {
+    for (short test_index = 0; test_index < context->attack_vector_count; test_index++) {
      float distance = 0.0f;
      if (context->combat_tests[test_index].type == 0 || context->combat_tests[test_index].type == 1) {
       short blockage = actor_perception_compute_target_blockage(&context->combat_tests[test_index].origin,
@@ -1381,8 +1381,8 @@ void pre_evaluator_combatmove(long actor_index, firing_position_evaluation_conte
       if (distance < minimum_distance) minimum_distance = distance;
       if (context->combat_tests[test_index].type == 0) secondary_blockage = MAX(secondary_blockage, blockage);
       else if (context->combat_tests[test_index].type == 1) primary_blockage = MAX(primary_blockage, blockage);
-      if (blockage == 0 && context->has_second_direction) {
-       short reverse = actor_perception_compute_target_blockage(&context->combat_tests[test_index].origin, &position->second,
+      if (blockage == 0 && context->find_direction_from_target) {
+       short reverse = actor_perception_compute_target_blockage(&context->combat_tests[test_index].origin, &position->direction_from_target,
            &position->position, context->combat_tests[test_index].object_index, 0, 0);
        reverse_blockage = MAX(reverse_blockage, reverse);
       }
@@ -1419,7 +1419,7 @@ bool squad_get_available_firing_positions(long actor_index, long squad_index, fi
 {
  squad_area_iterator iterator;
  short flags = actor_get_area_flags(actor_index);
- bool enabled_only = context ? context->enabled_areas_only : false;
+ bool enabled_only = context ? context->goal_points_only : false;
  bool result = squad_area_iterator_new(&iterator, (short)squad_index, flags, actor_get_area_type(actor_index), enabled_only,
      (e_pureform)actor_pureform_get_firing_point_selection_form((int)actor_index));
  if (iterator.iterator_type == 2 && context)
@@ -1428,7 +1428,7 @@ bool squad_get_available_firing_positions(long actor_index, long squad_index, fi
   short area_type = 0;
   short area_flags = 0;
   if (iterator.iterator_type == 2) {
-   squads_area_zone_set_entry *area = &((squads_area_zone_set_entry *)iterator.zone_set->address)[iterator.zone_set_index];
+   squads_area_zone_set_entry *area = &((squads_area_zone_set_entry *)iterator.zone_set->address)[iterator.area_ref_index];
    area_type = area->type;
    area_flags = area->flags;
   }
@@ -1483,13 +1483,13 @@ void firing_position_compute_line_of_sight(long actor_index, firing_position_eva
 {
  actor_datum *actor = &((actor_datum *)actor_data->data)[datum_index_to_absolute_index(actor_index)];
  real_vector3d normal;
- if (position->concealed)
+ if (position->perch_point)
   firing_position_get_normal(firing_position_ref_get_definition(position->original_index), &normal);
- short type = context->type;
+ short type = context->evaluation_mode;
  if (type == 5 && !context->danger_maximum) {
-  if (position->target_distance < 6.0f) {
+  if (position->path_distance_from_actor < 6.0f) {
    real_point3d estimated_position;
-   actor_estimate_position(actor->unit_index, 1, &position->position, position->concealed ? &normal : 0, 0, 0, &estimated_position);
+   actor_estimate_position(actor->unit_index, 1, &position->position, position->perch_point ? &normal : 0, 0, 0, &estimated_position);
    s_cluster_reference cluster;
    if (position->definition->flags & 8)
     cluster = ai_scenario_find_cluster_index(&position->position, global_zero_vector3d);
@@ -1497,12 +1497,12 @@ void firing_position_compute_line_of_sight(long actor_index, firing_position_eva
     actor_firing_position_set_cluster(&cluster, position->definition->sector.structure_bsp_index, position->definition->cluster_index);
    else
     cluster = actor_firing_position_invalid_cluster();
-   position->type = ai_test_line_of_sight(&actor->position.head,
+   position->line_of_sight = ai_test_line_of_sight(&actor->position.head,
        (unsigned char)actor->position.location.cluster_reference.bsp_index != 255 ? actor->position.location.cluster_reference :
            actor_firing_position_invalid_cluster(), &estimated_position,
        cluster, 0, true, -1, actor_firing_position_root(actor->unit_index), actor->root_vehicle_index != -1, true, 0, 0);
   } else {
-   position->type = 4;
+   position->line_of_sight = 4;
   }
  } else {
   real_point3d estimated_position;
@@ -1515,14 +1515,14 @@ void firing_position_compute_line_of_sight(long actor_index, firing_position_eva
   estimate_type = 4;
   mode = 0;
   real_vector3d direction;
-  if (weapon && context->use_weapon_estimate && (weapon->flags & 2)) {
+  if (weapon && context->allow_crouching && (weapon->flags & 2)) {
    estimate_type = 5;
   } else if (type == 1 || type == 2) {
-   estimate_type = context->use_weapon_estimate ? 2 : 1;
-  } else if (context->has_estimate_direction) {
+   estimate_type = context->allow_crouching ? 2 : 1;
+  } else if (context->has_gun_offset_stand) {
    estimate_type = 3;
-   estimate_direction = &context->estimate_direction;
-   actor_firing_position_vector_from_points(&position->position, &context->estimate_target_position, &direction);
+   estimate_direction = &context->gun_offset_stand;
+   actor_firing_position_vector_from_points(&position->position, &context->target_head_position, &direction);
    if (normalize2d(&direction.xy) > 0.0f) {
     direction.k = 0.0f;
     forward = &direction;
@@ -1530,7 +1530,7 @@ void firing_position_compute_line_of_sight(long actor_index, firing_position_eva
     forward = &actor->facing_vector;
    }
   }
-  actor_estimate_position(actor->unit_index, estimate_type, &position->position, position->concealed ? &normal : 0, forward,
+  actor_estimate_position(actor->unit_index, estimate_type, &position->position, position->perch_point ? &normal : 0, forward,
       estimate_direction, &estimated_position);
   }
   {
@@ -1539,13 +1539,13 @@ void firing_position_compute_line_of_sight(long actor_index, firing_position_eva
    case 2: case 5: estimated_position.z -= 0.1f; break;
    }
   }
-  switch (context->type) {
+  switch (context->evaluation_mode) {
   case 1: mode = 2; break;
   case 2: mode = (short)(((unsigned long)~position->definition->flags >> 3) & 2); break;
   case 3: mode = 1; break;
   }
   bool alternate;
-  if (context->type == 2 || context->type == 1) alternate = false;
+  if (context->evaluation_mode == 2 || context->evaluation_mode == 1) alternate = false;
   else alternate = true;
   s_cluster_reference cluster;
   if (position->definition->flags & 8) {
@@ -1572,13 +1572,13 @@ void firing_position_compute_line_of_sight(long actor_index, firing_position_eva
    target = context->line_of_sight_target;
    target_cluster = context->target_cluster;
    target_object = context->target_object_index;
-  } else if (context->guard && context->guard_valid) {
-   actor_firing_position_sight_point_from_line(&estimated_position, &context->guard_plane, 1.5f, &target);
+  } else if (context->direction_preference_valid && context->direction_preference_cover) {
+   actor_firing_position_sight_point_from_line(&estimated_position, &context->direction_preference_vector, 1.5f, &target);
    target_cluster = actor_firing_position_invalid_cluster();
    target_object = -1;
   }
-  position->type = ai_test_line_of_sight(&estimated_position, cluster, &target, target_cluster, mode, true, target_object,
-      actor_firing_position_root(actor->unit_index), actor->root_vehicle_index != -1, alternate, 0, &position->transparent_line_of_sight);
+  position->line_of_sight = ai_test_line_of_sight(&estimated_position, cluster, &target, target_cluster, mode, true, target_object,
+      actor_firing_position_root(actor->unit_index), actor->root_vehicle_index != -1, alternate, 0, &position->two_sided_obstruction);
   }
  }
 }
@@ -1744,9 +1744,9 @@ struct firing_position_ref actor_active_select_firing_position(
     firing_position_ref result;
     firing_position_ref current_reference;
     if (!fp_ref_equals(actor->firing_position_reference, FP_REF_NONE) && actor->firing_position_locked)
-        context->use_current_position = 0;
+        context->allow_outside_range = 0;
     else
-        context->use_current_position = 1;
+        context->allow_outside_range = 1;
     result = actor_select_firing_position(actor_index, context, position, selected_index, area_path_state, area_path_state_valid);
     if (fp_ref_equals(result, FP_REF_NONE))
     {
@@ -1758,12 +1758,12 @@ struct firing_position_ref actor_active_select_firing_position(
             {
                 if (context->evaluate_danger)
                 {
-                    position->danger_distance_squared = actor_firing_position_combat_distance_squared3d(&context->target_position,
+                    position->linear_distance_squared_to_target = actor_firing_position_combat_distance_squared3d(&context->target_position,
                         &position->position);
                 }
                 else
                 {
-                    position->danger_distance_squared = 0.0f;
+                    position->linear_distance_squared_to_target = 0.0f;
                 }
                 if (!firing_position_forced_evaluation(actor_index, context, position))
                     current_reference = FP_REF_NONE;
@@ -1784,29 +1784,29 @@ extern "C" short actor_get_available_firing_positions(
  bool check_dynamic = false;
  actor_datum *actor = &((actor_datum *)actor_data->data)[datum_index_to_absolute_index(actor_index)];
  if (context != 0 && context->include_current_position && new_firing_position(actor_index, FP_REF_CURRENT, positions, context)) {
-  positions->enabled = (actor->goal_status == 3);
-  positions->primary = actor->flying;
+  positions->goal_area = (actor->goal_status == 3);
+  positions->search_area = actor->flying;
   bool special = (context->standing == 2 || context->standing == 3);
   count = 1;
-  positions->special = special;
+  positions->leader_area = special;
  }
  if (actor->dynamic_firing_set_index != -1) {
   if (actor->attached_vehicle_index != -1) {
    actor_get_dynamic_firing_positions(actor_index, positions, &count, 512, context);
    return count;
   }
-  check_dynamic = (context == 0 || !context->ignore_dynamic_firing_positions);
+  check_dynamic = (context == 0 || !context->disallow_dynamic_positions);
  }
  if (actor->squad_index != -1) {
   squad_get_available_firing_positions(actor_index, actor->squad_index, positions, &count, 512, context);
  }
  if (check_dynamic) {
-  if (context != 0 && context->type == 4 && actor->squad_index != -1 && count > 0) {
+  if (context != 0 && context->evaluation_mode == 4 && actor->squad_index != -1 && count > 0) {
    squad_datum *squad = &((squad_datum *)squad_data->data)[datum_index_to_absolute_index(actor->squad_index)];
    if (::squad_valid_task((::squad_datum *)squad) &&
        ((s_task *)((s_objective *)global_scenario->objectives.address)[squad->objective_index].tasks.address)[squad->task_index].follow_mode !=
            0 &&
-       squad->follow_object_index != -1 && !actor->seeking_squad)
+       squad->follow_target_unit_index != -1 && !actor->seeking_squad)
     check_dynamic = false;
   }
   if (check_dynamic) {
@@ -1849,37 +1849,37 @@ void actor_setup_evaluation_context(long actor_index, firing_position_evaluation
 {
  actor_datum *actor = &((actor_datum *)actor_data->data)[datum_index_to_absolute_index(actor_index)];
  if (actor_is_giant(actor))
-  context->panic_maximum_distance = 200.0f;
+  context->maximum_allowable_range = 200.0f;
  else if (actor->vehicle_driver_type > 0)
-  context->panic_maximum_distance = 40.0f;
+  context->maximum_allowable_range = 40.0f;
  else if (actor->use_object)
-  context->panic_maximum_distance = 40.0f;
+  context->maximum_allowable_range = 40.0f;
  else
-  context->panic_maximum_distance = 20.0f;
- if (context->radius == 0.0f)
-  context->radius = context->panic_maximum_distance;
+  context->maximum_allowable_range = 20.0f;
+ if (context->maximum_search_range == 0.0f)
+  context->maximum_search_range = context->maximum_allowable_range;
  if (actor->root_vehicle_index != -1)
-  ai_get_center_of_mass(actor->root_vehicle_index, &context->test_position);
+  ai_get_center_of_mass(actor->root_vehicle_index, &context->center_of_mass);
  else
-  ai_get_center_of_mass(actor->unit_index, &context->test_position);
- short saved_type = context->type;
- context->compute_target_distance = (saved_type == 5 || saved_type == 8 || saved_type == 3);
+  ai_get_center_of_mass(actor->unit_index, &context->center_of_mass);
+ short saved_type = context->evaluation_mode;
+ context->find_path_distance_to_target = (saved_type == 5 || saved_type == 8 || saved_type == 3);
  context->standing = actor_get_standing(actor_index);
  context->evaluate_danger = false;
- if (saved_type == 4 && context->has_second_direction == 0) {
+ if (saved_type == 4 && context->find_direction_from_target == 0) {
   context->evaluate_danger = false;
- } else if (context->target_override_valid) {
+ } else if (context->specific_target_enable) {
   context->evaluate_danger = true;
-  context->target_position = context->target_override_position;
-  context->target_point = context->target_override_point;
-  context->target_sector = context->target_override_sector;
-  context->target_cluster = context->target_override_cluster;
-  context->hide_distance = actor_setup_distance3d(&actor->position.body, &context->target_position);
+  context->target_position = context->specific_target_point;
+  context->target_point = context->specific_target_pathfinding_point;
+  context->target_sector = context->specific_target_sector_ref;
+  context->target_cluster = context->specific_target_cluster_ref;
+  context->target_current_distance = actor_setup_distance3d(&actor->position.body, &context->target_position);
   context->target_prop_index = -1;
   context->target_object_index = -1;
-  context->leader_distance = 0.0f;
-  actor_estimate_position(actor->unit_index, 1, &context->target_position, 0, 0, 0, &context->estimate_target_position);
-  context->line_of_sight_target = context->estimate_target_position;
+  context->target_danger_radius = 0.0f;
+  actor_estimate_position(actor->unit_index, 1, &context->target_position, 0, 0, 0, &context->target_head_position);
+  context->line_of_sight_target = context->target_head_position;
  } else {
   long prop_choice;
   if (saved_type == 1)
@@ -1902,9 +1902,9 @@ void actor_setup_evaluation_context(long actor_index, firing_position_evaluation
    context->target_position = state->position;
    context->target_point = state->pathfinding_point;
    context->target_sector = state->pathfinding_sector;
-   context->hide_distance = ref->distance;
+   context->target_current_distance = ref->distance;
    context->target_prop_index = prop_choice;
-   context->estimate_target_position = state->head_position;
+   context->target_head_position = state->head_position;
    context->target_object_index = -1;
    if ((unsigned char)state->location.cluster_reference.bsp_index != 255)
     context->target_cluster = state->location.cluster_reference;
@@ -1914,11 +1914,11 @@ void actor_setup_evaluation_context(long actor_index, firing_position_evaluation
     context->target_object_index = setup_object_get_ultimate_parent(obj->parent_object_index);
    else
     context->target_object_index = setup_object_get_ultimate_parent(ref->object_index);
-   if (context->type == 2 && ((_object_mask_unit & (1 << obj->object_identifier.get_type())) != 0) && ref->awareness < 1 &&
+   if (context->evaluation_mode == 2 && ((_object_mask_unit & (1 << obj->object_identifier.get_type())) != 0) && ref->awareness < 1 &&
        (view2 != 0 && view2->tracking_index >= 0))
    {
     real_point3d tmp;
-    ai_point_get_position(&view2->pathfinding_point, &tmp);
+    ai_point_get_position(&view2->last_visible_position, &tmp);
     actor_estimate_position(ref->object_index, 1, &tmp, 0, 0, 0, &context->line_of_sight_target);
     {
      s_cluster_reference cluster = scenario_cluster_reference_from_point(&context->line_of_sight_target);
@@ -1929,24 +1929,24 @@ void actor_setup_evaluation_context(long actor_index, firing_position_evaluation
    }
    {
     character_vitality_properties *vit = character_definition_vitality_properties_get(actor->character_index);
-    context->leader_distance = 0.0f;
+    context->target_danger_radius = 0.0f;
     if (vit != 0)
-     context->leader_distance = vit->suicide_radius;
+     context->target_danger_radius = vit->suicide_radius;
    }
    if (view2 != 0 && ref->knowledge_state >= 3 && context->hint == 0) {
     context->hint = true;
     context->target_hint_vector = view2->sighting_direction;
    }
    {
-    short t = context->type;
-    context->special = context->special | (t == 4 || t == 6);
+    short t = context->evaluation_mode;
+    context->target_line_of_sight_optional = context->target_line_of_sight_optional | (t == 4 || t == 6);
    }
   }
  }
  if (context->evaluate_danger != 0) {
-  short t = context->type;
+  short t = context->evaluation_mode;
   if (t == 0 || t == 3 || t == 2 || t == 6)
-   context->has_second_direction = true;
+   context->find_direction_from_target = true;
  }
  if (context->hint) {
   context->target_hint_vector.k = 0.0f;
@@ -1954,68 +1954,68 @@ void actor_setup_evaluation_context(long actor_index, firing_position_evaluation
  }
  {
   character_weapon_properties *weapon = actor_weapon_properties_get(actor_index);
-  if (weapon != 0 && actor_setup_magnitude_squared3d(&weapon->estimate_direction) > 0.0001f) {
-   context->has_estimate_direction = true;
-   context->estimate_direction = weapon->estimate_direction;
+  if (weapon != 0 && actor_setup_magnitude_squared3d(&weapon->gun_offset_stand) > 0.0001f) {
+   context->has_gun_offset_stand = true;
+   context->gun_offset_stand = weapon->gun_offset_stand;
   } else {
-   context->has_estimate_direction = false;
+   context->has_gun_offset_stand = false;
   }
  }
  if (actor->unit_index != -1)
-  context->use_weapon_estimate = motor_animation_test_mode(actor->unit_index, 141);
+  context->allow_crouching = motor_animation_test_mode(actor->unit_index, 141);
  if (actor->danger_zone.danger_type > 0) {
   long pref = actor->danger_zone.pref_index;
   if ((pref == -1 || ((prop_ref_datum *)tls_prop_ref_data()->data)[datum_index_to_absolute_index(pref)].knowledge_state >= 1) &&
-      !(actor->danger_zone.distance >= actor->danger_zone.extent + 3.0f)) {
-   context->compute_path_direction = 1;
-   context->evaluate_danger_zone = 1;
+      !(actor->danger_zone.current_distance_from_actor >= actor->danger_zone.bounding_sphere_radius + 3.0f)) {
+   context->find_path_direction_from_actor = 1;
+   context->avoid_danger_zones = 1;
   }
  }
  if (actor->vehicle_driver_type == 4) {
-  context->combat_disabled = true;
-  context->require_facing = true;
+  context->directional_driving = true;
+  context->directional_driving_cannot_stop = true;
  }
  // Unreachable positions remain eligible when combat permits them.
- context->allow_unreachable |= actor->combat_flag339;
+ context->flying |= actor->combat_flag339;
  {
   character_movement_properties *move = character_definition_movement_properties_get(actor->character_index);
   if (move != 0) {
-   if (context->ignore_cover) {
-    context->penalize_unconcealed = false;
-    context->allow_either = false;
+   if (context->disallow_perch) {
+    context->prefer_perch = false;
+    context->allow_perch = false;
    } else {
-    context->penalize_unconcealed |= ((move->flags & 0x100) != 0);
-    context->allow_either |= context->penalize_unconcealed;
-    context->allow_either &= ((move->flags & 0x40) || (move->flags & 0x80));
+    context->prefer_perch |= ((move->flags & 0x100) != 0);
+    context->allow_perch |= context->prefer_perch;
+    context->allow_perch &= ((move->flags & 0x40) || (move->flags & 0x80));
    }
    if (move->flags & 0x200) {
-    if (context->allow_either)
-     context->prefer_concealed = true;
-    context->prefer_special = true;
+    if (context->allow_perch)
+     context->allow_fly_to_perch = true;
+    context->allow_flying = true;
    }
    object_datum *unit = (object_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(actor->unit_index)].datum;
    if (*(long *)((char *)unit + ((unit_datum *)unit)->unit.motor_program_offset) == 5) {
     character_general_properties *gen = character_definition_general_properties_get(actor->character_index);
     if (gen != 0 && !(gen->flags & 2) && (move->flags & 0x200))
-     context->allow_unreachable = true;
+     context->flying = true;
    }
   } else {
-   context->allow_either = false;
-   context->prefer_special = false;
-   context->prefer_concealed = false;
+   context->allow_perch = false;
+   context->allow_flying = false;
+   context->allow_fly_to_perch = false;
   }
  }
- context->combat_test_count = 0;
- context->combat_position_count = 0;
- context->attack_test_count = 0;
- context->prefer_special |= context->allow_unreachable;
+ context->attack_vector_count = 0;
+ context->friend_attack_vector_count = 0;
+ context->dangerous_enemy_attack_vector_count = 0;
+ context->allow_flying |= context->flying;
  bool docombat = false;
  if (actor->combat_status >= 5) {
   long clump = actor->clump_index;
   if (clump != -1 && ((clump_datum *)tls_clump_data()->data)[datum_index_to_absolute_index(clump)].actor_count > 1)
    docombat = true;
  }
- switch (context->type) {
+ switch (context->evaluation_mode) {
  case 0:
  case 2:
  case 3:
@@ -2027,7 +2027,7 @@ void actor_setup_evaluation_context(long actor_index, firing_position_evaluation
  }
  if (docombat) {
   long prop_ref_index = ((actor_datum *)actor_data->data)[datum_index_to_absolute_index(actor_index)].first_prop_ref_index;
-  while (context->combat_test_count < 32 && prop_ref_index != -1) {
+  while (context->attack_vector_count < 32 && prop_ref_index != -1) {
    prop_ref_datum *pr = &((prop_ref_datum *)tls_prop_ref_data()->data)[datum_index_to_absolute_index(prop_ref_index)];
    long own = pr->owner_index;
    prop_ref_index = pr->next_prop_ref_index;
@@ -2041,46 +2041,46 @@ void actor_setup_evaluation_context(long actor_index, firing_position_evaluation
    if (pr->knowledge_state >= 1 && sv->object_index == -1 && sv->inactive == 0 && pd->dead == 0 && pd->player != 0 &&
        ai_player_try_and_get_combat_position(pd->object_index, &aiming) != 0)
    {
-    context->combat_tests[context->combat_test_count].type = 1;
-    context->combat_tests[context->combat_test_count].origin = sv->position;
-    context->combat_tests[context->combat_test_count].aiming = aiming;
-    context->combat_tests[context->combat_test_count].object_index = pd->object_index;
-    context->combat_test_count++;
-    context->combat_position_count++;
+    context->combat_tests[context->attack_vector_count].type = 1;
+    context->combat_tests[context->attack_vector_count].origin = sv->position;
+    context->combat_tests[context->attack_vector_count].aiming = aiming;
+    context->combat_tests[context->attack_vector_count].object_index = pd->object_index;
+    context->attack_vector_count++;
+    context->friend_attack_vector_count++;
    }
   }
   long clump = actor->clump_index;
   if (clump != -1) {
    long cur = ((clump_datum *)tls_clump_data()->data)[datum_index_to_absolute_index(clump)].first_actor_index;
-   while (context->combat_test_count < 32 && cur != -1) {
+   while (context->attack_vector_count < 32 && cur != -1) {
     long idx = cur;
     actor_datum *other = &((actor_datum *)actor_data->data)[datum_index_to_absolute_index(cur)];
     cur = other->next_clump_actor_index;
     real_vector3d aiming;
     if (other != actor && other->root_vehicle_index == -1 && actor_attacking_target(idx, &aiming)) {
-     context->combat_tests[context->combat_test_count].type = 0;
-     context->combat_tests[context->combat_test_count].origin = other->position.body;
-     context->combat_tests[context->combat_test_count].aiming = aiming;
-     context->combat_tests[context->combat_test_count].object_index = other->unit_index;
-     context->combat_test_count++;
-     context->combat_position_count++;
+     context->combat_tests[context->attack_vector_count].type = 0;
+     context->combat_tests[context->attack_vector_count].origin = other->position.body;
+     context->combat_tests[context->attack_vector_count].aiming = aiming;
+     context->combat_tests[context->attack_vector_count].object_index = other->unit_index;
+     context->attack_vector_count++;
+     context->friend_attack_vector_count++;
     }
    }
   }
  }
  if (actor->search_active == 0 || (actor->attached_vehicle_index != -1 && actor->vehicle_desire >= 2))
-  context->ignore_dynamic_firing_positions = true;
- if (context->evaluate_cornering) {
+  context->disallow_dynamic_positions = true;
+ if (context->allow_cornering) {
   if (actor->seeking_squad) {
-   context->evaluate_cornering = false;
+   context->allow_cornering = false;
   } else {
    long unit = actor->unit_index;
    if (unit == -1 || !motor_animation_test_mode(unit, 260) || !motor_animation_test_mode(unit, 261))
-    context->evaluate_cornering = false;
+    context->allow_cornering = false;
   }
  }
- if (!context->ignore_dynamic_firing_positions && (context->evaluate_cornering || context->type == 2))
-  context->dynamic_firing_positions_valid = dynamic_firing_set_find_and_attach(actor_index, context, context->evaluate_cornering, context->type == 2);
+ if (!context->disallow_dynamic_positions && (context->allow_cornering || context->evaluation_mode == 2))
+  context->dynamic_markers_valid = dynamic_firing_set_find_and_attach(actor_index, context, context->allow_cornering, context->evaluation_mode == 2);
  context->flight_cache.count = 0;
 }
 // @address 0x12ac40 ?actor_select_firing_position@@YA?AUfiring_position_ref@@JPAUfiring_position_evaluation_context@@PAUfiring_position@@PAJPAUpath_state@@PA_N@Z
@@ -2123,14 +2123,14 @@ static __forceinline void actor_firing_position_select_path_input_new(
     memset(input, 0, sizeof(*input));
     input->radius = radius;
     input->allow_broken_sectors = pathfinding_type;
-    input->unit_index = unit_index;
-    input->destination_object_index = -1;
-    input->hint_cost = danger_cost;
+    input->ignore_source_object_index = unit_index;
+    input->ignore_target_object_index = -1;
+    input->hint_link_penalty = danger_cost;
 }
 static __forceinline void actor_firing_position_select_path_input_set_start(path_input *input, const c_ai_point3d *point, c_sector_ref sector)
 {
-    input->start_set = true;
-    input->start = *point;
+    input->start_valid = true;
+    input->start_point = *point;
     input->start_sector_ref = sector;
 }
 static __forceinline void actor_firing_position_select_path_input_set_search_bounds(path_input *input, float radius)
@@ -2144,13 +2144,13 @@ static const float k_actor_select_attractor_inner_radius_scale = 0.5f;
 static __forceinline void actor_firing_position_select_path_input_set_attractor(
     path_input *input, const real_point3d *point, float radius, float inner_radius, long object_index, float weight, bool blocking)
 {
-    input->use_attractor = true;
+    input->attractor_valid = true;
     input->attractor = *point;
     input->attractor_radius = radius;
     input->attractor_strength = inner_radius;
     input->attractor_object_index = object_index;
     input->attractor_weight = weight;
-    input->pad47 = blocking;
+    input->obstacle_avoid_attractor = blocking;
 }
 // @rdata 0x8202496c
 static const float k_actor_select_epsilon = 0.0001f;
@@ -2182,9 +2182,9 @@ static __forceinline bool actor_firing_position_select_post_evaluate(long actor_
 {
     const s_firing_position_post_evaluator *evaluator = g_firing_position_post_evaluators;
     bool result = true;
-    context->score = 0.0f;
+    context->post_evaluation_bound = 0.0f;
     while (result && evaluator->function) {
-        if (evaluator->mask & (long)(1ULL << context->type))
+        if (evaluator->mask & (long)(1ULL << context->evaluation_mode))
             result = evaluator->function(actor_index, context, 0);
         evaluator++;
     }
@@ -2246,15 +2246,15 @@ firing_position_ref actor_select_firing_position_internal(long actor_index, firi
     bool danger_close = false;
     short best_index = -1;
     *area_path_state_valid = false;
-    tls_actor_globals()->firing_positions_evaluated = true;
+    tls_actor_globals()->selected_firing_position_this_tick = true;
     if (count == 0) {
         actor_clear_discarded_firing_positions(actor_index, false);
         result = FP_REF_NONE;
     }
     else {
         bool path_distances_computed = false;
-        if (context->evaluate_danger && context->compute_target_distance) {
-            if (context->allow_unreachable) {
+        if (context->evaluate_danger && context->find_path_distance_to_target) {
+            if (context->flying) {
                 for (short index = 0; index < count; index++)
                     path_distance_to_target_flying_point(&firing_positions[index], context);
             }
@@ -2267,17 +2267,17 @@ firing_position_ref actor_select_firing_position_internal(long actor_index, firi
                 actor_firing_position_select_path_input_set_start(&input, &context->target_point, context->target_sector);
                 actor_firing_position_select_path_input_set_search_bounds(&input, 20.0f);
                 actor_special_movement_new(actor_index, &special);
-                path_state_new(&input, (path_state *)path.m_data, 0, 0, &special, 0);
-                path_state_find((path_state *)path.m_data);
+                path_state_new(&input, (path_state *)path.m_path_state, 0, 0, &special, 0);
+                path_state_find((path_state *)path.m_path_state);
                 for (short index = 0; index < count; index++) {
                     firing_position *position = &firing_positions[index];
-                    if ((position->concealed && context->prefer_concealed) || (position->reachable && context->prefer_special)) {
+                    if ((position->perch_point && context->allow_fly_to_perch) || (position->flight_point && context->allow_flying)) {
                         path_distance_to_target_flying_point(position, context);
                     }
                     else {
-                        path_state_estimated_distance((path_state *)path.m_data, (const c_ai_point3d *)position->definition,
+                        path_state_estimated_distance((path_state *)path.m_path_state, (const c_ai_point3d *)position->definition,
                             position->definition->sector_ref,
-                            &position->evaluation_distance, 0, context->has_firing_direction ? &position->firing_direction : 0);
+                            &position->path_distance_to_target, 0, context->find_path_direction_from_target ? &position->path_direction_from_target : 0);
                         path_distances_computed = true;
                     }
                 }
@@ -2291,42 +2291,42 @@ firing_position_ref actor_select_firing_position_internal(long actor_index, firi
                         float x = position->position.x - target->x;
                         float y = position->position.y - target->y;
                         float z = position->position.z - target->z;
-                        position->evaluation_distance = sqrtf(x * x + (z * z + y * y));
+                        position->path_distance_to_target = sqrtf(x * x + (z * z + y * y));
                         index++;
                     } while (index < count);
                 }
             }
         }
-        if (!path_distances_computed && context->has_firing_direction) {
+        if (!path_distances_computed && context->find_path_direction_from_target) {
             for (short index = 0; index < count; index++) {
                 firing_position *position = &firing_positions[index];
-                vector_from_points3d(&context->target_position, &position->position, &position->firing_direction);
-                normalize3d(&position->firing_direction);
+                vector_from_points3d(&context->target_position, &position->position, &position->path_direction_from_target);
+                normalize3d(&position->path_direction_from_target);
             }
         }
-        if (context->evaluate_danger && context->has_second_direction) {
+        if (context->evaluate_danger && context->find_direction_from_target) {
             for (short index = 0; index < count; index++) {
                 firing_position *position = &firing_positions[index];
-                vector_from_points3d(&context->target_position, &position->position, &position->second);
-                actor_firing_position_select_normalize3d(&position->second);
+                vector_from_points3d(&context->target_position, &position->position, &position->direction_from_target);
+                actor_firing_position_select_normalize3d(&position->direction_from_target);
             }
         }
         bool use_area_path = true;
-        if (context->allow_unreachable || context->ignore_area_path)
+        if (context->flying || context->use_straight_line_distance_to_fp)
             use_area_path = false;
         if (use_area_path) {
             path_input input;
             special_movement special;
             actor_moving_reserved_hints hints;
             actor_path_input_new(actor_index, &input);
-            actor_firing_position_select_path_input_set_search_bounds(&input, context->radius);
+            actor_firing_position_select_path_input_set_search_bounds(&input, context->maximum_search_range);
             if (context->attractor_valid && context->evaluate_danger) {
                 long object_index = -1;
                 if (context->target_prop_index != -1)
                     object_index = actor_firing_position_select_prop_ref_get(context->target_prop_index)->object_index;
                 actor_firing_position_select_path_input_set_attractor(&input, &context->target_position, context->attractor_radius,
                     context->attractor_radius *k_actor_select_attractor_inner_radius_scale, object_index, context->attractor_weight,
-                    !context->attractor_blocking);
+                    !context->attractor_no_avoid);
             }
             else if (actor->danger_zone.danger_type > 0) {
                 actor_firing_position_select_path_input_set_attractor(&input, &actor->danger_zone.position, actor->danger_zone.radius,
@@ -2344,41 +2344,41 @@ firing_position_ref actor_select_firing_position_internal(long actor_index, firi
             firing_position *position = &firing_positions[index];
             if (context->evaluate_danger) {
                 float distance_squared = distance_squared3d(&context->target_position, &position->position);
-                position->danger_distance_squared = distance_squared;
+                position->linear_distance_squared_to_target = distance_squared;
                 if (!danger_close && distance_squared < danger_distance * danger_distance)
                     danger_close = true;
             }
             real_vector3d direction;
             vector_from_points3d(&actor->position.body, &position->position, &direction);
             float distance_squared = magnitude_squared3d(&direction);
-            if (distance_squared < context->radius * context->radius) {
-                if (use_area_path && !(position->concealed && context->prefer_concealed) && !(position->reachable && context->prefer_special)) {
+            if (distance_squared < context->maximum_search_range * context->maximum_search_range) {
+                if (use_area_path && !(position->perch_point && context->allow_fly_to_perch) && !(position->flight_point && context->allow_flying)) {
                     path_state_estimated_distance(area_path_state, (const c_ai_point3d *)position->definition, position->definition->sector_ref,
-                        &position->target_distance, &position->distance, context->compute_path_direction ? &position->target_direction : 0);
+                        &position->path_distance_from_actor, &position->path_closest_approach_to_target, context->find_path_direction_from_actor ? &position->path_direction_from_actor : 0);
                 }
                 else {
-                    position->distance = sqrtf(point_to_line_distance_squared3d(&context->target_position, &actor->position.body, &direction));
-                    position->target_distance = actor_firing_position_select_normalize3d(&direction);
-                    if (context->compute_path_direction)
-                        position->target_direction = direction;
+                    position->path_closest_approach_to_target = sqrtf(point_to_line_distance_squared3d(&context->target_position, &actor->position.body, &direction));
+                    position->path_distance_from_actor = actor_firing_position_select_normalize3d(&direction);
+                    if (context->find_path_direction_from_actor)
+                        position->path_direction_from_actor = direction;
                 }
             }
-            if (position->target_distance < context->radius) {
+            if (position->path_distance_from_actor < context->maximum_search_range) {
                 any_within_radius = true;
             }
             else {
-                position->preferred = true;
+                position->rejected = true;
                 position->valid = false;
-                if (position->target_distance < maximum_distance)
+                if (position->path_distance_from_actor < maximum_distance)
                     any_outside_radius = true;
             }
         }
-        if (!any_within_radius && !any_outside_radius && !context->allow_unreachable && !actor->airborne &&
+        if (!any_within_radius && !any_outside_radius && !context->flying && !actor->airborne &&
             (!actor->pathfinding_sector.valid() || (*area_path_state_valid && count > 0 && area_path_state->node_count < 30)))
             actor->isolation_level++;
         else
             actor->isolation_level = 0;
-        if (context->use_current_position && !any_within_radius) {
+        if (context->allow_outside_range && !any_within_radius) {
             *area_path_state_valid = false;
             unsigned long *seed = tls_random_seed();
             random_seed_next(seed);
@@ -2397,7 +2397,7 @@ firing_position_ref actor_select_firing_position_internal(long actor_index, firi
             global_temporary_sort_firing_position_array = firing_positions;
             if ((unsigned long)count >= 2)
                 templated_sort<long>::qsort(sorted_indices, count, (bool (*)(long, long, const void *))firing_position_compare, 0);
-            context->post_evaluation_result = actor_firing_position_select_post_evaluate(actor_index, context);
+            context->post_evaluation_bounded = actor_firing_position_select_post_evaluate(actor_index, context);
             bool out_of_evaluations = false;
             bool done = false;
             while (!done && !out_of_evaluations) {
@@ -2434,10 +2434,10 @@ firing_position_ref actor_select_firing_position_internal(long actor_index, firi
                     }
                     float hide_score = position->hide_score;
                     bool forced = hide_score < best_hide_score - actor_firing_position_guard_concealment_score;
-                    position->forced = forced;
-                    if (context->post_evaluation_result && !cannot_improve) {
+                    position->avoided = forced;
+                    if (context->post_evaluation_bounded && !cannot_improve) {
                         float evaluation = position->penalty + position->hide_score;
-                        float upper_bound = evaluation + context->score;
+                        float upper_bound = evaluation + context->post_evaluation_bound;
                         cannot_improve = upper_bound <= best_score;
                     }
                     if (!valid || forced)
@@ -2446,12 +2446,12 @@ firing_position_ref actor_select_firing_position_internal(long actor_index, firi
                     if (cannot_improve && hide_score != best_hide_score)
                         continue;
                     if (!position->evaluated) {
-                        position->evaluated_penalty = position->penalty;
-                        position->evaluated_hide_score = hide_score;
+                        position->pre_preference = position->penalty;
+                        position->pre_avoidance = hide_score;
                         position->evaluated = true;
-                        if (context->evaluate_danger || (context->guard && context->guard_valid)) {
+                        if (context->evaluate_danger || (context->direction_preference_valid && context->direction_preference_cover)) {
                             short maximum_line_of_sight_count = 40;
-                            if (tls_actor_globals()->throttled)
+                            if (tls_actor_globals()->fast_and_dumb_ai)
                                 maximum_line_of_sight_count = 10;
                             if (line_of_sight_count >= maximum_line_of_sight_count) {
                                 out_of_evaluations = true;
@@ -2495,7 +2495,7 @@ firing_position_ref actor_select_firing_position_internal(long actor_index, firi
                 *owner_actor_index = -1;
             }
         }
-        if ((best->concealed && context->prefer_concealed) || best->reachable) {
+        if ((best->perch_point && context->allow_fly_to_perch) || best->flight_point) {
             if (!*area_path_state_valid) {
                 path_input input;
                 actor_path_input_new(actor_index, &input);
@@ -2506,9 +2506,9 @@ firing_position_ref actor_select_firing_position_internal(long actor_index, firi
         }
     }
     if (context->evaluate_danger && context->target_prop_index != -1) {
-        if ((!danger_close && !context->ignore_unassailable_test &&
+        if ((!danger_close && !context->ignore_combat_range_unassailable &&
             actor_firing_position_select_prop_ref_get(context->target_prop_index)->visibility_type <= 1) ||
-            (context->type == 0 && best_index == -1))
+            (context->evaluation_mode == 0 && best_index == -1))
             actor_perception_unassailable(actor_index, context->target_prop_index, true, true);
     }
     return result;
@@ -2520,18 +2520,18 @@ __forceinline c_combat_range::c_combat_range()
 {
   m_leader_index = -1;
   m_weapon_range_valid = false;
-  m_leader_distance_valid = false;
-  m_target_valid = false;
+  m_target_danger_valid = false;
+  m_constraints_valid = false;
   m_leader_valid = false;
-  m_leader_position_valid = false;
-  m_actor_count = 0;
-  m_maximum = 0.0f;
-  m_minimum = actor_firing_position_guard_maximum;
-  m_distance = 0.0f;
-  m_follower_minimum = 0.0f;
-  m_follower_maximum = actor_firing_position_guard_maximum;
-  m_leader_minimum = 0.0f;
-  m_leader_maximum = actor_firing_position_guard_maximum;
+  m_target_valid = false;
+  m_follower_count = 0;
+  m_max_leader_dist = 0.0f;
+  m_follower_min_range = actor_firing_position_guard_maximum;
+  m_follower_max_range = 0.0f;
+  m_constraints_min = 0.0f;
+  m_constraints_max = actor_firing_position_guard_maximum;
+  m_leader_constraints_min = 0.0f;
+  m_leader_constraints_max = actor_firing_position_guard_maximum;
  }
 
 __forceinline void c_combat_range::add_actors_from_task(short objective_index, short task_index)
@@ -2553,22 +2553,22 @@ __forceinline void c_combat_range::add_actors_from_squad_task(long squad_index)
 
 __forceinline void c_combat_range::set_custom_weapon_range(float minimum, float maximum, float distance)
 {
-  m_weapon_minimum = minimum;
-  m_weapon_maximum = maximum;
-  m_weapon_distance = distance;
+  m_weapon_range_min = minimum;
+  m_weapon_range_max = maximum;
+  m_firing_range_max = distance;
   m_weapon_range_valid = true;
  }
 
 __forceinline void c_combat_range::set_target_danger_radius(float radius)
 {
-  m_leader_distance = radius;
-  m_leader_distance_valid = true;
+  m_target_danger_radius = radius;
+  m_target_danger_valid = true;
  }
 
 __forceinline void c_combat_range::set_target(real_point3d *point)
 {
-  m_leader_position = *point;
-  m_leader_position_valid = true;
+  m_target_point = *point;
+  m_target_valid = true;
  }
 
 __forceinline void c_combat_range::set_target(real_point3d *point, float radius)
@@ -2606,32 +2606,32 @@ void pre_evaluator_attack(long actor_index, firing_position_evaluation_context *
   c_combat_range combat_range;
   if (actor->squad_index != -1 && squad_get_leader((short)actor->squad_index) != -1)
    combat_range.add_actors_from_squad_task(actor->squad_index);
-  if (context->attack_range_minimum > 0.0f && context->attack_range_maximum > 0.0f && context->attack_range_distance > 0.0f)
-   combat_range.set_custom_weapon_range(context->attack_range_minimum, context->attack_range_maximum, context->attack_range_distance);
-  combat_range.set_target(&context->target_position, context->leader_distance);
+  if (context->manual_combat_range_min > 0.0f && context->manual_combat_range_max > 0.0f && context->manual_firing_range_max > 0.0f)
+   combat_range.set_custom_weapon_range(context->manual_combat_range_min, context->manual_combat_range_max, context->manual_firing_range_max);
+  combat_range.set_target(&context->target_position, context->target_danger_radius);
   if (combat_range.place_actor(actor_index)) {
    short index;
    firing_position *position;
    for (index = 0, position = positions; index < count; index++, position++) {
     if (position->valid) {
-     float distance = square_root(position->danger_distance_squared);
-     if (combat_range.m_range_vertical > 0.0f && distance > 0.8f * combat_range.m_range_vertical) {
-      float penalty = -1.0f * actor_firing_position_attack_exposed_scale * (distance - 0.8f * combat_range.m_range_vertical);
+     float distance = square_root(position->linear_distance_squared_to_target);
+     if (combat_range.m_range_max_firing > 0.0f && distance > 0.8f * combat_range.m_range_max_firing) {
+      float penalty = -1.0f * actor_firing_position_attack_exposed_scale * (distance - 0.8f * combat_range.m_range_max_firing);
       penalty = PIN(penalty, -500.0f, 0.0f);
       actor_firing_position_attack_add_evaluation(context, position, penalty, 13, 1);
      }
      float bonus = 0.0f;
      float penalty = 0.0f;
-     if (distance > combat_range.m_range_maximum) {
-      penalty = -10.0f * MIN((distance - combat_range.m_range_maximum) / (combat_range.m_range_minimum - combat_range.m_range_maximum), 1.0f);
+     if (distance > combat_range.m_range_max_inner) {
+      penalty = -10.0f * MIN((distance - combat_range.m_range_max_inner) / (combat_range.m_range_max_outer - combat_range.m_range_max_inner), 1.0f);
      } else if (distance > combat_range.m_range_ideal) {
-      bonus = (10.0f * (combat_range.m_range_maximum - distance)) / (combat_range.m_range_maximum - combat_range.m_range_ideal);
-     } else if (context->attack_range_full) {
+      bonus = (10.0f * (combat_range.m_range_max_inner - distance)) / (combat_range.m_range_max_inner - combat_range.m_range_ideal);
+     } else if (context->ignore_lower_bound) {
       bonus = 10.0f;
-     } else if (distance > combat_range.m_range_center) {
-      bonus = (10.0f * (distance - combat_range.m_range_center)) / (combat_range.m_range_ideal - combat_range.m_range_center);
+     } else if (distance > combat_range.m_range_min_inner) {
+      bonus = (10.0f * (distance - combat_range.m_range_min_inner)) / (combat_range.m_range_ideal - combat_range.m_range_min_inner);
      } else {
-      penalty = -10.0f * MIN((combat_range.m_range_center - distance) / (combat_range.m_range_center - combat_range.m_range_spread), 1.0f);
+      penalty = -10.0f * MIN((combat_range.m_range_min_inner - distance) / (combat_range.m_range_min_inner - combat_range.m_range_min_outer), 1.0f);
      }
      penalty = PIN(penalty, -500.0f, 0.0f);
      actor_firing_position_attack_add_evaluation(context, position, bonus, 14, 0);
@@ -2675,9 +2675,9 @@ void pre_evaluator_attack(long actor_index, firing_position_evaluation_context *
  short index;
  firing_position *position;
  for (index = 0, position = positions; index < count; index++, position++) {
-  if (position->valid && context->attack_test_count > 0) {
+  if (position->valid && context->dangerous_enemy_attack_vector_count > 0) {
    float minimum_distance_squared = actor_firing_position_guard_maximum;
-   for (short vector_index = 0; vector_index < context->combat_test_count; vector_index++) {
+   for (short vector_index = 0; vector_index < context->attack_vector_count; vector_index++) {
     if (context->combat_tests[vector_index].type == 2) {
      real_vector3d vector;
      actor_firing_position_combat_vector_from_points3d(&context->combat_tests[vector_index].origin, &position->position, &vector);
@@ -2708,28 +2708,28 @@ bool new_firing_position(long actor_index, firing_position_ref reference, firing
  if (definition != 0) {
   position->definition = definition;
   position->original_index = reference;
-  position->type = 0;
-  position->target_distance = 3.402823466e+38F;
-  position->target_direction = *global_zero_vector3d;
-  position->evaluation_distance = 3.402823466e+38F;
-  position->second = *global_zero_vector3d;
-  position->distance = 3.402823466e+38F;
-  position->firing_direction = *global_zero_vector3d;
-  position->danger_distance_squared = 0.0f;
+  position->line_of_sight = 0;
+  position->path_distance_from_actor = 3.402823466e+38F;
+  position->path_direction_from_actor = *global_zero_vector3d;
+  position->path_distance_to_target = 3.402823466e+38F;
+  position->direction_from_target = *global_zero_vector3d;
+  position->path_closest_approach_to_target = 3.402823466e+38F;
+  position->path_direction_from_target = *global_zero_vector3d;
+  position->linear_distance_squared_to_target = 0.0f;
   position->penalty = 0.0f;
   position->hide_score = 0.0f;
-  position->evaluated_penalty = 0.0f;
-  position->evaluated_hide_score = 0.0f;
+  position->pre_preference = 0.0f;
+  position->pre_avoidance = 0.0f;
   position->valid = true;
-  position->preferred = false;
+  position->rejected = false;
   position->evaluated = 0;
-  position->forced = false;
-  position->primary = false;
-  position->enabled = false;
-  position->special = false;
-  position->transparent_line_of_sight = false;
-  position->concealed = false;
-  position->reachable = false;
+  position->avoided = false;
+  position->search_area = false;
+  position->goal_area = false;
+  position->leader_area = false;
+  position->two_sided_obstruction = false;
+  position->perch_point = false;
+  position->flight_point = false;
   position->cornering = 0;
   ai_point_get_position((c_ai_point3d const *)definition, &position->position);
   if (context != 0)
@@ -2770,7 +2770,7 @@ static __forceinline void actor_firing_position_global_add_hide_score(
 static __forceinline bool actor_firing_position_global_reject(firing_position_evaluation_context *context, firing_position *position, short reason)
 {
  position->rejected = true;
- return !context->debug;
+ return !context->allow_rejected_positions;
 }
 static __forceinline float actor_firing_position_global_magnitude3d(const real_vector3d *vector)
 {
@@ -2789,7 +2789,7 @@ void pre_evaluator_global(long actor_index, firing_position_evaluation_context *
  short index;
  real_vector3d danger_vector;
  bool moving_away = false;
- if (context->evaluate_danger_zone) {
+ if (context->avoid_danger_zones) {
   actor_firing_position_combat_vector_from_points3d(&actor->danger_zone.position, &actor->danger_zone.projected_position, &danger_vector);
   if (actor_firing_position_combat_magnitude_squared3d(&danger_vector) > actor_firing_position_global_moving_threshold) {
    real_vector3d direction;
@@ -2806,13 +2806,13 @@ void pre_evaluator_global(long actor_index, firing_position_evaluation_context *
     continue;
    }
   }
-  if (!position->enabled && actor->goal_status == 3 && actor->situation.best_prop_class <= 3) {
+  if (!position->goal_area && actor->goal_status == 3 && actor->situation.highest_prop_class <= 3) {
    if (actor_firing_position_global_reject(context, position, 0)) {
     position->valid = false;
     continue;
    }
   }
-  if (context->evaluate_danger_zone) {
+  if (context->avoid_danger_zones) {
    float penalty = 0.0f;
    bool behind = false;
    if (moving_away) {
@@ -2822,8 +2822,8 @@ void pre_evaluator_global(long actor_index, firing_position_evaluation_context *
     if (actor_firing_position_attack_dot(&direction, &danger_vector) > actor_firing_position_global_moving_threshold) behind = true;
    }
    if (!behind) {
-    if (actor_firing_position_global_distance_squared3d(&actor->danger_zone.midpoint, &position->position) <
-        (actor->danger_zone.extent + 2.5f) * (actor->danger_zone.extent + 2.5f))
+    if (actor_firing_position_global_distance_squared3d(&actor->danger_zone.bounding_sphere_center, &position->position) <
+        (actor->danger_zone.bounding_sphere_radius + 2.5f) * (actor->danger_zone.bounding_sphere_radius + 2.5f))
     {
      float distance_squared;
      if (actor_firing_position_global_magnitude3d(&danger_vector) > 0.0f)
@@ -2847,13 +2847,13 @@ void pre_evaluator_global(long actor_index, firing_position_evaluation_context *
      }
     }
     actor_firing_position_global_add_hide_score(context, position, penalty, 0, 1);
-    if (actor->danger_zone.midpoint_distance_squared < (actor->danger_zone.extent + 3.0f) * (actor->danger_zone.extent + 3.0f) &&
-        actor->danger_zone.distance > actor->danger_zone.radius)
+    if (actor->danger_zone.current_distance_from_center < (actor->danger_zone.bounding_sphere_radius + 3.0f) * (actor->danger_zone.bounding_sphere_radius + 3.0f) &&
+        actor->danger_zone.current_distance_from_actor > actor->danger_zone.radius)
     {
      float line_distance_squared = point_to_line_distance_squared3d(&actor->position.body, &actor->danger_zone.position, &danger_vector);
      if (line_distance_squared > actor->danger_zone.radius * actor->danger_zone.radius) {
       real_vector3d movement;
-      actor_firing_position_global_scale_vector3d(&position->target_direction, 3.0f, &movement);
+      actor_firing_position_global_scale_vector3d(&position->path_direction_from_actor, 3.0f, &movement);
       if (actor_firing_position_combat_magnitude_squared3d(&movement) > 0.0001f &&
           vector_to_line_distance_squared3d(&actor->position.body, &movement, &actor->danger_zone.position, &danger_vector) <
               actor->danger_zone.radius * actor->danger_zone.radius)
@@ -2908,33 +2908,33 @@ void pre_evaluator_global(long actor_index, firing_position_evaluation_context *
  }
  for (index = 0, position = positions; index < count; index++, position++) {
   if (!position->valid) continue;
-  if (context->prefer_flags && (context->preferred_flags & position->definition->flags) == position->definition->flags) {
+  if (context->flag_prefs_valid && (context->flag_prefs & position->definition->flags) == position->definition->flags) {
    float evaluation = 4.0f;
    actor_firing_position_global_add_score(context, position, evaluation, 0, 0);
   }
-  if (position->special && (context->standing == 3 || context->standing == 2)) {
+  if (position->leader_area && (context->standing == 3 || context->standing == 2)) {
    float evaluation = 4.0f;
    actor_firing_position_global_add_score(context, position, evaluation, 0, 0);
   }
-  if (position->concealed && context->penalize_unconcealed) {
+  if (position->perch_point && context->prefer_perch) {
    float evaluation = 4.0f;
    actor_firing_position_global_add_score(context, position, evaluation, 0, 0);
   }
-  if (actor->goal_status != 3 && position->enabled && actor->root_vehicle_index == -1) {
+  if (actor->goal_status != 3 && position->goal_area && actor->root_vehicle_index == -1) {
    float evaluation = 4.0f;
    actor_firing_position_global_add_score(context, position, evaluation, 0, 0);
   }
-  if (actor->flying && !position->primary && !actor->searching) {
+  if (actor->flying && !position->search_area && !actor->searching) {
    float evaluation = 4.0f;
    actor_firing_position_global_add_score(context, position, evaluation, 0, 0);
   }
  }
- if (context->combat_disabled) {
+ if (context->directional_driving) {
   long object_index = actor->root_vehicle_index != -1 ? actor->root_vehicle_index : actor->unit_index;
   object_datum *object = (object_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
   bool moving;
   real_point3d origin;
-  if (context->require_facing) {
+  if (context->directional_driving_cannot_stop) {
    moving = true;
   }
   else {
@@ -2956,7 +2956,7 @@ void pre_evaluator_global(long actor_index, firing_position_evaluation_context *
        continue;
       }
      }
-     float weight = context->facing_weight > 0.0f ? context->facing_weight / 2.0f : 5.0f;
+     float weight = context->directional_weight > 0.0f ? context->directional_weight / 2.0f : 5.0f;
      float evaluation = weight;
      if (cosine < 0.0f) evaluation -= weight * (cosine - 0.0f) / -1.0f;
      else if (cosine > 0.8660254f) evaluation += weight * (cosine - 0.8660254f) / 0.13397461f;
@@ -2965,7 +2965,7 @@ void pre_evaluator_global(long actor_index, firing_position_evaluation_context *
    }
   }
  }
- if (context->former_enabled) {
+ if (context->former_position_valid) {
   short former_index;
   firing_position *former_position;
   for (former_index = 0, former_position = positions; former_index < count; former_index++, former_position++) {
@@ -3032,9 +3032,9 @@ void pre_evaluator_obstacles(long actor_index, firing_position_evaluation_contex
  speed = speed > 0.2f ? speed : 0.2f;
  obstacle_list.obstacle_count = 0;
  obstacle_list.disc_count = 0;
- obstacle_list.flag1_count = 0;
- obstacle_list.flag8_count = 0;
- obstacle_list.unused = 0;
+ obstacle_list.disc_optional_count = 0;
+ obstacle_list.high_threshold_disc_count = 0;
+ obstacle_list.medium_threshold_disc_count = 0;
  actor_special_movement_new(actor_index, &movement_data);
  float limit;
  if (actor->root_vehicle_index == -1) limit = 10.0f;
@@ -3061,7 +3061,7 @@ void pre_evaluator_obstacles(long actor_index, firing_position_evaluation_contex
    }
    if (blocked) {
     position->rejected = true;
-    if (context->debug == 0) position->valid = false;
+    if (context->allow_rejected_positions == 0) position->valid = false;
    }
   }
  }
@@ -3081,8 +3081,8 @@ void pre_evaluator_pursuit(long actor_index, firing_position_evaluation_context 
  bool second_direction = false;
  bool first_direction = false;
  if (context->hint && magnitude_squared3d(&context->target_hint_vector) > 0.0f) {
-  second_direction = context->has_second_direction;
-  first_direction = context->has_firing_direction;
+  second_direction = context->find_direction_from_target;
+  first_direction = context->find_path_direction_from_target;
  }
  if (context->panic) prop_index = context->panic_prop_index;
  for (short index = 0; index < count; index++, positions++) {
@@ -3109,9 +3109,9 @@ void pre_evaluator_pursuit(long actor_index, firing_position_evaluation_context 
   if (!positions->valid) continue;
   float evaluation = 5.0f;
   if (context->danger_maximum) evaluation = 1.0f;
-  if (!(positions->target_distance < context->panic_maximum_distance / 2.0f)) {
-   if (!(positions->target_distance >= context->panic_maximum_distance))
-    evaluation *= (context->panic_maximum_distance - positions->target_distance) * (1.0f / (context->panic_maximum_distance / 2.0f));
+  if (!(positions->path_distance_from_actor < context->maximum_allowable_range / 2.0f)) {
+   if (!(positions->path_distance_from_actor >= context->maximum_allowable_range))
+    evaluation *= (context->maximum_allowable_range - positions->path_distance_from_actor) * (1.0f / (context->maximum_allowable_range / 2.0f));
    else
     evaluation = 0.0f;
   }
@@ -3120,14 +3120,14 @@ void pre_evaluator_pursuit(long actor_index, firing_position_evaluation_context 
   if (context->evaluate_danger) {
    actor_datum *actor = actor_firing_position_leader_datum_get(actor_data, actor_index);
    float limit = actor_is_giant(actor) ? 50.0f : 20.0f;
-   if (!(positions->evaluation_distance >= limit)) {
-    positions->score = (limit - positions->evaluation_distance) / limit * 5.0f + score;
+   if (!(positions->path_distance_to_target >= limit)) {
+    positions->score = (limit - positions->path_distance_to_target) / limit * 5.0f + score;
    } else if (!context->danger_maximum) {
     if (actor_firing_position_reject(context, positions)) { positions->valid = false; continue; }
    }
    if (first_direction) {
     float current;
-    float dot = dot_product3d(&positions->firing_direction, &context->target_hint_vector);
+    float dot = dot_product3d(&positions->path_direction_from_target, &context->target_hint_vector);
     float value = 0.0f;
     if (!(dot >= 0.0f)) {
      if (actor_firing_position_reject(context, positions)) { positions->valid = false; continue; }
@@ -3140,7 +3140,7 @@ void pre_evaluator_pursuit(long actor_index, firing_position_evaluation_context 
     positions->score = value + current;
    }
    if (second_direction) {
-    float dot = dot_product3d(&positions->second, &context->target_hint_vector);
+    float dot = dot_product3d(&positions->direction_from_target, &context->target_hint_vector);
     if (!(dot >= 0.0f)) {
      if (actor_firing_position_reject(context, positions)) positions->valid = false;
      continue;
@@ -3202,7 +3202,7 @@ static __forceinline void actor_firing_position_cornering_test_point(
 // @address 0x57bb60
 void runtime_firing_position_setup_cornering_info(long actor_index, firing_position *position, firing_position_evaluation_context *context)
 {
- if (!context->evaluate_cornering) return;
+ if (!context->allow_cornering) return;
  firing_position_definition *definition = position->definition;
  short reference_frame = definition->attachment_index;
  if (actor_firing_position_cornering_world_frame(reference_frame) &&
@@ -3219,8 +3219,8 @@ void runtime_firing_position_setup_cornering_info(long actor_index, firing_posit
    ai_vector_from_points3d(&context->target_position, (const c_ai_point3d *)definition, &direction);
    scale_vector3d(&direction, -1.0f, &direction);
    direction_valid = true;
-  } else if (context->guard) {
-   direction = context->guard_plane;
+  } else if (context->direction_preference_valid) {
+   direction = context->direction_preference_vector;
    direction_valid = true;
   } else {
    direction_valid = false;
@@ -3248,7 +3248,7 @@ void runtime_firing_position_setup_cornering_info(long actor_index, firing_posit
       }
      }
     }
-   } else if (context->dynamic_firing_positions_valid) {
+   } else if (context->dynamic_markers_valid) {
     real_vector3d marker_normal;
     short marker_index = position->area;
     scale_vector3d(&context->cornering_markers[marker_index].matrix.up, -1.0f, &marker_normal);
@@ -3258,7 +3258,7 @@ void runtime_firing_position_setup_cornering_info(long actor_index, firing_posit
      real_point3d point;
      if (ai_reference_frame_inverse_transform_point(reference_frame, &context->cornering_markers[marker_index].matrix.position, &point) &&
          ai_reference_frame_inverse_transform_vector(reference_frame, &marker_normal, &normal)) {
-      type = (char)context->cornering_marker_types[marker_index];
+      type = (char)context->corner_types[marker_index];
       corner.set(&point, reference_frame);
       found = true;
      }
@@ -3267,11 +3267,11 @@ void runtime_firing_position_setup_cornering_info(long actor_index, firing_posit
     }
    }
    if (found && type != 0) {
-    bool left = context->type == 0 || context->type == 3;
+    bool left = context->evaluation_mode == 0 || context->evaluation_mode == 3;
     position->cornering = type;
-    position->cornering_left = left;
-    position->cornering_point = corner;
-    position->cornering_normal = normal;
+    position->cornering_open = left;
+    position->marker_point = corner;
+    position->marker_alignment = normal;
     if (type == 1 || type == 2) {
      real_point3d point;
      actor_firing_position_cornering_test_point(corner.get_point(), &normal, type, left, &point);

@@ -34,8 +34,8 @@ struct s_gui_bitmap_widget_render_data : s_gui_widget_render_data
     };
     unsigned long tint;
     real_point2d texture_offset;
-    long blend_method;
-    long shader_definition_index;
+    long frame_buffer_blend_function;
+    long explicit_shader_index;
 };
 
 class c_gui_bitmap_widget : public c_gui_widget
@@ -57,13 +57,13 @@ public:
     static void add_definition_fields(const struct s_bitmap_widget_definition *source_definition,
         struct s_runtime_bitmap_widget_definition *dest_definition, real_rectangle2d *positioning_bounds, bool replace);
     long m_override_bitmap_index;
-    long m_bitmap_override;
+    long m_override_sprite_frame;
     long m_sequence_override;
     s_runtime_bitmap_widget_definition m_definition;
     __forceinline long get_value_override_list() { return m_definition.value_override_list; }
     __forceinline long get_value_identifier() { return m_definition.value_identifier; }
     // March 83661120 stores the frame override at +0xcc (March +0xa4); update_render_state copies it to the frame index.
-    __forceinline void set_sprite_frame(long frame) { m_bitmap_override = frame; }
+    __forceinline void set_sprite_frame(long frame) { m_override_sprite_frame = frame; }
 };
 
 typedef char gui_bitmap_widget_size[(sizeof(void *) != 4 || ((sizeof(c_gui_bitmap_widget) == 0x120))) ? 1 : -1];

@@ -678,7 +678,7 @@ void simulation_netstats_update()
         if (!g_netstats.predicted && !g_netstats.authority)
             csnzappendf(text, sizeof(text), ", queued updates %d", world->update_queue_length);
         if (!g_netstats.predicted && g_netstats.authority)
-            csnzappendf(text, sizeof(text), ", handoff state %ld, maximum updates %ld", world->m_handoff_state, world->m_maximum_updates);
+            csnzappendf(text, sizeof(text), ", handoff state %ld, maximum updates %ld", world->m_update_queue_state, world->m_maximum_updates);
         port_net_note(text);
     }
     g_netstats.timing.reset(now);
@@ -716,7 +716,7 @@ void simulation_netstats_position_update(long object_index, long context, long r
     s_corrections &c = g_netstats.period.corrections;
     bool moved = result == _simulation_game_position_update_result_warp || result == _simulation_game_position_update_result_warp_position;
     switch (context) {
-    case _simulation_game_position_update_context_predicted:
+    case _position_update_context_correction:
         if (moved && position) {
             c.snaps++;
             if (distance > c.snap_worst) c.snap_worst = distance;

@@ -7,13 +7,13 @@
 struct s_user_talker_data { short talk_time[16]; };
 struct s_player_state_data
 {
-    long index;
-    long reserved; // Reset to zero when index changes.
+    long current_state_index;
+    long current_state_timer; // Reset to zero when index changes.
     long state_response_index; // element of the multiplayer runtime state_responses block, or -1
 };
 struct s_local_game_engine_globals
 {
-    long next_stats_report_time;
+    long round_or_game_over_timer;
     c_static_array<float, 4> score_offsets;
     c_static_array<s_player_state_data, 4> player_states;
     s_user_talker_data user_talker_data[4];

@@ -35,7 +35,7 @@ public:
     short m_material_index;
     unsigned char m_surface_flags;
     c_flags_no_init<long, unsigned char, 2> m_flags;
-    long m_instance_index;
+    long m_model_definition_index;
     float m_scale;
     phys_vec4 m_vertices[8];
 };

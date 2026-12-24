@@ -302,12 +302,12 @@ extern "C" void start_menu_game_multiplayer_handle_leave_game(c_gui_screen_widge
         s_hopper_information hopper_information;
         if (::user_interface_matchmaking_get_hopper_information(network_squad_session_get_hopper(), &hopper_information))
         {
-            if (hopper_information.ranked && hopper_information.b3)
+            if (hopper_information.ranked && hopper_information.has_xp_penalty)
                 dialog = single_player ? _start_menu_string_leave_ranked_matchmaking_penalty_single_player
                     : _start_menu_string_leave_ranked_matchmaking_penalty_multiplayer;
             else if (hopper_information.ranked)
                 dialog = single_player ? _start_menu_string_leave_ranked_matchmaking_single_player : _start_menu_string_leave_ranked_matchmaking_multiplayer;
-            else if (hopper_information.b3)
+            else if (hopper_information.has_xp_penalty)
                 dialog = single_player ? _start_menu_string_leave_matchmaking_penalty_single_player : _start_menu_string_leave_matchmaking_penalty_multiplayer;
             else
                 dialog = single_player ? _start_menu_string_leave_matchmaking_single_player : _start_menu_string_leave_matchmaking_multiplayer;
@@ -559,7 +559,7 @@ bool c_start_menu_game_multiplayer::handle_dialog_result(const c_dialog_result_m
                     } obj;
                     const s_game_preferences_mode_settings *settings = game_preferences_get_mode_settings();
                     memcpy(obj.b, settings->map_editor_settings, sizeof(settings->map_editor_settings));
-                    tls_game_engine_globals()->map_info.save_to((c_map_variant *)&obj.b[2]);
+                    tls_game_engine_globals()->runtime_map_variant.save_to((c_map_variant *)&obj.b[2]);
                     global_preferences_set_mode_setup(&obj.a);
                     close_start_menu();
                 }
@@ -633,7 +633,7 @@ void c_start_menu_game_multiplayer::initialize()
         {
             start_menu_game_multiplayer_ustrncpy(m_hopper_name, (const wchar_t *)information.name, 32);
             bool converted = false;
-            const utf8 *description = multiplayer_game_hopper_get_description(information.id);
+            const utf8 *description = multiplayer_game_hopper_get_description(information.hopper_identifier);
             wchar_t buffer[256];
             if (description != 0)
             {
@@ -649,7 +649,7 @@ void c_start_menu_game_multiplayer::initialize()
 // @address 0x4dffd8 ?create_bitmap_widget@c_start_menu_game_multiplayer@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 c_gui_bitmap_widget *c_start_menu_game_multiplayer::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name == _string_id_map_image)
+    if (definition->widget_identifier == _string_id_map_image)
         return new (0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     return new (0, 0, _ui_allocation_marker_dummy) c_gui_bitmap_widget();
 }

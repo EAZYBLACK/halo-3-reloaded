@@ -75,7 +75,7 @@ static __forceinline bool game_engine_is_team_designator_valid(e_multiplayer_tea
 {
     bool result = false;
     if (designator >= 0 && designator < 9)
-        result = (tls_game_engine_globals()->designator_mask & (1 << designator)) != 0;
+        result = (tls_game_engine_globals()->valid_team_designators & (1 << designator)) != 0;
     return result;
 }
 static __forceinline e_game_team game_engine_next_team(e_game_team team, bool active)
@@ -294,7 +294,7 @@ void game_engine_build_valid_team_mapping(void)
         }
     }
     int first_team = team;
-    tls_game_engine_globals()->designator_mask = 0;
+    tls_game_engine_globals()->valid_team_designators = 0;
     tls_game_engine_globals()->valid_team_mask = 0;
     for (int designator = 0; designator < 9; designator++)
         tls_game_engine_globals()->team_mapping[designator] = _game_team_none;
@@ -302,7 +302,7 @@ void game_engine_build_valid_team_mapping(void)
         const c_game_engine *current = current_game_engine();
         if (current->validate_team_designator_for_new_map((e_multiplayer_team_designator)designator)) {
             tls_game_engine_globals()->team_mapping[designator] = (short)team;
-            tls_game_engine_globals()->designator_mask |= 1 << designator;
+            tls_game_engine_globals()->valid_team_designators |= 1 << designator;
             tls_game_engine_globals()->valid_team_mask |= 1 << team;
             if (inactive) {
                 team = game_engine_next_team((e_game_team)team, false);

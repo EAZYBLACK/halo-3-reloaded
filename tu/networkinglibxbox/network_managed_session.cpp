@@ -290,8 +290,8 @@ extern "C" long managed_session_create_host(long session_class, s_managed_sessio
         operation_flag_set(session->desired.flags.m_storage, 5, true);
         operation_flag_set(session->desired.flags.m_storage, 2, true);
         operation_flag_set(session->desired.flags.m_storage, 3, creation_flags.test(_session_creation_flag_matchmaking));
-        operation_flag_set(session->desired.flags.m_storage, 1, creation_flags.test(_session_creation_flag_squad));
-        operation_flag_set(session->desired.flags.m_storage, 4, creation_flags.test(_session_creation_flag_group));
+        operation_flag_set(session->desired.flags.m_storage, 1, creation_flags.test(_session_creation_uses_presence_bit));
+        operation_flag_set(session->desired.flags.m_storage, 4, creation_flags.test(_session_creation_uses_arbitration_bit));
         s_online_managed_session *create = session;
         create->creation_context_count = 2;
         memcpy(create->creation_contexts, contexts, sizeof(s_online_context) * 2);
@@ -322,8 +322,8 @@ long managed_session_create_client(e_network_session_class session_class,
         operation_flag_set(session->desired.flags.m_storage, 2, true);
         // These bits keep the same positions when c_network_session copies them to the managed flags.
         operation_flag_set(session->desired.flags.m_storage, 3, creation_flags.test((e_managed_session_creation_flags)_session_creation_flag_matchmaking));
-        operation_flag_set(session->desired.flags.m_storage, 1, creation_flags.test((e_managed_session_creation_flags)_session_creation_flag_squad));
-        operation_flag_set(session->desired.flags.m_storage, 4, creation_flags.test((e_managed_session_creation_flags)_session_creation_flag_group));
+        operation_flag_set(session->desired.flags.m_storage, 1, creation_flags.test((e_managed_session_creation_flags)_session_creation_uses_presence_bit));
+        operation_flag_set(session->desired.flags.m_storage, 4, creation_flags.test((e_managed_session_creation_flags)_session_creation_uses_arbitration_bit));
         s_online_managed_session *create = session;
         create->creation_context_count = 2;
         memcpy(create->creation_contexts, contexts, sizeof(s_online_context) * 2);
@@ -451,8 +451,8 @@ bool managed_session_synchronize_to_player_list(long index, c_network_session_me
         }
         players[count].identifier = xuid;
         player_flag_set(players[count].flags.m_storage, 0, true);
-        player_flag_set(players[count].flags.m_storage, 2, player->configuration.client.silver);
-        player_flag_set(players[count].flags.m_storage, 1, !player->left_game);
+        player_flag_set(players[count].flags.m_storage, 2, player->configuration.client.is_online_enabled);
+        player_flag_set(players[count].flags.m_storage, 1, !player->player_occupies_a_public_slot);
         count++;
     }
     if (::managed_session_build_removal_xuid_list(index))
@@ -1650,7 +1650,7 @@ void managed_session_process_pending_operations(long index)
         pending = session->pending_operation_bits.get_unsafe();
         operation.set_unsafe((unsigned short)(pending & ~(pending & (pending - 1))));
 
-        if (managed_session_test_flags(session->managed_flags, _online_managed_session_established_bit) ||
+        if (managed_session_test_flags(session->managed_flags, _online_managed_session_created_bit) ||
             managed_session_test_flags(operation, _online_managed_session_operation_create_bit) ||
             managed_session_test_flags(operation, _online_managed_session_operation_delete_bit))
         {
@@ -1683,7 +1683,7 @@ void managed_session_process_pending_operations(long index)
             {
                 managed_session_create_host_migration_internal(index, session);
             }
-            else if (managed_session_test_flags(operation, _online_managed_session_operation_reset_players_bit))
+            else if (managed_session_test_flags(operation, _online_managed_session_recreate_players_bit))
             {
                 memset(session->actual.players, 0, sizeof(session->actual.players));
                 session->pending_operation_bits.set(_online_managed_session_operation_add_players_bit, true);
@@ -1714,14 +1714,14 @@ void managed_session_process_pending_operations(long index)
                 {
                     network_managed_session_successful_modify_complete(index);
                 }
-                else if (!managed_session_test_flags(session->managed_flags, _online_managed_session_modify_locked_bit))
+                else if (!managed_session_test_flags(session->managed_flags, _online_managed_session_flags_locked_bit))
                 {
                     session->current_operation_bits = operation;
                     online_session_manager_globals.current_operations = operation;
                     session->task.process_modify(index, managed_session_modify_complete,
                         &session->pending, &session->desired, &session->actual);
-                    if (managed_session_test_flags(session->managed_flags, _online_managed_session_modify_locked_pending_bit))
-                        session->managed_flags.set(_online_managed_session_modify_locked_bit, true);
+                    if (managed_session_test_flags(session->managed_flags, _online_managed_session_locking_flags_bit))
+                        session->managed_flags.set(_online_managed_session_flags_locked_bit, true);
                 }
                 else
                 {

@@ -14,7 +14,7 @@ public:
         short sector_ref[2];
         struct {
             short attachment_index;
-            short pad;
+            short m_bsp_index;
         };
     };
 

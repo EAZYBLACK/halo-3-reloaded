@@ -45,7 +45,7 @@ public:
     enum e_voice_talking_state
     {
         _voice_not_talking,
-        _voice_available,
+        _voice_state_has_voice,
         _voice_talking,
         _voice_private_chat,
         _voice_muted
@@ -60,13 +60,13 @@ public:
         bool configuration_valid;
         long team_index;
         long game_team_index;
-        long peer_index;
-        long player_sequence_number;
-        unsigned __int64 party_nonce;
+        long machine_index;
+        long squad_join_sequence_number;
+        unsigned __int64 squad_nonce;
         long leader_team_index;
         e_controller_index controller_index;
         e_voice_talking_state voice;
-        long state;
+        long party_bar_length;
         bool is_squad_leader;
         bool show_teams;
         long flags;
@@ -95,12 +95,12 @@ protected:
         e_controller_index controller, e_voice_talking_state voice, long flags, bool use_team_overrides,
         bool matchmaking);
     void update_matchmaking_slots(void);
-    long m_wanted_player_slot_count;
-    long m_party_player_slot_count;
+    long m_matchmaking_last_known_good_extra_slots_searching;
+    long m_matchmaking_last_known_good_extra_slots_found;
     s_player_row m_players[16];
     long m_player_count;
-    e_controller_index m_controller_index;
-    bool m_player_list_update_paused;
+    e_controller_index m_driving_controler;
+    bool m_pause_updating;
 };
 
 class c_gui_squad_roster_data : public c_gui_roster_data {

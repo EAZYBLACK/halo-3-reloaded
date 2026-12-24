@@ -45,12 +45,12 @@ public:
     {
         _internal_status_none,
         _internal_status_cache_retrieving,
+        _internal_status_download_started,
         _internal_status_download_pending,
-        _internal_status_downloading,
         _internal_status_cache_submitting,
-        _internal_status_cache_ready,
-        _internal_status_backoff,
-        _internal_status_retry_wait
+        _internal_status_succeeded,
+        _internal_status_failed,
+        _internal_status_failed_file_not_found
     };
     // The buffer constructor supplies the download destination.
     // March initializes the URL/post source, request/cache tokens, buffer, status and retry fields.
@@ -63,14 +63,14 @@ public:
     void set_hash(const s_network_http_request_hash *hash);
     // March: m_buffer = buffer; m_buffer_size = buffer_size.
     void set_download_buffer(char *buffer, long buffer_size);
-    // March: if (source) { m_post_source = *source; m_has_extra_headers = true; }
-    //        else m_has_extra_headers = false. No staged caller instantiates this setter.
+    // March: if (source) { m_post_source = *source; m_http_post_source_set = true; }
+    //        else m_http_post_source_set = false. No staged caller instantiates this setter.
     void set_http_post_source(const c_http_post_source *source);
     // March: headers ? m_extra_headers.set(headers) : m_extra_headers.clear().
     void set_extra_headers(const char *headers);
     __forceinline long get_download_status() const { return network_http_buffer_downloader_get_public_status(m_internal_status); }
     // Retry policy and progress are available to GUI consumers.
-    __forceinline long get_retry_count() const { return m_retry_count; }
+    __forceinline long get_retry_count() const { return m_attempt_index; }
     __forceinline void set_automatic_retries_enabled(bool enabled) { m_automatic_retry_mode = enabled ? 2 : 0; }
     __forceinline void set_fixed_retries_enabled(bool enabled) { m_automatic_retry_mode = enabled ? 1 : 0; }
 private:
@@ -89,21 +89,21 @@ private:
 public:
     // Fields remain accessible to the existing free owner helpers while those are adopted.
     c_url_string m_url;
-    bool m_hash_valid;
+    bool m_use_specified_hash;
     s_network_http_request_hash m_hash;
     c_http_post_source m_post_source;
-    bool m_has_extra_headers;                 // (post source is set)
+    bool m_http_post_source_set;                 // (post source is set)
     c_static_string<1024> m_extra_headers;
     long m_internal_status;
     long m_request_cookie;
-    long m_cache_index;
+    long m_cache_task_token;
     char *m_buffer;
     long m_buffer_size;                       // (capacity)
-    long m_bytes_received;
+    long m_download_buffer_count;
     long m_automatic_retry_mode;
-    long m_retry_delay_msec;
+    long m_next_retry_backoff_milliseconds;
     long m_next_retry_time;
-    long m_retry_count;
+    long m_attempt_index;
 };
 
 template<long k_buffer_size>
@@ -127,7 +127,7 @@ typedef char http_buffer_downloader_post_offset_check[(sizeof(void *) != 4 || ((
 typedef char http_buffer_downloader_headers_offset_check[(sizeof(void *) != 4 || ((offsetof(c_http_buffer_downloader, m_extra_headers) == 0x265) )) ? 1 : -1];
 typedef char http_buffer_downloader_status_offset_check[(sizeof(void *) != 4 || ((offsetof(c_http_buffer_downloader, m_internal_status) == 0x668) )) ? 1 : -1];
 typedef char http_buffer_downloader_capacity_offset_check[(sizeof(void *) != 4 || ((offsetof(c_http_buffer_downloader, m_buffer_size) == 0x678) )) ? 1 : -1];
-typedef char http_buffer_downloader_retry_offset_check[(sizeof(void *) != 4 || ((offsetof(c_http_buffer_downloader, m_retry_count) == 0x68c) )) ? 1 : -1];
+typedef char http_buffer_downloader_retry_offset_check[(sizeof(void *) != 4 || ((offsetof(c_http_buffer_downloader, m_attempt_index) == 0x68c) )) ? 1 : -1];
 
 // Functions defined in tu/networkinglibxbox/network_http_buffer_downloader.cpp.
 

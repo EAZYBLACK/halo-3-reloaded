@@ -81,7 +81,7 @@ static __forceinline void actor_set_active_camo(long actor_index)
     actor_datum *actor = stalker_actor_get(actor_index);
     unit_datum *unit = OBJECT_GET(actor->unit_index, unit_datum, _object_mask_unit);
     if (*(long *)((char *)unit + unit->unit.motor_offset) == 0)
-        global_behavior_info[70].header->kind = g_action_selection_nonce;
+        global_behavior_info[70].pointer->disallowed = g_action_selection_nonce;
     actor = stalker_actor_get(actor_index);
     if (actor->isolation_level > 0 && actor->isolation_level < 10)
         actor->isolation_level += 10;
@@ -105,13 +105,13 @@ namespace {
 static __forceinline void actor_type_flood_stalker_cancel_morph(long actor_index)
 {
     actor_datum *actor = stalker_actor_get(actor_index);
-    if (actor->morph.immediate_morph)
-        actor->morph.morph_locked = true;
+    if (actor->morph.pending_form_is_default)
+        actor->morph.currently_in_default_form = true;
     actor = stalker_actor_get(actor_index);
     actor->morph.pending_form = -1;
     actor->morph.pending_form_priority = -1;
-    actor->morph.immediate_morph = false;
-    actor->morph.force_morph = false;
+    actor->morph.pending_form_is_default = false;
+    actor->morph.pending_form_propagate = false;
 }
 static __forceinline bool actor_type_flood_stalker_path_executing(long actor_index)
 {
@@ -292,7 +292,7 @@ bool stealth_morph_perform(long actor_index, c_behavior_state *state)
             pureform_pathfind_to_firing_position(actor_index, (e_pureform)pending_form, &should_morph, 0, 0, true, true);
     }
     if (should_morph)
-        actor_morph_impl(actor_index, (e_pureform)pending_form, actor->morph.force_morph, true);
+        actor_morph_impl(actor_index, (e_pureform)pending_form, actor->morph.pending_form_propagate, true);
     return true;
 }
 // @address 0x58bd80 ?pureform_stealth_active_camo_control_get_impulse@@YAFJPAVc_behavior_state@@@Z
@@ -306,7 +306,7 @@ short pureform_stealth_damage_morph_get_impulse(long actor_index, c_behavior_sta
 {
     actor_datum *actor = &((actor_datum *)tls_actor_data()->data)[(unsigned short)actor_index];
     character_morph_properties *properties = character_definition_morph_properties_get(actor->character_index);
-    if (properties && actor->body_damage > properties->stalker_morph_damage)
+    if (properties && actor->body_damage > properties->stealth_damage_morph_damage_threshold)
     {
         bool player_present = false;
         prop_ref_datum *player_pref = 0;
@@ -338,7 +338,7 @@ short pureform_stealth_damage_morph_get_impulse(long actor_index, c_behavior_sta
         }
         if (player_present)
         {
-            e_pureform form = player_pref->distance > properties->stalker_morph_distance ? _pureform_ranged : _pureform_tank;
+            e_pureform form = player_pref->distance > properties->stealth_damage_morph_distance_threshold ? _pureform_ranged : _pureform_tank;
             if (::actor_allowed_to_morph(actor_index, false, form))
                 actor_set_pending_form_impl(actor_index, form, true, _morph_priority_none, false);
         }
@@ -356,7 +356,7 @@ short pureform_search_morph_get_impulse(long actor_index, c_behavior_state *stat
     {
         prop_ref_datum *ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
         prop_view *view = prop_view_get(ref);
-        if (!actor->morph.morph_locked || view->tracking_index > actor->morph.last_morph_time)
+        if (!actor->morph.currently_in_default_form || view->tracking_index > actor->morph.last_morph_time)
         {
             actor->flying = true;
             if (behavior_allowed_to_investigate(actor_index, actor->target_prop_index))
@@ -434,8 +434,8 @@ short behavior_stealth_stalk_next(long actor_index, c_behavior_state *state, c_b
         }
         bool charge = false;
         result = -2;
-        if (ref->knowledge_state >= 1 && ref->knowledge_state <= 2 && actor->search_active && ref->distance < properties->stalk_max_distance &&
-            view->status >= 6 && view->awareness >= 3 && view->vitality < 0.8f)
+        if (ref->knowledge_state >= 1 && ref->knowledge_state <= 2 && actor->search_active && ref->distance < properties->stalk_range_max &&
+            view->prop_class >= 6 && view->awareness >= 3 && view->awareness_of_me < 0.8f)
             charge = true;
         if (charge && ::behavior_melee_charge_get_desire(actor_index, 0, 0) > 0)
             result = -1;
@@ -529,7 +529,7 @@ short behavior_stealth_stalk_group_decide(long actor_index, short state_index, c
 {
     actor_datum *actor = &((actor_datum *)tls_actor_data()->data)[(unsigned short)actor_index];
     c_stealth_stalk_group_data *group_state = (c_stealth_stalk_group_data *)actor_behavior_state_get(actor, state_index);
-    if (group_state->child_index != -1 &&
+    if (group_state->selected_child != -1 &&
         actor_behavior_state_get(actor, (short)(state_index + 1))->behavior_index == 27 &&
         actor->target_prop_index != -1)
     {
@@ -538,12 +538,12 @@ short behavior_stealth_stalk_group_decide(long actor_index, short state_index, c
         {
             prop_view *view = prop_view_get(ref);
             bool fail = false;
-            if (ref->stimulus == 3 || (view && view->awareness <= 0 && view->status >= 11))
+            if (ref->stimulus == 3 || (view && view->awareness <= 0 && view->prop_class >= 11))
                 fail = true;
             if (fail)
             {
-                group_state->child_index = -1;
-                group_state->execution_state = 3;
+                group_state->selected_child = -1;
+                group_state->child_status = 3;
                 actor_datum *path_actor = &((actor_datum *)tls_actor_data()->data)[(unsigned short)actor_index];
                 path_actor->path.valid = 0;
                 path_actor->path.obstacle_object_index = -1;
@@ -614,20 +614,20 @@ bool behavior_charge_recover_perform(long actor_index, c_behavior_state *state)
         firing_position position;
         firing_position_evaluation_context context;
         memset(&context, 0, sizeof(context));
-        context.allow_either = true;
-        context.has_firing_direction = true;
+        context.allow_perch = true;
+        context.find_path_direction_from_target = true;
         context.hint = true;
         context.panic_distance = 5.0f;
         context.danger_minimum_distance = 8.0f;
         context.danger_maximum_distance = 15.0f;
-        context.radius = 50.0f;
+        context.maximum_search_range = 50.0f;
         context.target_hint_position = recover->target_position;
-        context.type = 7;
-        context.negative = false;
+        context.evaluation_mode = 7;
+        context.target_vector_avoid = false;
         firing_position_ref ref = actor_active_select_firing_position(actor_index, &context,
-            &position, &index, (path_state *)path.m_data, &found);
+            &position, &index, (path_state *)path.m_path_state, &found);
         if (!fp_ref_equals(ref, FP_REF_NONE)) {
-            path_state *path_arg = (path_state *)path.m_data;
+            path_state *path_arg = (path_state *)path.m_path_state;
             if (!found)
                 path_arg = 0;
             actor_change_firing_position(actor_index, ref, &position, index, path_arg, true);
@@ -653,26 +653,26 @@ bool behavior_stealth_stalk_perform(long actor_index, c_behavior_state *behavior
     if (actor->uncovering) {
         firing_position_evaluation_context context;
         memset(&context, 0, sizeof(context));
-        context.type = 0;
-        context.preferred_flags = 6;
-        context.attack_range_minimum = properties ? properties->stalk_min_distance : 3.0f;
-        context.attack_range_maximum = properties ? properties->stalk_max_distance : 10.0f;
-        context.attack_range_distance = properties ? properties->stalk_far_distance : 12.0f;
-        context.allow_either = true;
-        context.radius = 50.0f;
+        context.evaluation_mode = 0;
+        context.flag_prefs = 6;
+        context.manual_combat_range_min = properties ? properties->stalk_range_min : 3.0f;
+        context.manual_combat_range_max = properties ? properties->stalk_range_max : 10.0f;
+        context.manual_firing_range_max = properties ? properties->stalk_range_hard_max : 12.0f;
+        context.allow_perch = true;
+        context.maximum_search_range = 50.0f;
         if (actor_type_flood_stalker_path_finished(actor_index)) {
             prop_state *prop = prop_state_get(prop_ref);
             stalk->target_position = prop->aiming_position;
         }
-        context.has_firing_direction = true;
+        context.find_path_direction_from_target = true;
         context.hint = true;
-        context.negative = true;
-        context.special = true;
+        context.target_vector_avoid = true;
+        context.target_line_of_sight_optional = true;
         context.target_hint_position = stalk->target_position;
         if (actor_type_flood_stalker_path_executing(actor_index) && actor->destination_orders.type == 3) {
             firing_position_ref previous = actor->destination_orders.firing_position;
             if (!fp_ref_equals(previous, FP_REF_NONE)) {
-                context.former_enabled = true;
+                context.former_position_valid = true;
                 context.former_position_index = previous;
             }
         }
@@ -681,10 +681,10 @@ bool behavior_stealth_stalk_perform(long actor_index, c_behavior_state *behavior
         long previous_owner;
         firing_position position;
         firing_position_ref selected = actor_active_select_firing_position(actor_index, &context,
-            &position, &previous_owner, (path_state *)path.m_data, &found);
+            &position, &previous_owner, (path_state *)path.m_path_state, &found);
         if (!fp_ref_equals(selected, FP_REF_NONE)) {
             selected = actor_change_firing_position(actor_index, selected, &position, previous_owner,
-                found ? (path_state *)path.m_data : 0, true);
+                found ? (path_state *)path.m_path_state : 0, true);
         }
     }
     if (!style_vector_test(166))
@@ -703,7 +703,7 @@ bool behavior_stealth_stalk_perform(long actor_index, c_behavior_state *behavior
     if (stalk->stalk_timer > (long)((float)tls_game_time_globals()->ticks_per_second * k_stalk_thwart_seconds + 0.5f) &&
         properties && !motor_animation_busy(actor->unit_index)) {
         e_pureform form = _pureform_tank;
-        if (prop_ref->distance > properties->stalker_morph_distance)
+        if (prop_ref->distance > properties->stealth_damage_morph_distance_threshold)
             form = _pureform_ranged;
         actor_set_pending_form_impl(actor_index, form, false, _morph_priority_none, false);
     }

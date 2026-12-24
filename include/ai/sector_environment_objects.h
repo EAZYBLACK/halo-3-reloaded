@@ -9,25 +9,25 @@ class c_pathfinding_object
 {
 public:
     unsigned short type;
-    unsigned short flags;
-    unsigned char location_valid;
-    unsigned short index;
-    unsigned short pad8;
+    unsigned short policy;
+    unsigned char placed;
+    unsigned short placement_index;
+    unsigned short ref_index;
     unsigned short structure_bsp_index;
     long object_index;
-    long unknown16;
-    long unknown20;
+    long first_sector_index;
+    long last_sector_index;
     unsigned char unknown24;
     real_rectangle3d bounds;
-    long unknown52;
-    long unknown56;
-    long unknown60;
-    long unknown64;
+    long sector_count;
+    long vertex_offset;
+    long object_object_count;
+    long object_intersection_count;
 };
 
 typedef char pathfinding_object_size[(sizeof(c_pathfinding_object) == 0x44) ? 1 : -1];
 typedef char pathfinding_object_index_offset[(offsetof(c_pathfinding_object, object_index) == 0x0c) ? 1 : -1];
-typedef char pathfinding_object_location_valid_offset[(offsetof(c_pathfinding_object, location_valid) == 4) ? 1 : -1];
+typedef char pathfinding_object_placed_offset[(offsetof(c_pathfinding_object, placed) == 4) ? 1 : -1];
 typedef char pathfinding_object_bsp_index_offset[(offsetof(c_pathfinding_object, structure_bsp_index) == 10) ? 1 : -1];
 typedef char pathfinding_object_bounds_offset[(offsetof(c_pathfinding_object, bounds) == 28) ? 1 : -1];
 

@@ -231,8 +231,8 @@ bool c_network_storage_cache::add_buffer(
    result=false;
    m_storage.entries[index].buffer_size=buffer_size;
    GetSystemTimeAsFileTime(&m_storage.entries[index].file_time);
-   m_storage.entries[index].request_cookie=m_next_request_cookie;
-   m_next_request_cookie++;
+   m_storage.entries[index].request_cookie=m_next_token;
+   m_next_token++;
    m_storage.entries[index].async_task_id=async_write_buffer_to_file(path, buffer, buffer_size, 1, 9,
        (void *)5, &m_storage.entries[index].async_success, &m_storage.entries[index].async_done);
    m_storage.entries[index].state=3;
@@ -268,8 +268,8 @@ bool c_network_storage_cache::begin_get_buffer(const s_network_storage_cache_key
             char path[260];
             sprintf_s(path, "%s\\%s", "cache1:\\webcache", m_storage.entries[index].file_name);
             cancel_io_internal(index);
-            m_storage.entries[index].request_cookie = m_next_request_cookie;
-            m_next_request_cookie++;
+            m_storage.entries[index].request_cookie = m_next_token;
+            m_next_token++;
             if (request_cookie_out)
                 *request_cookie_out = m_storage.entries[index].request_cookie;
             m_storage.entries[index].async_task_id = async_read_entire_file(path, buffer, buffer_size, (unsigned long *)file_size_out,
@@ -571,11 +571,11 @@ extern "C" void network_storage_cache_reset_manifest(c_network_storage_manifest 
     url.name.append_print("manifest_%03u.bin", 1);
     url.cache_mode = 0;
     url.queue_type = 0;
-    manifest->m_expiration_time = 0;
+    manifest->m_next_refresh_time_milliseconds = 0;
     http_buffer_downloader_set_url(manifest->m_downloader.buffer_downloader(), &url);
     manifest->m_downloader.reset();
     manifest->m_manifest = 0;
-    manifest->m_failed = false;
+    manifest->m_manifest_download_error = false;
 }
 // @address 0x41b368 ?initialize@c_network_storage_cache@@QAA_NJ@Z
 bool c_network_storage_cache::initialize(long maximum_size)
@@ -786,7 +786,7 @@ extern "C" e_async_completion network_storage_cache_load_bitmap_file(s_cache_loa
             } else {
                 unsigned long chunk_size = 0;
                 s_cache_load_chunk *chunk = static_cast<s_cache_load_chunk *>(network_blf_find_chunk_in_file(
-                    operation->buffer, operation->file_size, 0x6d617069, 1, _blf_file_authentication_signature, &chunk_size));
+                    operation->buffer, operation->file_size, 0x6d617069, 1, _blf_file_authentication_type_rsa, &chunk_size));
                 // the chunk payload's version and size are big-endian file data, which the Xbox loads natively;
                 // a little-endian host must swap them (0x59c2 would read as 0xc2590000 and reject the image)
                 const long chunk_version = chunk ? (long)byte_swap_long((unsigned long)chunk->version) : 0;
@@ -806,7 +806,7 @@ extern "C" e_async_completion network_storage_cache_load_bitmap_file(s_cache_loa
 #else
             unsigned long chunk_size = 0;
             s_cache_load_chunk *chunk = static_cast<s_cache_load_chunk *>(network_blf_find_chunk_in_file(
-                operation->buffer, operation->file_size, 0x6d617069, 1, _blf_file_authentication_signature, &chunk_size));
+                operation->buffer, operation->file_size, 0x6d617069, 1, _blf_file_authentication_type_rsa, &chunk_size));
             if (chunk && (long)chunk_size > 8 && chunk->size == (long)chunk_size - 8 &&
                 chunk->version >= 0 && chunk->version < 2 &&
                 network_storage_cache_load_bitmap_slot(&g_gui_custom_bitmap_storage_data, operation->destination,
@@ -824,7 +824,7 @@ extern "C" e_async_completion network_storage_cache_load_bitmap_file(s_cache_loa
     _InterlockedExchange(completed, complete);
     e_async_completion result;
     if (progress && !complete)
-        result = _async_completion_pending;
+        result = _async_completion_retry;
     else {
         result = _async_completion_done;
 #if !defined(_XBOX) || defined(__clang__)

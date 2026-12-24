@@ -23,10 +23,10 @@ __forceinline bool online_session_get_handle(long index,void **out) {
 }
 
 __forceinline bool online_arbitration_initiate_registration(void *handle,unsigned __int64 nonce) {
- c_arbitration_overlapped_task *registration=g_online_arbitration_globals.registration;
+ c_arbitration_overlapped_task *registration=g_online_arbitration_globals.arbitration_overlapped_task;
  registration->m_session=handle;
  registration->m_session_nonce=nonce;
- return overlapped_task_start_internal(g_online_arbitration_globals.registration,"..\\networking\\online\\online_arbitration_xenon.cpp",122);
+ return overlapped_task_start_internal(g_online_arbitration_globals.arbitration_overlapped_task,"..\\networking\\online\\online_arbitration_xenon.cpp",122);
 }
 
 bool network_arbitration_initiate(long index,unsigned __int64 nonce) {

@@ -156,11 +156,11 @@ extern "C" bool main_screenshot_setup_tile_camera(s_screenshot_options *__restri
     c_view *view = options->view;
     render_camera *camera = view->get_rasterizer_camera_modifiable();
     memcpy(&view->render_camera_state, camera, sizeof(*camera));
-    camera->frustum_adjustment = true;
+    camera->enlarge_view = true;
     camera->frustum_scale.x = (float)c_rasterizer::render_globals.width / (float)options->width;
     camera->frustum_scale.y = (float)c_rasterizer::render_globals.height / (float)options->height;
-    camera->frustum_center.x = (((float)tile_x + 0.5f) * (float)options->tile_width / (float)options->width) * 2.0f - 1.0f;
-    camera->frustum_center.y = -((((float)tile_y + 0.5f) * (float)options->tile_height / (float)options->height) * 2.0f - 1.0f);
+    camera->enlarge_center.x = (((float)tile_x + 0.5f) * (float)options->tile_width / (float)options->width) * 2.0f - 1.0f;
+    camera->enlarge_center.y = -((((float)tile_y + 0.5f) * (float)options->tile_height / (float)options->height) * 2.0f - 1.0f);
     memcpy(camera, camera, sizeof(*camera));
     {
         real_rectangle2d bounds;
@@ -189,7 +189,7 @@ static __forceinline bool main_screenshot_bink_playback_in_progress()
 #pragma fenv_access(on)
 static __forceinline float main_screenshot_blur_sigma()
 {
-    float blur = g_depth_of_field_game_globals->focus_distance;
+    float blur = g_depth_of_field_game_globals->actual_blur;
     float square = blur * blur;
     float bias = 2.5f;
     float minimum = 0.004f;
@@ -241,15 +241,15 @@ extern "C" void main_screenshot_render_tile(s_screenshot_options *options, long 
     real_vector4d exposure_constant;
     exposure_constant.i = exposure_constant.j = exposure_constant.k = exposure_constant.l = exposure_scale;
     c_rasterizer::get_device()->SetPixelShaderConstantF(232, exposure_constant.n, 1);
-    long old_composite_mask = c_screen_postprocess::x_editable_settings.composite_mask;
+    long old_composite_mask = c_screen_postprocess::x_editable_settings.accum;
     (void)tiling->disabled;
-    c_screen_postprocess::x_editable_settings.composite_mask = 1;
+    c_screen_postprocess::x_editable_settings.accum = 1;
     if (tiling->skip_postprocess)
-        c_screen_postprocess::x_editable_settings.composite_mask = 3;
-    long distortion = !tiling->skip_postprocess && !tiling->disabled && c_screen_postprocess::x_editable_settings.distortion;
+        c_screen_postprocess::x_editable_settings.accum = 3;
+    long distortion = !tiling->skip_postprocess && !tiling->disabled && c_screen_postprocess::x_editable_settings.tone_curve;
     long shader = options->depth_of_field && !tiling->skip_postprocess ? 41 : 28;
     screen_postprocess_render_composite(shader, target, (c_rasterizer::e_surface)30, 1.0f, distortion, !tiling->skip_postprocess, options->depth_of_field,
-        options->view->get_rasterizer_camera()->near_clip, options->view->get_rasterizer_camera()->far_clip, 0, &bounds, 0);
+        options->view->get_rasterizer_camera()->z_near, options->view->get_rasterizer_camera()->z_far, 0, &bounds, 0);
     if (tiling->include_ui && !tiling->skip_postprocess)
     {
         c_player_view::set_current(options->view);
@@ -284,7 +284,7 @@ extern "C" void main_screenshot_render_tile(s_screenshot_options *options, long 
             (c_rasterizer::e_sampler_address_mode)1, 0.5128205f, 1.0f, 1.0f, 1.0f, 0);
         c_rasterizer::resolve_surface((c_rasterizer::e_surface)10, 0, 0, 0, 0);
     }
-    c_screen_postprocess::x_editable_settings.composite_mask = old_composite_mask;
+    c_screen_postprocess::x_editable_settings.accum = old_composite_mask;
 }
 
 

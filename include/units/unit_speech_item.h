@@ -8,8 +8,8 @@
 struct unit_speech_item
 {
     short vocalization;
-    signed char type;
-    bool deterministic;
+    signed char priority;
+    bool permutation_valid;
     union
     {
         unsigned short permutation;
@@ -21,10 +21,10 @@ struct unit_speech_item
         };
     };
     short pad6;
-    long dialogue_index;
+    long vocalization_record_index;
     long sound_index;
-    short pad10;
-    short delay;
+    short ai_notification_delay;
+    short pause_time;
     struct s_information
     {
         short type;

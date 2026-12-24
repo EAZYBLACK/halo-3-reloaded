@@ -13,13 +13,13 @@ struct throttle3 {
 using real_euler_angles2d = vector2;
 struct unit_control_data {
     throttle3 throttle;
-    int animation_state, primary_trigger, secondary_trigger, facing, aiming, looking;
+    int animation_seat, primary_trigger, secondary_trigger, facing, aiming, looking;
     int aiming_speed, control_flags, gaze_position, weapon_set, zoom_level, targeting;
 };
 static_assert(sizeof(unit_control_data) <= 32 * sizeof(int));
 void unit_control_clear(unit_control_data *c) { *c = {}; }
 struct s_player_motion {
-    int type, flags;
+    int control_context, flags;
     vector2 facing, throttle;
     int weapon_set, zoom, fire[4], aim_assist;
 };
@@ -31,7 +31,7 @@ void simulation_game_reconstruct_predicted_aim_assist(const int *, int *) {}
 // Only seed the type and horizontal axes. The vertical flag writer is under test.
 void simulation_game_build_motion_data_from_control(const unit_control_data *c, long, s_player_motion *m) {
     *m = {};
-    m->type = 1;
+    m->control_context = 1;
     m->throttle = c->throttle.xy;
 }
 struct c_replication_control_view {
@@ -111,7 +111,7 @@ struct actor_datum {
 } actor{};
 int actor_data;
 template<typename T> T *datum_get(int, long index) { assert(index == 6); return &actor; }
-enum { _object_type_biped, _unit_flag_running_blindly, _unit_flag_suppress_control };
+enum { _object_type_biped, _unit_flag_running_blindly, _unit_possessed_by_recording_bit };
 enum { _string_id_combat = 1, _string_id_patrol, _string_id_asleep, _string_id_armored,
        _string_id_protected, _string_id_berserk, _string_id_flee, _string_id_flaming, _string_id_stunned };
 struct unit_datum {

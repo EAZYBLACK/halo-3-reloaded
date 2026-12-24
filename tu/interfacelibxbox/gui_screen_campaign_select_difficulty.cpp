@@ -104,9 +104,9 @@ extern "C" void gui_screen_campaign_select_difficulty_check_blocked(bool *blocke
 {
     if (blocked)
         *blocked = false;
-    if (!g_user_interface_globals.error_posted && bink_is_idle_and_drive_empty()) {
+    if (!g_user_interface_globals.campaign_custom_music_warning_shown && bink_is_idle_and_drive_empty()) {
         g_gui_error_manager.post_error_with_custom_message(0x20087, 0, 0, k_any_controller, false, true);
-        g_user_interface_globals.error_posted = true;
+        g_user_interface_globals.campaign_custom_music_warning_shown = true;
         if (blocked)
             *blocked = true;
     }

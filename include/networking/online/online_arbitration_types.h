@@ -13,7 +13,7 @@ public:
     virtual const char *get_context_string() const;
     virtual unsigned long start(void *overlapped);
 
-    unsigned char m_results_buffer[4096];
+    unsigned char m_registration_result[4096];
     void *m_session;
     unsigned __int64 m_session_nonce;
 };
@@ -21,7 +21,7 @@ public:
 struct s_online_arbitration_globals
 {
     bool initialized;
-    c_arbitration_overlapped_task *registration;
+    c_arbitration_overlapped_task *arbitration_overlapped_task;
 };
 
 // Registration returns one entry per XUID, carrying its machine's trust value.

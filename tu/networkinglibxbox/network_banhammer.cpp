@@ -98,9 +98,9 @@ union s_banhammer_identifier_bytes
 enum e_download_status
 {
     _download_status_none = 0,
-    _download_status_failed = 1,
-    _download_status_downloading = 2,
-    _download_status_complete = 4
+    _http_download_status_pending = 1,
+    _http_download_status_succeeded = 2,
+    _http_download_status_failed_file_not_found = 4
 };
 
 
@@ -169,10 +169,10 @@ typedef char banhammer_ban_upload_flags_offset[(offsetof(s_banhammer_ban_upload,
 enum e_network_banhammer_controller_flags
 {
     _network_banhammer_controller_valid = 0,
-    _network_banhammer_controller_user_loaded = 2,
-    _network_banhammer_controller_user_pending = 3,
-    _network_banhammer_controller_messages_loaded = 4,
-    _network_banhammer_controller_message_displayed = 5
+    _network_banhammer_controller_user_file_ready_bit = 2,
+    _network_banhammer_controller_user_file_refreshing_bit = 3,
+    _network_banhammer_controller_repeated_play_ready_bit = 4,
+    _network_banhammer_controller_bans_have_been_presented_bit = 5
 };
 
 struct network_banhammer7_url : s_network_http_buffer_url
@@ -246,17 +246,17 @@ bool network_banhammer_initialize()
     g_network_banhammer_globals.flags = 0;
     g_network_banhammer_globals.cheats = 0;
     g_network_banhammer_globals.ban_flags = 0;
-    g_network_banhammer_globals.machine_file_index = 0;
+    g_network_banhammer_globals.machine_file_download_time = 0;
     g_network_banhammer_globals.machine_file_time = 0;
     for (e_controller_index controller_index = first_controller(); controller_index != -1;
         controller_index = next_controller(controller_index))
     {
         memset(&g_network_banhammer_globals.controllers[controller_index], 0, sizeof(s_network_banhammer_controller_data));
-        g_network_banhammer_globals.controller_downloaders[controller_index].user_file.reset();
+        g_network_banhammer_globals.controller_downloaders[controller_index].user_downloader.reset();
         g_network_banhammer_globals.controller_downloaders[controller_index].recent_players.reset();
     }
     memset(g_network_banhammer_globals.remotes, 0, sizeof(g_network_banhammer_globals.remotes));
-    g_network_banhammer_globals.machine_messages_downloader.set_automatic_retries_enabled(true);
+    g_network_banhammer_globals.map_file_manifest_downloader.set_automatic_retries_enabled(true);
     g_network_banhammer_globals.machine_file_downloader.reset();
     g_network_banhammer_initialized = true;
     return g_network_banhammer_initialized;
@@ -343,7 +343,7 @@ void network_banhammer_upload_network_statistics()
         const s_network_quality_statistics *statistics = observer->quality_statistics_get();
         if (memcmp(&g_network_banhammer_globals.network_statistics, statistics, sizeof(s_network_quality_statistics)) != 0)
         {
-            g_network_banhammer_globals.network_statistics_upload_downloader.reset();
+            g_network_banhammer_globals.machine_uploader.reset();
             memcpy(&g_network_banhammer_globals.network_statistics, statistics, sizeof(s_network_quality_statistics));
             g_network_banhammer_globals.flags |= FLAG(4);
         }
@@ -356,12 +356,12 @@ void network_banhammer_initialize_controller(e_controller_index controller_index
 {
     s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controllers[controller_index];
     memset(controller, 0, sizeof(*controller));
-    controller->repeated_play_index = -1;
-    controller->last_activity_time = network_time_get();
-    controller->session_start_time = network_time_get();
+    controller->repeated_play_coefficient = -1;
+    controller->button_input_changed_time = network_time_get();
+    controller->stick_input_changed_time = network_time_get();
     controller->highest_skill = 1;
     g_network_banhammer_globals.controller_downloaders[controller_index].recent_players.reset();
-    g_network_banhammer_globals.controller_downloaders[controller_index].user_file.reset();
+    g_network_banhammer_globals.controller_downloaders[controller_index].user_downloader.reset();
 }
 
 // @address 0x3ea270 network_banhammer_get_local_players
@@ -770,10 +770,10 @@ static __forceinline unsigned __int64 network_banhammer7_player_xuid_get(
 static void network_banhammer_get_activity_gamepad_state(const gamepad_state *gamepad, gamepad_state *state)
 {
     memset(state, 0, sizeof(*state));
-    state->trigger[0] = gamepad->trigger[0];
-    state->trigger[1] = gamepad->trigger[1];
-    state->trigger_threshold[0] = gamepad->trigger_threshold[0];
-    state->trigger_threshold[1] = gamepad->trigger_threshold[1];
+    state->analog_buttons[0] = gamepad->analog_buttons[0];
+    state->analog_buttons[1] = gamepad->analog_buttons[1];
+    state->analog_button_thresholds[0] = gamepad->analog_button_thresholds[0];
+    state->analog_button_thresholds[1] = gamepad->analog_button_thresholds[1];
     for (long button = 0; button < 16; button++)
     {
         state->button_frames[button] = gamepad->button_frames[button] != 0;
@@ -835,48 +835,48 @@ void network_banhammer_update_controllers()
             // TU2: activity compares a digital snapshot (held or not) instead of raw frame and millisecond counts,
             // and both stored states are now updated when they change (TU0 never stored them).
             network_banhammer_get_activity_gamepad_state(gamepad, &state);
-            if (memcmp(&controller_data->activity_gamepad_state, &state, sizeof(state)) != 0)
+            if (memcmp(&controller_data->last_changed_button_input, &state, sizeof(state)) != 0)
             {
-                memcpy(&controller_data->activity_gamepad_state, &state, sizeof(state));
-                controller_data->last_activity_time = network_banhammer7_time_get(time_globals);
+                memcpy(&controller_data->last_changed_button_input, &state, sizeof(state));
+                controller_data->button_input_changed_time = network_banhammer7_time_get(time_globals);
             }
 
             gamepad_state session_state = {0};
             memcpy(session_state.sticks, gamepad->sticks, sizeof(session_state.sticks));
-            if (memcmp(&controller_data->session_gamepad_state, &session_state, sizeof(session_state)) != 0)
+            if (memcmp(&controller_data->last_changed_stick_input, &session_state, sizeof(session_state)) != 0)
             {
-                memcpy(&controller_data->session_gamepad_state, &session_state, sizeof(session_state));
-                controller_data->session_start_time = network_banhammer7_time_get(time_globals);
+                memcpy(&controller_data->last_changed_stick_input, &session_state, sizeof(session_state));
+                controller_data->stick_input_changed_time = network_banhammer7_time_get(time_globals);
             }
         }
 
-        if (controller_flags->test(_network_banhammer_controller_user_loaded))
+        if (controller_flags->test(_network_banhammer_controller_user_file_ready_bit))
         {
-            if (((s_controller_flags *)&g_network_banhammer_globals.controllers[controller_index].flags)->test(_network_banhammer_controller_user_pending))
+            if (((s_controller_flags *)&g_network_banhammer_globals.controllers[controller_index].flags)->test(_network_banhammer_controller_user_file_refreshing_bit))
             {
-                if (network_banhammer2_network_time_since(controller_data->user_file_request_time) >= configuration->user_file_request_timeout_msec * 1000)
+                if (network_banhammer2_network_time_since(controller_data->user_file_refresh_time) >= configuration->user_file_request_timeout_msec * 1000)
                 {
                     if (network_life_cycle_can_download_files())
-                        controller_flags->set(_network_banhammer_controller_user_loaded, false);
+                        controller_flags->set(_network_banhammer_controller_user_file_ready_bit, false);
                 }
             }
             else
             {
-                if (network_banhammer2_network_time_since(controller_data->user_file_refresh_time) >= configuration->user_file_timeout_msec * 1000)
+                if (network_banhammer2_network_time_since(controller_data->user_file_download_time) >= configuration->user_file_timeout_msec * 1000)
                 {
                     if (network_life_cycle_can_download_files())
                     {
-                        g_network_banhammer_globals.controller_downloaders[controller_index].user_file.reset();
-                        controller_data->user_file_request_time = network_banhammer7_time_get(time_globals);
-                        controller_flags->set(_network_banhammer_controller_user_pending, true);
+                        g_network_banhammer_globals.controller_downloaders[controller_index].user_downloader.reset();
+                        controller_data->user_file_refresh_time = network_banhammer7_time_get(time_globals);
+                        controller_flags->set(_network_banhammer_controller_user_file_refreshing_bit, true);
                     }
                 }
             }
         }
 
-        if (!controller_flags->test(_network_banhammer_controller_user_loaded) ||
+        if (!controller_flags->test(_network_banhammer_controller_user_file_ready_bit) ||
             ((s_controller_flags *)&g_network_banhammer_globals.controllers[controller_index].flags)
-                ->test(_network_banhammer_controller_user_pending))
+                ->test(_network_banhammer_controller_user_file_refreshing_bit))
         {
             s_network_banhammer_controller_downloaders *downloaders = &g_network_banhammer_globals.controller_downloaders[controller_index];
             const char *data = 0;
@@ -889,24 +889,24 @@ void network_banhammer_update_controllers()
                 url_user.cache_mode = 0;
                 url_user.lifetime_seconds = 600;
                 url_user.queue_type = 0;
-                downloaders->user_file.set_fixed_retries_enabled(true);
+                downloaders->user_downloader.set_fixed_retries_enabled(true);
                 network_banhammer_format_xuid(&url_user, controller_data->xuid);
-                http_buffer_downloader_set_url(&downloaders->user_file, &url_user);
-                status = downloaders->user_file.get_data(&data, &size);
+                http_buffer_downloader_set_url(&downloaders->user_downloader, &url_user);
+                status = downloaders->user_downloader.get_data(&data, &size);
             }
             else
             {
-                status = _download_status_complete;
+                status = _http_download_status_failed_file_not_found;
             }
 
-            if (status == _download_status_complete || status == _download_status_downloading)
+            if (status == _http_download_status_failed_file_not_found || status == _http_download_status_succeeded)
             {
                 unsigned long ban_flags = 0;
                 unsigned long ban_types = 0;
                 long highest_skill = 1;
                 const char *chunk_data = data;
                 long chunk_size = size;
-                if (status != _download_status_complete && status == _download_status_downloading)
+                if (status != _http_download_status_failed_file_not_found && status == _http_download_status_succeeded)
                 {
                     s_banhammer_ban_chunk *ban_chunk = (s_banhammer_ban_chunk *)network_blf_find_chunk_in_file(
                         chunk_data, chunk_size, 0x66756268, 1, _blf_file_authentication_none, 0);
@@ -981,8 +981,8 @@ void network_banhammer_update_controllers()
                                 strncpy(identifier_copy, identifier.get_string(), 33);
                                 identifier_copy[32] = 0;
                                 memset(&description, 0, sizeof(description));
-                                description.named = false;
-                                description.owner_xuid = controller_data->xuid;
+                                description.overwrite_if_needed = false;
+                                description.task_owner = controller_data->xuid;
                                 saved_game_files_initialize_metadata(&description.metadata, -1, entry->file_type, entry->name,
                                     empty_description, entry->xuid, entry->size_in_bytes);
                                 description.metadata.campaign_id = entry->campaign_id;
@@ -995,24 +995,24 @@ void network_banhammer_update_controllers()
                     }
 
                     if (ban_flags != 0 && ban_flags != controller_data->ban_flags)
-                        controller_flags->set(_network_banhammer_controller_message_displayed, false);
+                        controller_flags->set(_network_banhammer_controller_bans_have_been_presented_bit, false);
                 }
 
                 controller_data->ban_flags = ban_flags;
-                controller_data->ban_types = ban_types;
+                controller_data->ban_message_flags = ban_types;
                 controller_data->highest_skill = highest_skill;
-                controller_data->user_file_refresh_time = network_banhammer7_time_get(time_globals);
-                controller_flags->set(_network_banhammer_controller_user_pending, false);
-                controller_flags->set(_network_banhammer_controller_user_loaded, true);
+                controller_data->user_file_download_time = network_banhammer7_time_get(time_globals);
+                controller_flags->set(_network_banhammer_controller_user_file_refreshing_bit, false);
+                controller_flags->set(_network_banhammer_controller_user_file_ready_bit, true);
                 user_interface_controller_update_network_properties((e_controller_index)controller_index);
             }
-            else if (status != _download_status_failed)
+            else if (status != _http_download_status_pending)
             {
                 g_network_banhammer_globals.flags |= FLAG(0);
             }
         }
 
-        if (!controller_flags->test(_network_banhammer_controller_messages_loaded))
+        if (!controller_flags->test(_network_banhammer_controller_repeated_play_ready_bit))
         {
             if (!network_banhammer2_xuid_is_live(&controller_data->xuid))
             {
@@ -1037,9 +1037,9 @@ void network_banhammer_update_controllers()
                 long status = network_banhammer7_simple_get_data(
                     &g_network_banhammer_globals.controller_downloaders[controller_index].recent_players, &recent_data, 0, 0x66757270, 2);
 
-                if (status == _download_status_complete || status == _download_status_downloading)
+                if (status == _http_download_status_failed_file_not_found || status == _http_download_status_succeeded)
                 {
-                    if (status == _download_status_downloading)
+                    if (status == _http_download_status_succeeded)
                     {
                         s_network_banhammer_repeated_play_list *messages = (s_network_banhammer_repeated_play_list *)recent_data;
                         if (messages != 0)
@@ -1061,9 +1061,9 @@ void network_banhammer_update_controllers()
                         }
                     }
                     ((s_controller_flags *)&g_network_banhammer_globals.controllers[controller_index].flags)
-                        ->set(_network_banhammer_controller_messages_loaded, true);
+                        ->set(_network_banhammer_controller_repeated_play_ready_bit, true);
                 }
-                else if (status != _download_status_failed)
+                else if (status != _http_download_status_pending)
                 {
                     g_network_banhammer_globals.flags |= FLAG(1);
                 }
@@ -1071,14 +1071,14 @@ void network_banhammer_update_controllers()
             else
             {
                 ((s_controller_flags *)&g_network_banhammer_globals.controllers[controller_index].flags)
-                    ->set(_network_banhammer_controller_messages_loaded, true);
+                    ->set(_network_banhammer_controller_repeated_play_ready_bit, true);
             }
         }
 
         if (((s_controller_flags *)&g_network_banhammer_globals.controllers[controller_index].flags)
-                ->test(_network_banhammer_controller_user_loaded) &&
+                ->test(_network_banhammer_controller_user_file_ready_bit) &&
             network_banhammer_get_controller_ban_flags(controller_index) != 0 &&
-            !controller_flags->test(_network_banhammer_controller_message_displayed))
+            !controller_flags->test(_network_banhammer_controller_bans_have_been_presented_bit))
         {
             url_messages.name[0] = 0;
             url_messages.service_type = 0;
@@ -1097,13 +1097,13 @@ void network_banhammer_update_controllers()
             s_banhammer_message_chunk *messages = (s_banhammer_message_chunk *)message_data;
             if (messages == 0)
             {
-                if (status != _download_status_complete)
+                if (status != _http_download_status_failed_file_not_found)
                 {
-                    if (status == _download_status_downloading)
-                        controller_flags->set(_network_banhammer_controller_message_displayed, true);
+                    if (status == _http_download_status_succeeded)
+                        controller_flags->set(_network_banhammer_controller_bans_have_been_presented_bit, true);
                 }
                 else
-                    controller_flags->set(_network_banhammer_controller_message_displayed, true);
+                    controller_flags->set(_network_banhammer_controller_bans_have_been_presented_bit, true);
             }
             else
             {
@@ -1112,7 +1112,7 @@ void network_banhammer_update_controllers()
                 {
                     unsigned long ban_types = 0;
                     if (controller_flags->test(_network_banhammer_controller_valid))
-                        ban_types = controller_data->ban_types | g_network_banhammer_globals.ban_types;
+                        ban_types = controller_data->ban_message_flags | g_network_banhammer_globals.machine_ban_message_flags;
                     for (long index = 0; index < network_blf_payload_long(messages->count); index++)
                     {
                         if ((1 << index) & ban_types)
@@ -1123,7 +1123,7 @@ void network_banhammer_update_controllers()
                         }
                     }
                 }
-                controller_flags->set(_network_banhammer_controller_message_displayed, true);
+                controller_flags->set(_network_banhammer_controller_bans_have_been_presented_bit, true);
             }
         }
         }
@@ -1158,7 +1158,7 @@ void network_banhammer_update_machine(void)
    if (network_banhammer8_time_since(globals->machine_file_time) >= configuration->machine_file_refresh_seconds * 1000 &&
        network_life_cycle_can_download_files())
        globals->flags &= ~4;
-  } else if (network_banhammer8_time_since(globals->machine_file_index) >= configuration->machine_file_timeout_seconds*1000 &&
+  } else if (network_banhammer8_time_since(globals->machine_file_download_time) >= configuration->machine_file_timeout_seconds*1000 &&
              network_life_cycle_can_download_files()) {
    globals->machine_file_downloader.reset(); globals->machine_file_time=network_time_get(); globals->flags |= 8;
   }
@@ -1204,10 +1204,10 @@ void network_banhammer_update_machine(void)
              if (globals->controllers[i].flags & 1)
                  globals->controllers[i].flags &= ~0x20;
     }
-    globals->ban_flags=ban_flags; globals->ban_types=ban_types;
+    globals->ban_flags=ban_flags; globals->machine_ban_message_flags=ban_types;
     for (e_controller_index i = _controller0; i != -1; i = next_controller(i))
         user_interface_controller_update_network_properties((e_controller_index)i);
-    globals->machine_file_index=network_time_get(); globals->flags=(globals->flags & 0xf3)|4;
+    globals->machine_file_download_time=network_time_get(); globals->flags=(globals->flags & 0xf3)|4;
    } else if (status!=1) globals->flags |= 1;
   }
  }
@@ -1219,16 +1219,16 @@ void network_banhammer_update_machine(void)
    network_banhammer8_url url;
    ((c_static_string<256> *)url.name)->print("/gameapi/MachineUpdateNetworkStats.ashx");
    url.cache_mode=0; url.service_type=2; url.queue_type=1;
-   http_buffer_downloader_set_url(&globals->network_statistics_upload_downloader,&url);
+   http_buffer_downloader_set_url(&globals->machine_uploader,&url);
    source.set_source_as_buffer((const char *)&globals->network_statistics, sizeof(globals->network_statistics));
    source.set_content_type("application/x-halo3networkstats");
-   c_http_buffer_downloader *downloader=&globals->network_statistics_upload_downloader;
-   downloader->m_post_source=source; downloader->m_has_extra_headers=true;
+   c_http_buffer_downloader *downloader=&globals->machine_uploader;
+   downloader->m_post_source=source; downloader->m_http_post_source_set=true;
    c_static_string<1024> *header_string=(c_static_string<1024> *)headers;
    header_string->append_print("title: \"%s\"\r\n",online_url_get_title_id()); // TU2
    header_string->append_print("machineid: \"%016I64x\"\r\n",machine);
-   http_buffer_downloader_set_extra_headers(&globals->network_statistics_upload_downloader,headers);
-   globals->network_statistics_upload_downloader.get_data();
+   http_buffer_downloader_set_extra_headers(&globals->machine_uploader,headers);
+   globals->machine_uploader.get_data();
    long status=network_http_buffer_downloader_get_public_status(downloader->m_internal_status);
    if (status==2 || status==3 || status==4) globals->flags &= ~0x10;
   }
@@ -1288,16 +1288,16 @@ extern "C" void network_banhammer_update_map_manifest()
     online_url_set_base_path(&url);
     ((c_static_string<256> *)url.name)->append_print(k_banhammer_map_manifest_path);
     url.queue_type = 0;
-    http_buffer_downloader_set_url(g_network_banhammer_globals.machine_messages_downloader.buffer_downloader(), &url);
-    g_network_banhammer_globals.machine_messages_downloader.buffer_downloader()->get_data();
-    long retry_count = g_network_banhammer_globals.machine_messages_downloader.get_retry_count();
+    http_buffer_downloader_set_url(g_network_banhammer_globals.map_file_manifest_downloader.buffer_downloader(), &url);
+    g_network_banhammer_globals.map_file_manifest_downloader.buffer_downloader()->get_data();
+    long retry_count = g_network_banhammer_globals.map_file_manifest_downloader.get_retry_count();
     if (g_network_banhammer_globals.map_signatures.last_retry_count == retry_count)
         return;
     if (!network_life_cycle_can_download_files())
         return;
     {
         const s_files_machine_banhammer_messages *manifest;
-        long status = network_banhammer_get_map_manifest(&g_network_banhammer_globals.machine_messages_downloader, &manifest);
+        long status = network_banhammer_get_map_manifest(&g_network_banhammer_globals.map_file_manifest_downloader, &manifest);
         if (status == 2 && manifest)
         {
             network_banhammer_apply_map_manifest(manifest, retry_count);

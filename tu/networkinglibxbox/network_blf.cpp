@@ -46,13 +46,13 @@ s_blf_chunk_author::s_blf_chunk_author()
 s_blf_chunk_content_header::s_blf_chunk_content_header()
 {
     header.setup('chdr', sizeof(*this), 9, 2);
-    build_number = 12070;
+    build_major = 12070;
     int slot_index = -1;
     if (global_scenario)
     {
         slot_index = cache_files_get_header()->minor_version;
     }
-    scenario_slot = (unsigned short)slot_index;
+    build_minor = (unsigned short)slot_index;
     metadata.name[0] = 0;
     metadata.description[0] = 0;
     metadata.author[0] = 0;
@@ -226,7 +226,7 @@ bool network_blf_verify_end_of_file(
                 }
             }
             break;
-        case _blf_file_authentication_hash:
+        case _blf_file_authentication_type_sha1:
             if (buffer_count >= sizeof(s_blf_chunk_end_of_file) + sizeof(end_of_file->authentication_data) && total_file_size == buffer_count - 273)
             {
                 long chunk_offset = (const char *)end_of_file - buffer;
@@ -241,7 +241,7 @@ bool network_blf_verify_end_of_file(
                 }
             }
             break;
-        case _blf_file_authentication_signature:
+        case _blf_file_authentication_type_rsa:
             if (buffer_count >= sizeof(s_blf_chunk_end_of_file) + sizeof(end_of_file->authentication_data) && total_file_size == buffer_count - 273)
             {
                 long chunk_offset = (const char *)end_of_file - buffer;

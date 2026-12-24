@@ -203,8 +203,8 @@ static bool team_situation(int side, int self, s_team_frame &f, s_team_live &liv
     const s_multiplayer_weapon_tracker *quarry = nullptr;
     for (long i = 0; i < ge->multiplayer_weapon_count && i < 8; ++i) {
         const auto &tr = ge->multiplayer_weapons[i];
-        if (tr.id < 0 || tr.id > 8 || tr.weapon_index == NONE) continue;
-        if (bomb && (ge->bomb_weapon_flags[tr.id] & 4)) {
+        if (tr.multiplayer_weapon_identifier < 0 || tr.multiplayer_weapon_identifier > 8 || tr.weapon_index == NONE) continue;
+        if (bomb && (ge->bomb_weapon_flags[tr.multiplayer_weapon_identifier] & 4)) {
             real_point3d pos, centre;
             if (!obj_tracker_pos(tr, &pos)) continue;
             int at = -1;
@@ -215,16 +215,16 @@ static bool team_situation(int side, int self, s_team_frame &f, s_team_live &liv
                 live.defuse = area;
                 f.site = centre;
                 f.threat_object = tr.weapon_index;
-                team_bomb_clock(f, assault->m_bomb_fuse_time, ge->bomb_reset_timers[tr.id],
-                    ge->timeout_return_second_counter[tr.id], assault->m_bomb_disarming_time,
-                    ge->bomb_arming_timers[tr.id], rate);
-            } else if (tr.id == side || tr.id == 8) {
+                team_bomb_clock(f, assault->m_bomb_fuse_time, ge->bomb_reset_timers[tr.multiplayer_weapon_identifier],
+                    ge->timeout_return_second_counter[tr.multiplayer_weapon_identifier], assault->m_bomb_disarming_time,
+                    ge->bomb_arming_timers[tr.multiplayer_weapon_identifier], rate);
+            } else if (tr.multiplayer_weapon_identifier == side || tr.multiplayer_weapon_identifier == 8) {
                 f.delivery = f.planted = true;
-                f.item = {tr.id, -1, tr.weapon_index, centre, f.home};
+                f.item = {tr.multiplayer_weapon_identifier, -1, tr.weapon_index, centre, f.home};
             }
             continue;
         }
-        if (!bomb && tr.id == side) {
+        if (!bomb && tr.multiplayer_weapon_identifier == side) {
             f.base = home != nullptr;
             if (!(ge->flag_state[side] & 1)) {
                 if (tr.carrier_player_index == NONE && tr.carrier_unit_index == NONE &&
@@ -243,13 +243,13 @@ static bool team_situation(int side, int self, s_team_frame &f, s_team_live &liv
                 f.threat_object = tr.weapon_index;
                 continue;
             }
-        } else if (bomb && tr.id != side) {
+        } else if (bomb && tr.multiplayer_weapon_identifier != side) {
             f.base = home != nullptr;
-        } else if (bomb || tr.id != 8) continue;
+        } else if (bomb || tr.multiplayer_weapon_identifier != 8) continue;
         if (tr.carrier_player_index == NONE) continue;
         int c = (int)(tr.carrier_player_index & 0xffff);
         if (c >= 16 || f.view.allies[c].live || g_obj_players[c].handle != tr.carrier_player_index) continue;
-        if (!quarry || tr.id == side || f.view.reports[c].tick) quarry = &tr;
+        if (!quarry || tr.multiplayer_weapon_identifier == side || f.view.reports[c].tick) quarry = &tr;
     }
     if (quarry && f.danger == _team_quiet) {
         int c = (int)(quarry->carrier_player_index & 0xffff);
@@ -276,7 +276,7 @@ static bool team_situation(int side, int self, s_team_frame &f, s_team_live &liv
             int dest = (int)game_engine_team_index_to_team_designator((e_game_team)g_obj_players[c].team);
             if (dest >= 0 && dest < 8 &&
                 obj_nearest_area(ge->assault_goal_areas[dest], f.site, &f.escape))
-                f.flag_route = home && quarry->id == side;
+                f.flag_route = home && quarry->multiplayer_weapon_identifier == side;
         }
     }
     team_approach(side, f);

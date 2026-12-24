@@ -33,7 +33,7 @@ s_camera_globals g_camera_globals;
 // @address 0x2a9288 ?get_perspective@c_authored_camera@@UBA?AW4e_director_perspective@@XZ
 e_director_perspective c_authored_camera::get_perspective() const
 {
-    return m_sub_camera_active ? _director_perspective_first_person : _director_perspective_authored;
+    return m_last_update_first_person ? _director_perspective_first_person : _director_perspective_neutral;
 }
 
 
@@ -95,7 +95,7 @@ void c_authored_camera::update(long user_index, float elapsed_time, s_observer_c
             m_target = unit_index;
             m_position = metadata.position;
             m_forward = metadata.forward;
-            command->position = m_position;
+            command->focus_position = m_position;
             command->forward = m_forward;
             generate_up_vector3d(&command->forward, &command->up);
             bool following = metadata.following;
@@ -105,9 +105,9 @@ void c_authored_camera::update(long user_index, float elapsed_time, s_observer_c
             else
                 field_of_view = authored_camera_suggested_field_of_view();
             command->field_of_view = field_of_view;
-            if (m_sub_camera_following != following)
+            if (m_last_zoomed != following)
             {
-                command->parameter_timers[4] = g_camera_globals.flying_camera_parameter_time;
+                command->parameter_timers[4] = g_camera_globals.flying_camera_zoom_transition_time;
                 command->parameter_flags[4] = 1;
             }
             command->timer = (unit_index == -1) ? 0.033333335f : 0.0f;
@@ -115,8 +115,8 @@ void c_authored_camera::update(long user_index, float elapsed_time, s_observer_c
             command->flags = 0x801;
         }
     }
-    m_sub_camera_active = sub_camera_active;
-    m_sub_camera_following = sub_camera_following;
+    m_last_update_first_person = sub_camera_active;
+    m_last_zoomed = sub_camera_following;
 }
 
 

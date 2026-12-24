@@ -172,7 +172,7 @@ void c_rasterizer::set_stencil_mode(e_stencil_mode mode)
             g_device->SetRenderState(D3DRS_HISTENCILENABLE, FALSE);
             g_device->SetRenderState(D3DRS_HISTENCILWRITEENABLE, FALSE);
             break;
-        case _stencil_mode_stipple_write:
+        case _stencil_mode_decorators:
             g_device->SetRenderState(D3DRS_STENCILENABLE, TRUE);
             g_device->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
             g_device->SetRenderState(D3DRS_STENCILREF, 32);
@@ -184,7 +184,7 @@ void c_rasterizer::set_stencil_mode(e_stencil_mode mode)
             g_device->SetRenderState(D3DRS_HISTENCILENABLE, FALSE);
             g_device->SetRenderState(D3DRS_HISTENCILWRITEENABLE, FALSE);
             break;
-        case _stencil_mode_stipple_read:
+        case _stencil_mode_decals:
             g_device->SetRenderState(D3DRS_STENCILENABLE, TRUE);
             g_device->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_NOTEQUAL);
             g_device->SetRenderState(D3DRS_STENCILREF, 32);
@@ -196,7 +196,7 @@ void c_rasterizer::set_stencil_mode(e_stencil_mode mode)
             g_device->SetRenderState(D3DRS_HISTENCILENABLE, FALSE);
             g_device->SetRenderState(D3DRS_HISTENCILWRITEENABLE, FALSE);
             break;
-        case _stencil_mode_shadow_apply:
+        case _stencil_mode_volume_back_planes:
             g_device->SetRenderState(D3DRS_STENCILENABLE, TRUE);
             g_device->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
             g_device->SetRenderState(D3DRS_STENCILREF, 64);
@@ -210,7 +210,7 @@ void c_rasterizer::set_stencil_mode(e_stencil_mode mode)
             g_device->SetRenderState(D3DRS_HISTENCILREF, 64);
             g_device->SetRenderState(D3DRS_HISTENCILFUNC, D3DHSCMP_NOTEQUAL);
             break;
-        case _stencil_mode_shadow_generate:
+        case _stencil_mode_volume_front_planes:
             g_device->SetRenderState(D3DRS_STENCILENABLE, TRUE);
             g_device->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_EQUAL);
             g_device->SetRenderState(D3DRS_STENCILREF, 64);
@@ -224,7 +224,7 @@ void c_rasterizer::set_stencil_mode(e_stencil_mode mode)
             g_device->SetRenderState(D3DRS_HISTENCILREF, 64);
             g_device->SetRenderState(D3DRS_HISTENCILFUNC, D3DHSCMP_NOTEQUAL);
             break;
-        case _stencil_mode_shadow_apply_write:
+        case _stencil_mode_volume_apply:
             g_device->SetRenderState(D3DRS_STENCILENABLE, TRUE);
             g_device->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_EQUAL);
             g_device->SetRenderState(D3DRS_STENCILREF, 64);
@@ -238,7 +238,7 @@ void c_rasterizer::set_stencil_mode(e_stencil_mode mode)
             g_device->SetRenderState(D3DRS_HISTENCILREF, 64);
             g_device->SetRenderState(D3DRS_HISTENCILFUNC, D3DHSCMP_NOTEQUAL);
             break;
-        case _stencil_mode_shadow_apply_write_always:
+        case _stencil_mode_volume_apply_hi_stencil_only:
             g_device->SetRenderState(D3DRS_STENCILENABLE, TRUE);
             g_device->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
             g_device->SetRenderState(D3DRS_STENCILREF, 64);
@@ -252,7 +252,7 @@ void c_rasterizer::set_stencil_mode(e_stencil_mode mode)
             g_device->SetRenderState(D3DRS_HISTENCILREF, 64);
             g_device->SetRenderState(D3DRS_HISTENCILFUNC, D3DHSCMP_NOTEQUAL);
             break;
-        case _stencil_mode_shadow_apply_write_increment:
+        case _stencil_mode_volume_apply_and_clear:
             g_device->SetRenderState(D3DRS_STENCILENABLE, TRUE);
             g_device->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_EQUAL);
             g_device->SetRenderState(D3DRS_STENCILREF, 64);
@@ -266,7 +266,7 @@ void c_rasterizer::set_stencil_mode(e_stencil_mode mode)
             g_device->SetRenderState(D3DRS_HISTENCILREF, 64);
             g_device->SetRenderState(D3DRS_HISTENCILFUNC, D3DHSCMP_NOTEQUAL);
             break;
-        case _stencil_mode_shadow_generate_hi:
+        case _stencil_mode_volume_clear:
             g_device->SetRenderState(D3DRS_STENCILENABLE, TRUE);
             g_device->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
             g_device->SetRenderState(D3DRS_STENCILREF, 64);
@@ -294,7 +294,7 @@ void c_rasterizer::set_stencil_mode(e_stencil_mode mode)
             g_device->SetRenderState(D3DRS_HISTENCILREF, 255);
             g_device->SetRenderState(D3DRS_HISTENCILFUNC, D3DHSCMP_EQUAL);
             break;
-        case _stencil_mode_object_write:
+        case _stencil_mode_tron_write:
             g_device->SetRenderState(D3DRS_STENCILENABLE, TRUE);
             g_device->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
             g_device->SetRenderState(D3DRS_STENCILREF, 128);
@@ -308,7 +308,7 @@ void c_rasterizer::set_stencil_mode(e_stencil_mode mode)
             g_device->SetRenderState(D3DRS_HISTENCILREF, 128);
             g_device->SetRenderState(D3DRS_HISTENCILFUNC, D3DHSCMP_NOTEQUAL);
             break;
-        case _stencil_mode_object_read:
+        case _stencil_mode_tron_read:
             g_device->SetRenderState(D3DRS_STENCILENABLE, TRUE);
             g_device->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_EQUAL);
             g_device->SetRenderState(D3DRS_STENCILREF, 128);
@@ -322,7 +322,7 @@ void c_rasterizer::set_stencil_mode(e_stencil_mode mode)
             g_device->SetRenderState(D3DRS_HISTENCILREF, 128);
             g_device->SetRenderState(D3DRS_HISTENCILFUNC, D3DHSCMP_NOTEQUAL);
             break;
-        case _stencil_mode_shadow_read:
+        case _stencil_mode_ambient_object_clear_shadow_bit:
             g_device->SetRenderState(D3DRS_STENCILENABLE, TRUE);
             g_device->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_EQUAL);
             g_device->SetRenderState(D3DRS_STENCILREF, 64);
@@ -364,8 +364,8 @@ void rasterizer_set_shadow_stencil_ref(int stencil_index, int bit6_flag, int bit
             clamped_index = index_field;
         }
         unsigned char reference = (unsigned char)(clamped_index + flag_bits);
-        if (g_rasterizer_stencil_mode != c_rasterizer::_stencil_mode_shadow_generate_hi_ref) {
-            g_rasterizer_stencil_mode = c_rasterizer::_stencil_mode_shadow_generate_hi_ref;
+        if (g_rasterizer_stencil_mode != c_rasterizer::_stencil_mode_object_rendering) {
+            g_rasterizer_stencil_mode = c_rasterizer::_stencil_mode_object_rendering;
             g_rasterizer_stencil_ref = reference;
             D3DDevice_SetRenderState_StencilEnable(c_rasterizer::get_device(), 1);
             D3DDevice_SetRenderState_StencilFunc(c_rasterizer::get_device(), 6);
@@ -442,7 +442,7 @@ void c_rasterizer::set_z_buffer_mode(e_z_buffer_mode z_buffer_mode)
             D3DDevice_SetRenderState_ZWriteEnable(g_device, 0);
             D3DDevice_SetRenderState_ZFunc(g_device, z_function);
             break;
-        case _z_buffer_mode_7:
+        case _z_buffer_mode_debug_geometry:
             D3DDevice_SetRenderState_ZEnable(g_device, 1);
             D3DDevice_SetRenderState_ZWriteEnable(g_device, 0);
             D3DDevice_SetRenderState_ZFunc(g_device, z_function);
@@ -452,28 +452,28 @@ void c_rasterizer::set_z_buffer_mode(e_z_buffer_mode z_buffer_mode)
         case _z_buffer_mode_off:
             D3DDevice_SetRenderState_ZEnable(g_device, 0);
             break;
-        case _z_buffer_mode_decal:
+        case _z_buffer_mode_shadow_generate:
             D3DDevice_SetRenderState_ZEnable(g_device, 1);
             D3DDevice_SetRenderState_ZWriteEnable(g_device, 1);
             D3DDevice_SetRenderState_ZFunc(g_device, z_function);
             slope_scale_bias.as_float = k_decal_slope_scale_bias;
             depth_bias.as_float = k_decal_depth_bias;
             break;
-        case _z_buffer_mode_decal_2:
+        case _z_buffer_mode_shadow_generate_dynamic_lights:
             D3DDevice_SetRenderState_ZEnable(g_device, 1);
             D3DDevice_SetRenderState_ZWriteEnable(g_device, 1);
             D3DDevice_SetRenderState_ZFunc(g_device, z_function);
             slope_scale_bias.as_float = k_decal_slope_scale_bias;
             depth_bias.as_float = rasterizer_states_decal_2_depth_bias;
             break;
-        case _z_buffer_mode_5:
+        case _z_buffer_mode_shadow_apply:
             D3DDevice_SetRenderState_ZEnable(g_device, 1);
             D3DDevice_SetRenderState_ZWriteEnable(g_device, 0);
             D3DDevice_SetRenderState_ZFunc(g_device, z_function);
             slope_scale_bias.as_float = rasterizer_states_mode_5_slope_scale_bias;
             depth_bias.as_float = k_rasterizer_depth_bias_table[0];
             break;
-        case _z_buffer_mode_6:
+        case _z_buffer_mode_decals:
             D3DDevice_SetRenderState_ZEnable(g_device, 1);
             D3DDevice_SetRenderState_ZWriteEnable(g_device, 0);
             D3DDevice_SetRenderState_ZFunc(g_device, z_function);
@@ -902,7 +902,7 @@ void rasterizer_set_stencil_mode_with_ref(c_rasterizer::e_stencil_mode mode, uns
         g_rasterizer_stencil_ref = reference;
         if (mode != c_rasterizer::_stencil_mode_decal_write) {
             if (mode != c_rasterizer::_stencil_mode_decal_read) {
-                if (mode == c_rasterizer::_stencil_mode_shadow_generate_hi_ref) {
+                if (mode == c_rasterizer::_stencil_mode_object_rendering) {
                     D3DDevice_SetRenderState_StencilEnable(c_rasterizer::get_device(), 1);
                     D3DDevice_SetRenderState_StencilFunc(c_rasterizer::get_device(), 6);
                     D3DDevice_SetRenderState_StencilMask(c_rasterizer::get_device(), 31);
@@ -984,7 +984,7 @@ extern "C" void rasterizer_resolve_accumulation_targets(const s_rasterizer_scree
                 const unsigned short &entry = static_cast<unsigned short>(cache_index);
                 // Preserve the unsigned all-bits-set cache invalidation store.
                 ((s_visibility_cached_object_render_state *)g_cached_object_render_states->data)
-                    [(unsigned short)entry].shader_info.frame_index = -1;
+                    [(unsigned short)entry].shader_info.render_frame_allocated = -1;
             }
         } while (iterator.next());
     }

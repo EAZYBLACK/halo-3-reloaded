@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include "math/real_math_types.h"
 
-// render_geometry::part_sorting_position; layout shared with render_structure.cpp.
+// render_geometry::positioning; layout shared with render_structure.cpp.
 struct s_transparent_sorting_node
 {
     real_plane3d plane;

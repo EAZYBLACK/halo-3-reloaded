@@ -57,24 +57,24 @@ void c_character_physics_mode_dead_datum::update(s_character_physics_update_outp
     real_vector3d support_velocity_delta;
     c_havok_component *component = datum_get<c_havok_component>(g_havok_component_data, input->havok_component_index);
     output->velocity = input->external_velocity;
-    if (input->accepted_physics != NONE) {
-        object_datum *support_object = (object_datum *)object_get_and_verify_type(input->accepted_physics, 0xffffffff);
+    if (input->accepted_early_mover_object_index != NONE) {
+        object_datum *support_object = (object_datum *)object_get_and_verify_type(input->accepted_early_mover_object_index, 0xffffffff);
         if (support_object->havok_component_index != NONE) {
             c_havok_component *support_component = datum_get<c_havok_component>(g_havok_component_data, support_object->havok_component_index);
             if (character_physics_mode_dead_controlling_body(support_component) != NONE) {
                 real_vector3d support_velocity;
                 support_component->get_rigid_body_linear_velocity_at_point(
                     character_physics_mode_dead_controlling_body(support_component), &support_velocity, &input->current_position);
-                subtract_vectors3d(&support_velocity, &m_support_velocity, &support_velocity_delta);
-                apply_support_velocity = magnitude_squared3d(&m_support_velocity) > 0.0f;
-                m_support_velocity = support_velocity;
+                subtract_vectors3d(&support_velocity, &m_local_physics_last_velocity, &support_velocity_delta);
+                apply_support_velocity = magnitude_squared3d(&m_local_physics_last_velocity) > 0.0f;
+                m_local_physics_last_velocity = support_velocity;
             }
         }
     } else {
-        m_support_velocity = *global_zero_vector3d;
+        m_local_physics_last_velocity = *global_zero_vector3d;
     }
 
-    if (m_ground_ticks && (output->velocity.k < 0.01f || input->external_velocity.k < 0.01f)) {
+    if (m_on_restable_slope_ticks && (output->velocity.k < 0.01f || input->external_velocity.k < 0.01f)) {
         float speed = square_root(output->velocity.i * output->velocity.i + output->velocity.j * output->velocity.j);
         float deceleration = 2.0f * game_tick_length();
         if (speed > deceleration) {
@@ -101,9 +101,9 @@ void c_character_physics_mode_dead_datum::update(s_character_physics_update_outp
         float magnitude = magnitude2d(&delta);
         float maximum;
         if (TEST_BIT(input->flags, 2))
-            maximum = input->maximum_slope;
+            maximum = input->airborne_acceleration_maximum;
         else
-            maximum = input->maximum_velocity;
+            maximum = input->acceleration_maximum;
         float limit = game_tick_length() * maximum;
         if (magnitude > limit)
             scale_vector2d(&delta, limit / magnitude, &delta);
@@ -115,11 +115,11 @@ void c_character_physics_mode_dead_datum::update(s_character_physics_update_outp
 
     const float k_slow_speed = 1.5f;
     if (TEST_BIT(input->flags, 1) || magnitude_squared3d(&output->velocity) < k_slow_speed * k_slow_speed) {
-        m_slow_ticks = character_physics_mode_dead_increment_ticks(m_slow_ticks);
-        m_fast_ticks = 0;
+        m_relaxation_ticks = character_physics_mode_dead_increment_ticks(m_relaxation_ticks);
+        m_active_ticks = 0;
     } else {
-        m_slow_ticks = 0;
-        m_fast_ticks = character_physics_mode_dead_increment_ticks(m_fast_ticks);
+        m_relaxation_ticks = 0;
+        m_active_ticks = character_physics_mode_dead_increment_ticks(m_active_ticks);
     }
 
     if (input->dead_size_reset) {
@@ -153,7 +153,7 @@ void c_character_physics_mode_dead_datum::update(s_character_physics_update_outp
         c_havok_contact_point_iterator iterator(component->get_object_index(), false);
         while (iterator.valid()) {
             c_havok_contact_point *contact_point = iterator.get_contact_point();
-            if (contact_point->get_contact_havok_component_index() != NONE && contact_point->get_contact_point_object_index() != input->accepted_physics) {
+            if (contact_point->get_contact_havok_component_index() != NONE && contact_point->get_contact_point_object_index() != input->accepted_early_mover_object_index) {
                 touching_other = true;
                 break;
             }
@@ -164,13 +164,13 @@ void c_character_physics_mode_dead_datum::update(s_character_physics_update_outp
             if (-k_resting_speed <= output->velocity.i && output->velocity.i <= k_resting_speed &&
                 -k_resting_speed <= output->velocity.j && output->velocity.j <= k_resting_speed &&
                 output->velocity.k >= -global_gravity_get() - k_resting_speed && output->velocity.k <= k_resting_speed) {
-                m_resting_ticks = character_physics_mode_dead_increment_ticks(m_resting_ticks);
+                m_near_zero_velocity_ticks = character_physics_mode_dead_increment_ticks(m_near_zero_velocity_ticks);
             }
         } else {
-            m_resting_ticks = 0;
+            m_near_zero_velocity_ticks = 0;
         }
     } else {
-        m_resting_ticks = 0;
+        m_near_zero_velocity_ticks = 0;
     }
 
     if (apply_support_velocity)
@@ -180,7 +180,7 @@ void c_character_physics_mode_dead_datum::update(s_character_physics_update_outp
 // @address 0x2f4ac0 ?snap_facing@c_character_physics_mode_dead_datum@@QAAXPATreal_vector3d@@0PBUs_character_physics_update_input_datum@@@Z
 void c_character_physics_mode_dead_datum::snap_facing(real_vector3d *forward, real_vector3d *up, const s_character_physics_update_input_datum *input)
 {
-    if ((input->flags & (1 << 9)) || input->force_facing || m_contact_ticks <= 2 || m_ground_ticks <= 2) {
+    if ((input->flags & (1 << 9)) || input->force_facing || m_contact_ticks <= 2 || m_on_restable_slope_ticks <= 2) {
         *forward = input->forward;
         *up = input->up;
     } else {
@@ -209,7 +209,7 @@ void c_character_physics_mode_dead_datum::move(s_character_physics_move_output_d
 {
     s_havok_contact_point_reference best = k_invalid_contact_point_reference;
     bool has_contact = false;
-    m_contact_on_relaxable_surface = false;
+    m_on_fixed_surface = false;
     unsigned long flags = input->flags;
     if (!TEST_BIT(flags, 9)) {
         c_havok_component *component = datum_get<c_havok_component>(g_havok_component_data, input->havok_component_index);
@@ -226,37 +226,37 @@ void c_character_physics_mode_dead_datum::move(s_character_physics_move_output_d
         }
         if (best.rigid_body_index != NONE) {
             c_havok_contact_point *contact_point = component->get_contact_point(best.rigid_body_index, best.contact_point_index);
-            if (input->local_physics != NONE && contact_point->get_contact_point_object_index() == input->local_physics)
-                output->object_index = input->local_physics;
+            if (input->early_mover_object_index != NONE && contact_point->get_contact_point_object_index() == input->early_mover_object_index)
+                output->object_index = input->early_mover_object_index;
             if (TEST_BIT(flags, 1))
-                m_ground_plane = *contact_point->get_normal();
+                m_resting_surface_normal = *contact_point->get_normal();
             else
-                add_vectors3d(&m_ground_plane, contact_point->get_normal(), &m_ground_plane);
-            normalize3d_with_default(&m_ground_plane, global_up3d);
+                add_vectors3d(&m_resting_surface_normal, contact_point->get_normal(), &m_resting_surface_normal);
+            normalize3d_with_default(&m_resting_surface_normal, global_up3d);
             has_contact = true;
-            if (contact_point->get_contact_point_object_index() == NONE || contact_point->get_contact_point_object_index() == input->accepted_physics)
-                m_contact_on_relaxable_surface = true;
+            if (contact_point->get_contact_point_object_index() == NONE || contact_point->get_contact_point_object_index() == input->accepted_early_mover_object_index)
+                m_on_fixed_surface = true;
             else
-                m_contact_on_relaxable_surface = false;
+                m_on_fixed_surface = false;
         } else {
             has_contact = false;
-            m_ground_plane = *global_up3d;
+            m_resting_surface_normal = *global_up3d;
         }
         if (!havok_component_has_active_entity(component))
             has_contact = true;
     }
     if (has_contact) {
         if (TEST_BIT(input->flags, 0))
-            m_ground_ticks = MIN(m_ground_ticks + 1, 254);
+            m_on_restable_slope_ticks = MIN(m_on_restable_slope_ticks + 1, 254);
         else
-            m_ground_ticks = (dot_product3d(global_up3d, &m_ground_plane) > 0.5f) ? MIN(m_ground_ticks + 1, 254) : 0;
+            m_on_restable_slope_ticks = (dot_product3d(global_up3d, &m_resting_surface_normal) > 0.5f) ? MIN(m_on_restable_slope_ticks + 1, 254) : 0;
         m_contact_ticks = MIN(m_contact_ticks + 1, 254);
     } else {
-        m_ground_ticks = 0;
+        m_on_restable_slope_ticks = 0;
         m_contact_ticks = 0;
     }
-    if (m_ground_ticks == 0) {
-        if (m_resting_ticks <= game_seconds_to_ticks_round(k_dead_resting_seconds)) {
+    if (m_on_restable_slope_ticks == 0) {
+        if (m_near_zero_velocity_ticks <= game_seconds_to_ticks_round(k_dead_resting_seconds)) {
             output->flags |= FLAG(0);
             return;
         }

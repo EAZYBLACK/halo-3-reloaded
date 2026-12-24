@@ -138,7 +138,7 @@ void network_message_handler_handle_connect_establish(c_network_channel *channel
     if (established_flag && channel->m_remote_identifier != message->identifier) {
         transport_address remote_address;
         unsigned long channel_identifier = -1;
-        if (channel->m_message_queue.m_message_sent == 0) {
+        if (channel->m_message_queue.m_second_fragment_sent == 0) {
             channel_identifier = channel->m_identifier;
         }
         if (state != _network_channel_state_none && state != _network_channel_state_empty) {
@@ -170,9 +170,9 @@ extern "C" void port_bots_note_host_change(const void *network_session, unsigned
 typedef char network_message_handler_reply_status_offset[(offsetof(s_network_message_broadcast_reply, status) == 16) ? 1 : -1];
 static __forceinline bool network_broadcast_search_active(unsigned __int64 *search_nonce)
 {
-    if (g_broadcast_search_globals.searching)
+    if (g_broadcast_search_globals.search_active)
         *search_nonce = g_broadcast_search_globals.search_nonce;
-    return g_broadcast_search_globals.searching;
+    return g_broadcast_search_globals.search_active;
 }
 static __forceinline bool transport_secure_nonce_compare(unsigned __int64 a, unsigned __int64 b)
 {
@@ -313,9 +313,9 @@ void c_network_message_handler::handle_parameters_request(
                         char text[160];
                         csnzprintf(text, sizeof(text),
                             "port: simulation: first out of sync report peer=%ld channel=%ld determinism=%d network_ms=%lu\n",
-                            peer_index, observer_channel, (int)after->out_of_sync, network_time_get());
+                            peer_index, observer_channel, (int)after->determinism_failure, network_time_get());
                         port_write_error(text);
-                        PD_EVENT(PD_COOP, 5, peer_index, observer_channel, after->out_of_sync);
+                        PD_EVENT(PD_COOP, 5, peer_index, observer_channel, after->determinism_failure);
                     }
 #endif
                 }
@@ -336,7 +336,7 @@ void c_network_message_handler::handle_election(const transport_address *address
         if (session->handle_election(address, message, &reason, &has_alternate, &alternate))
             handled = true;
     } else {
-        reason = _network_election_refuse_unknown_session;
+        reason = _network_election_refuse_reason_no_session;
     }
     if (!handled) {
         s_network_message_election_refuse reply;
@@ -383,8 +383,8 @@ void c_network_message_handler::handle_out_of_band_message(
         const void *const *message_ref = &message_storage;
         const s_network_message_ping *message = (const s_network_message_ping *)*message_ref;
         s_network_message_pong reply;
-        const unsigned long &id = message->id;
-        reply.id = id;
+        const unsigned long &id = message->unique_identifier;
+        reply.unique_identifier = id;
         reply.timestamp = message->timestamp;
         reply.qos_response = 2;
         m_message_gateway->send_message_directed(address, _network_message_type_pong, sizeof(reply), &reply);
@@ -890,7 +890,7 @@ void c_network_message_handler::handle_channel_message(
         if (!view || view->m_view_type != 2)
             return;
         const s_network_message_synchronous_actions *message = (const s_network_message_synchronous_actions *)&g_network_message_decode_buffer;
-        view->handle_synchronous_actions(message->action_number, message->update_number, message->action_mask,
+        view->handle_synchronous_actions(message->action_number, message->update_number, message->valid_user_mask,
             (const player_action *)message->actions,
             *(const unsigned long *)network_message_offset_pointer(&g_network_message_decode_buffer, 476));
         return;
@@ -950,7 +950,7 @@ void c_network_message_handler::handle_channel_message(
     case _network_message_type_synchronous_client_ready:
     {
         c_simulation_view *view = simulation_get_remote_view_by_channel(network_channel);
-        if (!view || view->m_view_type != 2 || view->m_catchup_attempt == -1)
+        if (!view || view->m_view_type != 2 || view->m_synchronous_catchup_buffer_offset == -1)
             return;
         network_time_since(view);
         return;

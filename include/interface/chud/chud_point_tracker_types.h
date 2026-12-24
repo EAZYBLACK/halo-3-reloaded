@@ -23,7 +23,7 @@ public:
     real_point2d m_position;
     float m_offscreen_amount;
     bool m_behind;
-    float m_turn_direction;
+    float m_behind_camera_yaw_sign;
 };
 
 typedef char chud_point_tracker_size[(sizeof(c_chud_point_tracker) == 0x2c) ? 1 : -1];

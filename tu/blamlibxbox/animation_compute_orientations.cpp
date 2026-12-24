@@ -426,8 +426,8 @@ extern "C" void animation_codec_decompress_orientations(const s_animation_codec_
  real_orientation *orientations)
 {
  animation_codec_decompress_all_proc decompress = interpolated ?
-  g_codec_descriptions[header->codec_type].decompress_all_interpolated :
-      g_codec_descriptions[header->codec_type].decompress_all;
+  g_codec_descriptions[header->codec_type].runtime_sub_frame_orientation_solver :
+      g_codec_descriptions[header->codec_type].runtime_whole_frame_orientation_solver;
  if (decompress)
   decompress(header, node_count, frame0, frame1, w0, w1, root_only, animated, requested, flags, orientations);
 }
@@ -1131,7 +1131,7 @@ extern "C" void animation_compute_node_orientations(long graph_index, c_animatio
  long blend_frame_a = ANIMATION_COMPUTE_ORIENTATIONS_PIN(frame_index, last_frame);
  long blend_frame_b = frame_a;
  real blend_fraction = 0.0f;
- bool interpolate = computation_flags.test(_anim_computation_default_bit);
+ bool interpolate = computation_flags.test(_anim_compute_subframe_accurate);
  if (blend)
  {
   long blend_index = (long)blend_frame;

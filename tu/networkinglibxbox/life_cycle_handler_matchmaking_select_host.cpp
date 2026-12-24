@@ -26,13 +26,13 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_select
     e_life_cycle_state_transition_type result = _life_cycle_state_transition_none;
     switch (group->get_session_parameters()->m_parameters.session_mode.get()) {
     case _network_session_mode_setup:
-        result = _life_cycle_state_transition_continue;
+        result = _life_cycle_state_transition_unchanged;
         break;
     case _network_session_mode_matchmaking_disbanding:
         if (squad->is_host()) {
             squad->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_matchmaking_start);
         }
-        result = _life_cycle_state_transition_continue;
+        result = _life_cycle_state_transition_unchanged;
         break;
     case _network_session_mode_in_game:
     case _network_session_mode_matchmaking_choosing_game:
@@ -44,7 +44,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_select
         result = _life_cycle_state_transition_none;
         switch (squad->get_session_parameters()->m_parameters.session_mode.get()) {
         case _network_session_mode_matchmaking_slave:
-            result = _life_cycle_state_transition_continue;
+            result = _life_cycle_state_transition_unchanged;
             break;
         case _network_session_mode_matchmaking_start:
             manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_matchmaking_start_entry_data);

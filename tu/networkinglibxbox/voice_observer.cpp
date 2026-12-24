@@ -164,7 +164,7 @@ unsigned long c_voice_observer::get_player_out_of_game_mask(long player_index)
         if (g_voice_interface_globals.initialized != 0) {
             switch (lifecycle) {
             case _voice_lifecycle_out_of_game:
-            case _voice_lifecycle_out_of_game_pending:
+            case _voice_lifecycle_out_of_game_team_only:
                 visible = true;
                 break;
             }
@@ -1015,7 +1015,7 @@ void c_voice_observer::set_voice_destination(long remote_player_index, s_remote_
 static __forceinline e_voice_destination voice_observer_desired_destination_out_of_game(long local_player_index, long remote_player_index)
 {
     e_voice_destination desired_destination = _voice_destination_none;
-    if (g_voice_interface_globals.initialized && g_voice_interface_globals.lifecycle == _voice_lifecycle_out_of_game_pending) {
+    if (g_voice_interface_globals.initialized && g_voice_interface_globals.lifecycle == _voice_lifecycle_out_of_game_team_only) {
         if (voice_player_is_valid(local_player_index) && voice_player_is_valid(remote_player_index) &&
             voice_players_on_same_team(local_player_index, remote_player_index))
             desired_destination = _voice_destination_voice_only;
@@ -1055,7 +1055,7 @@ static __forceinline bool voice_observer_lifecycle_out_of_game()
     bool out_of_game = false;
     if (g_voice_interface_globals.initialized) {
         e_voice_lifecycle lifecycle = voice_observer_get_lifecycle();
-        if (lifecycle >= _voice_lifecycle_out_of_game && lifecycle <= _voice_lifecycle_out_of_game_pending)
+        if (lifecycle >= _voice_lifecycle_out_of_game && lifecycle <= _voice_lifecycle_out_of_game_team_only)
             out_of_game = true;
     }
     return out_of_game;
@@ -1177,7 +1177,7 @@ extern "C" long voice_observer_new_player_sound(long player_index, long sound_in
                 result = unattached_looping_sound_start_with_effect(sound_index, -1, 1.0f, effect_index);
             } else {
                 c_game_sound_impulse_parameters params(sound_index, 1.0f);
-                params.sound_impulse_index = effect_index;
+                params.playback_label = effect_index;
                 result = params.submit_unspatialized_sound();
             }
         }

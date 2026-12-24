@@ -1405,8 +1405,8 @@ static hs_global_external s_hs_global_external_records[1261] = {
     { _hs_type_boolean, 0 },
     { _hs_type_boolean, 0 },
     { _hs_type_boolean, 0 },
-    { _hs_type_ai, &global_script_context.object_index },
-    { _hs_type_ai, &global_script_context.ai_index },
+    { _hs_type_ai, &global_script_context.current_squad_index },
+    { _hs_type_ai, &global_script_context.current_actor_index },
     { _hs_type_boolean, 0 },
     { _hs_type_boolean, 0 },
     { _hs_type_boolean, 0 },
@@ -2362,7 +2362,7 @@ void hs_node_gc(void)
         long thread_index;
         while ((thread_index = hs_thread_iterator_next(&iterator)) != -1) {
             hs_thread *thread = datum_get<hs_thread>(tls_hs_thread_deterministic_data(), thread_index);
-            if (thread->type == _hs_thread_type_console)
+            if (thread->type == _hs_thread_type_runtime_evaluate)
                 hs_thread_delete(thread_index, true);
         }
     }

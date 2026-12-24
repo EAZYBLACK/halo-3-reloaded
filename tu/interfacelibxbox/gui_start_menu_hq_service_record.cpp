@@ -329,7 +329,7 @@ void c_gui_start_menu_hq_service_record::update(unsigned long current_millisecon
         {
             m_image_applied = false;
         }
-        bool loading = (image_status == 1 || image_widget->bitmap_index != -1) ? true : false;
+        bool loading = (image_status == 1 || image_widget->m_async_task_id != -1) ? true : false;
         c_gui_widget *spinner = get_child_widget(_gui_group_widget, 0x100b3);
         if (spinner != 0)
             spinner->set_visible(loading);
@@ -412,8 +412,8 @@ static __forceinline bool get_global_string(long string_id, c_static_wchar_strin
     if (string_id != -1)
     {
         const s_user_interface_shared_globals *globals = user_interface_shared_tag_globals_try_and_get();
-        if (globals != 0 && globals->global_strings.index != -1)
-            result = text_group_get_string(globals->global_strings.index, string_id, string);
+        if (globals != 0 && globals->ui_string_list.index != -1)
+            result = text_group_get_string(globals->ui_string_list.index, string_id, string);
     }
     return result;
 }
@@ -542,13 +542,13 @@ void c_gui_start_menu_hq_service_record_pane::update(unsigned long current_milli
         profile.global_rank = dynamic_identity->rank;
         profile.global_grade = dynamic_identity->grade;
         profile.highest_skill = dynamic_identity->highest_skill;
-        profile.games_completed = dynamic_identity->games_played;
-        profile.experience_base = dynamic_identity->hopper_weight;
+        profile.games_completed = dynamic_identity->games_completed;
+        profile.experience_base = dynamic_identity->experience_base;
         long player_class = service_record_get_player_class(&profile);
         bool has_rank = player_class >= 2;
         bool has_grade = player_class >= 3;
         const long &has_skill = static_cast<unsigned char>(player_class >= 4);
-        long color_index = dynamic_identity->color_index;
+        long color_index = dynamic_identity->campaign_progress;
         data->set_selected_item(0, has_rank);
         data->set_selected_item(1, has_grade);
         const unsigned char &skill_value = static_cast<unsigned char>(has_skill);

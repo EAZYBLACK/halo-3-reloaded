@@ -108,12 +108,12 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_arbitr
     e_life_cycle_state_transition_type result = _life_cycle_state_transition_none;
     switch (life_cycle_arbitration_session_mode(group_session)) {
     case _network_session_mode_matchmaking_arbitrating:
-        result = _life_cycle_state_transition_continue;
+        result = _life_cycle_state_transition_unchanged;
         break;
     case _network_session_mode_matchmaking_disbanding:
         if (((const c_network_session *)(squad_session))->is_host())
             squad_session->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_matchmaking_start);
-        result = _life_cycle_state_transition_continue;
+        result = _life_cycle_state_transition_unchanged;
         break;
     case _network_session_mode_setup:
     case _network_session_mode_in_game:
@@ -122,11 +122,11 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_arbitr
         result = _life_cycle_state_transition_change;
         break;
     }
-    if (result == _life_cycle_state_transition_continue) {
+    if (result == _life_cycle_state_transition_unchanged) {
         result = _life_cycle_state_transition_none;
         switch (life_cycle_arbitration_session_mode(squad_session)) {
         case _network_session_mode_matchmaking_slave:
-            result = _life_cycle_state_transition_continue;
+            result = _life_cycle_state_transition_unchanged;
             break;
         case _network_session_mode_matchmaking_start:
             manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_matchmaking_start_entry_data);
@@ -212,7 +212,7 @@ static __forceinline const game_player_options *life_cycle_arbitration_initial_s
 {
     c_network_session_parameter_initial_participants *parameter = &session->get_session_parameters()->m_parameters.initial_participants;
     const game_player_options *result = 0;
-    if (parameter->get_allowed() && parameter->m_data.valid)
+    if (parameter->get_allowed() && parameter->m_data.initial_participants_exist)
         result = parameter->m_data.player_options;
     return result;
 }
@@ -229,7 +229,7 @@ static __forceinline const game_player_options *life_cycle_arbitration_initial_s
 {
     const c_network_session_parameter_initial_participants *parameter = &parameters->m_parameters.initial_participants;
     const game_player_options *result = 0;
-    if (parameter->get_allowed() && parameter->m_data.valid)
+    if (parameter->get_allowed() && parameter->m_data.initial_participants_exist)
         result = parameter->m_data.player_options;
     return result;
 }
@@ -501,7 +501,7 @@ void c_life_cycle_state_handler_matchmaking_arbitration::update_initial_stats_wr
             players = life_cycle_arbitration_initial_stats_players_get(parameters);
             network_leaderboard_write_initial_stats(managed_session_index, hopper->hopper_identifier, hopper->is_ranked,
                 hopper->team_game, hopper->trueskill_draw_probability, hopper->trueskill_beta_performance_variation, hopper->trueskill_tau_dynamics_factor,
-                hopper->experience_penalty_decrement, hopper->system_seconds, players);
+                hopper->experience_penalty_decrement, hopper->selection_time, players);
             life_cycle_arbitration_update_set(&arbitration_flags, 12, 1);
         }
     }
@@ -538,7 +538,7 @@ static __forceinline void life_cycle_arbitration_repeated_play_coefficient_set(l
 {
     s_network_banhammer_controller_data *state = &g_network_banhammer_globals.controllers[controller];
     if (state->flags & 1) {
-        state->repeated_play_index = coefficient;
+        state->repeated_play_coefficient = coefficient;
         user_interface_controller_update_network_properties((e_controller_index)controller);
     }
 }
@@ -704,7 +704,7 @@ void c_life_cycle_state_handler_matchmaking_arbitration::update()
                     arbitration_flags |= 1UL << 5;
                 }
             } else if (!life_cycle_arbitration_flag_test(flags, 7) &&
-                membership->peer_property_flag_test(_peer_property_flag_test_all, _network_session_peer_properties_status_repeated_play_complete_bit)) {
+                membership->peer_property_flag_test(_peer_property_flag_test_all, _network_session_peer_properties_status_match_repeated_play_set_bit)) {
                 bool coefficients_ready = true;
                 const c_network_session_membership *members = membership;
                 for (long player = (membership)->get_first_player(); player != -1;
@@ -723,7 +723,7 @@ void c_life_cycle_state_handler_matchmaking_arbitration::update()
         }
         flags = arbitration_flags;
         if (!life_cycle_arbitration_flag_test(flags, 6) &&
-            membership->peer_property_flag_test(_peer_property_flag_test_host, _network_session_peer_properties_status_arbitration_validated_bit)) {
+            membership->peer_property_flag_test(_peer_property_flag_test_host, _network_session_peer_properties_status_match_teams_selected_bit)) {
             if (!network_banhammer_test_local_player_xuids(this)) {
                 if (!life_cycle_arbitration_flag_test(flags, 17))
                     life_cycle_arbitration_update_set(&arbitration_flags, 17, 1);

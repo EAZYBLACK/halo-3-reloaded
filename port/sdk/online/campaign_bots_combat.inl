@@ -55,7 +55,7 @@ static s_bot_grenade_info bot_grenade_info(short slot)
         for (long i = 0; i < count; i++) {
             const s_projectile_material_response_definition *response =
                 (const s_projectile_material_response_definition *)(base + i * 64);
-            if (response->response == 3 || response->potential_response == 3)
+            if (response->response == 3 || response->possible_response == 3)
                 info.sticky = true;
         }
     }

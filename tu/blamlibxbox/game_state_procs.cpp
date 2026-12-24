@@ -42,7 +42,7 @@ void game_state_call_before_load_procs()
             region->set_user_addresses_internal((unsigned char *)region->m_primary_section->m_address);
         }
         for (long mirror_index = 0; mirror_index < 4; mirror_index++) {
-            region->m_mirrors[mirror_index].readers.peek();
+            region->m_mirrors[mirror_index].valid.peek();
         }
     }
 }

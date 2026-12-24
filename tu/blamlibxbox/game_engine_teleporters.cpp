@@ -184,16 +184,16 @@ extern "C" unsigned char teleporter_area_is_blocked(c_teleporter_area *area, lon
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0x2aedb8: 0.5f (+0x2ac) and 0.75f load off one 0x82022b14 base; spelled literals move the flag stores after the float loads
     float height = literal_0_75f[171];
-    real_point3d center = area->m_boundary_geometry.matrix.position;
+    real_point3d center = area->m_boundary_data.boundary_transform.position;
     collision_feature_list list;
-    if (collision_get_features_in_sphere(teleporter_pack_collision_test_flags(flags), &center, area->m_boundary_geometry.radius * height, literal_0_75f[0],
+    if (collision_get_features_in_sphere(teleporter_pack_collision_test_flags(flags), &center, area->m_boundary_data.radius * height, literal_0_75f[0],
             height, area->m_object_index, -1, &list))
         result = 1;
 #else
     float height = 0.5f;
-    real_point3d center = area->m_boundary_geometry.matrix.position;
+    real_point3d center = area->m_boundary_data.boundary_transform.position;
     collision_feature_list list;
-    if (collision_get_features_in_sphere(teleporter_pack_collision_test_flags(flags), &center, area->m_boundary_geometry.radius * height, 0.75f,
+    if (collision_get_features_in_sphere(teleporter_pack_collision_test_flags(flags), &center, area->m_boundary_data.radius * height, 0.75f,
             height, area->m_object_index, -1, &list))
         result = 1;
 #endif
@@ -239,12 +239,12 @@ void teleporter_update(class c_teleporter_area * _sym_p0, long player_index, lon
                     }
                 }
                 c_sandbox_engine::player_unlock_object(player_index, k_teleporter_zero, 0);
-                map_variant_set_placement_marker_visibility(&teleporter_sandbox_globals()->map_info, false);
+                map_variant_set_placement_marker_visibility(&teleporter_sandbox_globals()->runtime_map_variant, false);
             }
             else
             {
                 teleporter_sandbox_globals()->sandbox.edit_times[absolute_index] = g_sandbox_default_edit_distance;
-                map_variant_set_placement_marker_visibility((c_map_variant *)&teleporter_sandbox_globals()->map_info, true);
+                map_variant_set_placement_marker_visibility((c_map_variant *)&teleporter_sandbox_globals()->runtime_map_variant, true);
             }
         }
     }
@@ -278,7 +278,7 @@ extern "C" bool game_engine_sandbox_exit_edit_mode(long player_index)
     if (sender_object != -1)
     {
         unit_datum *sender_datum = teleporter_get_object_datum(sender_object);
-        sender_datum->unit.map_editor_flags.set(_unit_map_editor_helper_flag_0, false);
+        sender_datum->unit.map_editor_flags.set(_unit_map_editor_detached_from_world, false);
         simulation_action_object_update(sender_object, 0x40000000);
         object_activate(sender_object);
         object_set_hidden(sender_object, false);
@@ -360,8 +360,8 @@ extern "C" void teleporter_clear_expired_teleport_flags()
 // @address 0x2ae0c8 teleporter_update_area
 extern "C" void teleporter_update_area(c_teleporter_area *area)
 {
-    if (area->update_countdown == 0) {
-        area->active = 0;
+    if (area->recharge_timer == 0) {
+        area->cant_send = 0;
         if (area->can_teleport_players())
             teleporter_update_players_in_area(area);
         bool skip_teleporter_updates = false;
@@ -377,17 +377,17 @@ extern "C" void teleporter_update_area(c_teleporter_area *area)
                 teleporter_update_projectiles(area);
         }
     } else {
-        area->update_countdown -= 1;
+        area->recharge_timer -= 1;
     }
-    if (area->active) {
-        if (area->refresh_countdown == 0) {
-            area->refresh_countdown = TLS_GAME_TIME_GLOBALS->ticks_per_second << 2;
+    if (area->cant_send) {
+        if (area->blocked_message_delay == 0) {
+            area->blocked_message_delay = TLS_GAME_TIME_GLOBALS->ticks_per_second << 2;
             return;
         }
-        area->refresh_countdown -= 1;
+        area->blocked_message_delay -= 1;
         return;
     }
-    area->refresh_countdown = 0;
+    area->blocked_message_delay = 0;
 }
 
 // @rdata 0x82022e1c
@@ -421,7 +421,7 @@ extern "C" void teleporter_update_players_in_area(c_teleporter_area *area)
                 player->flags |= 1 << 8;
                 if (!game_is_authoritative())
                     continue;
-                area->active = 1;
+                area->cant_send = 1;
                 if (((unsigned long)player->flags & (1 << 9)) != 0)
                     continue;
                 c_teleporter_area *receiver = teleporter_try_and_get_random_available_receiver(area, player->unit_index, 0);
@@ -434,17 +434,17 @@ extern "C" void teleporter_update_players_in_area(c_teleporter_area *area)
                     event.cause_team_index = -1;
                     event.effect_player_index = -1;
                     event.effect_team_index = -1;
-                    event.data = 0;
+                    event.event_quantity = 0;
                     event.data_word = -1;
                     event.cause_player_index = player_index;
-                    event.flags = player_index;
+                    event.audience_player_index = player_index;
                     game_engine_send_event(&event);
-                    area->active = 0;
+                    area->cant_send = 0;
                     half = game_engine_teleporters_player_boundary_expansion;
                 }
                 else
                 {
-                    if (area->refresh_countdown == 0 && teleporter_has_receiver_on_channel(area))
+                    if (area->blocked_message_delay == 0 && teleporter_has_receiver_on_channel(area))
                         teleporter_send_blocked_event(player_index);
                     half = game_engine_teleporters_player_boundary_expansion;
                 }
@@ -454,8 +454,8 @@ extern "C" void teleporter_update_players_in_area(c_teleporter_area *area)
                 s_multiplayer_object_boundary_geometry_data expanded;
                 memcpy(&expanded, area, sizeof(expanded));
                 expanded.radius += half;
-                expanded.depth += one;
-                long boundary_type = expanded.type;
+                expanded.box_length += one;
+                long boundary_type = expanded.shape;
                 expanded.neg_height += half;
                 expanded.height += half;
                 expanded.width += boundary_type == 3 ? one : half;
@@ -487,11 +487,11 @@ void teleporter_update_projectiles(c_teleporter_area *area)
             if (!point_in_multiplayer_object_boundary(&origin, (const s_multiplayer_object_boundary_geometry_data *)area))
                 continue;
             multiplayer->flags.set(_multiplayer_object_in_teleporter, true);
-            area->active = 1;
+            area->cant_send = 1;
             if (!(_rotl(multiplayer->flags, 22) & 1))
             {
                 c_teleporter_area *receiver = ::teleporter_try_and_get_random_available_receiver(area, object_index, (long *)(0));
-                area->active = teleporter_teleport_object(area, receiver, object_index) == 0;
+                area->cant_send = teleporter_teleport_object(area, receiver, object_index) == 0;
             }
         }
     }
@@ -525,11 +525,11 @@ void teleporter_update_vehicles(c_teleporter_area *area)
             if (!point_in_multiplayer_object_boundary(&origin, (const s_multiplayer_object_boundary_geometry_data *)area))
                 continue;
             multiplayer->flags.set(_multiplayer_object_in_teleporter, true);
-            area->active = 1;
+            area->cant_send = 1;
             if (!(_rotl(multiplayer->flags, 22) & 1))
             {
                 c_teleporter_area *receiver = ::teleporter_try_and_get_random_available_receiver(area, object_index, (long *)(0));
-                area->active = teleporter_teleport_object(area, receiver, object_index) == 0;
+                area->cant_send = teleporter_teleport_object(area, receiver, object_index) == 0;
             }
         }
     }
@@ -897,7 +897,7 @@ void c_area_set<t_area, k_area_count>::initialize(long type_mask, long flags_mas
     // match: 0x2af608: all callers use the same team, type mask and flags.
     table->m_team_designator = 8;
     table->m_area_type_flags = 0x440;
-    table->m_area_flags = 112;
+    table->m_area_iteration_match_flags = 112;
     table->update();
     if (!teleporter_game_mode_is_4()) {
         c_teleporter_area *slot = teleporter_slot_table_find_selected(table);
@@ -961,7 +961,7 @@ void c_area_set<t_area, k_area_count>::update_areas()
     c_teleporter_object_iterator iterator;
     int count = 0;
 
-    iterator.begin(table->m_area_type_flags, 0, table->m_area_flags);
+    iterator.begin(table->m_area_type_flags, 0, table->m_area_iteration_match_flags);
     while (iterator.next() && count < 32) {
         int handle = iterator.get_index();
         char *owner_data = teleporter_slot_get_owner_data(handle);
@@ -1004,9 +1004,9 @@ extern "C" bool teleporter_are_points_linked(const real_point3d *sender_point, c
         bool is_sender = sender_properties->object_type.get() == 9 || sender_properties->object_type.get() == 10;
         if (is_sender)
         {
-            float dx = sender_point->x - sender->m_boundary_geometry.matrix.position.x;
-            float dy = sender_point->y - sender->m_boundary_geometry.matrix.position.y;
-            float dz = sender_point->z - sender->m_boundary_geometry.matrix.position.z;
+            float dx = sender_point->x - sender->m_boundary_data.boundary_transform.position.x;
+            float dy = sender_point->y - sender->m_boundary_data.boundary_transform.position.y;
+            float dz = sender_point->z - sender->m_boundary_data.boundary_transform.position.z;
             if (dy * dy + (dz * dz + dx * dx) < 1.0f)
             {
                 for (c_teleporter_area *receiver = teleporter_get_area_set()->begin(); receiver != teleporter_get_area_set()->end(); ++receiver)
@@ -1018,9 +1018,9 @@ extern "C" bool teleporter_are_points_linked(const real_point3d *sender_point, c
                         bool is_receiver = receiver_properties->object_type.get() == 9 || receiver_properties->object_type.get() == 11;
                         if (is_receiver && receiver_properties->teleporter_channel.get() == sender_properties->teleporter_channel.get())
                         {
-                            float rx = receiver_point->x - receiver->m_boundary_geometry.matrix.position.x;
-                            float ry = receiver_point->y - receiver->m_boundary_geometry.matrix.position.y;
-                            rz = receiver_point->z - receiver->m_boundary_geometry.matrix.position.z;
+                            float rx = receiver_point->x - receiver->m_boundary_data.boundary_transform.position.x;
+                            float ry = receiver_point->y - receiver->m_boundary_data.boundary_transform.position.y;
+                            rz = receiver_point->z - receiver->m_boundary_data.boundary_transform.position.z;
                             if (ry * ry + (rx * rx + rz * rz) < 1.0f)
                             {
                                 result = true;
@@ -1121,7 +1121,7 @@ extern "C" unsigned char teleporter_teleport_object(c_teleporter_area *area, c_t
         }
 
         teleporter_flag_object_as_having_teleported_recursive(object_index);
-        area->update_countdown = get_teleporter_recharge_time_ticks();
+        area->recharge_timer = get_teleporter_recharge_time_ticks();
         result = true;
     }
     return result;

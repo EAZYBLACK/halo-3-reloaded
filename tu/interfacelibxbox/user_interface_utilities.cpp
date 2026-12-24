@@ -210,8 +210,8 @@ bool user_interface_global_string_get(int handle, unsigned short *out)
     *out = 0;
     if (handle != -1) {
         const s_user_interface_shared_globals *definition = ::user_interface_shared_tag_globals_try_and_get();
-        if (definition && definition->global_strings.index != -1)
-            result = text_group_get_string(definition->global_strings.index, handle, out);
+        if (definition && definition->ui_string_list.index != -1)
+            result = text_group_get_string(definition->ui_string_list.index, handle, out);
     }
     return result;
 }
@@ -224,8 +224,8 @@ static __forceinline bool user_interface_utilities_global_string_get(long string
     if (string_id != -1)
     {
         const s_user_interface_shared_globals *definition = ::user_interface_shared_tag_globals_try_and_get();
-        if (definition && definition->global_strings.index != -1)
-            result = text_group_get_string(definition->global_strings.index, string_id, (unsigned short *)string->m_string);
+        if (definition && definition->ui_string_list.index != -1)
+            result = text_group_get_string(definition->ui_string_list.index, string_id, (unsigned short *)string->m_string);
     }
     return result;
 }
@@ -595,7 +595,7 @@ void user_interface_update_main_menu_character_model(const s_player_appearance *
                 s_tag_block *datums = (s_tag_block *)((char *)scenario + definition->scenario_datums_offset);
                 if (placement_index >= 0 && placement_index < datums->count)
                     scenario_object = (const s_scenario_object *)((char *)datums->address + definition->scenario_datum_size * placement_index);
-                long palette_offset = definition->scenario_palette_offset;
+                long palette_offset = definition->palette_tag_block_offset;
                 object_placement_data placement;
                 if (object_placement_data_new_from_scenario_object(
                         _object_type_biped, placement_index, scenario_object,
@@ -746,8 +746,8 @@ void user_interface_play_sound(enum e_user_interface_sound_effect sound_effect, 
                 s_user_interface_sound_effects *effects = (s_user_interface_sound_effects *)tag_get(0x75697365, override_index);
                 sound_index = effects->effects[((int)sound_effect)].index;
             }
-            if (sound_index == -1 && globals->sound_effects.index != -1) {
-                s_user_interface_sound_effects *effects = (s_user_interface_sound_effects *)tag_get(0x75697365, globals->sound_effects.index);
+            if (sound_index == -1 && globals->ui_default_sounds.index != -1) {
+                s_user_interface_sound_effects *effects = (s_user_interface_sound_effects *)tag_get(0x75697365, globals->ui_default_sounds.index);
                 sound_index = effects->effects[((int)sound_effect)].index;
             }
         }

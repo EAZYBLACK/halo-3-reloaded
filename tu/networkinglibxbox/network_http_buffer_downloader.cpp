@@ -105,7 +105,7 @@ void c_http_buffer_downloader::get_data()
                 {
                     cache_unavailable = true;
                 }
-                else if (m_hash_valid != 0)
+                else if (m_use_specified_hash != 0)
                 {
                     have_hash = true;
                 }
@@ -118,8 +118,8 @@ void c_http_buffer_downloader::get_data()
                 {
                     if (m_next_retry_time == -1 || now > m_next_retry_time)
                     {
-                        m_internal_status = _internal_status_retry_wait;
-                        m_retry_count = m_retry_count + 1;
+                        m_internal_status = _internal_status_failed_file_not_found;
+                        m_attempt_index = m_attempt_index + 1;
                     }
                     else
                     {
@@ -131,7 +131,7 @@ void c_http_buffer_downloader::get_data()
             {
                 if (have_hash && g_network_storage_cache.contains(&key, &m_hash))
                 {
-                    if (g_network_storage_cache.begin_get_buffer(&key, &m_hash, (char *)m_buffer, m_buffer_size, &m_bytes_received, &m_cache_index))
+                    if (g_network_storage_cache.begin_get_buffer(&key, &m_hash, (char *)m_buffer, m_buffer_size, &m_download_buffer_count, &m_cache_task_token))
                         m_internal_status = _internal_status_cache_retrieving;
                 }
                 else
@@ -139,7 +139,7 @@ void c_http_buffer_downloader::get_data()
                     if (g_network_storage_cache.contains(&key, 0))
                         g_network_storage_cache.remove(&key);
                     if (m_next_retry_time == -1 || now > m_next_retry_time)
-                        m_internal_status = _internal_status_download_pending;
+                        m_internal_status = _internal_status_download_started;
                 }
             }
         }
@@ -147,27 +147,27 @@ void c_http_buffer_downloader::get_data()
             http_buffer_downloader_update_cache_retrieve(this);
         else if (m_internal_status == _internal_status_cache_submitting)
             http_buffer_downloader_update_cache_submit(this);
-        else if (m_internal_status == _internal_status_downloading || m_internal_status == _internal_status_download_pending)
+        else if (m_internal_status == _internal_status_download_pending || m_internal_status == _internal_status_download_started)
             update_download();
 
-        if (m_internal_status == _internal_status_cache_ready || m_internal_status == _internal_status_cache_submitting)
+        if (m_internal_status == _internal_status_succeeded || m_internal_status == _internal_status_cache_submitting)
         {
             m_next_retry_time = -1;
-            m_retry_delay_msec = (int)(network_http_buffer_downloader_random_scale() * 2e+03f);
+            m_next_retry_backoff_milliseconds = (int)(network_http_buffer_downloader_random_scale() * 2e+03f);
         }
-        else if (m_automatic_retry_mode == 1 && m_internal_status == _internal_status_backoff)
+        else if (m_automatic_retry_mode == 1 && m_internal_status == _internal_status_failed)
         {
-            m_next_retry_time = (int)(network_http_buffer_downloader_random_scale() * (float)m_retry_delay_msec + (float)now);
-            long next = m_retry_delay_msec * 2;
-            m_retry_delay_msec = next > 300000 ? 300000 : next;
+            m_next_retry_time = (int)(network_http_buffer_downloader_random_scale() * (float)m_next_retry_backoff_milliseconds + (float)now);
+            long next = m_next_retry_backoff_milliseconds * 2;
+            m_next_retry_backoff_milliseconds = next > 300000 ? 300000 : next;
             m_internal_status = 0;
             return;
         }
-        else if (m_automatic_retry_mode == 2 && (m_internal_status == _internal_status_backoff || m_internal_status == _internal_status_retry_wait))
+        else if (m_automatic_retry_mode == 2 && (m_internal_status == _internal_status_failed || m_internal_status == _internal_status_failed_file_not_found))
         {
-            m_next_retry_time = (int)(network_http_buffer_downloader_random_scale() * (float)m_retry_delay_msec + (float)now);
-            long next = m_retry_delay_msec * 2;
-            m_retry_delay_msec = next > 300000 ? 300000 : next;
+            m_next_retry_time = (int)(network_http_buffer_downloader_random_scale() * (float)m_next_retry_backoff_milliseconds + (float)now);
+            long next = m_next_retry_backoff_milliseconds * 2;
+            m_next_retry_backoff_milliseconds = next > 300000 ? 300000 : next;
             m_internal_status = 0;
             return;
         }
@@ -184,16 +184,16 @@ extern "C" long network_http_buffer_downloader_get_game_variant(
     size = 0;
     data = 0;
     // TU2: reads the downloader state without updating it; multiplayer_game_hopper_update updates the downloader first
-    if (downloader->m_downloader.m_internal_status == c_http_buffer_downloader::_internal_status_cache_ready ||
+    if (downloader->m_downloader.m_internal_status == c_http_buffer_downloader::_internal_status_succeeded ||
         downloader->m_downloader.m_internal_status == c_http_buffer_downloader::_internal_status_cache_submitting)
     {
         data = downloader->m_downloader.m_buffer;
-        size = downloader->m_downloader.m_bytes_received;
+        size = downloader->m_downloader.m_download_buffer_count;
     }
     result = network_http_buffer_downloader_get_public_status(downloader->m_downloader.m_internal_status);
     if (result == 2 && data != 0)
     {
-        if (downloader->m_last_retry_count != downloader->m_downloader.m_retry_count)
+        if (downloader->m_last_retry_count != downloader->m_downloader.m_attempt_index)
         {
             downloader->m_data = network_blf_find_chunk_in_file(data, size, 0x67766172, 10, _blf_file_authentication_none, &downloader->m_data_size);
         }
@@ -220,12 +220,12 @@ long c_http_buffer_downloader::get_data(const char **buffer, long *buffer_size)
     get_data();
     if (buffer)
         *buffer = 0;
-    if (m_internal_status == _internal_status_cache_ready || m_internal_status == _internal_status_cache_submitting)
+    if (m_internal_status == _internal_status_succeeded || m_internal_status == _internal_status_cache_submitting)
     {
         if (buffer)
             *buffer = m_buffer;
         if (buffer_size)
-            *buffer_size = m_bytes_received;
+            *buffer_size = m_download_buffer_count;
     }
     return network_http_buffer_downloader_get_public_status(m_internal_status);
 }
@@ -248,12 +248,12 @@ static __forceinline c_network_http_request_queue *network_http_request_queue_ge
 }
 __forceinline void c_http_buffer_downloader::stop_download()
 {
-    if (m_internal_status == _internal_status_downloading)
+    if (m_internal_status == _internal_status_download_pending)
     {
         network_http_request_queue_get(m_url.m_queue_type)->cancel_request(m_request_cookie);
         m_internal_status = _internal_status_none;
     }
-    else if (m_internal_status == _internal_status_download_pending)
+    else if (m_internal_status == _internal_status_download_started)
     {
         m_internal_status = _internal_status_none;
     }
@@ -269,13 +269,13 @@ void c_http_buffer_downloader::reset()
     case _internal_status_cache_submitting:
         stop_cache_submit();
         break;
+    case _internal_status_download_started:
     case _internal_status_download_pending:
-    case _internal_status_downloading:
         stop_download();
         break;
     }
     m_internal_status = _internal_status_none;
-    m_retry_delay_msec = 2000;
+    m_next_retry_backoff_milliseconds = 2000;
     m_next_retry_time = -1;
 }
 static __forceinline s_network_storage_cache_entry *network_http_buffer_downloader_cache_entries()
@@ -298,7 +298,7 @@ static __forceinline long network_http_buffer_downloader_find_cache_entry(long r
 }
 void c_http_buffer_downloader::stop_cache_retrieve()
 {
-    long request_cookie = m_cache_index;
+    long request_cookie = m_cache_task_token;
     internal_critical_section_enter(50);
     if (g_network_storage_cache.m_initialized)
     {
@@ -307,12 +307,12 @@ void c_http_buffer_downloader::stop_cache_retrieve()
             g_network_storage_cache.cancel_io_internal(index);
     }
     internal_critical_section_leave(50);
-    m_cache_index = -1;
+    m_cache_task_token = -1;
     m_internal_status = _internal_status_none;
 }
 void c_http_buffer_downloader::stop_cache_submit()
 {
-    long request_cookie = m_cache_index;
+    long request_cookie = m_cache_task_token;
     internal_critical_section_enter(50);
     if (g_network_storage_cache.m_initialized)
     {
@@ -321,7 +321,7 @@ void c_http_buffer_downloader::stop_cache_submit()
             g_network_storage_cache.cancel_io_internal(index);
     }
     internal_critical_section_leave(50);
-    m_cache_index = -1;
+    m_cache_task_token = -1;
     m_internal_status = _internal_status_none;
 }
 // @address 0x3d9ab0 http_buffer_downloader_update_cache_retrieve
@@ -329,7 +329,7 @@ extern "C" void http_buffer_downloader_update_cache_retrieve(c_http_buffer_downl
 {
     bool data_ready = false;
     bool handled = false;
-    long request_cookie = downloader->m_cache_index;
+    long request_cookie = downloader->m_cache_task_token;
     internal_critical_section_enter(50);
     if (g_network_storage_cache.m_initialized)
     {
@@ -350,22 +350,22 @@ extern "C" void http_buffer_downloader_update_cache_retrieve(c_http_buffer_downl
     {
         if (!data_ready)
             return;
-        long retry_count = downloader->m_retry_count;
-        downloader->m_cache_index = -1;
-        downloader->m_internal_status = c_http_buffer_downloader::_internal_status_cache_ready;
-        downloader->m_retry_count = retry_count + 1;
+        long retry_count = downloader->m_attempt_index;
+        downloader->m_cache_task_token = -1;
+        downloader->m_internal_status = c_http_buffer_downloader::_internal_status_succeeded;
+        downloader->m_attempt_index = retry_count + 1;
         return;
     }
-    g_network_storage_cache.cancel_io_by_cookie(downloader->m_cache_index);
-    downloader->m_cache_index = -1;
-    downloader->m_internal_status = c_http_buffer_downloader::_internal_status_download_pending;
+    g_network_storage_cache.cancel_io_by_cookie(downloader->m_cache_task_token);
+    downloader->m_cache_task_token = -1;
+    downloader->m_internal_status = c_http_buffer_downloader::_internal_status_download_started;
 }
 // @address 0x3d9c68 http_buffer_downloader_update_cache_submit
 extern "C" void http_buffer_downloader_update_cache_submit(c_http_buffer_downloader *downloader)
 {
     bool in_flight = false;
     bool handled = false;
-    long request_cookie = downloader->m_cache_index;
+    long request_cookie = downloader->m_cache_task_token;
     internal_critical_section_enter(50);
     if (g_network_storage_cache.m_initialized)
     {
@@ -386,8 +386,8 @@ extern "C" void http_buffer_downloader_update_cache_submit(c_http_buffer_downloa
     {
         if (in_flight)
         {
-            downloader->m_internal_status = c_http_buffer_downloader::_internal_status_cache_ready;
-            downloader->m_cache_index = -1;
+            downloader->m_internal_status = c_http_buffer_downloader::_internal_status_succeeded;
+            downloader->m_cache_task_token = -1;
         }
     }
     else
@@ -453,16 +453,16 @@ extern "C" long network_http_buffer_downloader_get_map_variant(
     size = 0;
     data = 0;
     // TU2: reads the downloader state without updating it; multiplayer_game_hopper_update updates the downloader first
-    if (downloader->m_downloader.m_internal_status == c_http_buffer_downloader::_internal_status_cache_ready ||
+    if (downloader->m_downloader.m_internal_status == c_http_buffer_downloader::_internal_status_succeeded ||
         downloader->m_downloader.m_internal_status == c_http_buffer_downloader::_internal_status_cache_submitting)
     {
         data = downloader->m_downloader.m_buffer;
-        size = downloader->m_downloader.m_bytes_received;
+        size = downloader->m_downloader.m_download_buffer_count;
     }
     result = network_http_buffer_downloader_get_public_status(downloader->m_downloader.m_internal_status);
     if (result == 2 && data != 0)
     {
-        if (downloader->m_last_retry_count != downloader->m_downloader.m_retry_count)
+        if (downloader->m_last_retry_count != downloader->m_downloader.m_attempt_index)
         {
             downloader->m_data = network_blf_find_chunk_in_file(data, size, 0x6d766172, 12, _blf_file_authentication_none, &downloader->m_data_size);
         }
@@ -501,12 +501,12 @@ extern "C" unsigned char http_buffer_downloader_is_cache_invalid(
 {
     c_network_storage_manifest *manifest = (c_network_storage_manifest *)network_storage_manifest_get();
     bool result = false;
-    if (manifest != 0 && downloader->m_hash_valid == 0 && downloader->m_url.m_cache_mode != 0)
+    if (manifest != 0 && downloader->m_use_specified_hash == 0 && downloader->m_url.m_cache_mode != 0)
     {
         long state = manifest->get_entry_state(key);
         if (state == 1)
         {
-            if (downloader->m_internal_status == c_http_buffer_downloader::_internal_status_cache_ready)
+            if (downloader->m_internal_status == c_http_buffer_downloader::_internal_status_succeeded)
             {
                 long now = (long)GetTickCount();
                 long expiration_time = 0;
@@ -519,7 +519,7 @@ extern "C" unsigned char http_buffer_downloader_is_cache_invalid(
                     {
                         if (key_string.is_equal(manifest->m_manifest->entries[entry_index].key.path))
                         {
-                            expiration_time = manifest->m_times[entry_index];
+                            expiration_time = manifest->m_manifest_entry_last_download_time[entry_index];
                             break;
                         }
                     }
@@ -535,10 +535,10 @@ extern "C" unsigned char http_buffer_downloader_is_cache_invalid(
         else if (state == 0)
         {
             if (downloader->m_url.m_cache_mode == 1)
-                result = downloader->m_internal_status == c_http_buffer_downloader::_internal_status_cache_ready;
+                result = downloader->m_internal_status == c_http_buffer_downloader::_internal_status_succeeded;
             else if (downloader->m_url.m_cache_mode == 2)
-                result = downloader->m_internal_status == c_http_buffer_downloader::_internal_status_cache_ready
-                    || downloader->m_internal_status == c_http_buffer_downloader::_internal_status_retry_wait;
+                result = downloader->m_internal_status == c_http_buffer_downloader::_internal_status_succeeded
+                    || downloader->m_internal_status == c_http_buffer_downloader::_internal_status_failed_file_not_found;
         }
     }
     return result;
@@ -554,7 +554,7 @@ static __forceinline void network_http_buffer_downloader_touch_manifest(c_networ
         {
             if (key_string.is_equal(manifest->m_manifest->entries[index].key.path))
             {
-                manifest->m_times[index] = GetTickCount();
+                manifest->m_manifest_entry_last_download_time[index] = GetTickCount();
                 break;
             }
         }
@@ -564,7 +564,7 @@ static __forceinline void network_http_buffer_downloader_touch_manifest(c_networ
 __forceinline void c_http_buffer_downloader::start_cache_submit(const s_network_storage_cache_key *key, const s_network_http_request_hash *hash)
 {
     m_hash = *hash;
-    if (g_network_storage_cache.add_buffer(key, m_buffer, m_bytes_received, &m_hash, &m_cache_index))
+    if (g_network_storage_cache.add_buffer(key, m_buffer, m_download_buffer_count, &m_hash, &m_cache_task_token))
         m_internal_status = _internal_status_cache_submitting;
 }
 
@@ -572,23 +572,23 @@ __forceinline void c_http_buffer_downloader::start_cache_submit(const s_network_
 void c_http_buffer_downloader::update_download()
 {
     c_network_http_request_queue *queue = network_http_request_queue_get(this->m_url.m_queue_type);
-    if (this->m_internal_status == c_http_buffer_downloader::_internal_status_download_pending)
+    if (this->m_internal_status == c_http_buffer_downloader::_internal_status_download_started)
     {
         c_network_http_request_description description(
-            this->m_url.m_string.m_string, this->m_has_extra_headers ? _http_request_type_post : _http_request_type_get);
-        if (this->m_has_extra_headers)
+            this->m_url.m_string.m_string, this->m_http_post_source_set ? _http_request_type_post : _http_request_type_get);
+        if (this->m_http_post_source_set)
             description.m_post_source = this->m_post_source;
         description.m_extra_headers.set(this->m_extra_headers.get_string());
         e_online_lsp_service_type service_type = (e_online_lsp_service_type)this->m_url.m_service_type;
         this->m_request_cookie = queue->start_request_into_buffer(service_type, &description, (char *)this->m_buffer, this->m_buffer_size);
-        this->m_internal_status = this->m_request_cookie != 0 ? c_http_buffer_downloader::_internal_status_downloading
-                                                              : c_http_buffer_downloader::_internal_status_backoff;
+        this->m_internal_status = this->m_request_cookie != 0 ? c_http_buffer_downloader::_internal_status_download_pending
+                                                              : c_http_buffer_downloader::_internal_status_failed;
     }
-    else if (this->m_internal_status == c_http_buffer_downloader::_internal_status_downloading)
+    else if (this->m_internal_status == c_http_buffer_downloader::_internal_status_download_pending)
     {
         long failure_reason;
         long result = ((long)(queue)
-                ->is_fill_buffer_complete(this->m_request_cookie, (long *)(&this->m_bytes_received), 0,
+                ->is_fill_buffer_complete(this->m_request_cookie, (long *)(&this->m_download_buffer_count), 0,
                     (e_network_http_request_queue_failure_reason *)&failure_reason));
         s_network_storage_cache_key key;
         online_url_make_cache_key(this->m_url.m_string.m_string, (char *)&key);
@@ -596,18 +596,18 @@ void c_http_buffer_downloader::update_download()
         if (result == 1)
         {
             this->m_request_cookie = 0;
-            this->m_internal_status = _internal_status_cache_ready;
-            ++this->m_retry_count;
+            this->m_internal_status = _internal_status_succeeded;
+            ++this->m_attempt_index;
             if (this->m_url.m_cache_mode != 0)
             {
                 s_network_http_request_hash hash;
-                if (security_calculate_hash(this->m_buffer, this->m_bytes_received, true, &hash))
+                if (security_calculate_hash(this->m_buffer, this->m_download_buffer_count, true, &hash))
                 {
-                    if (this->m_hash_valid)
+                    if (this->m_use_specified_hash)
                     {
                         if (!network_http_buffer_downloader_hash_equal(&this->m_hash, &hash))
                             invalid_hash = true;
-                        else if (g_network_storage_cache.add_buffer(&key, this->m_buffer, this->m_bytes_received, &this->m_hash, &this->m_cache_index))
+                        else if (g_network_storage_cache.add_buffer(&key, this->m_buffer, this->m_download_buffer_count, &this->m_hash, &this->m_cache_task_token))
                             this->m_internal_status = c_http_buffer_downloader::_internal_status_cache_submitting;
                     }
                     else
@@ -640,8 +640,8 @@ void c_http_buffer_downloader::update_download()
         if (invalid_hash || result == 2)
         {
             this->m_request_cookie = 0;
-            this->m_internal_status = !invalid_hash && failure_reason == 1 ? _internal_status_retry_wait : _internal_status_backoff;
-            ++this->m_retry_count;
+            this->m_internal_status = !invalid_hash && failure_reason == 1 ? _internal_status_failed_file_not_found : _internal_status_failed;
+            ++this->m_attempt_index;
             if (failure_reason == 1 && this->m_url.m_cache_mode == 2)
             {
                 c_network_storage_manifest *manifest = (c_network_storage_manifest *)network_storage_manifest_get();

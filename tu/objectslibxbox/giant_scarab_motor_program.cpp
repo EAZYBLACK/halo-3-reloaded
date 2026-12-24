@@ -81,8 +81,8 @@ void s_animation_control_data::set_defaults()
 {
     mode = _string_id_current;
     state = _string_id_idle;
-    moved = false;
-    crouch = false;
+    state_is_urgent = false;
+    crouching = false;
     flags = 0;
     playback_flags = 29;
     for (int i = 0; i < 2; i++)
@@ -174,7 +174,7 @@ static __forceinline bool giant_locomotion_is_locomotion(long state)
 static __forceinline bool giant_locomotion_use_channel(c_animation_manager *m)
 {
     bool use_channel = true;
-    bool channel_ready = m->m_state_channel.m_enabled && m->m_state_channel.m_graph_index != -1
+    bool channel_ready = m->m_state_channel.m_initialized && m->m_state_channel.m_graph_index != -1
         && (unsigned short)m->m_state_channel.m_animation_id.m_animation_index < 0x8000;
     if (channel_ready)
         use_channel = ((_rotl(m->m_state_channel.m_state_flags.get_unsafe(), 31) & 1) != 0);
@@ -182,7 +182,7 @@ static __forceinline bool giant_locomotion_use_channel(c_animation_manager *m)
 }
 static __forceinline bool giant_locomotion_channel_valid(const c_animation_manager *m)
 {
-    return m->m_state_channel.m_enabled && m->m_state_channel.m_graph_index != -1 && m->m_state_channel.m_animation_id.m_animation_index >= 0;
+    return m->m_state_channel.m_initialized && m->m_state_channel.m_graph_index != -1 && m->m_state_channel.m_animation_id.m_animation_index >= 0;
 }
 static __forceinline float giant_locomotion_authored_duration(const c_animation_manager *m)
 {
@@ -383,13 +383,13 @@ bool giant_update_buckling_state(long object_index, s_animation_control_data *co
                 if (impulse != -1 && variant->position != 0.0f)
                 {
                     c_animation_channel *channel = manager->get_mixing_board_animation_channel(3);
-                    if (!channel->valid() || !channel->playing() || channel->m_definition_index != impulse)
+                    if (!channel->valid() || !channel->playing() || channel->m_impulse_name != impulse)
                         manager->setup_animation_channel_by_parallel_impulse(channel, _string_id_current, _string_id_current, impulse, 0x401f);
                     c_mixing_board_slider *impulse_slider = manager->get_mixing_board_slider(7);
                     impulse_slider->snap_to_target(_slider_target_position_full);
                     impulse_slider->move_to_target(_slider_target_position_one, _slider_movement_pattern_ease_in, buckle_duration);
                     manager->get_mixing_board_slider(8)->snap_to_position(variant->position);
-                    giant_scarab_update_animation_from_slider(object_index, (s_giant_datum *)giant, &slider->m_position, manager, true);
+                    giant_scarab_update_animation_from_slider(object_index, (s_giant_datum *)giant, &slider->m_value, manager, true);
                 }
             }
             else if (giant->buckling_state == k_giant_buckle_state_descending)
@@ -408,18 +408,18 @@ bool giant_update_buckling_state(long object_index, s_animation_control_data *co
                         position = PIN(position, 0.0f, 1.0f);
                         slider->snap_to_position(position);
                     }
-                    giant_scarab_update_animation_from_slider(object_index, (s_giant_datum *)giant, &slider->m_position, manager, false);
+                    giant_scarab_update_animation_from_slider(object_index, (s_giant_datum *)giant, &slider->m_value, manager, false);
                 }
                 else
                 {
                     giant->buckling_state = k_giant_buckle_state_buckled;
                     giant->buckle_timer = buckled_duration;
-                    giant_scarab_update_animation_from_slider(object_index, (s_giant_datum *)giant, &slider->m_position, manager, false);
+                    giant_scarab_update_animation_from_slider(object_index, (s_giant_datum *)giant, &slider->m_value, manager, false);
                     long impulse = variant->buckled_impulse;
                     if (impulse != -1 && variant->buckled_position != 0.0f)
                     {
                         c_animation_channel *channel = manager->get_mixing_board_animation_channel(3);
-                        if (!channel->valid() || !channel->playing() || channel->m_definition_index != impulse)
+                        if (!channel->valid() || !channel->playing() || channel->m_impulse_name != impulse)
                             manager->setup_animation_channel_by_parallel_impulse(channel, _string_id_current, _string_id_current, impulse, 0x401f);
                         c_mixing_board_slider *impulse_slider = manager->get_mixing_board_slider(7);
                         impulse_slider->snap_to_target(_slider_target_position_full);
@@ -456,7 +456,7 @@ bool giant_update_buckling_state(long object_index, s_animation_control_data *co
             else if (giant->buckling_state == k_giant_buckle_state_ascending)
             {
                 if (slider->active())
-                    giant_scarab_update_animation_from_slider(object_index, (s_giant_datum *)giant, &slider->m_position, manager, false);
+                    giant_scarab_update_animation_from_slider(object_index, (s_giant_datum *)giant, &slider->m_value, manager, false);
                 else
                     giant_scarab_reset_animation(object_index, control_data);
             }
@@ -483,7 +483,7 @@ bool giant_scarab_update(long object_index, s_animation_control_data *control_da
     c_mixing_board_slider *slider = unit->get_mixing_board_slider(5);
     float position = slider->get_value().export_real();
     float playback_rate = position * (1.0f - definition->minimum_playback_rate) + definition->minimum_playback_rate;
-    bool channel_valid = unit->m_state_channel.m_enabled != 0 && unit->m_state_channel.m_graph_index != -1
+    bool channel_valid = unit->m_state_channel.m_initialized != 0 && unit->m_state_channel.m_graph_index != -1
         && (unsigned short)unit->m_state_channel.m_animation_id.m_animation_index < 0x8000;
     if (channel_valid)
         unit->m_state_channel.m_playback_speed = MAX(playback_rate, 0.0001f);
@@ -494,9 +494,9 @@ bool giant_scarab_update(long object_index, s_animation_control_data *control_da
         s_state_changes_requested requested;
         requested.goals.clear();
         requested.transition.clear();
-        requested.primary.clear();
+        requested.state_flags.clear();
         motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
-        result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.moved)) | result;
+        result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | result;
     }
     return result;
 }
@@ -562,7 +562,7 @@ bool giant_update_animation_desires(long object_index, s_animation_control_data 
     if (((giant2->giant_flags & 1) != 0) && (((_rotl(giant->giant_flags, 30) & 1) == 0)))
     {
         c_animation_channel *channel = ((const c_animation_manager *)manager)->get_mixing_board_animation_channel(3);
-        bool channel_ready = channel->m_enabled != 0 && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
+        bool channel_ready = channel->m_initialized != 0 && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
         if (!channel_ready || !channel->playing())
         {
             s_giant_definition *scarab_definition = TAG_GET('gint', s_giant_definition, giant2->object.definition_index);
@@ -576,7 +576,7 @@ bool giant_update_animation_desires(long object_index, s_animation_control_data 
                         channel, _string_id_current, _string_id_current, impulse, 0x401f))
                 {
                     float authored = 0.0f;
-                    bool channel_valid = manager->m_state_channel.m_enabled && manager->m_state_channel.m_graph_index != -1
+                    bool channel_valid = manager->m_state_channel.m_initialized && manager->m_state_channel.m_graph_index != -1
                         && (unsigned short)manager->m_state_channel.m_animation_id.m_animation_index < 0x8000;
                     if (channel_valid)
                         authored = ((const c_channel_base *)manager)->get_authored_duration();

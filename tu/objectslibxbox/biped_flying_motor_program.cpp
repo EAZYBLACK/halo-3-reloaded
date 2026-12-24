@@ -68,17 +68,17 @@ static __forceinline biped_datum *biped_flying_unit_get(long object_index)
 e_motor_result biped_flying_land_submit(long object_index, const c_motor_request *motor_request)
 {
     e_motor_result result = _motor_result_failure;
-    if (motor_request->m_land.has_point) {
+    if (motor_request->m_land.anchor_valid) {
         long mode;
         long state;
         e_motor_result submit = _motor_result_failure;
         c_motor_task *task = motor_task_set_posture(object_index, _motor_task_land, (e_action)motor_request->action, 687, 476, true,
-            &motor_request->m_land.point, &motor_request->m_land.vector, 1, motor_request->force(), 0);
+            &motor_request->m_land.point, &motor_request->m_land.alignment, 1, motor_request->force(), 0);
         ::motor_animation_get_mode_and_state(object_index, (long *)(&mode), (long *)(&state));
         if (task != 0 && state == 687) {
-            submit = _motor_result_success;
+            submit = _motor_persistent;
         } else if (motor_animation_set_mode_weapons_and_state(object_index, 138, 226, 226, 12, 8.0f, 0, 31, submit != _motor_result_failure)) {
-            submit = _motor_result_pending;
+            submit = _motor_immediate;
         }
         if (submit != _motor_result_failure) {
             biped_datum *unit = biped_flying_unit_get(object_index);
@@ -97,7 +97,7 @@ bool biped_flying_activate(long object_index)
     biped_flying_motor_state *motor = (biped_flying_motor_state *)((char *)biped + biped->unit.motor_offset);
     motor->angular_velocity = 0.0f;
     motor->activation_flags = 0;
-    motor->state = 0;
+    motor->generic_flags = 0;
     motor->flying = 0;
     biped_flying_unit_get(object_index)->biped.physics.set_mode(c_character_physics_component::_mode_flying);
     return true;
@@ -169,7 +169,7 @@ void biped_flying_update_moving(long object_index, s_animation_control_data *ani
     biped_flying_motor_state *motor = (biped_flying_motor_state *)biped_flying_block_get(object_index, &biped->unit.motor_offset);
     c_animation_manager *animation = (c_animation_manager *)biped_flying_block_get(object_index, &biped->object.animation.offset);
     biped_update_choose_seat_and_state_from_physics_animation_state(object_index, output->animation_state, output->moving,
-        &animation_control->mode, &animation_control->state, &animation_control->moved);
+        &animation_control->mode, &animation_control->state, &animation_control->state_is_urgent);
     if (biped->unit.player_index != -1) {
         long state = animation_control->state;
         if (state == 12 && motor->flying == 1) {
@@ -229,7 +229,7 @@ bool biped_flying_update(long object_index, s_animation_control_data *animation_
         if (motor_system_biped_physics_preupdate_moving(object_index, &input, &output, false, true, motor->angular_velocity, false, false))
         {
             biped_flying_update_moving(object_index, &control, &input, &output);
-            motor_system_biped_physics_postupdate_moving(object_index, &input, &output, &control.crouch);
+            motor_system_biped_physics_postupdate_moving(object_index, &input, &output, &control.crouching);
         }
     }
     {
@@ -238,9 +238,9 @@ bool biped_flying_update(long object_index, s_animation_control_data *animation_
         settings.flags = 0;
         requested.goals = 0;
         requested.transition = 0;
-        requested.primary = 0;
+        requested.state_flags = 0;
         motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
-        result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.moved)) | result;
+        result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | result;
     }
     motor_animation_update_analog_blending(object_index);
     return result;

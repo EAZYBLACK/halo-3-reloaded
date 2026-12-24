@@ -271,7 +271,7 @@ static __forceinline bool actors_actor_is_active(actor_datum *actor) { return ac
 static __forceinline clump_datum *actors_clump_iterator_next(actor_nearby_actors_iterator::clump_iterator *iterator)
 {
   clump_datum *clump = 0;
-  if (ai_globals->enabled) {
+  if (ai_globals->ai_initialized_for_map) {
     iterator->datum = (clump_datum *)::data_iterator_next(&iterator->iterator);
     if (iterator->datum != 0)
       clump = iterator->datum;
@@ -291,7 +291,7 @@ static __forceinline void actors_data_iterator_new(s_data_iterator *iterator, s_
 }
 static __forceinline void actors_clump_iterator_new(actor_nearby_actors_iterator::clump_iterator *iterator)
 {
-  if (ai_globals->enabled)
+  if (ai_globals->ai_initialized_for_map)
     actors_data_iterator_new(&iterator->iterator, clump_data);
 }
 static __forceinline float actors_ai_hint_get_max_jump_down_height(short height)
@@ -307,7 +307,7 @@ static __forceinline float actors_ai_hint_get_max_jump_down_height(short height)
 actor_datum *actor_iterator_next(actor_iterator *iterator)
 {
   actor_datum *actor = 0;
-  if (ai_globals->enabled) {
+  if (ai_globals->ai_initialized_for_map) {
     while (iterator->next()) {
       if (!iterator->active_only || actors_actor_is_active(iterator->m_datum)) {
         actor = iterator->m_datum;
@@ -373,7 +373,7 @@ bool actor_in_combat(long actor_index)
   bool result = true;
   if (!actor->active)
     result = false;
-  else if (actor->situation.best_prop_class <= 3)
+  else if (actor->situation.highest_prop_class <= 3)
     result = false;
   else if (actor->ticks_since_combat > game_seconds_integer_to_ticks(20))
     result = false;
@@ -423,26 +423,26 @@ const float k_held_default_value = 0.5f;
 float actor_destination_tolerance(long actor_index)
 {
   actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-  float value = actor->destination_orders.f24;
+  float value = actor->destination_orders.destination_tolerance;
   if (value == k_real_zero) {
     object_datum *object = (object_datum *)object_get(actor->unit_index);
     if (actor->root_vehicle_index != -1) {
       object_datum *held = (object_datum *)object_get(actor->root_vehicle_index);
       character_vehicle_properties *entry = character_vehicle_properties_get(actor_index, held->definition);
       if (entry)
-        value = entry->steering_distance;
+        value = entry->ai_destination_radius;
       if (value <= k_real_zero)
         return k_held_default_value;
     } else {
       character_vehicle_properties *entry;
       if (actor->use_object && (entry = character_vehicle_properties_get(actor_index, object->definition)) != 0) {
-        value = entry->steering_distance;
+        value = entry->ai_destination_radius;
         if (value <= k_real_zero)
           return k_default_value;
       } else {
         character_movement_properties *fallback = character_definition_movement_properties_get(actor->character_index);
         if (fallback)
-          value = fallback->destination_tolerance;
+          value = fallback->destination_radius;
         if (value <= k_real_zero)
           return k_default_value;
       }
@@ -572,7 +572,7 @@ void actor_attach_unit(long actor_index, long unit_index)
 
 static __forceinline void actors_swarm_set_team(long swarm_index, short team)
 {
-  long object_index = datum_get<swarm_datum>(g_swarm_data, swarm_index)->first_object_index;
+  long object_index = datum_get<swarm_datum>(g_swarm_data, swarm_index)->first_swarm_creature_index;
   while (object_index != -1) {
     creature_datum *creature = (creature_datum *)object_get(object_index);
     swarm_creature_state *link = 0;
@@ -612,7 +612,7 @@ static __forceinline void actors_clump_activate(long clump_index)
 {
   clump_datum *clump = datum_get<clump_datum>(clump_data, clump_index);
   clump->active = true;
-  clump->activation_value = 0.05f;
+  clump->importance_threshold = 0.05f;
 }
 
 // 0x5006f0
@@ -629,7 +629,7 @@ bool actor_set_active(long actor_index, bool active)
         actor->active = true;
         if (actor->activation_ticks == -1)
           actor->activation_ticks = game_time_get();
-        ai_globals->active_actor_count++;
+        ai_globals->active_ai_count++;
         if (actor->clump_index != -1)
         {
           clump_datum *clump = datum_get<clump_datum>(clump_data, actor->clump_index);
@@ -654,7 +654,7 @@ bool actor_set_active(long actor_index, bool active)
       actor->deactivation_ticks = game_time_get();
       if (actor->dynamic_firing_set_index != -1)
         dynamic_firing_set_discard(actor_index);
-      ai_globals->active_actor_count--;
+      ai_globals->active_ai_count--;
     }
   }
   return result;
@@ -704,7 +704,7 @@ void __tls_set_g_actor_firing_position_hash_allocator(void *allocator)
 
 static __forceinline void actors_actor_iterator_new(actor_iterator *iterator, bool active_only)
 {
-  if (ai_globals->enabled) {
+  if (ai_globals->ai_initialized_for_map) {
     actors_data_iterator_new(&iterator->m_iterator, (s_data_array *)actor_data);
     iterator->active_only = active_only;
   }
@@ -719,7 +719,7 @@ static __forceinline s_tag_block *actors_character_get_variants(long character_i
       result = &definition->variants;
       break;
     }
-    index = definition->parent_character.index;
+    index = definition->parent_reference.index;
   }
   return result;
 }
@@ -778,7 +778,7 @@ static __forceinline character_voice_properties *actors_character_voice_properti
       result = TAG_BLOCK_GET_ELEMENT(&definition->voice_properties, 0, character_voice_properties);
       break;
     }
-    character_index = definition->parent_character.index;
+    character_index = definition->parent_reference.index;
   }
   return result;
 }
@@ -910,31 +910,31 @@ void actor_get_timeslices(long actor_index)
   bool timeslice_a = false;
   if (actor_pathfinding_available(actor_index))
   {
-    if (!ai_globals->timeslice_given_a && actor->pathfinding_ticks_a > ai_globals->maximum_ticks_a
+    if (!ai_globals->timeslice_given_a && actor->pathfinding_ticks_a > ai_globals->last_highest_pathfinding_service_timer
         && timeslice_game_ticks_to_seconds((float)actor->pathfinding_ticks_a) > 0.5f)
     {
       actor->pathfinding_ticks_a = 0;
       ai_globals->timeslice_given_a = true;
       timeslice_a = true;
     }
-    else if (actor->pathfinding_ticks_a > ai_globals->worst_ticks_a)
+    else if (actor->pathfinding_ticks_a > ai_globals->current_highest_pathfinding_service_timer)
     {
-      ai_globals->worst_ticks_a = actor->pathfinding_ticks_a;
+      ai_globals->current_highest_pathfinding_service_timer = actor->pathfinding_ticks_a;
     }
   }
   actor->uncovering = timeslice_a;
 
   bool timeslice_b = false;
-  if (!ai_globals->timeslice_given_b && actor->pathfinding_ticks_b > ai_globals->maximum_ticks_b
+  if (!ai_globals->perception_time_given_this_frame && actor->pathfinding_ticks_b > ai_globals->last_highest_perception_service_timer
       && timeslice_game_ticks_to_seconds((float)actor->pathfinding_ticks_b) > 0.5f)
   {
     actor->pathfinding_ticks_b = 0;
-    ai_globals->timeslice_given_b = true;
+    ai_globals->perception_time_given_this_frame = true;
     timeslice_b = true;
   }
-  else if (actor->pathfinding_ticks_b > ai_globals->worst_ticks_b)
+  else if (actor->pathfinding_ticks_b > ai_globals->current_highest_perception_service_timer)
   {
-    ai_globals->worst_ticks_b = actor->pathfinding_ticks_b;
+    ai_globals->current_highest_perception_service_timer = actor->pathfinding_ticks_b;
   }
   actor->tracking_timeslice = timeslice_b;
 }
@@ -1071,13 +1071,13 @@ void actor_handle_deleted_actor(long actor_index, long object_index)
         behavior_index = *(unsigned short *)(actor->behavior_state_data + actor->state_offsets[layer]);
       if (behavior_index >= 0 && behavior_index < 197)
       {
-        Behavior *header = static_cast<Behavior *>(global_behavior_info[behavior_index].header);
-        if (header != 0 && header->on_object_deleted != 0)
+        Behavior *header = static_cast<Behavior *>(global_behavior_info[behavior_index].pointer);
+        if (header != 0 && header->flush_actor != 0)
         {
           c_behavior_state *state = 0;
           if (layer >= 0 && layer < 8)
             state = (c_behavior_state *)(actor->behavior_state_data + actor->state_offsets[layer]);
-          header->on_object_deleted(actor_index, state, object_index);
+          header->flush_actor(actor_index, state, object_index);
         }
       }
       layer = (short)(layer + 1);
@@ -1171,7 +1171,7 @@ bool actor_runtime_within_structure_bsp(long player_index)
         if ((unsigned char)((flags >> 18) & 1) == 0 && (unsigned char)((flags >> 7) & 1) == 0) result = 1;
     } else if (player->swarm_index != -1) {
         swarm_creature_iterator iterator;
-        iterator.next_object_index = datum_get<swarm_datum>(g_swarm_data, player->swarm_index)->first_object_index;
+        iterator.next_creature_index = datum_get<swarm_datum>(g_swarm_data, player->swarm_index)->first_swarm_creature_index;
         iterator.current_object_index = -1;
         while (swarm_creature_iterator_next(&iterator)) {
             unsigned long flags = object_outermost_flags(iterator.current_object_index);
@@ -1251,7 +1251,7 @@ static __forceinline void actors_path_clear(long actor_index)
 
 static __forceinline void actors_swarm_flush_prop(long swarm_index, long prop_index)
 {
-  long creature_index = datum_get<swarm_datum>(g_swarm_data, swarm_index)->first_object_index;
+  long creature_index = datum_get<swarm_datum>(g_swarm_data, swarm_index)->first_swarm_creature_index;
   while (creature_index != -1)
   {
     creature_datum *object = (creature_datum *)object_get(creature_index);
@@ -1262,15 +1262,15 @@ static __forceinline void actors_swarm_flush_prop(long swarm_index, long prop_in
       break;
     if (link->prop_index == prop_index)
       link->prop_index = -1;
-    if (link->prop_ref_index == prop_index)
-      link->prop_ref_index = -1;
+    if (link->infection_target_pref_index == prop_index)
+      link->infection_target_pref_index = -1;
     creature_index = link->next_swarm_creature_index;
   }
 }
 
 static __forceinline void actors_swarm_flush_structure_indices(long swarm_index)
 {
-  long creature_index = datum_get<swarm_datum>(g_swarm_data, swarm_index)->first_object_index;
+  long creature_index = datum_get<swarm_datum>(g_swarm_data, swarm_index)->first_swarm_creature_index;
   while (creature_index != -1)
   {
     creature_datum *object = (creature_datum *)object_get(creature_index);
@@ -1279,7 +1279,7 @@ static __forceinline void actors_swarm_flush_structure_indices(long swarm_index)
     swarm_creature_state *link = (swarm_creature_state *)((char *)object + object->creature.creature_reference.offset);
     if (!link)
       break;
-    link->target_object_index = -1;
+    link->surface_index = -1;
     creature_index = link->next_swarm_creature_index;
   }
 }
@@ -1298,7 +1298,7 @@ static __forceinline Behavior_header *actors_behavior_get(actor_datum *actor, sh
   if (layer >= 0 && layer < 8)
     behavior_index = *(unsigned short *)(actor->behavior_state_data + actor->state_offsets[layer]);
   if (behavior_index >= 0 && behavior_index < 197)
-    return global_behavior_info[behavior_index].header;
+    return global_behavior_info[behavior_index].pointer;
   return 0;
 }
 
@@ -1316,8 +1316,8 @@ void actor_flush_prop(long actor_index, long prop_index)
     b4 = true;
     actor->target_prop_index = -1;
   }
-  if (actor->situation.best_prop_index == prop_index)
-    actor->situation.best_prop_index = -1;
+  if (actor->situation.highest_prop_class_prop_index == prop_index)
+    actor->situation.highest_prop_class_prop_index = -1;
   if (actor->target_actor_index == prop_index)
     actor->target_actor_index = -1;
   if (actor->danger_zone.pref_index == prop_index)
@@ -1350,7 +1350,7 @@ void actor_flush_prop(long actor_index, long prop_index)
     long u = actor->swarm_index;
     if (u != -1)
     {
-      long v = datum_get<swarm_datum>(g_swarm_data, u)->first_object_index;
+      long v = datum_get<swarm_datum>(g_swarm_data, u)->first_swarm_creature_index;
       while (v != -1)
       {
         creature_datum *o = (creature_datum *)object_get(v);
@@ -1361,8 +1361,8 @@ void actor_flush_prop(long actor_index, long prop_index)
           break;
         if (p->prop_index == prop_index)
           p->prop_index = -1;
-        if (p->prop_ref_index == prop_index)
-          p->prop_ref_index = -1;
+        if (p->infection_target_pref_index == prop_index)
+          p->infection_target_pref_index = -1;
         v = p->next_swarm_creature_index;
       }
     }
@@ -1378,7 +1378,7 @@ void actor_flush_prop(long actor_index, long prop_index)
         s = (c_behavior_state *)(actor->behavior_state_data + actor->state_offsets[i]);
       short t = s->behavior_index;
       signed char k = s->impulse.mode;
-      Behavior *header = static_cast<Behavior *>(global_behavior_info[t].header);
+      Behavior *header = static_cast<Behavior *>(global_behavior_info[t].pointer);
 
       if ((k == 1 && s->impulse.object_index == prop_index) || (k == 2 && b4) || (k == 7 && b7))
       {
@@ -1403,7 +1403,7 @@ void actor_flush_position_indices(long actor_index, bool flush)
 
   if (!fp_ref_equals(current_firing_position, FP_REF_NONE))
   {
-    if (!(unsigned char)flush || ((actor->firing_position_reference.block & 0x8000) != 0 && !fp_ref_equals(current_firing_position, FP_REF_CURRENT)))
+    if (!(unsigned char)flush || ((actor->firing_position_reference.source_index & 0x8000) != 0 && !fp_ref_equals(current_firing_position, FP_REF_CURRENT)))
     {
       actor_set_current_firing_position(actor_index, FP_REF_NONE.value);
     }
@@ -1412,7 +1412,7 @@ void actor_flush_position_indices(long actor_index, bool flush)
   if (actor->destination_orders.type == 3)
   {
     if (!(unsigned char)flush
-      || ((actor->destination_orders.firing_position.block & 0x8000) != 0
+      || ((actor->destination_orders.firing_position.source_index & 0x8000) != 0
       && !fp_ref_equals(actor->destination_orders.firing_position, FP_REF_CURRENT)))
     {
       actors_path_clear(actor_index);
@@ -1425,7 +1425,7 @@ void actor_flush_position_indices(long actor_index, bool flush)
     if (flush_dynamic_positions != 0)
     {
       firing_position_ref *firing_position = &actor->firing_positions[firing_position_index].reference;
-      if ((firing_position->block & 0x8000) == 0 || fp_ref_equals(*firing_position, FP_REF_CURRENT))
+      if ((firing_position->source_index & 0x8000) == 0 || fp_ref_equals(*firing_position, FP_REF_CURRENT))
         continue;
     }
     actor->firing_positions[firing_position_index].reference = FP_REF_NONE;
@@ -1441,7 +1441,7 @@ void actor_flush_position_indices(long actor_index, bool flush)
         behavior_index = *(unsigned short *)(actor->behavior_state_data + actor->state_offsets[behavior_layer]);
       if (behavior_index >= 0 && behavior_index < 197)
       {
-        Behavior *header = static_cast<Behavior *>(global_behavior_info[behavior_index].header);
+        Behavior *header = static_cast<Behavior *>(global_behavior_info[behavior_index].pointer);
         if (header != 0 && header->flush_firing_position != 0)
         {
           c_behavior_state *behavior_state = 0;
@@ -1457,14 +1457,14 @@ void actor_flush_position_indices(long actor_index, bool flush)
 
 
 static __forceinline void s_flush_swarm_indices(long index) {
-  long unit = datum_get<swarm_datum>(g_swarm_data, index)->first_object_index;
+  long unit = datum_get<swarm_datum>(g_swarm_data, index)->first_swarm_creature_index;
   while (unit != -1) {
     creature_datum *object = (creature_datum *)object_get(unit);
     if (object->creature.link_type != 0) break;
     swarm_creature_state *data = (swarm_creature_state *)((char *)object + object->creature.creature_reference.offset);
     if (!data) break;
     unit = data->next_swarm_creature_index;
-    data->target_object_index = -1;
+    data->surface_index = -1;
   }
 }
 
@@ -1508,8 +1508,8 @@ static __forceinline prop_view *s_flush_prop_view_get(const prop_ref_datum *ref)
 static __forceinline void s_flush_prop_view_reset_search(prop_view *view)
 {
     view->pursuit_type = 0;
-    view->sighting_count = 0;
-    view->sighting_awareness = 0;
+    view->orphan_inspection_ticks = 0;
+    view->orphan_visibility = 0;
     view->flags &= ~8;
     view->flags &= ~16;
     view->flags &= ~32;
@@ -1524,7 +1524,7 @@ static __forceinline Behavior_header *s_flush_behavior_get(actor_datum *actor, s
     Behavior_header *result = 0;
     short index = s_flush_behavior_index_get(actor, layer);
     if (index >= 0 && index < 197)
-        result = global_behavior_info[index].header;
+        result = global_behavior_info[index].pointer;
     return result;
 }
 
@@ -1590,7 +1590,7 @@ void actor_broken_update(long actor_index)
         task_broken = _rotl((unsigned short)g_tasks_records[(short)(entry->first_task + squad->task_index)].flags.get_unsafe(), 30) & 1;
       }
     }
-    if (task_broken == 0 && actor->situation.best_prop_class < 9)
+    if (task_broken == 0 && actor->situation.highest_prop_class < 9)
       actor_break(actor_index, false);
   }
 }
@@ -1620,7 +1620,7 @@ void actor_cover_update(long actor_index)
   character_cover_properties *cover = character_definition_cover_multi_properties_get(actor_index);
   float cover_time = 0.0f;
   if (cover != 0)
-    cover_time = cover->cover_time;
+    cover_time = cover->cover_check_delay;
   if (cover_time <= 0.0f)
     cover_time = 2.0f;
   short ticks = TLS_GAME_TIME_GLOBALS->ticks_per_second;
@@ -1789,8 +1789,8 @@ bool actor_can_vehicle_charge(long actor_index)
         character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, vehicle_definition);
         short maximum_count = 0x7fff;
         short count = 0;
-        if (properties && properties->charge_limit > 0)
-          maximum_count = properties->charge_limit;
+        if (properties && properties->max_vehicle_charge > 0)
+          maximum_count = properties->max_vehicle_charge;
         task_actor_iterator iterator;
         task_actor_iterator_new(squad->objective_index, squad->task_index, &iterator);
         actor_datum *other;
@@ -2068,7 +2068,7 @@ void actor_suppress_combat_update(long actor_index)
     if (squad_index != -1) {
       squad_datum *squad = datum_get<squad_datum>(squad_data, squad_index);
       if ((unsigned char)::squad_valid_task((squad_datum *)(const s_variant_reference *)squad) != 0) {
-        if (actor->situation.best_prop_class >= 11 && (_rotl(objective_get_task(squad->objective_index, squad->task_index)->flags, 28) & 1) == 0) {
+        if (actor->situation.highest_prop_class >= 11 && (_rotl(objective_get_task(squad->objective_index, squad->task_index)->flags, 28) & 1) == 0) {
           objective_task_request_engage(squad->objective_index, squad->task_index, true);
           allow_combat = true;
         } else {
@@ -2154,7 +2154,7 @@ void actor_update_goal_status(long actor_index)
     squad_area_iterator iterator;
     squad_area_iterator_new(&iterator, (short)squad_index, actor_get_area_flags(actor_index), actor_get_area_type(actor_index), true,
         (e_pureform)actor_pureform_get_firing_point_selection_form(actor_index));
-    if (iterator.iterator_type == 2 && iterator.enabled_only)
+    if (iterator.iterator_type == 2 && iterator.goal_points_only)
     {
       actor->goal_status = 2;
     }
@@ -2176,7 +2176,7 @@ void actor_input_sample_position(long actor_index, long object_index, actor_posi
 {
   object_datum *object = actors3_input_object_get(object_index);
   object_get_origin(object_index, &data->body);
-  data->forward = object->forward;
+  data->body_facing = object->forward;
   if ((1 << object->object_type) & 0x1003)
     unit_get_head_position(object_index, &data->head);
   else
@@ -2421,7 +2421,7 @@ void actor_unit_control(long actor_index)
   unit_control_data *control = (unit_control_data *)unit_control_buffer;
   unit_control_clear((unit_control_data *)control);
   int flag = actor->flags;
-  control->animation_state = actor->output_animation_state;
+  control->animation_seat = actor->output_animation_state;
   long base_control_flags = actor->control_flags;
   control->primary_trigger = actor->output_primary_trigger;
   control->secondary_trigger = actor->output_secondary_trigger;
@@ -2505,7 +2505,7 @@ static __forceinline void actors_freeze_unit_control(long unit_index)
 {
   unit_control_data control;
   unit_control_clear((unit_control_data *)&control);
-  control.animation_state = 137;
+  control.animation_seat = 137;
   control.aiming_speed = 1;
   object_get_orientation(unit_index, &control.facing, 0);
   actors_unit_get_aiming_vector(unit_index, &control.aiming);
@@ -2532,7 +2532,7 @@ static __forceinline actor_datum *actors8_actor_from_offset(long actor_offset)
 }
 static __forceinline bool actors8_invitation_valid(const invitation_data *invitation)
 {
-  return invitation->type != -1 && invitation->handle != -1;
+  return invitation->behavior_index != -1 && invitation->handle != -1;
 }
 static __forceinline prop_ref_datum *actors8_prop_ref_get(long prop_ref_index)
 {
@@ -2589,7 +2589,7 @@ void actor_delete(long actor_index, bool erase)
       if (layer >= 0 && layer < 8)
         behavior_index = *(short *)(actor->behavior_state_data + actor->state_offsets[layer]);
       if (behavior_index >= 0 && behavior_index < 197) {
-        Behavior *header = static_cast<Behavior *>(global_behavior_info[behavior_index].header);
+        Behavior *header = static_cast<Behavior *>(global_behavior_info[behavior_index].pointer);
         if (header != 0 && header->deactivate != 0) {
           c_behavior_state *state = 0;
           if (layer >= 0 && layer < 8)
@@ -2612,7 +2612,7 @@ void actor_delete(long actor_index, bool erase)
   }
   for (short i = 0; i < 4; i = (short)(i + 1)) {
     invitation_data *invitation = &actors8_actor_from_offset(actor_offset)->invitations[i];
-    if (actors8_invitation_valid(invitation) && invitation->mode == 1)
+    if (actors8_invitation_valid(invitation) && invitation->joint_type == 1)
       joint_decline(invitation);
   }
   if (actor->attached_vehicle_index != -1)
@@ -2663,7 +2663,7 @@ void actor_delete(long actor_index, bool erase)
     if (unit_index != -1) {
       object_datum *object = object_get(unit_index);
       if (object->object_type == 0)
-        ((biped_datum *)object)->biped.swarm_actor_index = actor->character_index;
+        ((biped_datum *)object)->biped.character_definition_index = actor->character_index;
     }
     actor_datum *unit_actor = actors8_actor_from_offset(actor_offset);
     long controlled_index = unit_actor->unit_index;
@@ -2703,7 +2703,7 @@ extern "C" void actor_handle_weapon_trade_refusal(long actor_index, long object_
     timer = ticks;
   actors_set_attention_to_object(actor, object_index);
   c_ai_action *event = &actor->action;
-  event->type = 9;
+  event->ai_action = 9;
   event->point_valid = false;
   event->direction = actor->attention_direction;
   event->ticks = ticks;
@@ -2720,15 +2720,15 @@ extern "C" void actor_initialize_weapon_ammo(long character_index, long weapon_i
     object_datum *weapon = object_get(weapon_index);
     character_weapon_properties *properties = character_weapon_properties_get(character_index, weapon->definition);
     if (properties) {
-        if (properties->amount_min > 0.0f || properties->amount_max > 0.0f) {
-            float amount = _real_random_range(TLS_RANDOM_SEED, properties->amount_min, properties->amount_max);
+        if (properties->weapon_loaded_lower_bound > 0.0f || properties->weapon_loaded_upper_bound > 0.0f) {
+            float amount = _real_random_range(TLS_RANDOM_SEED, properties->weapon_loaded_lower_bound, properties->weapon_loaded_upper_bound);
             if (actors_weapon_ammo_reduced()) amount *= 0.5f;
             weapon_set_current_amount(weapon_index, amount);
         }
-        if (properties->rounds_min > 0 || properties->rounds_max > 0) {
+        if (properties->weapon_ammo_lower_bound > 0 || properties->weapon_ammo_upper_bound > 0) {
             struct s_actors_weapon_rounds { short values[2]; };
             s_actors_weapon_rounds rounds = {};
-            rounds.values[0] = random_range(TLS_RANDOM_SEED, properties->rounds_min, (short)(properties->rounds_max + 1));
+            rounds.values[0] = random_range(TLS_RANDOM_SEED, properties->weapon_ammo_lower_bound, (short)(properties->weapon_ammo_upper_bound + 1));
             if (actors_weapon_ammo_reduced()) rounds.values[0] = (short)((float)rounds.values[0] * 0.5f);
             weapon_set_total_rounds(weapon_index, rounds.values);
         }
@@ -2750,17 +2750,17 @@ void actor_customize_unit(
                 body_vitality = vitality->body_vitality;
                 shield_vitality = vitality->shield_vitality;
             } else {
-                body_vitality = vitality->heroic_body_vitality;
-                shield_vitality = vitality->heroic_shield_vitality;
+                body_vitality = vitality->body_vitality_legendary;
+                shield_vitality = vitality->shield_vitality_legendary;
                 if (body_vitality <= 0.0f && shield_vitality <= 0.0f) {
                     body_vitality = vitality->body_vitality;
                     shield_vitality = vitality->shield_vitality;
                 }
             }
         } else {
-            if (vitality->heroic_body_vitality > 0.0f || vitality->heroic_shield_vitality > 0.0f) {
-                body_vitality = (vitality->body_vitality + vitality->heroic_body_vitality) * 0.5f;
-                shield_vitality = (vitality->shield_vitality + vitality->heroic_shield_vitality) * 0.5f;
+            if (vitality->body_vitality_legendary > 0.0f || vitality->shield_vitality_legendary > 0.0f) {
+                body_vitality = (vitality->body_vitality + vitality->body_vitality_legendary) * 0.5f;
+                shield_vitality = (vitality->shield_vitality + vitality->shield_vitality_legendary) * 0.5f;
             } else {
                 body_vitality = vitality->body_vitality;
                 shield_vitality = vitality->shield_vitality;
@@ -2793,7 +2793,7 @@ void actor_customize_unit(
         if (weapon_index != -1) {
             character_general_properties *general_properties = character_definition_general_properties_get(character_index);
             if (!((general_properties->flags & 4) != 0 &&
-                    unit_add_weapon_to_inventory(unit_index, weapon_index, _weapon_addition_method_dual_wield)) &&
+                    unit_add_weapon_to_inventory(unit_index, weapon_index, _unit_add_weapon_as_secondary_weapon)) &&
                 !unit_add_weapon_to_inventory(unit_index, weapon_index, _weapon_addition_method_silent))
                 object_delete(weapon_index);
             else
@@ -2804,7 +2804,7 @@ void actor_customize_unit(
         character_grenade_properties *grenade_properties = character_grenade_properties_get(character_index, grenade_type);
         if (grenade_properties) {
             short minimum_count = grenade_properties->minimum_count;
-            short count = _random_range(TLS_RANDOM_SEED, 0, 0, 0, minimum_count, (short)(grenade_properties->maximum_count + 1)) - minimum_count;
+            short count = _random_range(TLS_RANDOM_SEED, 0, 0, 0, minimum_count, (short)(grenade_properties->grenades_upper_bound + 1)) - minimum_count;
             unit_datum *unit = (unit_datum *)object_get(unit_index);
             unit->unit.grenade_counts[grenade_type] = (signed char)(count + unit->unit.grenade_counts[grenade_type] + minimum_count);
             unit = (unit_datum *)object_get(unit_index);
@@ -2871,7 +2871,7 @@ void actor_died(long actor_index)
             (actors_actor_slot_weapon(actor, false) != -1 ||
              actors_actor_slot_weapon(actor, true) != -1))
         {
-            float chance = weapon_properties ? PIN(weapon_properties->berserk_chance, 0.1f, 0.6f) : 0.1f;
+            float chance = weapon_properties ? PIN(weapon_properties->death_wildfire_chance, 0.1f, 0.6f) : 0.1f;
             if (actor->berserking || (actor->current_fire_target_type > 0 && actor->attack_distance < 3.0f))
             {
                 float boosted_chance = chance * 4.0f;
@@ -2882,10 +2882,10 @@ void actor_died(long actor_index)
             if (_real_random(TLS_RANDOM_SEED, __FILE__, __FUNCTION__, __LINE__) < chance)
             {
                 float duration;
-                if (weapon_properties && weapon_properties->berserk_duration != 0.0f)
-                    duration = (weapon_properties->berserk_duration > 0.8f &&
-                        weapon_properties->berserk_duration >= 1.3f)
-                        ? 1.3f : MAX(weapon_properties->berserk_duration, 0.8f);
+                if (weapon_properties && weapon_properties->death_wildfire_time != 0.0f)
+                    duration = (weapon_properties->death_wildfire_time > 0.8f &&
+                        weapon_properties->death_wildfire_time >= 1.3f)
+                        ? 1.3f : MAX(weapon_properties->death_wildfire_time, 0.8f);
                 else
                     duration = _real_random_range(TLS_RANDOM_SEED, 0.8f, 1.3f);
                 short ticks = (short)game_seconds_to_ticks_round(duration);
@@ -2916,18 +2916,18 @@ void actor_died(long actor_index)
                 long weapon_index = weapon_indices[i];
                 if (weapon_index != -1)
                 {
-                    if (weapon_properties->amount_min > 0.0f || weapon_properties->amount_max > 0.0f)
+                    if (weapon_properties->weapon_loaded_lower_bound > 0.0f || weapon_properties->weapon_loaded_upper_bound > 0.0f)
                     {
-                        float amount = _real_random_range(TLS_RANDOM_SEED, weapon_properties->amount_min, weapon_properties->amount_max);
+                        float amount = _real_random_range(TLS_RANDOM_SEED, weapon_properties->weapon_loaded_lower_bound, weapon_properties->weapon_loaded_upper_bound);
                         if (ice_cream_flavor_available(5))
                             amount *= 0.5f;
                         weapon_set_current_amount(weapon_index, amount);
                     }
-                    if (weapon_properties->rounds_min > 0 || weapon_properties->rounds_max > 0)
+                    if (weapon_properties->weapon_ammo_lower_bound > 0 || weapon_properties->weapon_ammo_upper_bound > 0)
                     {
                         short rounds[2];
                         memset(rounds, 0, sizeof(rounds));
-                        rounds[0] = random_range(TLS_RANDOM_SEED, weapon_properties->rounds_min, (short)(weapon_properties->rounds_max + 1));
+                        rounds[0] = random_range(TLS_RANDOM_SEED, weapon_properties->weapon_ammo_lower_bound, (short)(weapon_properties->weapon_ammo_upper_bound + 1));
                         if (ice_cream_flavor_available(5))
                             rounds[0] = (short)((float)rounds[0] * 0.5f);
                         weapon_set_total_rounds(weapon_index, rounds);
@@ -2961,7 +2961,7 @@ extern "C" void actor_handle_deleted_object_directions(long actor_index, long ob
     real_vector3d vector;
     bool valid;
     real_point3d point;
-    if (direction.get(actor_index, _ai_direction_mode_object_point, NULL, &vector, &valid, &point) && valid)
+    if (direction.get(actor_index, _ai_direction_mode_look, NULL, &vector, &valid, &point) && valid)
     {
       actor->secondary_aim_direction.set_point(&point);
       actor->previous_aim_direction = actor->secondary_aim_direction;
@@ -3038,7 +3038,7 @@ void actor_handle_deleted_object(long actor_index, long object_index)
     c_behavior_state *state = (c_behavior_state *)actors_behavior_state_get(actor, layer);
     if (state)
     {
-      Behavior *behavior = static_cast<Behavior *>(global_behavior_info[state->behavior_index].header);
+      Behavior *behavior = static_cast<Behavior *>(global_behavior_info[state->behavior_index].pointer);
       if (!state->impulse.mode && state->impulse.object_index == object_index)
       {
         state->impulse.type = false;
@@ -3063,7 +3063,7 @@ void actor_berserk_update(long actor_index)
       character_charge_properties *charge = character_definition_charge_multi_properties_get(actor_index);
       if (charge)
       {
-        if (actor->berserk_ticks < game_seconds_to_ticks_round(charge->berserk_duration))
+        if (actor->berserk_ticks < game_seconds_to_ticks_round(charge->berserk_cooldown_time))
           actor->berserk_ticks++;
       }
     }
@@ -3128,7 +3128,7 @@ void actor_memory_update(long actor_index)
 
 static __forceinline void actors_swarm_kill(long swarm_index, bool killed_by_player)
 {
-  long object_index = datum_get<swarm_datum>(g_swarm_data, swarm_index)->first_object_index;
+  long object_index = datum_get<swarm_datum>(g_swarm_data, swarm_index)->first_swarm_creature_index;
   while (object_index != -1) {
     creature_datum *creature = (creature_datum *)object_get(object_index);
     swarm_creature_state *link = 0;
@@ -3363,15 +3363,15 @@ void actors_update()
     ai_globals_type *state = ai_globals;
     actor_iterator iterator;
     actor_datum *actor;
-    state->firing_positions_evaluated = false;
-    state->pad_04 = false;
+    state->selected_firing_position_this_tick = false;
+    state->built_path_this_tick = false;
     state->timeslice_given_a = false;
-    state->timeslice_given_b = false;
-    ai_globals->maximum_ticks_a = ai_globals->worst_ticks_a;
-    state->worst_ticks_a = 0;
-    ai_globals->maximum_ticks_b = ai_globals->worst_ticks_b;
-    state->worst_ticks_b = 0;
-    if (ai_globals->throttled)
+    state->perception_time_given_this_frame = false;
+    ai_globals->last_highest_pathfinding_service_timer = ai_globals->current_highest_pathfinding_service_timer;
+    state->current_highest_pathfinding_service_timer = 0;
+    ai_globals->last_highest_perception_service_timer = ai_globals->current_highest_perception_service_timer;
+    state->current_highest_perception_service_timer = 0;
+    if (ai_globals->fast_and_dumb_ai)
         budget = 5;
     actors_actor_iterator_new(&iterator, true);
     actor = actor_iterator_next(&iterator);
@@ -3388,7 +3388,7 @@ void actors_update()
             if (budget <= 0)
                 break;
             short index = (short)iterator.index;
-            if (index > state->last_actor_index) {
+            if (index > state->perception_refresh_last_index) {
                 budget--;
                 actor->perception_timeslice = true;
             }
@@ -3404,7 +3404,7 @@ void actors_update()
                 if (budget <= 0)
                     break;
                 short index = (short)iterator.index;
-                if (index > state->last_actor_index)
+                if (index > state->perception_refresh_last_index)
                     break;
                 budget--;
                 actor->perception_timeslice = true;
@@ -3415,7 +3415,7 @@ void actors_update()
         if (budget > 0)
             last = -1;
     }
-    state->last_actor_index = last;
+    state->perception_refresh_last_index = last;
     actors_actor_iterator_new(&iterator, true);
     actor = actor_iterator_next(&iterator);
     if (actor != 0) {
@@ -3474,7 +3474,7 @@ extern "C" long actor_new_child_from_object(
     if (requested_state <= 0)
         requested_state = 3;
     long parent_actor_index = ((biped_datum *)object)->unit.actor_index;
-    location.initial_state = requested_state;
+    location.swarm_count = requested_state;
     if (parent_actor_index != -1)
     {
         actor_datum *parent_actor = datum_get<actor_datum>(actor_data, parent_actor_index);
@@ -3519,7 +3519,7 @@ extern "C" long actor_new_child_from_object(
             actor->disposable = disposable;
             if (inherit_velocity && actor->swarm && actor->swarm_index != -1)
             {
-                long creature_index = datum_get<swarm_datum>(g_swarm_data, actor->swarm_index)->first_object_index;
+                long creature_index = datum_get<swarm_datum>(g_swarm_data, actor->swarm_index)->first_swarm_creature_index;
                 while (creature_index != -1)
                 {
                     creature_datum *creature = (creature_datum *)object_get(creature_index);
@@ -3541,8 +3541,8 @@ static __forceinline void actors_new_clear_layer(actor_datum *actor, short layer
 {
     c_behavior_state *state = (c_behavior_state *)(actor->behavior_state_data + actor->state_offsets[layer]);
     state->behavior_index = -1;
-    state->start_time = -1;
-    state->execution_state = 0;
+    state->activation_time = -1;
+    state->child_status = 0;
     actor->state_offsets[layer] = -1;
 }
 static __forceinline invitation_data *actors_new_get_invitation(long actor_index, short invitation_index)
@@ -3552,11 +3552,11 @@ static __forceinline invitation_data *actors_new_get_invitation(long actor_index
 }
 static __forceinline void actors_new_clear_invitation(invitation_data *invitation)
 {
-    invitation->type = -1;
+    invitation->behavior_index = -1;
     invitation->time = 0;
     invitation->handle = -1;
     invitation->slot = -1;
-    invitation->mode = 0;
+    invitation->joint_type = 0;
 }
 static __forceinline void actors_new_reset_activity(long actor_index)
 {
@@ -3567,7 +3567,7 @@ static __forceinline void actors_new_reset_activity(long actor_index)
 }
 static __forceinline void actors_new_clear_action(c_ai_action *action)
 {
-    action->type = 0;
+    action->ai_action = 0;
     action->point_valid = false;
     action->b5 = false;
     action->ticks = 0;
@@ -3579,15 +3579,15 @@ static __forceinline void actors_new_clear_interaction(c_interaction_target *tar
 {
     memset(target, 0, sizeof(*target));
     target->object_index = 0xffff;
-    target->type = 0;
+    target->object_interaction = 0;
 }
 static __forceinline void actors_new_clear_pending_form(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     actor->morph.pending_form = -1;
     actor->morph.pending_form_priority = -1;
-    actor->morph.immediate_morph = false;
-    actor->morph.force_morph = false;
+    actor->morph.pending_form_is_default = false;
+    actor->morph.pending_form_propagate = false;
 }
 static __forceinline e_pureform actors_new_get_current_form(long actor_index)
 {
@@ -3640,7 +3640,7 @@ long actor_new(long character_index)
             actor->highest_status_refresh_ticks = 0;
             actor->highest_state_refresh_ticks = 0;
             actor->equipment_index = -1;
-            actor->situation.best_prop_index = -1;
+            actor->situation.highest_prop_class_prop_index = -1;
             actor->firing_position_reference = FP_REF_NONE;
             actor->flying = false;
             actor->goal_area_valid = false;
@@ -3793,11 +3793,11 @@ long actor_new(long character_index)
             actors_new_clear_pending_form(actor_index);
             actor->morph.last_morph_time = -1;
             actor->morph.morph_delay_ticks = 0;
-            actor->morph.distance_damage_ticks = 0;
-            actor->morph.distance_damage_reset_ticks = 0;
+            actor->morph.ticks_getting_damaged_outside_range = 0;
+            actor->morph.ticks_since_getting_damaged_outside_range = 0;
             actor->morph.current_form = (short)actors_new_get_current_form(actor_index);
-            actor->morph.morph_locked = true;
-            actor->morph.force_morph = false;
+            actor->morph.currently_in_default_form = true;
+            actor->morph.pending_form_propagate = false;
             actor->morph.turtle_timer = 0;
             actor->attached_vehicle_index = -1;
             actor->vehicle_seat_index = -1;
@@ -3873,7 +3873,7 @@ static __forceinline void behavior_control(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     short behavior_index = actor_behavior_index_get(actor, actor->layer_count);
-    Behavior_header *behavior = global_behavior_info[behavior_index].header;
+    Behavior_header *behavior = global_behavior_info[behavior_index].pointer;
     if (behavior->type == 2 && static_cast<Primitive_behavior *>(behavior)->control != 0)
         static_cast<Primitive_behavior *>(behavior)->control(actor_index, actor_behavior_state_get(actor, actor->layer_count));
 }
@@ -3943,7 +3943,7 @@ static __forceinline s_tag_block *actors_place_equipment_get(long index)
             result = &character->equipment_properties;
             break;
         }
-        index = character->parent_character.index;
+        index = character->parent_reference.index;
     }
     return result;
 }
@@ -4075,9 +4075,9 @@ long actor_place(long character_index, short squad_index, short fire_team_index,
                 placement.position = position;
                 placement.forward = forward;
                 placement.up = up;
-                if (starting_location->actor_variant == 0) placement.variant = actor_select_character_variant(character_index);
-                else placement.variant = starting_location->actor_variant;
-                placement.placement_flag = (flags & 2) != 0;
+                if (starting_location->variant_name == 0) placement.variant = actor_select_character_variant(character_index);
+                else placement.variant = starting_location->variant_name;
+                placement.multiplayer_cinematic_object = (flags & 2) != 0;
                 if (placement.up.k < 0.70710677f && movement &&
                     ((movement->flags & (1 << 6)) || (movement->flags & (1 << 7)) || (movement->flags & (1 << 9))))
                     tilted = true;
@@ -4152,7 +4152,7 @@ long actor_place(long character_index, short squad_index, short fire_team_index,
                     }
                 }
                 if (equipment_definition == -1) equipment_index = -1;
-                if (starting_location->primary_weapon != -1) primary_palette = starting_location->primary_weapon;
+                if (starting_location->weapon_palette_index != -1) primary_palette = starting_location->weapon_palette_index;
                 else if (fire_team && fire_team->primary_weapon != -1) primary_palette = fire_team->primary_weapon;
                 if (primary_palette >= 0 && primary_palette < scenario->weapon_palette.count) {
                     scenario_object_palette_entry *palette = TAG_BLOCK_GET_ELEMENT(&scenario->weapon_palette, primary_palette,
@@ -4247,7 +4247,7 @@ long actor_place(long character_index, short squad_index, short fire_team_index,
                 if (activity) {
                     short variant = -1;
                     bool forced = false;
-                    if (starting_location->activity_variant != -1) { variant = starting_location->activity_variant; forced = true; }
+                    if (starting_location->point_set_index != -1) { variant = starting_location->point_set_index; forced = true; }
                     else if (fire_team && fire_team->activity_variant != -1) variant = fire_team->activity_variant;
                     short activity_index = -1, variation_index = -1;
                     if (activity_index_get_by_name(activity, &activity_index, &variation_index))

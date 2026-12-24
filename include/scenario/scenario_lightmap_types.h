@@ -21,16 +21,16 @@ struct s_lightmap_luminance_scale
 struct s_scenario_lightmap_bsp_data
 {
     unsigned short flags;
-    short identifier;
+    short bsp_reference_index;
     long structure_checksum;
     s_lightmap_luminance_scale coefficients_map_scale[9];
-    s_tag_reference coefficients_bitmap;
+    s_tag_reference lightprobe_textures_bitmap_group_reference;
     s_tag_reference dominant_light_bitmap;
-    s_tag_block static_per_vertex_lighting;
+    s_tag_block bsp_pervertex_blocks;
     s_tag_block cluster_static_per_vertex_lighting;
-    s_tag_block instanced_geometry_lighting;
-    s_tag_block instanced_geometry_light_probes;
-    s_render_geometry render_geometry;
+    s_tag_block instances;
+    s_tag_block single_probes;
+    s_render_geometry imported_geometry;
 };
 
 struct s_scenario_lightmap_definition
@@ -50,8 +50,8 @@ typedef char lightmap_packed_coefficient_scale_offset[(offsetof(s_lightmap_lumin
 
 typedef char lightmap_luminance_scale_size[(sizeof(s_lightmap_luminance_scale) == 0x18) ? 1 : -1];
 typedef char scenario_lightmap_bsp_size[(sizeof(s_scenario_lightmap_bsp_data) == 0x1b4) ? 1 : -1];
-typedef char scenario_lightmap_bsp_identifier_offset[(offsetof(s_scenario_lightmap_bsp_data, identifier) == 2) ? 1 : -1];
-typedef char scenario_lightmap_geometry_offset[(offsetof(s_scenario_lightmap_bsp_data, render_geometry) == 0x130) ? 1 : -1];
+typedef char scenario_lightmap_bsp_bsp_reference_index_offset[(offsetof(s_scenario_lightmap_bsp_data, bsp_reference_index) == 2) ? 1 : -1];
+typedef char scenario_lightmap_geometry_offset[(offsetof(s_scenario_lightmap_bsp_data, imported_geometry) == 0x130) ? 1 : -1];
 typedef char scenario_lightmap_definition_size[(sizeof(s_scenario_lightmap_definition) == 0x58) ? 1 : -1];
 #endif
 

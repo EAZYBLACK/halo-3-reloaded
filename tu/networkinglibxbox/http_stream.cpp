@@ -49,7 +49,7 @@ c_http_post_source::c_http_post_source() :
     m_contents(0),
     m_contents_file(0),
     m_contents_length(0),
-    m_contents_offset(0)
+    m_start_position(0)
 {
 }
 
@@ -65,23 +65,23 @@ bool c_http_post_source::set_source_as_file(s_file_reference *file)
 
 c_http_post_stream::c_http_post_stream()
 {
-    m_post_header_size = 0;
-    m_prologue_size = 0;
-    m_epilogue_size = 0;
+    m_http_header_length = 0;
+    m_mime_header_length = 0;
+    m_mime_footer_length = 0;
 }
 
 // @address 0x3da7a0 ?build_headers@c_http_post_stream@@MAAXXZ
 void c_http_post_stream::build_headers()
 {
-    m_boundary.set("\r\n--BUNGIEr0x0rz--\r\n");
-    m_epilogue_size = m_boundary.length();
-    m_cookies.print("--BUNGIEr0x0rz\r\nContent-Disposition: form-data; name=\"upload\"; filename=\"%s\"\r\n"
+    m_mime_footer.set("\r\n--BUNGIEr0x0rz--\r\n");
+    m_mime_footer_length = m_mime_footer.length();
+    m_mime_header.print("--BUNGIEr0x0rz\r\nContent-Disposition: form-data; name=\"upload\"; filename=\"%s\"\r\n"
         "Content-Type: %s\r\n\r\n", m_post_source.get_filename(), m_post_source.get_content_type());
-    m_prologue_size = m_cookies.length();
+    m_mime_header_length = m_mime_header.length();
     m_headers.print("POST %s HTTP/1.0\r\nContent-type: multipart/form-data; boundary=BUNGIEr0x0rz\r\n"
-        "Content-Length: %d\r\n%s\r\n", m_url.get_string(), m_post_source.get_contents_length() + m_prologue_size + m_epilogue_size,
+        "Content-Length: %d\r\n%s\r\n", m_url.get_string(), m_post_source.get_contents_length() + m_mime_header_length + m_mime_footer_length,
         m_content.get_string());
-    m_post_header_size = m_headers.length();
+    m_http_header_length = m_headers.length();
 }
 
 // @address 0x3da868 ?read@c_http_post_stream@@UAA_NPADJPAJ@Z
@@ -100,22 +100,22 @@ bool c_http_post_stream::read(char *buffer, long buffer_size, long *bytes_read)
         while (!at_end() && remaining > 0)
         {
             stream_position = m_position;
-            if (stream_position < m_post_header_size)
+            if (stream_position < m_http_header_length)
             {
-                copy_size = remaining > m_post_header_size - stream_position ? m_post_header_size - stream_position : remaining;
+                copy_size = remaining > m_http_header_length - stream_position ? m_http_header_length - stream_position : remaining;
                 memcpy(cursor, m_headers.get_string() + stream_position, copy_size);
             }
             else
             {
-                long prologue_position = stream_position - m_post_header_size;
-                if (prologue_position < m_prologue_size)
+                long prologue_position = stream_position - m_http_header_length;
+                if (prologue_position < m_mime_header_length)
                 {
-                    copy_size = remaining > m_prologue_size - prologue_position ? m_prologue_size - prologue_position : remaining;
-                    memcpy(cursor, m_cookies.get_string() + prologue_position, copy_size);
+                    copy_size = remaining > m_mime_header_length - prologue_position ? m_mime_header_length - prologue_position : remaining;
+                    memcpy(cursor, m_mime_header.get_string() + prologue_position, copy_size);
                 }
                 else
                 {
-                    long content_position = prologue_position - m_prologue_size;
+                    long content_position = prologue_position - m_mime_header_length;
                     if (content_position < m_post_source.get_contents_length())
                     {
                         copy_size = remaining > m_post_source.get_contents_length() - content_position
@@ -137,10 +137,10 @@ bool c_http_post_stream::read(char *buffer, long buffer_size, long *bytes_read)
                     else
                     {
                         long epilogue_position = content_position - m_post_source.get_contents_length();
-                        if (epilogue_position < m_epilogue_size)
+                        if (epilogue_position < m_mime_footer_length)
                         {
-                            copy_size = remaining > m_epilogue_size - epilogue_position ? m_epilogue_size - epilogue_position : remaining;
-                            memcpy(cursor, m_boundary.get_string() + epilogue_position, copy_size);
+                            copy_size = remaining > m_mime_footer_length - epilogue_position ? m_mime_footer_length - epilogue_position : remaining;
+                            memcpy(cursor, m_mime_footer.get_string() + epilogue_position, copy_size);
                         }
                         else
                         {
@@ -161,12 +161,12 @@ bool c_http_post_stream::read(char *buffer, long buffer_size, long *bytes_read)
 
 long c_http_post_stream::get_length()
 {
-    return m_post_header_size + m_prologue_size + m_post_source.get_contents_length() + m_epilogue_size;
+    return m_http_header_length + m_mime_header_length + m_post_source.get_contents_length() + m_mime_footer_length;
 }
 
 bool c_http_post_stream::at_end()
 {
-    return m_position == m_post_header_size + m_prologue_size + m_post_source.get_contents_length() + m_epilogue_size;
+    return m_position == m_http_header_length + m_mime_header_length + m_post_source.get_contents_length() + m_mime_footer_length;
 }
 
 // @address 0x3dab20 ?reset@c_http_post_stream@@UAA_NXZ

@@ -25,45 +25,35 @@ struct prop_datum {
     long object_index;
     float importance;
     float maximum_salience;
-    short count;
+    short prop_class;
     short pad16;
-    long expiration_time;
+    long forced_retention_time;
     long next_prop;
-    union {
-        long first_prop_ref_index;
-        long first;
-    };
-    union {
-        long actor_index;
-        long owner_index;
-    };
+    long first_prop_ref_index;
+    long actor_index;
     short team;                                   // (clump_new_prop_init, actor_select_prop)
-    bool owned_by_actor;
+    bool swarm;
     union {
         bool valid;
         bool active;
         bool dead;
     };
-    bool allegiance_changed;
+    bool ally;
     union {
         unsigned char flag;
         bool hostile;
-        bool enemy;
         bool player;
     };
-    union {
-        bool ignore;
-        bool dead_2e;
-    };
+    bool ignore;
     char pad2f;
     short flags;
     unsigned char dialogue_flags;
-    unsigned char previous_dialogue_flags;
-    short ineffability_ticks;                     // (prop_status_get_ineffability)
+    unsigned char dialogue_completed_flags;
+    short magic_sight_ticks;                     // (prop_status_get_ineffability)
     short comment_ticks;
-    short lost_ticks;
+    short remind_timer;
     s_prop_search_area discarded_areas[5];
-    signed char next_discarded_area;
+    signed char current_pursuit_index;
     signed char discarded_area_count;
     s_prop_search_area search_area;
     prop_state state;
@@ -73,7 +63,7 @@ typedef prop_datum s_prop_datum;
 typedef char prop_datum_size[(sizeof(prop_datum) == 0xc4) ? 1 : -1];
 typedef char prop_datum_off_type[(offsetof(prop_datum, type) == 2) ? 1 : -1];
 typedef char prop_datum_off_team[(offsetof(prop_datum, team) == 0x28) ? 1 : -1];
-typedef char prop_datum_off_ineffability_ticks[(offsetof(prop_datum, ineffability_ticks) == 0x34) ? 1 : -1];
+typedef char prop_datum_off_magic_sight_ticks[(offsetof(prop_datum, magic_sight_ticks) == 0x34) ? 1 : -1];
 
 typedef char prop_datum_discarded_areas_offset[(offsetof(prop_datum, discarded_areas) == 0x3a) ? 1 : -1];
 typedef char prop_datum_search_area_offset[(offsetof(prop_datum, search_area) == 0x50) ? 1 : -1];

@@ -17,7 +17,7 @@ struct s_unit_weapon_set {
 struct s_aim_assist_targeting_result {
     union {
         long target_player_index;
-        long target_index;
+        long player_index;
     };
     union {
         long target_object_index;
@@ -29,24 +29,15 @@ struct s_aim_assist_targeting_result {
         long model_index;
         long entry_index;
     };
-    union {
-        float primary_autoaim_level;
-        float lock_amount;
-    };
+    float primary_autoaim_level;
     float secondary_autoaim_level;
     real_vector3d lead_vector;
     unsigned long flags;
 };
 
 struct unit_control_data {
-    union {
-        long animation_state;
-        long animation_seat;
-    };
-    union {
-        short aiming_speed;
-        short animation_speed;
-    };
+    long animation_seat;
+    short aiming_speed;
     union {
         s_unit_weapon_set weapon_set;
         struct {
@@ -72,10 +63,7 @@ struct unit_control_data {
         real_vector3d looking_vector;
         real_vector3d looking;
     };
-    union {
-        real_point3d gaze_position;
-        real_point3d position;
-    };
+    real_point3d gaze_position;
     union {
         s_aim_assist_targeting_result targeting;
         s_aim_assist_targeting_result aim_assist;

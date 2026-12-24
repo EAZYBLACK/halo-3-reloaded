@@ -67,7 +67,7 @@ void c_visibility_collection::generate_objects_visible_subparts()
 
 static __forceinline long *visibility_collection_objects_light_mark_slot(long light_index)
 {
-    return &g_nondeterministic_light_data[light_index].visibility_mark;
+    return &g_nondeterministic_light_data[light_index].magic_number;
 }
 static __forceinline long visibility_collection_objects_light_marker()
 {
@@ -97,7 +97,7 @@ void c_visibility_collection::light_try_and_add_to_collection(long light_index, 
     if (*mark == g_visibility_collection_frame.light_mark)
         return;
     const long marker = g_visibility_collection_frame.light_mark;
-    s_visibility_region_build *input = this->m_region;
+    s_visibility_region_build *input = this->m_input;
     if (!light_theoretically_produces_light(light_index, input->option0, input->option1))
     {
         if (*mark != marker) *mark = marker;
@@ -115,7 +115,7 @@ void c_visibility_collection::light_try_and_add_to_collection(long light_index, 
         visible = visibility_region_test_sphere((s_visibility_region *)input, cluster_index, &center, radius, &inside);
     else if (collection_shape == 1)
         visible = visibility_collection_objects_point_in_sphere_k_first(&input->sphere_center, &center, input->sphere_radius + radius);
-    if (!visible && !(this->m_region->flags & (1 << 6)))
+    if (!visible && !(this->m_input->flags & (1 << 6)))
         return;
     simple_list<long, 50> &list = c_visible_items::get_global_items().objects_to_render;
     long entry = list.add();
@@ -132,20 +132,20 @@ static __forceinline s_object_marker_globals *visibility_collection_objects_get_
 static __forceinline bool visibility_collection_objects_object_unmarked(long object_index)
 {
     s_object_marker_globals *markers = visibility_collection_objects_get_object_marker_globals();
-    return markers->object_marks[datum_index_to_absolute_index(object_index)] != markers->mark;
+    return markers->object_marks[datum_index_to_absolute_index(object_index)] != markers->marker_magic_number;
 }
 static __forceinline bool visibility_collection_objects_object_mark_get_user_data(long object_index, long *user_data)
 {
     s_object_marker_globals *markers = visibility_collection_objects_get_object_marker_globals();
     long absolute_index = datum_index_to_absolute_index(object_index);
-    if (markers->object_marks[absolute_index] != markers->mark)
+    if (markers->object_marks[absolute_index] != markers->marker_magic_number)
         return false;
-    *user_data = markers->mark_data[absolute_index];
+    *user_data = markers->object_user_datas[absolute_index];
     return true;
 }
 __forceinline e_collection_type c_visibility_collection::get_collection_type()
 {
-    return (e_collection_type)m_region->collection_type;
+    return (e_collection_type)m_input->collection_type;
 }
 __forceinline void c_visibility_collection::region_cluster_bitvector_add_index(short region_index, short cluster_index)
 {
@@ -179,7 +179,7 @@ void c_visibility_collection::object_try_and_add_to_collection(long object_index
         bool cached_alpha = !TEST_BIT(payload_flags, 1);
         bool result = object_is_visible(object_index, cluster_index, &lit, &shadow, &visible, &fully_contained, payload);
         __dcbt(0, object_get(object_index));
-        if (!TEST_BIT(payload->flags, 1) && get_collection_type() == _collection_type_0 && !result && shadow && visible)
+        if (!TEST_BIT(payload->flags, 1) && get_collection_type() == _visibility_collection_type_camera && !result && shadow && visible)
         {
             render_object_calculate_alphas(object_index, &payload->bounding_sphere_center, payload->bounding_sphere_radius,
                 payload->object_type, TEST_BIT(payload->flags, 2), cached_alpha, &alphas);
@@ -189,17 +189,17 @@ void c_visibility_collection::object_try_and_add_to_collection(long object_index
         }
         if (result)
         {
-            if (get_collection_type() == _collection_type_0 && lit)
+            if (get_collection_type() == _visibility_collection_type_camera && lit)
                 render_object_calculate_alphas(object_index, &payload->bounding_sphere_center, payload->bounding_sphere_radius,
                     payload->object_type, TEST_BIT(payload->flags, 2), cached_alpha, &alphas);
             if (alphas.values[0] != 0)
             {
-                bool add = get_collection_type() == _collection_type_0 ||
+                bool add = get_collection_type() == _visibility_collection_type_camera ||
                     ((object_datum *)object_get_and_verify_type(object_index, -1))->object_identifier.get_source() != 4;
                 if (add)
                     render_objects_add_visible_hierarchy(object_index, &payload->bounding_sphere_center, payload->bounding_sphere_radius,
-                        m_region->option1, lit, shadow, fully_contained, -1, alphas, get_collection_type() == _collection_type_0, true,
-                        m_region->option0);
+                        m_input->option1, lit, shadow, fully_contained, -1, alphas, get_collection_type() == _visibility_collection_type_camera, true,
+                        m_input->option0);
             }
         }
     }
@@ -210,7 +210,7 @@ void c_visibility_collection::object_try_and_add_to_collection(long object_index
         s_object_hierarchy &hierarchy = c_visible_items::get_global_items().hierarchies[user_data];
         if (!TEST_BIT(hierarchy.flags, 2) && hierarchy.region_cluster_bitvector_index != 0xffff)
             region_cluster_bitvector_add_index(hierarchy.region_cluster_bitvector_index, (short)cluster_index);
-        if (get_collection_type() == _collection_type_0 && !TEST_BIT(hierarchy.flags, 0))
+        if (get_collection_type() == _visibility_collection_type_camera && !TEST_BIT(hierarchy.flags, 0))
         {
             bool lit = true;
             bool shadow = true;
@@ -235,7 +235,7 @@ bool c_visibility_collection::object_is_visible(long object_index, long cluster_
         visibility_position_words visible_center;
         radius = payload->bounding_sphere_radius;
         memcpy(center.words, payload->center_words, sizeof(center.words));
-        long collection_type = m_region->collection_type;
+        long collection_type = m_input->collection_type;
         visible_center.words[0] = center.words[0];
         visible_center.words[1] = center.words[1];
         visible_center.words[2] = center.words[2];
@@ -250,9 +250,9 @@ bool c_visibility_collection::object_is_visible(long object_index, long cluster_
         const long &cluster = (long)_rotl(cluster_index, 0);
         const unsigned long &sphere_result = sphere_is_visible(&visible_center.point, radius, (short)cluster, false,
             fully_contained, lit, shadow);
-        result = (unsigned char)sphere_result || (m_region->flags & 64);
+        result = (unsigned char)sphere_result || (m_input->flags & 64);
     }
-    const s_visibility_region_build *region = m_region;
+    const s_visibility_region_build *region = m_input;
     const s_visibility_region *const &shadow_region = region;
     bool shadow_flag = ((unsigned int)~payload->flags >> 1) & 1;
     // match: 0x169600: rotating the field directly moves the first center word from r27 to r28.
@@ -264,7 +264,7 @@ bool c_visibility_collection::object_is_visible(long object_index, long cluster_
     // match: 0x169600: testing the preceding long directly moves the shadow center stores to r28/r27/r26.
     const e_collection_type &collection_type = (e_collection_type)_rotl(col_type_2, 0);
     *shadow = shadow_flag;
-    if (collection_type == _collection_type_0 && shadow_flag)
+    if (collection_type == _visibility_collection_type_camera && shadow_flag)
     {
         bool shadow_visible;
         if (result)
@@ -281,7 +281,7 @@ bool c_visibility_collection::object_is_visible(long object_index, long cluster_
 
 static __forceinline const long *visibility_collection_objects_cluster_partition_get_structure_heads(const cluster_partition *partition, long bsp_index)
 {
-    return &partition->cluster_heads[bsp_index * 256];
+    return &partition->cluster_first_data_references[bsp_index * 256];
 }
 static __forceinline const long *visibility_collection_objects_cluster_partition_get_cluster_head(
     const cluster_partition *partition, s_cluster_reference cluster)
@@ -425,20 +425,20 @@ static __forceinline void visibility_collection_objects_prefetch_memory(const vo
 static __forceinline void visibility_collection_objects_object_marker_begin()
 {
     s_object_marker_globals *markers = visibility_collection_objects_get_object_marker_globals();
-    markers->active = true;
-    markers->mark++;
+    markers->object_marker_initialized = true;
+    markers->marker_magic_number++;
 }
 static __forceinline void visibility_collection_objects_object_marker_end()
 {
     s_object_marker_globals *markers = visibility_collection_objects_get_object_marker_globals();
-    markers->active = false;
+    markers->object_marker_initialized = false;
 }
 static __forceinline bool visibility_collection_objects_object_mark(long object_index)
 {
     s_object_marker_globals *markers = visibility_collection_objects_get_object_marker_globals();
     long absolute_index = datum_index_to_absolute_index(object_index);
-    bool unmarked = markers->object_marks[absolute_index] != markers->mark;
-    markers->object_marks[absolute_index] = markers->mark;
+    bool unmarked = markers->object_marks[absolute_index] != markers->marker_magic_number;
+    markers->object_marks[absolute_index] = markers->marker_magic_number;
     return unmarked;
 }
 static __forceinline s_visibility_collection_frame *visibility_collection_objects_get_light_marker_globals()
@@ -472,13 +472,13 @@ void c_visibility_collection::collect_objects_and_lights_from_regions()
 {
     visibility_collection_objects_object_marker_begin();
     visibility_collection_objects_light_marker_begin();
-    for (long cluster_index = 0; cluster_index < m_region->cluster_count; cluster_index++)
+    for (long cluster_index = 0; cluster_index < m_input->cluster_count; cluster_index++)
     {
-        const visibility_cluster *cluster = visibility_collection_objects_visibility_region_get_cluster(m_region, cluster_index);
+        const visibility_cluster *cluster = visibility_collection_objects_visibility_region_get_cluster(m_input, cluster_index);
         long iterator;
         const s_object_cluster_payload *payload;
         bool render_objects = render_objects_enabled || debug_objects;
-        if (render_objects && !TEST_BIT(m_region->flags, 5))
+        if (render_objects && !TEST_BIT(m_input->flags, 5))
         {
             for (long object_index = cluster_get_first_collideable_object_and_payload(&iterator, cluster->cluster_reference, &payload);
                 object_index != -1;
@@ -503,7 +503,7 @@ void c_visibility_collection::collect_objects_and_lights_from_regions()
                     {
                         object_try_and_add_to_collection(object_index, cluster_index, payload);
                     }
-                    else if (visibility_collection_objects_object_unmarked(object_index) && get_collection_type() == _collection_type_0)
+                    else if (visibility_collection_objects_object_unmarked(object_index) && get_collection_type() == _visibility_collection_type_camera)
                     {
                         long sky_index = visibility_collection_objects_get_sky_objects().add();
                         if (sky_index != -1)
@@ -515,8 +515,8 @@ void c_visibility_collection::collect_objects_and_lights_from_regions()
                 }
             }
         }
-        bool normal_collection = get_collection_type() == _collection_type_0;
-        if (normal_collection && !TEST_BIT(m_region->flags, 3))
+        bool normal_collection = get_collection_type() == _visibility_collection_type_camera;
+        if (normal_collection && !TEST_BIT(m_input->flags, 3))
         {
             for (long light_index = cluster_get_first_light(&iterator, cluster->cluster_reference);
                 light_index != -1;

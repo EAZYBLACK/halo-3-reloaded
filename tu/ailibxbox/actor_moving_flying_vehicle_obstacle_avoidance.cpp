@@ -64,9 +64,9 @@ extern "C" bool actor_moving_flying_vehicle_compute_avoidance(long actor_index, 
 
     actor_datum *actor = (actor_datum *)obstacle_avoidance_datum_get(tls_actor_data(), actor_index, sizeof(actor_datum));
     bool avoidance_disabled = actor->avoidance_disabled;
-    if (!avoidance_disabled && properties->obstacle_avoidance_distance > 0.0f)
+    if (!avoidance_disabled && properties->ai_avoidance_distance > 0.0f)
     {
-        float maximum_distance = properties->obstacle_avoidance_distance;
+        float maximum_distance = properties->ai_avoidance_distance;
         float sense_distance = maximum_distance;
         {
             real_vector3d current_direction;
@@ -166,9 +166,9 @@ extern "C" bool actor_moving_flying_vehicle_compute_avoidance(long actor_index, 
             float up_angle = 0.0f;
             float left_angle = 0.0f;
             float maximum_angle;
-            if (properties->maximum_steering_angle > 0.0f)
+            if (properties->ai_max_steering_trigger_angle > 0.0f)
             {
-                maximum_angle = k_degrees_to_radians * properties->maximum_steering_angle;
+                maximum_angle = k_degrees_to_radians * properties->ai_max_steering_trigger_angle;
             }
             else
             {

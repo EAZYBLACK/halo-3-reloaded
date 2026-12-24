@@ -14,11 +14,11 @@ struct s_font_character;
 struct s_font_header;
 enum e_text_style
 {
-    _text_style_none = -1,
-    _text_style_plain = 0,
-    _text_style_bold,
+    _text_style_plain = -1,
+    _text_style_bold = 0,
     _text_style_italic,
     _text_style_condense,
+    _text_style_underline,
     k_text_style_count
 };
 
@@ -37,7 +37,7 @@ public:
         _text_flag_align_bottom = 3,
         _text_flag_compute_bounds = 4,
         _text_flag_precache = 5,
-        _text_flag_draw_more = 6,
+        _draw_text_use_saved_parse_state_bit = 6,
 #if !defined(_XBOX) || defined(__clang__)
         _text_flag_hud_line_bounds = 7,
         k_text_flags_count = 8
@@ -94,12 +94,12 @@ private:
         long string_index;
         const utf32 *string;
         long token;
-        long previous_token;
+        long previous_result;
         utf32 character;
         utf32 previous_character;
         e_font_id font;
         e_font_id previous_font;
-        real_argb_color initial_color;
+        real_argb_color base_color;
         real_argb_color color;
         e_text_justification justification;
         e_text_justification previous_justification;
@@ -114,7 +114,7 @@ private:
     struct s_line_results
     {
         float width;
-        long index;
+        long length;
     };
 
     s_line_results build_one_line_of_text_to_draw(c_font_cache *font_cache, s_parse_string_state *parse_state, const real_rectangle2d *bounds, float scale);

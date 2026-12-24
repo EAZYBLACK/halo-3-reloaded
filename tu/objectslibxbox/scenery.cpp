@@ -52,7 +52,7 @@ extern "C" bool scenery_animation_has_active_overlay(long scenery_index)
 {
   s_scenery_object *scenery = (s_scenery_object *)object_get(scenery_index);
   c_animation_manager *animation_manager = (c_animation_manager *)((char *)scenery + scenery->object.animation.offset);
-  return animation_manager->m_transition_channel.m_enabled &&
+  return animation_manager->m_transition_channel.m_initialized &&
          animation_manager->m_transition_channel.m_graph_index != -1 &&
          (unsigned short)animation_manager->m_transition_channel.m_animation_id.m_animation_index < 0x8000;
 }
@@ -69,8 +69,8 @@ void scenery_place(long scenery_index, s_scenario_scenery *scenario_scenery)
 {
   short pathfinding_policy = 3;
   s_scenery_object *scenery = (s_scenery_object *)object_get_and_verify_type(scenery_index, _object_mask_scenery);
-  scenery->object.flag_bits.set(_object_data_flag_22, false);
-  scenery->object.flag_bits.set(_object_data_flag_23, false);
+  scenery->object.flag_bits.set(_object_static_pathfinding_bit, false);
+  scenery->object.flag_bits.set(_object_dynamic_pathfinding_disabled_bit, false);
   if (scenery->object.definition_index != -1)
   {
     switch (scenario_scenery->pathfinding_policy)
@@ -96,11 +96,11 @@ void scenery_place(long scenery_index, s_scenario_scenery *scenario_scenery)
   switch (pathfinding_policy)
   {
   case 1:
-    scenery->object.flag_bits.set(_object_data_flag_22, true);
+    scenery->object.flag_bits.set(_object_static_pathfinding_bit, true);
     // fall through
   case 0:
   case 3:
-    scenery->object.flag_bits.set(_object_data_flag_23, true);
+    scenery->object.flag_bits.set(_object_dynamic_pathfinding_disabled_bit, true);
     break;
   }
   object_update_collision_culling(scenery_index);
@@ -231,7 +231,7 @@ class c_animation_channel;
 
 static __forceinline bool scenery_channel_valid(const c_animation_channel *channel)
 {
-  bool valid = channel->m_enabled && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
+  bool valid = channel->m_initialized && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
   return valid;
 }
 
@@ -265,7 +265,7 @@ static __forceinline void scenery_set_state_position(c_animation_manager *manage
   float real_frame = (float)wide_frame;
   float seconds_per_tick = 1.0f / 30.0f;
   const float &authored_time = real_frame * seconds_per_tick;
-  valid = (active = channel->m_enabled) && (graph_index = channel->m_graph_index) != -1 &&
+  valid = (active = channel->m_initialized) && (graph_index = channel->m_graph_index) != -1 &&
           (animation_index = (unsigned short)channel->m_animation_id.m_animation_index) < 0x8000;
   if (valid)
     ((c_animation_channel *)manager)->set_frame_position(authored_time * k_scenery_animation_frames_per_second);

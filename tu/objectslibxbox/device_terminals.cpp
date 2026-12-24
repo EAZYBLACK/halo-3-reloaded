@@ -127,7 +127,7 @@ bool terminal_new(long terminal_index, object_placement_data *placement, bool *)
 {
     s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
     terminal->flags = 0;
-    terminal->state = _terminal_state_inactive;
+    terminal->state = _terminal_state_default;
     terminal->state_ticks = 0;
     terminal->hidden_object_index = -1;
     terminal->screen_state = 0;
@@ -169,7 +169,7 @@ extern "C" void terminal_close(long terminal_index)
     if (screen)
         screen->transition_out_with_transition_type(0, _screen_transition_normal);
     players_globals->suppressed = false;
-    player_control_globals->input_flags &= ~0x4000000;
+    player_control_globals->action_test_flags &= ~0x4000000;
     float value_a = camera_fx_globals->current_a;
     camera_fx_animate_exposure(value_a, value_a, camera_fx_globals->current_b, 0.0f, 0.5f);
     long sound_index = definition->scripted_sound.index;
@@ -391,7 +391,7 @@ extern "C" bool terminal_can_activate(long terminal_index, const real_point3d *p
 {
     s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
     bool result = false;
-    if (terminal->state == _terminal_state_inactive && !(static_cast<unsigned short>(terminal->flags) & 1))
+    if (terminal->state == _terminal_state_default && !(static_cast<unsigned short>(terminal->flags) & 1))
     {
         if (position)
         {
@@ -624,7 +624,7 @@ bool terminal_update(long terminal_index)
                 memory ? new (memory) c_load_terminal_screen_message(k_any_controller, _console_window, 0x1000c, terminal_index) : 0;
             if (message)
                 user_interface_messaging_post(message);
-            player_control_globals->input_flags &= ~0x4000000;
+            player_control_globals->action_test_flags &= ~0x4000000;
             new_state = 2;
         }
         break;
@@ -789,7 +789,7 @@ bool terminal_update(long terminal_index)
             ++terminal->screen_state_ticks;
     }
 
-    if (terminal->state == _terminal_state_activating || terminal->state == _terminal_state_active)
+    if (terminal->state == _terminal_state_activating || terminal->state == _terminal_state_ui)
     {
         if (terminal->seek_ticks < terminal->seek_duration)
         {

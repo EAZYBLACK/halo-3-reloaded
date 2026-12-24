@@ -26,11 +26,11 @@ long g_network_storage_manifest_last_version;
 
 c_network_storage_manifest::e_entry_state c_network_storage_manifest::get_entry_state(const s_network_storage_cache_key *key)
 {
-    e_entry_state result = _entry_unknown;
+    e_entry_state result = _entry_state_none;
     c_static_string<80> key_string(key->path);
     if (m_manifest == 0)
     {
-        result = _entry_unavailable;
+        result = _entry_state_no_manifest;
     }
     else
     {
@@ -42,11 +42,11 @@ c_network_storage_manifest::e_entry_state c_network_storage_manifest::get_entry_
                 break;
             }
         }
-        if (result == _entry_unknown)
+        if (result == _entry_state_none)
         {
             for (unsigned long entry_index = 0; entry_index < 32; ++entry_index)
             {
-                if (m_untracked_entries[entry_index].state != _entry_unknown
+                if (m_untracked_entries[entry_index].state != _entry_state_none
                     && m_untracked_entries[entry_index].state != _entry_tracked
                     && key_string.is_equal(m_untracked_entries[entry_index].key.path))
                 {
@@ -83,9 +83,9 @@ void c_network_storage_manifest::add_untracked_entry(const s_network_storage_cac
     m_untracked_entries[entry_to_use_index].key = *key;
     if (hash != 0) {
         m_untracked_entries[entry_to_use_index].hash = *hash;
-        m_untracked_entries[entry_to_use_index].state = _entry_untracked_hash;
+        m_untracked_entries[entry_to_use_index].state = _entry_state_untracked_success;
     } else {
-        m_untracked_entries[entry_to_use_index].state = _entry_untracked_missing;
+        m_untracked_entries[entry_to_use_index].state = _entry_state_untracked_file_not_found;
     }
     m_untracked_entries[entry_to_use_index].expiration_time = GetTickCount() + lifetime_seconds * 1000;
 }
@@ -111,7 +111,7 @@ extern "C" bool network_storage_manifest_copy_hash(c_network_storage_manifest *m
             }
         }
     }
-    else if (state == c_network_storage_manifest::_entry_untracked_hash)
+    else if (state == c_network_storage_manifest::_entry_state_untracked_success)
     {
         for (unsigned long i = 0; i < 32; i++)
         {
@@ -152,7 +152,7 @@ extern "C" c_network_storage_manifest *network_storage_manifest_get(void)
 }
 extern "C" void network_storage_manifest_update(c_network_storage_manifest *manifest) {
     long now = (long)GetTickCount();
-    if ((manifest->m_expiration_time != 0 && now > manifest->m_expiration_time) || network_storage_manifest_version_changed())
+    if ((manifest->m_next_refresh_time_milliseconds != 0 && now > manifest->m_next_refresh_time_milliseconds) || network_storage_manifest_version_changed())
         network_storage_cache_reset_manifest(manifest);
     if (!manifest->m_manifest) {
         const void *data;
@@ -173,10 +173,10 @@ extern "C" void network_storage_manifest_update(c_network_storage_manifest *mani
         data = downloader->m_data;
         if (status == 2 && data) {
             manifest->m_manifest = (c_network_storage_manifest::s_manifest *)data;
-            manifest->m_failed = false;
-            manifest->m_expiration_time = now + 900000;
+            manifest->m_manifest_download_error = false;
+            manifest->m_next_refresh_time_milliseconds = now + 900000;
         }
-        else if (status != 1) manifest->m_failed = true;
+        else if (status != 1) manifest->m_manifest_download_error = true;
     }
     for (long i = 0; i < 32; i++) {
         if (manifest->slot_valid(i)) {

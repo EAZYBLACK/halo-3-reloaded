@@ -3,10 +3,10 @@
 #include "networking/logic/life_cycle/life_cycle_handler_types.h"
 #include "networking/logic/write_stats_flags.h"
 enum e_end_game_stats_write_desire {
-    _stats_write_desire_none, _stats_write_desire_not_xbox_live, _stats_write_desire_game_not_active,
+    _stats_write_desire_none, _stats_write_desire_not_xbox_live, _end_game_stats_write_not_desired_game_options_not_valid,
     _stats_write_desire_campaign, _stats_write_desire_cooperative, _stats_write_desire_not_finalized,
-    _stats_write_desire_no_results, _stats_write_desire_results_invalid, _stats_write_desire_aborted,
-    _stats_write_desire_corrupt, _stats_write_desire_too_few_players, _stats_write_desire_write
+    _end_game_stats_write_not_desired_cant_get_final_stats, _end_game_stats_write_not_desired_stats_uninitialized, _end_game_stats_write_not_desired_stats_unreliable,
+    _end_game_stats_write_not_desired_simulation_aborted, _end_game_stats_write_not_desired_insufficient_machines, _stats_write_desire_write
 };
 class c_life_cycle_state_handler_end_game_write_stats : public c_life_cycle_state_handler {
 public:

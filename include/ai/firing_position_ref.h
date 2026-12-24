@@ -9,7 +9,7 @@ struct firing_position_ref
 {
     union
     {
-        struct { short index; short block; };
+        struct { short index; short source_index; };
         long value;
     };
 };

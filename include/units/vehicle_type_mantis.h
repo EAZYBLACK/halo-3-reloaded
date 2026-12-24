@@ -19,21 +19,21 @@ public:
   __forceinline bool should_override_deactivation(long object_index);
   void update_control(long vehicle_index);
   unsigned int : 32;
-  real_vector3d m_foot_up;
+  real_vector3d m_last_up_vector;
   float m_forward_position;
   float m_lateral_position;
-  float m_turn_position;
-  float m_facing_angle;
-  float m_forward_throttle;
-  float m_lateral_throttle;
-  signed char m_foot_group;
-  signed char m_stabilization_ticks;
+  float m_turn_control;
+  float m_steering;
+  float m_speed;
+  float m_slide;
+  signed char m_planted_leg_group;
+  signed char m_legs_planted_ticks;
   long m_jump_start_time;
 public:
   void update_physics(long vehicle_index, s_havok_vehicle_physics_instance *physics);
 };
 
-typedef char mantis_foot_up_offset[(offsetof(c_vehicle_type_mantis, m_foot_up) == 0x04) ? 1 : -1];
+typedef char mantis_foot_up_offset[(offsetof(c_vehicle_type_mantis, m_last_up_vector) == 0x04) ? 1 : -1];
 typedef char mantis_jump_start_offset[(offsetof(c_vehicle_type_mantis, m_jump_start_time) == 0x2c) ? 1 : -1];
 
 #endif

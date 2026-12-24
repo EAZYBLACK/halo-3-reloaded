@@ -25,11 +25,11 @@ class c_tag_resource_page_datum {
 public:
  long m_handle;
  s_tag_resource_page_datum *m_page;
- c_tag_resource_page_allocator *m_datum_handler;
+ c_tag_resource_page_allocator *m_resource_location_handler;
  c_tag_resource_cache_published_interface *m_published_interface;
  __forceinline c_tag_resource_page_datum(long handle, s_tag_resource_page_datum *page, c_tag_resource_page_allocator *datum_handler,
      c_tag_resource_cache_published_interface *published_interface) :
-  m_handle(handle), m_page(page), m_datum_handler(datum_handler), m_published_interface(published_interface) {}
+  m_handle(handle), m_page(page), m_resource_location_handler(datum_handler), m_published_interface(published_interface) {}
  __forceinline bool test_flag(long bit) const { return (m_page->flags & (1 << bit)) != 0; }
  __forceinline void set_flag(long bit, bool value) { if (value) m_page->flags |= (1 << bit); else m_page->flags &= ~(1 << bit); }
  __forceinline long get_reservation() const { return m_page->io_references; }
@@ -116,7 +116,7 @@ public:
  {
  public:
      __forceinline c_tag_resource_lruv_cache() : m_buffer() {}
-     long m_alignment_bits;
+     long m_allocation_alignment;
      c_tag_resource_page_range_allocator *m_allocator;
      s_lruv_cache *m_cache;
      // The allocator writes its current window into the LRU buffer's storage.

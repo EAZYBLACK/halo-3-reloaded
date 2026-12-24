@@ -79,7 +79,7 @@ extern "C" void main_time_update_sync_milliseconds(void)
     milliseconds |= g_main_time_globals->milliseconds & 0xffffffff00000000ui64;
     if (milliseconds < g_main_time_globals->milliseconds)
         milliseconds += 1i64 << 32;
-    g_main_time_globals->synchronization_milliseconds = milliseconds;
+    g_main_time_globals->last_publish_start_timestamp = milliseconds;
 }
 
 // @address 0x1b8158 ?__tls_set_g_main_time_globals@@YAXPAUs_main_time_globals@@@Z
@@ -93,15 +93,15 @@ bool main_time_is_throttled()
     bool result = true;
     if (!game_in_progress())
         result = false;
-    else if (g_main_time_globals->custom_time)
-        result = g_main_time_globals->throttled;
+    else if (g_main_time_globals->temporary_throttle_control)
+        result = g_main_time_globals->temporary_throttle;
     return result;
 }
 
 void main_time_globals_post_copy_update(void *allocation)
 {
     s_main_time_globals *globals = (s_main_time_globals *)allocation;
-    globals->last_system_milliseconds = GetTickCount();
+    globals->last_publish_end_timestamp = GetTickCount();
 }
 
 void main_time_reset()
@@ -110,7 +110,7 @@ void main_time_reset()
     g_main_time_globals->vblank_index = vblank_index;
     g_main_time_globals->initial_vblank_index = vblank_index;
     g_main_time_globals->target_vblank_index = vblank_index;
-    g_main_time_globals->input_collection_milliseconds = main_time_get_absolute_milliseconds();
+    g_main_time_globals->last_input_timestamp = main_time_get_absolute_milliseconds();
 }
 
 

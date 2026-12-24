@@ -13,7 +13,7 @@ extern "C" void network_storage_manifest_update(c_network_storage_manifest *mani
 #include "networking/logic/storage/network_http_blf_simple_downloader.h"
 class c_network_storage_manifest {
 public:
-    enum e_entry_state { _entry_unknown, _entry_tracked, _entry_untracked_hash, _entry_untracked_missing, _entry_unavailable };
+    enum e_entry_state { _entry_state_none, _entry_tracked, _entry_state_untracked_success, _entry_state_untracked_file_not_found, _entry_state_no_manifest };
     struct s_tracked_entry {
         s_network_storage_cache_key key;
         s_network_http_request_hash hash;
@@ -31,14 +31,14 @@ public:
     e_entry_state get_entry_state(const s_network_storage_cache_key *key);
     void add_untracked_entry(const s_network_storage_cache_key *key, const s_network_http_request_hash *hash, long lifetime_seconds);
     __forceinline bool slot_valid(long entry_index) {
-        return m_untracked_entries[entry_index].state == _entry_untracked_hash
-            || m_untracked_entries[entry_index].state == _entry_untracked_missing;
+        return m_untracked_entries[entry_index].state == _entry_state_untracked_success
+            || m_untracked_entries[entry_index].state == _entry_state_untracked_file_not_found;
     }
 public:
-    long m_expiration_time;
+    long m_next_refresh_time_milliseconds;
     s_manifest *m_manifest;
-    bool m_failed;
-    long m_times[128];
+    bool m_manifest_download_error;
+    long m_manifest_entry_last_download_time[128];
     c_http_blf_simple_downloader<s_online_file_manifest> m_downloader;
     s_untracked_entry m_untracked_entries[32];
 };

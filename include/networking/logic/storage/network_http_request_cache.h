@@ -20,7 +20,7 @@ struct s_network_request_cache_entry
 // network_update clears the whole cache once the first entry is older than the configured interval.
 struct s_network_request_cache_globals
 {
-    s_network_request_cache_entry entries[32];
+    s_network_request_cache_entry cache_array[32];
     unsigned long first_entry_time;
 };
 

@@ -9,7 +9,7 @@ __forceinline c_havok_contact_point_iterator::c_havok_contact_point_iterator(lon
         rigid_body_index = 0;
         contact_point_index = NONE;
         this->object_index = object_index;
-        this->unfiltered = unfiltered;
+        this->include_deleted_points = unfiltered;
         next();
     }
 

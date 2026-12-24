@@ -31,7 +31,7 @@ void c_havok_contact_point_iterator::next()
       c_havok_component *component = datum_get<c_havok_component>(g_havok_component_data, object->havok_component_index);
       if (rigid_body_index >= 0 && rigid_body_index < component->m_rigid_bodies.m_size) {
         if (contact_point_index >= 0 && contact_point_index < component->m_rigid_bodies.m_data[rigid_body_index].m_contact_points.m_size) {
-          if (unfiltered)
+          if (include_deleted_points)
             return;
           bool skip = TEST_BIT16(component->get_contact_point(rigid_body_index, contact_point_index)->m_life_cycle_flags, 1);
           if (!skip)

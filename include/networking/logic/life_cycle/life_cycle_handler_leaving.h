@@ -8,7 +8,7 @@ public:
     c_life_cycle_state_handler_leaving() : m_flags(0) {}
     // The joining-only previous state is not part of this object.
     unsigned char m_flags;
-    char m_leaving_41;
+    char m_leave_and_disconnect;
     long m_game_mode;
 public:
     virtual const char *get_state_string();

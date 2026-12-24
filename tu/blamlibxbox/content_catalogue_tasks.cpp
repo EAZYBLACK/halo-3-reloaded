@@ -209,13 +209,13 @@ unsigned long c_content_enumeration_overlapped_task::start(void *overlapped)
     long *content_count;
     content_count = &m_content_count;
     int other_content_count;
-    other_content_count = m_other_content_count;
+    other_content_count = m_dlc_content_data_count;
     remaining_count = 151 - other_content_count - *content_count;
     if (remaining_count > 0) {
         bool is_marketplace_content;
-        is_marketplace_content = (unsigned long)m_content_type == 1;
+        is_marketplace_content = (unsigned long)m_content_origin == 1;
         int content_type;
-        if ((unsigned long)m_content_type >= 1) {
+        if ((unsigned long)m_content_origin >= 1) {
             content_type = 2;
             if (!is_marketplace_content)
                 content_type = 1;
@@ -227,13 +227,13 @@ unsigned long c_content_enumeration_overlapped_task::start(void *overlapped)
             int buffer_size[2];
             int enumerator_result;
             // TU2: marketplace content is enumerated on every device (device id 0), not only the selected one
-            enumerator_result = XContentCreateEnumerator(m_controller_index, m_content_type == 1 ? 0 : m_device_id, content_type, 0,
+            enumerator_result = XContentCreateEnumerator(m_controller_index, m_content_origin == 1 ? 0 : m_device_id, content_type, 0,
                 remaining_count, (unsigned long *)&buffer_size, enumeration_handle);
             result = enumerator_result;
             if ((unsigned int)enumerator_result == 0) {
                 int enumeration_size;
                 enumeration_size = remaining_count * sizeof(_XCONTENT_DATA);
-                if (m_content_data == 0 && m_content_type == 0) {
+                if (m_content_data == 0 && m_content_origin == 0) {
                     s_content_item_array *array = (s_content_item_array *)::overlapped_malloc_tracked(
                         sizeof(s_content_item_array), 0, 0);
                     s_content_item *items = (s_content_item *)array;
@@ -254,7 +254,7 @@ unsigned long c_content_enumeration_overlapped_task::start(void *overlapped)
                 }
                 if (m_content_data != 0) {
                     int other_count;
-                    other_count = m_other_content_count;
+                    other_count = m_dlc_content_data_count;
                     result = XEnumerate(*(void **)enumeration_handle, &m_content_data[other_count + m_content_count],
                         (unsigned long)enumeration_size, 0, overlapped);
                 }
@@ -297,13 +297,13 @@ const char *c_content_item_overlapped_task::get_context_string() const
 void c_content_enumeration_overlapped_task::success(unsigned long return_result)
 {
     bool finished = false;
-    long stage = m_content_type;
+    long stage = m_content_origin;
     if ((unsigned long)stage >= 1)
-        m_other_content_count = return_result;
+        m_dlc_content_data_count = return_result;
     else
         m_content_count = return_result;
-    if (stage < 1 && m_other_content_count + m_content_count < 151) {
-        volatile long *stage_pointer = &m_content_type;
+    if (stage < 1 && m_dlc_content_data_count + m_content_count < 151) {
+        volatile long *stage_pointer = &m_content_origin;
         *stage_pointer = *stage_pointer + 1;
         reset();
         if (m_enumeration_handle != 0 && m_enumeration_handle != (void *)-1) {
@@ -319,10 +319,10 @@ void c_content_enumeration_overlapped_task::success(unsigned long return_result)
     }
     if (finished) {
         if (m_content_data != 0)
-            m_catalogue->content_enumeration_success(m_content_data, m_content_count, m_other_content_count);
+            m_catalogue->content_enumeration_success(m_content_data, m_content_count, m_dlc_content_data_count);
         m_content_data = 0;
         m_content_count = 0;
-        m_other_content_count = 0;
+        m_dlc_content_data_count = 0;
     }
 }
 // @address 0x30d578 ?failure@c_content_enumeration_overlapped_task@@UAAXKKK@Z

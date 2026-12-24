@@ -30,17 +30,17 @@ static __forceinline void pathfinding_object_initialize(c_pathfinding_object *ob
 {
     float upper = sector_neg_max;
     object->type = type;
-    object->index = index;
+    object->placement_index = index;
     object->structure_bsp_index = structure_bsp_index;
     object->object_index = -1;
-    object->unknown16 = -1;
-    object->unknown20 = -1;
-    object->unknown52 = 0;
-    object->unknown56 = -1;
-    object->flags = 3;
-    object->location_valid = 0;
-    object->unknown60 = 0;
-    object->unknown64 = 0;
+    object->first_sector_index = -1;
+    object->last_sector_index = -1;
+    object->sector_count = 0;
+    object->vertex_offset = -1;
+    object->policy = 3;
+    object->placed = 0;
+    object->object_object_count = 0;
+    object->object_intersection_count = 0;
     object->unknown24 = 0;
     object->bounds.n[0].lower = sector_pos_max;
     object->bounds.n[0].upper = upper;
@@ -79,7 +79,7 @@ long find_pathfinding_objects(scenario *scenario, short, c_pathfinding_object *p
                 if (index < total) {
                     c_pathfinding_object *object = &pathfinding_object[index];
                     object->object_index = iterator.get_index();
-                    object->location_valid = (datum->location.cluster_reference.bsp_index + 1 != 0);
+                    object->placed = (datum->location.cluster_reference.bsp_index + 1 != 0);
                 }
             }
         } while (iterator.next());
@@ -112,7 +112,7 @@ long find_pathfinding_objects(scenario *scenario, short, c_pathfinding_object *p
                 if (index < limit) {
                     c_pathfinding_object *object = &pathfinding_object[index];
                     object->object_index = iterator.get_index();
-                    object->location_valid = (datum->location.cluster_reference.bsp_index + 1 != 0);
+                    object->placed = (datum->location.cluster_reference.bsp_index + 1 != 0);
                 }
             }
         } while (iterator.next());
@@ -145,7 +145,7 @@ long find_pathfinding_objects(scenario *scenario, short, c_pathfinding_object *p
                 if (index < limit) {
                     c_pathfinding_object *object = &pathfinding_object[index];
                     object->object_index = iterator.get_index();
-                    object->location_valid = (datum->location.cluster_reference.bsp_index + 1 != 0);
+                    object->placed = (datum->location.cluster_reference.bsp_index + 1 != 0);
                 }
             }
         } while (iterator.next());

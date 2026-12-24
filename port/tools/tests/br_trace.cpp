@@ -52,7 +52,7 @@ void queue_copy_memory_description(...) { std::abort(); }
 bool admits(int count,int bytes,int payload) {
     c_simulation_world w{};
     w.simulation.initialized=true;
-    w.simulation.allocated_elements=count;
+    w.simulation.m_allocated_count=count;
     w.simulation.allocated_bytes=bytes;
     s_simulation_queue_element *e=nullptr;
     w.simulation_queue_allocate(_simulation_queue_element_type_event,payload,&e);
@@ -63,9 +63,9 @@ bool admits(int count,int bytes,int payload) {
 namespace fire {
 using s_data_array=decltype(header_table);
 struct s_player_motion {
-    int type,identifier,facing,throttle,flags,weapon_set,zoom,exceeded;
-    bool fire[4],aim_exists;
-    struct { float primary_autoaim_level,secondary_autoaim_level; int target,model_target; } aim_assist;
+    int control_context,identifier,facing,throttle,flags,weapon_set,zoom,player_velocity_exceeds_motion_sensor_threshold;
+    bool fire[4],predicted_aim_assist_valid;
+    struct { float primary_autoaim_level,secondary_autoaim_level; int entity_index,model_target; } aim_assist;
 };
 struct player_action {
     int unit_valid,unit_flags,facing,move_vector,flags,extra_short,weapons,zoom;

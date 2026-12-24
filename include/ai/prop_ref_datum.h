@@ -32,7 +32,7 @@ struct prop_ref_datum {
         signed char awareness_class;
         signed char status;
     };
-    signed char maximum_awareness;                // (prop_perceive, actor_prop_refresh_status)
+    signed char perception;                // (prop_perceive, actor_prop_refresh_status)
     union {
         signed char flags_1e;
         // awareness is the high nibble (actor_type_scarab.cpp, actor_type_flood.cpp: flags_1e << 24 & 0xf0000000),
@@ -59,10 +59,7 @@ struct prop_ref_datum {
     long prop_next_ref_index;
     long prop_previous_ref_index;                 // (prop's doubly linked list)
     float distance;
-    union {
-        float track_weight;
-        float salience;
-    };
+    float salience;
 };
 
 typedef char prop_ref_datum_size[(sizeof(prop_ref_datum) == 0x3c) ? 1 : -1];
@@ -74,7 +71,7 @@ typedef char prop_ref_datum_off_prop_previous_ref[(offsetof(prop_ref_datum, prop
 typedef char prop_ref_datum_off_flags[(offsetof(prop_ref_datum, m_flags) == 0x1f) ? 1 : -1];
 typedef char prop_ref_datum_off_stimulus_ticks[(offsetof(prop_ref_datum, stimulus_decay_ticks) == 0x07) ? 1 : -1];
 typedef char prop_ref_datum_off_awareness[(offsetof(prop_ref_datum, accumulated_awareness) == 0x18) ? 1 : -1];
-typedef char prop_ref_datum_off_maximum_awareness[(offsetof(prop_ref_datum, maximum_awareness) == 0x1d) ? 1 : -1];
+typedef char prop_ref_datum_off_perception[(offsetof(prop_ref_datum, perception) == 0x1d) ? 1 : -1];
 typedef char prop_ref_datum_off_status_refresh[(offsetof(prop_ref_datum, status_refresh_ticks) == 0x20) ? 1 : -1];
 typedef char prop_ref_datum_off_state_refresh[(offsetof(prop_ref_datum, state_refresh_ticks) == 0x22) ? 1 : -1];
 

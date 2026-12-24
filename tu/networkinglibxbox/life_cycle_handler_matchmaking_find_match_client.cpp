@@ -30,7 +30,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_find_m
     }
     switch (squadSession->get_session_parameters()->m_parameters.session_mode.get()) {
     case _network_session_mode_matchmaking_searching:
-        transition = _life_cycle_state_transition_continue;
+        transition = _life_cycle_state_transition_unchanged;
         break;
     case _network_session_mode_matchmaking_start:
         manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_matchmaking_start_entry_data);

@@ -29,7 +29,7 @@ namespace hit_registration
         collision_model_bsp_iterator_new(&it, instance->model, instance->collision_model, instance->region_permutations);
         while (collision_model_bsp_iterator_next(&it))
         {
-            const unsigned long node = it.index & 255;
+            const unsigned long node = it.bsp_reference & 255;
             const real_matrix4x3 *matrix = &instance->node_matrices[node];
             real_point3d local_tip;
             matrix4x3_inverse_transform_point(matrix, tip, &local_tip);
@@ -52,9 +52,9 @@ namespace hit_registration
                 continue;
             nearest = candidate.fraction;
             hit->bsp_result = candidate;
-            hit->bsp_reference = it.index;
+            hit->bsp_reference = it.bsp_reference;
             hit->node_index = (short)node;
-            hit->region_index = (short)(it.index >> 24);
+            hit->region_index = (short)(it.bsp_reference >> 24);
             found = true;
         }
         // Report a contact now. Never rewind the projectile or grant it extra

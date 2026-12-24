@@ -155,7 +155,7 @@ bool gui_screen_pregame_lobby_theater_get_film_name(void *context, wchar_t *outp
     (void)context;
     c_static_wchar_string<1024> string;
     const s_saved_film_description *film = user_interface_game_settings_get_film();
-    if (film && film->film_type != 0 && film->film_type != 6)
+    if (film && film->category != 0 && film->category != 6)
     {
         string.set(film->name);
     }
@@ -170,7 +170,7 @@ bool gui_screen_pregame_lobby_theater_get_map_name(void *context, wchar_t *outpu
     const s_saved_film_description *film = user_interface_game_settings_get_film();
     if (film)
     {
-        if (film->film_type != 0 && film->film_type != 6)
+        if (film->category != 0 && film->category != 6)
         {
             c_static_wchar_string<1024> string;
             const c_game_variant *game_variant = user_interface_game_settings_get_game_variant();
@@ -193,7 +193,7 @@ bool gui_screen_pregame_lobby_theater_get_film_duration(void *context, wchar_t *
     const s_saved_film_description *film = user_interface_game_settings_get_film();
     if (film)
     {
-        if (film->film_type != 0 && film->film_type != 6)
+        if (film->category != 0 && film->category != 6)
         {
             c_static_wchar_string<1024> string;
             if (user_interface_get_timespan_string(film->length_seconds, 0, false, &string))
@@ -269,11 +269,11 @@ void c_gui_screen_pregame_lobby_theater::update(unsigned long milliseconds)
         if (film != 0)
         {
             long text_name;
-            if (film->film_type == 0)
+            if (film->category == 0)
             {
                 text_name = _pregame_lobby_theater_string_theater_no_film;
             }
-            else if (film->film_type == 6)
+            else if (film->category == 6)
             {
                 text_name = _pregame_lobby_theater_string_theater_invalid_film;
             }
@@ -309,7 +309,7 @@ void c_gui_screen_pregame_lobby_theater::update(unsigned long milliseconds)
     if (!m_initial_film_selected)
     {
         const s_saved_film_description *film = user_interface_game_settings_get_film();
-        if (film == 0 || film->film_type == 0)
+        if (film == 0 || film->category == 0)
         {
             if (film_data == 0 || film_data->is_busy())
                 return;

@@ -8,7 +8,7 @@ struct structure_background_sound_palette_entry
 {
     char name[32];
     s_tag_reference background_sound;
-    s_tag_reference inside_cluster_sound;
+    s_tag_reference active_cluster_sound;
     // Filler between the sound references and the cutoff/scale cluster; no in-tree reader uses these bytes.
     char cutoff_distance_padding[20];
     float cutoff_distance;
@@ -16,7 +16,7 @@ struct structure_background_sound_palette_entry
     float interior_scale;
     float portal_scale;
     float exterior_scale;
-    float interpolation_speed;
+    float interpolation_time;
     // Trailing filler after the interpolation speed; no in-tree reader uses these bytes.
     char interpolation_speed_padding[8];
 };

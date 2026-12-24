@@ -48,7 +48,7 @@ public:
     unsigned char down_frames() const;
     unsigned short down_msec();
 
-    void unlock() { m_alternate_button_index = -1; }
+    void unlock() { m_button_locked_index = -1; }
     __forceinline void latch() { m_flags |= 1; }
     __forceinline bool latched() const { return (m_flags & 1) != 0; }
     __forceinline void set_latch_bit(bool latched)
@@ -58,9 +58,9 @@ public:
         else
             m_flags &= ~1;
     }
-    __forceinline bool access_valid() const { return m_alternate_button_index == -1 || m_alternate_button_index == m_button_index; }
-    signed char access_context() const { return m_alternate_button_index; }
-    void set_access_context(signed char context) { m_alternate_button_index = context; }
+    __forceinline bool access_valid() const { return m_button_locked_index == -1 || m_button_locked_index == m_button_index; }
+    signed char access_context() const { return m_button_locked_index; }
+    void set_access_context(signed char context) { m_button_locked_index = context; }
     __forceinline void update(unsigned short milliseconds, unsigned short frames, unsigned char amount)
     {
         m_down_milliseconds = milliseconds;
@@ -95,33 +95,33 @@ public:
     void set_access(long action) { m_button_index = (signed char)action; }
     void lock()
     {
-        if (access_valid() && m_alternate_button_index != -1)
+        if (access_valid() && m_button_locked_index != -1)
         {
-            m_alternate_button_index = -1;
+            m_button_locked_index = -1;
             m_flags |= 1;
         }
     }
     void unlock_to_access()
     {
         if (access_valid())
-            m_alternate_button_index = m_button_index;
+            m_button_locked_index = m_button_index;
     }
     void set_locked()
     {
-        if (m_alternate_button_index != -1)
+        if (m_button_locked_index != -1)
         {
-            m_alternate_button_index = -1;
+            m_button_locked_index = -1;
             m_flags |= 1;
         }
     }
-    void set_unlocked() { m_alternate_button_index = m_button_index; }
+    void set_unlocked() { m_button_locked_index = m_button_index; }
 
     unsigned short m_down_milliseconds;
     unsigned char m_down_frames;
     unsigned char m_flags;
     float m_down_amount;
     signed char m_button_index;
-    signed char m_alternate_button_index;
+    signed char m_button_locked_index;
 };
 
 struct s_gamepad_input_preferences

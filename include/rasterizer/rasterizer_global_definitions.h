@@ -43,12 +43,12 @@ public:
     s_tag_reference m_default_vertex_shader;
     s_tag_reference m_default_pixel_shader;
     c_typed_tag_block<s_explicit_shader> m_explicit_shaders;
-    s_tag_block m_atmosphere_lookup_tables;
+    s_tag_block m_atmosphere_textures;
     unsigned long max_vs_gprs;
     unsigned long max_ps_gprs;
     s_tag_reference m_active_camo_distortion_texture;
-    s_tag_reference m_default_performance_template;
-    s_tag_reference m_default_shield_impact;
+    s_tag_reference m_default_performance_throttles;
+    s_tag_reference m_shield_impact_parameters;
     long m_motion_blur_taps;
     float m_motion_blur_max_x;
     float m_motion_blur_max_y;

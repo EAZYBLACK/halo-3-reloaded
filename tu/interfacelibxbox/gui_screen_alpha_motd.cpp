@@ -170,7 +170,7 @@ bool c_gui_screen_alpha_motd_editor::handle_controller_input_message(const c_con
     if (message->get_event_type() == 13) {
         switch (message->get_component()) {
         case 0:
-            tls_game_engine_globals()->sandbox.variant_file_exists = true;
+            tls_game_engine_globals()->sandbox.legal_accepted = true;
             if (m_save_as) {
                 c_start_menu_game_editor *editor = m_editor;
                 start_menu_game_editor_request_save_variant_as(editor, message->get_controller());

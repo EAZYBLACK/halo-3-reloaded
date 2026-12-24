@@ -58,7 +58,7 @@ e_movement_result actor_move_calculate_directional_flying_movement(long actor_in
         real_vector3d next_step_direction;
         if (actor_moving_vehicle_test_destination(actor_index, object_index, &origin, distance, true, &last_step, &next_step_valid, &next_step_direction))
         {
-            result = _movement_result_advance;
+            result = _movement_complete;
             scale_vector3d(&actor->facing_vector, 2.0f, movement);
         }
         actor_find_pathfinding_location(actor_index);
@@ -103,7 +103,7 @@ e_movement_result actor_move_calculate_directional_flying_movement(long actor_in
         steering_control(actor_index, object_index, &desired, urgency, &actor->facing_vector, &desired);
         vehicle->urgency = urgency;
 
-        float speed = properties->throttle_maximum;
+        float speed = properties->ai_max_throttle;
         real_vector2d steering_direction2d = steering_direction.xy;
         normalize2d(&steering_direction2d);
         speed *= actor_moving_vehicle_desired_speed(

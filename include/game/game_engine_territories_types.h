@@ -9,7 +9,7 @@ struct s_territory_data : c_area
     unsigned short capture_progress[8];
     unsigned char capturing_teams[8];
     long team_designator;
-    long flags;
+    long state;
     __forceinline s_territory_data()
     {
         team_designator = 8;
@@ -17,7 +17,7 @@ struct s_territory_data : c_area
             capturing_teams[index] = 0;
         for (long index = 0; index < 8; ++index)
             capture_progress[index] = 0;
-        flags = 0;
+        state = 0;
     }
     long get_object_index() const { return m_object_index; }
 };
@@ -41,12 +41,12 @@ struct s_territory_area_set
 struct s_territories_globals : s_territory_area_set
 {
     long defending_team;
-    long sudden_death_timer, ending_timer;
+    long sudden_death_time_left, grace_period_time_left;
     __forceinline s_territories_globals()
     {
         defending_team = -1;
-        sudden_death_timer = -1;
-        ending_timer = -1;
+        sudden_death_time_left = -1;
+        grace_period_time_left = -1;
     }
 };
 

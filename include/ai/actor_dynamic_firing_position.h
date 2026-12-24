@@ -10,17 +10,17 @@
 struct dynamic_firing_set_datum
 {
     short identifier;
-    union { short firing_set_index; short type; };
+    short type;
     long object_index;
     short position_count;
-    short reference_count;
+    short num_members;
     c_ai_point3d position;
     real_vector3d up, forward;
     c_sector_ref sector;
     bool valid;
     long update_time;
     c_static_flags_no_init<32> initialized_points;
-    firing_position_definition points[32];
+    firing_position_definition firing_positions[32];
     short point_types[32];
 };
 

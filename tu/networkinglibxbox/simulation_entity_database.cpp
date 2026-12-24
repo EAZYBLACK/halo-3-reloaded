@@ -54,7 +54,7 @@ __forceinline void c_simulation_entity_database::entity_create_internal(long ent
     entity->exists_in_gameworld = false;
     entity->gamestate_index = -1;
     entity->update_mask = 0;
-    entity->latched_update_mask = 0;
+    entity->force_update_mask = 0;
     entity->event_reference_count = 0;
     entity->creation_data_size = creation_data_size;
     entity->creation_data = creation_data;
@@ -64,7 +64,7 @@ __forceinline void c_simulation_entity_database::entity_create_internal(long ent
 
 __forceinline bool c_simulation_entity_database::entity_allocate_creation_data(e_simulation_entity_type entity_type,
     long *creation_data_size, void **creation_data) {
-    c_simulation_entity_definition **definitions = listeners; c_simulation_entity_definition *entity_definition = definitions[entity_type + 1];
+    c_simulation_entity_definition **definitions = type_collection; c_simulation_entity_definition *entity_definition = definitions[entity_type + 1];
     void *allocation = 0;
     bool success = true;
     long size = entity_definition->creation_data_size();
@@ -82,7 +82,7 @@ __forceinline bool c_simulation_entity_database::entity_allocate_creation_data(e
   }
 
 __forceinline bool c_simulation_entity_database::entity_allocate_state_data(e_simulation_entity_type entity_type, long *state_data_size, void **state_data) {
-    c_simulation_entity_definition **definitions = listeners; c_simulation_entity_definition *entity_definition = definitions[entity_type + 1];
+    c_simulation_entity_definition **definitions = type_collection; c_simulation_entity_definition *entity_definition = definitions[entity_type + 1];
     bool success = true;
     long size = entity_definition->state_data_size();
     void *allocation = network_shared_memory_globals.heap->allocate(size);
@@ -109,12 +109,12 @@ static __forceinline void simulation_entity_database_set_block(s_replication_all
 
 void c_simulation_entity_database::reset()
 {
-  direct_access = true;
+  resetting = true;
   if (!initialized) {
-    memset(channels, 0, 1024 * sizeof(s_simulation_entity));
+    memset(entity_data, 0, 1024 * sizeof(s_simulation_entity));
   }
   for (long i = 0; i < 1024; i++) {
-    s_simulation_entity *entity = &channels[i];
+    s_simulation_entity *entity = &entity_data[i];
     if (initialized) {
       if (entity->entity_index != -1) {
         entity_delete_internal(entity->entity_index);
@@ -124,7 +124,7 @@ void c_simulation_entity_database::reset()
       entity->entity_type = -1;
     }
   }
-  direct_access = false;
+  resetting = false;
 }
 
 long c_simulation_entity_database::entity_create(e_simulation_entity_type entity_type)
@@ -136,7 +136,7 @@ long c_simulation_entity_database::entity_create(e_simulation_entity_type entity
   void *state_data = 0;
   if (entity_allocate_creation_data(entity_type, &creation_data_size, &creation_data)) {
     if (entity_allocate_state_data(entity_type, &state_data_size, &state_data)) {
-      entity_index = ((c_replication_entity_manager *)entities)->create_local_entity();
+      entity_index = ((c_replication_entity_manager *)entity_manager)->create_local_entity();
       if (entity_index != -1) {
         entity_create_internal(entity_index, entity_type, creation_data_size, creation_data, state_data_size, state_data);
         return entity_index;
@@ -161,16 +161,16 @@ void c_simulation_entity_database::entity_capture_creation_data(long entity_inde
       entity->creation_data_size, entity->creation_data, entity->state_data_size, entity->state_data);
   entity->exists_in_gameworld = true;
   entity->update_mask = (1i64 << entity_definition->update_flag_count()) - 1;
-  entity->latched_update_mask = 0;
+  entity->force_update_mask = 0;
 }
 
 void c_simulation_entity_database::entity_update(long entity_index, unsigned long update_mask, bool latch)
 {
-  s_simulation_entity *entity = &channels[entity_index & 0x3ff];
-  listeners[entity->entity_type + 1]->gameworld_attachment_valid(entity->gamestate_index);
+  s_simulation_entity *entity = &entity_data[entity_index & 0x3ff];
+  type_collection[entity->entity_type + 1]->gameworld_attachment_valid(entity->gamestate_index);
   entity->update_mask |= update_mask;
   if (latch) {
-    entity->latched_update_mask |= update_mask;
+    entity->force_update_mask |= update_mask;
   }
 }
 
@@ -180,7 +180,7 @@ long c_simulation_entity_database::calculate_creation_requirements(long entity_i
   c_simulation_entity_definition *entity_definition = get_entity_definition(entity->entity_type);
   const s_simulation_view_telemetry_data *telemetry = (const s_simulation_view_telemetry_data *)data;
   long required_bits = -1;
-  if ((telemetry->view_inactive && !entity_definition->entity_replication_required_for_view_activation(entity))
+  if ((telemetry->joining && !entity_definition->entity_replication_required_for_view_activation(entity))
       || !entity_definition->entity_can_be_created(entity, telemetry)) {
     *priority = 0;
   } else {
@@ -190,7 +190,7 @@ long c_simulation_entity_database::calculate_creation_requirements(long entity_i
     if (valid_update_mask) {
       s_entity_update_data update;
       update.update_mask = update_mask & valid_update_mask;
-      update.last_update_time = 0;
+      update.update_timestamp = 0;
       update.telemetry = telemetry;
       required_bits += 1 + entity_definition->update_minimum_required_bits(entity, &update);
     }
@@ -256,7 +256,7 @@ void c_simulation_entity_database::notify_mark_entity_for_deletion(long entity_i
   entity->gamestate_index = -1;
   entity->exists_in_gameworld = false;
   entity->update_mask = 0;
-  entity->latched_update_mask = 0;
+  entity->force_update_mask = 0;
 }
 
 unsigned long c_simulation_entity_database::generate_current_entity_update_mask(long entity_index)
@@ -277,9 +277,9 @@ unsigned long c_simulation_entity_database::generate_current_entity_update_mask(
 void c_simulation_entity_database::entity_delete_internal(long entity_index)
 {
   s_simulation_entity *entity;
-  if (direct_access) {
+  if (resetting) {
     long absolute_index = entity_index & 0x3ff;
-    entity = &channels[absolute_index];
+    entity = &entity_data[absolute_index];
   } else {
     entity = entity_get(entity_index);
   }
@@ -301,18 +301,18 @@ void c_simulation_entity_database::entity_delete_internal(long entity_index)
 void c_simulation_entity_database::process_pending_updates()
 {
   for (long i=0; i<1024; i++) {
-    s_simulation_entity *e=&this->channels[i];
+    s_simulation_entity *e=&this->entity_data[i];
     if (e->entity_index!=-1 && e->update_mask) {
       if (e->exists_in_gameworld) {
         c_simulation_entity_definition *d=this->get_entity_definition(e->entity_type);
         unsigned long actual=e->update_mask;
         if (d->build_updated_state_data(e, &actual, e->state_data_size, e->state_data)) {
-          actual |= e->latched_update_mask;
-          if (actual) this->entities->set_entity_dirty(e->entity_index, actual);
+          actual |= e->force_update_mask;
+          if (actual) this->entity_manager->set_entity_dirty(e->entity_index, actual);
         }
       }
       e->update_mask=0;
-      e->latched_update_mask=0;
+      e->force_update_mask=0;
     }
   }
 }
@@ -324,7 +324,7 @@ e_network_read_result c_simulation_entity_database::read_update_from_packet(long
     long maximum_block_count, long *__restrict block_count, s_replication_allocation_block *__restrict blocks,
     c_bitstream * packet)
 {
-  e_network_read_result result = _network_read_result_error;
+  e_network_read_result result = _network_read_result_corrupt;
   s_simulation_entity *entity = entity_try_and_get(entity_index);
   if (entity) {
     c_simulation_entity_definition *definition = get_entity_definition(entity->entity_type);
@@ -335,7 +335,7 @@ e_network_read_result c_simulation_entity_database::read_update_from_packet(long
       if (packet->read_only_for_consistency()) {
         memset(state_data, 0, entity->state_data_size);
         success = definition->build_baseline_state_data(entity->creation_data_size, entity->creation_data, entity->state_data_size, state_data);
-        if (!success) result = _network_read_result_error;
+        if (!success) result = _network_read_result_corrupt;
       } else {
         memcpy(state_data, entity->state_data, entity->state_data_size);
         success = true;
@@ -366,14 +366,14 @@ e_network_read_result c_simulation_entity_database::read_update_from_packet(long
           return _network_read_result_success;
         }
       } else {
-        result = _network_read_result_error;
+        result = _network_read_result_corrupt;
       }
     }
     if (state_data) ::network_heap_free_block((void *)(state_data));
     if (queue_element) ::network_heap_free_block((void *)(queue_element));
     return result;
   }
-  return _network_read_result_error;
+  return _network_read_result_corrupt;
 }
 
 // @address 0x4206f8 ?read_creation_from_packet@c_simulation_entity_database@@QAA?AW4e_network_read_result@@JPAJPAKJ0PAUs_replication_allocation_block@@PAVc_bitstream@@@Z
@@ -382,7 +382,7 @@ e_network_read_result c_simulation_entity_database::read_creation_from_packet(lo
     unsigned long *out_update_mask, long maximum_block_count, long *__restrict block_count,
     s_replication_allocation_block * blocks, c_bitstream * packet)
 {
-  e_network_read_result result = _network_read_result_error;
+  e_network_read_result result = _network_read_result_corrupt;
   long entity_type = packet->read_integer("entity-type", 5);
   c_simulation_entity_definition *definition = get_entity_definition(entity_type);
   if (definition) {
@@ -451,10 +451,10 @@ e_network_read_result c_simulation_entity_database::read_creation_from_packet(lo
             queue_element = 0;
             result = _network_read_result_success;
         } else {
-          result = _network_read_result_error;
+          result = _network_read_result_corrupt;
         }
       } else {
-        result = _network_read_result_error;
+        result = _network_read_result_corrupt;
       }
     }
     if (creation_data) ::network_heap_free_block((void *)(creation_data));
@@ -462,7 +462,7 @@ e_network_read_result c_simulation_entity_database::read_creation_from_packet(lo
     if (gamestate_index) ::network_heap_free_block((void *)(gamestate_index));
     if (queue_element) ::network_heap_free_block((void *)(queue_element));
   } else {
-    result = _network_read_result_error;
+    result = _network_read_result_corrupt;
   }
   return result;
 }

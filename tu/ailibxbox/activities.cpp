@@ -169,7 +169,7 @@ bool actor_activity_set(long actor_datum_index, short new_activity_index, short 
     bool result = false;
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_datum_index);
     if (!activities_posture_out_of_range(activity_index)) {
-        if (g_activity_info[activity_index].name == 2) {
+        if (g_activity_info[activity_index].type == 2) {
             if (g_behavior_posture_variant_counts[activity_index] > 0) {
                 if (activity_variant < 0 || activity_variant >= g_behavior_posture_variant_counts[activity_index])
                     activity_variant = 0;
@@ -213,9 +213,9 @@ s_tag_block *actor_get_patrol_block(long actor_index, short *patrol_point_count)
                 {
                     actor_starting_location_definition *starting_location = (actor_starting_location_definition *)tag_block_get_element_with_size(
                         &cell->starting_locations, actor->starting_location_index, sizeof(actor_starting_location_definition));
-                    patrol_block = &starting_location->patrol_block;
+                    patrol_block = &starting_location->patrol_points;
                     if (patrol_point_count)
-                        *patrol_point_count = starting_location->patrol_point_count;
+                        *patrol_point_count = starting_location->patrol_mode;
                 }
             }
             else

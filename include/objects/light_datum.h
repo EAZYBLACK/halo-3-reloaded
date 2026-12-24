@@ -27,18 +27,18 @@ struct light_datum {
     float bounding_sphere_radius;
     real_point3d lod_bounding_sphere_center;
     float lod_bounding_sphere_radius;
-    real_point3d collision_sphere_center;
+    real_point3d origin;
     s_location location;
-    long attachment_object_index;
-    long attachment_flags;
+    long attached_object_index;
+    long object_function_reference;
     short attachment_index;
     short change_color;
-    long owner_object_index;
-    short owner_node_index;
+    long unattached_object_index;
+    short object_node_index;
     short pad56;
     real_point3d local_position;
-    real_vector3d local_forward;
-    real_vector3d local_up;
+    real_vector3d node_relative_forward;
+    real_vector3d node_relative_up;
     union {
         struct {
             real_point3d position;
@@ -60,7 +60,7 @@ struct light_datum {
     float gel_offset_u;
     float gel_offset_v;
     // Always NONE (-1) from creation on; never read back, and no artifact names it.
-    long reservede0;
+    long precomputed_structure_visibility_block_index;
 };
 
 typedef char light_datum_size_check[(sizeof(light_datum) == 0xe4) ? 1 : -1];

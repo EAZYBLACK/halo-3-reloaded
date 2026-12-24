@@ -141,22 +141,22 @@ bool transport_qos_is_complete(long attempt_index)
 // @address 0x3ebe20 ?transport_qos_get_target_status@@YA?AW4e_transport_qos_target_status@@JJ@Z
 e_transport_qos_target_status transport_qos_get_target_status(long attempt_index, long target_index)
 {
-    e_transport_qos_target_status result = _transport_qos_target_unavailable;
+    e_transport_qos_target_status result = _transport_qos_target_status_unreachable;
     if (transport_qos_get_globals().initialized) {
         s_transport_qos_attempt *attempt = (s_transport_qos_attempt *)datum_try_and_get(transport_qos_get_globals().data, attempt_index);
         if (attempt) {
             s_transport_qos_target_state *target = &attempt->qos->targets[target_index];
             if (target->flags & 1) {
                 if (target->flags & 4)
-                    result = _transport_qos_target_failed;
+                    result = _transport_qos_target_status_refused;
                 else
-                    result = (target->flags & 2) ? _transport_qos_target_complete : _transport_qos_target_unavailable;
+                    result = (target->flags & 2) ? _transport_qos_target_status_succeeded : _transport_qos_target_status_unreachable;
             } else if (target->flags & 16) {
-                result = _transport_qos_target_timed_out;
+                result = _transport_qos_target_status_in_progress_partial;
             } else if (target->probes_sent > 0) {
                 result = _transport_qos_target_probing;
             } else {
-                result = _transport_qos_target_idle;
+                result = _transport_qos_target_status_pending;
             }
         }
     }

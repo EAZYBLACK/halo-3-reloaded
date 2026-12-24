@@ -12,24 +12,24 @@ struct collision_bsp_test_vector_result
     long surface_index;
     long plane_index;
     unsigned char flags;
-    unsigned char breakable_surface_bit;
+    unsigned char breakable_surface_index;
     unsigned short material;
     long leaf_count;
     long leaf_indices[256];
-    unsigned char breakable_surface;
+    unsigned char breakable_surface_set_index;
 };
 
 struct collision_bsp_test_sphere_result
 {
     long surface_count;
     long surface_indices[256];
-    long surface_planes[256];
+    long surface_leaf_indices[256];
     long edge_count;
     long edge_indices[256];
-    long edge_planes[256];
+    long edge_leaf_indices[256];
     long vertex_count;
     long vertex_indices[256];
-    long vertex_planes[256];
+    long vertex_leaf_indices[256];
     long leaf_count;
     long leaf_indices[256];
 };

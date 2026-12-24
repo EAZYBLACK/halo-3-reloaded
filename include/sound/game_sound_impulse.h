@@ -9,12 +9,12 @@ struct s_game_sound_impulse_internal_parameters;
 
 class c_game_sound_impulse_parameters {
 public:
-    long sound_impulse_index;
+    long playback_label;
     long definition_index;
     float scale;
     const s_game_sound_deterministic_permutation *deterministic;
     __forceinline c_game_sound_impulse_parameters(long index, float value) {
-        sound_impulse_index = -1;
+        playback_label = -1;
         definition_index = index;
         scale = value;
         deterministic = 0;
@@ -24,7 +24,7 @@ public:
         return *this;
     }
     __forceinline c_game_sound_impulse_parameters &set_playback_label(long label) {
-        sound_impulse_index = label;
+        playback_label = label;
         return *this;
     }
     long submit_attached_sound(long object_index, short node_index, const real_point3d *point, const real_vector3d *forward);

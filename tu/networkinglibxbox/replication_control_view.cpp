@@ -68,7 +68,7 @@ void c_replication_control_view::write_to_packet(
         packet->pop_position(false);
         m_motion_available_send &= ~control_mask;
         m_prediction_available_send &= ~control_mask;
-        m_control_times[packet_index] = network_time_get();
+        m_motion_timestamp[packet_index] = network_time_get();
     }
 }
 
@@ -99,7 +99,7 @@ e_network_read_result c_replication_control_view::read_from_packet(
             break;
         unsigned long control_index = packet->read_integer("control-index", 5);
         if (control_index > 31 || count >= maximum_requests) {
-            result = _network_read_result_error;
+            result = _network_read_result_corrupt;
             break;
         }
         void *motion = 0;
@@ -109,7 +109,7 @@ e_network_read_result c_replication_control_view::read_from_packet(
             motion = network_shared_memory_globals.heap->allocate(sizeof(s_player_motion));
             if (motion) {
                 if (!player_motion_decode(packet, (s_player_motion *)motion))
-                    result = _network_read_result_error;
+                    result = _network_read_result_corrupt;
             } else {
                 result = _network_read_result_discard;
             }
@@ -119,7 +119,7 @@ e_network_read_result c_replication_control_view::read_from_packet(
             prediction = network_shared_memory_globals.heap->allocate(sizeof(s_player_prediction));
             if (prediction) {
                 if (!player_prediction_decode(packet, (s_player_prediction *)prediction, true))
-                    result = _network_read_result_error;
+                    result = _network_read_result_corrupt;
             } else {
                 result = _network_read_result_discard;
             }
@@ -147,7 +147,7 @@ e_network_read_result c_replication_control_view::read_from_packet(
 #endif
                 continue;
             }
-            result = _network_read_result_error;
+            result = _network_read_result_corrupt;
         }
         if (motion)
             ::network_heap_free_block(motion);
@@ -176,11 +176,11 @@ void c_replication_control_view::process_incoming_request(s_replication_incoming
         }
 #endif
         memcpy(&m_motions[entity_index], request->blocks[0].block_data, sizeof(s_player_motion));
-        m_pending_motion_mask |= (1 << entity_index);
+        m_motion_available_receive |= (1 << entity_index);
     }
     if (request->blocks[1].block_data != 0) {
         memcpy(&m_predictions[entity_index], request->blocks[1].block_data, sizeof(s_player_prediction));
-        m_pending_prediction_mask |= (1 << entity_index);
+        m_prediction_available_receive |= (1 << entity_index);
     }
 }
 
@@ -215,7 +215,7 @@ long c_replication_control_view::build_outgoing_requests(const void *data, long 
             float relevance;
             long transmission_period;
             m_telemetry_provider->calculate_control_relevance(control_index, data, &relevance, &transmission_period);
-            long elapsed = network_time_since_inline(m_control_times[control_index]);
+            long elapsed = network_time_since_inline(m_motion_timestamp[control_index]);
             if (elapsed >= g_network_configuration.stale_timeout)
             {
                 priority = g_network_configuration.stale_priority;
@@ -231,7 +231,7 @@ long c_replication_control_view::build_outgoing_requests(const void *data, long 
         }
         current->identifier = control_index;
         current->request_type = -1;
-        current->size_in_bits = size_in_bits;
+        current->minimum_bits_required = size_in_bits;
         current->priority = (long)(priority * 65536.0f);
     }
     return request_count;

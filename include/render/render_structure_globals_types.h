@@ -16,7 +16,7 @@ struct s_render_instance_part {
   unsigned short instance_index;
   unsigned short mesh_index;
   unsigned short part_index;
-  unsigned char lod;
+  unsigned char alpha_byte;
 };
 struct render_structure_globals {
   bool lightmap_geometry_valid;

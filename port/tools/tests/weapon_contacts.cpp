@@ -26,9 +26,9 @@ void timer(const std::string &name,int hz) {
     def.detonation_timer=hi;
     if(area) def.detonation_damage={31};
     launch();
-    assert(!p.flags.test(_projectile_timer_started_bit));
-    p.flags.set(start==1 ? _projectile_grounded_bit :
-                start==2 ? _projectile_stopped_bit : _projectile_collided_bit,true);
+    assert(!p.flags.test(_projectile_counting_down_bit));
+    p.flags.set(start==1 ? _projectile_collided_once_on_floor_bit :
+                start==2 ? _projectile_stopped_after_collision_bit : _projectile_collided_once_anywhere_bit,true);
     int steps=0;
     while(!scene.deletes && steps<hz*2) { advance(); ++steps; }
     assert(scene.deletes==1 && scene.areas==area);
@@ -52,9 +52,9 @@ int main() {
                 reset(hz);
                 info.maximum_shield_vitality=512;
                 object_initialize_vitality(0,nullptr,nullptr);
-                effect.damage.damage_lower_bound=lo;
+                effect.damage.damage_minimum=lo;
                 effect.damage.damage_upper_bound={hi,hi};
-                shot.scale[0]=scale;
+                shot.scales[0]=scale;
                 real_vector3d plane{{-1,0,0}};
                 object_cause_damage(&shot,0,NONE,NONE,0,&plane);
                 float loss=512*(1-victim.shield_vitality);
@@ -66,9 +66,9 @@ int main() {
         }
         if(path=="pistol") {
             reset(hz);
-            effect.damage.damage_lower_bound=4;
+            effect.damage.damage_minimum=4;
             effect.damage.damage_upper_bound={7,7};
-            std::cin>>shot.scale[0];
+            std::cin>>shot.scales[0];
             real_vector3d plane{{-1,0,0}};
             object_cause_damage(&shot,0,NONE,NONE,0,&plane);
             assert(seen.shots==1 && near(victim.shield_vitality*40,36));
@@ -92,7 +92,7 @@ int main() {
                 assert(scene.areas==1 && scene.hits<=1);
                 if(cover<0) assert(scene.hits==1);
                 if(cover>1) assert(!scene.hits);
-                if(scene.hits) assert(near_value(scene.direct[0].data.scale[0],.5f));
+                if(scene.hits) assert(near_value(scene.direct[0].data.scales[0],.5f));
                 std::cout<<' '<<scene.hits;
             }
             std::cout<<'\n';
@@ -142,9 +142,9 @@ int main() {
             auto &h=scene.direct[0];
             auto &d=h.data;
             assert(h.target==target && d.damage_owner.player_index==1 && d.shot_id==id);
-            assert(d.reporting_info==44 && d.scale[0]==1);
-            std::cout<<' '<<d.flags<<' '<<int(d.reporting_info)<<' '<<d.position.x<<' '<<d.position.y
-                     <<' '<<d.direction.i<<' '<<d.direction.j<<' '<<d.scale[0]<<' '<<d.scale[1]<<' '<<d.scale[2];
+            assert(d.reporting_info==44 && d.scales[0]==1);
+            std::cout<<' '<<d.flags<<' '<<int(d.reporting_info)<<' '<<d.epicenter.x<<' '<<d.epicenter.y
+                     <<' '<<d.direction.i<<' '<<d.direction.j<<' '<<d.scales[0]<<' '<<d.scales[1]<<' '<<d.scales[2];
         }
 #elif defined(DAMAGE)
         int contact,hits;
@@ -163,10 +163,10 @@ int main() {
             shot.owner_data.set(1,1,1);
             shot.shot_id=short(id);
             float vx,vy;
-            std::cin>>shot.flags>>report>>shot.position.x>>shot.position.y>>vx>>vy
-                    >>shot.scale[0]>>shot.scale[1]>>shot.scale[2];
+            std::cin>>shot.flags>>report>>shot.epicenter.x>>shot.epicenter.y>>vx>>vy
+                    >>shot.scales[0]>>shot.scales[1]>>shot.scales[2];
             shot.direction={{vx,vy,0}};
-            shot.origin=shot.position;
+            shot.origin=shot.epicenter;
             shot.reporting_info=report;
             real_vector3d plane{{-1,0,0}};
             object_cause_damage(&shot,0,NONE,NONE,0,&plane);

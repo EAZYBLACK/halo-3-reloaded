@@ -53,7 +53,7 @@ bool character_physics_flying_update_turning(long object_index, const s_characte
     else
     {
         axis = *vector;
-        float push = definition->pitch_ratio * vector2->k;
+        float push = definition->flying_pitch_amount * vector2->k;
         if (push != 0.0f)
         {
             axis.k += push;
@@ -68,7 +68,7 @@ bool character_physics_flying_update_turning(long object_index, const s_characte
     turn = turn * vector2->i - vector2->j;
     if (turn > 1.5f)
         turn = 1.5f;
-    float target = definition->bank_angle * turn;
+    float target = definition->flying_bank_amount * turn;
     float current = *p5;
     float slowdown;
     if (target * current <= 0.0f)
@@ -100,14 +100,14 @@ bool character_physics_flying_update_turning(long object_index, const s_characte
     limits.x1 = 3.1415927f;
     limits.y0 = -1.5707964f;
     limits.y1 = 1.5707964f;
-    if (definition->angular_acceleration_maximum == 0.0f)
+    if (definition->flying_angular_acceleration == 0.0f)
     {
         object->forward = axis;
     }
     else
     {
         unit_euler_aiming_update(0, 0.0f, &object->forward, &axis, character_physics_game_tick_length(), &object->angular_velocity, &limits,
-            definition->angular_velocity_maximum, definition->angular_acceleration_maximum, 0);
+            definition->flying_angular_velocity, definition->flying_angular_acceleration, 0);
         axis_epsilon = character_physics_utilities_final_axis_epsilon;
     }
     float separation = dot_product3d(&object->forward, &object->up);

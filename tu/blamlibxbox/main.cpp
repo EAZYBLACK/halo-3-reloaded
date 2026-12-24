@@ -157,10 +157,10 @@ class c_restricted_memory;
 class c_tag_resources_game_lock
 {
 public:
-    c_tag_resources_game_lock() { m_lock = tag_resources_lock_game(); }
-    ~c_tag_resources_game_lock() { tag_resources_unlock_game(m_lock); }
+    c_tag_resources_game_lock() { m_resource_key = tag_resources_lock_game(); }
+    ~c_tag_resources_game_lock() { tag_resources_unlock_game(m_resource_key); }
 private:
-    long m_lock;
+    long m_resource_key;
 };
 class c_message;
 struct s_file_reference;
@@ -513,7 +513,7 @@ extern "C" void main_update_startup_menu_launch(void)
     if (main_game_globals.status != 2 && main_game_globals.status != 6)
     {
         game_options options;
-        if (main_game_globals.game_change_in_progress == 0)
+        if (main_game_globals.map_change_pending == 0)
         {
             main_menu_launch();
             return;
@@ -529,7 +529,7 @@ extern "C" {
 extern "C" unsigned char main_has_pending_state_changes(void)
 {
     bool startup = false;
-    if (main_game_globals.game_change_in_progress != 0)
+    if (main_game_globals.map_change_pending != 0)
         startup = true;
     do {
         if (main_globals.map_change_requested != 0) break;
@@ -611,11 +611,11 @@ extern "C" void main_update_resource_demands(c_tag_resource_cache_new *globals, 
         }
         index++;
     }
-    if (controller->m_can_predict_optional) {
+    if (controller->m_optional_caching_enabled) {
         globals->m_flag303 = true;
-        controller->m_busy = false;
+        controller->m_prediction_can_occur = false;
     } else {
-        controller->m_busy = false;
+        controller->m_prediction_can_occur = false;
     }
 }
 
@@ -652,10 +652,10 @@ extern "C" void main_set_status_value(const char *status_type, const char *forma
     if (index != -1) {
         s_main_status_value *status_value = &g_status_values[index];
         if (format) {
-            main_status_strncpy(status_value->status_value, buffer, sizeof(status_value->status_value));
+            main_status_strncpy(status_value->status_data, buffer, sizeof(status_value->status_data));
         } else {
             main_status_strncpy(status_value->status_type, "", sizeof(status_value->status_type));
-            main_status_strncpy(status_value->status_value, "", sizeof(status_value->status_value));
+            main_status_strncpy(status_value->status_data, "", sizeof(status_value->status_data));
         }
     }
     va_end(list);
@@ -1083,7 +1083,7 @@ extern "C" void main_encode_status_file(s_file_reference *output)
         s_main_status_value *status_value = &g_status_values[i];
         if (main_status_strnlen(status_value->status_type, 256) != 0) {
             buffer[0] = 0;
-            ((c_static_string<256> *)buffer)->print("    %s: %s", status_value->status_type, status_value->status_value);
+            ((c_static_string<256> *)buffer)->print("    %s: %s", status_value->status_type, status_value->status_data);
             if (output != 0) {
                 file_write(output, ((const c_static_string<256> *)buffer)->length(), buffer);
                 file_write(output, 2, "\r\n");
@@ -2281,7 +2281,7 @@ extern "C" void main_update_effects_and_sound(float delta_time)
         animate_global_exposure_modifier(camera_fx_globals, delta_time);
     }
     c_render_globals::set_frame_time(c_render_globals::get_frame_time() + delta_time);
-    g_player_effect_globals->enabled = delta_time;
+    g_player_effect_globals->render_time_available = delta_time;
     tls_game_globals()->game_had_an_update_tick_this_frame = false;
 }
 
@@ -2714,7 +2714,7 @@ void main_loop_enter()
 {
     main_globals.startup_masking_pending = true;
     main_loop_loading_initialize();
-    main_game_globals.game_won = false;
+    main_game_globals.map_advance_pending = false;
     main_loop_time_initialize();
     rasterizer_globals_initialize();
     game_initialize();
@@ -2835,7 +2835,7 @@ enum e_async_completion;
 
 static __forceinline float game_time_get_speed()
 {
-    return game_time_globals->rate_scale;
+    return game_time_globals->speed;
 }
 // @rdata 0x8202496c
 static const float main_loop_rate_scale_epsilon = 0.0001f;
@@ -2972,8 +2972,8 @@ void main_loop_body()
         // the four late TLS address temps aligned so the minimum/maximum/total/tail adds keep the shipped order
         bool halted = main_time_halted();
         world_seconds_elapsed = halted ? 0.0f : seconds_elapsed;
-        g_main_gamestate_timing_data->minimum += seconds_elapsed;
-        g_main_gamestate_timing_data->maximum += world_seconds_elapsed;
+        g_main_gamestate_timing_data->shell_dt += seconds_elapsed;
+        g_main_gamestate_timing_data->world_dt += world_seconds_elapsed;
         g_main_gamestate_timing_data->flags.set(6, halted);
         user_interface_update(seconds_elapsed);
 #if !defined(_XBOX) || defined(__clang__)
@@ -3004,10 +3004,10 @@ void main_loop_body()
             if (time_advanced && port_d3d_frames_between_ticks())
                 g_main_gamestate_timing_data->flags.set(4, true);
 #endif
-            g_main_gamestate_timing_data->total += game_seconds_elapsed;
-            g_main_gamestate_timing_data->last_sample += game_ticks_elapsed;
+            g_main_gamestate_timing_data->game_dt += game_seconds_elapsed;
+            g_main_gamestate_timing_data->elapsed_game_ticks += game_ticks_elapsed;
             g_main_gamestate_timing_data->flags.set(0,
-                g_main_gamestate_timing_data->last_sample != 0);
+                g_main_gamestate_timing_data->elapsed_game_ticks != 0);
             player_control_update(world_seconds_elapsed, game_seconds_elapsed);
 #if !defined(_XBOX) || defined(__clang__)
             simulation_netstats_phase(_net_ticks);
@@ -3077,7 +3077,7 @@ void main_loop_body()
     if (game_in_progress() && game_is_playback() && !game_is_film_playback_active())
         g_main_gamestate_timing_data->flags.set(10, true);
     s_game_tick_time_samples *timing = g_main_gamestate_timing_data;
-    float elapsed = timing->maximum;
+    float elapsed = timing->world_dt;
     if (!(elapsed < 0.06666667f))
         timing->flags.set(11, true);
 #if !defined(_XBOX) || defined(__clang__)
@@ -3718,7 +3718,7 @@ static __forceinline long main_demand_get_storage(c_cache_file_tag_resource_runt
     if (g_main_resource_demand_update_enabled)
     {
         manager = g_geometry_globals.manager;
-        if (manager->get_resource_cache()->m_controller.m_can_predict_optional)
+        if (manager->get_resource_cache()->m_controller.m_optional_caching_enabled)
             return true;
     }
     else

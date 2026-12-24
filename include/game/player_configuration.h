@@ -118,23 +118,23 @@ struct s_player_configuration_from_client {
             };
             s_player_appearance appearance;
             unsigned __int64 xuid;
-            bool online;
-            bool silver;
-            bool is_content_creator;
-            signed char desired_team_index;
-            bool ready;
+            bool is_silver_or_gold_live;
+            bool is_online_enabled;
+            bool is_controler_attached;
+            signed char user_selected_team_index;
+            bool desires_veto;
             bool desires_rematch;
             unsigned char hopper_access_flags;
             bool is_free_live_gold_account;
-            bool guest;
-            bool bot;
+            bool is_user_created_content_allowed;
+            bool is_friend_created_content_allowed;
             bool is_griefer;
-            signed char bungienet_user_role;
+            signed char campaign_difficulty_completed;
             long bungienet_user;
             long gamer_region;
             long gamer_zone;
             unsigned long cheat_flags;
-            unsigned long player_flags;
+            unsigned long ban_flags;
             long repeated_play_coefficient;
             bool experience_growth_banned;
             s_queried_player_global_statistics global_statistics;
@@ -155,7 +155,7 @@ struct s_player_configuration_from_host {
     s_player_configuration_from_host()
     {
         memset(this, 0, sizeof(*this));
-        user_team_index = -1;
+        assigned_team_index = -1;
         team_index = -1;
     }
 
@@ -173,7 +173,7 @@ struct s_player_configuration_from_host {
                 long results_team_index;
             };
             union {
-                long user_team_index;
+                long assigned_team_index;
                 long default_ec;
             };
             union {

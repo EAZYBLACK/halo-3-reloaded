@@ -50,7 +50,7 @@ struct s_stimulus {
 struct actor_position_data {
     real_point3d head;                            // unit_get_head_position
     real_point3d body;                            // object_get_origin
-    real_vector3d forward;
+    real_vector3d body_facing;
     s_location location;
     real_vector3d velocity;
 };
@@ -58,22 +58,22 @@ struct actor_position_data {
 // The danger the actor is currently reacting to (actor_datum + 0x4c4), filled by the assess_*_danger functions.
 struct actor_danger_zone {
     short danger_type;
-    short state;
-    bool evade;
-    bool active;
-    char pad6;
-    bool forced;
+    short hostility;
+    bool allow_dive_evasion;
+    bool allow_brace_evasion;
+    char communicated;
+    bool attached_to_us;
     long object_index;
-    long parent_index;
+    long owner_unit_index;
     long pref_index;                              // prop ref index
     float radius;
     real_point3d position;
     real_vector3d velocity;
     real_point3d projected_position;
-    float distance;
-    float midpoint_distance_squared;
-    float extent;
-    real_point3d midpoint;
+    float current_distance_from_actor;
+    float current_distance_from_center;
+    float bounding_sphere_radius;
+    real_point3d bounding_sphere_center;
     short ticks;
 };
 
@@ -110,14 +110,14 @@ struct turn_info {
     bool reverse;                                 // (debug_warthog_turn_info prints (REV))
     float angle;
     float rating;
-    real_vector2d direction;
-    float facing_angle;
+    real_vector2d expected_facing;
+    float world_orientation;
     short index;
     float throttle;
-    float previous_throttle;
-    float previous_steering;
-    float steering_scale;
-    float steering;
+    float last_throttle;
+    float last_yaw_angle;
+    float last_urgency;
+    float current_yaw_angle;
     bool valid;
 };
 
@@ -133,21 +133,21 @@ struct ground_steering_state {
 struct actor_morph_data {
     long last_morph_time;
     short morph_delay_ticks;
-    short distance_damage_ticks;
-    unsigned short distance_damage_reset_ticks;
+    short ticks_getting_damaged_outside_range;
+    unsigned short ticks_since_getting_damaged_outside_range;
     short current_form;
-    signed char morph_locked;
-    bool immediate_morph;
-    bool force_morph;
+    signed char currently_in_default_form;
+    bool pending_form_is_default;
+    bool pending_form_propagate;
     short pending_form;
     short pending_form_priority;
     short turtle_timer;
 };
 
 struct actor_situation {
-    unsigned char prop_count;
-    short best_prop_class;
-    long best_prop_index;
+    unsigned char known_enemies;
+    short highest_prop_class;
+    long highest_prop_class_prop_index;
     bool close_enemy;
 };
 
@@ -690,8 +690,8 @@ typedef char actor_datum_offset_deaf[(((int)&((actor_datum *)0)->deaf) == 0x338)
 typedef char actor_datum_offset_last_morph[(((int)&((actor_datum *)0)->morph.last_morph_time) == 0x480) ? 1 : -1];
 typedef char actor_datum_offset_morph_delay[(((int)&((actor_datum *)0)->morph.morph_delay_ticks) == 0x484) ? 1 : -1];
 typedef char actor_datum_offset_current_form[(((int)&((actor_datum *)0)->morph.current_form) == 0x48a) ? 1 : -1];
-typedef char actor_datum_offset_morph_locked[(((int)&((actor_datum *)0)->morph.morph_locked) == 0x48c) ? 1 : -1];
-typedef char actor_datum_offset_immediate_morph[(((int)&((actor_datum *)0)->morph.immediate_morph) == 0x48d) ? 1 : -1];
+typedef char actor_datum_offset_morph_locked[(((int)&((actor_datum *)0)->morph.currently_in_default_form) == 0x48c) ? 1 : -1];
+typedef char actor_datum_offset_immediate_morph[(((int)&((actor_datum *)0)->morph.pending_form_is_default) == 0x48d) ? 1 : -1];
 typedef char actor_datum_offset_pending_form_priority[(((int)&((actor_datum *)0)->morph.pending_form_priority) == 0x492) ? 1 : -1];
 typedef char actor_datum_offset_encounter_index[(((int)&((actor_datum *)0)->encounter_index) == 0x4c0) ? 1 : -1];
 typedef char actor_datum_offset_unowned_target_salient[(((int)&((actor_datum *)0)->unowned_target_salient) == 0x4c2) ? 1 : -1];
@@ -732,9 +732,9 @@ typedef char actor_datum_dialogue_entries_layout[
 typedef char actor_datum_throttle_ticks_layout[
     (offsetof(actor_datum, throttle_ticks) == 0x47e) ? 1 : -1];
 typedef char actor_datum_prop_count_layout[
-    (offsetof(actor_datum, situation.prop_count) == 0x498) ? 1 : -1];
+    (offsetof(actor_datum, situation.known_enemies) == 0x498) ? 1 : -1];
 typedef char actor_datum_best_prop_class_layout[
-    (offsetof(actor_datum, situation.best_prop_class) == 0x49a) ? 1 : -1];
+    (offsetof(actor_datum, situation.highest_prop_class) == 0x49a) ? 1 : -1];
 typedef char actor_datum_surprise_prop_index_layout[
     (offsetof(actor_datum, surprise_prop_index) == 0x520) ? 1 : -1];
 typedef char actor_datum_stun_scale_layout[

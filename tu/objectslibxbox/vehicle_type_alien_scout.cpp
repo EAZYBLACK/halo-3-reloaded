@@ -64,10 +64,10 @@ void c_vehicle_type_alien_scout::process_animation_channels(long object_index, v
           ((const vehicle_definition *)tag_get(0, object->definition_index))->model.index))->render_model_index);
 
   if (refresh)
-    marker = attachments->find_parallel_impulse_animation_id(226, 226, 124);
-  if ((unsigned short)marker.m_animation_index < 0x8000 &&
-      attachments->setup_animation_channel_by_index((c_animation_channel *)target, marker, 0))
-    vehicle_impulse_channel_node_preprocess_callback(object_index, effect, (vehicles_animation_channel *)target, scale, 0.0f, 1.0f, user);
+    m_turn_animation_id = attachments->find_parallel_impulse_animation_id(226, 226, 124);
+  if ((unsigned short)m_turn_animation_id.m_animation_index < 0x8000 &&
+      attachments->setup_animation_channel_by_index((c_animation_channel *)target, m_turn_animation_id, 0))
+    vehicle_impulse_channel_node_preprocess_callback(object_index, effect, (vehicles_animation_channel *)target, m_turn_animation_position, 0.0f, 1.0f, user);
 }
 
 void c_vehicle_type_alien_scout::compute_throttle(long object_index, real_vector3d *throttle)
@@ -102,9 +102,9 @@ extern "C" float vehicle_type_alien_scout_compute_throttle(float current, float 
         }
         float blend = mode ? mode_blend : normal_blend;
         physics_variable_speed rates;
-        rates.negative_limit = 1.0f;
-        rates.positive_limit = 1.0f;
-        rates.away_rate = rates.toward_rate = definition->response;
+        rates.maximum_reverse_speed = 1.0f;
+        rates.maximum_forward_speed = 1.0f;
+        rates.acceleration = rates.deceleration = definition->response;
 
         float target = ((1.0f - blend) * throttle_scale + (1.0f - input) * blend) * (ratio * speed_blend + (1.0f - speed_blend));
         physics_variable_speed_update_seek(&current, &rates, target, 1.0f, TLS_GAME_TIME_GLOBALS->tick_length);
@@ -217,7 +217,7 @@ void c_vehicle_type_alien_scout::create_effects(long vehicle_index)
           build_common_effect_vectors(&collision.point, &forward, &collision.plane.n, vectors);
           vectors[7].marker_name = 174;
           vectors[7].point = midpoint;
-          vehicle_type_alien_scout_reflect_components(&forward, &collision.plane.n, &vectors[7].vector);
+          vehicle_type_alien_scout_reflect_components(&forward, &collision.plane.n, &vectors[7].forward);
           vehicle_type_alien_scout_create_effect(c_tag_index(definition->effect.index), 0, 0, 0, 8, vectors, scale,
               &vehicle->object.location, boost, 0, &objects_get_default_argb_white()[2].rgb, &field, 0);
         }
@@ -236,13 +236,13 @@ bool c_vehicle_type_alien_scout::compute_function_value(long vehicle_index, long
   switch (function) {
   case _string_id_anti_gravity_strength:
     if (definition->model.index != -1)
-      *value = object->vehicle.function_value;
+      *value = object->vehicle.mean_antigrav_fraction;
     break;
   case _string_id_wingtip_contrail:
     *value = unit_compute_boost_fraction(vehicle_index) * m_throttle.k;
     break;
   case _string_id_hover:
-    *value = m_a;
+    *value = m_hover;
     break;
   case _string_id_engine_power:
     *value = m_throttle.j;
@@ -262,7 +262,7 @@ bool c_vehicle_type_alien_scout::compute_function_value(long vehicle_index, long
     break;
   }
   case _string_id_gear_position:
-    *value = m_b;
+    *value = m_gear_position;
     break;
   default:
     result = false;
@@ -360,7 +360,7 @@ void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehi
   if (vehicle->object.up.k > -0.2f) {
     real_vector3d local_velocity;
     matrix4x3_inverse_transform_vector(&instance->world_matrix, &linear_velocity, &local_velocity);
-    if (m_a > 0.0f) {
+    if (m_hover > 0.0f) {
       float boost_scale = 1.0f;
       if (vehicle->vehicle.m_flags.test(_vehicle_alien_scout_boost))
         boost_scale = unit_compute_boost_fraction(vehicle_index) * (definition->boost_peak_power - 1.0f) + 1.0f;
@@ -413,10 +413,10 @@ void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehi
         float forward_acceleration = accelerating ? handling->acceleration : handling->deceleration;
         float side_acceleration = accelerating ? handling->lateral_acceleration : handling->lateral_deceleration;
         float acceleration_limit = forward_acceleration_weight * forward_acceleration + side_acceleration_weight * side_acceleration;
-        if (vehicle->vehicle.braking_ticks != 0 && fabs(m_steering) > k_pi * 0.25f) {
+        if (vehicle->vehicle.on_ground_ticks != 0 && fabs(m_steering) > k_pi * 0.25f) {
           float braking_rate = 0.05f;
           float maximum_braking_scale = 0.98f;
-          float braking_scale = braking_rate * (float)vehicle->vehicle.braking_ticks;
+          float braking_scale = braking_rate * (float)vehicle->vehicle.on_ground_ticks;
           if (braking_scale > maximum_braking_scale)
             braking_scale = maximum_braking_scale;
           acceleration_limit *= 1.0f - braking_scale;
@@ -436,10 +436,10 @@ void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehi
           vehicle_type_alien_scout_add_scaled_vector(&acceleration, &direction, -(drag + deceleration), &acceleration);
         }
       }
-      point_from_line3d(&force, &acceleration, instance->mass * m_a, &force);
+      point_from_line3d(&force, &acceleration, instance->mass * m_hover, &force);
     }
-    vehicle_calculate_turning_torque(instance, &angular_velocity, &torque, handling->control_type == 0, handling->turning_scale, m_a, m_steering);
-    if (m_a < 1.0f) {
+    vehicle_calculate_turning_torque(instance, &angular_velocity, &torque, handling->control_type == 0, handling->turning_scale, m_hover, m_steering);
+    if (m_hover < 1.0f) {
       float turning_rate = 80.0f * k_degrees_to_radians;
       real_vector2d turning = *global_zero_vector2d;
       real_vector3d left;
@@ -482,7 +482,7 @@ void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehi
       // match: 0x387408: keeps the torque scale as the first multiply operand in the forward i-component fmadds.
       const float &forward_turning_torque = -turning.j * instance->inertia_tensor.forward.i;
       point_from_line3d(&airborne_torque, &vehicle->object.forward, forward_turning_torque, &airborne_torque);
-      point_from_line3d(&torque, &airborne_torque, 1.0f - m_a, &torque);
+      point_from_line3d(&torque, &airborne_torque, 1.0f - m_hover, &torque);
     }
     if (vehicle->vehicle.m_flags.test(_vehicle_alien_scout_trick) && handling->forward_speed > 0.001f) {
       float speed_fraction = vehicle_type_alien_scout_forward_speed(&linear_velocity, &vehicle->object.forward) / handling->forward_speed;
@@ -492,8 +492,8 @@ void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehi
       if (speed_fraction > 0.0f) {
         float pitch_rate = 300.0f * k_degrees_to_radians;
         float lift = 3.6000001f;
-        point_from_line3d(&torque, &left, -pitch_rate * instance->inertia_tensor.left.j * speed_fraction * m_a, &torque);
-        point_from_line3d(&force, global_up3d, lift * instance->mass * speed_fraction * m_a, &force);
+        point_from_line3d(&torque, &left, -pitch_rate * instance->inertia_tensor.left.j * speed_fraction * m_hover, &torque);
+        point_from_line3d(&force, global_up3d, lift * instance->mass * speed_fraction * m_hover, &force);
       }
       if (vehicle->vehicle.airborne_ticks != 0) {
         real_vector3d forward;
@@ -504,9 +504,9 @@ void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehi
           float period = 1.0f;
           float fraction = PIN(1.0f - (float)vehicle->vehicle.airborne_ticks * tick_length / period, 0.0f, 1.0f);
           point_from_line3d(&force, &forward,
-              vehicle_type_alien_scout_airborne_acceleration(instance->mass, fraction, m_a, forward_acceleration), &force);
+              vehicle_type_alien_scout_airborne_acceleration(instance->mass, fraction, m_hover, forward_acceleration), &force);
           point_from_line3d(&force, global_up3d,
-              vehicle_type_alien_scout_airborne_acceleration(instance->mass, fraction, m_a, upward_acceleration), &force);
+              vehicle_type_alien_scout_airborne_acceleration(instance->mass, fraction, m_hover, upward_acceleration), &force);
         }
       }
     }
@@ -528,15 +528,15 @@ void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehi
   }
   instance->steering = m_steering;
   havok_vehicle_physics_update(vehicle_index, instance, 0.0f, true, &force, &torque, 0);
-  vehicle_update_antigravity_hover(instance, &m_a);
+  vehicle_update_antigravity_hover(instance, &m_hover);
   float engine_fraction = vehicle_type_alien_scout_compute_throttle(
-      m_throttle.j, m_a, boosted, &handling->engine, &throttle, &linear_velocity, 0, 0.5f, minimum_turn_scale, 0.1f);
+      m_throttle.j, m_hover, boosted, &handling->engine, &throttle, &linear_velocity, 0, 0.5f, minimum_turn_scale, 0.1f);
   m_throttle.j = engine_fraction;
   float engine_rate = (handling->engine.maximum - handling->engine.minimum) * engine_fraction;
   m_throttle.i += engine_rate * vehicle_type_alien_scout_tick_length();
   m_throttle.i = (float)fmod((double)m_throttle.i, 1.0);
   m_throttle.k = vehicle_type_alien_scout_compute_throttle(
-      m_throttle.k, m_a, boosted, &handling->contrail, &throttle, &linear_velocity, &instance->world_matrix.forward, 0.9f, 0.0f, 0.0f);
+      m_throttle.k, m_hover, boosted, &handling->contrail, &throttle, &linear_velocity, &instance->world_matrix.forward, 0.9f, 0.0f, 0.0f);
   float engine_function;
   bool deterministic;
   const unsigned long &function_owner = vehicle->object.definition_index;
@@ -552,6 +552,6 @@ void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehi
       effect_rate = minimum + (effect_rate - minimum) * scale;
     }
   }
-  m_b += vehicle_type_alien_scout_tick_length() * effect_rate;
-  m_b = (float)fmod((double)m_b, 1.0);
+  m_gear_position += vehicle_type_alien_scout_tick_length() * effect_rate;
+  m_gear_position = (float)fmod((double)m_gear_position, 1.0);
 }

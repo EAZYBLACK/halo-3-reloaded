@@ -31,7 +31,7 @@ player_datum *datum_get(player_datum *base,long i) { assert(i >= 0 && i < 2); re
 struct actor_datum { int character_index; };
 data_array *actor_data;
 struct character_vitality_properties {
-    float surge_duration, stun_time, shield_recharge_rate, body_recharge_rate, body_recharge_fraction;
+    float shield_stun_time, stun_time, runtime_shield_recharge_velocity, runtime_body_recharge_velocity, body_recharge_fraction;
     float current_damage_decay_delay, current_damage_decay_time;
     float recent_damage_decay_delay, recent_damage_decay_time;
 };
@@ -40,7 +40,7 @@ struct c_game_variant { unsigned variant_flags, social_options_flags; };
 struct game_options {
     int game_mode, simulation_type, campaign_difficulty, determinism_version;
     unsigned primary_skulls;
-    c_game_variant game_variant;
+    c_game_variant multiplayer_variant;
 };
 struct globals { game_options options; } game, *game_globals = &game;
 struct game_time_globals_definition { int ticks_per_second; float tick_length; int time; } time_data, *game_time_globals = &time_data;
@@ -77,7 +77,7 @@ struct material_data {
 struct damage_definition {
     float rider_direct_damage_scale;
     struct { float lower, upper; } damage_upper_bound;
-    float damage_lower_bound;
+    float damage_minimum;
     unsigned flags;
     int category, general_damage, specific_damage, side_effect, custom_response_label;
 };
@@ -89,8 +89,8 @@ struct s_damage_section {
     s_tag_block responses;
 } section;
 struct s_instantaneous_damage_response {
-    float threshold, vitality, skip_fraction, delay;
-    long region_a, region_b, state_a, state_b, condition, condition_argument, delay_effect_marker;
+    float threshold, total_damage_threshold, skip_fraction, delay;
+    long region_a, region_b, state_a, state_b, custom_response_behavior, custom_response_label, delay_effect_marker;
     unsigned flags;
     reference delay_effect;
 } responses[3];
@@ -100,14 +100,14 @@ void object_get_region_information(long,long *n,char **,char **,object_region_in
     *out = &region;
 }
 struct s_damage_node { int runtime_damage_part; };
-struct s_damage_seat_region_state_setting { float a,b,c; };
+struct s_damage_seat_region_state_setting { float direct_damage_scale,maximum_transfer_scale,minimum_transfer_scale; };
 struct transfer {
     long region, name;
     s_damage_seat_region_state_setting damaged, destroyed, dead;
 } seat_transfer;
 struct s_damage_seat_info {
-    long flags, count;
-    float a,b,c;
+    long seat_label, count;
+    float direct_damage_to_rider_scale,maximum_transfer_damage_scale,minimum_transfer_damage_scale;
     transfer *settings;
 } seat_info;
 struct unit_seat { long label; } seat;
@@ -119,9 +119,9 @@ struct s_model_damage_info {
     c_global_material_type shield_material_type, indirect_material_type;
     s_tag_block sections, nodes;
     int indirect_damage_section;
-    reference shield_depletion_effect, shield_warning_effect, shield_recharge_effect;
-    float shield_warning_threshold, shield_damage_threshold, shield_stun_time;
-    float minimum_stun_damage, stun_time, shield_recharge_rate, body_recharge_rate, body_recharge_fraction;
+    reference shield_depletion_effect, shield_damaged_effect, shield_recharge_effect;
+    float shield_damaged_effect_threshold, minimum_shield_stun_damage, shield_stun_time;
+    float minimum_stun_damage, stun_time, runtime_shield_recharge_velocity, runtime_body_recharge_velocity, body_recharge_fraction;
 } info;
 struct unit_definition { reference model; s_tag_block seats; } unit_def;
 struct biped_definition { reference death_effect; } biped_def{{-1}};
@@ -166,7 +166,7 @@ struct s_damage_object_datum {
     flag_word m_object_flags;
 } objects[2];
 using object_datum = s_damage_object_datum;
-constexpr int _object_data_flag_26 = 26;
+constexpr int _object_created_with_parent_bit = 26;
 using unit_datum = s_damage_object_datum;
 struct s_object_header { long object_type; unit_datum *datum; } headers[2];
 auto object_header_get(long i) { assert(i >= 0 && i < 2); return headers+i; }
@@ -216,7 +216,7 @@ void object_set_model_state_property_per_region(...) { ++seen.model_changes; }
 void object_wake(long) { ++seen.wakes; }
 void simulation_action_damage_aftermath(long,const s_damage_aftermath_result_data *a) { seen.aftermath = *a; }
 struct c_game_statborg {
-    bool m_stats_started;
+    bool m_track_stats;
     void record_kill(long target,long player,int team,unsigned char info,float amount,bool flag) {
         seen.units_before_stat=seen.unit_requests;
         seen.stat_team=team;
@@ -236,12 +236,12 @@ struct s_juggernaut_spawn_state { long active_player_index, player_index, state_
 struct s_game_engine_globals {
     long game_engine_index;
     unsigned flags;
-    c_game_statborg statborg;
+    c_game_statborg stats;
     s_juggernaut_spawn_state jug;
     auto &juggernaut() { return jug; }
 } engine_state, *game_engine_globals = &engine_state;
 auto tls_game_engine_globals() { return &engine_state; }
-auto &stats = engine_state.statborg;
+auto &stats = engine_state.stats;
 auto get_juggernaut_spawn_state() { return &engine_state.jug; }
 auto juggernaut_player_get(long i) { assert(i >= 0 && i < 3); return players+i; }
 struct jug_settings {
@@ -291,7 +291,7 @@ void area_of_effect_cause_damage_to_object_targets(s_damage_data *,float,long,s_
 constexpr int MAXIMUM_MODEL_TARGETS_PER_MODEL=32;
 struct s_model_target {
     long damage_section_index,marker_name;
-    float size,maximum_distance,cone_angle;
+    float radius_or_width,aoe_exclusion_radius,cone_angle;
 };
 struct object_marker { struct { real_point3d position; real_vector3d forward; } matrix; };
 long object_get_markers_by_string_id(...) { assert(false); return 0; }
@@ -305,7 +305,7 @@ float dot_product3d(...) { assert(false); return 0; }
 #else
 void area_of_effect_cause_damage_to_object_targets(...) { assert(false); }
 #endif
-constexpr int _damage_section_response_delayed = 1;
+constexpr int _damage_section_response_effect_only = 1;
 void damage_spawn_effect_from_marker_name(...) { assert(false); }
 void simulation_action_damage_section_response(...) { assert(false); }
 void object_destroy_internal(...) { assert(false); }

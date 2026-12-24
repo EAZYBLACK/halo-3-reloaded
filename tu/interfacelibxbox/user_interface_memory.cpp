@@ -79,7 +79,7 @@ extern "C" void user_interface_memory_initialize(e_map_memory_configuration conf
 #endif
     g_user_interface_memory_pool_size = pool_size + sizeof(s_memory_pool);
     if (pool != 0) {
-        pool->reference_tracking_disabled = true;
+        pool->doesnt_track_references = true;
         pool->allocation_from_anywhere = true;
     }
 }

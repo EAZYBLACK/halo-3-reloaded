@@ -46,8 +46,8 @@ struct s_network_session_matchmaking_hopper_description
 struct s_network_session_matchmaking_hopper_list
 {
     long hopper_load_status;
-    long membership_update_number;
-    unsigned long category_populated_mask;
+    long session_membership_version;
+    unsigned long visible_category_mask;
     long category_count;
     s_network_session_matchmaking_hopper_category categories[4];
     long hopper_count;
@@ -87,17 +87,17 @@ struct s_network_session_matchmaking_hopper
     long experience_base_increment;
     long experience_penalty_decrement;
     bool require_hosts_on_multiple_teams;
-    unsigned long system_seconds;
+    unsigned long selection_time;
     long maximum_party_size;
     long rematch_timer;
     long repeated_opponents_to_consider_for_penalty;
     long repeated_opponents_experience_threshold;
     long repeated_opponents_skill_throttle_start;
     long repeated_opponents_skill_throttle_stop;
-    long stats_write;
-    long language_filter;
-    long country_code_filter;
-    bool gamerzone_filter;
+    long pre_match_voice_configuration;
+    long in_match_voice_configuration;
+    long post_match_voice_configuration;
+    bool restrict_open_channel;
 };
 typedef char network_session_matchmaking_hopper_size_check[(sizeof(s_network_session_matchmaking_hopper) == 76) ? 1 : -1];
 

@@ -329,7 +329,7 @@ bool user_interface_networking_set_pre_game_state(void)
 // @address 0x490570 ?user_interface_networking_get_session_advertisement@@YA?AW4e_gui_network_session_advertisement_mode@@XZ
 e_gui_network_session_advertisement_mode user_interface_networking_get_session_advertisement(void)
 {
-    e_gui_network_session_advertisement_mode result = _network_advertise_offline;
+    e_gui_network_session_advertisement_mode result = _network_advertise_nothing;
     if (user_interface_squad_exists()) {
         e_network_session_class session_class = network_squad_session_get_session_class();
         long privacy_mode = ((long)::network_squad_session_get_privacy_mode());
@@ -373,7 +373,7 @@ const c_game_results *user_interface_networking_get_final_game_results()
 {
     const c_game_results *result = 0;
     const c_game_results *final_results = game_results_get_final_results();
-    if (final_results && final_results->finish_valid)
+    if (final_results && final_results->finished)
         result = final_results;
     return result;
 }
@@ -382,8 +382,8 @@ const c_game_results *user_interface_networking_get_final_game_results()
 // @address 0x490c60 ?user_interface_networking_notify_booted_from_session@@YAXW4e_network_session_type@@W4e_network_session_boot_reason@@@Z
 void user_interface_networking_notify_booted_from_session(e_network_session_type, e_network_session_boot_reason reason)
 {
-    if (reason != _network_session_boot_reason_player_booted_player) {
-        if (reason != _network_session_boot_reason_leader_booted)
+    if (reason != _network_session_boot_user_request_in_game) {
+        if (reason != _network_session_boot_from_ui)
             return;
         g_gui_error_manager.post_error_with_custom_message(_user_interface_networking_string_booted_from_session, 0, 0, k_any_controller, false, true);
     } else {
@@ -587,7 +587,7 @@ extern "C" long user_interface_networking_get_current_location(void)
                 case 1: case 2: case 3:
                     result = 2;
                     break;
-                case _life_cycle_matchmaking_progress_preparing_map:
+                case _life_cycle_matchmaking_progress_configuring_match:
                     result = 3;
                     break;
                 case 5:
@@ -775,7 +775,7 @@ extern "C" bool user_interface_networking_set_session_advertisement(long adverti
         case _network_advertise_xbox_live_friends_only: new_class = 2; new_privacy = 1; break;
         case _network_advertise_xbox_live_invite_only: new_class = 2; new_privacy = 2; break;
         case _network_advertise_system_link: new_class = 1; new_privacy = 0; break;
-        case _network_advertise_offline: new_class = 0; new_privacy = 0; break;
+        case _network_advertise_nothing: new_class = 0; new_privacy = 0; break;
         }
         if (success && new_class != old_class) {
             s_advert_storage storage;
@@ -887,7 +887,7 @@ extern "C" void user_interface_initialize_coop_game_settings(int unused_context,
 {
     game_options options;
     __lwsync();
-    _InterlockedExchange(&g_user_interface_globals.active_controller.value, -1);
+    _InterlockedExchange(&g_user_interface_globals.reload_from_persistent_storage_controler_at_next_map_load.value, -1);
     const long max_coop_players = saved_game_files_get_max_coop_players();
     long total_players = user_interface_squad_exists() ? user_interface_squad_get_player_count() : 1;
     long local_players = user_interface_squad_exists() ? user_interface_squad_get_local_player_count() : total_players;
@@ -904,7 +904,7 @@ extern "C" void user_interface_initialize_coop_game_settings(int unused_context,
         && network_squad_session_set_campaign_metagame_scoring(options.campaign_metagame_scoring)
         && network_squad_session_set_campaign_insertion_point(options.campaign_insertion_point)) {
         __lwsync();
-        _InterlockedExchange(&g_user_interface_globals.active_controller.value, controller_index);
+        _InterlockedExchange(&g_user_interface_globals.reload_from_persistent_storage_controler_at_next_map_load.value, controller_index);
     }
 }
 
@@ -968,7 +968,7 @@ void user_interface_join_remote_session(bool from_title, e_network_session_class
                     s_hopper_information information;
                     if (::user_interface_matchmaking_get_hopper_information(network_squad_session_get_hopper(), &information)) {
                         unsigned char special_hopper = information.ranked;
-                        if (special_hopper != 0 && information.b3 != 0)
+                        if (special_hopper != 0 && information.has_xp_penalty != 0)
                             dialog_name = leader_with_same_class
                                 ? _user_interface_networking_string_join_party_from_party_leader_in_match_lose_skill_and_xp
                                 : _user_interface_networking_string_join_party_from_party_member_in_match_lose_skill_and_xp;
@@ -976,7 +976,7 @@ void user_interface_join_remote_session(bool from_title, e_network_session_class
                             dialog_name = leader_with_same_class
                                 ? _user_interface_networking_string_join_party_from_party_leader_in_match_lose_skill
                                 : _user_interface_networking_string_join_party_from_party_member_in_match_lose_skill;
-                        else if (information.b3 != 0)
+                        else if (information.has_xp_penalty != 0)
                             dialog_name = leader_with_same_class
                                 ? _user_interface_networking_string_join_party_from_party_leader_in_match_lose_xp
                                 : _user_interface_networking_string_join_party_from_party_member_in_match_lose_xp;
@@ -1215,7 +1215,7 @@ bool c_start_menu_screen_widget::process_message(const c_message *input_message)
                 bool clear = self->m_root_pane_shown && self->m_breadcrumbs.count() == 1;
                 if (!self->m_breadcrumbs.empty())
                     self->m_breadcrumbs.pop();
-                self->load_pane(pane_index, clear, _screen_transition_start_menu_back, -1, -1, translation, rotation);
+                self->load_pane(pane_index, clear, _screen_transition_type_custom1, -1, -1, translation, rotation);
                 result = 1;
             }
         } else {

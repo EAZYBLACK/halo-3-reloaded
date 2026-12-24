@@ -408,10 +408,10 @@ extern "C" bool gui_screen_scoreboard_is_interactive(c_gui_screen_scoreboard *sc
 static __forceinline c_gui_screen_widget *scoreboard_table_last(c_window_manager *table, long kind)
 {
     c_gui_screen_widget *result = 0;
-    long count = table->m_screen_count[kind].peek();
+    long count = table->m_current_channel_count[kind].peek();
     if (count > 0) {
-        long last = table->m_screen_count[kind].peek();
-        result = table->m_screens[kind][last - 1];
+        long last = table->m_current_channel_count[kind].peek();
+        result = table->m_channels[kind][last - 1];
     }
     return result;
 }
@@ -651,13 +651,13 @@ static __forceinline c_game_variant *gui_screen_scoreboard_get_multiplayer_varia
     c_game_variant *variant = 0;
     game_options *options = gui_screen_scoreboard_get_options();
     if (options->game_mode == 2)
-        variant = &options->game_variant;
+        variant = &options->multiplayer_variant;
     return variant;
 }
 static __forceinline s_scoreboard_round_limit gui_screen_scoreboard_current_round_limit()
 {
     game_options *options = gui_screen_scoreboard_get_options();
-    c_game_variant *variant = &options->game_variant;
+    c_game_variant *variant = &options->multiplayer_variant;
     if (options->game_mode != 2)
         variant = 0;
     s_scoreboard_round_limit rounds = { variant->round_limit };
@@ -740,7 +740,7 @@ static __forceinline c_gui_data *gui_screen_scoreboard_find_data(c_gui_screen_wi
 }
 static __forceinline void gui_screen_scoreboard_set_frame(c_gui_widget *widget, long frame)
 {
-    ((c_gui_bitmap_widget *)widget)->m_bitmap_override = frame;
+    ((c_gui_bitmap_widget *)widget)->m_override_sprite_frame = frame;
 }
 static __forceinline short gui_screen_scoreboard_frame_count(long bitmap_index)
 {
@@ -792,9 +792,9 @@ static void scoreboard_make_mark_widget(c_gui_bitmap_widget *mark, c_gui_bitmap_
     if ((mark->m_definition.flags & k_scoreboard_emblem_widget_flag) != 0 ||
         (emblem->m_definition.flags & k_scoreboard_emblem_widget_flag) == 0)
         return;
-    const long mark_name = mark->m_definition.name;
+    const long mark_name = mark->m_definition.widget_identifier;
     mark->m_definition = emblem->m_definition;
-    mark->m_definition.name = mark_name;
+    mark->m_definition.widget_identifier = mark_name;
     const s_runtime_core_widget_definition *column = name->get_core_definition();
     real_rectangle2d &current = mark->m_definition.current_bounds;
     real_rectangle2d &authored = mark->m_definition.authored_bounds;
@@ -1006,16 +1006,16 @@ c_gui_scoreboard_data::e_voice_talking_state c_gui_scoreboard_data::get_voice_fo
         bool audible;
         {
             c_gui_scoreboard_data *self = this;
-            audible = gui_screen_scoreboard_voice_can_communicate(self->m_controller_index, player_index);
+            audible = gui_screen_scoreboard_voice_can_communicate(self->m_driving_controler, player_index);
         }
         if (audible) {
             if (gui_screen_scoreboard_voice_private_chat(player_index))
                 state = _voice_private_chat;
             if (gui_screen_scoreboard_voice_has_voice(player_index)) {
                 if (state == _voice_none)
-                    state = (voice_player_is_talking(player_index) ? _voice_talking : _voice_available);
+                    state = (voice_player_is_talking(player_index) ? _voice_talking : _voice_state_has_voice);
                 c_gui_scoreboard_data *self = this;
-                e_controller_index const &controller = self->m_controller_index;
+                e_controller_index const &controller = self->m_driving_controler;
                 if (controller == k_any_controller && voice_any_local_player_muting(player_index))
                     state = _voice_muted;
                 else if (controller >= 0 && controller < 4) {
@@ -1146,7 +1146,7 @@ static __forceinline c_game_engine *scoreboard_current_game_engine(void)
 
 static __forceinline c_game_statborg *scoreboard_statborg_in_range(void)
 {
-    return scoreboard_current_game_engine() ? &scoreboard_game_engine_globals()->statborg : 0;
+    return scoreboard_current_game_engine() ? &scoreboard_game_engine_globals()->stats : 0;
 }
 
 static __forceinline int scoreboard_team_out_of_range(long team_index)

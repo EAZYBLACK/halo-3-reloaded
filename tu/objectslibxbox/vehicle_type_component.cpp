@@ -61,24 +61,24 @@ __forceinline bool c_vehicle_type_human_jeep::should_override_deactivation(long 
 __forceinline bool c_vehicle_type_human_plane::kills_riders_at_terminal_velocity(long object_index) { return false; }
 __forceinline bool c_vehicle_type_human_plane::should_override_deactivation(long object_index)
 {
-    return m_forward_speed != 0.0f || m_left_speed != 0.0f || m_vertical_speed != 0.0f
+    return m_forward_speed != 0.0f || m_slide != 0.0f || m_rise != 0.0f
         || vehicle_type_component_get_object(object_index)->unit.throttle_scale != 0.0f;
 }
 __forceinline bool c_vehicle_type_alien_scout::kills_riders_at_terminal_velocity(long object_index) { return true; }
 __forceinline bool c_vehicle_type_alien_scout::should_override_deactivation(long object_index)
 {
-    return m_a != 0.0f || vehicle_type_component_get_object(object_index)->unit.throttle_scale != 0.0f;
+    return m_hover != 0.0f || vehicle_type_component_get_object(object_index)->unit.throttle_scale != 0.0f;
 }
 __forceinline bool c_vehicle_type_alien_fighter::kills_riders_at_terminal_velocity(long object_index) { return false; }
 __forceinline bool c_vehicle_type_alien_fighter::should_override_deactivation(long object_index)
 {
-    return forward != 0.0f || vertical != 0.0f || vehicle_type_component_get_object(object_index)->unit.throttle_scale != 0.0f;
+    return speed != 0.0f || slide != 0.0f || vehicle_type_component_get_object(object_index)->unit.throttle_scale != 0.0f;
 }
 __forceinline bool c_vehicle_type_mantis::compute_function_value(long vehicle_index, long function, float *value, bool *active) { return false; }
 __forceinline bool c_vehicle_type_mantis::kills_riders_at_terminal_velocity(long object_index) { return true; }
 __forceinline bool c_vehicle_type_mantis::should_override_deactivation(long object_index)
 {
-    return m_forward_throttle != 0.0f || m_lateral_throttle != 0.0f || m_turn_position != 0.0f
+    return m_speed != 0.0f || m_slide != 0.0f || m_turn_control != 0.0f
         || vehicle_type_component_get_object(object_index)->unit.throttle_scale != 0.0f;
 }
 __forceinline bool c_vehicle_type_guardian::compute_function_value(long vehicle_index, long function, float *value, bool *active) { return false; }
@@ -282,28 +282,28 @@ __forceinline void c_vehicle_type_human_tank::adjust_gravity(long vehicle_index,
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     const s_vehicle_human_tank_definition *definition
         = (s_vehicle_human_tank_definition *)TAG_GET('vehi', vehicle_definition, vehicle->object.definition)->human_tank.address;
-    vehicle_scale_gravity_for_friction_point_vehicle(vehicle_index, &vehicle->object.up, gravity, definition->gravity_adjust);
+    vehicle_scale_gravity_for_friction_point_vehicle(vehicle_index, &vehicle->object.up, gravity, definition->off_axis_gravity_scale);
 }
 __forceinline void c_vehicle_type_human_jeep::adjust_gravity(long vehicle_index, real_vector3d *gravity)
 {
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     const s_vehicle_human_jeep_definition *definition
         = (s_vehicle_human_jeep_definition *)TAG_GET('vehi', vehicle_definition, vehicle->object.definition)->jeep;
-    vehicle_scale_gravity_for_friction_point_vehicle(vehicle_index, &up, gravity, definition->gravity_adjust);
+    vehicle_scale_gravity_for_friction_point_vehicle(vehicle_index, &up, gravity, definition->off_axis_gravity_scale);
 }
 __forceinline void c_vehicle_type_alien_fighter::adjust_gravity(long vehicle_index, real_vector3d *gravity)
 {
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
-    scale_vector3d(gravity, 1.0f - vehicle->unit.throttle_scale * lift_scale, gravity);
+    scale_vector3d(gravity, 1.0f - vehicle->unit.throttle_scale * speed_anti_gravity_fraction, gravity);
 }
 static __forceinline void vehicle_type_component_mantis_adjust_gravity(c_vehicle_type_mantis *self, long vehicle_index, real_vector3d *gravity)
 {
-    if (self->m_stabilization_ticks > 0) {
+    if (self->m_legs_planted_ticks > 0) {
         const s_vehicle_mantis_definition *definition = (s_vehicle_mantis_definition *)TAG_GET('vehi', vehicle_definition,
             ((vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle))->object.definition)->mantis.address;
         real_vector3d parallel, perpendicular;
-        float dot = dot_product3d(gravity, &self->m_foot_up);
-        scale_vector3d(&self->m_foot_up, dot, &parallel);
+        float dot = dot_product3d(gravity, &self->m_last_up_vector);
+        scale_vector3d(&self->m_last_up_vector, dot, &parallel);
         subtract_vectors3d(gravity, &parallel, &perpendicular);
         scale_vector3d(&perpendicular, definition->gravity_scale, &perpendicular);
         add_vectors3d(&perpendicular, &parallel, gravity);
@@ -315,7 +315,7 @@ void c_vehicle_type_component::adjust_gravity(long index, real_vector3d *gravity
     switch (vehicle_get_type(index)) {
     case _vehicle_type_human_tank: get_type_human_tank()->adjust_gravity(index, gravity); break;
     case _vehicle_type_human_jeep: get_type_human_jeep()->adjust_gravity(index, gravity); break;
-    case _vehicle_type_human_boat: case _vehicle_type_alien_scout: break;
+    case _vehicle_type_human_plane: case _vehicle_type_alien_scout: break;
     case _vehicle_type_alien_fighter: get_type_alien_fighter()->adjust_gravity(index, gravity); break;
     case _vehicle_type_turret: break;
     case _vehicle_type_mantis: vehicle_type_component_mantis_adjust_gravity(get_type_mantis(), index, gravity); break;
@@ -336,55 +336,55 @@ void c_vehicle_type_component::deplete_function_variables(long object_index)
     switch (vehicle_type) {
     case _vehicle_type_human_tank:
         get_type_human_tank()->m_engine.gear = -1;
-        vehicle_degrade_variable(&get_type_human_tank()->m_engine.rpm);
+        vehicle_degrade_variable(&get_type_human_tank()->m_engine.engine_angular_velocity);
     case _vehicle_type_turret:
         return;
     case _vehicle_type_human_jeep:
         get_type_human_jeep()->e_braking = false;
         get_type_human_jeep()->engine.gear = -1;
-        vehicle_degrade_variable(&get_type_human_jeep()->engine.rpm);
-        vehicle_degrade_variable(&get_type_human_jeep()->turning_value);
+        vehicle_degrade_variable(&get_type_human_jeep()->engine.engine_angular_velocity);
+        vehicle_degrade_variable(&get_type_human_jeep()->turn);
         return;
-    case _vehicle_type_human_boat:
+    case _vehicle_type_human_plane:
         vehicle_degrade_variable(&get_type_human_plane()->m_forward_speed);
-        vehicle_degrade_variable(&get_type_human_plane()->m_left_speed);
-        vehicle_degrade_variable(&get_type_human_plane()->m_vertical_speed);
-        vehicle_degrade_variable(&get_type_human_plane()->m_smoothed_control);
+        vehicle_degrade_variable(&get_type_human_plane()->m_slide);
+        vehicle_degrade_variable(&get_type_human_plane()->m_rise);
+        vehicle_degrade_variable(&get_type_human_plane()->m_turn_animation_position);
         return;
     case _vehicle_type_alien_scout:
-        vehicle_degrade_variable(&get_type_alien_scout()->m_a);
+        vehicle_degrade_variable(&get_type_alien_scout()->m_hover);
         vehicle_degrade_variable(&get_type_alien_scout()->m_throttle.j);
         vehicle_degrade_variable(&get_type_alien_scout()->m_throttle.k);
-        vehicle_degrade_variable(&get_type_alien_scout()->scale);
+        vehicle_degrade_variable(&get_type_alien_scout()->m_turn_animation_position);
         return;
     case _vehicle_type_alien_fighter:
         vehicle_degrade_variable(&get_type_alien_fighter()->thrust);
-        vehicle_degrade_variable(&get_type_alien_fighter()->forward);
+        vehicle_degrade_variable(&get_type_alien_fighter()->speed);
         vehicle_degrade_variable(&get_type_alien_fighter()->turn);
-        vehicle_degrade_variable(&get_type_alien_fighter()->vertical);
-        vehicle_degrade_variable(&get_type_alien_fighter()->lift_scale);
+        vehicle_degrade_variable(&get_type_alien_fighter()->slide);
+        vehicle_degrade_variable(&get_type_alien_fighter()->speed_anti_gravity_fraction);
         return;
     case _vehicle_type_mantis:
-        vehicle_degrade_variable(&get_type_mantis()->m_forward_throttle);
-        vehicle_degrade_variable(&get_type_mantis()->m_lateral_throttle);
+        vehicle_degrade_variable(&get_type_mantis()->m_speed);
+        vehicle_degrade_variable(&get_type_mantis()->m_slide);
         return;
     case _vehicle_type_guardian:
         vehicle_degrade_variable(&get_type_guardian()->m_hover);
         return;
     case _vehicle_type_vtol:
-        engine_history_1 = get_type_vtol()->engine_a[1];
-        engine_history_2 = get_type_vtol()->engine_a[2];
-        engine_history_3 = get_type_vtol()->engine_a[3];
-        get_type_vtol()->engine_a[0] = get_type_vtol()->engine_a[0] >> 1;
-        get_type_vtol()->engine_a[1] = engine_history_1 >> 1;
-        get_type_vtol()->engine_a[2] = engine_history_2 >> 1;
-        get_type_vtol()->engine_a[3] = engine_history_3 >> 1;
+        engine_history_1 = get_type_vtol()->m_lift_effect_scale_left_history[1];
+        engine_history_2 = get_type_vtol()->m_lift_effect_scale_left_history[2];
+        engine_history_3 = get_type_vtol()->m_lift_effect_scale_left_history[3];
+        get_type_vtol()->m_lift_effect_scale_left_history[0] = get_type_vtol()->m_lift_effect_scale_left_history[0] >> 1;
+        get_type_vtol()->m_lift_effect_scale_left_history[1] = engine_history_1 >> 1;
+        get_type_vtol()->m_lift_effect_scale_left_history[2] = engine_history_2 >> 1;
+        get_type_vtol()->m_lift_effect_scale_left_history[3] = engine_history_3 >> 1;
         return;
     case _vehicle_type_chopper:
         get_type_chopper()->e_braking = false;
         get_type_chopper()->engine.gear = -1;
-        vehicle_degrade_variable(&get_type_chopper()->engine.rpm);
-        vehicle_degrade_variable(&get_type_chopper()->wheel_position);
+        vehicle_degrade_variable(&get_type_chopper()->engine.engine_angular_velocity);
+        vehicle_degrade_variable(&get_type_chopper()->turn);
         return;
     // match: 0x3697b8: unreachable hint omits dead branch check
     default: __assume(0);
@@ -416,13 +416,13 @@ void c_vehicle_type_human_plane::update_control(long index)
     const s_vehicle_human_plane_definition *definition
         = (const s_vehicle_human_plane_definition *)TAG_GET('vehi', vehicle_definition, vehicle->object.definition)->human_plane.address;
     vehicle_update_boost(index, 0);
-    m_control = vehicle_update_control_classic(index, &vehicle->object.forward, &vehicle->object.up, vehicle->unit.throttle.i, vehicle->unit.throttle.j,
-        0, 0, &definition->forward_speed, &definition->left_speed, false, false, 0, &m_forward_speed, &m_left_speed);
+    m_steering = vehicle_update_control_classic(index, &vehicle->object.forward, &vehicle->object.up, vehicle->unit.throttle.i, vehicle->unit.throttle.j,
+        0, 0, &definition->forward_speed, &definition->slide, false, false, 0, &m_forward_speed, &m_slide);
     float scale = PIN(1.0f - definition->steering_animation.interpolation_scale, 0.1f, 1.0f);
-    float limit = definition->steering_animation.maximum_angle - 0.0001f < 0.0f
-        ? k_human_plane_control_limit_fallback : definition->steering_animation.maximum_angle;
-    float step = PIN(m_control - m_smoothed_control, -limit, limit);
-    m_smoothed_control = step * scale + m_smoothed_control;
+    float limit = definition->steering_animation.interpolation_max_angle - 0.0001f < 0.0f
+        ? k_human_plane_control_limit_fallback : definition->steering_animation.interpolation_max_angle;
+    float step = PIN(m_steering - m_turn_animation_position, -limit, limit);
+    m_turn_animation_position = step * scale + m_turn_animation_position;
 }
 // @address 0x7bdd3c k_alien_scout_control_limit_fallback
 // Spelling differs from k_human_plane_control_limit_fallback on purpose (see above).
@@ -439,10 +439,10 @@ void c_vehicle_type_alien_scout::update_control(long index)
     m_steering = vehicle_update_control_classic(index, &vehicle->object.forward, &vehicle->object.up, vehicle->unit.throttle.i, vehicle->unit.throttle.j,
         &control->steering, 0, 0, 0, false, false, 0, 0, 0);
     float scale = PIN(1.0f - control->steering_animation.interpolation_scale, 0.1f, 1.0f);
-    float limit = control->steering_animation.maximum_angle - 0.0001f < 0.0f
-        ? k_alien_scout_control_limit_fallback : control->steering_animation.maximum_angle;
-    float step = PIN(m_steering - this->scale, -limit, limit);
-    this->scale = step * scale + this->scale;
+    float limit = control->steering_animation.interpolation_max_angle - 0.0001f < 0.0f
+        ? k_alien_scout_control_limit_fallback : control->steering_animation.interpolation_max_angle;
+    float step = PIN(m_steering - this->m_turn_animation_position, -limit, limit);
+    this->m_turn_animation_position = step * scale + this->m_turn_animation_position;
     vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(index, _object_mask_vehicle);
     c_animation_manager *animation = (c_animation_manager *)((char *)object + object->object.animation.offset);
     float factor = 1.0f;
@@ -450,7 +450,7 @@ void c_vehicle_type_alien_scout::update_control(long index)
         factor = 1.0f - animation_channel_get_playback_ratio((c_animation_channel *)animation);
     else if (animation->m_current_goal.state == 97)
         factor = animation_channel_get_playback_ratio((c_animation_channel *)animation);
-    this->scale *= factor;
+    this->m_turn_animation_position *= factor;
 }
 __forceinline void c_vehicle_type_guardian::update_control(long vehicle_index)
 {
@@ -546,9 +546,9 @@ void c_vehicle_type_component::reset(long object_index)
         memset(&w->engine, 0, sizeof(w->engine));
         w->engine.gear = -1;
         w->engine.desired_gear = -2;
-        w->steering.clear();
-        w->velocity.clear();
-        w->turning.clear();
+        w->ground_speed_animation_id.clear();
+        w->ground_rear_animation_id.clear();
+        w->turn_animation_id.clear();
         w->stop_counter.m_ticks = 254;
         w->braking_counter.m_ticks = 0;
         w->up = *global_up3d;
@@ -557,27 +557,27 @@ void c_vehicle_type_component::reset(long object_index)
     case 2:
     {
         float zero = vehicle_type_component_reset_zero();
-        get_type_human_plane()->m_control = zero;
-        get_type_human_plane()->m_smoothed_control = zero;
+        get_type_human_plane()->m_steering = zero;
+        get_type_human_plane()->m_turn_animation_position = zero;
         get_type_human_plane()->m_animation.clear();
         return;
     }
     case 3:
     {
         float zero = vehicle_type_component_reset_zero();
-        get_type_alien_scout()->marker.clear();
-        get_type_alien_scout()->m_b = zero;
+        get_type_alien_scout()->m_turn_animation_id.clear();
+        get_type_alien_scout()->m_gear_position = zero;
         get_type_alien_scout()->m_steering = zero;
-        get_type_alien_scout()->scale = zero;
+        get_type_alien_scout()->m_turn_animation_position = zero;
         return;
     }
     case 4:
     {
         float zero = vehicle_type_component_reset_zero();
-        get_type_alien_fighter()->lift_scale = zero;
+        get_type_alien_fighter()->speed_anti_gravity_fraction = zero;
         get_type_alien_fighter()->animation_id.clear();
         get_type_alien_fighter()->type = 0;
-        get_type_alien_fighter()->count = 255;
+        get_type_alien_fighter()->trick_tick = 255;
         return;
     }
     case 5:
@@ -599,8 +599,8 @@ void c_vehicle_type_component::reset(long object_index)
     }
     case 6:
         get_type_mantis()->m_jump_start_time = -1;
-        get_type_mantis()->m_foot_group = false;
-        get_type_mantis()->m_foot_up = *global_up3d;
+        get_type_mantis()->m_planted_leg_group = false;
+        get_type_mantis()->m_last_up_vector = *global_up3d;
         return;
     case 9:
     {
@@ -625,7 +625,7 @@ void c_vehicle_type_component::reset(long object_index)
         float zero = vehicle_type_component_reset_zero();
         get_type_vtol()->animation_ids[0].clear();
         get_type_vtol()->animation_ids[1].clear();
-        get_type_vtol()->lift = zero;
+        get_type_vtol()->m_gear_position = zero;
         return;
     }
     case 8:
@@ -634,8 +634,8 @@ void c_vehicle_type_component::reset(long object_index)
         memset(&w->engine, 0, sizeof(w->engine));
         w->engine.gear = -1;
         w->engine.desired_gear = -2;
-        w->turn.clear();
-        w->wheel.clear();
+        w->ground_speed_animation_id.clear();
+        w->turn_animation_id.clear();
         w->stop_counter.m_ticks = 254;
         w->braking_counter.m_ticks = 0;
         return;

@@ -9,7 +9,7 @@ struct animation_playback_controller;
 struct animation_event_v1
 {
     short type;
-    unsigned short ticks;
+    unsigned short time_delta;
 };
 typedef void (*animation_event_handler_v1)(unit_control_data *, const animation_event_v1 *, const char **);
 

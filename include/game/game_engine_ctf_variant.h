@@ -6,7 +6,7 @@
 enum e_ctf_option_a { _ctf_option_a_default = 0 };
 enum e_ctf_option_b { _ctf_option_b_default = 0 };
 enum e_ctf_option_c { _ctf_option_c_default = 0 };
-enum e_ctf_variant_flags { _ctf_variant_flags_0 = 0, k_ctf_variant_flags = 1 };
+enum e_ctf_variant_flags { _flag_at_home_to_score_bit = 0, k_ctf_variant_flags = 1 };
 
 class c_game_engine_ctf_variant : public c_game_engine_base_variant
 {

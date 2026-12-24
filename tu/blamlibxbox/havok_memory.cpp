@@ -203,14 +203,14 @@ bool havok_override_thread_memory_stack_allocations()
 
 bool havok_override_thread_memory_allocations(void)
 {
-    return havok_get_active_memory_allocator() == _memory_allocator_havok;
+    return havok_get_active_memory_allocator() == _memory_allocator_type_startup;
 }
 
 void c_havok_memory::allocate_chunk_batch(void **blocks, int count, int size)
 {
     if (count > 0 && size > 0)
     {
-        if (havok_get_active_memory_allocator() != _memory_allocator_havok)
+        if (havok_get_active_memory_allocator() != _memory_allocator_type_startup)
         {
             g_havok_memory_globals.runtime_pool->allocate_chunk_batch(blocks, count, size);
             if (!blocks[0])
@@ -235,7 +235,7 @@ int havok_get_available_memory(void)
 
 void havok_memory_initialize(void)
 {
-    g_havok_memory_globals.active_allocator = _memory_allocator_havok;
+    g_havok_memory_globals.active_allocator = _memory_allocator_type_startup;
     g_havok_memory_globals.initialized = true;
     g_havok_memory_globals.startup_pool = havok_memory_initialize_startup_pool(g_havok_memory_globals.memory_allocator_buffer);
     g_havok_memory_globals.runtime_pool = havok_memory_initialize_runtime_pool(g_havok_memory_globals.memory_allocator_buffer + k_startup_pool_size);
@@ -409,7 +409,7 @@ c_havok_memory::~c_havok_memory()
 void *c_havok_memory::allocate_chunk(int size, phys_memory_class memory_class)
 {
     void *result;
-    if (havok_get_active_memory_allocator() != _memory_allocator_havok)
+    if (havok_get_active_memory_allocator() != _memory_allocator_type_startup)
     {
         result = g_havok_memory_globals.runtime_pool->allocate_chunk(size, memory_class);
         if (!result)

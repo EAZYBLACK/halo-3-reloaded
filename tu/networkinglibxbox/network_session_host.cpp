@@ -48,7 +48,7 @@ bool c_network_session::does_peer_have_gamestate(long peer_index)
             s_transport_unique_identifier identifier;
             transport_secure_address_extract_identifier(&m_session_membership.get_peer(peer_index)->secure_address, &identifier);
             view = world->get_client_view_by_machine_identifier((const s_machine_identifier *)&identifier);
-            if (view && view->get_view_establishment_mode() == _simulation_view_establishment_mode_joined)
+            if (view && view->get_view_establishment_mode() == _simulation_view_establishment_mode_active)
                 result = true;
             else if (view && view->get_view_establishment_mode() == _simulation_view_establishment_mode_joining
                 && view->client_join_is_finished()
@@ -87,12 +87,12 @@ static __forceinline unsigned long network_session_host_compute_peer_score(c_net
     long peer_flag = FLAG(peer_index);
     long connectivity_mask = peer->properties.connectivity.peer_connectivity_mask & valid_peer_mask;
     long probe_mask = peer->properties.connectivity.peer_probe_mask & valid_peer_mask;
-    long bandwidth = peer->properties.downstream_bandwidth;
+    long bandwidth = peer->properties.peer_estimated_upstream_bandwidth_bps;
     if (membership->host_peer_index() == peer_index)
         connectivity_mask &= ~ignored_connectivity_mask;
     if (session->m_session_class != 2)
         bandwidth = 0xa00000;
-    unsigned long latency_bucket = (peer->properties.connectivity.latency_average_msec + 49) / 50;
+    unsigned long latency_bucket = (peer->properties.connectivity.latency_estimate_msec + 49) / 50;
     long desired_capacity = maximum(1L, network_bandwidth_get_estimated_desired_machine_capacity_of_bandwidth(bandwidth));
     long maximum_capacity = maximum(1L, network_bandwidth_get_estimated_maximum_machine_capacity_of_bandwidth(bandwidth));
     if (peer_index == membership->host_peer_index())
@@ -118,7 +118,7 @@ static __forceinline unsigned long network_session_host_compute_peer_score(c_net
         *all_peers_connected = false;
     if (bandwidth == 0)
         *all_peers_connected = false;
-    if (peer->properties.has_gamestate_bonus)
+    if (peer->properties.has_hard_drive)
         score += weights->flagged;
     long player_count_score = MAX(0, configuration->player_count_scores[peer->player_count] - 1);
     score += player_count_score * weights->player_count;
@@ -228,21 +228,21 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
             continue;
         if (!network_session_host_peer_connection_ready(membership, peer_index))
             continue;
-        if (prefer_current_host && !peer_properties->is_peer_flagged && peer_index != membership->host_peer_index())
+        if (prefer_current_host && !peer_properties->peer_upstream_estimate_is_reliable && peer_index != membership->host_peer_index())
             continue;
         long player_index = 0;
         do
         {
             const s_network_session_player *player = membership->get_player_from_peer(peer_index, player_index);
             if (player)
-                player_flags |= player->configuration.client.player_flags;
+                player_flags |= player->configuration.client.ban_flags;
         } while (++player_index < 4);
         if (player_flags & 8)
             continue;
-        if (host_preference == _bandwidth_configuration_host_preference_latency && ((player_flags & 4) || (player_flags & 0x20) || (player_flags & 0x40)))
+        if (host_preference == _host_preference_matchmaking && ((player_flags & 4) || (player_flags & 0x20) || (player_flags & 0x40)))
             continue;
-        peer_quality[peer_index] = peer_properties->connection_quality;
-        peer_latency[peer_index] = peer_properties->connectivity_badness;
+        peer_quality[peer_index] = peer_properties->connectivity_badness_rating;
+        peer_latency[peer_index] = peer_properties->host_badness_rating;
         if (network_owner_entry_is_pending(const_cast<c_network_session_membership *>(membership), peer_index) || (player_flags & 0x40))
         {
             peer_quality[peer_index] = 100;
@@ -266,7 +266,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
     memset(peer_clustered, 0, sizeof(peer_clustered));
     // In Xbox Live matchmaking, co-located multi-instance bot clusters (3+ peers sharing one public IP)
     // artificially dominate average lobby RTT via 0ms loopback pings to each other while suffering heavy
-    // host badness (connection_quality). Prefer healthy non-clustered peers with full connectivity when available,
+    // host badness (connectivity_badness_rating). Prefer healthy non-clustered peers with full connectivity when available,
     // falling back cleanly if none remain (e.g. second-team host check or host leaving).
     if (m_session_class == _network_session_class_xbox_live)
     {
@@ -407,7 +407,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
 
     if (best_score)
     {
-        long skip_count = host_preference == _bandwidth_configuration_host_preference_latency
+        long skip_count = host_preference == _host_preference_matchmaking
             ? random_range(get_local_random_seed_address(), 0, (short)best_score_count)
             : 0;
         host_peer_index = best_peer_index;
@@ -441,7 +441,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
     if (prefer_current_host && host_peer_index != membership->host_peer_index() && host_peer_index != NONE)
     {
         long current_host_peer_index = membership->host_peer_index();
-        if (host_preference == _bandwidth_configuration_host_preference_connectivity)
+        if (host_preference == _host_preference_lobby)
         {
             unsigned long weight = configuration->host_preference_weights[0].latency_tier;
             unsigned long current_score = peer_scores[current_host_peer_index] & (weight * 7);
@@ -455,7 +455,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
             unsigned long tier_weight = configuration->host_preference_weights[host_preference].quality_tier;
             long capacity_threshold;
             long tier_threshold;
-            if (host_preference == _bandwidth_configuration_host_preference_latency)
+            if (host_preference == _host_preference_matchmaking)
             {
                 capacity_threshold = configuration->capacity_threshold;
                 tier_threshold = configuration->latency_tier_threshold;
@@ -525,16 +525,16 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
                 {
                     const s_network_session_player *pl = membership->get_player_from_peer(p, pi);
                     if (pl)
-                        pflags |= pl->configuration.client.player_flags;
+                        pflags |= pl->configuration.client.ban_flags;
                 }
                 csnzprintf(line, sizeof(line),
                     "net-host:   peer=%ld%s%s name=\"%s\" valid=%d clust=%d st=%d pl=%ld nat=%ld up=%ld dn=%ld flg=%d rtt=%ldms q=%lu bad=%ld pflg=0x%lx ccnt=%u qt=%u lt=%u score=0x%lx\n",
                     p, (p == membership->local_peer_index() ? "[L]" : ""),
                     (p == membership->host_peer_index() ? "[H]" : ""),
                     name, peer_valid[p] ? 1 : 0, peer_clustered[p] ? 1 : 0, (int)peer->connection_state, peer->player_count,
-                    props->nat_type, props->upstream_bandwidth, props->downstream_bandwidth,
-                    props->is_peer_flagged ? 1 : 0, props->connectivity.latency_average_msec,
-                    props->connection_quality, props->connectivity_badness, pflags,
+                    props->nat_type, props->peer_estimated_downstream_bandwidth_bps, props->peer_estimated_upstream_bandwidth_bps,
+                    props->peer_upstream_estimate_is_reliable ? 1 : 0, props->connectivity.latency_estimate_msec,
+                    props->connectivity_badness_rating, props->host_badness_rating, pflags,
                     (unsigned)peer_connection_count[p], (unsigned)peer_quality_tier[p],
                     (unsigned)peer_latency_tier[p], peer_scores[p]);
                 line[sizeof(line) - 1] = 0;
@@ -580,10 +580,10 @@ bool c_network_session::has_multiple_potential_hosts()
     if (hopper_parameter->get_allowed())
         hopper = &hopper_parameter->m_data;
     excluded_peer_mask = 0;
-    find_good_peer_to_be_host(_bandwidth_configuration_host_preference_latency, false, false, true, NONE, 0, 0, true);
+    find_good_peer_to_be_host(_host_preference_matchmaking, false, false, true, NONE, 0, 0, true);
     do
     {
-        first_host_result = find_good_peer_to_be_host(_bandwidth_configuration_host_preference_latency, false, false, true, NONE, excluded_peer_mask, 0, false);
+        first_host_result = find_good_peer_to_be_host(_host_preference_matchmaking, false, false, true, NONE, excluded_peer_mask, 0, false);
         first_host_index = first_host_result.host_peer_index;
         if (first_host_index == NONE)
             break;
@@ -614,7 +614,7 @@ bool c_network_session::has_multiple_potential_hosts()
         do
         {
             next_host_result = find_good_peer_to_be_host(
-                _bandwidth_configuration_host_preference_latency, false, false, true, NONE, excluded_peer_mask, 0, false);
+                _host_preference_matchmaking, false, false, true, NONE, excluded_peer_mask, 0, false);
             next_host_index = next_host_result.host_peer_index;
             if (next_host_index == NONE)
                 break;

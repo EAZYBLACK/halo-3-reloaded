@@ -47,7 +47,7 @@ struct s_simulation_queue_decoded_event_data
 {
     e_simulation_event_type event_type;
     long reference_count;
-    long references[2];
+    long gamestate_indices[2];
     unsigned char payload[1024];
     long payload_size;
 };

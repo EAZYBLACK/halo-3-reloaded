@@ -21,26 +21,26 @@ struct s_matchmaking_session_properties
     unsigned long player_valid_flags[1];
     s_matchmaking_session_player_properties players[16];
     long average_skill_level;
-    long minimum_skill_level;
     long maximum_skill_level;
+    long minimum_adjusted_skill_level;
     float average_mu;
     long average_experience;
     union { unsigned long preferred_party_size_mask; c_flags_no_init<long, unsigned long, 32> preferred_party_sizes; };
     union { unsigned long acceptable_party_size_mask; c_flags_no_init<long, unsigned long, 32> acceptable_party_sizes; };
-    union { long good_host_count; long guest_count; };
-    union { long maximum_peer_nat_type; long nat_type; };
+    long good_host_count;
+    union { long maximum_peer_nat_type; long most_restrictive_nat_type; };
+    long gamer_zone;
+    long gamer_region;
     long language;
-    long country;
-    long region;
     long worst_nat_type;
     union { unsigned char composition_flags; c_flags_no_init<long, unsigned char, 8> flags; };
 };
 
 struct s_matchmaking_search_party_preferences
 {
-    long type;
-    long minimum;
-    long maximum;
+    long preference;
+    long minimum_skill_level;
+    long maximum_skill_level;
 };
 
 struct s_matchmaking_gather_party_properties

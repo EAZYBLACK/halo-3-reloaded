@@ -41,7 +41,7 @@ struct s_geometry_sampling_real_rgb_lightprobe {
 };
 struct s_geometry_test_result {
     real_point3d collision_point;
-    real_point3d position;
+    real_point3d surface_point;
     real_point2d texcoord;
     real_point2d lightmap_texcoord;
     real_vector3d normal;
@@ -50,7 +50,7 @@ struct s_geometry_test_result {
     long instance_index;
     long object_index;
     bool has_vertex_lightprobes;
-    bool has_lightmap_texcoords;
+    bool has_per_pixel_lightmaps;
     bool has_lightprobe;
     char pad71;
     s_geometry_sampling_real_rgb_lightprobe lightprobe;
@@ -62,10 +62,10 @@ struct s_geometry_test_result {
     float u;
     float v;
     long triangle_index;
-    real_point3d triangle_positions[3];
-    real_point2d triangle_texcoords[3];
-    real_point2d triangle_lightmap_texcoords[3];
-    long material_index;
+    real_point3d triangle_vertices[3];
+    real_point2d triangle_uvs[3];
+    real_point2d triangle_lightmap_uvs[3];
+    long render_method_index;
     c_global_material_type global_material;
 };
 

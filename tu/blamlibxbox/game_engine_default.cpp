@@ -167,7 +167,7 @@ static __forceinline e_game_team default_team_index_from_designator(e_multiplaye
 static __forceinline const c_game_variant *default_current_game_variant()
 {
     game_options *options = &tls_game_globals()->options;
-    return options->game_mode == 2 ? &options->game_variant : 0;
+    return options->game_mode == 2 ? &options->multiplayer_variant : 0;
 }
 static __forceinline player_datum *default_player_get(long player_index)
 {
@@ -207,7 +207,7 @@ static __forceinline c_game_statborg *default_game_engine_get_statborg()
 {
     c_game_statborg *result = 0;
     if (default_current_game_engine())
-        result = &tls_game_engine_globals()->statborg;
+        result = &tls_game_engine_globals()->stats;
     return result;
 }
 }
@@ -309,23 +309,23 @@ bool c_game_engine::build_player_nav_point(long user_index, long player_index, l
     navpoint->flags = 0;
     navpoint->type = target ? -1 : (enemy ? 1 : 0);
     navpoint->icon = -1;
-    navpoint->state = enemy ? 2 : 0;
-    navpoint->scale = 1.0f;
+    navpoint->color_type = enemy ? 2 : 0;
+    navpoint->alpha = 1.0f;
     if (target_player_index != -1 && target) {
         long unit_index = player_get(tls_player_data(), target_player_index)->unit_index;
         if (unit_index != -1 && default_object_get(unit_index)->unit.active_camouflage > 0.9f)
-            navpoint->scale = 0.0f;
+            navpoint->alpha = 0.0f;
     }
-    navpoint->object_index = player_index;
+    navpoint->navpoint_identifier = player_index;
     if (player_index == target_player_index)
         navpoint->flags |= 32;
     else
         navpoint->flags &= ~32;
     if (enemy) {
-        navpoint->name[0] = 0;
+        navpoint->navpoint_text[0] = 0;
     } else {
         ustrnzcpy_inline(name.get_buffer(), player->configuration.client.appearance.service_tag, 4);
-        name.copy_to(navpoint->name, 4);
+        name.copy_to(navpoint->navpoint_text, 4);
     }
     if (player->unit_index != -1) {
         unit_get_head_position(player->unit_index, &navpoint->position);
@@ -354,7 +354,7 @@ bool c_game_engine::build_player_nav_point(long user_index, long player_index, l
         }
         if (!enemy) {
             navpoint->icon = 1;
-            navpoint->state = 3;
+            navpoint->color_type = 3;
         }
     }
 nav_point_complete:
@@ -453,7 +453,7 @@ long c_game_engine::get_message_chud_reference() const
     s_multiplayer_globals_definition *multiplayer =
         (s_multiplayer_globals_definition *)global_tag_instances[(unsigned short)globals->multiplayer_globals.index].definition;
     s_multiplayer_runtime_globals_definition *runtime = (s_multiplayer_runtime_globals_definition *)multiplayer->runtime.address;
-    return runtime->game_intro_messages[get_type()].index;
+    return runtime->multiplayer_intro_message[get_type()].index;
 }
 
 
@@ -470,7 +470,7 @@ void c_game_engine::build_global_baseline(s_game_engine_state_data *state_data) 
 namespace {
 static __forceinline unsigned char default_global_status()
 {
-    return tls_game_engine_globals()->game_finished;
+    return tls_game_engine_globals()->game_engine_has_handled_game_end;
 }
 }
 
@@ -480,13 +480,13 @@ void c_game_engine::build_global_update(unsigned long update_mask, unsigned long
     if (update_mask & 1) {
         s_game_engine_globals *globals = (s_game_engine_globals *)game_engine_globals;
         if (state_data->initial_teams != globals->initial_team_mask ||
-            state_data->valid_designators != globals->designator_mask ||
+            state_data->valid_designators != globals->valid_team_designators ||
             state_data->valid_teams != globals->valid_team_mask ||
             state_data->active_teams != globals->active_teams ||
             state_data->ever_active_teams != globals->ever_active_teams ||
             memcmp(state_data->team_designator_to_team_index, &globals->team_mapping[0], sizeof(state_data->team_designator_to_team_index))) {
             state_data->initial_teams = globals->initial_team_mask;
-            state_data->valid_designators = globals->designator_mask;
+            state_data->valid_designators = globals->valid_team_designators;
             state_data->valid_teams = globals->valid_team_mask;
             state_data->active_teams = globals->active_teams;
             state_data->ever_active_teams = globals->ever_active_teams;
@@ -500,8 +500,8 @@ void c_game_engine::build_global_update(unsigned long update_mask, unsigned long
             sizeof(state_data->shared_team_lives));
         *actual_update_mask |= 2;
     }
-    if (update_mask & 4 && state_data->current_state != ((s_game_engine_globals *)game_engine_globals)->game_engine_state) {
-        state_data->current_state = (unsigned char)((s_game_engine_globals *)game_engine_globals)->game_engine_state;
+    if (update_mask & 4 && state_data->current_state != ((s_game_engine_globals *)game_engine_globals)->current_state) {
+        state_data->current_state = (unsigned char)((s_game_engine_globals *)game_engine_globals)->current_state;
         *actual_update_mask |= 4;
     }
     if (update_mask & 8 && ((unsigned char)state_data->game_finished != 0) != default_global_status()) {
@@ -525,7 +525,7 @@ bool c_game_engine::apply_global_update(unsigned long update_mask, const s_game_
     if (update_mask & 1) {
         s_game_engine_globals *globals = (s_game_engine_globals *)tls_game_engine_globals();
         globals->initial_team_mask = state_data->initial_teams;
-        globals->designator_mask = state_data->valid_designators;
+        globals->valid_team_designators = state_data->valid_designators;
         globals->valid_team_mask = state_data->valid_teams;
         globals->active_teams = state_data->active_teams;
         globals->ever_active_teams = state_data->ever_active_teams;
@@ -536,10 +536,10 @@ bool c_game_engine::apply_global_update(unsigned long update_mask, const s_game_
     if (update_mask & 2)
         memcpy(&((s_game_engine_globals *)tls_game_engine_globals())->team_lives[0], state_data->shared_team_lives,
             sizeof(state_data->shared_team_lives));
-    if ((update_mask & 4) && ((s_game_engine_globals *)tls_game_engine_globals())->game_engine_state != state_data->current_state)
+    if ((update_mask & 4) && ((s_game_engine_globals *)tls_game_engine_globals())->current_state != state_data->current_state)
     {
         game_engine_client_respond_to_new_state(state_data->current_state);
-        ((s_game_engine_globals *)tls_game_engine_globals())->game_engine_state = state_data->current_state;
+        ((s_game_engine_globals *)tls_game_engine_globals())->current_state = state_data->current_state;
     }
     if (update_mask & 8)
         game_finish();
@@ -584,7 +584,7 @@ namespace {
 static __forceinline const c_game_variant *game_engine_default_current_variant()
 {
     game_options *options = &tls_game_globals()->options;
-    return options->game_mode == 2 ? &options->game_variant : 0;
+    return options->game_mode == 2 ? &options->multiplayer_variant : 0;
 }
 static __forceinline long game_engine_default_seconds_to_ticks(float seconds)
 {

@@ -91,7 +91,7 @@ public:
     }
     __forceinline bool get_randomness_affects_game_state() const { return (m_flags & 2) != 0; }
     __forceinline bool interpolation_discouraged() const { return (m_flags & 0x10) != 0; }
-    __forceinline bool awaiting_transition() const { return (m_transition_flags & 1) != 0; }
+    __forceinline bool awaiting_transition() const { return (m_internal_flags & 1) != 0; }
     __forceinline bool transition_underway() const { return m_transition_channel.valid(); }
     __forceinline long get_graph_tag_index() const { return m_graph_tag_index; }
     __forceinline long get_mode_name() const { return m_current_goal.mode; }
@@ -296,13 +296,13 @@ public:
     c_animation_channel m_state_channel;
     c_animation_channel m_transition_channel;
     c_interpolator_control m_interpolator;
-    unsigned long m_mixing_board_type;
+    unsigned long m_mixing_board_definition_index;
     long m_object_index;
     long m_graph_tag_index;
     // Bits 0, 1, 4 and 6 control pause, randomness, interpolation and valid goals.
     unsigned short m_flags;
     // Bit 0 indicates an awaited transition.
-    unsigned short m_transition_flags;
+    unsigned short m_internal_flags;
     s_animation_goal_settings m_current_goal;
     s_animation_goal_settings m_previous_goal;
     real_vector3d m_transition_translation;

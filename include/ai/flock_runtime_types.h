@@ -5,42 +5,42 @@
 
 struct boid_state {
   long flock_index;
-  long next_object_index;
-  unsigned char dead;
-  unsigned char b9;
+  long next_boid_index;
+  unsigned char erase;
+  unsigned char moving;
   bool active;
-  unsigned char needs_update;
-  unsigned short update_count;
-  unsigned short w14;
-  short w16;
-  short update_timer;
-  short target_timer;
-  float f24;
-  long l28;
+  unsigned char perched;
+  unsigned short inactive_ticks;
+  unsigned short source_index;
+  short sink_index;
+  short want_to_move_ticks;
+  short target_update_ticks;
+  float scale;
+  long danger_object;
   long target_object_index;
-  short w36;
-  short attack_timer;
+  short danger_ticks;
+  short target_shooting_ticks;
   s_perlin_state perlin;
 };
 
 struct flock_datum {
-  short identifier, definition_index;
-  long tag_index;
+  short identifier, instance_index;
+  long definition_index;
   long first_boid_index;
   short boid_count;
-  short spawn_timer;
+  short boid_creation_delay_ticks;
   bool active;
-  bool check_sources;
-  bool spawning;
-  short target_boid_count;
-  short spawn_source;
-  short source_mask;
+  bool emitting;
+  bool spewing;
+  short spew_threshold;
+  short spew_source_index;
+  short active_sources;
   short used_source_mask;
-  unsigned short danger_mask;
-  real_point3d last_death_position;
-  float death_scale;
-  short death_timer;
-  real_rectangle3d bounds;
+  unsigned short threatening_players;
+  real_point3d danger_point;
+  float danger_scale;
+  short danger_ticks;
+  real_rectangle3d bounding_box;
 };
 
 struct boid_flock_definition {

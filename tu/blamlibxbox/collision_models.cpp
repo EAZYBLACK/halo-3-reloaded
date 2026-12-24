@@ -94,7 +94,7 @@ bool collision_model_test_vector(struct collision_model_instance const *__restri
     collision_model_bsp_iterator_new(&iterator, instance->model, instance->collision_model, instance->region_permutations);
     if (collision_model_bsp_iterator_next(&iterator)) {
         do {
-            unsigned long reference = iterator.index;
+            unsigned long reference = iterator.bsp_reference;
             unsigned long node_index = reference & 255;
             real_point3d local_point;
             real_vector3d local_vector;
@@ -121,7 +121,7 @@ void collision_model_bsp_iterator_new(collision_model_bsp_iterator *iterator, co
     ptrdiff_t model_address = (ptrdiff_t)model;
     size_t region_permutation_address = (size_t)region_permutations;
     iterator->model = (collision_model_definition *)collision_model;
-    iterator->index = -1;
+    iterator->bsp_reference = -1;
     if (region_permutation_address == 0) {
         memset(iterator->permutations, 0, sizeof(iterator->permutations));
         return;
@@ -181,9 +181,9 @@ void collision_model_bsp_iterator_new(collision_model_bsp_iterator *iterator, co
 bool collision_model_bsp_iterator_next(collision_model_bsp_iterator *iterator) {
  long region_index,permutation_index,bsp_index;
  s_collision_model_region *r;s_collision_model_permutation *p;
- if(iterator->index==-1) {region_index=-1;permutation_index=-1;bsp_index=-1;r=0;p=0;}
+ if(iterator->bsp_reference==-1) {region_index=-1;permutation_index=-1;bsp_index=-1;r=0;p=0;}
  else {
- region_index=(iterator->index>>24)&255;permutation_index=(iterator->index>>16)&255;bsp_index=(iterator->index>>8)&255;
+ region_index=(iterator->bsp_reference>>24)&255;permutation_index=(iterator->bsp_reference>>16)&255;bsp_index=(iterator->bsp_reference>>8)&255;
  r=(s_collision_model_region *)tag_block_get_element_with_size(&iterator->model->regions,region_index,sizeof(s_collision_model_region));
  p=(s_collision_model_permutation *)tag_block_get_element_with_size(&r->permutations,permutation_index,sizeof(s_collision_model_permutation));
  }
@@ -201,10 +201,10 @@ bool collision_model_bsp_iterator_next(collision_model_bsp_iterator *iterator) {
  } else {region_index=-1;break;}
  }
  }
- if(region_index==-1) {iterator->index=-1;iterator->bsp=0;}
+ if(region_index==-1) {iterator->bsp_reference=-1;iterator->bsp=0;}
  else {
  s_collision_model_bsp *b=(s_collision_model_bsp *)tag_block_get_element_with_size(&p->bsps,bsp_index,sizeof(s_collision_model_bsp));
- iterator->index=((region_index&255)<<24)|((permutation_index&255)<<16)|((bsp_index&255)<<8)|(b->node_index&255);
+ iterator->bsp_reference=((region_index&255)<<24)|((permutation_index&255)<<16)|((bsp_index&255)<<8)|(b->node_index&255);
  iterator->bsp=&b->bsp;
  }
  return iterator->bsp!=0;
@@ -237,7 +237,7 @@ bool collision_model_get_features_in_sphere(const collision_model_instance *inst
     collision_model_bsp_iterator_new(&iterator, instance->model, instance->collision_model, instance->region_permutations);
     while (collision_model_bsp_iterator_next(&iterator))
     {
-        unsigned long reference = iterator.index;
+        unsigned long reference = iterator.bsp_reference;
         const real_matrix4x3 *matrix = &instance->node_matrices[reference & 255];
         real_matrix4x3 inverse;
         real_point3d local_point;

@@ -75,14 +75,14 @@ struct actor_starting_location_definition
     float roll;
     long initial_movement_mode;
     short character;
-    short primary_weapon;
+    short weapon_palette_index;
     short secondary_weapon;
     char spare_after_secondary_weapon[0x30 - 0x2e];
     short vehicle_type;
     union { short seat_type; short priority; };
     short grenade_type;
-    short initial_state;
-    long actor_variant;
+    short swarm_count;
+    long variant_name;
     long vehicle_variant;
     float initial_movement_distance;
     union { short emitter_palette_index; unsigned short emitter_index; };
@@ -95,9 +95,9 @@ struct actor_starting_location_definition
     long activity_name;
     short activity_type;
     short activity_variant_index;
-    short activity_variant;
-    short patrol_point_count;
-    s_tag_block patrol_block;
+    short point_set_index;
+    short patrol_mode;
+    s_tag_block patrol_points;
 };
 typedef char starting_location_priority_offset[(offsetof(actor_starting_location_definition, priority) == 0x32) ? 1 : -1];
 typedef char squad_definition_editor_folder_offset
@@ -107,22 +107,22 @@ typedef char fire_team_definition_header_size[(sizeof(fire_team_definition) == 9
 typedef char starting_location_definition_header_size[(sizeof(actor_starting_location_definition) == 136) ? 1 : -1];
 typedef char fire_team_patrol_count_offset[(offsetof(fire_team_definition, patrol_point_count) == 68) ? 1 : -1];
 typedef char fire_team_patrol_block_offset[(offsetof(fire_team_definition, patrol_block) == 72) ? 1 : -1];
-typedef char starting_location_patrol_count_offset[(offsetof(actor_starting_location_definition, patrol_point_count) == 122) ? 1 : -1];
-typedef char starting_location_patrol_block_offset[(offsetof(actor_starting_location_definition, patrol_block) == 124) ? 1 : -1];
+typedef char starting_location_patrol_count_offset[(offsetof(actor_starting_location_definition, patrol_mode) == 122) ? 1 : -1];
+typedef char starting_location_patrol_points_offset[(offsetof(actor_starting_location_definition, patrol_points) == 124) ? 1 : -1];
 typedef char actor_starting_location_definition_initial_movement_mode_offset
     [(offsetof(actor_starting_location_definition, initial_movement_mode) == 0x24) ? 1 : -1];
-typedef char actor_starting_location_definition_initial_state_offset[(offsetof(actor_starting_location_definition, initial_state) == 0x36) ? 1 : -1];
+typedef char actor_starting_location_definition_swarm_count_offset[(offsetof(actor_starting_location_definition, swarm_count) == 0x36) ? 1 : -1];
 typedef char actor_starting_location_definition_equipment_palette_index_offset
     [(offsetof(actor_starting_location_definition, equipment_palette_index) == 0x6e) ? 1 : -1];
 typedef char actor_starting_location_definition_activity_name_offset[(offsetof(actor_starting_location_definition, activity_name) == 0x70) ? 1 : -1];
 typedef char fire_team_definition_activity_offset[(offsetof(fire_team_definition, activity) == 0x3c) ? 1 : -1];
 typedef char starting_location_starting_location_name_offset[(offsetof(actor_starting_location_definition, starting_location_name) == 0x4) ? 1 : -1];
-typedef char starting_location_primary_weapon_offset[(offsetof(actor_starting_location_definition, primary_weapon) == 0x2a) ? 1 : -1];
+typedef char starting_location_weapon_palette_index_offset[(offsetof(actor_starting_location_definition, weapon_palette_index) == 0x2a) ? 1 : -1];
 typedef char starting_location_secondary_weapon_offset[(offsetof(actor_starting_location_definition, secondary_weapon) == 0x2c) ? 1 : -1];
 typedef char starting_location_vehicle_type_offset[(offsetof(actor_starting_location_definition, vehicle_type) == 0x30) ? 1 : -1];
 typedef char starting_location_seat_type_offset[(offsetof(actor_starting_location_definition, seat_type) == 0x32) ? 1 : -1];
 typedef char starting_location_grenade_type_offset[(offsetof(actor_starting_location_definition, grenade_type) == 0x34) ? 1 : -1];
-typedef char starting_location_actor_variant_offset[(offsetof(actor_starting_location_definition, actor_variant) == 0x38) ? 1 : -1];
+typedef char starting_location_variant_name_offset[(offsetof(actor_starting_location_definition, variant_name) == 0x38) ? 1 : -1];
 typedef char starting_location_vehicle_variant_offset[(offsetof(actor_starting_location_definition, vehicle_variant) == 0x3c) ? 1 : -1];
 typedef char starting_location_initial_movement_distance_offset[(offsetof(actor_starting_location_definition, initial_movement_distance) == 0x40) ? 1 : -1];
 typedef char starting_location_emitter_palette_index_offset[(offsetof(actor_starting_location_definition, emitter_palette_index) == 0x44) ? 1 : -1];

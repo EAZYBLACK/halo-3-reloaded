@@ -266,7 +266,7 @@ bool c_start_menu_game_campaign::handle_dialog_result(const c_dialog_result_mess
             {
                 c_window_manager *manager = &g_window_manager;
                 manager->m_fade_in = 1;
-                manager->m_fade_held = 1;
+                manager->m_fade_out_and_quit_campaign = 1;
                 close_start_menu();
             }
             handled = true;
@@ -282,7 +282,7 @@ bool c_start_menu_game_campaign::handle_dialog_result(const c_dialog_result_mess
         case _start_menu_string_in_campaign_restart_level:
             if (message->get_dialog_result() == 0)
             {
-                ::simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_main_save_map);
+                ::simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_type_reset_map);
                 close_start_menu();
             }
             handled = true;
@@ -492,7 +492,7 @@ bool c_start_menu_game_campaign::handle_list_item_chosen(const c_controller_inpu
 // @address 0x4dffd8 ?create_bitmap_widget@c_start_menu_game_campaign@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 c_gui_bitmap_widget *c_start_menu_game_campaign::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name == _string_id_map_image)
+    if (definition->widget_identifier == _string_id_map_image)
         return new (0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     return new (0, 0, _ui_allocation_marker_dummy) c_gui_bitmap_widget();
 }

@@ -41,11 +41,11 @@ void export_deaths() {
         case 2: case 7: shot.owner_data.set(0,0,0); break;
         case 3: case 4:
             set_shooter_team(0);
-            game.options.game_variant.social_options_flags=1;
+            game.options.multiplayer_variant.social_options_flags=1;
             if (test==4) effect.damage.flags|=FLAG(18);
             break;
         case 5: game.options.simulation_type=4; break;
-        case 9: stats.m_stats_started=false; break;
+        case 9: stats.m_track_stats=false; break;
         case 10: shot.flags|=FLAG(7); break;
         }
         export_death_hit(test,1,160);

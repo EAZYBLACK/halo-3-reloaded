@@ -37,11 +37,11 @@ typedef char cinematic_entry_scale_offset[(offsetof(s_cinematic_object_entry, sc
 typedef char cinematic_entry_size[(sizeof(s_cinematic_object_entry) == 0x2c4) ? 1 : -1];
 
 struct s_cinematic_light_globals {
-    long light_entry_count;
+    long dynamic_light_count;
     long pad4;
     s_cinematic_light_entry light_entries[15];
     long pad128;
-    long object_entry_count;
+    long sh_light_count;
     union {
         s_cinematic_object_entry object_entries[64];
         s_light_sh_data object_sh_entries[64];
@@ -49,7 +49,7 @@ struct s_cinematic_light_globals {
 };
 
 typedef char cinematic_sh_entry_size[(sizeof(s_light_sh_data) == sizeof(s_cinematic_object_entry)) ? 1 : -1];
-typedef char cinematic_object_count_offset[(offsetof(s_cinematic_light_globals, object_entry_count) == 0x84) ? 1 : -1];
+typedef char cinematic_object_count_offset[(offsetof(s_cinematic_light_globals, sh_light_count) == 0x84) ? 1 : -1];
 typedef char cinematic_object_sh_offset[(offsetof(s_cinematic_light_globals, object_sh_entries) == 0x88) ? 1 : -1];
 typedef char cinematic_light_globals_size[(sizeof(s_cinematic_light_globals) == 0xb188) ? 1 : -1];
 

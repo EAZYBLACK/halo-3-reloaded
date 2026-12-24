@@ -222,8 +222,8 @@ void render_dispose()
 void initialize_default_shader_extern_info(s_shader_extern_info *info)
 {
     memset(info,0,sizeof(s_shader_extern_info));
-    info->object_index=-1;
-    info->skinning_offset=-1;
+    info->context=-1;
+    info->cpu_memory_pool_designator=-1;
     info->lightprobe_sample=c_geometry_sampler::m_default_lightprobe_sample;
     const real_vector3d up={0.0f,0.0f,1.0f};
     negate_vector3d(&up,&info->down);
@@ -473,8 +473,8 @@ extern "C" void render_setup_fade_constants(long user_index, float near_distance
     normalize3d(&left);
     float field_of_view = 
         camera->vertical_field_of_view > k_render_min_field_of_view[0] ? camera->vertical_field_of_view : k_render_min_field_of_view[0];
-    float aspect = (float)(camera->fullscreen_pixel_bounds.x1 - camera->fullscreen_pixel_bounds.x0) /
-        (float)(camera->fullscreen_pixel_bounds.y1 - camera->fullscreen_pixel_bounds.y0);
+    float aspect = (float)(camera->render_pixel_bounds.x1 - camera->render_pixel_bounds.x0) /
+        (float)(camera->render_pixel_bounds.y1 - camera->render_pixel_bounds.y0);
     float height = (float)tan((double)(field_of_view / 2.0f)) * far_distance;
     float width = height * aspect;
     float depth = far_distance - near_distance;

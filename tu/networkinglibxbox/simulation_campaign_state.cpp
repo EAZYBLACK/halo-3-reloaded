@@ -265,7 +265,7 @@ bool type_is_object(short type) { return type >= _hs_type_object && type <= _hs_
 long cinematic_object_hash(long object_index)
 {
     const s_cinematic_new_globals_definition *cinematic = game_cinematic_objects();
-    for (long i = 0; cinematic && i < cinematic->count; ++i)
+    for (long i = 0; cinematic && i < cinematic->object_count; ++i)
         if (cinematic->entries[i].object_index == object_index)
             return campaign_protocol::name_hash(cinematic->entries[i].name);
     return 0;
@@ -274,7 +274,7 @@ long cinematic_object_hash(long object_index)
 long cinematic_object_from_hash(long hash)
 {
     const s_cinematic_new_globals_definition *cinematic = game_cinematic_objects();
-    for (long i = 0; cinematic && i < cinematic->count; ++i)
+    for (long i = 0; cinematic && i < cinematic->object_count; ++i)
         if (campaign_protocol::name_hash(cinematic->entries[i].name) == hash)
             return cinematic->entries[i].object_index;
     return -1;
@@ -529,11 +529,11 @@ void speak(const s_speech_message &message)
         return;
     // As unit_scream has it: this machine picks which take of the line it hears.
     unit_speech_item item = {};
-    item.type = (signed char)message.type;
+    item.priority = (signed char)message.type;
     item.vocalization = -1;
     item.sound_index = message.sound_index;
-    item.dialogue_index = -1;
-    item.delay = message.delay;
+    item.vocalization_record_index = -1;
+    item.pause_time = message.delay;
     item.information.type = -1;
     item.information.subject = -1;
     item.information.target = -1;
@@ -547,16 +547,16 @@ bool action_prepare(action_request *request)
     switch (request->action) {
     case _action_custom_animation:
         return request->custom_animation.animation != -1 &&
-            (!request->custom_animation.has_facing ||
-                (valid_real_point3d(&request->custom_animation.position) && valid_real_vector3d(&request->custom_animation.facing)));
+            (!request->custom_animation.alignment_and_position_valid ||
+                (valid_real_point3d(&request->custom_animation.position) && valid_real_vector3d(&request->custom_animation.alignment)));
     case _action_posture:
-        return activities_try_and_get_posture(request->posture.posture) != 0 && (!request->posture.has_position ||
-            (valid_real_point3d(&request->posture.position) && valid_real_vector3d(&request->posture.forward)));
+        return activities_try_and_get_posture(request->posture.mode_name) != 0 && (!request->posture.point_and_alignment_valid ||
+            (valid_real_point3d(&request->posture.position) && valid_real_vector3d(&request->posture.alignment)));
     case _action_ai_impulse:
         return !request->animation.has_vector || valid_real_point3d(&request->animation.vector);
     case _action_melee_ai:
-        return !request->melee_ai.has_vector || (request->melee_ai.vector.i == request->melee_ai.vector.i &&
-            request->melee_ai.vector.j == request->melee_ai.vector.j);
+        return !request->melee_ai.align_facing || (request->melee_ai.alignment_vector.i == request->melee_ai.alignment_vector.i &&
+            request->melee_ai.alignment_vector.j == request->melee_ai.alignment_vector.j);
     case _action_smash:
         request->melee.target = -1;
         return true;
@@ -597,7 +597,7 @@ bool act(s_action_message message)
         if (!tag_index_valid('jmad', request.custom_animation.animation))
             return true;
         const long target = message.target_entity_index == -1 ? -1 : object_from_entity(message.target_entity_index);
-        request.custom_animation.target = target != -1 && object_try_and_get_and_verify_type(target, ~0ul) ? target : -1;
+        request.custom_animation.relative_object_index = target != -1 && object_try_and_get_and_verify_type(target, ~0ul) ? target : -1;
     }
     const bool started = action_submit(unit_index, &request);
     NETWORK_TRACE("S acted entity=%08lx action=%ld started=%d", message.entity_index, request.action, (int)started);
@@ -712,7 +712,7 @@ void send_world_updates(c_simulation_view *view, s_recipient &peer)
     if (telemetry.number_of_players < 1 || telemetry.number_of_players > 4)
         return;
     s_pose_message message = {};
-    message.header.id = k_pose_identifier;
+    message.header.identifier = k_pose_identifier;
     message.header.in_sequence = true;
     message.game_instance = tls_game_globals()->options.game_instance;
     message.generation = g_campaign_state.generation;
@@ -732,7 +732,7 @@ void send_world_updates(c_simulation_view *view, s_recipient &peer)
         if (entity == -1) continue;
         const unsigned slot = campaign_gameplay::entity_slot(entity);
         const auto &entry = view->m_distributed_view->entities.entries[slot];
-        if (entry.id != entity || entry.state != _replication_entity_view_state_replicated) continue;
+        if (entry.id != entity || entry.state != _replication_entity_view_state_active) continue;
         auto &history = peer.motion[slot];
         history.observe(entity, now, o->parent_object_index);
         if (o->parent_object_index != -1) continue; // the parent carries the passenger
@@ -746,7 +746,7 @@ void send_world_updates(c_simulation_view *view, s_recipient &peer)
             const auto &viewer = telemetry.players[i];
             const auto &p = o->bounding_center;
             float x = p.x - viewer.position.x, y = p.y - viewer.position.y, z = p.z - viewer.position.z;
-            float dot = x * viewer.forward.i + y * viewer.forward.j + z * viewer.forward.k;
+            float dot = x * viewer.desired_aiming_vector.i + y * viewer.desired_aiming_vector.j + z * viewer.desired_aiming_vector.k;
             unsigned interval = campaign_gameplay::pose_period(x*x+y*y+z*z, dot > 0,
                 u && u->unit.primary_trigger > 0, overflow);
             if (interval < period) period = interval;
@@ -853,7 +853,7 @@ void send_log(bool urgent)
             }
             s_batch_message message;
             message.header.in_sequence = true;
-            message.header.id = k_batch_identifier;
+            message.header.identifier = k_batch_identifier;
             message.game_instance = tls_game_globals()->options.game_instance;
             message.generation = g_campaign_state.generation;
             message.start = recipient->cursor;
@@ -884,7 +884,7 @@ void send_moment(c_simulation_world *world, const void *message, long size)
         if (!view->established()) continue;
         s_recipient *recipient = recipient_for(view);
         if (!recipient || !recipient->requested) continue;
-        const bool action = ((const s_network_message_test *)message)->id == k_action_identifier;
+        const bool action = ((const s_network_message_test *)message)->identifier == k_action_identifier;
         if (view->observer_channel_backlogged(_network_message_type_test) || (action && recipient->pending.count)) {
             if (action) {
                 s_action_message pending = *(const s_action_message *)message;
@@ -969,7 +969,7 @@ void simulation_campaign_state_receive(c_network_channel *channel, long size, co
 
     if (world->is_authority()) {
         if (!campaign_state_is_host() || !view->is_client_view()) return;
-        if (request.header.id == k_refresh_identifier) {
+        if (request.header.identifier == k_refresh_identifier) {
             if (size != (long)sizeof(s_refresh_message) || !view->established()) return;
             const auto &hint = *(const s_refresh_message *)storage;
             if (hint.generation != g_campaign_state.generation || hint.entity == -1) return;
@@ -985,9 +985,9 @@ void simulation_campaign_state_receive(c_network_channel *channel, long size, co
         }
         if (size != (long)sizeof(s_request_message))
             return;
-        if (request.header.id == k_skip_identifier)
+        if (request.header.identifier == k_skip_identifier)
             g_campaign_state.skip_requested = true;
-        if (request.header.id != k_request_identifier)
+        if (request.header.identifier != k_request_identifier)
             return;
         if (s_recipient *recipient = recipient_for(view)) {
             recipient->requested = true;
@@ -996,7 +996,7 @@ void simulation_campaign_state_receive(c_network_channel *channel, long size, co
         return;
     }
 
-    if (request.header.id == k_pose_identifier) {
+    if (request.header.identifier == k_pose_identifier) {
         const long prefix = (long)offsetof(s_pose_message, poses);
         if (!campaign_state_is_client() || view != world->get_authority_view() ||
             size <= prefix || size > (long)sizeof(s_pose_message) || (size - prefix) % sizeof(s_pose) ||
@@ -1020,12 +1020,12 @@ void simulation_campaign_state_receive(c_network_channel *channel, long size, co
         }
         return;
     }
-    if (campaign_state_is_client() && view == world->get_authority_view() && request.header.id == k_speech_identifier) {
+    if (campaign_state_is_client() && view == world->get_authority_view() && request.header.identifier == k_speech_identifier) {
         if (size == (long)sizeof(s_speech_message) && g_campaign_state.speech_count < k_speech_count)
             g_campaign_state.speech[g_campaign_state.speech_count++] = *(const s_speech_message *)storage;
         return;
     }
-    if (campaign_state_is_client() && view == world->get_authority_view() && request.header.id == k_action_identifier) {
+    if (campaign_state_is_client() && view == world->get_authority_view() && request.header.identifier == k_action_identifier) {
         if (size == (long)sizeof(s_action_message) && g_campaign_state.action_count < k_action_count_max) {
             s_action_message &action = g_campaign_state.actions[g_campaign_state.action_count++];
             action = *(const s_action_message *)storage;
@@ -1033,7 +1033,7 @@ void simulation_campaign_state_receive(c_network_channel *channel, long size, co
         }
         return;
     }
-    if (!campaign_state_is_client() || view != world->get_authority_view() || request.header.id != k_batch_identifier ||
+    if (!campaign_state_is_client() || view != world->get_authority_view() || request.header.identifier != k_batch_identifier ||
         size < header_size)
         return;
     const s_batch_message &batch = *(const s_batch_message *)storage;
@@ -1137,12 +1137,12 @@ void simulation_campaign_state_send_speech(long unit_index, const unit_speech_it
         return;
     s_speech_message message = {};
     message.header.in_sequence = true;
-    message.header.id = k_speech_identifier;
+    message.header.identifier = k_speech_identifier;
     message.game_instance = tls_game_globals()->options.game_instance;
     message.entity_index = entity_from_gamestate(unit.arguments[0]);
     message.sound_index = speech->sound_index;
-    message.type = speech->type;
-    message.delay = speech->delay;
+    message.type = speech->priority;
+    message.delay = speech->pause_time;
     send_moment(world, &message, sizeof(message));
 }
 
@@ -1163,13 +1163,13 @@ void simulation_campaign_state_send_action(long unit_index, const action_request
     if (message.entity_index == -1)
         return;
     message.target_entity_index = -1;
-    if (request->action == _action_custom_animation && request->custom_animation.target != -1) {
-        const object_datum *target = (const object_datum *)object_try_and_get_and_verify_type(request->custom_animation.target, ~0ul);
+    if (request->action == _action_custom_animation && request->custom_animation.relative_object_index != -1) {
+        const object_datum *target = (const object_datum *)object_try_and_get_and_verify_type(request->custom_animation.relative_object_index, ~0ul);
         if (target && target->gamestate_index != -1)
             message.target_entity_index = entity_from_gamestate(target->gamestate_index);
     }
     message.header.in_sequence = true;
-    message.header.id = k_action_identifier;
+    message.header.identifier = k_action_identifier;
     message.game_instance = tls_game_globals()->options.game_instance;
     NETWORK_TRACE("S action tick=%ld entity=%08lx action=%ld", game_time_get(), message.entity_index, request->action);
     send_moment(world, &message, sizeof(message));
@@ -1252,7 +1252,7 @@ static void check_motion(const unit_datum *unit, long entity)
     c_simulation_view *view = world ? world->get_authority_view() : 0;
     if (!view || !view->established() || view->observer_channel_backlogged(_network_message_type_test)) return;
     s_refresh_message hint = {};
-    hint.header.id = k_refresh_identifier;
+    hint.header.identifier = k_refresh_identifier;
     hint.header.in_sequence = true;
     hint.game_instance = tls_game_globals()->options.game_instance;
     hint.generation = g_campaign_state.generation;
@@ -1286,7 +1286,7 @@ void simulation_campaign_state_apply_pose(unit_datum *unit)
     // Never override a live control stream, an action or a player.
     if (unit->unit.simulation_actor_datum_index == -1 && unit->unit.simulation_player_identifier == -1 &&
         !unit->unit.m_unit_flags.test(_unit_flag_running_blindly) &&
-        !unit->unit.m_unit_flags.test(_unit_flag_suppress_control)) {
+        !unit->unit.m_unit_flags.test(_unit_possessed_by_recording_bit)) {
         unit->unit.throttle.i = remote.pose.x / 127.0f;
         unit->unit.throttle.j = remote.pose.y / 127.0f;
         unit->unit.throttle.k = remote.pose.z / 127.0f;
@@ -1305,7 +1305,7 @@ bool simulation_campaign_state_send_cutscene_skip()
     if (view && view->established() && now - g_campaign_state.skip_sent >= 1000) {
         s_request_message request = {};
         request.header.in_sequence = true;
-        request.header.id = k_skip_identifier;
+        request.header.identifier = k_skip_identifier;
         request.game_instance = tls_game_globals()->options.game_instance;
         view->send_message(_network_message_type_test, sizeof(request), &request, false);
         g_campaign_state.skip_sent = now;
@@ -1459,7 +1459,7 @@ void simulation_campaign_state_apply()
     if (!state.requested || state.requested_connection != view->get_connection_identifier()) {
         s_request_message request = {};
         request.header.in_sequence = true;
-        request.header.id = k_request_identifier;
+        request.header.identifier = k_request_identifier;
         request.game_instance = tls_game_globals()->options.game_instance;
         view->send_message(_network_message_type_test, sizeof(request), &request, false);
         state.requested = true;
@@ -1536,9 +1536,9 @@ void simulation_campaign_state_apply()
         case _command_cutscene_skip:
             // Only the fade: the map reset that follows the host's checkpoint load clears it.
             if (!history) {
-                cinematic_globals->skip = true;
+                cinematic_globals->cinematic_fade_out_in_progress = true;
                 cinematic_globals->start_time = game_time_get();
-                cinematic_globals->skip_end_time = 0x7fffffff;
+                cinematic_globals->cinematic_fade_out_stop_time = 0x7fffffff;
             }
             break;
         default:

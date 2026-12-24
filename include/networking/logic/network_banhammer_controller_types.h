@@ -12,7 +12,7 @@
 
 struct s_network_banhammer_controller_downloaders    // 0x2fa4
 {
-    c_http_stored_buffer_downloader<2769> user_file;
+    c_http_stored_buffer_downloader<2769> user_downloader;
     c_http_blf_simple_downloader<s_files_user_recent_players> recent_players;
 
     s_network_banhammer_controller_downloaders();
@@ -30,18 +30,18 @@ struct s_network_banhammer_controller_data {   // 0xfd8
     unsigned __int64 xuid;
     wchar_t name[16];
     unsigned long ban_flags;
-    unsigned long ban_types;
+    unsigned long ban_message_flags;
     unsigned long cheats;
     unsigned long reported;
-    long repeated_play_index;
+    long repeated_play_coefficient;
     s_network_banhammer_repeated_play_list repeated_play_list;
 
+    unsigned long user_file_download_time;
     unsigned long user_file_refresh_time;
-    unsigned long user_file_request_time;
-    gamepad_state activity_gamepad_state;
-    unsigned long last_activity_time;
-    gamepad_state session_gamepad_state;
-    unsigned long session_start_time;
+    gamepad_state last_changed_button_input;
+    unsigned long button_input_changed_time;
+    gamepad_state last_changed_stick_input;
+    unsigned long stick_input_changed_time;
     long highest_skill;
     long session_count;
 
@@ -68,17 +68,17 @@ struct s_network_banhammer_globals : s_network_banhammer_globals_base {
     unsigned char flags;
     unsigned long cheats;
     unsigned long ban_flags;
-    unsigned long ban_types;
+    unsigned long machine_ban_message_flags;
     s_network_banhammer_controller_data controllers[4];
     s_network_banhammer_remote_data remotes[64];
-    long machine_file_index;
+    long machine_file_download_time;
     long machine_file_time;
     s_network_banhammer_map_signatures map_signatures;
-    c_http_blf_simple_downloader<s_files_machine_banhammer_messages> machine_messages_downloader;
+    c_http_blf_simple_downloader<s_files_machine_banhammer_messages> map_file_manifest_downloader;
     c_http_stored_buffer_downloader<2161> machine_file_downloader;
     c_http_blf_simple_downloader<s_files_user_banhammer_messages> messages_downloader;
     s_network_banhammer_controller_downloaders controller_downloaders[4];
-    c_http_stored_buffer_downloader<1024> network_statistics_upload_downloader;
+    c_http_stored_buffer_downloader<1024> machine_uploader;
     s_network_quality_statistics network_statistics;
 
     s_network_banhammer_globals();

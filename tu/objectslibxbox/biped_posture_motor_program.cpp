@@ -35,10 +35,10 @@ void biped_posture_deactivate(long object_index)
 {
     biped_datum *datum = (biped_datum *)object_get_and_verify_type(object_index, _object_mask_biped);
     posture_motor_state *block = (posture_motor_state *)((char *)datum + datum->unit.motor_offset);
-    short flags = block->state;
+    short flags = block->generic_flags;
     if ((flags & 4) == 0)
         return;
-    block->state = flags & -5;
+    block->generic_flags = flags & -5;
     ::havok_object_rebuild(object_index, 0);
 }
 
@@ -49,7 +49,7 @@ bool biped_posture_activate(long object_index)
     posture_motor_state *block = (posture_motor_state *)((char *)datum + datum->unit.motor_offset);
     block->active = false;
     if (datum->biped.physics.m_mode != 4) {
-        block->state |= 4;
+        block->generic_flags |= 4;
         ::havok_object_rebuild(object_index, 0);
     }
     return true;
@@ -76,10 +76,10 @@ static __forceinline mover_datum *posture_object_datum_get(long index) {
 extern "C" long external_biped_posture_submit(long object_index,const c_motor_request *request)
 {
     real_point3d position=request->m_posture.position;
-    real_vector3d forward=request->m_posture.forward;
-    long posture=request->m_posture.posture;
+    real_vector3d forward=request->m_posture.alignment;
+    long posture=request->m_posture.mode_name;
     bool instant=request->m_posture.immediate;
-    bool exit=request->m_posture.exit_to_default;
+    bool exit=request->m_posture.use_posture_physics;
     mover_datum *biped=posture_object_datum_get(object_index);
     long mode=instant?12:84;
     long result=0;
@@ -90,9 +90,9 @@ extern "C" long external_biped_posture_submit(long object_index,const c_motor_re
                     result=1;
                     mover_datum *object=posture_object_datum_get(object_index);
                     c_animation_manager *animation=(c_animation_manager*)((char*)object+object->object.animation.offset);
-                    animation->m_interpolator.m_time=biped_posture_disabled_interpolation_time;
+                    animation->m_interpolator.m_seconds_elapsed=biped_posture_disabled_interpolation_time;
                     animation->m_interpolator.m_flags=0;
-                    animation->m_interpolator.m_duration=biped_posture_disabled_interpolation_time;
+                    animation->m_interpolator.m_seconds_total=biped_posture_disabled_interpolation_time;
                     object_wake(object_index);
                 }
             }
@@ -155,7 +155,7 @@ bool biped_posture_update(long object_index, struct s_animation_control_data *co
                 control.state = 12;
                 control.mode = 226;
                 short motor_offset = datum->unit.motor_offset;
-                control.moved = false;
+                control.state_is_urgent = false;
                 posture_motor_state *state = (posture_motor_state *)((char *)datum + motor_offset);
                 if ((output.flags & 4) != 0)
                 {
@@ -164,7 +164,7 @@ bool biped_posture_update(long object_index, struct s_animation_control_data *co
                         state->active = true;
                     }
                 }
-                motor_system_biped_physics_postupdate_moving(object_index, &input, &output, &control.crouch);
+                motor_system_biped_physics_postupdate_moving(object_index, &input, &output, &control.crouching);
                 updated = true;
             }
         }
@@ -176,9 +176,9 @@ bool biped_posture_update(long object_index, struct s_animation_control_data *co
         settings.flags.clear();
         requested.goals.clear();
         requested.transition.clear();
-        requested.primary.clear();
+        requested.state_flags.clear();
         motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
-        updated = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.moved)) | updated;
+        updated = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | updated;
     }
     return updated;
 }

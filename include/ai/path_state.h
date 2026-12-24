@@ -8,9 +8,9 @@
 class c_path_state
 {
 public:
-    void *m_data;
+    void *m_path_state;
 
-    c_path_state() : m_data(ai_scratch_allocate(0x281dc)) {}
+    c_path_state() : m_path_state(ai_scratch_allocate(0x281dc)) {}
     ~c_path_state();
 };
 

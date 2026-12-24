@@ -147,7 +147,7 @@ static __forceinline void unit_animation_set_target_emotion(c_animation_manager 
 // Resets the object interpolators for its mixing-board definition.
 static __forceinline void unit_animation_manager_reset_interpolators(const c_animation_manager *object)
 {
-    const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(object->m_mixing_board_type);
+    const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(object->m_mixing_board_definition_index);
     if (definition != 0 && definition->reset_interpolators != 0)
         definition->reset_interpolators(object->m_object_index);
 }
@@ -160,7 +160,7 @@ static __forceinline const c_model_animation *unit_animation_get_state_animation
 static __forceinline void unit_animation_link_component_to_slider(const c_animation_manager *object, long type, long component_index,
     long parent_slider_index, e_mixing_board_parent_slider_type parent_slider_type)
 {
-    const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(object->m_mixing_board_type);
+    const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(object->m_mixing_board_definition_index);
     long offset = definition->component_types[type].offset;
     long size = g_mixing_board_component_sizes[type];
     if (type == 0) {
@@ -183,10 +183,10 @@ long unit_animation_get_action_name(long unit_index)
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(unit, &unit->object.animation);
     c_animation_channel *action = animation->get_mixing_board_animation_channel(0);
     unsigned long result = 0xffffffff;
-    bool action_valid = action->m_enabled != 0 && action->m_graph_index != -1 &&
+    bool action_valid = action->m_initialized != 0 && action->m_graph_index != -1 &&
         (unsigned short)action->m_animation_id.m_animation_index < 32768;
     if (action_valid)
-        result = action->m_definition_index;
+        result = action->m_impulse_name;
     return result;
 }
 
@@ -207,11 +207,11 @@ bool unit_animation_allows_playback_adjustment(long unit_index, e_animation_play
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
     bool result = false;
     const c_model_animation *state_animation = unit_animation_get_state_animation(animation);
-    if (state_animation != 0 && (state_animation->animation_flags & (1 << playback_flag)) != 0)
+    if (state_animation != 0 && (state_animation->playback_flags & (1 << playback_flag)) != 0)
         result = true;
     const c_animation_channel *channel = animation->get_mixing_board_animation_channel(0);
     const c_model_animation *channel_animation = unit_animation_channel_get_animation(channel);
-    if (channel_animation != 0 && (channel_animation->animation_flags & (1 << playback_flag)) != 0)
+    if (channel_animation != 0 && (channel_animation->playback_flags & (1 << playback_flag)) != 0)
         result = true;
     return result;
 }
@@ -234,7 +234,7 @@ extern "C" bool unit_animation_allows_weapon_ik(long unit_index)
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
     bool result = true;
-    long action = animation->get_mixing_board_animation_channel(0)->m_definition_index;
+    long action = animation->get_mixing_board_animation_channel(0)->m_impulse_name;
     switch (action)
     {
         case _string_id_invalid: break;
@@ -361,13 +361,13 @@ static __forceinline void unit_animation_stop_animations(long unit_index)
     animation->reset_mixing_board();
     unit_animation->saved_weapon_type = -1;
     unit_animation->saved_weapon_class = -1;
-    unit_animation->flags.set(_unit_animation_auxilary_animations_bit, false);
+    unit_animation->flags.set(_unit_animation_showing_acceleration_bit, false);
 }
 
 
 static __forceinline c_channel_base *unit_animation_get_component(const c_animation_manager *animation, long type, long index)
 {
-    const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(animation->m_mixing_board_type);
+    const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(animation->m_mixing_board_definition_index);
     long size = type == 3 ? g_mixing_board_component_sizes[3] : g_mixing_board_component_sizes[2];
     // The mixing board is allocated directly after the manager object.
     const char *mixing_board = (const char *)animation + sizeof(c_animation_manager);
@@ -375,7 +375,7 @@ static __forceinline c_channel_base *unit_animation_get_component(const c_animat
 }
 static __forceinline bool unit_animation_channel_valid(const c_channel_base *channel)
 {
-    return channel->m_enabled != 0 && channel->m_graph_index != -1 && channel->m_animation_id.valid();
+    return channel->m_initialized != 0 && channel->m_graph_index != -1 && channel->m_animation_id.valid();
 }
 
 // @address 0x1319d0 ?unit_animation_locate_auxilary_animations@@YAXJ@Z
@@ -438,7 +438,7 @@ void unit_animation_locate_auxilary_animations(long unit_index)
         channel = unit_animation_get_component(animation, 2, 2);
         animation->setup_auxilary_channel((c_auxilary_channel *)channel, 226, 226, 83, 0x8040);
         if (unit_animation_channel_valid(channel)) auxiliary_valid = true;
-        unit_animation->flags.set(_unit_animation_auxilary_animations_bit, auxiliary_valid);
+        unit_animation->flags.set(_unit_animation_showing_acceleration_bit, auxiliary_valid);
         unit_animation_locate_constant_overlay(unit_index);
     }
 }
@@ -450,7 +450,7 @@ void unit_animation_locate_constant_overlay(long unit_index)
     s_unit_animation *unit_animation = (s_unit_animation *)object_header_block_get(object_get(unit_index), &unit->unit.animation_storage);
     const c_animation_channel *channel = animation->get_mixing_board_animation_channel(2);
     if (animation->setup_animation_channel_by_parallel_impulse((c_animation_channel *)channel, 226, 226, 491, k_animation_looping_playback_default_flags))
-        unit_animation->flags.set(_unit_animation_flag_constant_overlay_unknown, false);
+        unit_animation->flags.set(_unit_animation_playing_soft_ping, false);
 }
 
 // 0x361850
@@ -503,7 +503,7 @@ extern "C" void unit_animation_setup_weapon_aux_channels(long unit_index)
 e_unit_animation_key_frame_status unit_animation_get_key_frame_status(long unused, const c_animation_channel *model, bool primary)
 {
     e_unit_animation_key_frame_status result = _unit_animation_key_frame_status_none;
-    bool valid = model->m_enabled && model->m_graph_index != -1 && model->m_animation_id.m_animation_index >= 0;
+    bool valid = model->m_initialized && model->m_graph_index != -1 && model->m_animation_id.m_animation_index >= 0;
     if (valid) {
         const c_model_animation *part = 0;
         if (model->m_animation_id.m_animation_index >= 0)
@@ -517,9 +517,9 @@ e_unit_animation_key_frame_status unit_animation_get_key_frame_status(long unuse
         if (value == -1)
             result = _unit_animation_key_frame_status_none;
         else if (value > (long)model->m_frame_position)
-            result = _unit_animation_key_frame_status_after;
+            result = _unit_animation_key_frame_status_future;
         else
-            result = _unit_animation_key_frame_status_before;
+            result = _unit_animation_key_frame_status_past;
     }
     return result;
 }
@@ -590,7 +590,7 @@ bool unit_animation_set_animation_time(long unit_index, float time)
     if (animation->valid())
     {
         const c_animation_channel *channel = &animation->m_state_channel;
-        bool playing = channel->m_enabled != 0 && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
+        bool playing = channel->m_initialized != 0 && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
         if (playing)
             animation->m_state_channel.set_frame_position(time * 30.0f);
         result = true;
@@ -605,12 +605,12 @@ unsigned char unit_animation_is_running_damage_overlay(unsigned int overlay_unit
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(overlay_unit_index, 8195);
     long unit_animation_offset = unit->unit.animation_storage.offset;
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(unit, &unit->object.animation);
-    unsigned long mixing_board_type = animation->m_mixing_board_type;
+    unsigned long mixing_board_type = animation->m_mixing_board_definition_index;
     if (mixing_board_type <= 2)
         mixing_board = &g_mixing_board_definition_list[mixing_board_type];
     c_animation_channel *channel =
         (c_animation_channel *)((char *)animation + mixing_board->component_types[1].offset + ((unsigned long)g_mixing_board_component_sizes[1] + 0x58) * 2);
-    bool valid = channel->m_enabled != 0 && channel->m_graph_index != -1 &&
+    bool valid = channel->m_initialized != 0 && channel->m_graph_index != -1 &&
         (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
     if (valid && channel->playing()) {
         unsigned char flag = (((s_unit_animation *)((char *)unit + unit_animation_offset))->flags.get_unsafe() >> 9) & 1;
@@ -633,7 +633,7 @@ static __forceinline bool unit_animation_update_channel(const c_animation_manage
 }
 static __forceinline bool unit_animation_base_valid(const c_channel_base *channel)
 {
-    return channel->m_enabled != 0 && channel->m_graph_index != -1 && channel->m_animation_id.valid();
+    return channel->m_initialized != 0 && channel->m_graph_index != -1 && channel->m_animation_id.valid();
 }
 static __forceinline unsigned char unit_animation_interpolation_discouraged(unsigned short flags)
 {
@@ -706,7 +706,7 @@ bool unit_animation_set_weapon(long unit_index, long weapon_class, long weapon_t
                 if (task != 0 && task->valid())
                     motor_system_interrupted(unit_index, task, false);
             }
-            const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(animation->m_mixing_board_type);
+            const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(animation->m_mixing_board_definition_index);
             if (definition != 0 && definition->locate_auxilary_animations != 0)
                 definition->locate_auxilary_animations(animation->m_object_index);
         }
@@ -858,9 +858,9 @@ bool unit_animation_allows_gunner_control(long unit_index)
         long state = animation->get_state_name();
         if (!animation->state_channel_finished())
         {
-            if (state == 96 && unit_animation_get_key_frame_status(unit_index, true) != _unit_animation_key_frame_status_after)
+            if (state == 96 && unit_animation_get_key_frame_status(unit_index, true) != _unit_animation_key_frame_status_future)
                 result = false;
-            if (state == 97 && unit_animation_get_key_frame_status(unit_index, true) != _unit_animation_key_frame_status_before)
+            if (state == 97 && unit_animation_get_key_frame_status(unit_index, true) != _unit_animation_key_frame_status_past)
                 result = false;
         }
     }
@@ -974,13 +974,13 @@ void unit_animation_update_mixing_board(long unit_index)
             mixing_board_slider_update(impact_slider);
         }
         unit_seat *seat = unit_get_current_seat(unit_index);
-        if (unit_animation_is_running_damage_overlay(unit_index) && seat) impact_slider->snap_to_position(seat->soft_ping_weight);
+        if (unit_animation_is_running_damage_overlay(unit_index) && seat) impact_slider->snap_to_position(seat->ping_scale);
     } else impact_slider->snap_to_target(_slider_target_position_one);
-    state->flags.set(_unit_animation_primary_aiming_screen_bounds_bit, false);
-    state->flags.set(_unit_animation_secondary_aiming_screen_bounds_bit, false);
+    state->flags.set(_unit_animation_aiming_with_euler_screen_bit, false);
+    state->flags.set(_unit_animation_looking_with_euler_screen_bit, false);
     if (!definition->m_flags.test(_unit_definition_simple_creature_bit) && manager_state->m_graph_tag_index != -1 &&
         manager_state->m_current_goal.state != _string_id_user_animation) {
-        if (state->flags.test(_unit_animation_auxilary_animations_bit)) {
+        if (state->flags.test(_unit_animation_showing_acceleration_bit)) {
             for (long i = 0; i < 3; ++i) {
                 c_channel_base *channel = unit_animation_update_get_component(manager, 2, i);
                 if (unit_animation_update_channel_valid(channel)) {
@@ -1013,7 +1013,7 @@ void unit_animation_update_mixing_board(long unit_index)
                 real_vector3d local;
                 unit_animation_rotate_components(&matrix, input.i, input.j, input.k, &local);
                 euler_angles2d_from_vector3d(&aim_angles, &local);
-                state->flags.set(_unit_animation_primary_aiming_screen_bounds_bit, true);
+                state->flags.set(_unit_animation_aiming_with_euler_screen_bit, true);
                 if (unit_animation_update_channel_valid(aim1))
                 {
                     unit_animation_copy_bounds(state->aim_bounds, &((c_aiming_channel *)aim1)->m_yaw_min);
@@ -1052,7 +1052,7 @@ void unit_animation_update_mixing_board(long unit_index)
                             }
                         }
                     }
-                    long impulse = primary->m_definition_index;
+                    long impulse = primary->m_impulse_name;
                     switch (impulse)
                     {
                     case _string_id_reload_1:
@@ -1100,7 +1100,7 @@ void unit_animation_update_mixing_board(long unit_index)
                 look_angles.yaw -= aim_angles.yaw * weight; look_angles.pitch -= aim_angles.pitch * weight;
                 if (unit_animation_update_channel_valid(look0)) unit_animation_set_aim(look0, look_angles);
                 if (unit_animation_update_channel_valid(look1)) unit_animation_set_aim(look1, look_angles);
-                state->flags.set(_unit_animation_secondary_aiming_screen_bounds_bit, true);
+                state->flags.set(_unit_animation_looking_with_euler_screen_bit, true);
                 if (!unit_animation_update_channel_valid(look1)) {
                     look_blend_slider->snap_to_target(_slider_target_position_one);
                     unit_animation_copy_bounds(state->look_bounds, &((c_aiming_channel *)look0)->m_yaw_min);
@@ -1123,7 +1123,7 @@ void unit_animation_update_mixing_board(long unit_index)
                     state->look_bounds[1] = a[1] * inverse + b[1] * blend;
                     state->look_bounds[2] = a[2] * inverse + b[2] * blend;
                     state->look_bounds[3] = a[3] * inverse + b[3] * blend;
-                    look_blend_slider->freeze(); look_blend_slider->m_position = blend_value;
+                    look_blend_slider->freeze(); look_blend_slider->m_value = blend_value;
                 }
                 suppress = !unit_animation_allows_playback_adjustment(unit_index, _animation_playback_disable_look_screen_bit);
             }

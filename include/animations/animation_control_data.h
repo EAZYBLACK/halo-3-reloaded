@@ -7,8 +7,8 @@ struct s_animation_control_data
 {
     long mode;
     long state;
-    bool moved;
-    union { bool crouch; bool crouching; };
+    bool state_is_urgent;
+    bool crouching;
     union
     {
         long secondary_states[2];

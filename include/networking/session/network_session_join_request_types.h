@@ -20,8 +20,8 @@ struct s_network_session_join_request_player                // 0x40
     unsigned __int64 player_xuid;                           // "joining-peer-player-xuids"
     bool is_silver_or_gold_live;                            // "joining-peer-is-silver-or-gold-live"
     bool is_online_enabled;                                 // "joining-peer-is-online-enabled"
-    bool is_guest;                                          // network_session.cpp copies the player's client.guest
-    bool is_bot;                                            // network_session.cpp copies the player's client.bot
+    bool is_user_created_content_allowed;                                          // network_session.cpp copies the player's client.guest
+    bool is_friend_created_content_allowed;                                            // network_session.cpp copies the player's client.bot
     s_queried_player_global_statistics global_statistics;
     s_queried_player_hopper_statistics hopper_statistics;
 };

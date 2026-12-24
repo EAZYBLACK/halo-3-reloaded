@@ -14,12 +14,12 @@ public:
     c_orbiting_camera(long target)
     {
         m_distance = g_camera_globals.orbiting_camera_minimum_distance;
-        m_height = g_camera_globals.orbiting_camera_height;
+        m_vertical_offset = g_camera_globals.orbiting_camera_z_offset;
         m_orientation_enabled = true;
         m_movement_enabled = true;
-        m_angles.yaw = 0.0f;
-        m_distance_overridden = false;
-        m_angles.pitch = 0.0f;
+        m_orientation.yaw = 0.0f;
+        m_external_distance_set = false;
+        m_orientation.pitch = 0.0f;
         c_orbiting_camera::set_target(target);
     }
 
@@ -34,18 +34,18 @@ public:
     // March: observer_director.obj inline; the next update starts a transition to the new distance
     void set_distance(float distance)
     {
-        m_distance_overridden = true;
+        m_external_distance_set = true;
         m_distance = distance;
     }
 
 private:
     friend class c_director;
-    real_euler_angles2d m_angles;
+    real_euler_angles2d m_orientation;
     float m_distance;
-    float m_height;
+    float m_vertical_offset;
     bool m_orientation_enabled;
     bool m_movement_enabled;
-    bool m_distance_overridden;
+    bool m_external_distance_set;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)

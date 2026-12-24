@@ -175,7 +175,7 @@ static __forceinline bool network_join_online_title_connected()
 static __forceinline bool network_join_managed_session_created(long index)
 {
   network_join_managed_session_status status;
-  return managed_session_get_status(&status, index)->test(_managed_session_status_created);
+  return managed_session_get_status(&status, index)->test(_managed_session_creation_succeeded_bit);
 }
 static __forceinline void network_join_leave_squad(c_network_session *session)
 {
@@ -342,8 +342,8 @@ void network_join_update()
       c_flags<e_session_creation_flags, unsigned char, 4> flags;
       network_join_session_disconnect(target_session);
       target_session->m_session_type = _network_session_type_squad;
-      flags.set(_session_creation_flag_local, true);
-      flags.set(_session_creation_flag_squad, online);
+      flags.set(_session_creation_master_bit, true);
+      flags.set(_session_creation_uses_presence_bit, online);
       target_session->join_remote_session(flags, data->remote_join_data.session_class,
         (e_transport_platform)data->remote_join_data.timestamp,
         &data->remote_join_data.identifier, &data->remote_join_data.key, &data->remote_join_data.address,
@@ -419,9 +419,9 @@ void network_join_update()
             c_flags<e_session_creation_flags, unsigned char, 4> flags;
             bool squad = active_join_data->join_type == 0;
             bool group = active_join_data->join_type == 1;
-            flags.set(_session_creation_flag_local, squad);
-            flags.set(_session_creation_flag_squad, squad);
-            flags.set(_session_creation_flag_group, group);
+            flags.set(_session_creation_master_bit, squad);
+            flags.set(_session_creation_uses_presence_bit, squad);
+            flags.set(_session_creation_uses_arbitration_bit, group);
             flags.set(_session_creation_flag_matchmaking, group);
             destination_session->create_host_session(flags, _network_session_class_xbox_live, _transport_platform_xenon,
               &source_session->m_session_membership, contexts, 2);
@@ -430,9 +430,9 @@ void network_join_update()
             c_flags<e_session_creation_flags, unsigned char, 4> flags;
             bool squad = active_join_data->join_type == 0;
             bool group = active_join_data->join_type == 1;
-            flags.set(_session_creation_flag_local, squad);
-            flags.set(_session_creation_flag_squad, squad);
-            flags.set(_session_creation_flag_group, group);
+            flags.set(_session_creation_master_bit, squad);
+            flags.set(_session_creation_uses_presence_bit, squad);
+            flags.set(_session_creation_uses_arbitration_bit, group);
             flags.set(_session_creation_flag_matchmaking, group);
             destination_session->join_remote_session(flags, active_join_data->session_class,
               (e_transport_platform)active_join_data->timestamp, &active_join_data->identifier,
@@ -509,8 +509,8 @@ void network_join_update()
           if (active_join_data->join_type == 0) {
             destination_session->m_session_type = _network_session_type_squad;
             contexts = k_network_join_squad_contexts;
-            flags.set(_session_creation_flag_local, true);
-            flags.set(_session_creation_flag_squad, true);
+            flags.set(_session_creation_master_bit, true);
+            flags.set(_session_creation_uses_presence_bit, true);
           } else {
             destination_session->m_session_type = _network_session_type_group;
             contexts = g_network_join_group_contexts;
@@ -519,7 +519,7 @@ void network_join_update()
             long game_type = online_constant_get_game_type(hopper->is_ranked);
             g_network_join_group_contexts[0].value = game_mode;
             g_network_join_group_contexts[1].value = game_type;
-            flags.set(_session_creation_flag_group, true);
+            flags.set(_session_creation_uses_arbitration_bit, true);
             flags.set(_session_creation_flag_matchmaking, true);
           }
           network_join_session_disconnect(destination_session);
@@ -826,12 +826,12 @@ extern "C" long network_join_map_refuse_reason_to_join_result(bool joining_group
   case _network_join_refuse_reason_host_version_too_low: result = 9; break;
   case 4: case _network_join_refuse_reason_session_disbanded: case _network_join_refuse_reason_rejected_by_host: result = 3; break;
   case 5: result = 5; break;
-  case _network_join_refuse_reason_squad_full: result = 4; break;
+  case _network_join_refuse_reason_session_full: result = 4; break;
   case _network_join_refuse_reason_in_matchmaking: result = 6; break;
   case _network_join_refuse_reason_player_not_online_enabled: result = 16; break;
-  case _network_join_refuse_reason_alternate_host: result = 19; break;
-  case _network_join_refuse_reason_still_connected: result = 17; break;
-  case _network_join_refuse_reason_local_host: result = 18; break;
+  case _network_join_refuse_reason_user_content_not_permitted: result = 19; break;
+  case _network_join_refuse_reason_film_in_progress: result = 17; break;
+  case _network_join_refuse_reason_campaign_in_progress: result = 18; break;
   }
   return result;
 }
@@ -1018,7 +1018,7 @@ extern "C" void network_join_calculate_full_queue_desirability(const c_network_s
           &entry->search_properties,
           (long *)(&score));
     if (result == 0) {
-      network_join_acknowledge_join_request(group, &entry->address, _network_join_refuse_reason_squad_full);
+      network_join_acknowledge_join_request(group, &entry->address, _network_join_refuse_reason_session_full);
       network_join_remove_join_from_queue_internal(entry);
     } else {
       if (result == 1)

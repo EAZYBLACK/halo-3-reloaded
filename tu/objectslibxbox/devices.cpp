@@ -183,22 +183,22 @@ void device_unplace(long object_index)
             datum_delete(g_device_groups_data, position_group_index);
     }
     device->position_group_index = -1;
-    device->position_control.position = 0.0f;
-    device->position_control.velocity = 0.0f;
-    device->position_control.duration = 0.0f;
-    device->position_control.deceleration_start = 0.0f;
-    device->position_control.deceleration_duration = 0.0f;
+    device->position_control.current_position = 0.0f;
+    device->position_control.current_velocity = 0.0f;
+    device->position_control.time_remaining = 0.0f;
+    device->position_control.cruise_start_time = 0.0f;
+    device->position_control.cruise_end_time = 0.0f;
     device->position_control.cruise_velocity = 0.0f;
-    device->position_control.final_velocity = 0.0f;
-    device->position_control.target_position = 0.0f;
-    device->power_and_overlay_control.position = 0.0f;
-    device->power_and_overlay_control.velocity = 0.0f;
-    device->power_and_overlay_control.duration = 0.0f;
-    device->power_and_overlay_control.deceleration_start = 0.0f;
-    device->power_and_overlay_control.deceleration_duration = 0.0f;
+    device->position_control.exit_velocity = 0.0f;
+    device->position_control.exit_pos = 0.0f;
+    device->power_and_overlay_control.current_position = 0.0f;
+    device->power_and_overlay_control.current_velocity = 0.0f;
+    device->power_and_overlay_control.time_remaining = 0.0f;
+    device->power_and_overlay_control.cruise_start_time = 0.0f;
+    device->power_and_overlay_control.cruise_end_time = 0.0f;
     device->power_and_overlay_control.cruise_velocity = 0.0f;
-    device->power_and_overlay_control.final_velocity = 0.0f;
-    device->power_and_overlay_control.target_position = 0.0f;
+    device->power_and_overlay_control.exit_velocity = 0.0f;
+    device->power_and_overlay_control.exit_pos = 0.0f;
 }
 
 // @address 0x36e5b0 ?device_delete@@YAXJ@Z
@@ -351,18 +351,18 @@ void setup_device_animation_control(s_device_animation_control *control, float t
     float deceleration_start = duration - acceleration_duration;
     deceleration_duration = DEVICES_MIN(deceleration_start, deceleration_duration);
 
-    float initial_position = DEVICES_PIN(control->position, 0.0f, 1.0f);
+    float initial_position = DEVICES_PIN(control->current_position, 0.0f, 1.0f);
     float final_position = DEVICES_PIN(target_position, 0.0f, 1.0f);
     float distance = final_position - initial_position;
 
-    control->position = final_position;
-    control->velocity = final_velocity;
-    control->duration = 0.0f;
-    control->deceleration_start = 0.0f;
-    control->deceleration_duration = 0.0f;
+    control->current_position = final_position;
+    control->current_velocity = final_velocity;
+    control->time_remaining = 0.0f;
+    control->cruise_start_time = 0.0f;
+    control->cruise_end_time = 0.0f;
     control->cruise_velocity = 0.0f;
-    control->final_velocity = 0.0f;
-    control->target_position = final_position;
+    control->exit_velocity = 0.0f;
+    control->exit_pos = final_position;
 
     if (fabsf(duration) < 0.0001f)
         return;
@@ -371,14 +371,14 @@ void setup_device_animation_control(s_device_animation_control *control, float t
 
     float half_acceleration = acceleration_duration * 0.5f;
     float half_deceleration = deceleration_duration * 0.5f;
-    control->target_position = final_position;
-    control->position = initial_position;
-    control->velocity = initial_velocity;
-    control->duration = duration;
-    control->deceleration_start = deceleration_start;
-    control->deceleration_duration = deceleration_duration;
+    control->exit_pos = final_position;
+    control->current_position = initial_position;
+    control->current_velocity = initial_velocity;
+    control->time_remaining = duration;
+    control->cruise_start_time = deceleration_start;
+    control->cruise_end_time = deceleration_duration;
     control->cruise_velocity = 0.0f;
-    control->final_velocity = final_velocity;
+    control->exit_velocity = final_velocity;
 
     float cruise_time = (deceleration_start - deceleration_duration) + half_deceleration + half_acceleration;
     if (cruise_time != 0.0f)
@@ -422,22 +422,22 @@ bool device_new(long object_index, object_placement_data *placement, bool *out_o
     device->power_group_index = -1;
     device->position_channel.initialize();
     device->power_and_overlay_track_channel.initialize();
-    device->position_control.position = 0.0f;
-    device->position_control.velocity = 0.0f;
-    device->position_control.duration = 0.0f;
-    device->position_control.deceleration_start = 0.0f;
-    device->position_control.deceleration_duration = 0.0f;
+    device->position_control.current_position = 0.0f;
+    device->position_control.current_velocity = 0.0f;
+    device->position_control.time_remaining = 0.0f;
+    device->position_control.cruise_start_time = 0.0f;
+    device->position_control.cruise_end_time = 0.0f;
     device->position_control.cruise_velocity = 0.0f;
-    device->position_control.final_velocity = 0.0f;
-    device->position_control.target_position = 0.0f;
-    device->power_and_overlay_control.position = 0.0f;
-    device->power_and_overlay_control.velocity = 0.0f;
-    device->power_and_overlay_control.duration = 0.0f;
-    device->power_and_overlay_control.deceleration_start = 0.0f;
-    device->power_and_overlay_control.deceleration_duration = 0.0f;
+    device->position_control.exit_velocity = 0.0f;
+    device->position_control.exit_pos = 0.0f;
+    device->power_and_overlay_control.current_position = 0.0f;
+    device->power_and_overlay_control.current_velocity = 0.0f;
+    device->power_and_overlay_control.time_remaining = 0.0f;
+    device->power_and_overlay_control.cruise_start_time = 0.0f;
+    device->power_and_overlay_control.cruise_end_time = 0.0f;
     device->power_and_overlay_control.cruise_velocity = 0.0f;
-    device->power_and_overlay_control.final_velocity = 0.0f;
-    device->power_and_overlay_control.target_position = 0.0f;
+    device->power_and_overlay_control.exit_velocity = 0.0f;
+    device->power_and_overlay_control.exit_pos = 0.0f;
     return true;
 }
 
@@ -476,14 +476,14 @@ bool device_set_overlay_track(long object_index, long value)
         {
             unsigned char ok;
             float zero = k_real_zero_storage;
-            state->power_and_overlay_control.position = zero;
-            state->power_and_overlay_control.velocity = zero;
-            state->power_and_overlay_control.duration = zero;
-            state->power_and_overlay_control.deceleration_start = zero;
-            state->power_and_overlay_control.deceleration_duration = zero;
+            state->power_and_overlay_control.current_position = zero;
+            state->power_and_overlay_control.current_velocity = zero;
+            state->power_and_overlay_control.time_remaining = zero;
+            state->power_and_overlay_control.cruise_start_time = zero;
+            state->power_and_overlay_control.cruise_end_time = zero;
             state->power_and_overlay_control.cruise_velocity = zero;
-            state->power_and_overlay_control.final_velocity = zero;
-            state->power_and_overlay_control.target_position = zero;
+            state->power_and_overlay_control.exit_velocity = zero;
+            state->power_and_overlay_control.exit_pos = zero;
             result = device_setup_power_and_overlay_track_animation_channel(object_index, value);
             ok = (unsigned char)result;
             if (ok == 0)
@@ -586,8 +586,8 @@ static __forceinline float devices_animation_control_update_velocity(s_device_an
     float rate = (target_velocity - velocity) / time;
     float minimum_velocity = DEVICES_MIN(velocity, cruise_velocity);
     float maximum_velocity = DEVICES_MAX(velocity, cruise_velocity);
-    control->velocity = rate * seconds_per_tick + velocity;
-    return DEVICES_PIN(control->velocity, minimum_velocity, maximum_velocity);
+    control->current_velocity = rate * seconds_per_tick + velocity;
+    return DEVICES_PIN(control->current_velocity, minimum_velocity, maximum_velocity);
 }
 
 // @address 0x36f480 device_update_animation_control
@@ -599,44 +599,44 @@ extern "C" bool device_update_animation_control(long object_index, s_device_anim
     if (channel->valid())
     {
         float seconds_per_tick = game_time_globals->tick_length;
-        float current_velocity = control->velocity;
+        float current_velocity = control->current_velocity;
         if (fabsf(current_velocity) < k_device_animation_minimum_velocity)
-            control->velocity = current_velocity < 0.0f ? -k_device_animation_minimum_velocity : k_device_animation_minimum_velocity;
-        float duration = DEVICES_MAX(control->duration - seconds_per_tick, 0.0f);
-        control->duration = duration;
+            control->current_velocity = current_velocity < 0.0f ? -k_device_animation_minimum_velocity : k_device_animation_minimum_velocity;
+        float duration = DEVICES_MAX(control->time_remaining - seconds_per_tick, 0.0f);
+        control->time_remaining = duration;
         if (fabsf(duration) < 0.0001f)
         {
             finished = true;
-            control->duration = 0.0f;
-            control->velocity = control->final_velocity;
-            control->position = control->target_position;
+            control->time_remaining = 0.0f;
+            control->current_velocity = control->exit_velocity;
+            control->current_position = control->exit_pos;
         }
         else if (duration < seconds_per_tick * 2.0f)
         {
-            control->position = (control->target_position - control->position) / duration + control->position;
+            control->current_position = (control->exit_pos - control->current_position) / duration + control->current_position;
         }
         else
         {
-            float acceleration_time = DEVICES_MAX(duration - control->deceleration_start, 0.0f);
-            float cruise_time = DEVICES_MAX(duration - control->deceleration_duration, 0.0f);
-            float deceleration_time = DEVICES_MIN(duration, control->deceleration_duration);
+            float acceleration_time = DEVICES_MAX(duration - control->cruise_start_time, 0.0f);
+            float cruise_time = DEVICES_MAX(duration - control->cruise_end_time, 0.0f);
+            float deceleration_time = DEVICES_MIN(duration, control->cruise_end_time);
             float cruise_velocity = control->cruise_velocity;
-            float velocity = control->velocity;
+            float velocity = control->current_velocity;
             if (acceleration_time > 0.0f)
-                control->velocity = devices_animation_control_update_velocity(
+                control->current_velocity = devices_animation_control_update_velocity(
                     control, velocity, cruise_velocity, cruise_velocity, acceleration_time, seconds_per_tick);
             else if (cruise_time > 0.0f)
-                control->velocity = devices_animation_control_update_velocity(
+                control->current_velocity = devices_animation_control_update_velocity(
                     control, velocity, cruise_velocity, cruise_velocity, cruise_time, seconds_per_tick);
             else
-                control->velocity = devices_animation_control_update_velocity(
-                    control, velocity, cruise_velocity, control->final_velocity, deceleration_time, seconds_per_tick);
-            control->position = control->velocity * seconds_per_tick + control->position;
-            setup_device_animation_control(control, control->target_position, duration, acceleration_time, deceleration_time,
-                control->velocity, control->final_velocity);
+                control->current_velocity = devices_animation_control_update_velocity(
+                    control, velocity, cruise_velocity, control->exit_velocity, deceleration_time, seconds_per_tick);
+            control->current_position = control->current_velocity * seconds_per_tick + control->current_position;
+            setup_device_animation_control(control, control->exit_pos, duration, acceleration_time, deceleration_time,
+                control->current_velocity, control->exit_velocity);
         }
-        control->position = DEVICES_PIN(control->position, 0.0f, 1.0f);
-        playback_ratio = control->position;
+        control->current_position = DEVICES_PIN(control->current_position, 0.0f, 1.0f);
+        playback_ratio = control->current_position;
         channel->update_to_playback_ratio(playback_ratio, manager, object_animation_callback, object_index);
         device->device_flags |= 4;
     }
@@ -716,14 +716,14 @@ extern "C" bool device_set_position_track(long device_index, long animation_name
                                 }
                             }
                         }
-                        device->position_control.position = 0.0f;
-                        device->position_control.velocity = 0.0f;
-                        device->position_control.duration = 0.0f;
-                        device->position_control.deceleration_start = 0.0f;
-                        device->position_control.deceleration_duration = 0.0f;
+                        device->position_control.current_position = 0.0f;
+                        device->position_control.current_velocity = 0.0f;
+                        device->position_control.time_remaining = 0.0f;
+                        device->position_control.cruise_start_time = 0.0f;
+                        device->position_control.cruise_end_time = 0.0f;
                         device->position_control.cruise_velocity = 0.0f;
-                        device->position_control.final_velocity = 0.0f;
-                        device->position_control.target_position = 0.0f;
+                        device->position_control.exit_velocity = 0.0f;
+                        device->position_control.exit_pos = 0.0f;
                         device->device_position = 0.0f;
                         device->position_velocity = 0.0f;
                         if (animated && device->parent_object_index == -1)
@@ -790,7 +790,7 @@ extern "C" bool device_set_position_track(long device_index, long animation_name
                                 delta.i = last.position.x - first.position.x;
                                 float distance_squared = delta.i * delta.i + delta.j * delta.j + delta.k * delta.k;
                                 if (distance_squared > 0.0f)
-                                    device->position_control.velocity = sqrtf(distance_squared) * velocity;
+                                    device->position_control.current_velocity = sqrtf(distance_squared) * velocity;
                             }
                         }
                         object_wake(device_index);

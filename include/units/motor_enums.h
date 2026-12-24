@@ -118,7 +118,7 @@ enum e_motor_program {
     _motor_program_phase = 12,
     _motor_program_creature_ground = 13,
     _motor_program_creature_flying = 14,
-    _motor_program_effect_scenery = 15
+    _motor_program_giant_scarab = 15
 };
 
 enum e_motor_task {
@@ -159,7 +159,7 @@ enum e_motor_task {
     _motor_task_posture = 36,
     _motor_task_transient_posture = 37,
     _motor_task_hoist = 38,
-    _motor_task_custom_animation = 39,
+    _motor_task_play_animation = 39,
     _motor_task_stop_animation = 40,
     _motor_task_leap_anticipation = 41,
     _motor_task_leap_recovery = 43,
@@ -171,19 +171,18 @@ enum e_motor_result {
     _motor_result_none = 0,
     _motor_result_failed = 0,
     _motor_result_failure = 0,
-    _motor_result_pending = 1,
-    _motor_result_success = 2
+    _motor_immediate = 1,
+    _motor_persistent = 2
 };
 
 enum e_motor_resource {
     _motor_resource_none = -1,
-    _motor_resource_0 = 0,
+    _motor_resource_state = 0,
     _motor_resource_base = 0,
-    _motor_resource_1 = 1,
     _motor_resource_overlay = 1,
-    _motor_resource_2 = 2,
+    _motor_resource_primary_impulse = 2,
     _units_primary_weapon_resource = 2,
-    _motor_resource_3 = 3,
+    _motor_resource_secondary_impulse = 3,
     _units_secondary_weapon_resource = 3
 };
 

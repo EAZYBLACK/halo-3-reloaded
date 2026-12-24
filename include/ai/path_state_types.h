@@ -13,19 +13,19 @@ struct path_debug_storage;
 // Search records and scratch state, as indexed by path.cpp's heap and hash walkers.
 struct path_node
 {
-    short pad0;
+    short child_node_index;
     short parent_node_index;
-    c_sector_ref link_sector_ref;
+    c_sector_ref parent_node_sector_ref;
     c_sector_ref sector_ref;
-    bool flag_c;
-    bool flag_d;
+    bool step_sector;
+    bool perch_sector;
     short pad_e;
     path_step_source source;
-    c_ai_point3d point;
-    float x28, x2c, x30, x34;
+    c_ai_point3d entry_point;
+    float linear_distance_to_entry_point, closest_approach_to_attractor, path_distance_from_origin, cumulative_cost;
     float total_cost_estimate;
     short quantized_cost_estimate;
-    short x3e;
+    short depth;
     short heap_location;
     short pad42;
 };
@@ -36,26 +36,26 @@ struct path_state
 {
     path_input input;
     path_debug_storage *debug;
-    c_path_destination goal;
-    bool has_goal;
+    c_path_destination destination;
+    bool destination_valid;
     path_error_info error;
-    short best_node_index;
-    float best_x98, best_x9c;
+    short closest_node_index;
+    float closest_distance, closest_cost_estimate;
     c_ai_point3d best_point;
-    bool another_flag;
+    bool force_destructible;
     char padb1;
     short node_count;
     path_node node_list[2048];
     short heap_count;
     path_heap_entry heap[2049];
-    unsigned short hash_buckets[8192];
+    unsigned short hash_table[8192];
     special_movement movement;
     actor_moving_reserved_hints cache;
     flight_evaluation_cache flight_cache;
 };
 
 typedef char path_node_size[(sizeof(path_node) == 0x44) ? 1 : -1];
-typedef char path_node_point_offset[(offsetof(path_node, point) == 0x18) ? 1 : -1];
+typedef char path_node_entry_point_offset[(offsetof(path_node, entry_point) == 0x18) ? 1 : -1];
 typedef char path_state_size[(sizeof(void *) != 4 || ((sizeof(path_state) == 0x281dc))) ? 1 : -1];
 typedef char path_state_error_offset[(sizeof(void *) != 4 || ((offsetof(path_state, error) == 0x78))) ? 1 : -1];
 typedef char path_state_nodes_offset[(sizeof(void *) != 4 || ((offsetof(path_state, node_list) == 0xb4))) ? 1 : -1];

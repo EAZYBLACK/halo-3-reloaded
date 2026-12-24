@@ -9,20 +9,20 @@
 struct s_observer_command
 {
     unsigned long flags;
-    real_point3d position;
     real_point3d focus_position;
-    real_vector2d focus_offset;
+    real_point3d focus_offset;
+    real_vector2d view_offset;
     float focus_distance;
     float field_of_view;
     real_vector3d forward;
     real_vector3d up;
     // Point view of the velocity for the point validation helpers.
-    union { real_vector3d velocity; real_point3d velocity_as_point; };
-    real_matrix4x3 focus_matrix;
-    long crosshair_type;
-    real_point3d parent_position;
+    union { real_vector3d focus_velocity; real_point3d velocity_as_point; };
+    real_matrix4x3 focus_space;
+    long relative_space_identifier;
+    real_point3d safe_position;
     float timer;
-    long ignore_object_indices[2];
+    long collision_ignore_objects[2];
     long ignore_object_count;
     real_point3d pill_base;
     float pill_height;
@@ -38,7 +38,7 @@ typedef char observer_command_fov_offset[(offsetof(s_observer_command, field_of_
 typedef char observer_command_forward_offset[(offsetof(s_observer_command, forward) == 44) ? 1 : -1];
 typedef char observer_command_up_offset[(offsetof(s_observer_command, up) == 56) ? 1 : -1];
 
-typedef char observer_command_velocity_offset[(offsetof(s_observer_command, velocity) == 68) ? 1 : -1];
+typedef char observer_command_focus_velocity_offset[(offsetof(s_observer_command, focus_velocity) == 68) ? 1 : -1];
 typedef char observer_command_parameter_flags_offset[(offsetof(s_observer_command, parameter_flags) == 184) ? 1 : -1];
 typedef char observer_command_parameter_timers_offset[(offsetof(s_observer_command, parameter_timers) == 192) ? 1 : -1];
 

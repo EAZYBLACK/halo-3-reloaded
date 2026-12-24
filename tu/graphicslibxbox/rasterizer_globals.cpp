@@ -66,7 +66,7 @@ void rasterizer_globals_initialize(void)
     g_rasterizer_timing_globals.present_free_initialized = true;
 
     rasterizer_globals.presentation_interval = 5;
-    rasterizer_globals.vblank_callback_installed = true;
+    rasterizer_globals.initialized = true;
     D3DDevice_SetVerticalBlankCallback(c_rasterizer::get_device(), (D3DVBLANKCALLBACK)rasterizer_vblank_callback);
 }
 
@@ -80,8 +80,8 @@ void rasterizer_globals_vblank_callback(unsigned long swap_index)
     if (swap_index == previous_swap_index)
         return;
 
-    long delta = (long)(__int64)rasterizer_globals.vblank_index - (long)(__int64)rasterizer_globals.last_vblank_index;
-    rasterizer_globals.last_vblank_index = rasterizer_globals.vblank_index;
+    long delta = (long)(__int64)rasterizer_globals.vblank_index - (long)(__int64)rasterizer_globals.flip_vblank_index;
+    rasterizer_globals.flip_vblank_index = rasterizer_globals.vblank_index;
 
     PSLIST_ENTRY entry = InterlockedFlushSList(&g_rasterizer_timing_globals.present_pending_records);
     __lwsync();
@@ -130,9 +130,9 @@ void rasterizer_globals_vblank_callback(unsigned long swap_index)
     }
 
     if (delta > 0) {
-        rasterizer_globals.frame_delta.set(delta);
-        rasterizer_globals.frame_deltas[rasterizer_globals.frame_delta_index] = delta;
-        rasterizer_globals.frame_delta_index = (rasterizer_globals.frame_delta_index + 1) % k_frame_delta_count;
+        rasterizer_globals.most_recent_delta.set(delta);
+        rasterizer_globals.flip_deltas[rasterizer_globals.next_flip_delta_index] = delta;
+        rasterizer_globals.next_flip_delta_index = (rasterizer_globals.next_flip_delta_index + 1) % k_frame_delta_count;
     }
 }
 
@@ -141,10 +141,10 @@ float rasterizer_get_average_frame_delta(void)
 {
     float total = 0.0f;
     float count = 0.0f;
-    long current = rasterizer_globals.frame_delta_index;
+    long current = rasterizer_globals.next_flip_delta_index;
     short index = (short)((current + k_frame_delta_count - 1) % k_frame_delta_count);
     while (index != current) {
-        total += (float)rasterizer_globals.frame_deltas[index];
+        total += (float)rasterizer_globals.flip_deltas[index];
         count += 1.0f;
         index = (short)((index + k_frame_delta_count - 1) % k_frame_delta_count);
     }

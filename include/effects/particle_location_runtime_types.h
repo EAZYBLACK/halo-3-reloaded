@@ -25,15 +25,15 @@ class c_particle_location
 {
 public:
     union { unsigned short salt; short identifier; };
-    union { unsigned char flags; unsigned char m_random_seed; };
+    union { unsigned char random_seed; unsigned char m_random_seed; };
     char reserved_identifier;
     unsigned long state;
-    long first_emitter_index;
-    long last_emitter_index;
-    long next_location_index;
+    long emitter_list_head;
+    long emitter_list_tail;
+    long next_sibling_index;
     long system_index;
     real_matrix4x3 matrix;
-    float scale;
+    float lod_amount;
     union { real_vector3d velocity; real_point3d bounding_sphere_center; };
     union { float age; float bounding_sphere_radius; };
     static __forceinline void initialize_for_map();
@@ -49,15 +49,15 @@ public:
         else
             state &= ~1;
     }
-    __forceinline long get_next_location() const { return next_location_index; }
+    __forceinline long get_next_location() const { return next_sibling_index; }
     __forceinline long get_system_index() const { return system_index; }
-    __forceinline float get_lod_amount() const { return scale; }
+    __forceinline float get_lod_amount() const { return lod_amount; }
     __forceinline float get_bounding_sphere_radius() const { return bounding_sphere_radius; }
     __forceinline float get_random_seed() const { return m_random_seed * (1.0f / 255.0f); }
 };
 typedef char particle_location_record_size[(sizeof(c_particle_location) == 0x60) ? 1 : -1];
 typedef char particle_location_record_system_offset[(offsetof(c_particle_location, system_index) == 0x14) ? 1 : -1];
-typedef char particle_location_record_lod_offset[(offsetof(c_particle_location, scale) == 0x4c) ? 1 : -1];
+typedef char particle_location_record_lod_offset[(offsetof(c_particle_location, lod_amount) == 0x4c) ? 1 : -1];
 // The simulation update and allocation paths share the complete location record.
 struct s_particle_location_datum : c_particle_location
 {

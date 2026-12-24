@@ -31,10 +31,10 @@ private:
     unsigned long get_peer_mask_to_evict_for_team_balance();
     union { unsigned char m_flags; c_flags_no_init<long, unsigned char, 7> m_flag_bits; };
     unsigned long m_start_time;
-    unsigned long m_gather_start_time;
+    unsigned long m_ready_to_start_time;
     s_matchmaking_session_properties m_advertised_properties;
-    unsigned long m_progress_update_time;
-    unsigned long m_qos_update_time;
+    unsigned long m_qos_listener_stats_query_time;
+    unsigned long m_last_qos_listener_data_replies_sent;
     // match: 0x3ff8b0: the address state is eight-byte aligned and cleared with doubleword stores.
     __declspec(align(8)) s_life_cycle_session_address_state m_address_state;
 };

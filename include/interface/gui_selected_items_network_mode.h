@@ -40,7 +40,7 @@ public:
 
     c_gui_network_mode_selected_item(const wchar_t *name, const wchar_t *description, e_network_mode_category network_mode,
         e_network_mode_choice choice, c_gui_selected_item::e_special_item_type special_type) :
-        c_gui_simple_selected_item(_gui_selected_item_advertisement, name, description, special_type, _gui_selected_item_location_none, 0, 0)
+        c_gui_simple_selected_item(_gui_selection_type_network_mode, name, description, special_type, _gui_selected_item_location_none, 0, 0)
     {
         m_network_mode = network_mode;
         m_choice = choice;

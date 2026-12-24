@@ -20,8 +20,8 @@ using e_ai_sound_volume = int;
 using e_animation_frame_event_types = int;
 enum { _action_primary_weapon_primary_reload, _action_primary_weapon_secondary_reload,
        _action_secondary_weapon_primary_reload, _action_secondary_weapon_secondary_reload,
-       _unit_message_idle = 10, _unit_message_overheat_enter, _unit_message_overheat_exit,
-       _unit_message_reload_finished, _unit_message_fully_charged, _animation_frame_event_type_primary_keyframe };
+       _unit_message_idle = 10, _unit_message_weapon_overheating, _unit_message_overheat_exit,
+       _unit_message_weapon_reload_continuous_exit, _unit_message_weapon_charged, _animation_frame_event_type_primary_keyframe };
 bool bit_test(unsigned long v, int b) { return (v & (1ul << b)) != 0; }
 #define TEST_BIT bit_test
 #define test_bit bit_test
@@ -117,7 +117,7 @@ struct s_model_target { long flags; };
 struct s_model_definition { struct { long count; s_model_target *address; } targets; };
 struct action_request {
     long type;
-    struct { long type, target, weapon_slot; } melee_player;
+    struct { long type, target, melee_prediction_type; } melee_player;
 };
 struct unit_datum {
     object_datum object;
@@ -162,7 +162,7 @@ struct { void *data; } header_table{world.headers}, *object_header_data = &heade
 constexpr float k_real_zero_storage=0, weapons_timer_real_zero=0, weapons_timer_real_one=1;
 struct game_time_globals_definition { long time, ticks_per_second; float tick_length; } ticks, *game_time_globals = &ticks;
 struct { float trigger_mispredict_time, weapon_ticks_threshold, weapon_ticks_minimum, weapon_ticks_seconds; } g_network_configuration;
-struct { long last_loud_weapon_fire_time; } runtime;
+struct { long last_loud_noise_time; } runtime;
 auto tls_object_runtime_globals() { return &runtime; }
 long datum_index_to_absolute_index(long i) { assert(i >= 0 && i < 48); return i; }
 auto object_header_get(long i) { return &world.headers[datum_index_to_absolute_index(i)]; }

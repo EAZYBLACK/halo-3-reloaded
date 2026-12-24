@@ -28,9 +28,9 @@ public:
     unsigned long flags;
     mutable unsigned long random_seed;
     float random[2];
-    float age;
-    real_point3d position;
-    float distance;
+    float profile_accumulator;
+    real_point3d previous_profile_position;
+    float length;
     union { unsigned long property0; float emission_rate; };
     union { unsigned long property1; float profile_lifespan; };
     union { real_vector2d initial; struct { float initial0, initial1; }; };

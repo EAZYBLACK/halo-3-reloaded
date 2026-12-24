@@ -265,7 +265,7 @@ bool c_start_menu_game_editor::load_progress_ui(e_controller_index controller_in
 
 struct s_game_engine_globals;
 
-static __forceinline c_map_variant *start_menu_game_editor_game_variant() { return &game_engine_globals->map_info; }
+static __forceinline c_map_variant *start_menu_game_editor_game_variant() { return &game_engine_globals->runtime_map_variant; }
 static __forceinline const wchar_t *start_menu_game_editor_variant_name(const c_map_variant *variant) { return variant->m_metadata.name; }
 static __forceinline c_content_catalogue *start_menu_game_editor_catalogue(int controller) { return &content_catalogues().catalogues[controller]; }
 
@@ -324,7 +324,7 @@ extern "C" void start_menu_game_editor_begin_save_variant(c_start_menu_game_edit
                 &content_catalogues().catalogues[controller_index], file);
             editor->m_content_item.set(catalogue_item_index);
             if (editor->m_content_item.peek() != -1) {
-                const c_map_variant *variant = &game_engine_globals->map_info;
+                const c_map_variant *variant = &game_engine_globals->runtime_map_variant;
                 utf8_string_to_wchar_string((const utf8 *)variant->m_metadata.description, variant_description, 128, 0);
                 start_menu_game_editor_build_map_variant_file(editor, &editor->m_variant_file, variant->m_metadata.name,
                     variant_description, variant->m_map_id, variant);
@@ -634,19 +634,19 @@ bool c_start_menu_game_editor::handle_dialog_result(const c_dialog_result_messag
                         action.properties.placement_flags.set_unsafe(12);
                         action.properties.game_engine_flags.clear();
                         action.properties.boundary_shape = _multiplayer_object_boundary_shape_unused;
-                        action.properties.spawn_rate = 0;
-                        action.properties.spare_clips = 0;
-                        action.properties.teleporter_channel = 0;
+                        action.properties.spawn_time_in_seconds = 0;
+                        action.properties.shared_storage = 0;
+                        action.properties.cached_object_type = 0;
                         action.properties.boundary_negative_height = k_real_zero_storage;
                         action.properties.boundary_positive_height = k_real_zero_storage;
                         action.properties.boundary_box_length = k_real_zero_storage;
                         action.properties.boundary_width = k_real_zero_storage;
-                        action.properties.team_designator = _variant_team_designator_neutral;
+                        action.properties.team_affiliation = _map_variant_team_designator_invalid;
                         __int64 *p = (__int64 *)&action;
                         unsigned int count = 8;
                         do { *p++ = 0; } while (--count);
                         action.action = 7U;
-                        int editor_index = game_engine_globals->map_info.m_game_engine_subtype;
+                        int editor_index = game_engine_globals->runtime_map_variant.m_game_engine_subtype;
                         action.player_index = player_index & 0xffff;
                         action.subtype = editor_index;
                         simulation_queue_editor_action_insert(&action);
@@ -770,7 +770,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                 c_content_catalogue *catalogue = &content_catalogues().catalogues[controller->get_controller_index()];
                 if (content_catalogue_has_storage_device(catalogue))
                 {
-                    if (!game_engine_globals->sandbox.variant_file_exists)
+                    if (!game_engine_globals->sandbox.legal_accepted)
                         start_menu_game_editor_load_variant(this, message, false);
                     else
                         start_menu_game_editor_request_save_variant(this, message);
@@ -786,7 +786,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                 c_content_catalogue *catalogue = &content_catalogues().catalogues[controller->get_controller_index()];
                 if (content_catalogue_has_storage_device(catalogue))
                 {
-                    if (!game_engine_globals->sandbox.variant_file_exists)
+                    if (!game_engine_globals->sandbox.legal_accepted)
                         start_menu_game_editor_load_variant(this, message, true);
                     else
                     {
@@ -826,14 +826,14 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                             action.properties.placement_flags.set_unsafe(12);
                             action.properties.game_engine_flags.clear();
                             action.properties.boundary_shape = _multiplayer_object_boundary_shape_unused;
-                            action.properties.spawn_rate = 0;
-                            action.properties.spare_clips = 0;
-                            action.properties.teleporter_channel = 0;
+                            action.properties.spawn_time_in_seconds = 0;
+                            action.properties.shared_storage = 0;
+                            action.properties.cached_object_type = 0;
                             action.properties.boundary_negative_height = k_real_zero_storage;
                             action.properties.boundary_positive_height = k_real_zero_storage;
                             action.properties.boundary_box_length = k_real_zero_storage;
                             action.properties.boundary_width = k_real_zero_storage;
-                            action.properties.team_designator = _variant_team_designator_neutral;
+                            action.properties.team_affiliation = _map_variant_team_designator_invalid;
                             memset(&action, 0, sizeof(action));
                             action.action = 2;
                             action.player_index = player_index & 0xffff;
@@ -884,14 +884,14 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                         action.properties.placement_flags.set_unsafe(12);
                         action.properties.game_engine_flags.clear();
                         action.properties.boundary_shape = _multiplayer_object_boundary_shape_unused;
-                        action.properties.spawn_rate = 0;
-                        action.properties.spare_clips = 0;
-                        action.properties.teleporter_channel = 0;
+                        action.properties.spawn_time_in_seconds = 0;
+                        action.properties.shared_storage = 0;
+                        action.properties.cached_object_type = 0;
                         action.properties.boundary_negative_height = k_real_zero_storage;
                         action.properties.boundary_positive_height = k_real_zero_storage;
                         action.properties.boundary_box_length = k_real_zero_storage;
                         action.properties.boundary_width = k_real_zero_storage;
-                        action.properties.team_designator = _variant_team_designator_neutral;
+                        action.properties.team_affiliation = _map_variant_team_designator_invalid;
                         memset(&action, 0, sizeof(action));
                         action.action = 7;
                         long game_engine;
@@ -913,7 +913,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                         }
                         action.subtype = game_engine;
                         action.player_index = player_index & 0xffff;
-                        if (game_engine != game_engine_globals->map_info.m_game_engine_subtype)
+                        if (game_engine != game_engine_globals->runtime_map_variant.m_game_engine_subtype)
                             simulation_queue_editor_action_insert(&action);
                         close_start_menu();
                     }

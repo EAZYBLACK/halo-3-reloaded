@@ -21,8 +21,8 @@ extern "C"
 enum e_sound_effect_source_type
 {
     _sound_effect_source_manual = 0,
-    _sound_effect_source_sound = 1,
-    _sound_effect_source_impulse = 2
+    _sound_effect_source_impulse = 1,
+    _sound_effect_source_looping = 2
 };
 
 enum e_sound_identifier_type
@@ -43,10 +43,10 @@ static __forceinline long create_sound_identifier(long index, e_sound_identifier
 struct s_sound_effect_datum
 {
     short identifier;
-    char effect_state;
+    char flip_flop;
     c_enum<e_sound_effect_source_type, char, 0, 3> source_type;
     unsigned short flags;
-    short source_data;
+    short playback_flags;
     long controller_index;
     union
     {
@@ -161,7 +161,7 @@ typedef char sound_effect_sound_datum_effect_offset[
 
 enum e_sound_datum_flag_bits
 {
-    _sound_datum_flag_bit5 = 5
+    _sound_stop_tracking_bit = 5
 };
 
 enum e_sound_impulse_bit

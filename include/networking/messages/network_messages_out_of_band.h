@@ -26,14 +26,14 @@ typedef char network_message_broadcast_search_size[(sizeof(s_network_message_bro
 
 struct s_network_message_ping
 {
-    unsigned short id;
+    unsigned short unique_identifier;
     unsigned long timestamp;
     bool request_qos;
 };
 
 struct s_network_message_pong
 {
-    unsigned short id;
+    unsigned short unique_identifier;
     unsigned long timestamp;
     long qos_response;
 };

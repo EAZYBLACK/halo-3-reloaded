@@ -393,7 +393,7 @@ void c_gui_screen_matchmaking_match_found::update(unsigned long current_millisec
     if (progress.type == 4)
         veto->m_matchmaking_progress = progress;
     if (match_list != 0)
-        ((c_gui_roster_list_widget *)match_list)->m_show_party_indicators = true;
+        ((c_gui_roster_list_widget *)match_list)->m_show_party_bar_internal = true;
     update_status();
     update_countdown();
     c_gui_widget *progress_list = get_child_widget(_gui_group_widget, 0x10041);
@@ -616,7 +616,7 @@ bool c_gui_screen_matchmaking_match_found::handle_controller_input_message(const
 // @address 0x4f2878 ?create_list_widget@c_gui_screen_matchmaking_match_found@@UAAPAVc_gui_list_widget@@PBUs_list_widget_block@@@Z
 c_gui_list_widget *c_gui_screen_matchmaking_match_found::create_list_widget(const s_list_widget_block *definition)
 {
-    if (definition->definition.core.name == _pregame_lobby_string_roster) {
+    if (definition->definition.core.widget_identifier == _pregame_lobby_string_roster) {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_roster_list_widget), 0, 0);
         if (memory)
             return new (memory) c_gui_roster_list_widget(true, false);
@@ -631,7 +631,7 @@ c_gui_list_widget *c_gui_screen_matchmaking_match_found::create_list_widget(cons
 // @address 0x4dffd8 ?create_bitmap_widget@c_gui_screen_matchmaking_match_found@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 c_gui_bitmap_widget *c_gui_screen_matchmaking_match_found::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name == _pregame_lobby_string_map_image) {
+    if (definition->widget_identifier == _pregame_lobby_string_map_image) {
         return new(0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     }
     return new(0, 0, _ui_allocation_marker_dummy) c_gui_bitmap_widget();

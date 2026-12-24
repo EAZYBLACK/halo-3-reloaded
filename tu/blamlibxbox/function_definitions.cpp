@@ -384,11 +384,11 @@ unsigned long c_function_definition::map_to_color_range_legacy(float value) cons
 // @address 0x2bc368 ?evaluate@c_spline2_function_compact@@QBAMM@Z
 inline float c_spline2_function_compact::evaluate(float value) const
 {
-    value = (value - m_offset) / m_scale;
+    value = (value - m_left_x) / m_width;
     if (value < 0.0f)
-        value = -power(-value, m_exponent);
+        value = -power(-value, m_bias);
     else
-        value = power(value, m_exponent);
+        value = power(value, m_bias);
     return c_spline_function_compact::evaluate(value);
 }
 
@@ -402,7 +402,7 @@ inline float c_exponent_function_compact::evaluate(float value) const
     else
     {
         result = power(value, m_exponent);
-        result = interpolate_linear(m_lower, m_upper, result);
+        result = interpolate_linear(m_amplitude_min, m_amplitude_max, result);
     }
     return result;
 }

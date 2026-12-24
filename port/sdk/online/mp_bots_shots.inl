@@ -150,7 +150,7 @@ static void bot_shot_context(s_bot_shot &shot, s_data_array *players, player_dat
 
 static void bot_shot_fired(s_data_array *players, player_datum *pl, long abs, const s_player_shot_info &info, bool team_game)
 {
-    unsigned char kind = (unsigned char)((info.flags >> 2) & (BOT_SHOT_KINDS - 1));
+    unsigned char kind = (unsigned char)((info.damage_reporting_info >> 2) & (BOT_SHOT_KINDS - 1));
     bool is_bot = port_is_virtual_bot_player_id(&pl->player_identifier);
     g_shots.bot[abs] = is_bot;
     g_shots.fired[abs][kind]++;

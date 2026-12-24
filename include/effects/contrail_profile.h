@@ -23,7 +23,7 @@ public:
     __forceinline const unsigned short *get_random_seed_ref() const { return random; }
     __forceinline float get_cumulative_length() const { return cumulative_length; }
     __forceinline const real_argb_color *get_color() const { return &color; }
-    __forceinline float get_scale() const { return scale; }
+    __forceinline float get_scale() const { return initial_alpha; }
     long identifier;
     long sibling;
     unsigned long flags;
@@ -34,7 +34,7 @@ public:
     real_vector3d velocity;
     float cumulative_length;
     real_argb_color color;
-    float scale;
+    float initial_alpha;
     __forceinline bool get_temporary() const { return (flags & 1) != 0; }
     __forceinline void set_temporary(bool temporary) { if (temporary) flags |= 1; else flags &= ~1u; }
     static long create(const class c_contrail *contrail);

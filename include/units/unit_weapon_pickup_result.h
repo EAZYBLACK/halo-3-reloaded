@@ -4,8 +4,8 @@
 
 struct unit_weapon_pickup_result
 {
-    bool primary[2];
-    bool backpack[2];
+    bool can_pick_up[2];
+    bool can_swap_for_current[2];
 };
 
 typedef char unit_weapon_pickup_result_size[(sizeof(unit_weapon_pickup_result) == 4) ? 1 : -1];

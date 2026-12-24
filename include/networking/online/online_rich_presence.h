@@ -10,7 +10,7 @@ class c_online_rich_presence_manager {
 public:
     c_online_rich_presence_manager()
     {
-        m_last_update_time = 0;
+        m_last_change_time = 0;
         long *current = &m_contexts[0].game_mode;
         do {
             for (unsigned long context = 0; context < 6; ++context, ++current) {
@@ -23,7 +23,7 @@ public:
     void update();
 private:
     void set_presence_state_to_game();
-    unsigned long m_last_update_time;
+    unsigned long m_last_change_time;
     s_presence_contexts m_contexts[4];
     s_presence_contexts m_last_contexts[4];
 };

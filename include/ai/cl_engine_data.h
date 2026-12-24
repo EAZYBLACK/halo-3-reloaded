@@ -14,15 +14,15 @@ struct s_atom_definition
 {
     cl_engine_atom_start start;
     cl_engine_command_function update;
-    cl_engine_message_handler handle;
-    cl_engine_atom_destroy destroy;
+    cl_engine_message_handler end;
+    cl_engine_atom_destroy handle_deleted_object;
 };
 
 // Per-atom-type side table parallel to g_atom_definitions.
 struct s_atom_info
 {
     long pad0; // never read by cl_engine.obj; March 360cache_debug has no name for it
-    long slot_index;
+    long atom_channel;
     unsigned char swarm_allowed;
 };
 

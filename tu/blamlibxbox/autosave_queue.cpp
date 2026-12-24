@@ -241,7 +241,7 @@ extern "C" void levels_load_campaign_file(s_file_reference *file, const char *ma
                         &chunk_buffer, 0, 0, &eof_found) &&
                     chunk_buffer && chunk_size == sizeof(s_blf_chunk_end_of_file_with_rsa) && eof_found &&
                     network_blf_verify_end_of_file(buffer, file_size, byte_swap, chunk_buffer - sizeof(s_blf_header),
-                        _blf_file_authentication_signature))
+                        _blf_file_authentication_type_rsa))
                 {
                     valid = true;
                 }
@@ -280,7 +280,7 @@ extern "C" void levels_load_mapinfo_file(s_file_reference *file, const char *map
                     chunk_size == sizeof(s_blf_chunk_end_of_file_with_rsa) &&
                     eof_found &&
                     network_blf_verify_end_of_file(buffer, file_size, byte_swap, chunk_buffer - sizeof(s_blf_header),
-                        _blf_file_authentication_signature))
+                        _blf_file_authentication_type_rsa))
                 {
                     valid = true;
                 }
@@ -359,7 +359,7 @@ extern "C" e_async_completion levels_enumerate_info_files(s_levels_enumeration_t
         break;
     }
 
-    return task->state == 2 ? _async_completion_done : _async_completion_pending;
+    return task->state == 2 ? _async_completion_done : _async_completion_retry;
 }
 
 static __forceinline bool autosave_queue_catalogue_busy(const c_content_catalogue *catalogue)
@@ -486,7 +486,7 @@ e_async_completion saved_game_files_enumerate_from_autosave_queue_find_next_file
         break;
     }
 
-    return task->state == 5 ? _async_completion_done : _async_completion_pending;
+    return task->state == 5 ? _async_completion_done : _async_completion_retry;
 }
 
 // @address 0x232500 autosave_queue_set_entry_name
@@ -959,7 +959,7 @@ extern "C" void saved_game_save_current_variant(void)
 {
     long count;
     game_options *options = &tls_game_globals()->options;
-    c_game_variant *variant = &options->game_variant;
+    c_game_variant *variant = &options->multiplayer_variant;
     s_saved_game_queue_item items[25];
     if (!autosave_queue_find_saved_game_variants(items, 25, &count))
         return;
@@ -978,7 +978,7 @@ extern "C" void saved_game_save_current_variant(void)
     s_blffile_game_variant file_data;
     s_autosave_queue_string path;
     long engine_type = variant->engine_type;
-    file_data.get_metadata() = options->game_variant.get_active_variant()->m_metadata;
+    file_data.get_metadata() = options->multiplayer_variant.get_active_variant()->m_metadata;
     file_data.get_metadata().unique_id = game_variant_compute_unique_id(variant);
 #ifdef HALO3_64BIT
     game_variant_encode_blf(&file_data.game_variant.game_variant, (const c_game_variant *)variant);

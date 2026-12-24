@@ -107,7 +107,7 @@ struct s_render_method_submit_declaration
     long reserved1;
     long lighting;
 };
-struct s_destination_info { short constant_index; short register_index; };
+struct s_destination_info { short source_index; short dest_index; };
 
 namespace
 {
@@ -445,7 +445,7 @@ extern "C" void render_method_submit_set_extern_info(long structure_bsp_index, v
         render_method_submit_set_data_from_extern(extern_info->cubemap_sample.m_blend_factor, structure_bsp_index, invalid_cluster_reference_get(), -1,
             extern_info->cubemap_sample.m_current.cluster_reference, extern_info->cubemap_sample.m_current.next_cubemap_index,
             extern_info->cubemap_sample.m_last.cluster_reference, extern_info->cubemap_sample.m_last.next_cubemap_index, 0,
-            &extern_info->change_colors, extern_info->object_index, extern_info->function_value_simple_callback);
+            &extern_info->change_colors, extern_info->context, extern_info->context_interface);
     }
     else
     {
@@ -501,7 +501,7 @@ bool render_method_submit_test_geometry_keys(const unsigned __int64 *keys, int c
     while (index < count)
     {
         unsigned __int64 key = *keys;
-        result = (unsigned __int64)access_cache->m_resource_pages.begin()[(unsigned int)(key >> 15) & 0x7fff] == key;
+        result = (unsigned __int64)access_cache->m_cached_resource_snapshots.begin()[(unsigned int)(key >> 15) & 0x7fff] == key;
         if (!result)
             break;
         ++index;
@@ -666,7 +666,7 @@ bool render_method_submit(long index, class c_render_method const *render_method
     enum e_transfer_vector_vertex_types transfer_type, enum e_entry_point entry_point, bool force)
 {
     s_render_method_submit_cache *cache = &g_render_method_submit_cache;
-    bool changed = !cache->valid ||
+    bool changed = !cache->enabled ||
                    render_method != cache->render_method ||
                    entry_point != cache->entry_point ||
                    vertex_type != cache->vertex_type ||
@@ -895,7 +895,7 @@ extern "C" unsigned char render_method_submit_set_mesh_streams(c_rasterizer_xeno
     {
         const c_tag_resource_cache_file_access_cache *cache =
             g_geometry_globals.manager->m_resource_cache.m_geometry_storage.m_per_thread_access_cache[get_current_thread_index()];
-        entry->key = cache->m_resource_pages.begin()[datum_index_to_absolute_index(owner->api_resource_handle)];
+        entry->key = cache->m_cached_resource_snapshots.begin()[datum_index_to_absolute_index(owner->api_resource_handle)];
         const c_rasterizer_index_buffer *indices = render_geometry_get_index_buffer(owner, (unsigned short)part->index_buffer_indices[0]);
         D3DDevice_SetIndices(g_command_buffer_device, indices->get_d3d_buffer());
         unsigned long vertex_buffer = (unsigned short)part->vertex_buffer_indices[0];
@@ -955,10 +955,10 @@ extern "C" void gui_widget_animate_rotation_origin(s_animation_transform *transf
     float progress = zero;
     if (function->m_data.address != 0 && function->m_data.size > 0)
         progress = function->map_to_output_range_legacy(function->evaluate_legacy(time, 1.0f));
-    transform->texture_offset.x =
-        (end->offset.x - start->offset.x) * progress + start->offset.x + (combine ? transform->texture_offset.x : zero);
-    transform->texture_offset.y =
-        (end->offset.y - start->offset.y) * progress + start->offset.y + (combine ? transform->texture_offset.y : zero);
+    transform->texture_uv.x =
+        (end->offset.x - start->offset.x) * progress + start->offset.x + (combine ? transform->texture_uv.x : zero);
+    transform->texture_uv.y =
+        (end->offset.y - start->offset.y) * progress + start->offset.y + (combine ? transform->texture_uv.y : zero);
 }
 // @address 0x4a45a0 gui_widget_animate_bitmap
 extern "C" void gui_widget_animate_bitmap(s_animation_transform *transform, float time, bool combine,
@@ -969,9 +969,9 @@ extern "C" void gui_widget_animate_bitmap(s_animation_transform *transform, floa
     float progress = 0.0f;
     if (function->m_data.address != 0 && function->m_data.size > 0)
         progress = function->map_to_output_range_legacy(function->evaluate_legacy(time, 1.0f));
-    transform->bitmap_sequence_index =
+    transform->bitmap_sprite_sequence =
         (short)((long)((float)(end->sequence_index - start->sequence_index) * progress + 0.5f) + start->sequence_index);
-    transform->bitmap_frame_index =
+    transform->bitmap_sprite_frame =
         (short)((long)((float)(end->frame_index - start->frame_index) * progress + 0.5f) + start->frame_index);
 }
 // @address 0x75a1c8 k_d3d_texture_address_modes
@@ -1022,7 +1022,7 @@ extern "C" void render_method_submit_set_lightmap_texture(long sampler, long bit
             &((const scenario_structure_bsp_reference *)((scenario *)global_scenario)->structure_bsps.address)[structure_bsp_index];
         if (reference->structure_bsp.index != -1)
         {
-            int lightmap_index = reference->decorator_model.index;
+            int lightmap_index = reference->cubemap_bitmap_group_reference.index;
             if (lightmap_index != -1 && bitmap_index >= 0)
             {
                 const bitmap_group *definition = (const bitmap_group *)tag_get(0, lightmap_index);
@@ -1287,13 +1287,13 @@ static __forceinline void render_method_submit_add_destination(
 {
     for (long index = 0; index < *count; ++index)
     {
-        if (destinations[index].constant_index == constant_index && destinations[index].register_index == register_index)
+        if (destinations[index].source_index == constant_index && destinations[index].dest_index == register_index)
             return;
     }
     s_destination_info *destination = &destinations[*count];
     ++*count;
-    destination->constant_index = constant_index;
-    destination->register_index = register_index;
+    destination->source_index = constant_index;
+    destination->dest_index = register_index;
 }
 // @address 0x1833c8 update_constants
 extern "C" void update_constants(long context, real_vector4d *constants, s_destination_info *destinations,
@@ -1356,7 +1356,7 @@ extern "C" void render_method_submit_set_cached_state(c_rasterizer_xenon_memory 
         if (mesh->flags & 1)
             shader_entry_point = 14;
         else if (!memory->alternate_entry_point)
-            shader_entry_point = k_mesh_part_type_entry_points[mesh->prt_type];
+            shader_entry_point = k_mesh_part_type_entry_points[mesh->transfer_vector_vertex_type];
         else
             shader_entry_point = 5;
     }
@@ -1506,12 +1506,12 @@ bool render_method_submit_update_animated_state(long context, const c_render_met
                         postprocess->routing_info, postprocess->animations);
                     for (long destination_index = 0; destination_index < destination_count; destination_index++)
                         c_rasterizer::get_device()->SetVertexShaderConstantF(
-                            destinations[destination_index].register_index, constants[destinations[destination_index].constant_index].n, 1);
+                            destinations[destination_index].dest_index, constants[destinations[destination_index].source_index].n, 1);
                     update_constants(context, constants, destinations, &destination_count, pass->pixel_constants, postprocess->routing_info,
                         postprocess->animations);
                     for (long destination_index = 0; destination_index < destination_count; destination_index++)
                         c_rasterizer::get_device()->SetPixelShaderConstantF(
-                            destinations[destination_index].register_index, constants[destinations[destination_index].constant_index].n, 1);
+                            destinations[destination_index].dest_index, constants[destinations[destination_index].source_index].n, 1);
                 }
             }
             result = true;
@@ -1701,8 +1701,8 @@ static __forceinline const render_camera *render_method_submit_current_camera()
 }
 static __forceinline void render_method_submit_depth(const render_camera *camera, float *depth)
 {
-    const float &near_distance = camera->near_clip;
-    float far_distance = camera->far_clip;
+    const float &near_distance = camera->z_near;
+    float far_distance = camera->z_far;
     depth[0] = 1.0f / near_distance;
     depth[1] = -((far_distance - near_distance) / (near_distance * far_distance));
     depth[2] = 0.0f;
@@ -1823,10 +1823,10 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
         if (c_render_method_data::m_lightmap_bsp_index != -1)
         {
             s_scenario_lightmap_bsp_data *lightmap = g_render_structure_globals.lightmap_bsp_data[c_render_method_data::m_lightmap_bsp_index];
-            if (lightmap && lightmap->coefficients_bitmap.index != -1)
+            if (lightmap && lightmap->lightprobe_textures_bitmap_group_reference.index != -1)
             {
-                const bitmap_group *bitmap = (const bitmap_group *)tag_get(0, lightmap->coefficients_bitmap.index);
-                if (bitmap->bitmaps.count > 0 && render_method_submit_set_texture(sampler, lightmap->coefficients_bitmap.index, 0))
+                const bitmap_group *bitmap = (const bitmap_group *)tag_get(0, lightmap->lightprobe_textures_bitmap_group_reference.index);
+                if (bitmap->bitmaps.count > 0 && render_method_submit_set_texture(sampler, lightmap->lightprobe_textures_bitmap_group_reference.index, 0))
                 {
                     c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_clamp,
                 c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
@@ -2368,7 +2368,7 @@ extern "C" unsigned char render_method_submit_build_cached_entry(c_rasterizer_xe
     if (render_method_submit_set_mesh_streams(
             &g_rasterizer_xenon_memory, (s_rasterizer_xenon_memory_request *)cached, geometry, part, &sizes.index_type))
     {
-        long kind = part->prt_type;
+        long kind = part->transfer_vector_vertex_type;
         long entry_point;
         if (mode == 8)
         {

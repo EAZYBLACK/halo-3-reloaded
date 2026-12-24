@@ -236,7 +236,7 @@ void c_walker_physics::keyframe_leg(const s_walker_physics_definition *definitio
             &physics_definition->powered_chains, constraint_reference.index, sizeof(s_physics_model_powered_chain));
         const s_physics_model_powered_chain_link *link =
             (const s_physics_model_powered_chain_link *)tag_block_get_element_with_size(
-                &chain->links, reference_a.link_index, sizeof(s_physics_model_powered_chain_link));
+                &chain->constraints_block, reference_a.link_index, sizeof(s_physics_model_powered_chain_link));
         s_walker_constraint_bodies *bodies =
             (s_walker_constraint_bodies *)(ptrdiff_t)physics_model_try_and_get_constraint(physics_definition, &link->constraint);
         const real_matrix4x3 *parent = bodies->rigid_body_b > bodies->rigid_body_a ? &bodies->bodies[0] : &bodies->bodies[1];
@@ -257,7 +257,7 @@ void c_walker_physics::keyframe_leg(const s_walker_physics_definition *definitio
             &physics_definition->powered_chains, constraint_reference.index, sizeof(s_physics_model_powered_chain));
         const s_physics_model_powered_chain_link *link =
             (const s_physics_model_powered_chain_link *)tag_block_get_element_with_size(
-                &chain->links, reference_b.link_index, sizeof(s_physics_model_powered_chain_link));
+                &chain->constraints_block, reference_b.link_index, sizeof(s_physics_model_powered_chain_link));
         s_walker_constraint_bodies *bodies =
             (s_walker_constraint_bodies *)(ptrdiff_t)physics_model_try_and_get_constraint(physics_definition, &link->constraint);
         const real_matrix4x3 *parent = bodies->rigid_body_b > bodies->rigid_body_a ? &bodies->bodies[0] : &bodies->bodies[1];

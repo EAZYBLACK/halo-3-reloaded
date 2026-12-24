@@ -13,18 +13,18 @@ static __forceinline void *candy_csmemset(void *buffer, int value, unsigned long
 class c_candy_monitor {
 public:
     long object_index;
-    unsigned short flags;
-    unsigned char state;
+    unsigned short abandoned_seconds;
+    unsigned char m_disturbed_from_initial_placement;
     unsigned char abandoned;
     unsigned char timers[2];
     short abandonment_time;
     __forceinline long get_spawned_object_index() const { return object_index; }
-    __forceinline bool disturbed_from_initial_placement() const { return state != 0; }
+    __forceinline bool disturbed_from_initial_placement() const { return m_disturbed_from_initial_placement != 0; }
     void update();
     __forceinline void initialize(long index) {
         object_index = index;
-        flags = 0;
-        state = 0;
+        abandoned_seconds = 0;
+        m_disturbed_from_initial_placement = 0;
         abandoned = 0;
         candy_csmemset(timers, 0, sizeof(timers));
         if (index != -1)
@@ -34,8 +34,8 @@ public:
     }
     __forceinline void initialize(long index) volatile {
         object_index = index;
-        flags = 0;
-        state = 0;
+        abandoned_seconds = 0;
+        m_disturbed_from_initial_placement = 0;
         abandoned = 0;
         timers[0] = 0;
         timers[1] = 0;

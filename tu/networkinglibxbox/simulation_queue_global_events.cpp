@@ -120,9 +120,9 @@ extern "C" void simulation_queue_game_global_event_apply(const s_simulation_queu
             main_globals.reset_map_parameter = false;
             break;
         case 5:
-            if (!simulation_globals_get()->shutdown_requested)
+            if (!simulation_globals_get()->performed_main_save_and_exit_campaign_immediately_this_map)
             {
-                simulation_globals_get()->shutdown_requested = true;
+                simulation_globals_get()->performed_main_save_and_exit_campaign_immediately_this_map = true;
                 main_globals.shutdown_requested = true;
             }
             break;
@@ -157,9 +157,9 @@ void simulation_queue_game_global_event_apply_from_host(long event_type)
         game_won();
         break;
     case 5:
-        if (!simulation_globals_get()->shutdown_requested)
+        if (!simulation_globals_get()->performed_main_save_and_exit_campaign_immediately_this_map)
         {
-            simulation_globals_get()->shutdown_requested = true;
+            simulation_globals_get()->performed_main_save_and_exit_campaign_immediately_this_map = true;
             main_globals.shutdown_requested = true;
         }
         break;
@@ -449,11 +449,11 @@ extern "C" void simulation_queue_editor_action_insert(game_engine_sandbox_editor
             packet.write_integer("player-index", action->player_index + 1, 5);
             packet.write_integer("owner-index", action->owner_index, 16);
             packet.write_integer("game-engine-flags", action->properties.game_engine_flags, 16);
-            packet.write_integer("spawn-rate", action->properties.spawn_rate, 8);
-            packet.write_integer("spare-clips", action->properties.spare_clips, 8);
-            packet.write_integer("team-designator", action->properties.team_designator, 8);
+            packet.write_integer("spawn-rate", action->properties.spawn_time_in_seconds, 8);
+            packet.write_integer("spare-clips", action->properties.shared_storage, 8);
+            packet.write_integer("team-designator", action->properties.team_affiliation, 8);
             packet.write_integer("placement-flags", action->properties.placement_flags, 8);
-            packet.write_integer("teleporter-channel", action->properties.teleporter_channel, 8);
+            packet.write_integer("teleporter-channel", action->properties.cached_object_type, 8);
             packet.write_integer("boundary-shape", action->properties.boundary_shape, 8);
             packet.write_raw_data("boundary", &action->properties.boundary_width, 128);
             break;
@@ -526,11 +526,11 @@ static __forceinline void simulation_queue_sandbox_event_decode(c_bitstream *pac
         action->player_index = encoded_player_index - 1;
         action->owner_index = packet->read_integer("owner-index", 16);
         action->properties.game_engine_flags = (unsigned short)packet->read_integer("game-engine-flags", 16);
-        action->properties.spawn_rate = (unsigned char)packet->read_integer("spawn-rate", 8);
-        action->properties.spare_clips = (unsigned char)packet->read_integer("spare-clips", 8);
-        action->properties.team_designator = (e_variant_team_designator)packet->read_integer("team-designator", 8);
+        action->properties.spawn_time_in_seconds = (unsigned char)packet->read_integer("spawn-rate", 8);
+        action->properties.shared_storage = (unsigned char)packet->read_integer("spare-clips", 8);
+        action->properties.team_affiliation = (e_variant_team_designator)packet->read_integer("team-designator", 8);
         action->properties.placement_flags = (unsigned char)packet->read_integer("placement-flags", 8);
-        action->properties.teleporter_channel = (signed char)packet->read_integer("teleporter-channel", 8);
+        action->properties.cached_object_type = (signed char)packet->read_integer("teleporter-channel", 8);
         action->properties.boundary_shape = (e_multiplayer_object_boundary_shape)packet->read_integer("boundary-shape", 8);
         packet->read_raw_data("boundary", &action->properties.boundary_width, 128);
         break;

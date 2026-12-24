@@ -5,12 +5,12 @@
 // actor_type_scarab reads the first two distances; giant steering reads +8..+20.
 struct character_scarab_properties
 {
-    float minimum_distance;
-    float maximum_distance;
-    float near_distance;
-    float far_distance;
-    float direct_steering_limit;
-    float indirect_steering_limit;
+    float fighting_min_radius;
+    float fighting_max_radius;
+    float min_anticipated_aim_radius;
+    float max_anticipated_aim_radius;
+    float snap_forward_angle;
+    float snap_forward_angle_max;
 };
 typedef char character_scarab_properties_size[(sizeof(character_scarab_properties) == 24) ? 1 : -1];
 

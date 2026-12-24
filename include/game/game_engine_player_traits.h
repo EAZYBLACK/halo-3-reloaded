@@ -8,7 +8,7 @@
 struct s_game_engine_player_traits
 {
     long name;
-    s_tag_block shield_vitality;
+    s_tag_block shield_traits;
     s_tag_block weapons;
     s_tag_block movement;
     s_tag_block appearance;
@@ -16,7 +16,7 @@ struct s_game_engine_player_traits
 };
 
 typedef char game_engine_player_traits_size[(sizeof(s_game_engine_player_traits) == 0x40) ? 1 : -1];
-typedef char game_engine_player_traits_off_shield[(offsetof(s_game_engine_player_traits, shield_vitality) == 4) ? 1 : -1];
+typedef char game_engine_player_traits_off_shield[(offsetof(s_game_engine_player_traits, shield_traits) == 4) ? 1 : -1];
 typedef char game_engine_player_traits_off_sensors[(offsetof(s_game_engine_player_traits, sensors) == 0x34) ? 1 : -1];
 
 // Functions defined in tu/blamlibxbox/game_engine_player_traits.cpp.

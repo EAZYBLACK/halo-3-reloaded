@@ -101,14 +101,14 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
         type = 5;
     switch (type) {
     case 3:
-        if (movement->hoist_flags & 0x3) {
+        if (movement->movement_hint_flags & 0x3) {
             minimum_alignment = 0.95f;
             hint_type = 3;
             can_jump = true;
         }
         break;
     case 5:
-        if (movement->hoist_flags & 0x1800) {
+        if (movement->movement_hint_flags & 0x1800) {
             minimum_alignment = 0.8660254f;
             hint_type = 5;
         }

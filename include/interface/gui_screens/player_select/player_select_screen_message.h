@@ -18,7 +18,7 @@ public:
         m_player_identifier(*player_identifier),
         m_configuration(*configuration),
         m_valid(true),
-        m_show_service_record(false)
+        m_full_details(false)
     {
     }
     virtual void apply_initial_state(c_gui_screen_widget *screen) const;
@@ -26,7 +26,7 @@ public:
     s_player_identifier m_player_identifier;
     s_player_configuration m_configuration;
     bool m_valid;
-    bool m_show_service_record;
+    bool m_full_details;
 };
 typedef char player_select_message_size[(sizeof(void *) != 4 || sizeof(c_load_player_select_screen_message) == 360) ? 1 : -1];
 #endif

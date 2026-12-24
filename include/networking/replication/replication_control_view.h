@@ -36,11 +36,11 @@ public:
     {
         bool result = false;
         unsigned long motion_bit = 1 << index;
-        unsigned long motion_mask = m_pending_motion_mask;
+        unsigned long motion_mask = m_motion_available_receive;
         if ((motion_mask & motion_bit) != 0)
         {
             *motion = m_motions[index];
-            m_pending_motion_mask = motion_mask & ~motion_bit;
+            m_motion_available_receive = motion_mask & ~motion_bit;
             result = true;
         }
         return result;
@@ -49,10 +49,10 @@ public:
     __forceinline bool retrieve_prediction(long index, s_player_prediction *prediction)
     {
         bool result = false;
-        if ((m_pending_prediction_mask & (1 << index)) != 0)
+        if ((m_prediction_available_receive & (1 << index)) != 0)
         {
             *prediction = m_predictions[index];
-            m_pending_prediction_mask &= ~(1 << index);
+            m_prediction_available_receive &= ~(1 << index);
             result = true;
         }
         return result;
@@ -63,12 +63,12 @@ public:
     {
         m_initialized = true;
         m_motion_available_send = 0;
-        m_pending_motion_mask = 0;
+        m_motion_available_receive = 0;
         m_prediction_available_send = 0;
-        m_pending_prediction_mask = 0;
+        m_prediction_available_receive = 0;
         m_telemetry_provider = manager;
         for (long index = 0; index < 32; ++index)
-            m_control_times[index] = 0;
+            m_motion_timestamp[index] = 0;
     }
     __forceinline void destroy()
     {
@@ -81,11 +81,11 @@ private:
     bool m_initialized;
     c_simulation_view_telemetry_provider *m_telemetry_provider;
     unsigned long m_motion_available_send;
-    unsigned long m_pending_motion_mask;
+    unsigned long m_motion_available_receive;
     s_player_motion m_motions[32];
-    unsigned long m_control_times[32];
+    unsigned long m_motion_timestamp[32];
     unsigned long m_prediction_available_send;
-    unsigned long m_pending_prediction_mask;
+    unsigned long m_prediction_available_receive;
     s_player_prediction m_predictions[32];
 };
 

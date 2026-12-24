@@ -452,7 +452,7 @@ bool g_game_results_player_left = false;
 }
 
 
-static __forceinline bool game_results_get_game_recording() { return g_game_results_globals.active; }
+static __forceinline bool game_results_get_game_recording() { return g_game_results_globals.recording; }
 
 
 static __forceinline bool stats_available(void)
@@ -576,7 +576,7 @@ void game_results_notify_active_teams_changed()
 
 void game_results_statistic_increment(long player_absolute_index, e_game_team team_index, e_game_results_statistic statistic, long amount)
 {
-    if (g_game_results_globals.active && !g_game_results_globals.finished) {
+    if (g_game_results_globals.recording && !g_game_results_globals.recording_paused) {
         int minimum = g_game_results_statistic_definitions[statistic].minimum;
         int maximum = g_game_results_statistic_definitions[statistic].maximum;
         if (player_absolute_index != NONE && g_current_game_results.players[player_absolute_index].player_exists) {
@@ -594,7 +594,7 @@ void game_results_statistic_increment(long player_absolute_index, e_game_team te
 
 void game_results_statistic_set(long player_absolute_index, e_game_team team_index, e_game_results_statistic statistic, long value)
 {
-  if (g_game_results_globals.active && !g_game_results_globals.finished) {
+  if (g_game_results_globals.recording && !g_game_results_globals.recording_paused) {
     long minimum = g_game_results_statistic_definitions[statistic].minimum;
     long maximum = g_game_results_statistic_definitions[statistic].maximum;
     if (player_absolute_index != NONE) {
@@ -640,7 +640,7 @@ void game_results_set_final_team_score_and_standing(e_game_team team_index, long
 void game_results_player_vs_player_statistic_increment(
     long player_absolute_index, long opponent_absolute_index, e_game_results_player_vs_player_statistic statistic, long amount)
 {
-  if (g_game_results_globals.active && !g_game_results_globals.finished) {
+  if (g_game_results_globals.recording && !g_game_results_globals.recording_paused) {
     long minimum = g_game_results_player_vs_player_statistic_definitions[statistic].minimum;
     long maximum = g_game_results_player_vs_player_statistic_definitions[statistic].maximum;
     unsigned short *entry = &g_current_game_results.statistics.pvp_stats[player_absolute_index][opponent_absolute_index][statistic];
@@ -652,9 +652,9 @@ void game_results_player_vs_player_statistic_increment(
 // @address 0x255bb8 game_results_damage_statistic_increment
 extern "C" void game_results_damage_statistic_increment(long player, long kind, long damage, long amount)
 {
-    if (g_game_results_globals.active && !g_game_results_globals.finished) {
+    if (g_game_results_globals.recording && !g_game_results_globals.recording_paused) {
         s_game_results_damage_statistics *stats = &g_current_game_results.statistics.player[player].damage_statistics[damage];
-        stats->active = true;
+        stats->valid = true;
         s_game_results_statistic *value = &g_current_game_results.statistics.player[player].damage_statistics[damage].values[kind];
         long minimum = g_game_results_damage_statistic_definitions[kind].minimum;
         long maximum = g_game_results_damage_statistic_definitions[kind].maximum;
@@ -665,7 +665,7 @@ extern "C" void game_results_damage_statistic_increment(long player, long kind, 
 // @address 0x255c90 ?game_results_insert_event@@YAXPBUs_game_results_event@@@Z
 void game_results_insert_event(const s_game_results_event *event)
 {
-    if (game_results_get_game_recording() && !g_game_results_globals.finished) {
+    if (game_results_get_game_recording() && !g_game_results_globals.recording_paused) {
         long event_index = g_game_results_globals.event_index;
         g_current_game_results.events[event_index] = *event;
         g_game_results_globals.event_index = (unsigned long)(event_index + 1) % 1000;
@@ -686,7 +686,7 @@ static __forceinline long game_results_tracked_damage_type(unsigned char damage_
 // @address 0x255d18 ?game_results_insert_kill_event@@YAXJJE@Z
 void game_results_insert_kill_event(long killing_player_index, long dead_player_index, unsigned char damage_reporting_info)
 {
-    if (game_results_get_game_recording() && !g_game_results_globals.finished) {
+    if (game_results_get_game_recording() && !g_game_results_globals.recording_paused) {
         bool positions_valid = true;
         s_game_results_event event;
         memset(&event.player_indices[0], 0, sizeof(event) - offsetof(s_game_results_event, player_indices));
@@ -695,7 +695,7 @@ void game_results_insert_kill_event(long killing_player_index, long dead_player_
         event.player_indices[1] = (signed char)dead_player_index;
         unsigned long now = game_results_get_system_seconds();
         event.kill.damage_type = game_results_tracked_damage_type(damage_reporting_info);
-        event.kill.time = now - g_current_game_results.end_reason;
+        event.kill.time = now - g_current_game_results.start_time;
         positions_valid = positions_valid && game_results_get_player_position(killing_player_index, &event.kill.positions[0]);
         positions_valid = positions_valid && game_results_get_player_position(dead_player_index, &event.kill.positions[1]);
         if (positions_valid)
@@ -706,9 +706,9 @@ void game_results_insert_kill_event(long killing_player_index, long dead_player_
 // @address 0x255e00 ?game_results_insert_carry_event@@YAXJW4e_game_results_event_carry_type@@J@Z
 void game_results_insert_carry_event(long player_index, e_game_results_event_carry_type carry_type, long carry_value)
 {
-    if (game_results_get_game_recording() && !g_game_results_globals.finished) {
+    if (game_results_get_game_recording() && !g_game_results_globals.recording_paused) {
         unsigned long now = game_results_get_system_seconds();
-        if (now - g_game_results_globals.last_carry_event_time > 1) {
+        if (now - g_game_results_globals.game_event_timer > 1) {
             s_game_results_event event;
             memset(&event.player_indices[0], 0, sizeof(event) - offsetof(s_game_results_event, player_indices));
             event.player_indices[0] = (signed char)player_index;
@@ -717,10 +717,10 @@ void game_results_insert_carry_event(long player_index, e_game_results_event_car
             unsigned long seconds = game_results_get_system_seconds();
             event.carry.carry_type = carry_type;
             event.carry.carry_value = carry_value;
-            event.carry.time = seconds - g_current_game_results.end_reason;
+            event.carry.time = seconds - g_current_game_results.start_time;
             if (game_results_get_player_position(player_index, &event.carry.position))
                 game_results_insert_event(&event);
-            g_game_results_globals.last_carry_event_time = now;
+            g_game_results_globals.game_event_timer = now;
         }
     }
 }
@@ -779,7 +779,7 @@ long c_game_results::add_machine(const s_machine_identifier *identifier)
 // TU2: a machine that leaves mid-game is marked excluded in the current game results.
 void game_results_notify_machine_left(const s_machine_identifier *identifier)
 {
-    if (!g_game_results_globals.active || g_current_game_results.finalized)
+    if (!g_game_results_globals.recording || g_current_game_results.finalized)
         return;
     for (unsigned long i = 0; i < 16; i++) {
         s_entry *entry = &g_current_game_results.entries[i];
@@ -1160,12 +1160,12 @@ void game_results_update_network_statistics(void)
                 const s_network_session_peer *peer = membership->get_peer(peer_index);
 
                 peer_stats->valid = 1;
-                peer_stats->has_gamestate_bonus = peer->properties.has_gamestate_bonus;
+                peer_stats->has_gamestate_bonus = peer->properties.has_hard_drive;
                 peer_stats->party_nonce = peer->party_nonce;
                 peer_stats->secure_address = peer->secure_address;
                 peer_stats->peer_version = peer->peer_version;
-                peer_stats->upstream_bandwidth = peer->properties.upstream_bandwidth;
-                peer_stats->downstream_bandwidth = peer->properties.downstream_bandwidth;
+                peer_stats->upstream_bandwidth = peer->properties.peer_estimated_downstream_bandwidth_bps;
+                peer_stats->downstream_bandwidth = peer->properties.peer_estimated_upstream_bandwidth_bps;
                 peer_stats->nat_type = peer->properties.nat_type;
                 peer_stats->peer_connectivity_mask = peer->properties.connectivity.peer_connectivity_mask;
                 peer_stats->peer_probe_mask = peer->properties.connectivity.peer_probe_mask;
@@ -1216,7 +1216,7 @@ extern "C" void game_results_try_and_grant_achievement(short player_index, e_ach
     // are not recorded.
     if ((unsigned long)achievement > _achievement_used_car_salesman)
         return;
-    if (!g_game_results_globals.active || g_game_results_globals.finished)
+    if (!g_game_results_globals.recording || g_game_results_globals.recording_paused)
         return;
     if (!g_current_game_results.players[player].player_exists)
         return;
@@ -1234,14 +1234,14 @@ static_assert(offsetof(c_game_results, initialized) == offsetof(s_game_results_i
     "initialized offset must match");
 static_assert(offsetof(c_game_results, finalized) == offsetof(s_game_results_incremental_storage, finalized),
     "finalized offset must match");
-static_assert(offsetof(c_game_results, summary_valid) == offsetof(s_game_results_incremental_storage, summary_valid),
+static_assert(offsetof(c_game_results, started) == offsetof(s_game_results_incremental_storage, started),
     "summary_valid offset must match");
-static_assert(offsetof(c_game_results, end_reason) == offsetof(s_game_results_incremental_storage, end_reason),
+static_assert(offsetof(c_game_results, start_time) == offsetof(s_game_results_incremental_storage, start_time),
     "end_reason offset must match");
-static_assert(offsetof(c_game_results, finish_valid) == offsetof(s_game_results_incremental_storage, finish_valid),
+static_assert(offsetof(c_game_results, finished) == offsetof(s_game_results_incremental_storage, finished),
     "finish_valid offset must match");
-static_assert(offsetof(c_game_results, finish_value) == offsetof(s_game_results_incremental_storage, finish_value) &&
-    offsetof(c_game_results, finish_value) == 0x428,
+static_assert(offsetof(c_game_results, finish_time) == offsetof(s_game_results_incremental_storage, finish_time) &&
+    offsetof(c_game_results, finish_time) == 0x428,
     "finish_value offset must match 0x428");
 static_assert(offsetof(c_game_results, players) == offsetof(s_game_results_incremental_storage, players) &&
     offsetof(c_game_results, players) == 0x430,
@@ -1257,10 +1257,10 @@ static_assert(offsetof(c_game_results, entries) == offsetof(s_game_results_incre
 void game_results_set_incremental(struct s_game_results_incremental const * incremental)
 {
     if (!g_current_game_results.finalized) {
-        g_current_game_results.summary_valid = incremental->summary_valid;
-        g_current_game_results.end_reason = incremental->summary_value;
-        g_current_game_results.finish_valid = incremental->finish_valid;
-        g_current_game_results.finish_value = incremental->finish_value;
+        g_current_game_results.started = incremental->started;
+        g_current_game_results.start_time = incremental->start_time;
+        g_current_game_results.finished = incremental->finished;
+        g_current_game_results.finish_time = incremental->finish_time;
         memcpy(g_current_game_results.players, &incremental->players, sizeof(g_current_game_results.players));
         memcpy(&g_current_game_results.statistics, &incremental->statistics, sizeof(g_current_game_results.statistics));
         g_current_game_results.teams = incremental->teams;
@@ -1349,12 +1349,12 @@ extern "C" bool game_results_decode_packet(c_bitstream *packet, s_game_results_i
 {
     bool success = true;
     memset(results, 0, sizeof(*results));
-    results->summary_valid = packet->read_bool("started");
-    if (results->summary_valid)
-        game_results_read_bytes(packet, (unsigned char *)&results->summary_value, 32);
-    results->finish_valid = packet->read_bool("finished");
-    if (results->finish_valid)
-        game_results_read_bytes(packet, (unsigned char *)&results->finish_value, 32);
+    results->started = packet->read_bool("started");
+    if (results->started)
+        game_results_read_bytes(packet, (unsigned char *)&results->start_time, 32);
+    results->finished = packet->read_bool("finished");
+    if (results->finished)
+        game_results_read_bytes(packet, (unsigned char *)&results->finish_time, 32);
     results->finalized = packet->read_bool("finalized");
     for (long player_index = 0; player_index < 16; ++player_index)
     {
@@ -1495,24 +1495,24 @@ void game_results_initialize_for_new_map()
         c_game_results *game_results = &g_current_game_results;
         memset(game_results, 0, sizeof(*game_results));
         g_game_results_globals.event_index = 0;
-        g_game_results_globals.last_carry_event_time = (long)_time64(0);
+        g_game_results_globals.game_event_timer = (long)_time64(0);
         game_results->hopper_identifier = (unsigned short)NONE;
         game_results->unique_id = game_options->game_instance;
         if (game_options->matchmade_game)
         {
             game_results->hopper_identifier = game_options->matchmaking_options.hopper_identifier;
             game_results_ustrncpy(game_results->hopper_name, game_options->matchmaking_options.hopper_name, 32);
-            game_results->hopper_ranked = game_options->matchmaking_options.is_ranked;
+            game_results->hopper_ranked = game_options->matchmaking_options.hopper_ranked;
             game_results->hopper_team_based = game_options->matchmaking_options.is_team_game;
             game_results->hopper_unknown48 = game_options->matchmaking_options.xlast_index;
             game_results->hopper_unknown4c = game_options->matchmaking_options.trueskill_draw_probability;
             game_results->hopper_unknown50 = game_options->matchmaking_options.trueskill_beta_performance_variation;
             game_results->hopper_unknown54 = game_options->matchmaking_options.trueskill_tau_dynamics_factor;
-            game_results->hopper_unknown58 = game_options->matchmaking_options.team_count;
-            game_results->hopper_unknown5c = game_options->matchmaking_options.player_count;
+            game_results->hopper_unknown58 = game_options->matchmaking_options.experience_base_increment;
+            game_results->hopper_unknown5c = game_options->matchmaking_options.experience_penalty_decrement;
         }
         game_results->unique_id = game_options->game_instance;
-        memcpy(&game_results->game_variant, &game_options->game_variant, sizeof(game_options->game_variant));
+        memcpy(&game_results->game_variant, &game_options->multiplayer_variant, sizeof(game_options->multiplayer_variant));
         game_results_ustrncpy(game_results->map_name, game_options->map_variant.m_metadata.name, 32);
         game_results->map_id = game_options->map_id;
         memcpy(game_results->scenario_path, game_options->scenario_path, sizeof(game_options->scenario_path));
@@ -1564,8 +1564,8 @@ void game_results_initialize_for_new_map()
         {
             if (!game_results_options_recording_blocked())
             {
-                g_game_results_globals.active = true;
-                g_game_results_globals.finished = false;
+                g_game_results_globals.recording = true;
+                g_game_results_globals.recording_paused = false;
                 game_results_notify_player_indices_changed();
                 game_results_notify_active_teams_changed();
             }
@@ -1641,12 +1641,12 @@ static __forceinline void game_results_apply_achievement_update(long player_inde
 // @address 0x257368 ?game_results_apply_incremental_update@@YAXPAUs_game_results_incremental@@PBUs_game_results_incremental_update@@@Z
 void game_results_apply_incremental_update(s_game_results_incremental *results, const s_game_results_incremental_update *update)
 {
-    results->summary_valid = update->summary_valid;
-    if (results->summary_valid)
-        results->summary_value = update->summary_value;
-    results->finish_valid = update->finish_valid;
-    if (results->finish_valid)
-        results->finish_value = update->finish_value;
+    results->started = update->started;
+    if (results->started)
+        results->start_time = update->start_time;
+    results->finished = update->finished;
+    if (results->finished)
+        results->finish_time = update->finish_time;
     results->finalized = update->finalized;
     for (long index = 0; index < 16; ++index)
     {
@@ -1689,7 +1689,7 @@ void game_results_apply_incremental_update(s_game_results_incremental *results, 
             }
             for (long damage_index = 0; damage_index < 61; ++damage_index)
             {
-                if (player_update->damage[damage_index].active)
+                if (player_update->damage[damage_index].valid)
                     game_results_apply_statistic_update(player_update->damage[damage_index].values, 5,
                         results->statistics.values.player[index].damage_statistics[damage_index].values, 5);
             }
@@ -1745,17 +1745,17 @@ bool game_results_calculate_incremental_update(const s_game_results_incremental 
     const c_game_results *game_results = &g_current_game_results;
     bool update_needed = false;
 
-    incremental_update->summary_valid = game_results->summary_valid;
-    if (incremental_update->summary_valid)
-        incremental_update->summary_value = game_results->end_reason;
-    incremental_update->finish_valid = game_results->finish_valid;
-    if (incremental_update->finish_valid)
-        incremental_update->finish_value = game_results->finish_value;
+    incremental_update->started = game_results->started;
+    if (incremental_update->started)
+        incremental_update->start_time = game_results->start_time;
+    incremental_update->finished = game_results->finished;
+    if (incremental_update->finished)
+        incremental_update->finish_time = game_results->finish_time;
     incremental_update->finalized = game_results->finalized;
-    if (incremental_update->summary_valid != previous_state->summary_valid ||
-        (unsigned long)incremental_update->summary_value != (unsigned long)previous_state->summary_value ||
-        incremental_update->finish_valid != previous_state->finish_valid ||
-        (unsigned long)incremental_update->finish_value != (unsigned long)previous_state->finish_value ||
+    if (incremental_update->started != previous_state->started ||
+        (unsigned long)incremental_update->start_time != (unsigned long)previous_state->start_time ||
+        incremental_update->finished != previous_state->finished ||
+        (unsigned long)incremental_update->finish_time != (unsigned long)previous_state->finish_time ||
         incremental_update->finalized != previous_state->finalized)
     {
         update_needed = true;
@@ -1840,10 +1840,10 @@ bool game_results_calculate_incremental_update(const s_game_results_incremental 
                 game_results->statistics.player[absolute_player_index].damage_statistics[damage_index].values,
                 previous_state->statistics.values.player[absolute_player_index].damage_statistics[damage_index].values,
                 5,
-                &incremental_update->player_statistics[absolute_player_index].damage[damage_index].active,
+                &incremental_update->player_statistics[absolute_player_index].damage[damage_index].valid,
                 incremental_update->player_statistics[absolute_player_index].damage[damage_index].values,
                 5);
-            player_update_needed |= incremental_update->player_statistics[absolute_player_index].damage[damage_index].active;
+            player_update_needed |= incremental_update->player_statistics[absolute_player_index].damage[damage_index].valid;
         }
         incremental_update->player_statistics[absolute_player_index].exists = player_update_needed;
         update_needed |= player_update_needed;
@@ -2156,11 +2156,11 @@ void game_results_update()
                 }
             }
         }
-        if (!results->summary_valid)
+        if (!results->started)
         {
             long host_machine_index = results->get_host_machine_index();
-            results->summary_valid = true;
-            results->end_reason = (long)_time64(0);
+            results->started = true;
+            results->start_time = (long)_time64(0);
             if (host_machine_index != NONE)
                 results->entries[host_machine_index].initial_host = true;
             game_results_update_network_statistics();
@@ -2168,6 +2168,6 @@ void game_results_update()
     }
     // TU2: local players earn the map pack achievements from the running game's results.
     if (game_in_progress() && tls_game_globals()->options.game_mode == 2 &&
-        (g_game_results_globals.updating || g_game_results_globals.active))
+        (g_game_results_globals.updating || g_game_results_globals.recording))
         game_results_update_map_pack_achievements();
 }

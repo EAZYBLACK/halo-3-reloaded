@@ -7,13 +7,13 @@
 struct structure_instanced_geometry_definition
 {
     long checksum;
-    real_point3d bounding_sphere_offset;
+    real_point3d bounding_sphere_center;
     float bounding_sphere_radius;
     collision_bsp bsp;
     s_tag_block render_bsp;
     s_tag_block collision_mopp_codes;
     s_tag_block breakable_surfaces;
-    s_tag_block surface_planes;
+    s_tag_block structure_surfaces;
     s_tag_block surface_to_triangle_mapping;
     short mesh_index;
     short compression_index;

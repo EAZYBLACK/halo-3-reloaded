@@ -608,7 +608,7 @@ extern "C" void rasterizer_set_motion_blur_constants()
     constants.taps[0] = g_motion_blur_taps;
 
     constants.blur_parameters.i = (float)(unsigned long)constants.taps[0];
-    constants.blur_parameters.j = g_main_render_timing_data->maximum;
+    constants.blur_parameters.j = g_main_render_timing_data->world_dt;
     constants.blur_parameters.k = g_motion_blur_expected_dt;
     constants.blur_parameters.l = g_motion_blur_center_falloff;
     constants.blur_scale.i = g_motion_blur_max_x;

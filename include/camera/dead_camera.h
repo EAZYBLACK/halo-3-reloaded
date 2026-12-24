@@ -19,14 +19,14 @@ public:
     virtual void handle_deleted_player(long player_index);
     virtual void handle_deleted_object(long object_index);
 
-    real_point3d m_position;            // the body's last camera position once it fell to its death
-    real_euler_angles2d m_angles;
+    real_point3d m_falling_camera_position;            // the body's last camera position once it fell to its death
+    real_euler_angles2d m_orientation;
     float m_focus_distance;
     float m_field_of_view;
-    float m_time;                       // seconds since the camera took over
+    float m_timer;                       // seconds since the camera took over
     long m_player_index;
     long m_killer_object_index;         // the object the camera turns to, from the unit's damage records
-    bool m_falling_to_death;
+    bool m_unit_fell_to_death;
     unsigned char m_user_index;
 };
 

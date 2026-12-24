@@ -14,7 +14,7 @@ struct s_text_value_pair
     short pad2;
     long value;
     long string_value;
-    long display_string;
+    long text_label;
     long description_string;
 };
 

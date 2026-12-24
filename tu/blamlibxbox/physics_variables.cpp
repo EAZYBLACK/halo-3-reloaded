@@ -17,9 +17,9 @@ static __forceinline float float_sign(float value, float zero, float one, float 
 void physics_variable_speed_update(float *value, const physics_variable_speed *speed, float input, float delta_time)
 {
     float magnitude = fabsf(input);
-    float away_step = speed->away_rate * magnitude;
+    float away_step = speed->acceleration * magnitude;
     away_step *= delta_time;
-    float toward_step = speed->toward_rate * magnitude;
+    float toward_step = speed->deceleration * magnitude;
     toward_step *= delta_time;
     if (input > 0.0f) {
         if (*value <= -toward_step)
@@ -28,7 +28,7 @@ void physics_variable_speed_update(float *value, const physics_variable_speed *s
             *value += away_step;
         else
             *value = (*value / toward_step + 1.0f) * away_step;
-        *value = (*value > speed->positive_limit) ? speed->positive_limit : *value;
+        *value = (*value > speed->maximum_forward_speed) ? speed->maximum_forward_speed : *value;
     } else {
         if (*value >= toward_step)
             *value -= toward_step;
@@ -36,7 +36,7 @@ void physics_variable_speed_update(float *value, const physics_variable_speed *s
             *value -= away_step;
         else
             *value = (*value / toward_step - 1.0f) * away_step;
-        *value = (*value > -speed->negative_limit) ? *value : -speed->negative_limit;
+        *value = (*value > -speed->maximum_reverse_speed) ? *value : -speed->maximum_reverse_speed;
     }
 }
 
@@ -50,10 +50,10 @@ bool physics_variable_position_update_seek(float *value, const physics_variable_
         float one = 1.0f;
         float direction = float_sign(delta, zero, one, minus_one);
         *value = direction * rate * delta_time + *value;
-        if (*value < position->lower_bound)
-            *value = position->lower_bound;
-        else if (*value > position->upper_bound)
-            *value = position->upper_bound;
+        if (*value < position->minimum_position)
+            *value = position->minimum_position;
+        else if (*value > position->maximum_position)
+            *value = position->maximum_position;
         if (direction != float_sign(target - *value, zero, one, minus_one))
             *value = target;
         else

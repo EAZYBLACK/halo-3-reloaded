@@ -56,11 +56,11 @@ bool c_network_message_parameters_update::decode(c_bitstream *packet, long messa
 static __forceinline void network_session_parameters_encode_change_request_message(c_bitstream *packet, const s_network_message_parameters_request *message)
 {
     packet->write_raw_data("session-id", &message->session_id, 64);
-    packet->write_raw_data("change-request-parameters", &message->parameter_flags, 64);
+    packet->write_raw_data("change-request-parameters", &message->change_request_parameters, 64);
     unsigned char *payload = (unsigned char *)message->payload;
     for (long index = 0; index < 47; ++index)
     {
-        if ((message->parameter_flags & (1ui64 << index)) != 0)
+        if ((message->change_request_parameters & (1ui64 << index)) != 0)
         {
             long request_size = g_network_session_parameter_message_types->get_change_request_size((e_network_session_parameter_type)index);
             g_network_session_parameter_message_types->encode_change_request((e_network_session_parameter_type)index, packet, payload, request_size);

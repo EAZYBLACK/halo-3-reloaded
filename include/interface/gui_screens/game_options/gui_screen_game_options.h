@@ -10,7 +10,7 @@
 struct s_game_options_history_stack_node
 {
     long category;
-    long parent_category;
+    long interface_category;
     long item;
 };
 
@@ -31,10 +31,10 @@ public:
         long history_depth);
     virtual void apply_initial_state(c_gui_screen_widget *widget) const;
 
-    c_game_variant m_original_variant;
-    c_game_variant m_edited_variant;
+    c_game_variant m_edit_game_variant;
+    c_game_variant m_revert_game_variant;
     long m_category;
-    long m_subcategory;
+    long m_interface_category;
     long m_item;
     s_game_options_history_stack_node m_history[16];
     long m_history_depth;

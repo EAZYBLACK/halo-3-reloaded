@@ -53,7 +53,7 @@ class c_network_session_parameters;
 class c_network_session;
 namespace {
 static __forceinline bool main_game_change_in_progress() {
-    return main_game_globals.game_change_in_progress;
+    return main_game_globals.map_change_pending;
 }
 static __forceinline e_network_session_mode session_mode(const c_network_session *session) {
     return session->get_session_parameters()->m_parameters.session_mode.get();
@@ -110,7 +110,7 @@ struct s_game_matchmaking_options;
 
 static __forceinline bool life_cycle_in_game_game_finished() {
     const game_globals_storage *game = tls_game_globals();
-    return game->game_finished != 0 && game->finish_ticks == 0;
+    return game->game_finished != 0 && game->game_finished_timer == 0;
 }
 
 // @address 0x3f9f68 ?update@c_life_cycle_state_handler_in_game@@UAAXXZ
@@ -137,14 +137,14 @@ void c_life_cycle_state_handler_in_game::update()
             }
         }
     }
-    else if (m_match_start_time == -1) {
-        m_match_start_time = end_load_map(session);
+    else if (m_game_instance == -1) {
+        m_game_instance = end_load_map(session);
     }
     else {
         life_cycle_precache_mainmenu_after_game(this);
         bool aborting = g_simulation_globals.initialized && g_simulation_globals.aborted;
         if (aborting) {
-            if (!life_cycle_handle_simulation_abort(session, &m_x41, &m_index))
+            if (!life_cycle_handle_simulation_abort(session, &m_handled_simulation_abort, &m_simulation_aborted_timestamp))
                 host_end = true;
         }
         else {
@@ -160,20 +160,20 @@ void c_life_cycle_state_handler_in_game::update()
                 }
                 else if (!game_is_playback() && tls_game_globals()->options.game_mode == 1) {
                     bool timeout = false;
-                    if (m_time == 0 || life_cycle_in_game_network_time_since(m_time) > 2000)
+                    if (m_time_of_handled_campaign_quit == 0 || life_cycle_in_game_network_time_since(m_time_of_handled_campaign_quit) > 2000)
                         timeout = true;
                     if (timeout && params->m_parameters.request_campaign_quit.get_allowed()) {
                         const s_network_session_parameter_request_campaign_quit *request_campaign_quit = params->m_parameters.request_campaign_quit.get();
-                        if (request_campaign_quit->quit_request_type != 0) {
+                        if (request_campaign_quit->quit_reason != 0) {
                             bool solo = false;
                             if (game_time_is_paused() && membership->get_peer_count() == 1 && membership->get_player_count() > 1)
                                 solo = true;
                             if (::simulation_in_progress() && !solo)
-                                simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_main_game_lost);
+                                simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_type_save_and_quit);
                             else
                                 main_globals.shutdown_requested = 1;
                             network_session_request_parameter_set_value(&params->m_parameters.matchmaking_messaging, 4);
-                            m_time = life_cycle_in_game_network_time_get();
+                            m_time_of_handled_campaign_quit = life_cycle_in_game_network_time_get();
                             handled = true;
                         }
                     }
@@ -184,7 +184,7 @@ void c_life_cycle_state_handler_in_game::update()
                         handled = *end_game;
                     }
                     if (handled)
-                        simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_main_game_won);
+                        simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_type_game_finish);
                 }
                 if (!handled) {
                     unsigned long peer_mask = 0;
@@ -193,14 +193,14 @@ void c_life_cycle_state_handler_in_game::update()
                         do {
                             const s_network_session_peer *peer = membership->get_peer(peer_index);
                             if (((peer->properties.status_flags.get_unsafe() >> 16) & 1) != 0 &&
-                                m_match_start_time != -1 && peer->properties.id == (unsigned __int64)m_match_start_time)
+                                m_game_instance != -1 && peer->properties.peer_game_instance == (unsigned __int64)m_game_instance)
                                 peer_mask |= (unsigned long)(1 << peer_index);
                             peer_index = membership->get_next_peer(peer_index);
                         } while (peer_index != -1);
                         if (peer_mask != 0) {
                             for (long i = 0; i < 16; i++) {
                                 if (i != membership->local_peer_index() && ((1 << i) & peer_mask) != 0)
-                                    session->host_boot_machine(i, _network_session_boot_reason_post_match_left_arbitrated_session);
+                                    session->host_boot_machine(i, _network_session_boot_simulation_aborted);
                             }
                         }
                     }
@@ -208,11 +208,11 @@ void c_life_cycle_state_handler_in_game::update()
             }
             if (game_is_in_progress()) {
                 const game_globals_storage *game = tls_game_globals();
-                if (game->options.game_instance == (unsigned __int64)m_match_start_time && params->m_parameters.map.get_allowed()) {
+                if (game->options.game_instance == (unsigned __int64)m_game_instance && params->m_parameters.map.get_allowed()) {
                     const s_network_session_parameter_map *map_value = life_cycle_in_game_parameter_get(&params->m_parameters.map);
                     const game_options *options = &game->options;
                     if (options->campaign_id != map_value->campaign_id || options->map_id != map_value->map_id) {
-                        m_match_start_time = -1;
+                        m_game_instance = -1;
                         m_flags.set(0, true);
                     }
                 }
@@ -316,12 +316,12 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_in_game::update_fo
     c_life_cycle_state_manager *manager = get_manager();
     c_network_session *session = manager->get_active_squad_session();
     if (main_game_change_in_progress()) {
-        transition = _life_cycle_state_transition_continue;
+        transition = _life_cycle_state_transition_unchanged;
     } else {
         e_network_session_mode mode = session_mode(session);
         switch (mode) {
         case _network_session_mode_in_game:
-            transition = _life_cycle_state_transition_continue;
+            transition = _life_cycle_state_transition_unchanged;
             break;
         default: {
 #if !defined(_XBOX) || defined(__clang__)
@@ -334,7 +334,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_in_game::update_fo
                 char text[256];
                 csnzprintf(text, sizeof(text),
                     "port: campaign: session left game mode=%d host=%d quit_type=%d map=%d network_ms=%lu\n",
-                    (int)mode, (int)session->is_host(), quit ? (int)quit->quit_request_type : -1,
+                    (int)mode, (int)session->is_host(), quit ? (int)quit->quit_reason : -1,
                     (int)options->map_id, life_cycle_in_game_network_time_get());
                 port_write_error(text);
             }
@@ -363,11 +363,11 @@ void c_life_cycle_state_handler_in_game::exit(c_life_cycle_state_handler *to_han
         session->set_close_session_for_matchmaking(false);
         network_squad_session_set_privacy_mode(session, -1, -1, -1, 0);
     }
-    if (life_cycle_in_game_game_in_progress() && life_cycle_in_game_options_get()->game_instance == m_match_start_time)
+    if (life_cycle_in_game_game_in_progress() && life_cycle_in_game_options_get()->game_instance == m_game_instance)
         simulation_abort_immediate(_simulation_abort_reason_exiting_in_game);
     if (to_handler->get_state() != _life_cycle_state_end_game_write_stats && !main_game_change_in_progress())
         main_menu_launch();
-    g_simulation_globals.saved_film_dispose_pending = true;
+    g_simulation_globals.must_close_saved_film = true;
 }
 // @address 0x3fb5f0 ?end_load_map@c_life_cycle_state_handler_in_game@@SA_KPAVc_network_session@@@Z
 unsigned __int64 c_life_cycle_state_handler_in_game::end_load_map(c_network_session *session) {
@@ -392,12 +392,12 @@ unsigned __int64 c_life_cycle_state_handler_in_game::end_load_map(c_network_sess
 // @address 0x3fa988 ?enter@c_life_cycle_state_handler_in_game@@UAAXPAVc_life_cycle_state_handler@@JPAX@Z
 void c_life_cycle_state_handler_in_game::enter(c_life_cycle_state_handler *from_handler, long entry_data_size, void *entry_data) {
     c_life_cycle_state_handler::enter(from_handler, 0, 0);
-    m_match_start_time = -1;
+    m_game_instance = -1;
     m_flags.clear();
     m_flags.set(0, true);
-    m_x41 = false;
-    m_time = 0;
-    m_index = -1;
+    m_handled_simulation_abort = false;
+    m_time_of_handled_campaign_quit = 0;
+    m_simulation_aborted_timestamp = -1;
     c_network_session *session;
     if (life_cycle_in_game_in_squad_session(&session)) {
         bool valid = false;
@@ -434,8 +434,8 @@ static __forceinline bool life_cycle_in_game_load_players_get(
     *out_machines = 0;
     *out_players = 0;
     bool result = false;
-    if (parameter->get_allowed() && parameter->m_data.valid) {
-        *out_machines = &parameter->m_data.machine_options;
+    if (parameter->get_allowed() && parameter->m_data.initial_participants_exist) {
+        *out_machines = &parameter->m_data.initial_machines;
         *out_players = parameter->m_data.player_options;
         result = true;
     }
@@ -561,8 +561,8 @@ extern "C" bool life_cycle_in_game_initialize_options_from_session(c_network_ses
         } else if (*game_mode != 4 && !game_variant) valid = false;
     }
     if (valid && matchmaking_options) {
-        if (matchmaking_options->team_count < 0) valid = false;
-        if (valid && matchmaking_options->player_count < 0) valid = false;
+        if (matchmaking_options->experience_base_increment < 0) valid = false;
+        if (valid && matchmaking_options->experience_penalty_decrement < 0) valid = false;
         if (valid && matchmaking_options->xlast_index >= 32) valid = false;
     }
     if (valid && game_mode) {
@@ -572,7 +572,7 @@ extern "C" bool life_cycle_in_game_initialize_options_from_session(c_network_ses
             if (parameters->saved_film.get_allowed()) {
                 film = life_cycle_in_game_load_film_get(&parameters->saved_film);
                 if (host) {
-                    if (!saved_film_initialize_from_name(film->controller_index, film->file_path)) valid = false;
+                    if (!saved_film_initialize_from_name(film->controller_index, film->film_path)) valid = false;
                     if (valid) network_group_session_set_disable_host_election(2);
                 }
             } else valid = false;
@@ -642,7 +642,7 @@ extern "C" bool life_cycle_in_game_initialize_options_from_session(c_network_ses
             } else {
                 options.game_mode = 2;
                 if (game_variant)
-                    options.game_variant.copy_from_and_validate(game_variant);
+                    options.multiplayer_variant.copy_from_and_validate(game_variant);
                 if (map_variant) {
                     options.map_variant = *map_variant;
                     if (!map_variant_is_valid((const s_map_variant_validation *)&options.map_variant))

@@ -6,10 +6,10 @@
 
 struct s_simulation_camera_update {
     long type;
-    long machine_index;
+    long target_absolute_player_index;
     real_point3d position;
     unsigned char identifier[12];
-    bool valid;
+    bool zoomed;
 };
 
 typedef char simulation_camera_update_size[(sizeof(s_simulation_camera_update) == 0x24) ? 1 : -1];

@@ -5,11 +5,11 @@
 
 struct s_render_texture_camera_globals
 {
-    bool enabled, dynamic_lights, render_lights;
+    bool active, bink_is_active, dynamic_lights;
     unsigned char : 8;
     long render_mode;
     long position_type, target_type, orientation_type;
-    long reserved;
+    long projection_type;
     long field_of_view_type;
     union {
         real_point3d position;
@@ -26,7 +26,7 @@ struct s_render_texture_camera_globals
     real_vector3d camera_forward;
     real_vector3d camera_up;
     float field_of_view;
-    union { float projection_depth; float aspect_ratio; };
+    float aspect_ratio;
     long width, height;
 };
 

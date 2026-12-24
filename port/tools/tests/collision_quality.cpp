@@ -15,7 +15,7 @@ struct s_game_options { int game_mode, game_tick_rate; };
 struct game_globals_storage { s_game_options options; } game{{1, 30}}, *game_globals = &game;
 struct game_time_globals_definition {
     short ticks_per_second;
-    float tick_length, rate_scale, rate_scale_timer, rate_scale_duration, rate_scale_initial, rate_scale_final;
+    float tick_length, speed, rate_scale_timer, rate_scale_duration, rate_scale_initial, rate_scale_final;
     bool initialized;
 } time_data{}, *game_time_globals = &time_data;
 struct vehicle_definition { int flags; } vehicle;
@@ -127,7 +127,7 @@ static void cached_world() {
     assert(near(time_data.rate_scale_initial, 0.2f) && near(time_data.rate_scale_final, 5.0f));
     assert(time_data.ticks_per_second == 150);
     game_time_set_rate_scale(1.0f, 0.7f, 0);
-    assert(time_data.ticks_per_second == 43 && near(time_data.rate_scale, 30.0f / 43));
+    assert(time_data.ticks_per_second == 43 && near(time_data.speed, 30.0f / 43));
     // A zero-duration request applies now but does not cancel an existing ramp.
     assert(time_data.rate_scale_duration == 2.0f && time_data.rate_scale_final == 5.0f);
 }

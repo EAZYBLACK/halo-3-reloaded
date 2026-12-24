@@ -28,7 +28,7 @@ static __forceinline short inl_target_get_prop_class(actor_datum *actor)
 	if (actor->target_prop_index != -1) {
 		prop_view *target_view = prop_view_get(actor->target_prop_index);
 		if (target_view)
-			return target_view->status;
+			return target_view->prop_class;
 	}
 	return 0;
 }

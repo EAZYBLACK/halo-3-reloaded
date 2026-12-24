@@ -10,17 +10,17 @@ class c_hold_watcher
 {
 public:
     void check_action(long input_user_index, const player_action *action);
-    unsigned short action_type() const { return m_action_type; }
+    unsigned short action_type() const { return m_current_interaction_type; }
     long object_index() const { return m_object_index; }
-    unsigned short hold_ticks() const { return m_hold_ticks; }
-    unsigned short secondary_hold_ticks() const { return m_secondary_hold_ticks; }
-    unsigned short action_count() const { return m_action_count; }
+    unsigned short hold_ticks() const { return m_primary_hold_fails; }
+    unsigned short secondary_hold_ticks() const { return m_secondary_hold_fails; }
+    unsigned short action_count() const { return m_current_interaction_flags; }
 private:
-    unsigned short m_action_type;
+    unsigned short m_current_interaction_type;
     long m_object_index;
-    unsigned short m_hold_ticks;
-    unsigned short m_secondary_hold_ticks;
-    unsigned short m_action_count;
+    unsigned short m_primary_hold_fails;
+    unsigned short m_secondary_hold_fails;
+    unsigned short m_current_interaction_flags;
 };
 
 struct s_recent_action                 // 8 bytes

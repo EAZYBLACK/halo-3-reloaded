@@ -114,13 +114,13 @@ static __forceinline void facial_animation_channel_blend_phoneme(float *phoneme_
 extern "C" void facial_animation_channel_compute_phoneme_weights(const c_facial_animation_channel *channel, float *phoneme_weights)
 {
     bool success = false;
-    if (channel->m_sound_index != -1 && channel->m_lipsync_index != -1) {
+    if (channel->m_sound_index != -1 && channel->m_permutation_info_index != -1) {
         XMemSet(phoneme_weights, 0, 34 * sizeof(float));
         const s_cache_file_sound_definition *sound =
             (const s_cache_file_sound_definition *)tag_get('snd!', channel->m_sound_index);
         const s_sound_extra_info *info =
             &g_sound_cache_file_gestalt.data->extra_infos[sound->extra_info_index]
-                .encoded_dialogue[0].facial_animation[channel->m_lipsync_index];
+                .encoded_dialogue[0].facial_animation[channel->m_permutation_info_index];
         const s_lipsync_data *lipsync;
         long keyframe_count;
         if (info && info->facial_animation_count == 1 && (lipsync = info->lipsync) != 0 && (keyframe_count = lipsync->keyframe_count) > 0) {
@@ -270,7 +270,7 @@ void c_facial_animation_channel::apply_node_orientations(
                     && (m_state_flags.m_storage & (1 << _facial_animation_state_gesture_bit)) == 0
                     && m_sound_index == -1
                     && lipsync_in_progress()) {
-                    float lipsync_weight = m_lipsync_frames_remaining.export_real();
+                    float lipsync_weight = m_blink_weight.export_real();
                     float lipsync_frame = 3.0f;
                     internal_apply_weighted_node_orientations(get_animation_id(), lipsync_frame, render_model, lipsync_weight, static_flags,
                         node_count, orientations, 0, user_data, false);
@@ -297,7 +297,7 @@ void c_facial_animation_channel::apply_node_orientations(
                             track_weights[i] = track_weight * inv_total_weight;
                         }
                     }
-                    float blend = m_blend;
+                    float blend = m_speaking_scale;
                     if ((m_state_flags.m_storage & (1 << _facial_animation_state_gesture_bit)) != 0)
                         blend = 1.0f;
                     internal_apply_weighted_node_orientations(
@@ -325,9 +325,9 @@ void c_facial_animation_channel::apply_node_orientations(
                         if (track_index != -1) {
                             float track_weight = phoneme_weights[track_index] * track_scale;
                             if (track_index == 17) {
-                                track_weight = MAX(track_weight, m_lipsync_frames_remaining.export_real());
+                                track_weight = MAX(track_weight, m_blink_weight.export_real());
                             } else {
-                                track_weight = m_blend * track_weight;
+                                track_weight = m_speaking_scale * track_weight;
                             }
                             if (track_weight > 0.0001f) {
                                 for (long i = 0; i < 9; i++) {
@@ -349,14 +349,14 @@ void c_facial_animation_channel::apply_node_orientations(
                 }
             }
             sum0 = facial_animation_channel_noise(sum0, 1.0f, 2.0f, false);
-            float gesture0 = PIN(m_scale * sum0, -1.0f, 1.0f);
-            float gesture1 = PIN(m_scale * sum1, -1.0f, 1.0f);
-            float gesture2 = PIN(m_scale * sum2, -1.0f, 1.0f);
-            float gesture3 = PIN(m_scale * sum3, -1.0f, 1.0f);
-            float gesture4 = PIN(m_scale * sum4, -1.0f, 1.0f);
-            float gesture5 = PIN(m_scale * sum5, k_facial_animation_brow_table.brow_minimum, 1.0f);
-            float gesture6 = PIN(m_scale * sum6, k_facial_animation_brow_table.brow_minimum, 1.0f);
-            float gesture7 = PIN(m_scale * sum7, 0.0f, 1.0f);
+            float gesture0 = PIN(m_cinematic_scale * sum0, -1.0f, 1.0f);
+            float gesture1 = PIN(m_cinematic_scale * sum1, -1.0f, 1.0f);
+            float gesture2 = PIN(m_cinematic_scale * sum2, -1.0f, 1.0f);
+            float gesture3 = PIN(m_cinematic_scale * sum3, -1.0f, 1.0f);
+            float gesture4 = PIN(m_cinematic_scale * sum4, -1.0f, 1.0f);
+            float gesture5 = PIN(m_cinematic_scale * sum5, k_facial_animation_brow_table.brow_minimum, 1.0f);
+            float gesture6 = PIN(m_cinematic_scale * sum6, k_facial_animation_brow_table.brow_minimum, 1.0f);
+            float gesture7 = PIN(m_cinematic_scale * sum7, 0.0f, 1.0f);
             apply_gesture_orientations(render_model, gesture0, 185, 186, static_flags, node_count, orientations, 0, user_data);
             apply_gesture_orientations(render_model, gesture1, 187, 188, static_flags, node_count, orientations, 0, user_data);
             apply_gesture_orientations(render_model, gesture2, 189, 190, static_flags, node_count, orientations, 0, user_data);
@@ -402,19 +402,19 @@ bool c_facial_animation_channel::update()
     game_time_globals_definition *game_time = tls_game_time_globals();
     t_short_fixed<8> frames;
     facial_animation_channel_import_real(&frames, game_time->tick_length);
-    m_gesture_frame -= frames;
-    if (m_gesture_frame < 0) {
-        m_gesture_frame = random_range(tls_random_seed(), (short)(k_facial_animation_gesture_duration.m_value << 3),
+    m_blink_countdown -= frames;
+    if (m_blink_countdown < 0) {
+        m_blink_countdown = random_range(tls_random_seed(), (short)(k_facial_animation_gesture_duration.m_value << 3),
             (short)(k_facial_animation_gesture_duration.m_value << 4));
-        m_lipsync_frames_remaining = 0;
+        m_blink_weight = 0;
     } else {
-        bool gesture_active = m_gesture_frame < k_facial_animation_gesture_duration;
+        bool gesture_active = m_blink_countdown < k_facial_animation_gesture_duration;
         if (gesture_active) {
-            float gesture_remaining = m_gesture_frame.export_real();
+            float gesture_remaining = m_blink_countdown.export_real();
             float gesture_duration = k_facial_animation_gesture_duration.export_real();
             int gesture_index = PIN((int)(gesture_remaining / gesture_duration * 10.0f), 0,
                 sizeof(k_facial_animation_gesture_table) / sizeof(k_facial_animation_gesture_table[0]) - 1);
-            m_lipsync_frames_remaining = (short)(k_facial_animation_gesture_table[gesture_index] * 256.0f);
+            m_blink_weight = (short)(k_facial_animation_gesture_table[gesture_index] * 256.0f);
         }
     }
     float elapsed = game_time->tick_length;
@@ -447,29 +447,29 @@ bool c_facial_animation_channel::update()
         m_state_flags.m_storage &= 253;
     unsigned char flags = m_state_flags.m_storage;
     if ((flags & 4) != 0) {
-        float blend = PIN(m_blend, 0.0f, 1.0f);
+        float blend = PIN(m_speaking_scale, 0.0f, 1.0f);
         float inverse = 1.0f - blend;
-        m_blend = blend;
-        m_blend = PIN((inverse * 0.3f) + blend, 0.0f, 1.0f);
+        m_speaking_scale = blend;
+        m_speaking_scale = PIN((inverse * 0.3f) + blend, 0.0f, 1.0f);
     } else {
         if ((flags & 8) != 0)
-            m_blend = PIN(m_blend * k_facial_animation_slow_decay, 0.0f, 1.0f);
+            m_speaking_scale = PIN(m_speaking_scale * k_facial_animation_slow_decay, 0.0f, 1.0f);
         else
-            m_blend = PIN(m_blend * 0.8f, 0.0f, 1.0f);
-        if (m_blend < 0.0001f) {
+            m_speaking_scale = PIN(m_speaking_scale * 0.8f, 0.0f, 1.0f);
+        if (m_speaking_scale < 0.0001f) {
             m_frame = 0.0f;
             m_sound_index = -1;
-            m_lipsync_index = -1;
+            m_permutation_info_index = -1;
         }
     }
     if ((flags & 8) != 0) {
-        float clamped = PIN(m_scale, k_facial_animation_minimum_scale, 1.0f);
+        float clamped = PIN(m_cinematic_scale, k_facial_animation_minimum_scale, 1.0f);
         float inverse = 1.0f - clamped;
-        m_scale = clamped;
-        m_scale = PIN((inverse * 0.3f) + clamped, k_facial_animation_minimum_scale, 1.0f);
+        m_cinematic_scale = clamped;
+        m_cinematic_scale = PIN((inverse * 0.3f) + clamped, k_facial_animation_minimum_scale, 1.0f);
     } else {
-        float nonzero = MAX(m_scale, 0.0001f);
-        m_scale = PIN((nonzero * 0.8f) + nonzero, k_facial_animation_minimum_scale, 1.0f);
+        float nonzero = MAX(m_cinematic_scale, 0.0001f);
+        m_cinematic_scale = PIN((nonzero * 0.8f) + nonzero, k_facial_animation_minimum_scale, 1.0f);
     }
     return false;
 }

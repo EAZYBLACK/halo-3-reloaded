@@ -26,7 +26,7 @@ float normalize3d(real_vector3d *v) {
 }
 
 enum { _weapon_definition_cannot_fire_at_maximum_age,
-       _weapon_definition_cannot_fire_if_parent_dead,
+       _weapon_cannot_fire_if_parent_dead_bit,
        _weapon_definition_cannot_fire_while_boosting };
 bool bit_test(int word,int bit) { return (word & (1<<bit))!=0; }
 struct bits { int value; bool test(int i) const { return bit_test(value,i); } };

@@ -417,7 +417,7 @@ extern "C" e_async_completion async_copy_file_callback(s_async_task *task_base)
             XFlushUtilityDrive();
         task->done->set(!failed);
     }
-    return finished ? _async_completion_done : _async_completion_pending;
+    return finished ? _async_completion_done : _async_completion_retry;
 }
 
 
@@ -523,7 +523,7 @@ extern "C" e_async_completion async_read_overlapped_callback(s_async_task *task)
         if (success)
         {
             read_task->pending = true;
-            result = _async_completion_pending;
+            result = _async_completion_retry;
         }
         else
             return _async_completion_done;
@@ -543,10 +543,10 @@ extern "C" e_async_completion async_read_overlapped_callback(s_async_task *task)
                     read_task->completion.requested_size != read_task->completion.bytes_read)
                     return _async_completion_done;
                 read_task->pending = false;
-                result = _async_completion_pending;
+                result = _async_completion_retry;
         }
         else if (!completed)
-            return _async_completion_pending;
+            return _async_completion_retry;
     }
     // match: 0x1ff6c8: zero-bit rotate preserves 32-bit GPR value
     return (e_async_completion)_rotl((unsigned int)result, 0);
@@ -557,7 +557,7 @@ extern "C" e_async_completion async_read_overlapped_callback(s_async_task *task)
 e_async_completion async_write_position_callback(s_async_task *task)
 {
     s_async_write_position_task *write_task = (s_async_write_position_task *)task;
-    e_async_completion result = _async_completion_pending;
+    e_async_completion result = _async_completion_retry;
     unsigned long bytes_written = (unsigned long)-1;
     long high = 0;
     if (SetFilePointer(write_task->handle, write_task->position, &high, 0) == -1)

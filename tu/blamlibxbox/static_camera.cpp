@@ -29,7 +29,7 @@ void c_static_camera::set_forward(const real_vector3d *forward)
 // @address 0x2a9200 ?update@c_static_camera@@UAAXJMPAUs_observer_command@@@Z
 void c_static_camera::update(long user_index, float elapsed_time, s_observer_command *command)
 {
-    command->position = m_position;
+    command->focus_position = m_position;
     command->focus_distance = 0.0f;
     command->forward = m_forward;
     command->up = m_up;
@@ -40,7 +40,7 @@ void c_static_camera::update(long user_index, float elapsed_time, s_observer_com
 // @address 0x2a92a0 ?get_target@c_authored_camera@@UBAJXZ
 long c_authored_camera::get_target() const
 {
-    if (m_sub_camera_active)
+    if (m_last_update_first_person)
         return m_camera.get_target();
     return m_target;
 }

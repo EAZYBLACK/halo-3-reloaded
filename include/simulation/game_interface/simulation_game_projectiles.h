@@ -28,8 +28,8 @@ struct s_simulation_projectile_effect_event_data
     unsigned long flags;
     real_vector3d material_normal;
     long material_index;
-    bool has_material_effect;
-    long material_effect_index;
+    bool location_valid;
+    long cluster_index;
 };
 
 struct s_projectile_entity_update_state { s_simulation_object_state_data object; union { bool at_rest; unsigned char at_rest_byte; }; };
@@ -37,13 +37,13 @@ struct s_projectile_entity_update_state { s_simulation_object_state_data object;
 struct s_simulation_projectile_impact_effect_event_data
 {
     long definition_index;
-    float scale;
+    float material_effect_scale;
     float error;
-    real_vector3d direction;
-    real_point3d position;
+    real_vector3d impact_direction_normal;
+    real_point3d collision_point;
     real_vector3d normal;
     long material_index;
-    bool extra;
+    bool generated_from_impact;
 };
 
 struct s_simulation_projectile_object_impact_effect_event_data
@@ -57,7 +57,7 @@ struct s_simulation_projectile_object_impact_effect_event_data
     long material_index;
     bool extra;
     char extra_padding[3];
-    bool effect;
+    bool detonation_timer_started;
     long node_index;
     long position_encoding_type;
 };

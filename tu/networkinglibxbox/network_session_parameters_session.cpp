@@ -185,7 +185,7 @@ bool c_network_session_parameter_session_mode::set(e_network_session_mode mode)
         if (m_data.mode != value || (m_flags & 1) == 0) {
             m_data.mode = (e_network_session_mode)value;
             m_data.sequence++;
-            m_data.time = g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
+            m_data.session_mode_timestamp = g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
             set_update_required();
         }
         result = true;
@@ -198,7 +198,7 @@ bool c_network_session_parameter_session_mode::handle_update_payload(const void 
     bool success = true;
     const s_network_session_parameter_session_mode *mode = (const s_network_session_parameter_session_mode *)payload;
     m_data = *mode;
-    m_data.time = network_time_get();
+    m_data.session_mode_timestamp = network_time_get();
     return success;
 }
 
@@ -214,7 +214,7 @@ void session_mode_encode_function(c_bitstream *packet, const void *data, long si
     const s_network_session_parameter_session_mode *session_mode = (const s_network_session_parameter_session_mode *)data;
     packet->write_integer("session-mode-sequence", session_mode->sequence, 32);
     packet->write_integer("session-mode", session_mode->mode, 5);
-    packet->write_integer("session-mode-timestamp", session_mode->time, 32);
+    packet->write_integer("session-mode-timestamp", session_mode->session_mode_timestamp, 32);
 }
 
 // 0x3ed860
@@ -224,7 +224,7 @@ bool session_mode_decode_function(c_bitstream *stream, void *data, long size)
     s_network_session_parameter_session_mode *session_mode = (s_network_session_parameter_session_mode *)data;
     session_mode->sequence = stream->read_integer("session-mode-sequence", 32);
     session_mode->mode = (e_network_session_mode)stream->read_integer("session-mode", 5);
-    session_mode->time = stream->read_integer("session-mode-timestamp", 32);
+    session_mode->session_mode_timestamp = stream->read_integer("session-mode-timestamp", 32);
     success = success && !stream->error_occurred();
     success = success && session_mode->mode > 0 && session_mode->mode < 13;
     success = success && session_mode->sequence >= 0;
@@ -254,7 +254,7 @@ bool network_session_request_parameter_set_value(
         parameter->m_data.display_cookie = display_cookie % 16;
         long player_sequence_number = session->get_session_membership()->get_current_membership()->player_sequence_number;
         parameter->m_flags = flags | 1;
-        parameter->m_data.message_data = player_sequence_number;
+        parameter->m_data.player_sequence_number = player_sequence_number;
         parameter->m_peers_updated.set_all(false);
         parameter->notify_set_update_required();
         result = true;

@@ -338,17 +338,17 @@ void c_live_service_qos_manager::update()
         long qos_index = self->qos_index;
         if (transport_qos_is_complete(qos_index))
         {
-            if (transport_qos_get_result(qos_index, 0, &self->result))
+            if (transport_qos_get_result(qos_index, 0, &self->live_service_qos))
             {
                 s_network_configuration *config = &g_network_configuration;
                 if (config->cap_live_service_upstream &&
-                    self->result.bandwidth_upstream_bps * config->upstream_cap_multiplier / 100 > self->result.bandwidth_downstream_bps)
-                    self->result.bandwidth_upstream_bps = self->result.bandwidth_downstream_bps / config->upstream_cap_divisor;
+                    self->live_service_qos.bandwidth_upstream_bps * config->upstream_cap_multiplier / 100 > self->live_service_qos.bandwidth_downstream_bps)
+                    self->live_service_qos.bandwidth_upstream_bps = self->live_service_qos.bandwidth_downstream_bps / config->upstream_cap_divisor;
                 online_get_nat_type();
                 c_datamine event(0, "qos", 1, "networking");
-                network_bandwidth_notify_live_service_qos_measurement(&self->result);
+                network_bandwidth_notify_live_service_qos_measurement(&self->live_service_qos);
                 online_presence_user_slot(0).quality_valid = true;
-                memcpy(&online_presence_user_slot(0).quality, &self->result, sizeof(self->result));
+                memcpy(&online_presence_user_slot(0).quality, &self->live_service_qos, sizeof(self->live_service_qos));
                 online_presence_user_slot(0).nat_flags_a = bandwidth_globals_get()->bandwidth;
                 online_presence_user_slot(0).nat_flags_b = bandwidth_globals_get()->capacity;
                 self->flags.set(1, true);

@@ -133,7 +133,7 @@ static __forceinline void render_texture_camera_view_begin(rectangle2d rectangle
 // @address 0x460220 ?render_setup_internal@c_lightmap_shadows_view@@QBAXXZ
 void c_lightmap_shadows_view::render_setup_internal() const
 {
-    render_texture_camera_view_begin(get_rasterizer_camera()->fullscreen_pixel_bounds, get_rasterizer_camera()->fullscreen_pixel_bounds);
+    render_texture_camera_view_begin(get_rasterizer_camera()->render_pixel_bounds, get_rasterizer_camera()->render_pixel_bounds);
     render_setup_window(get_rasterizer_camera(), get_rasterizer_projection());
 }
 
@@ -413,7 +413,7 @@ void c_texture_camera_view::render()
         unsigned short count = (unsigned short)c_transparency_renderer::m_total_transparent_count;
         long index = ++c_transparency_renderer::m_current_marker_index;
         render_texture_camera_object_push();
-        c_transparency_renderer::m_markers[index].first_transparent_index = count;
+        c_transparency_renderer::m_markers[index].starting_transparent_index = count;
         c_transparency_renderer::transparent_sorted_order.set_count(count);
         c_visible_items::push_marker();
         render_objects_update_visible_subparts(window_index);
@@ -447,7 +447,7 @@ extern "C" {
 void c_texture_camera_view::render_setup()
 {
     c_texture_camera_view *view = this;
-    render_texture_camera_view_begin(view->get_rasterizer_camera()->fullscreen_pixel_bounds, view->get_rasterizer_camera()->fullscreen_pixel_bounds);
+    render_texture_camera_view_begin(view->get_rasterizer_camera()->render_pixel_bounds, view->get_rasterizer_camera()->render_pixel_bounds);
     render_setup_window(view->get_rasterizer_camera(), view->get_rasterizer_projection());
     render_player_view_update_particle_systems(view->view_index);
     s_cluster_reference cluster;
@@ -455,7 +455,7 @@ void c_texture_camera_view::render_setup()
     render_objects_update_element_weights(cluster, &view->get_rasterizer_camera()->position);
     atmosphere_constants_index = -1;
     s_weighted_atmosphere_parameters parameters;
-    parameters.valid = false;
+    parameters.atmosphere_enabled = false;
     memset(&parameters.sun_color, 0, sizeof(parameters) - offsetof(s_weighted_atmosphere_parameters, sun_color));
     c_atmosphere_fog_interface::populate_atmosphere_parameters(cluster, &parameters);
     memcpy(&c_atmosphere_fog_interface::m_default_parameters, &parameters, sizeof(parameters));
@@ -482,29 +482,29 @@ void c_texture_camera_view::setup_camera(const s_observer_result *observer, long
     long height = 0;
     window_count = 1;
     m_texture.get_width_height(0, &width, &height);
-    camera->fullscreen_pixel_bounds.x0 = camera->fullscreen_title_safe_pixel_bounds.x0 =
+    camera->render_pixel_bounds.x0 = camera->render_title_safe_pixel_bounds.x0 =
         camera->window_pixel_bounds.x0 = camera->window_title_safe_pixel_bounds.x0 = 0;
-    camera->fullscreen_pixel_bounds.y0 = camera->fullscreen_title_safe_pixel_bounds.y0 =
+    camera->render_pixel_bounds.y0 = camera->render_title_safe_pixel_bounds.y0 =
         camera->window_pixel_bounds.y0 = camera->window_title_safe_pixel_bounds.y0 = 0;
     camera->display_pixel_bounds.x0 = 0;
     camera->display_pixel_bounds.y0 = 0;
     camera->display_pixel_bounds.x1 = 430;
     camera->display_pixel_bounds.y1 = 240;
-    camera->fullscreen_pixel_bounds.x1 = camera->fullscreen_title_safe_pixel_bounds.x1 =
+    camera->render_pixel_bounds.x1 = camera->render_title_safe_pixel_bounds.x1 =
         camera->window_pixel_bounds.x1 = camera->window_title_safe_pixel_bounds.x1 = (short)width;
-    camera->fullscreen_pixel_bounds.y1 = camera->fullscreen_title_safe_pixel_bounds.y1 =
+    camera->render_pixel_bounds.y1 = camera->render_title_safe_pixel_bounds.y1 =
         camera->window_pixel_bounds.y1 = camera->window_title_safe_pixel_bounds.y1 = (short)height;
     render_view_initialize_camera(camera, observer);
     float camera_value = observer->vertical_field_of_view;
     float &field_of_view_output = camera->vertical_field_of_view;
     camera->field_of_view_scale = observer->field_of_view_scale;
     camera->mirrored = false;
-    camera->frustum_adjustment = false;
+    camera->enlarge_view = false;
     field_of_view_output = camera_value;
     camera_value = g_texture_camera_near_clip;
     if (!(camera_value > 0.001f))
         camera_value = 0.001f;
-    camera->near_clip = camera_value;
+    camera->z_near = camera_value;
     real_rectangle2d bounds;
     render_camera_build_viewport_frustum_bounds(camera, &bounds);
 #if !defined(_XBOX) || defined(__clang__)
@@ -512,7 +512,7 @@ void c_texture_camera_view::setup_camera(const s_observer_result *observer, long
         render_camera_build_projection(camera, &bounds, &rasterizer_projection, 1.0f);
     else
 #endif
-    render_camera_build_projection(camera, &bounds, &rasterizer_projection, tls_render_texture_camera_globals()->projection_depth);
+    render_camera_build_projection(camera, &bounds, &rasterizer_projection, tls_render_texture_camera_globals()->aspect_ratio);
     memcpy(&render_camera_state, camera, sizeof(render_camera));
     memcpy(&render_projection_state, &rasterizer_projection, sizeof(render_projection));
 }

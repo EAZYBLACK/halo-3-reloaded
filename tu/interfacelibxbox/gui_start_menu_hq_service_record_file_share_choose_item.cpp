@@ -133,20 +133,20 @@ struct s_saved_game_metadata_update_task
 typedef char file_share_manager_queue_offset[(offsetof(c_online_file_manager, m_refresh_queue) == 8) ? 1 : -1];
 typedef char file_share_manager_refresh_count_offset[
     (sizeof(void *) != 4 || ((offsetof(c_online_file_manager, m_active_transfer_tracker) +
-    offsetof(c_online_files_active_transfer_tracker, m_refresh_count) == 21140))) ? 1 : -1];
+    offsetof(c_online_files_active_transfer_tracker, m_file_share_changed_dirty_token) == 21140))) ? 1 : -1];
 typedef char file_share_manager_status_dirty_offset[
     (sizeof(void *) != 4 || ((offsetof(c_online_file_manager, m_active_transfer_tracker) +
-    offsetof(c_online_files_active_transfer_tracker, m_status_dirty) == 21144))) ? 1 : -1];
+    offsetof(c_online_files_active_transfer_tracker, m_need_refresh) == 21144))) ? 1 : -1];
 
 long c_gui_content_item_datasource::get_current_item_count_internal()
 {
-    return m_item_count;
+    return m_content_item_count;
 }
 
 bool c_gui_content_item_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
 {
     bool result = false;
-    if (element_handle >= 0 && element_handle < m_item_count)
+    if (element_handle >= 0 && element_handle < m_content_item_count)
     {
         if (value_name == _start_menu_string_filename)
         {
@@ -164,7 +164,7 @@ bool c_gui_content_item_datasource::get_text_value(long element_handle, long val
 bool c_gui_content_item_datasource::get_integer_value(long element_handle, long value_name, long *value)
 {
     bool result = false;
-    if (element_handle >= 0 && element_handle < m_item_count)
+    if (element_handle >= 0 && element_handle < m_content_item_count)
     {
         if (value_name == _start_menu_string_type)
         {
@@ -261,7 +261,7 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::initialize_datas
 
 c_gui_bitmap_widget *c_gui_start_menu_hq_service_record_file_share_choose_item::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name == _start_menu_string_game_variant)
+    if (definition->widget_identifier == _start_menu_string_game_variant)
         return new(0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     return new(0, 0, _ui_allocation_marker_dummy) c_gui_bitmap_widget();
 }
@@ -451,7 +451,7 @@ void c_gui_content_item_datasource::update_enumeration()
     if (!content_catalogue_has_storage_device(catalogue) || !catalogue->m_flags.test(1))
         return;
     for (long item_index = content_catalogue_get_first_item_index(catalogue);
-        item_index != -1 && m_item_count < NUMBEROF(m_items);
+        item_index != -1 && m_content_item_count < NUMBEROF(m_items);
         item_index = content_catalogue_get_next_item_index(catalogue, item_index))
     {
         s_saved_game_item_metadata_packed metadata;
@@ -463,16 +463,16 @@ void c_gui_content_item_datasource::update_enumeration()
         if (file_type != m_file_type)
             continue;
         if (!c_start_menu_game_editor::load_progress_ui_for_catalogue((c_start_menu_game_editor *)catalogue,
-                (e_controller_index)item_index, &m_items[m_item_count].file_reference))
+                (e_controller_index)item_index, &m_items[m_content_item_count].file_reference))
             continue;
-        m_items[m_item_count].valid = 1;
-        memcpy(&m_items[m_item_count].metadata, &metadata, sizeof(metadata));
-        m_item_count++;
+        m_items[m_content_item_count].valid = 1;
+        memcpy(&m_items[m_content_item_count].metadata, &metadata, sizeof(metadata));
+        m_content_item_count++;
     }
-    for (long index = 0; index < m_item_count / 2; index++)
+    for (long index = 0; index < m_content_item_count / 2; index++)
     {
         s_gui_content_file_share_item item = m_items[index];
-        long last_index = m_item_count - index - 1;
+        long last_index = m_content_item_count - index - 1;
         m_items[index] = m_items[last_index];
         m_items[last_index] = item;
     }
@@ -506,7 +506,7 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_list_item
                     && m_datasource->get_text_value((list)->get_focused_element_handle(), _start_menu_string_filename, &filename))
                 {
                     const wchar_t *strings[2] = { name.m_string, description.m_string };
-                    m_description.owner_xuid = m_target_xuid;
+                    m_description.task_owner = m_target_xuid;
                     name.copy_to(m_description.metadata.name, 16);
                     wchar_string_to_utf8_string(description.m_string, m_description.metadata.description, 128, 0);
                     memcpy(&m_description.metadata, metadata, sizeof(*metadata));
@@ -693,7 +693,7 @@ extern "C" void file_share_choose_item_update_rename(c_gui_start_menu_hq_service
             if (screen->m_async_succeeded.peek() != 0)
             {
                 c_gui_content_item_datasource *source = screen->m_datasource;
-                source->m_item_count = 0;
+                source->m_content_item_count = 0;
                 source->m_enumeration_complete = false;
             }
             else
@@ -731,10 +731,10 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::update(unsigned 
             c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)item->get_child_widget(_gui_bitmap_widget, _start_menu_string_game_variant);
             gui_widget_set_alternate_state(item, !fits);
             gui_start_menu_hq_service_record_file_share_choose_item_show_child(item, _gui_bitmap_widget, _start_menu_string_game_variant, fits);
-            if (bitmap && metadata && !image_requested && bitmap->bitmap_index == -1)
+            if (bitmap && metadata && !image_requested && bitmap->m_async_task_id == -1)
             {
                 gui_start_menu_hq_service_record_file_share_set_map_image(bitmap, (c_gui_data *)m_datasource, item->get_element_handle(), 1);
-                image_requested = bitmap->bitmap_index != -1;
+                image_requested = bitmap->m_async_task_id != -1;
             }
         }
         if (preview)

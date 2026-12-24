@@ -426,7 +426,7 @@ void input_abstraction_update(void)
             {
                 unsigned char amount = gamepad->button_frames[button_index] ? 255 : 0;
                 if (button_index >= 0 && button_index < 2)
-                    amount = gamepad->trigger[button_index];
+                    amount = gamepad->analog_buttons[button_index];
                 input->buttons[button_index].update(gamepad->button_milliseconds[button_index], gamepad->button_frames[button_index], amount);
 #if !defined(_XBOX) || defined(__clang__)
                 input_abstraction_count_button_frames(controller_index, button_index, gamepad->button_frames[button_index]);
@@ -666,7 +666,7 @@ void input_abstraction_get_default_preferences(s_gamepad_input_preferences *pref
 
 c_abstract_button::c_abstract_button()
 {
-    m_alternate_button_index = -1;
+    m_button_locked_index = -1;
     m_button_index = -1;
 }
 

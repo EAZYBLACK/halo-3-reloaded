@@ -90,11 +90,11 @@ public:
  long player_index;
  long unit_index;
  unsigned int : 32;
- bool unit_changed;
+ bool initializing;
 
  definition_info definitions[12];
  unsigned short active_flags[12];
- long flashingFlags;
+ long flash_flags;
  unsigned short flags;
  unsigned short : 16;
  bool unit_valid; float zoom_level; float secondary_zoom_level; float body_vitality; float shield_vitality;
@@ -114,8 +114,8 @@ public:
 
  float energy_fraction; bool has_shield;
  long autoaim_flags; bool weapon_ready_sound; bool weapon_overheat_sound;  long highlight_index; long autoaim_target_index;
- bool hud_changed;
- bool hud_reset;
+ bool suppress_weapon_swap_animations;
+ bool fresh_unit;
 
  game_engine_interface_state hud_state;
  chud_metagame_state metagame_state;
@@ -194,7 +194,7 @@ public:
  __forceinline definition_info *get_definition_info(long index) { return &definitions[index]; }
 };
 typedef char chud_update_user_data_size[(sizeof(c_chud_update_user_data) == 0x6ec) ? 1 : -1];
-typedef char chud_update_user_data_unit_changed_offset[(offsetof(c_chud_update_user_data, unit_changed) == 0x10) ? 1 : -1];
+typedef char chud_update_user_data_initializing_offset[(offsetof(c_chud_update_user_data, initializing) == 0x10) ? 1 : -1];
 typedef char chud_update_user_data_unit_valid_offset[(offsetof(c_chud_update_user_data, unit_valid) == 0x424) ? 1 : -1];
 typedef char chud_update_user_data_hud_state_offset[(offsetof(c_chud_update_user_data, hud_state) == 0x484) ? 1 : -1];
 typedef char c_chud_update_user_data_metagame_state_offset[(offsetof(c_chud_update_user_data, metagame_state) == 0x63c) ? 1 : -1];

@@ -84,7 +84,7 @@ public:
 struct s_object_broadphase
 {
 #ifdef HALO3_64BIT
-    __declspec(align(16)) char sweep_storage[(sizeof(phys_axis_sweep) + 15) & ~15];
+    __declspec(align(16)) char broadphase_buffer[(sizeof(phys_axis_sweep) + 15) & ~15];
     phys_axis_sweep::phys_sweep_node nodes[2048];
     phys_axis_sweep::phys_sweep_endpoint end_points[3][4096];
 #else
@@ -101,10 +101,10 @@ struct s_object_broadphase
     c_object_broadphase_handle *handle_base;
     phys_axis_sweep::phys_sweep_marker markers[16];
     unsigned short overlapping_objects[16][2048];
-    real_rectangle3d world_bounds;
+    real_rectangle3d broadphase_bounds;
     bool initialized;
     bool objects_in_broadphase;
-    __forceinline phys_axis_sweep *get_sweep() { return (phys_axis_sweep *)sweep_storage; }
+    __forceinline phys_axis_sweep *get_sweep() { return (phys_axis_sweep *)broadphase_buffer; }
 };
 
 // The sweep object is copied raw with the game state, so its vtable pointer is saved after construction and restored on load.
@@ -137,9 +137,9 @@ public:
         m_second_ignore_object_index = second_ignore_object_index;
         m_ignore_index = ignore_index;
         m_collision = collision;
-        m_start = min_t;
+        m_t_offset = min_t;
         m_scale = 1.0f / ((max_t - min_t > 0.0001f) ? max_t - min_t : 0.0001f);
-        m_fraction = 1.0f;
+        m_broadphase_t = 1.0f;
     }
     bool m_hit;
 protected:
@@ -152,9 +152,9 @@ protected:
     long m_second_ignore_object_index;
     long m_ignore_index;
     collision_result *m_collision;
-    float m_start;
+    float m_t_offset;
     float m_scale;
-    float m_fraction;
+    float m_broadphase_t;
 };
 
 namespace
@@ -406,7 +406,7 @@ bool object_broadphase_ray_cast(unsigned __int64 filter, unsigned long collision
     {
         float min_t, max_t;
         s_object_broadphase *broadphase = object_broadphase_get();
-        if (clip_vector_to_rectangle(&broadphase->world_bounds, point, vector, result->t, &min_t, &max_t))
+        if (clip_vector_to_rectangle(&broadphase->broadphase_bounds, point, vector, result->t, &min_t, &max_t))
         {
             c_object_broadphase_ray_cast_callback collector(filter, collision_model_flags, point,
                 vector, first_ignore_object_index, second_ignore_object_index, ignore_index, result, min_t, max_t);
@@ -443,11 +443,11 @@ float c_object_broadphase_ray_cast_callback::add_broadphase_handle(const phys_br
         if (TEST_BIT((unsigned short)(m_flags.collision_flags >> 16), 0))
             fraction = 0.0f;
         else
-            fraction = (m_collision->t - m_start) * m_scale;
+            fraction = (m_collision->t - m_t_offset) * m_scale;
         m_hit = true;
-        m_fraction = fraction;
+        m_broadphase_t = fraction;
     }
-    return m_fraction;
+    return m_broadphase_t;
 }
 
 // @address 0x349078 ?object_calculate_broadphase_aabb@@YAXJPAVphys_aabb@@@Z
@@ -550,7 +550,7 @@ void object_broadphase_initialize_for_new_structure_bsp(unsigned long activating
 {
     s_object_broadphase *broadphase = object_broadphase_get();
     memset(broadphase, 0, sizeof(*broadphase));
-    real_rectangle3d *bounds = &object_broadphase_get()->world_bounds;
+    real_rectangle3d *bounds = &object_broadphase_get()->broadphase_bounds;
     unsigned long structure_bsp_mask = g_active_structure_bsp_mask | activating_structure_bsp_mask;
     *bounds = k_null_rectangle3d_storage;
     for (long bsp_index = 0; bsp_index < 16; ++bsp_index)
@@ -564,9 +564,9 @@ void object_broadphase_initialize_for_new_structure_bsp(unsigned long activating
         }
     }
     phys_vec4 minimum, padding, maximum;
-    minimum.set(bounds->x0, object_broadphase_get()->world_bounds.y0, object_broadphase_get()->world_bounds.z0, 0.0f);
+    minimum.set(bounds->x0, object_broadphase_get()->broadphase_bounds.y0, object_broadphase_get()->broadphase_bounds.z0, 0.0f);
     padding.set(64.0f, 64.0f, 64.0f, 0.0f);
-    maximum.set(object_broadphase_get()->world_bounds.x1, object_broadphase_get()->world_bounds.y1, object_broadphase_get()->world_bounds.z1, 0.0f);
+    maximum.set(object_broadphase_get()->broadphase_bounds.x1, object_broadphase_get()->broadphase_bounds.y1, object_broadphase_get()->broadphase_bounds.z1, 0.0f);
     minimum.sub4(padding);
     maximum.add4(padding);
     object_broadphase_get()->initialized = true;

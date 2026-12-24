@@ -14,7 +14,7 @@ struct s_sound_listener
     s_location location;
     short water_material_type;
     bool valid;
-    bool default_acoustics;
+    bool underwater;
     real_matrix4x3 matrix;
     real_vector3d velocity;
     long footer_signature; // 'lsft'
@@ -31,15 +31,15 @@ struct s_game_sound_transmission_listener
 struct s_sound_azimuth_image
 {
     real_bounds azimuth;
-    float spread;
-    float base_volume;
+    float pitch_factor;
+    float gain_fraction;
 };
 
 struct s_sound_manager_reverb
 {
-    float inverse_cutoff;
-    float scale;
-    long definition_index;
+    float interpolation_speed;
+    float reverb_gain;
+    long sound_environment_index;
     s_sound_azimuth_image image;
 };
 

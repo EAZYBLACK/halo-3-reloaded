@@ -29,7 +29,7 @@ struct s_recorded_short_delta { short first, second; };
 
 void apply_animation_seat(animation_playback_controller *controller, unit_control_data *control, const animation_event_header *header, const char **stream)
 {
-    control->animation_state = *(const signed char *)*stream;
+    control->animation_seat = *(const signed char *)*stream;
     *stream += 1;
 }
 

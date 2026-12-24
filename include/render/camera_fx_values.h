@@ -44,10 +44,10 @@ struct structure_camera_fx_palette_entry {
     unsigned char flags;
     float forced_exposure;
     float forced_auto_exposure_screen_brightness;
-    float minimum;
-    float maximum;
-    float bloom_threshold;
-    float bloom_brightness;
+    float exposure_min;
+    float exposure_max;
+    float inherent_bloom;
+    float bloom_intensity;
 };
 
 typedef char structure_camera_fx_palette_entry_flags_offset[(offsetof(structure_camera_fx_palette_entry, flags) == 20) ? 1 : -1];

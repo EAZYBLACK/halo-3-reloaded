@@ -39,18 +39,18 @@ private:
 class c_content_enumeration_overlapped_task : public c_overlapped_task {
 public:
     __forceinline c_content_enumeration_overlapped_task(const char *file, long line) :
-        c_overlapped_task(file, line), m_enumeration_handle(0), m_catalogue(0), m_controller_index(-1), m_content_type(-1),
-        m_device_id(0xcacacaca), m_content_data(0), m_content_count(0), m_other_content_count(0)
+        c_overlapped_task(file, line), m_enumeration_handle(0), m_catalogue(0), m_controller_index(-1), m_content_origin(-1),
+        m_device_id(0xcacacaca), m_content_data(0), m_content_count(0), m_dlc_content_data_count(0)
     {
     }
     __forceinline void initialize(c_content_catalogue *catalogue, long controller_index, unsigned long device_id)
     {
         m_catalogue = catalogue;
         m_controller_index = controller_index;
-        m_content_type = 0;
+        m_content_origin = 0;
         m_device_id = device_id;
         m_content_count = 0;
-        m_other_content_count = 0;
+        m_dlc_content_data_count = 0;
     }
     virtual const char *get_context_string() const;
     virtual unsigned long start(void *overlapped);
@@ -62,11 +62,11 @@ private:
     void *m_enumeration_handle;
     c_content_catalogue *m_catalogue;
     long m_controller_index;
-    long m_content_type;
+    long m_content_origin;
     unsigned long m_device_id;
     _XCONTENT_DATA *m_content_data;
     long m_content_count;
-    long m_other_content_count;
+    long m_dlc_content_data_count;
 };
 
 #endif

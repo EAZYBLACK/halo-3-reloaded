@@ -114,7 +114,7 @@ unsigned long calculate_slot_counts(s_online_session *session, s_online_session 
     long total_public_slots = new_public_slots > current_public_slots ? new_public_slots : current_public_slots;
     total_public_slots = total_public_slots > existing_public_player_count ? total_public_slots : existing_public_player_count;
     total_public_slots += additional_public_slots;
-    if (session->flags.test(_online_session_flag_join_via_presence_disabled_while_in_progress))
+    if (session->flags.test(_online_session_join_via_presence_friends_only_bit))
         session_flags |= XSESSION_CREATE_JOIN_VIA_PRESENCE_FRIENDS_ONLY;
     else
         session_flags &= ~XSESSION_CREATE_JOIN_VIA_PRESENCE_FRIENDS_ONLY;
@@ -158,15 +158,15 @@ unsigned long build_xsession_flags_from_online_session_flags(c_flags_no_init<e_o
         xsession_flags |= XSESSION_CREATE_USES_MATCHMAKING;
     if (flags.test(_online_session_flag_arbitration))
         xsession_flags |= XSESSION_CREATE_USES_ARBITRATION;
-    if (flags.test(_online_session_flag_peer_network))
+    if (flags.test(_online_session_multiplayer_bit))
         xsession_flags |= XSESSION_CREATE_USES_PEER_NETWORK;
-    if (flags.test(_online_session_flag_join_via_presence_disabled))
+    if (flags.test(_online_session_invites_disabled_bit))
         xsession_flags |= XSESSION_CREATE_INVITES_DISABLED;
-    if (flags.test(_online_session_flag_join_via_presence_friends_only))
+    if (flags.test(_online_session_join_via_presence_disabled_bit))
         xsession_flags |= XSESSION_CREATE_JOIN_VIA_PRESENCE_DISABLED;
     if (flags.test(_online_session_flag_join_disabled_while_in_progress))
         xsession_flags |= XSESSION_CREATE_JOIN_IN_PROGRESS_DISABLED;
-    if (flags.test(_online_session_flag_join_via_presence_disabled_while_in_progress))
+    if (flags.test(_online_session_join_via_presence_friends_only_bit))
         xsession_flags |= XSESSION_CREATE_JOIN_VIA_PRESENCE_FRIENDS_ONLY;
     return xsession_flags;
 }

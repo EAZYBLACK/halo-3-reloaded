@@ -660,7 +660,7 @@ static void veh_scan(long now_tick)
         short n = 0;
         unit_get_all_seats_internal(handle, src, &n, BOT_MAX_SEATS, 0);
         for (short k = 0; k < n; k++) {
-            const unit_seat *def = src[k].definition;
+            const unit_seat *def = src[k].seat;
             if (!def)
                 continue;
             s_bot_seat &s = v.seats[v.seat_count++];
@@ -2606,9 +2606,9 @@ static bool bot_vehicle_act(const s_veh_ctx &c)
             if (want_sec) {
                 secondary = 1.0f;
                 if (v->sec_input == 2)
-                    flags |= (1UL << 31); // _weapon_control_trigger_down_2 (Banshee fuel-rod)
+                    flags |= (1UL << 31); // _weapon_control_tertiary_weapon_bit (Banshee fuel-rod)
                 else
-                    flags |= (1UL << 19); // _weapon_control_trigger_down_1 (Hornet rockets / secondary trigger)
+                    flags |= (1UL << 19); // _weapon_control_secondary_trigger_bit (Hornet rockets / secondary trigger)
             }
         }
     }

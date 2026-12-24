@@ -32,8 +32,8 @@ struct s_game_sound_transmission_source {
         };
     };
     s_location location;
-    bool portals_ignored;
-    bool has_obstruction_points;
+    bool ignore_position;
+    bool use_interior_end_points;
     bool no_obstruction;
     bool use_audibility;
 };

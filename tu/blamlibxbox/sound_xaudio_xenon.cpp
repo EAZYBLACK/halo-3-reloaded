@@ -503,9 +503,9 @@ static __forceinline s_sound_xaudio_packet_completion_entry *sound_xaudio_xenon_
 // The fade-time cursor walks the five parallel arrays in sound_class_datum.
 // Strides from the time cursor to the sibling gain arrays, in floats.
 static const int k_reverb_target_stride =
-    ((int)offsetof(sound_class_datum, target_gain_db) - (int)offsetof(sound_class_datum, time)) / (int)sizeof(float);
+    ((int)offsetof(sound_class_datum, target_gain_db) - (int)offsetof(sound_class_datum, seconds)) / (int)sizeof(float);
 static const int k_reverb_gain_stride =
-    ((int)offsetof(sound_class_datum, gain_db) - (int)offsetof(sound_class_datum, time)) / (int)sizeof(float);
+    ((int)offsetof(sound_class_datum, gain_db) - (int)offsetof(sound_class_datum, seconds)) / (int)sizeof(float);
 // @address 0x149660 sound_xaudio_xenon_update_reverb_levels
 extern "C" void sound_xaudio_xenon_update_reverb_levels(float p0)
 {
@@ -525,7 +525,7 @@ extern "C" void sound_xaudio_xenon_update_reverb_levels(float p0)
             datum = &g_sound_class_data[tr30];
             sound_class_update_ducking_gain((short)tr3);
             float *element;
-            element = datum->time;
+            element = datum->seconds;
             int tr10;
             tr10 = 5;
             do {

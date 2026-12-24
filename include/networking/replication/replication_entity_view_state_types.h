@@ -4,11 +4,11 @@
 enum e_replication_entity_view_state
 {
     _replication_entity_view_state_none = 0,
-    _replication_entity_view_state_active = 1,
-    _replication_entity_view_state_creating = 2,
-    _replication_entity_view_state_replicated = 3,
-    _replication_entity_view_state_pending_deletion = 4,
-    _replication_entity_view_state_deleting = 5,
+    _replication_entity_view_state_ready = 1,
+    _replication_entity_view_state_replicating = 2,
+    _replication_entity_view_state_active = 3,
+    _replication_entity_view_state_deleting = 4,
+    _replication_entity_view_state_failed = 5,
     k_replication_entity_view_state_count = 6
 };
 

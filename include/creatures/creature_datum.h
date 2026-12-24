@@ -9,23 +9,23 @@
 
 // March creature_control_verify: control_flags, turning_speed, throttle, forward and up.
 struct s_creature_control_data {
-    long action;
+    long animation_mode;
     long animation;
     union { unsigned short control_flags; unsigned short flags; };
     signed char turning_speed;
     char pad0b;
-    union { real_vector3d throttle; real_vector3d movement; };
-    union { real_vector3d forward; real_vector3d facing; };
+    real_vector3d throttle;
+    real_vector3d forward;
     real_vector3d up;
 };
 
 enum e_creature_flags {
     _creature_flag_actively_controlled = 0,  // creature_set_actively_controlled
-    _creature_flag_1 = 1,
-    _creature_flag_2 = 2,
-    _creature_flag_3 = 3,
+    _creature_action_playing_bit = 1,
+    _creature_action_looping_bit = 2,
+    _creature_ignore_translation_bit = 3,
     _creature_flag_airborne = 5,             // creature ground motor program: not on the ground
-    _creature_flag_7 = 7
+    _creature_no_contact_with_ground_bit = 7
 };
 
 struct _creature_datum {

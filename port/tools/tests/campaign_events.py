@@ -23,7 +23,7 @@ struct s_game_globals { long multiplayer_globals_index; } globals;
 struct s_game_engine_event_data {
     long type, event, cause_player_index, cause_team_index, effect_player_index, effect_team_index;
 } event;
-struct s_multiplayer_event_response_definition { long event, audience, required_field, excluded_audience; };
+struct s_multiplayer_event_response_definition { long event, audience, required_input, excluded_input; };
 struct player_datum { struct { struct { long team_index; } host; } configuration; };
 template<class T> T *datum_get(int, long) { static T player{}; return &player; }
 int tls_player_data() { return 0; }

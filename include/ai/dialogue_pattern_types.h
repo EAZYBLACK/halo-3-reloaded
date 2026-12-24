@@ -54,7 +54,7 @@ enum e_dialogue_speaker_type
     _dialogue_speaker_none = 12
 };
 
-// Speaker behavior filter for vocalization_pattern::executing_state.
+// Speaker behavior filter for vocalization_pattern::speaker_behavior.
 enum e_dialogue_speaker_behavior
 {
     _dialogue_speaker_behavior_any = 0,

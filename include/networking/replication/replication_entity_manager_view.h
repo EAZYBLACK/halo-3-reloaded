@@ -17,11 +17,11 @@ struct s_replication_entity_view_entry
 };
 struct s_replication_entity_manager_view_statistics
 {
-    long creations_completed;
+    long creations_sent;
     long creations_pending;
-    long updates_completed;
+    long updates_sent;
     long updates_pending;
-    long deletions_completed;
+    long deletions_sent;
     long deletions_pending;
 };
 class c_replication_entity_manager;
@@ -43,19 +43,19 @@ public:
     virtual void notify_packet_acknowledged(long);
     virtual void notify_packet_retired(long, bool);
     bool initialized;
-    bool transmitting;
+    bool replicating;
     bool fatal_error;
-    long local_index;
-    long local_mask;
+    long view_index;
+    long view_mask;
     unsigned long replication_start_time;
-    c_replication_entity_manager *definitions;
+    c_replication_entity_manager *entity_manager;
     s_replication_entity_view_packet *packets;
     union { long packet_entity_count; s_replication_entity_view_packet *outgoing_packet; };
     unsigned long : 32;
     s_replication_entity_view_entry entries[1024];
-    unsigned __int64 pending_bits[16];
+    unsigned __int64 valid_entity_mask[16];
     s_replication_entity_manager_view_statistics statistics;
-    __forceinline void create_entity(long id) { set_state(id, _replication_entity_view_state_active); }
+    __forceinline void create_entity(long id) { set_state(id, _replication_entity_view_state_ready); }
     void mark_entity_for_deletion(long entity_index);
     void reset();
     void set_entity_dirty(long entity_index, unsigned long update_mask);

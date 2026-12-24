@@ -73,7 +73,7 @@ private:
     c_editable_property<real_vector3d> m_emitter_direction;
     c_editable_property<c_particle_state_list> m_emission_radius;
     c_editable_property<c_particle_state_list> m_emission_angle;
-    c_editable_property<c_particle_state_list> m_emission_axis_angle;
+    c_editable_property<c_particle_state_list> m_particle_axis_angle;
 public:
     c_editable_property_base m_starting_count;
     c_editable_property_base m_max_count;
@@ -87,7 +87,7 @@ public:
 private:
     c_editable_property<c_particle_state_list> m_particle_velocity;
     c_editable_property<c_particle_state_list> m_particle_rotation;
-    c_editable_property<c_particle_state_list> m_particle_angular_velocity;
+    c_editable_property<c_particle_state_list> m_particle_rotation_rate;
     c_editable_property<c_particle_state_list> m_particle_size;
     c_editable_property<c_particle_state_list> m_particle_scale;
     c_editable_property<c_particle_state_list> m_particle_tint;

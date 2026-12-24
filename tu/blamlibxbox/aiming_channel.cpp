@@ -115,7 +115,7 @@ static __forceinline c_animation_id aiming_channel_find_facial_animation_overlay
 // @address 0x2a1548 ?reset_facial_animation_channels@c_animation_manager@@QAAXXZ
 void c_animation_manager::reset_facial_animation_channels()
 {
-    long board_index = this->m_mixing_board_type;
+    long board_index = this->m_mixing_board_definition_index;
     if ((unsigned long)board_index > 2)
         return;
     c_mixing_board_definition *board = &g_mixing_board_definition_list[board_index];
@@ -128,7 +128,7 @@ void c_animation_manager::reset_facial_animation_channels()
         return;
 
     c_base_channel_settings settings;
-    settings.m_definition_index = 0x3d0;
+    settings.m_impulse_name = 0x3d0;
     settings.m_graph_index = this->m_graph_tag_index;
     settings.m_animation_id = aiming_channel_find_facial_animation_overlay(this);
     settings.m_playback_flags.clear();

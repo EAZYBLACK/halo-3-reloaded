@@ -51,7 +51,7 @@ void c_particle_state_list::update_states_internal(unsigned long states)
   {
     real scale = 1.0f / 65535.0f;
     m_state_values[_particle_age] = m_particle->m_age;
-    m_state_values[_particle_correlation_1] = m_particle->m_correlation_1;
+    m_state_values[_particle_correlation_1] = m_particle->m_emission_time;
     m_state_values[_particle_random_1] = m_particle->m_random_seed[0] * scale;
     m_state_values[_particle_random_2] = m_particle->m_random_seed[1] * scale;
     m_state_values[_particle_random_3] = m_particle->m_random_seed[2] * scale;
@@ -94,16 +94,16 @@ void c_particle_state_list::set_particle_location(class c_particle_location cons
 {
   if (location != this->m_particle_location)
   {
-    unsigned long flags = this->m_flags & 0xfffef7ff;
+    unsigned long flags = this->m_updated_states & 0xfffef7ff;
     unsigned long states = this->m_used_states;
     this->m_particle_location = location;
     states &= ~flags;
     states &= 0x10800;
-    this->m_flags = flags;
+    this->m_updated_states = flags;
     if (states)
     {
       this->update_states_internal(states);
-      this->m_flags |= states;
+      this->m_updated_states |= states;
     }
   }
 }
@@ -112,7 +112,7 @@ static __forceinline const c_particle_system_definition *particle_states_system_
 {
   const s_effect_definition *effect = TAG_GET('effe', const s_effect_definition, system->m_tag_index);
   const s_particle_location_effect_event *events = (const s_particle_location_effect_event *)effect->events.address;
-  return &events[system->m_def_index].particle_systems[system->m_sub_index];
+  return &events[system->m_event_block_index].particle_systems[system->m_particle_system_definition_index];
 }
 // @address 0x152c08 ?set_particle_system@c_particle_state_list@@QAAXPBVc_particle_system@@@Z
 void c_particle_state_list::set_particle_system(const c_particle_system *particle_system) {
@@ -120,7 +120,7 @@ void c_particle_state_list::set_particle_system(const c_particle_system *particl
       m_used_states &= ~get_particle_system_used_states();
       m_particle_system=particle_system;
       m_particle_system_definition=particle_states_system_definition_get(particle_system);
-      m_flags &= 0xF9FF9CFD;
+      m_updated_states &= 0xF9FF9CFD;
       m_used_states |= get_particle_system_used_states();
       update_states(0x06107302);
     }

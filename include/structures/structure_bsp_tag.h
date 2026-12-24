@@ -65,8 +65,8 @@ struct s_structure_physics
 {
     s_tag_block mopp_code_block;
     long unused;
-    real_point3d mopp_bounds_min;
-    real_point3d mopp_bounds_max;
+    real_point3d structure_bounds_min;
+    real_point3d structure_bounds_max;
     s_tag_block breakable_surfaces_mopp_code_block;
     s_tag_block breakable_surface_key_table;
 };
@@ -94,12 +94,7 @@ struct structure_bsp
     long unused;
     c_typed_tag_block<s_structure_seam> seam_identifiers;
     c_typed_tag_block<s_structure_seam_edge_mapping> edge_to_seam_edge;
-    union
-    {
-        s_tag_block collision_materials;
-        // collision_features.cpp reads 0x18-byte surface seam records through BSP +0x28.
-        s_tag_block surface_seam_links;
-    };
+    s_tag_block collision_materials;
     s_tag_block leaves;
     real_rectangle3d world_bounds;
     s_tag_block structure_surfaces;
@@ -120,7 +115,7 @@ struct structure_bsp
     s_tag_block acoustics_palette;
     s_tag_block background_sound_palette;
     s_tag_block sound_environment_palette;
-    s_tag_data sound_pas_data;
+    s_tag_data sound_cluster_data;
     s_tag_block markers;
     s_tag_block marker_light_palette;
     s_tag_block marker_light_palette_index;

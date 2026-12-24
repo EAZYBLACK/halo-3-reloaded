@@ -62,17 +62,17 @@ bool levels_map_is_in_mythic_map_pack(long map_id);
 // Data defined in tu/blamlibxbox/game_results.cpp that other units use.
 struct g_game_results_globals
 {
-    bool active;
-    bool finished;
+    bool recording;
+    bool recording_paused;
     bool updating;
     long event_index;
-    long last_carry_event_time;
+    long game_event_timer;
 };
 
 typedef char game_results_globals_size_must_be_12[(sizeof(struct g_game_results_globals) == 12) ? 1 : -1];
 typedef char game_results_globals_updating_offset[(offsetof(struct g_game_results_globals, updating) == 2) ? 1 : -1];
 typedef char game_results_globals_event_index_offset_must_be_4[(offsetof(struct g_game_results_globals, event_index) == 4) ? 1 : -1];
-typedef char game_results_globals_last_carry_event_time_offset[(offsetof(struct g_game_results_globals, last_carry_event_time) == 8) ? 1 : -1];
+typedef char game_results_globals_game_event_timer_offset[(offsetof(struct g_game_results_globals, game_event_timer) == 8) ? 1 : -1];
 extern struct g_game_results_globals g_game_results_globals;
 
 extern const e_game_results_damage_type_description g_game_results_damage_type_descriptions[];

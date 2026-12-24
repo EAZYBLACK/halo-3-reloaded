@@ -187,7 +187,7 @@ static __forceinline bool bink_predicting_movie(const char *path, long index)
         if ((long)(bink_globals.message.flags & 0x1000) != 0)
             match = bink_globals.message.index == index;
         else
-            match = bink_globals.message.name.is_equal(path);
+            match = bink_globals.message.bink_path.is_equal(path);
     }
     if (match != 0)
         return true;
@@ -381,10 +381,10 @@ extern "C" void bink_playback_stop_and_cleanup(void)
         long milliseconds = g_user_interface_globals.milliseconds.peek();
         s_render_texture_camera_globals *globals = g_render_texture_camera_globals;
         g_bink_last_activity_time = milliseconds;
-        if (globals->dynamic_lights) {
+        if (globals->bink_is_active) {
             chud_set_texture_cam_enabled(0);
-            globals->enabled = result;
-            globals->dynamic_lights = result;
+            globals->active = result;
+            globals->bink_is_active = result;
         }
     }
     bink_globals.playing = result;
@@ -507,9 +507,9 @@ extern "C" bool predict_bink_movie_fullpath(const char *path, long index, unsign
     } else {
         success = true;
         c_static_string<256> name(path);
-        bink_globals.message.name = name;
+        bink_globals.message.bink_path = name;
         bink_globals.message.index = index;
-        bink_globals.message.recording = bink_globals.recording_enabled && (flags & 128) != 0;
+        bink_globals.message.mask_load_times = bink_globals.recording_enabled && (flags & 128) != 0;
         bink_globals.message.state = 1;
         bink_globals.message.flags = flags;
     }
@@ -530,9 +530,9 @@ extern "C" s_allocation_description bink_get_plane_allocation_description(void *
     }
     s_allocation_description result;
     result.destination = &plane->Buffer;
-    result.element_size = 1;
-    result.element_count = size;
-    result.size = size + 0xfff;
+    result.count = 1;
+    result.element_size = size;
+    result.unaligned_size = size + 0xfff;
     result.alignment_bits = 12;
     return result;
 }
@@ -1020,7 +1020,7 @@ bool prepare_bink_movie_for_playback_async(s_bink_runtime *runtime, const s_bink
         const s_bink_prediction_message *__restrict request = message;
         state->decoded_texture = 0;
         state->have_decoded_texture = false;
-        state->thread_started = request->recording;
+        state->thread_started = request->mask_load_times;
         state->next_frame = 1;
         BinkSetSoundSystem(BinkOpenXAudio, 0);
         // match: 0x9e460: the sound-track list and the allocation list share one stack slot (a local union, s_bink_needs_unions);
@@ -1049,7 +1049,7 @@ bool prepare_bink_movie_for_playback_async(s_bink_runtime *runtime, const s_bink
                         globals->movie_data = available->address;
                         globals->movie_resource_flags = 
                             g_geometry_globals.manager->m_resource_cache.m_render_access.m_per_thread_access_cache[get_current_thread_index()]
-                            ->m_resource_pages.begin()[datum_index_to_absolute_index(resource->resource_handle)];
+                            ->m_cached_resource_snapshots.begin()[datum_index_to_absolute_index(resource->resource_handle)];
                     }
                 }
             }
@@ -1480,7 +1480,7 @@ static __forceinline bool bink_playback_resource_present(const c_tag_resource_ca
 
 static __forceinline bool bink_playback_resource_key_matches(const c_tag_resource_cache_file_access_cache *table, unsigned __int64 key)
 {
-    return table->m_resource_pages.begin()[(key >> 15) & 0x7fff] == key;
+    return table->m_cached_resource_snapshots.begin()[(key >> 15) & 0x7fff] == key;
 }
 
 // @address 0x220f70 bink_playback_update_frame
@@ -1539,7 +1539,7 @@ extern "C" void bink_playback_update_frame(long unused)
                     globals->movie_data = data->address;
                     globals->movie_resource_flags = 
                         g_geometry_globals.manager->m_resource_cache.m_render_access.m_per_thread_access_cache[get_current_thread_index()]
-                            ->m_resource_pages.begin()[datum_index_to_absolute_index(resource->resource_handle)];
+                            ->m_cached_resource_snapshots.begin()[datum_index_to_absolute_index(resource->resource_handle)];
                 }
             }
         }

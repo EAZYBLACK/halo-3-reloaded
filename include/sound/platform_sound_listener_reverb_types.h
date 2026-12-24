@@ -10,7 +10,7 @@ struct sound_environment {
     short priority;
     unsigned short : 16;
     float room, room_hf, room_rolloff, decay_time, decay_hf_ratio;
-    float reflections, reflections_delay, reverb, reverb_delay, diffusion, density, hf_reference;
+    float reflections_intensity_db, reflections_delay, reverb_intensity_db, reverb_delay, diffusion, density, hf_reference;
     unsigned int : 32;
     unsigned int : 32;
     unsigned int : 32;
@@ -23,7 +23,7 @@ typedef char sound_environment_room_offset[(offsetof(sound_environment, room) ==
 
 struct s_platform_sound_listener_reverb
 {
-    const sound_environment *environment;
+    const sound_environment *reverb_settings;
     s_sound_azimuth_image azimuth_image;
     float wet_gain;
 };

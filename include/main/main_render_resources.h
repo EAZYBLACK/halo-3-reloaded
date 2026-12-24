@@ -18,7 +18,7 @@ class c_main_render_demand_callback : public c_tag_resource_demand_callback
 {
 public:
     __forceinline c_main_render_demand_callback(long scenario_index, long first_person_hands_tag, long zone_set_index, bool print_messages)
-        : m_scenario_index(scenario_index), m_first_person_hands_tag(first_person_hands_tag), m_zone_set_index(zone_set_index), m_print_messages(print_messages)
+        : m_scenario_index(scenario_index), m_game_globals_index(first_person_hands_tag), m_zone_set_index(zone_set_index), m_print_this_frame(print_messages)
     {
         m_objects.cluster_object_count = 0;
         m_objects.object_indices.count = 0;
@@ -32,9 +32,9 @@ public:
 
 private:
     long m_scenario_index;
-    long m_first_person_hands_tag;
+    long m_game_globals_index;
     long m_zone_set_index;
-    bool m_print_messages;
+    bool m_print_this_frame;
     s_objects_hierarchy_list m_objects;
 };
 

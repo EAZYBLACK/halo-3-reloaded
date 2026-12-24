@@ -210,7 +210,7 @@ bool giant_new(long giant_index, struct object_placement_data *placement, bool *
 {
     s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
     c_motor_program_state *state = (c_motor_program_state *)((char *)giant + giant->unit.motor_program.offset);
-    state->set_program(giant_index, _motor_program_effect_scenery);
+    state->set_program(giant_index, _motor_program_giant_scarab);
     giant->spare_init_zero = 0;
     giant->identity_copy = k_real_math_identity_matrix_storage;
     giant_setup_foot_tracking_data(giant_index);
@@ -953,7 +953,7 @@ bool giant_solve_future_marker_position(long giant_index, long marker_index, lon
                 real_matrix4x3 local;
                 matrix4x3_from_orientation(&local, &orientations[marker.node_index]);
                 real_matrix4x3 combined;
-                matrix4x3_compute_product(&local, &marker.node_to_marker, &combined);
+                matrix4x3_compute_product(&local, &marker.node_matrix, &combined);
                 const render_model_node *node = (const render_model_node *)render_model->nodes.address + marker.node_index;
                 while (node->parent_node_index != -1)
                 {
@@ -1089,7 +1089,7 @@ class c_model_animation_graph;
 
 static __forceinline bool giant_animation_channel_active(const c_animation_channel *channel)
 {
-    return channel->m_enabled != 0 && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
+    return channel->m_initialized != 0 && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
 }
 
 static __forceinline bool giant_object_flag_test(unsigned long flags, long bit)

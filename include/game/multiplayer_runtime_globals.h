@@ -9,12 +9,12 @@
 struct s_multiplayer_runtime_globals_definition
 {
     s_tag_reference editor_biped;
-    s_tag_reference editor_helper_object;
+    s_tag_reference editor_helper_reference;
     s_tag_reference flag;
     s_tag_reference ball;
     s_tag_reference bomb;
     s_tag_reference vip_influence_area;
-    s_tag_reference in_game_strings;
+    s_tag_reference multiplayer_text;
     s_tag_block sounds;
     s_tag_block looping_sounds;
     s_tag_block general_events;
@@ -35,7 +35,7 @@ struct s_multiplayer_runtime_globals_definition
     s_tag_reference scoreboard_emblem_bitmap;
     s_tag_reference scoreboard_dead_bitmap;
     s_tag_reference hill_shader;
-    s_tag_reference game_intro_messages[11];
+    s_tag_reference multiplayer_intro_message[11];
 };
 
 typedef char multiplayer_runtime_frag_offset[(offsetof(s_multiplayer_runtime_globals_definition, maximum_fragmentation_grenades) == 0x10c) ? 1 : -1];

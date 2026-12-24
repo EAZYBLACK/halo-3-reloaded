@@ -25,7 +25,7 @@ struct s_mesh
     unsigned char flags;
     unsigned char node_index;
     unsigned char vertex_type;
-    unsigned char prt_type;
+    unsigned char transfer_vector_vertex_type;
     unsigned char index_buffer_type;
     unsigned char alignment[3];
     s_tag_block instance_buckets;

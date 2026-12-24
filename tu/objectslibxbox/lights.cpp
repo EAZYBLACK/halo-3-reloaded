@@ -224,12 +224,12 @@ void light_reconnect_to_map(long light_index)
             return;
         }
         light_update_bounding_sphere(light_index);
-        scenario_location_from_point(&light->location, &light->collision_sphere_center);
+        scenario_location_from_point(&light->location, &light->origin);
         if (!lights_location_valid(&light->location) && !((light->flags & 1) && (definition->flags & 2))) {
-            if (light->attachment_object_index != -1)
-                object_get_location(light->attachment_object_index, &light->location);
-            else if (light->owner_object_index != -1)
-                object_get_location(light->owner_object_index, &light->location);
+            if (light->attached_object_index != -1)
+                object_get_location(light->attached_object_index, &light->location);
+            else if (light->unattached_object_index != -1)
+                object_get_location(light->unattached_object_index, &light->location);
             else
                 scenario_location_from_point(&light->location, &light->bounding_sphere_center);
         }
@@ -238,8 +238,8 @@ void light_reconnect_to_map(long light_index)
             bool found = false;
             c_flags<e_collision_bsp_test_sphere_flag, unsigned long, k_collision_bsp_test_sphere_flag_count> flags;
             flags.clear();
-            flags.set(_collision_bsp_test_sphere_stop_at_first_hit_bit, true);
-            flags.set(_collision_bsp_test_sphere_surfaces_bit, true);
+            flags.set(_collision_bsp_test_sphere_early_out_bit, true);
+            flags.set(_collision_bsp_test_sphere_test_geometry_bit, true);
             unsigned long active_mask = g_active_structure_bsp_mask;
             for (long structure_bsp_index = lights_first_active_bsp(active_mask); structure_bsp_index != -1 && !found;
                 structure_bsp_index = lights_next_active_bsp(active_mask, structure_bsp_index))
@@ -247,10 +247,10 @@ void light_reconnect_to_map(long light_index)
                 collision_bsp_test_sphere_result result;
                 const collision_bsp *bsp =
                     (const collision_bsp *)g_collision_bsp_cache.thread_users[get_current_thread_index()].collision_bsps[structure_bsp_index];
-                collision_bsp_test_sphere(bsp, flags, 0, 0, &light->collision_sphere_center, radius, &result);
+                collision_bsp_test_sphere(bsp, flags, 0, 0, &light->origin, radius, &result);
                 found = result.surface_count > 0;
                 if (found)
-                    scenario_location_from_leaf(&light->location, structure_bsp_index, result.surface_planes[0]);
+                    scenario_location_from_leaf(&light->location, structure_bsp_index, result.surface_leaf_indices[0]);
             }
         }
         bool overflow = false;
@@ -263,8 +263,8 @@ void light_reconnect_to_map(long light_index)
 bool light_adjust_position_from_attachment_last_minute(light_datum *light, const render_camera *camera)
 {
     bool result = true;
-    long attachment = light->attachment_object_index;
-    long object_index = attachment == -1 ? light->owner_object_index : attachment;
+    long attachment = light->attached_object_index;
+    long object_index = attachment == -1 ? light->unattached_object_index : attachment;
     if (object_index != -1) {
         light_definition *definition = (light_definition *)tag_get('ligh', light->definition_index);
         if (definition->flags & 4) {
@@ -329,7 +329,7 @@ void lights_handle_deleted_object(long object_index)
         c_data_iterator<light_datum> delete_iter;
         delete_iter.begin((s_data_array *)light_data);
         while (delete_iter.next()) {
-            if (delete_iter.get_datum()->owner_object_index == object_index)
+            if (delete_iter.get_datum()->unattached_object_index == object_index)
                 light_delete_internal(delete_iter.get_index(), false);
         }
     }
@@ -348,11 +348,11 @@ void lights_update(void)
         light_update_state(light_index);
         if (light->flags & 8) {
             bool reconnect = false;
-            if (light->attachment_object_index != -1) {
-                const s_object_header *object = object_header_get(light->attachment_object_index);
+            if (light->attached_object_index != -1) {
+                const s_object_header *object = object_header_get(light->attached_object_index);
                 reconnect = (bool)((object->flags >> 2) & 1);
-            } else if (light->owner_object_index != -1) {
-                const s_object_header *object = object_header_get(light->owner_object_index);
+            } else if (light->unattached_object_index != -1) {
+                const s_object_header *object = object_header_get(light->unattached_object_index);
                 reconnect = (bool)((object->flags >> 2) & 1);
             }
             if (reconnect) {
@@ -441,18 +441,18 @@ void lights_delete_cinematic_light_entry(s_lights_reference_table *table, long i
 long lights_find_cinematic_object_entry(s_cinematic_light_globals *cinematic, long object_index, bool add)
 {
     long result = -1;
-    for (long entry_index = 0; entry_index < cinematic->object_entry_count; entry_index++) {
+    for (long entry_index = 0; entry_index < cinematic->sh_light_count; entry_index++) {
         if (cinematic->object_entries[entry_index].object_index == object_index) {
             result = entry_index;
             break;
         }
     }
     if (result == -1 && add) {
-        if (cinematic->object_entry_count < 64) {
-            result = cinematic->object_entry_count;
-            cinematic->object_entry_count++;
+        if (cinematic->sh_light_count < 64) {
+            result = cinematic->sh_light_count;
+            cinematic->sh_light_count++;
         } else {
-            for (long entry_index = 0; entry_index < cinematic->object_entry_count; entry_index++) {
+            for (long entry_index = 0; entry_index < cinematic->sh_light_count; entry_index++) {
                 if (cinematic->object_entries[entry_index].object_index == -1) {
                     result = entry_index;
                     break;
@@ -484,7 +484,7 @@ void lights_reset_cinematic_lighting(void)
 {
     int light_index_count = 0;
     s_cinematic_light_globals *cinematic = (s_cinematic_light_globals *)g_light_cinematic_globals_storage;
-    if (cinematic->light_entry_count > 0) {
+    if (cinematic->dynamic_light_count > 0) {
         s_cinematic_light_entry *light_entry = cinematic->light_entries;
         do {
             long light_index = light_entry->light_index;
@@ -502,11 +502,11 @@ void lights_reset_cinematic_lighting(void)
             }
             light_index_count++;
             light_entry++;
-        } while (light_index_count < cinematic->light_entry_count);
+        } while (light_index_count < cinematic->dynamic_light_count);
     }
-    int object_entry_count = cinematic->object_entry_count;
+    int object_entry_count = cinematic->sh_light_count;
     int object_index_count = 0;
-    cinematic->light_entry_count = 0;
+    cinematic->dynamic_light_count = 0;
     if (object_entry_count > 0) {
         s_cinematic_object_entry *object_entry = cinematic->object_entries;
         do {
@@ -520,9 +520,9 @@ void lights_reset_cinematic_lighting(void)
             }
             object_index_count++;
             object_entry++;
-        } while (object_index_count < cinematic->object_entry_count);
+        } while (object_index_count < cinematic->sh_light_count);
     }
-    cinematic->object_entry_count = 0;
+    cinematic->sh_light_count = 0;
     camera_fx_set_exposure(0.0f);
 }
 
@@ -624,7 +624,7 @@ void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static
 
 void __tls_set_g_light_first_data_allocator(void *allocation)
 {
-    light_cluster_partition.cluster_heads = (long *)allocation;
+    light_cluster_partition.cluster_first_data_references = (long *)allocation;
 }
 
 void __tls_set_g_light_data_reference_allocator(void *allocation)
@@ -662,7 +662,7 @@ void lights_initialize(void)
     g_nondeterministic_light_data = (s_nondeterministic_light_data *)
         g_light_render_data_allocator.reserve_memory("nondet_light_data", "render lights", 9600, 0);
     lights_game_globals_definition *globals = (lights_game_globals_definition *)g_lights_game_globals_allocator.reserve_memory("lights globals", 0, 64, 0);
-    globals->enabled = true;
+    globals->render_lights = true;
     lights_game_globals = globals;
     if ((s_data_array *)light_data != 0)
         cluster_partition_new((cluster_partition *)&light_cluster_partition, "light", 0, (c_allocation_base *)&g_light_first_data_allocator,
@@ -678,7 +678,7 @@ void lights_initialize_for_new_structure_bsp(unsigned long structure_bsp_mask)
     iterator.m_iterator.index = -1;
     iterator.m_iterator.data = light_data;
     while (iterator.next()) {
-        if (iterator.get_datum()->attachment_object_index == -1 && iterator.get_datum()->owner_object_index == -1)
+        if (iterator.get_datum()->attached_object_index == -1 && iterator.get_datum()->unattached_object_index == -1)
             light_reconnect_to_map(iterator.get_index());
     }
     long structure_bsp_index = 0;
@@ -703,7 +703,7 @@ void lights_dispose_from_old_structure_bsp(unsigned long old_structure_bsp_mask)
     c_data_iterator<light_datum> delete_iter;
     delete_iter.begin((s_data_array *)light_data);
     while (delete_iter.next()) {
-        if (delete_iter.get_datum()->attachment_object_index == -1 && delete_iter.get_datum()->owner_object_index == -1) {
+        if (delete_iter.get_datum()->attached_object_index == -1 && delete_iter.get_datum()->unattached_object_index == -1) {
             if ((delete_iter.get_datum()->flags & 8) != 0)
                 light_disconnect_from_map(delete_iter.get_index());
         }
@@ -731,9 +731,9 @@ long light_new_unattached(long definition_index, long object_index, short node_i
         light->definition_index = definition_index;
         light->creation_time = game_time_globals->time;
         light->scenario_index = -1;
-        light->attachment_object_index = -1;
+        light->attached_object_index = -1;
         light->attachment_index = -1;
-        light->attachment_flags = 0;
+        light->object_function_reference = 0;
         light->change_color = 0;
         light->initial_scale = scale;
         light->scale = scale;
@@ -748,19 +748,19 @@ long light_new_unattached(long definition_index, long object_index, short node_i
             point_from_line3d(position, forward, 1.0f, &light->endpoint);
             light->forward = *forward;
             light->up = *up;
-            light->owner_object_index = -1;
-            light->owner_node_index = -1;
+            light->unattached_object_index = -1;
+            light->object_node_index = -1;
         } else {
             object_datum *object = (object_datum *)object_header_get(object_index)->object;
             light->local_position = *position;
-            light->local_forward = *forward;
-            light->local_up = *up;
-            light->owner_object_index = object_index;
-            light->owner_node_index = node_index;
+            light->node_relative_forward = *forward;
+            light->node_relative_up = *up;
+            light->unattached_object_index = object_index;
+            light->object_node_index = node_index;
             object->flags |= 1 << 6;
         }
         light_update_state(light_index);
-        light->reservede0 = -1;
+        light->precomputed_structure_visibility_block_index = -1;
     }
     return light_index;
 }
@@ -798,11 +798,11 @@ long light_new_from_scenario(long definition_index, long scenario_light_index, b
             light->definition_index = definition_index;
             light->creation_time = -1;
             light->scenario_index = scenario_light_index;
-            light->attachment_object_index = -1;
+            light->attached_object_index = -1;
             light->attachment_index = -1;
-            light->owner_object_index = -1;
-            light->owner_node_index = -1;
-            light->attachment_flags = 0;
+            light->unattached_object_index = -1;
+            light->object_node_index = -1;
+            light->object_function_reference = 0;
             light->change_color = 0;
             light->initial_scale = 1.0f;
             light->scale = 1.0f;
@@ -832,7 +832,7 @@ long light_new_from_scenario(long definition_index, long scenario_light_index, b
             if (definition->flags & 2)
                 point_from_line3d(&light->position, &direction, 0.001f, &light->position);
             light_update_state(light_index);
-            light->reservede0 = -1;
+            light->precomputed_structure_visibility_block_index = -1;
         }
     }
     return light_index;
@@ -877,7 +877,7 @@ long lights_add_structure_bsp_marker_lights(long structure_bsp_index, long marke
         if (definition_index != -1) {
             real_matrix3x3 matrix;
             matrix3x3_rotation_from_quaternion(&matrix, &marker->rotation);
-            light_index = light_new_unattached(definition_index, -1, -1, &marker->position, &matrix.forward, &matrix.left, 1.0f);
+            light_index = light_new_unattached(definition_index, -1, -1, &marker->translation, &matrix.forward, &matrix.left, 1.0f);
             if (light_index != -1) {
                 light_datum *light = datum_get<light_datum>(light_data, light_index);
                 light->flags |= 64;
@@ -935,15 +935,15 @@ void light_update_state(long light_index)
     long object_index = -1;
     object_datum *object = 0;
     bool unattached_weapon = false;
-    if (light->attachment_object_index != -1)
+    if (light->attached_object_index != -1)
     {
-        object_index = light->attachment_object_index;
+        object_index = light->attached_object_index;
         object = object_get(object_index);
         unattached_weapon = object_header_get(object_index)->object_type == 2 && object->parent_object_index == -1;
     }
-    else if (light->owner_object_index != -1)
+    else if (light->unattached_object_index != -1)
     {
-        object_index = light->owner_object_index;
+        object_index = light->unattached_object_index;
         object = object_get(object_index);
         unattached_weapon = object_header_get(object_index)->object_type == 2 && object->parent_object_index == -1;
     }
@@ -977,7 +977,7 @@ void light_update_state(long light_index)
             real_rgb_color change_color = k_light_default_change_color.rgb;
             object_get_change_color(object_index, light->change_color, &change_color);
             lights_rgb_colors_multiply(&color, &change_color, &color);
-            light->initial_scale = object_get_function_value_simple(object_index, light->attachment_flags, light->definition_index);
+            light->initial_scale = object_get_function_value_simple(object_index, light->object_function_reference, light->definition_index);
             intensity *= light->initial_scale;
         }
         lights_rgb_color_scale(&color, intensity, &light->color);
@@ -1026,8 +1026,8 @@ static __forceinline s_nondeterministic_light_data *get_nondeterministic_light_d
 static __forceinline void nondeterministic_light_data_reset(long light_index)
 {
     s_nondeterministic_light_data *data = get_nondeterministic_light_data(light_index);
-    data->intensity = 1.0f;
-    data->visibility_mark = g_visibility_collection_frame.light_mark - 1;
+    data->priority = 1.0f;
+    data->magic_number = g_visibility_collection_frame.light_mark - 1;
     for (long i = 0; i < 4; i++)
     {
         data->players[i].fade = 0xff;
@@ -1058,12 +1058,12 @@ void light_update_fade_intensity(long light_index, long player_index, const real
     float fraction = light->lod_bounding_sphere_radius / (distance * scale);
     fraction = PIN(fraction, 0.0f, 1.0f);
     float fade = (float)pow(fraction, k_light_fade_exponents[definition->fade_exponent_index]);
-    data->intensity = k_light_fade_near_intensities[definition->fade_near_index] * fade +
+    data->priority = k_light_fade_near_intensities[definition->fade_near_index] * fade +
         k_light_fade_far_intensities[definition->fade_far_index] * (1.0f - fade);
-    float specular_fade = (data->intensity - 0.3f) * 5.0f;
-    data->specular_fade = PIN(specular_fade, 0.0f, 1.0f);
+    float specular_fade = (data->priority - 0.3f) * 5.0f;
+    data->distance_fade = PIN(specular_fade, 0.0f, 1.0f);
     if (player->cooldown)
-        data->intensity *= 0.8f;
+        data->priority *= 0.8f;
 }
 
 // @address 0x34a340 ?light_build_render_geometry@@YA_NJPAUlight_geometry@@@Z
@@ -1151,7 +1151,7 @@ void light_update_bounding_sphere(long light_index)
             light->bounding_sphere_center = light->position;
             light->bounding_sphere_radius = max_radius;
         }
-        light->collision_sphere_center = light->bounding_sphere_center;
+        light->origin = light->bounding_sphere_center;
         light->lod_bounding_sphere_center = light->bounding_sphere_center;
         light->lod_bounding_sphere_radius = light->bounding_sphere_radius;
     }
@@ -1180,7 +1180,7 @@ void light_update_bounding_sphere(long light_index)
             light->bounding_sphere_center = light->valid_point;
         else
             light->bounding_sphere_center = light->position;
-        light->collision_sphere_center = light->bounding_sphere_center;
+        light->origin = light->bounding_sphere_center;
     }
     light_calculate_lod_bounding_sphere(light_index);
 }
@@ -1216,13 +1216,13 @@ void light_delete_internal(long light_index, bool update_object)
     light_datum *light = datum_get<light_datum>(light_data, light_index);
     if ((light->flags & 8) != 0)
         light_disconnect_from_map(light_index);
-    if (light->owner_object_index != -1 && update_object) {
-        object_datum *object = (object_datum *)object_header_get(light->owner_object_index)->object;
+    if (light->unattached_object_index != -1 && update_object) {
+        object_datum *object = (object_datum *)object_header_get(light->unattached_object_index)->object;
         bool object_has_light = false;
         c_data_iterator<light_datum> delete_iter;
         delete_iter.begin((s_data_array *)light_data);
         while (delete_iter.next()) {
-            if (delete_iter.get_index() != light_index && delete_iter.get_datum()->owner_object_index == light->owner_object_index) {
+            if (delete_iter.get_index() != light_index && delete_iter.get_datum()->unattached_object_index == light->unattached_object_index) {
                 object_has_light = true;
                 break;
             }
@@ -1431,9 +1431,9 @@ bool light_update_position_from_attachment(light_datum *light)
         light_definition *definition = (light_definition *)tag_get('ligh', light->definition_index);
         bool adjusted = false;
         if (!adjusted) {
-            long marker_name = object_get_attachment_marker_name(light->attachment_object_index, light->attachment_index);
+            long marker_name = object_get_attachment_marker_name(light->attached_object_index, light->attachment_index);
             object_marker marker;
-            if (internal_object_get_markers_by_string_id(light->attachment_object_index, marker_name, &marker, 1, false) <= 0) {
+            if (internal_object_get_markers_by_string_id(light->attached_object_index, marker_name, &marker, 1, false) <= 0) {
                 result = false;
             } else {
                 light->position = marker.matrix.position;
@@ -1443,11 +1443,11 @@ bool light_update_position_from_attachment(light_datum *light)
         }
         point_from_line3d(&light->position, &light->forward, 1.0f, &light->endpoint);
         force_orthogonal(&light->forward, &light->up);
-    } else if (light->owner_object_index != -1) {
-        real_matrix4x3 *matrix = lights_object_node_matrix(light->owner_object_index, light->owner_node_index);
+    } else if (light->unattached_object_index != -1) {
+        real_matrix4x3 *matrix = lights_object_node_matrix(light->unattached_object_index, light->object_node_index);
         matrix4x3_transform_point(matrix, &light->local_position, &light->position);
-        matrix4x3_transform_normal(matrix, &light->local_forward, &light->forward);
-        matrix4x3_transform_normal(matrix, &light->local_up, &light->up);
+        matrix4x3_transform_normal(matrix, &light->node_relative_forward, &light->forward);
+        matrix4x3_transform_normal(matrix, &light->node_relative_up, &light->up);
         point_from_line3d(&light->position, &light->forward, 1.0f, &light->endpoint);
         force_orthogonal(&light->forward, &light->up);
     }
@@ -1516,7 +1516,7 @@ void light_render_lens_flare(long light_index, long player_index)
     {
         if (light->attachment_index != -1)
         {
-            long object_index = light->attachment_object_index;
+            long object_index = light->attached_object_index;
             long marker_name = object_get_attachment_marker_name(object_index, light->attachment_index);
             object_marker markers[2];
             long count = internal_object_get_markers_by_string_id(object_index, marker_name, markers, 2, false);
@@ -1532,7 +1532,7 @@ void light_render_lens_flare(long light_index, long player_index)
                 game_time_globals_definition *time_globals = game_time_globals;
                 do
                 {
-                bool first_person = render_object_is_first_person(player_index, light->attachment_object_index);
+                bool first_person = render_object_is_first_person(player_index, light->attached_object_index);
                 float scale = light->initial_scale;
                 float age = game_time_get_safe_in_seconds() - (float)light->creation_time * time_globals->tick_length;
                 lens_flares_create_internal(definition->lens_flare_index, _lens_flare_attachment_type_light, light_index,
@@ -1543,7 +1543,7 @@ void light_render_lens_flare(long light_index, long player_index)
         }
         else
         {
-            bool first_person = render_object_is_first_person(player_index, light->attachment_object_index);
+            bool first_person = render_object_is_first_person(player_index, light->attached_object_index);
             float scale = light->initial_scale;
             float age = game_time_get_safe_in_seconds() - (float)light->creation_time * game_time_globals->tick_length;
             lens_flares_create_internal(definition->lens_flare_index, _lens_flare_attachment_type_light, light_index, 0xffff,
@@ -1620,8 +1620,8 @@ void light_build_visibility_projections(const real_vector3d *forward, const real
             };
             long face_index = projection_index;
             projection->far_distance = geometry->intermediate.sphere.radius;
-            projection->mirrored = false;
-            projection->near_plane_valid = false;
+            projection->parallel_projection_flag = false;
+            projection->near_bounded_flag = false;
             negate_vector3d(&face_directions[face_index], &projection->basis_to_world.rotation.up);
             real_vector3d axis = *global_forward3d;
             if (face_index == 1 || face_index == 3)
@@ -1640,7 +1640,7 @@ void light_build_visibility_projections(const real_vector3d *forward, const real
                 projection->polygon[point_index].x = -transformed_point.i / transformed_point.k;
                 projection->polygon[point_index].y = -transformed_point.j / transformed_point.k;
             }
-            projection->polygon_count = 4;
+            projection->convex_hull_point_count = 4;
             real_rectangle2d_enclose_points(&bounds, 4, projection->polygon);
         }
         else
@@ -1653,11 +1653,11 @@ void light_build_visibility_projections(const real_vector3d *forward, const real
             negate_vector3d(forward, &projection->basis_to_world.rotation.up);
             projection->basis_to_world.position = geometry->origin;
             projection->basis_to_world.scale = 1.0f;
-            projection->mirrored = geometry->type == 1 && geometry->field_of_view < 0.0001f;
-            projection->near_plane_valid = geometry->origin_offset > 0.0f;
-            projection->near_clip = geometry->origin_offset;
+            projection->parallel_projection_flag = geometry->type == 1 && geometry->field_of_view < 0.0001f;
+            projection->near_bounded_flag = geometry->origin_offset > 0.0f;
+            projection->near_distance = geometry->origin_offset;
             real_point3d near_point;
-            point_from_line3d(&projection->basis_to_world.position, forward, projection->near_clip, &near_point);
+            point_from_line3d(&projection->basis_to_world.position, forward, projection->near_distance, &near_point);
             plane3d_from_point_and_normal(&projection->near_plane, &near_point, forward);
             projection->far_distance = geometry->origin_offset + geometry->intermediate.frustum.far_offset;
             real_vector3d transformed_direction;
@@ -1669,11 +1669,11 @@ void light_build_visibility_projections(const real_vector3d *forward, const real
             bounds.y0 = center.y - geometry->intermediate.frustum.near_extent.y / geometry->origin_offset / 2.0f;
             bounds.x1 = center.x + geometry->intermediate.frustum.near_extent.x / geometry->origin_offset / 2.0f;
             bounds.y1 = center.y + geometry->intermediate.frustum.near_extent.y / geometry->origin_offset / 2.0f;
-            projection->polygon_count = lights_polygon2d_from_bounds(&bounds, 4, projection->polygon);
+            projection->convex_hull_point_count = lights_polygon2d_from_bounds(&bounds, 4, projection->polygon);
         }
-        projection->volume_valid = true;
-        projection->far_plane_valid = true;
-        projection->far_plane_reversed = false;
+        projection->volume_bounded_flag = true;
+        projection->far_bounded_flag = true;
+        projection->far_bounded_spherical_flag = false;
         matrix4x3_inverse(&projection->basis_to_world, &projection->world_to_basis);
         visibility_volume_build(projection, 0, &bounds, &projection->volume);
     }
@@ -1690,10 +1690,10 @@ bool light_theoretically_produces_light(long light_index, long player_index, lon
     light_datum *light = datum_get<light_datum>(light_data, light_index);
     s_nondeterministic_light_data *render = &g_nondeterministic_light_data[datum_index_to_absolute_index(light_index)];
     lights_game_globals_definition *globals = (lights_game_globals_definition *)lights_game_globals;
-    bool result = globals->enabled && (light->flags & 2);
+    bool result = globals->render_lights && (light->flags & 2);
     result &= light->bounding_sphere_radius > 0.0001f;
     result &= light->color.red > 0.08f || light->color.green > 0.08f || light->color.blue > 0.08f;
-    result &= render->specular_fade > 0.0f;
+    result &= render->distance_fade > 0.0f;
     result &= !(light->flags & 0x20) || inl_cinematic_in_progress();
     if (result)
     {
@@ -1705,10 +1705,10 @@ bool light_theoretically_produces_light(long light_index, long player_index, lon
         result &= !(definition_flags & 0x10) || tls_player_mapping_globals()->local_player_count == 1;
         result &= !(definition_flags & 0x200) || globals->can_use_flashlights;
         long object_index;
-        if (light->attachment_object_index == -1)
-            object_index = light->owner_object_index;
+        if (light->attached_object_index == -1)
+            object_index = light->unattached_object_index;
         else
-            object_index = light->attachment_object_index;
+            object_index = light->attached_object_index;
         bool first_person = false;
         if (player_index != -1 && object_index != -1)
             first_person = render_object_is_first_person(player_index, object_index);

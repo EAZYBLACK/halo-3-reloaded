@@ -678,7 +678,7 @@ void c_statistics_write_overlapped_task::initialize(void *session, unsigned __in
 void online_statistics_initialize()
 {
     memset(&g_online_statistics_globals, 0, sizeof(g_online_statistics_globals));
-    g_online_statistics_globals.global_write_task = new (0, 0, _overlapped_allocation_marker) c_statistics_write_overlapped_task(0, 0);
+    g_online_statistics_globals.global_stat_write = new (0, 0, _overlapped_allocation_marker) c_statistics_write_overlapped_task(0, 0);
     for (long query_index = 0; query_index < 4; query_index++)
         g_online_statistics_globals.query_tasks[query_index] = new (0, 0, _overlapped_allocation_marker) c_statistics_query_overlapped_task(0, 0);
     for (long write_index = 0; write_index < 16; write_index++)
@@ -689,7 +689,7 @@ void online_statistics_initialize()
 // @address 0x41ed28 online_statistics_dispose
 extern "C" void online_statistics_dispose()
 {
-    c_overlapped_task *global_write_task = g_online_statistics_globals.global_write_task;
+    c_overlapped_task *global_write_task = g_online_statistics_globals.global_stat_write;
     global_write_task->~c_overlapped_task();
     overlapped_free(global_write_task);
     for (long query_index = 0; query_index < 4; query_index++)
@@ -760,7 +760,7 @@ e_online_stats_query_status online_stats_query_get_status(long user_index)
         result = _online_stats_query_status_pending;
         break;
     case 4:
-        result = _online_stats_query_status_success;
+        result = _online_stats_query_complete;
         break;
     case 5:
         result = _online_stats_query_status_failure;
@@ -879,9 +879,9 @@ bool online_global_stats_write_initiate(void * context, long write_count, struct
             current_property->value = property->value;
         }
     }
-    (g_online_statistics_globals.global_write_task)
+    (g_online_statistics_globals.global_stat_write)
         ->initialize((void *)(context), 0, write_count, leaderboard_writes);
-    success = ::overlapped_task_start_internal(g_online_statistics_globals.global_write_task,
+    success = ::overlapped_task_start_internal(g_online_statistics_globals.global_stat_write,
         (char const *)("..\\networking\\online\\online_statistics_xenon.cpp"), 492);
     return success;
 }

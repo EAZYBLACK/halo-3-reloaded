@@ -144,12 +144,12 @@ void motor_system_animation_event(long object_index, c_motor_task *task, long ev
     if (task && task->valid()) {
         c_motor_program_definition *program_definition = debug_motor_program_definition_get(task->program);
         s_motor_task_definition *task_definition = program_definition->find_task_definition(task->task);
-        if (task_definition && task_definition->animation_event)
-            task_definition->animation_event(object_index, task, 0);
+        if (task_definition && task_definition->motor_event)
+            task_definition->motor_event(object_index, task, 0);
         if (task->action != _action_none) {
             const s_action_definition *action_definition = action_get_definition(task->action);
-            if (action_definition->animation_event)
-                action_definition->animation_event(object_index, task->action, event);
+            if (action_definition->action_event)
+                action_definition->action_event(object_index, task->action, event);
         }
     }
 }
@@ -165,8 +165,8 @@ bool motor_task_update(long object_index)
             c_motor_program_definition *program_definition = debug_motor_program_definition_get(task->program);
             s_motor_task_definition *task_definition = program_definition->find_task_definition(task->task);
             result |= task->task != 0;
-            if (task_definition && task_definition->can_interrupt) {
-                if (!task_definition->can_interrupt(object_index, task))
+            if (task_definition && task_definition->update) {
+                if (!task_definition->update(object_index, task))
                     motor_system_finished(object_index, task, motor_animation_task_get_channel(object_index, task));
             }
         }

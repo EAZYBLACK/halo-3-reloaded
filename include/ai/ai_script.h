@@ -9,8 +9,8 @@ struct ai_index_squad_iterator;
 struct squad_datum;
 struct ai_script_context
 {
-    long ai_index;
-    long object_index;
+    long current_actor_index;
+    long current_squad_index;
 };
 
 extern ai_script_context global_script_context;

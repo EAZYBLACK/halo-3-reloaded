@@ -25,11 +25,11 @@ struct c_gui_custom_bitmap_widget : c_gui_bitmap_widget
     c_gui_custom_bitmap_widget();
     int m_storage_index;
     void *m_async_load_buffer;
-    long m_async_load_size;
+    long m_async_load_buffer_count;
     // The chooser calls this bitmap_index; it holds the async load task ID,
     // while m_storage_index identifies the allocated bitmap storage.
-    long bitmap_index;
-    c_synchronized_long m_async_task_done;
+    long m_async_task_id;
+    c_synchronized_long m_async_task_signal;
     c_synchronized_long m_async_task_cancel;
     c_synchronized_long m_async_task_success;
     s_file_reference m_file_reference;
@@ -64,7 +64,7 @@ private:
 
 typedef char gui_custom_bitmap_widget_size[(sizeof(void *) != 4 || sizeof(c_gui_custom_bitmap_widget) == 0x458) ? 1 : -1];
 typedef char gui_custom_bitmap_widget_storage_offset[(sizeof(void *) != 4 || offsetof(c_gui_custom_bitmap_widget, m_storage_index) == 0x120) ? 1 : -1];
-typedef char gui_custom_bitmap_widget_task_offset[(sizeof(void *) != 4 || offsetof(c_gui_custom_bitmap_widget, bitmap_index) == 0x12c) ? 1 : -1];
+typedef char gui_custom_bitmap_widget_task_offset[(sizeof(void *) != 4 || offsetof(c_gui_custom_bitmap_widget, m_async_task_id) == 0x12c) ? 1 : -1];
 typedef char gui_custom_bitmap_widget_file_offset[(sizeof(void *) != 4 || offsetof(c_gui_custom_bitmap_widget, m_file_reference) == 0x13c) ? 1 : -1];
 typedef char gui_custom_bitmap_widget_map_image_offset[(sizeof(void *) != 4 || offsetof(c_gui_custom_bitmap_widget, m_map_image) == 0x254) ? 1 : -1];
 typedef char gui_custom_bitmap_widget_loaded_image_offset[(sizeof(void *) != 4 || offsetof(c_gui_custom_bitmap_widget, m_loaded_map_image) == 0x354) ? 1 : -1];

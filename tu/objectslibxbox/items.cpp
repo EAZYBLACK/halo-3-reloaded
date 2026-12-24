@@ -58,8 +58,8 @@ void variant_object_datum_initialize(s_variant_object_datum *datum)
     memset(datum, 0, sizeof(*datum));
     datum->object_index = -1;
     datum->helper_object_index = -1;
-    datum->quota_index = -1;
-    datum->parent_object_identifier.clear();
+    datum->definition_index = -1;
+    datum->spawn_attached_to.clear();
     datum->properties.initialize_to_default();
 }
 
@@ -161,7 +161,7 @@ static __forceinline item_datum *items_scale_datum_get(long object_index)
 static __forceinline long items_scale_parent_get(const item_datum *item)
 {
     long parent_index = -1;
-    if (item->object.m_physics_flags.test(_object_physics_flag_1) || item->object.m_physics_flags.test(_object_physics_flag_2)) {
+    if (item->object.m_physics_flags.test(_object_was_in_local_physics_bit) || item->object.m_physics_flags.test(_object_in_local_physics_bit)) {
         parent_index = item->object.local_physics_object_index;
     }
     return parent_index;
@@ -482,7 +482,7 @@ bool item_update(long item_index)
         item_update_position(item_index);
         if (havok_object_has_contact_points(item_index) ||
             item->object.m_physics_flags.test(_object_physics_in_water_bit) ||
-            item->object.m_physics_flags.test(_object_physics_bit9))
+            item->object.m_physics_flags.test(_object_at_rest_bit))
             item->toss_unit_index = -1;
         object_in_early_mover_physics_update(item_index);
         if (item->remaining_count > 0) {
@@ -497,10 +497,10 @@ bool item_update(long item_index)
                     damage_data_new(&damage_data, definition->detonation_damage_effect.index);
                     damage_data.reporting_info = 16;
                     damage_data.owner_data = damage_owner;
-                    damage_data.scale[0] = 1.0f;
+                    damage_data.scales[0] = 1.0f;
                     object_get_location(item_index, &damage_data.location);
-                    damage_data.position = origin;
-                    damage_data.origin = damage_data.position;
+                    damage_data.epicenter = origin;
+                    damage_data.origin = damage_data.epicenter;
                     area_of_effect_cause_damage(&damage_data, -1, -1);
                 }
                 s_effect_vector vector;
@@ -509,7 +509,7 @@ bool item_update(long item_index)
                 object_get_location(item_index, &location);
                 long effect_storage;
                 c_tag_index *effect = new (&effect_storage) c_tag_index(definition->detonating_effect.index);
-                vector.vector = *global_up3d;
+                vector.forward = *global_up3d;
                 vector.marker_name = 187;
                 effect_new_with_damage_owner(*effect, &damage_owner, 16, 1, &vector, 0, &location, _effect_deterministic);
                 object_delete(item_index);
@@ -517,9 +517,9 @@ bool item_update(long item_index)
             result = true;
         }
     }
-    if (!item->object.m_physics_flags.test(_object_physics_bit9))
+    if (!item->object.m_physics_flags.test(_object_at_rest_bit))
         item->object.last_motion_time = TLS_GAME_TIME_GLOBALS->time;
-    if (item->object.havok_component_index != -1 && !item->object.m_physics_flags.test(_object_physics_bit9)) {
+    if (item->object.havok_component_index != -1 && !item->object.m_physics_flags.test(_object_at_rest_bit)) {
         float angular_damping = definition->angular_damping;
         float linear_damping = definition->linear_damping;
         float threshold = g_item_contact_normal_threshold;
@@ -624,8 +624,8 @@ void item_in_unit_inventory(long item_index, long unit_index)
     if (item->object.scenario_datum_index == -1 && item->object.map_variant_index != -1)
     {
         s_variant_object_datum variant;
-        tls_game_engine_globals()->map_info.get_variant_object_datum(item->object.map_variant_index, &variant);
-        if (items_inventory_variant_flag_test(&variant, _variant_object_placement_runtime_candidate_bit))
+        tls_game_engine_globals()->runtime_map_variant.get_variant_object_datum(item->object.map_variant_index, &variant);
+        if (items_inventory_variant_flag_test(&variant, _map_variant_scenario_object_bit))
             item->object.map_variant_index = -1;
     }
     simulation_action_object_create(item_index);

@@ -188,7 +188,7 @@ static bool check_film()
     static_assert(sizeof(s_blf_saved_film) == 0x10000);
     constexpr size_t options = sizeof(s_blffile_saved_game_file) + sizeof(s_blf_chunk_author)
         + offsetof(s_blf_chunk_saved_film_header, options);
-    constexpr size_t offset = options + offsetof(game_options, game_variant);
+    constexpr size_t offset = options + offsetof(game_options, multiplayer_variant);
     constexpr size_t slot = offset + 4;
     alignas(c_game_variant) static char film[sizeof(s_blf_saved_film)], data[sizeof(film)];
     auto *rules = new (film + offset) c_game_variant;

@@ -19,8 +19,8 @@ struct s_game_engine_multiplayer_sound_globals
 struct s_recent_sound_event
 {
     long event_hash;
-    long listeners[4];
-    long timer;
+    long sound_indices[4];
+    long event_time;
 };
 
 struct s_game_engine_multiplayer_sound_queue

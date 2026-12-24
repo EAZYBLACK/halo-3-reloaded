@@ -58,7 +58,7 @@ __forceinline long object_local_physics_object_get(long index)
 {
     vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(index, ~0u);
     long result = -1;
-    if (object->object.m_physics_flags.test(_object_physics_flag_1) || object->object.m_physics_flags.test(_object_physics_flag_2))
+    if (object->object.m_physics_flags.test(_object_was_in_local_physics_bit) || object->object.m_physics_flags.test(_object_in_local_physics_bit))
         result = object->object.local_physics_object_index;
     return result;
 }
@@ -106,7 +106,7 @@ static __forceinline bool vehicle_utilities_unit_is_boosting(long unit_index)
 }
 static __forceinline float vehicle_utilities_physics_variable_speed_from_fraction(const physics_variable_speed *speed, float fraction)
 {
-    return fraction * (fraction < 0.0f ? speed->negative_limit : speed->positive_limit);
+    return fraction * (fraction < 0.0f ? speed->maximum_reverse_speed : speed->maximum_forward_speed);
 }
 
 // 0xf0e68
@@ -120,12 +120,12 @@ float vehicle_update_control_classic(long vehicle_index, const real_vector3d *fo
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     float dt = game_tick_length();
     bool stopped;
-    if (vehicle->vehicle.m_flags.test(_vehicle_flag_3) && !::vehicle_is_running_trick(vehicle_index) && !vehicle_utilities_unit_is_boosting(vehicle_index))
+    if (vehicle->vehicle.m_flags.test(_vehicle_control_jump_bit) && !::vehicle_is_running_trick(vehicle_index) && !vehicle_utilities_unit_is_boosting(vehicle_index))
         stopped = true;
     else
         stopped = false;
     float steering_angle = 0.0f;
-    vehicle->vehicle.m_flags.set(_vehicle_flag_3, (vehicle->unit.control_flags & 2) != 0);
+    vehicle->vehicle.m_flags.set(_vehicle_control_jump_bit, (vehicle->unit.control_flags & 2) != 0);
 
     real_vector3d left;
     cross_product3d(up, forward, &left);
@@ -170,21 +170,21 @@ void vehicle_try_to_join_local_physics(long vehicle_index, const s_havok_vehicle
 {
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
     long local_physics_object_index = object_local_physics_object_get(vehicle_index);
-    if (local_physics_object_index != -1 && !vehicle->object.m_physics_flags.test(_object_physics_joined_local_physics_bit))
+    if (local_physics_object_index != -1 && !vehicle->object.m_physics_flags.test(_object_accepted_local_physics_bit))
     {
         long count = 0;
-        for (long wheel_index = 0; wheel_index < instance->definition->anti_gravity_points.count; wheel_index++)
+        for (long wheel_index = 0; wheel_index < instance->physics->anti_gravity_points.count; wheel_index++)
         {
             if (instance->anti_gravity_points[wheel_index].local_physics_object_index == local_physics_object_index)
                 count++;
         }
-        for (long point_index = 0; point_index < instance->definition->friction_points.count; point_index++)
+        for (long point_index = 0; point_index < instance->physics->friction_points.count; point_index++)
         {
             if (instance->friction_points[point_index].object_index == local_physics_object_index)
                 count++;
         }
-        if (count * 2 > instance->definition->anti_gravity_points.count + instance->definition->friction_points.count)
-            vehicle->object.m_physics_flags.set(_object_physics_joined_local_physics_bit, true);
+        if (count * 2 > instance->physics->anti_gravity_points.count + instance->physics->friction_points.count)
+            vehicle->object.m_physics_flags.set(_object_accepted_local_physics_bit, true);
     }
 }
 
@@ -210,10 +210,10 @@ extern "C" void vehicle_update_engine_scales(vehicle_utilities_engine_input *inp
             (vehicle_definition *)tag_get('vehi', vehicle->object.definition_index);
         const s_vehicle_human_plane_definition *gears = (const s_vehicle_human_plane_definition *)definition->human_plane.address;
         first_scale = 0.0f;
-        float high = gears->vertical_speed.positive_limit;
+        float high = gears->rise.maximum_forward_speed;
         if (high > 0.0001f)
-            first_scale = input->m_vertical_speed / high;
-        float low = gears->forward_speed.positive_limit;
+            first_scale = input->m_rise / high;
+        float low = gears->forward_speed.maximum_forward_speed;
         second_scale = 0.0f;
         if (low > 0.0001f)
             second_scale = input->m_forward_speed / low;
@@ -260,7 +260,7 @@ void vehicle_scale_gravity_for_friction_point_vehicle(long vehicle_index, const 
         long count = 0;
         for (long friction_index = 0; friction_index < definition->havok_vehicle_physics.friction_points.count; friction_index++)
         {
-            if ((vehicle->vehicle.grounded & (1 << friction_index)) == 0)
+            if ((vehicle->vehicle.slipping_wheels_bit_vector & (1 << friction_index)) == 0)
                 count++;
         }
         if (count > definition->havok_vehicle_physics.friction_points.count >> 1)
@@ -312,7 +312,7 @@ void c_vehicle_stop_counter::update(long vehicle_index, float throttle, bool for
     vehicle_definition *definition =
         (vehicle_definition *)tag_get('vehi', vehicle->object.definition_index);
     bool throttling = (throttle < 0.0f ? -throttle : throttle) > 0.001f;
-    if ((!throttling || force) && vehicle->vehicle.grounded != (1 << definition->havok_vehicle_physics.friction_points.count) - 1
+    if ((!throttling || force) && vehicle->vehicle.slipping_wheels_bit_vector != (1 << definition->havok_vehicle_physics.friction_points.count) - 1
         && magnitude_squared3d(&vehicle->object.translational_velocity) <= 3.0625f)
         m_ticks = (unsigned char)MIN(m_ticks + 1, 254);
     else
@@ -373,8 +373,8 @@ bool c_vehicle_braking_counter::is_braking(long vehicle_index)
 // 0x366c70
 void vehicle_update_antigravity_hover(const s_havok_vehicle_physics_instance *instance, float *hover_height)
 {
-    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(instance->object_index, _object_mask_vehicle);
-    const s_havok_vehicle_physics_definition *definition = instance->definition;
+    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(instance->vehicle_index, _object_mask_vehicle);
+    const s_havok_vehicle_physics_definition *definition = instance->physics;
     float maximum_height = vehicle->unit.throttle_scale;
     float base_height = MAX(0.4f, vehicle->object.up.k);
     float fraction = 0.0f;
@@ -442,7 +442,7 @@ extern "C" bool vehicle_has_element_value(long object_index, long element_value)
 void vehicle_calculate_turning_torque(const s_havok_vehicle_physics_instance *physics, const real_vector3d *direction,
     real_vector3d *torque, bool airborne, float scale, float throttle, float turning)
 {
-    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(physics->object_index, 2);
+    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(physics->vehicle_index, 2);
     float dt = game_tick_length();
     if (throttle > 0.0f) {
         float angular_speed;

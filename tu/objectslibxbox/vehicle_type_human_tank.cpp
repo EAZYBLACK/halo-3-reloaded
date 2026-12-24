@@ -54,7 +54,7 @@ static __forceinline float human_tank_get_gear_ratio(const s_vehicle_engine_defi
 }
 static __forceinline float human_tank_engine_get_wheel_ground_speed(const s_vehicle_engine *engine, const s_vehicle_engine_definition *definition)
 {
-    return engine->rpm * human_tank_get_gear_ratio(definition, engine->gear);
+    return engine->engine_angular_velocity * human_tank_get_gear_ratio(definition, engine->gear);
 }
 static __forceinline float human_tank_safe_divide(float numerator, float denominator)
 {
@@ -69,7 +69,7 @@ void c_vehicle_type_human_tank::compute_tread_speeds(long vehicle_index, float *
     vehicle_datum *vehicle = human_tank_vehicle_get(vehicle_index);
     const s_vehicle_human_tank_definition *definition = human_tank_get_definition(vehicle->object.definition_index);
     float wheel_speed = human_tank_engine_get_wheel_ground_speed(&m_engine, &definition->engine);
-    float tread_speed = m_engine.gear == 0 ? definition->reverse_differential.positive_limit : definition->forward_differential.positive_limit;
+    float tread_speed = m_engine.gear == 0 ? definition->reverse_differential.maximum_forward_speed : definition->forward_differential.maximum_forward_speed;
     float maximum_speed = tread_speed > 0.001f ? tread_speed : 0.001f;
     float turn = m_differential / maximum_speed;
     float speed = wheel_speed < 0.0f ? -wheel_speed : wheel_speed;
@@ -86,7 +86,7 @@ bool c_vehicle_type_human_tank::compute_function_value(long vehicle_index, long 
     bool result = true;
     switch (function_name) {
     case _string_id_engine_power:
-        *value = human_tank_safe_divide(m_engine.rpm, definition->engine.maximum_rpm);
+        *value = human_tank_safe_divide(m_engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity);
         *value = *value * vehicle_engine_get_rpm_function_scale(&m_engine);
         if (vehicle->unit.throttle_scale <= 0.0f) {
             *value = 0.0f;
@@ -96,14 +96,14 @@ bool c_vehicle_type_human_tank::compute_function_value(long vehicle_index, long 
         }
         break;
     case _string_id_engine_rpm:
-        *value = human_tank_safe_divide(m_engine.rpm, definition->engine.maximum_rpm);
+        *value = human_tank_safe_divide(m_engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity);
         *value = *value * vehicle_engine_get_rpm_function_scale(&m_engine);
         break;
     case _string_id_tread_grind:
         if (m_engine.gear != -2 && m_engine.gear != -1) {
-            float tread_speed = m_engine.gear == 0 ? definition->reverse_differential.positive_limit : definition->forward_differential.positive_limit;
+            float tread_speed = m_engine.gear == 0 ? definition->reverse_differential.maximum_forward_speed : definition->forward_differential.maximum_forward_speed;
             *value = human_tank_safe_divide(fabsf(m_differential), fabsf(tread_speed));
-            *value = 0.5f * (*value + human_tank_safe_divide(m_engine.rpm, definition->engine.maximum_rpm));
+            *value = 0.5f * (*value + human_tank_safe_divide(m_engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity));
         }
         break;
     case _string_id_left_tread_position:
@@ -117,7 +117,7 @@ bool c_vehicle_type_human_tank::compute_function_value(long vehicle_index, long 
         float left_tread_speed;
         float right_tread_speed;
         compute_tread_speeds(vehicle_index, &left_tread_speed, &right_tread_speed);
-        float maximum_ground_speed = definition->engine.maximum_rpm * human_tank_get_gear_ratio(&definition->engine, m_engine.gear);
+        float maximum_ground_speed = definition->engine.engine_max_angular_velocity * human_tank_get_gear_ratio(&definition->engine, m_engine.gear);
         float tread_speed;
         if (function_name == _string_id_left_tread_velocity)
             tread_speed = left_tread_speed;
@@ -187,7 +187,7 @@ void c_vehicle_type_human_tank::update_control(long vehicle_index)
     human_tank_control_get_throttle(vehicle_index, &throttle);
     const s_vehicle_human_tank_definition *definition = human_tank_get_definition(vehicle->object.definition_index);
     vehicle_update_boost(vehicle_index, 0);
-    vehicle->vehicle.m_flags.set(_vehicle_flag_3, (vehicle->unit.control_flags & (1 << 1)) != 0);
+    vehicle->vehicle.m_flags.set(_vehicle_control_jump_bit, (vehicle->unit.control_flags & (1 << 1)) != 0);
     real_vector2d direction;
     human_tank_control_set(&direction, vehicle->unit.facing_vector.i, vehicle->unit.facing_vector.j);
     human_tank_control_normalize(&direction);
@@ -200,7 +200,7 @@ void c_vehicle_type_human_tank::update_control(long vehicle_index)
         forward = *global_forward2d;
     real_vector2d perpendicular;
     human_tank_control_perpendicular(&forward, &perpendicular);
-    float angle_limit = PIN(definition->maximum_angle, 0.0f, k_pi);
+    float angle_limit = PIN(definition->forward_arc, 0.0f, k_pi);
     float turn_limit = reverse ? k_pi - angle_limit : angle_limit;
     real_vector2d blend_direction;
     human_tank_control_set(&blend_direction, vehicle->unit.facing_vector.i, vehicle->unit.facing_vector.j);
@@ -232,23 +232,23 @@ void c_vehicle_type_human_tank::update_control(long vehicle_index)
     speed = exceeds ? &definition->reverse_differential : &definition->forward_differential;
     float seek = PIN(turn_scale * target_angle, -0.7853982f, 0.7853982f);
     float fraction = seek * 1.2732395f;
-    float limit = fraction < 0.0f ? speed->negative_limit : speed->positive_limit;
+    float limit = fraction < 0.0f ? speed->maximum_reverse_speed : speed->maximum_forward_speed;
     physics_variable_speed_update_seek(&m_differential, speed, limit * fraction, 1.0f, tls_game_time_globals()->tick_length);
 }
 
 static __forceinline void human_tank_engine_post_physics_update(
     s_vehicle_engine *engine, const s_vehicle_engine_definition *definition, s_havok_vehicle_physics_instance *instance)
 {
-    engine->load_torque = instance->load_torque;
+    engine->torque_from_wheels = instance->wheel_total_frictional_torque;
     bool any_grounded = false;
-    for (long point_index = 0; point_index < instance->definition->friction_points.count; point_index++) {
+    for (long point_index = 0; point_index < instance->physics->friction_points.count; point_index++) {
         if (instance->friction_points[point_index].grounded) {
             any_grounded = true;
             break;
         }
     }
     if (!any_grounded)
-        engine->up_ticks = 0;
+        engine->ticks_above_shift_threshold = 0;
 }
 
 static __forceinline real_vector3d *human_tank_physics_scale_throttle(const real_vector3d *vector, float scale, real_vector3d *result)
@@ -281,8 +281,8 @@ void c_vehicle_type_human_tank::update_physics(long vehicle_index, s_havok_vehic
             MIN(throttle_magnitude, 1.0f), false, vehicle->unit.driver_object_index != -1, true), false);
     float left_tread_speed, right_tread_speed;
     compute_tread_speeds(vehicle_index, &left_tread_speed, &right_tread_speed);
-    for (long point_index = 0; point_index < instance->definition->friction_points.count; point_index++)
-        instance->friction_points[point_index].forward_velocity = TEST_BIT(point_index, 0) ? right_tread_speed : left_tread_speed;
+    for (long point_index = 0; point_index < instance->physics->friction_points.count; point_index++)
+        instance->friction_points[point_index].ground_friction_velocity = TEST_BIT(point_index, 0) ? right_tread_speed : left_tread_speed;
     m_left_tread_position += left_tread_speed * tick_length;
     m_left_tread_position = definition->wheel_circumference > 0.001f
         ? (float)fmod(m_left_tread_position > 0.0f ? m_left_tread_position : definition->wheel_circumference + m_left_tread_position,

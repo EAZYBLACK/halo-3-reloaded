@@ -56,7 +56,7 @@ bool locate_pointer(const port_ui_mouse_event &event, e_window_index window, poi
 
     // The UI renderer already applied the authoring scale/anchoring to current_bounds.
     // Its window is in display pixels (including a split-screen origin); HD is 1:1.
-    hit.viewport = g_window_manager.m_window_bounds[window];
+    hit.viewport = g_window_manager.m_last_known_viewport_bounds[window];
     const float x = u * (float)width / g_interface_aspect_ratio_scaling.i;
     const float y = v * (float)height / g_interface_aspect_ratio_scaling.j;
     if (x < hit.viewport.x0 || x >= hit.viewport.x1 || y < hit.viewport.y0 || y >= hit.viewport.y1)
@@ -695,7 +695,7 @@ bool handle_tab_title(c_gui_screen_widget *screen, const pointer_hit &hit, port_
                 ? static_cast<c_start_menu_pane_screen_widget *>(pane)->m_rotation
                 : 0.0f;
             start->load_pane(pane_name, true,
-                             go_right ? _screen_transition_start_menu_next : _screen_transition_start_menu_previous,
+                             go_right ? _screen_transition_type_cycle_next : _screen_transition_type_cycle_previous,
                              -1, -1, translation, rotation);
             window_manager_play_input_sound(screen->m_core_definition.sound_override_index,
                                             go_right ? _event_type_tab_right : _event_type_tab_left,
@@ -915,9 +915,9 @@ bool handle_prompt_text_widget(c_gui_screen_widget *screen, c_gui_widget *string
     }
 
     c_static_wchar_string<1024> raw;
-    if (tw->definition.string_list != 0 && tw->definition.string_list != -1) {
-        if (!string_owner || !string_owner->get_string_by_string_id(tw->definition.string_list, &raw))
-            screen->get_string_by_string_id(tw->definition.string_list, &raw);
+    if (tw->definition.value_identifier != 0 && tw->definition.value_identifier != -1) {
+        if (!string_owner || !string_owner->get_string_by_string_id(tw->definition.value_identifier, &raw))
+            screen->get_string_by_string_id(tw->definition.value_identifier, &raw);
     }
     const wchar_t *rendered = tw->get_text();
     prompt_binding bindings[16];
@@ -1059,7 +1059,7 @@ bool handle_pointer(c_gui_screen_widget *screen, e_window_index window, const po
             if (screen->get_focused_widget() != item)
                 return false;
             list = hovered;
-            g_user_interface_globals.last_input.set(g_user_interface_globals.milliseconds.peek());
+            g_user_interface_globals.last_event_handled_milliseconds.set(g_user_interface_globals.milliseconds.peek());
             window_manager_play_input_sound(screen->m_core_definition.sound_override_index,
                 _event_type_tab_down, _controller_component_dpad_down);
         }

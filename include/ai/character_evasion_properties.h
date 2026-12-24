@@ -6,9 +6,9 @@
 struct character_evasion_properties
 {
     float threshold;
-    float cooldown;
+    float evasion_delay_timer;
     float chance;
-    float range;
+    float evasion_proximity_threshold;
     float dive_retreat_chance;
 };
 typedef char character_evasion_properties_size[(sizeof(character_evasion_properties) == 20) ? 1 : -1];

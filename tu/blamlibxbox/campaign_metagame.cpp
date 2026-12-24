@@ -342,9 +342,9 @@ c_level campaign_metagame_get_highest_level(void)
   for (long i = 0; i < 16; i++) {
     game_player_options *player = &options->players[i];
     if (player->valid) {
-      unsigned char level = player->configuration.client.bungienet_user_role;
+      unsigned char level = player->configuration.client.campaign_difficulty_completed;
       bool valid = false;
-      switch (player->configuration.client.bungienet_user_role) {
+      switch (player->configuration.client.campaign_difficulty_completed) {
       case 0: case 1: case 2: case 3:
         valid = true;
         break;
@@ -1163,9 +1163,9 @@ extern "C" s_campaign_metagame_damage_definition *campaign_metagame_try_and_get_
                         result = (s_campaign_metagame_damage_definition *)character->campaign_metagame.address;
                         break;
                     }
-                    if (character->parent_character.index == -1)
+                    if (character->parent_reference.index == -1)
                         break;
-                    character = (character_definition *)tag_get('char', character->parent_character.index);
+                    character = (character_definition *)tag_get('char', character->parent_reference.index);
                 }
             }
         }
@@ -1415,7 +1415,7 @@ void campaign_metagame_update()
             if (expired && enough) {
                 slot->timer0 = tls_game_time_globals()->ticks_per_second * 2;
                 slot->style_kills[5]++;
-                if (tls_actor_globals()->enabled) {
+                if (tls_actor_globals()->ai_initialized_for_map) {
                     player_datum *record = &((player_datum *)tls_player_data()->data)[datum_index_to_absolute_index(iterator.get_index())];
                     c_dialogue_event event(0x6f, record->unit_index, -1, -1, -1, 0);
                     ai_dialogue_event(&event);

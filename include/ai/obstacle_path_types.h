@@ -23,23 +23,23 @@ struct obstacle_node
 struct obstacle_path
 {
     float radius;
-    bool flag;
+    bool ignore_broken_surfaces;
     const obstacles *obstacles_ref;
     real_point3d goal;
     c_sector_ref goal_sector;
     short goal_obstacle;
-    short last_node;
-    short closest_step;
-    float closest_distance;
+    short goal_step_index;
+    short best_goal_blocked_step_index;
+    float best_goal_blocked_distance;
     short projection_axis;
     bool projection_sign;
-    bool complete;
-    bool skip_flagged;
+    bool goal_found_exactly;
+    bool ignore_optional;
     short step_count;
     obstacle_node nodes[64];
     short heap_count;
     short heap[64];
-    union { unsigned short partial; short partial_step; };
+    union { unsigned short partial; short blocking_obstacle_index; };
 };
 typedef char obstacle_node_size[(sizeof(obstacle_node) == 0x38) ? 1 : -1];
 typedef char obstacle_path_nodes_offset[(sizeof(void *) != 4 || ((offsetof(obstacle_path, nodes) == 0x30))) ? 1 : -1];

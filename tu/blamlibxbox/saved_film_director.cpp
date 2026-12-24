@@ -51,13 +51,13 @@ void c_saved_film_director::update(float elapsed_time)
             float amount = input->buttons[1].down_amount();
             if (!player_control_is_old_controls_active() && !(amount <= 0.0f))
             {
-                m_adjusting_playback_speed = true;
-                float speed = (float)pow((double)(float)(g_camera_globals.saved_film_maximum_playback_speed + 1.0f), (double)amount) - 1.0f;
+                m_speed_controled_by_trigger = true;
+                float speed = (float)pow((double)(float)(g_camera_globals.saved_film_director_max_playback_speed + 1.0f), (double)amount) - 1.0f;
                 saved_film_set_playback_game_speed(speed);
             }
-            else if (m_adjusting_playback_speed)
+            else if (m_speed_controled_by_trigger)
             {
-                m_adjusting_playback_speed = false;
+                m_speed_controled_by_trigger = false;
                 saved_film_set_playback_game_speed(0.0f);
             }
         }
@@ -116,7 +116,7 @@ void c_saved_film_director::update(float elapsed_time)
                     if (g_saved_film_timer_globals.playback_speed == 0.0f)
                     {
                         saved_film_set_playback_game_speed(1.0f);
-                        m_adjusting_playback_speed = false;
+                        m_speed_controled_by_trigger = false;
                     }
                     else
                         saved_film_set_playback_game_speed(0.0f);
@@ -124,7 +124,7 @@ void c_saved_film_director::update(float elapsed_time)
                 else
                     user_interface_play_sound(_ui_sound_error, -1);
             }
-            bool input_inhibited = player_control_can_use_debug_controls() && player_control_globals->thread_active;
+            bool input_inhibited = player_control_can_use_debug_controls() && player_control_globals->machinima_camera_enabled;
             if (!input_inhibited && input->buttons[2].down_amount() == 0.0f && input->buttons[3].down_amount() == 0.0f)
             {
                 if (input->buttons[4].down_frames() == 1)

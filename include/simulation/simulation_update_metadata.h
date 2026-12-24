@@ -4,8 +4,8 @@
 struct s_simulation_update_metadata
 {
     unsigned short flags;
-    int async_buffer_position;
-    int film_storage_used;
+    int saved_film_position;
+    int saved_film_tick;
     s_simulation_update_metadata() : flags(0) {}
 };
 

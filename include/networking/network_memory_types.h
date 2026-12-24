@@ -45,16 +45,16 @@ class c_simulation_distributed_world;
 struct s_network_shared_memory_globals
 {
     unsigned long reserved_0000;
-    long total;
+    long physical_memory_size;
     void *low;
     void *high;
-    bool initialized;
+    bool distributed_simulation_available;
     c_simulation_distributed_world *distributed_world;
     s_data_array *views;
     s_data_array *distributed_views;
     long heap_size;
     c_rockall_heap *heap;
-    void *heap_memory;
+    void *heap_buffer;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)

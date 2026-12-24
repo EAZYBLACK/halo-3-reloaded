@@ -70,12 +70,12 @@ void ai_players_reset(void)
   do {
     ai_player_state *entry = &entries[i];
     memset(entry, 0, sizeof(*entry));
-    entry->id = -1;
-    entry->unit_index = -1;
+    entry->player_index = -1;
+    entry->recent_vehicle_index = -1;
     i = (short)(i + 1);
-    entry->position = *global_zero_vector3d;
-    entry->reset_a = 0xffff;
-    entry->reset_b = 0xffff;
+    entry->battle_vector = *global_zero_vector3d;
+    entry->ticks_since_shooting = 0xffff;
+    entry->ticks_since_player_threatening = 0xffff;
   } while (i < 4);
 }
 
@@ -85,12 +85,12 @@ void ai_player_state_create(long id)
         bool created = false;
         for (long player_index = 0; player_index < 4; player_index++) {
             ai_player_state *state = &TLS_AI_PLAYERS[player_index];
-            if (state->id == -1 && !created) {
+            if (state->player_index == -1 && !created) {
                 memset(state, 0, sizeof(ai_player_state));
-                state->id = id;
-                state->unit_index = -1;
-                state->squad_index = -1;
-                state->flags = 0;
+                state->player_index = id;
+                state->recent_vehicle_index = -1;
+                state->recent_seat_index = -1;
+                state->recent_vehicle_ticks = 0;
                 created = true;
             }
         }
@@ -103,7 +103,7 @@ ai_player_state *ai_player_state_get(long id)
   ai_player_state *entry = 0;
   short index = -1;
   for (long player_index = 0; player_index < 4; player_index++) {
-    if (TLS_AI_PLAYERS[player_index].id == id) {
+    if (TLS_AI_PLAYERS[player_index].player_index == id) {
       index = (short)player_index;
       break;
     }
@@ -118,9 +118,9 @@ bool ai_player_has_no_nearby_vehicle(short index)
 {
   ai_player_state *state = &TLS_AI_PLAYERS[index];
   bool result = false;
-  if (state->id != -1) {
-    result = state->flag;
-    if (TLS_GAME_TIME_GLOBALS->time - state->last_change_time <
+  if (state->player_index != -1) {
+    result = state->needs_vehicle;
+    if (TLS_GAME_TIME_GLOBALS->time - state->needs_vehicle_time <
 #if defined(_XBOX) && !defined(__clang__)
         (long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * AI_REAL_CONSTANTS[1321] + AI_REAL_CONSTANTS[0]))
 #else
@@ -155,7 +155,7 @@ template<> void *ai_player_allocation_manager::allocate(unsigned int size, const
 
 static __forceinline bool ai_player_recent_change(const ai_player_state *state)
 {
-  return state->reset_b < (long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * 0.1f + 0.5f);
+  return state->ticks_since_player_threatening < (long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * 0.1f + 0.5f);
 }
 
 // @address 0x5154c8 ai_player_try_and_get_combat_position
@@ -189,7 +189,7 @@ static __forceinline short ai_player_state_get_index(long id)
 {
     short index = -1;
     for (long player_index = 0; player_index < 4; player_index++) {
-        if (TLS_AI_PLAYERS[player_index].id == id) {
+        if (TLS_AI_PLAYERS[player_index].player_index == id) {
             index = (short)player_index;
             break;
         }
@@ -342,7 +342,7 @@ void ai_player_update_boarding_dialogue(long actor_index)
             actor->combat_status < 8) {
             ai_player_state *state = &TLS_AI_PLAYERS[(actor->boarding_dialogue_player_index)];
             long triple = 3 * TLS_GAME_TIME_GLOBALS->ticks_per_second;
-            unsigned short reset = state->reset_a;
+            unsigned short reset = state->ticks_since_shooting;
             if (reset > triple) {
                 long tag_index = actor->character_index;
                 short wait_a = (short)triple;
@@ -360,23 +360,23 @@ void ai_player_update_boarding_dialogue(long actor_index)
                             }
                             break;
                         }
-                        tag_index = definition->parent_character.index;
+                        tag_index = definition->parent_reference.index;
                     } while (tag_index != -1);
                 }
                 short count = ++actor->boarding_dialogue_ticks;
-                if (state->id == -1)
+                if (state->player_index == -1)
                     return;
                 if (count == wait_a) {
                     actor_dialogue_event(actor_index, 85,
                         datum_get<player_datum>(player_data,
-                            TLS_AI_PLAYERS[actor->boarding_dialogue_player_index].id)->unit_index, 0);
+                            TLS_AI_PLAYERS[actor->boarding_dialogue_player_index].player_index)->unit_index, 0);
                     return;
                 }
                 if (actor->boarding_dialogue_ticks != wait_b)
                     return;
                 actor_dialogue_event(actor_index, 86,
                     datum_get<player_datum>(player_data,
-                        TLS_AI_PLAYERS[actor->boarding_dialogue_player_index].id)->unit_index, 0);
+                        TLS_AI_PLAYERS[actor->boarding_dialogue_player_index].player_index)->unit_index, 0);
                 return;
             }
         }
@@ -388,13 +388,13 @@ struct s_dialogue_object;
 
 static __forceinline void ai_player_clump_iterator_new(clump_actor_cursor *iterator)
 {
-    if (ai_globals->enabled)
+    if (ai_globals->ai_initialized_for_map)
         data_iterator_begin(&iterator->iterator, clump_data);
 }
 static __forceinline clump_datum *ai_player_clump_iterator_next(clump_actor_cursor *iterator)
 {
     clump_datum *result = 0;
-    if (ai_globals->enabled)
+    if (ai_globals->ai_initialized_for_map)
     {
         iterator->datum = (clump_datum *)data_iterator_next(&iterator->iterator);
         if (iterator->datum)
@@ -467,14 +467,14 @@ extern "C" void ai_player_update()
     for (short player_number = 0; player_number < 4; ++player_number)
     {
         ai_player_state *state = &TLS_AI_PLAYERS[player_number];
-        if (state->id == -1)
+        if (state->player_index == -1)
             continue;
-        player_datum *player = datum_get<player_datum>(player_data, state->id);
+        player_datum *player = datum_get<player_datum>(player_data, state->player_index);
         if (player->unit_index == -1)
             continue;
         unit_datum *unit = (unit_datum *)((s_object_header *)object_header_data->data)[(unsigned short)player->unit_index].datum;
-        if (state->reset_a < 0xffff)
-            ++state->reset_a;
+        if (state->ticks_since_shooting < 0xffff)
+            ++state->ticks_since_shooting;
         bool seen_enemy = false;
         real_vector3d forward = ((unit_datum *)((s_object_header *)object_header_data->data)[(unsigned short)player->unit_index].datum)->unit.aiming_vector;
         real_point3d camera;
@@ -522,12 +522,12 @@ extern "C" void ai_player_update()
                 break;
         }
         if (seen_enemy)
-            state->reset_b = 0;
+            state->ticks_since_player_threatening = 0;
         else
-            ++state->reset_b;
-        if ((short)state->flags > 0 && state->unit_index != -1)
+            ++state->ticks_since_player_threatening;
+        if ((short)state->recent_vehicle_ticks > 0 && state->recent_vehicle_index != -1)
         {
-            unit_datum *target = (unit_datum *)((s_object_header *)object_header_data->data)[(unsigned short)state->unit_index].datum;
+            unit_datum *target = (unit_datum *)((s_object_header *)object_header_data->data)[(unsigned short)state->recent_vehicle_index].datum;
             const real_point3d *center = &unit->object.bounding_center;
             const real_point3d *target_center = &target->object.bounding_center;
             float i = target_center->x - center->x;
@@ -536,17 +536,17 @@ extern "C" void ai_player_update()
             float distance = sqrtf(k * k + (j * j + i * i));
             if (!(distance - target->object.bounding_radius < ai_player_follow_distance))
             {
-                --state->flags;
-                if ((short)state->flags <= 0)
+                --state->recent_vehicle_ticks;
+                if ((short)state->recent_vehicle_ticks <= 0)
                 {
-                    state->unit_index = -1;
-                    state->squad_index = -1;
-                    state->flags = 0;
+                    state->recent_vehicle_index = -1;
+                    state->recent_seat_index = -1;
+                    state->recent_vehicle_ticks = 0;
                 }
             }
         }
         else
-            state->flags = 0;
+            state->recent_vehicle_ticks = 0;
         if (unit->unit.parent_seat_index != -1 && object_header_get(unit->object.parent_object_index)->object_type == 1)
         {
             vehicle_datum *vehicle = (vehicle_datum *)((s_object_header *)object_header_data->data)[(unsigned short)unit->object.parent_object_index].datum;
@@ -555,25 +555,25 @@ extern "C" void ai_player_update()
             if (vehicle->unit.driver_object_index == player->unit_index &&
                 ai_player_vehicle_type_supported(unit->object.parent_object_index))
             {
-                if (vehicle->vehicle.braking_ticks &&
-                    state->vehicle_counter > (long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * 0.75f + 0.5f) && up.k > 0.5f)
+                if (vehicle->vehicle.on_ground_ticks &&
+                    state->last_vehicle_airborne_ticks > (long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * 0.75f + 0.5f) && up.k > 0.5f)
                 {
                     c_dialogue_event event(46, player->unit_index, -1, -1, -1, 0);
                     ai_dialogue_event(&event);
                 }
-                else if (up.k < 0.0f && !state->airborne_dialogue)
+                else if (up.k < 0.0f && !state->crazy_vehicle_vocalized)
                 {
                     c_dialogue_event event(48, player->unit_index, -1, -1, -1, 0);
                     if (ai_dialogue_event(&event))
-                        state->airborne_dialogue = true;
+                        state->crazy_vehicle_vocalized = true;
                 }
             }
-            state->vehicle_counter = (signed char)vehicle->vehicle.airborne_ticks;
+            state->last_vehicle_airborne_ticks = (signed char)vehicle->vehicle.airborne_ticks;
         }
         else
         {
-            state->vehicle_counter = 0;
-            state->airborne_dialogue = false;
+            state->last_vehicle_airborne_ticks = 0;
+            state->crazy_vehicle_vocalized = false;
         }
         bool no_nearby_vehicle = false;
         if (unit->object.parent_object_index == -1)
@@ -599,9 +599,9 @@ extern "C" void ai_player_update()
             }
             no_nearby_vehicle = !found_vehicle;
         }
-        if ((unsigned char)(state->flag ^ no_nearby_vehicle))
-            state->last_change_time = TLS_GAME_TIME_GLOBALS->time;
-        state->flag = no_nearby_vehicle;
+        if ((unsigned char)(state->needs_vehicle ^ no_nearby_vehicle))
+            state->needs_vehicle_time = TLS_GAME_TIME_GLOBALS->time;
+        state->needs_vehicle = no_nearby_vehicle;
         if (unit->object.parent_object_index == -1)
         {
             float weight = ai_player_slow_weight;
@@ -611,10 +611,10 @@ extern "C" void ai_player_update()
             real_vector3d current_forward = player_unit->unit.aiming_vector;
             scale_vector3d(&current_forward, weight, &current_forward);
             float previous_weight = 1.0f - weight;
-            scale_vector3d(&state->position, previous_weight, &state->position);
-            add_vectors3d(&state->position, &current_forward, &state->position);
+            scale_vector3d(&state->battle_vector, previous_weight, &state->battle_vector);
+            add_vectors3d(&state->battle_vector, &current_forward, &state->battle_vector);
         }
         else
-            state->position = *global_zero_vector3d;
+            state->battle_vector = *global_zero_vector3d;
     }
 }

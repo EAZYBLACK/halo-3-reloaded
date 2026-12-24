@@ -60,12 +60,12 @@ extern "C" void port_matchmaking_note_disband(const char *where, int line);
 enum e_network_session_mode;
 struct s_game_results;
 enum e_end_match_write_stats_flags {
-    _write_started_bit = 0, _write_completed_bit = 1, _write_blocked_bit = 2,
+    _end_match_write_stats_write_initiated_bit = 0, _write_completed_bit = 1, _write_blocked_bit = 2,
     _all_completed_bit = 10,
-    _end_match_write_stats_write_requested_bit = 1, _end_match_write_stats_sessions_ended_bit = 3,
-    _end_match_write_stats_sessions_end_complete_bit = 4, _end_match_write_stats_stats_written_bit = 5,
-    _end_match_write_stats_write_complete_bit = 6, _end_match_write_stats_results_checked_bit = 7,
-    _end_match_write_stats_initialized_bit = 8, _end_match_write_stats_skip_write_bit = 9,
+    _end_match_write_stats_write_requested_bit = 1, _end_match_write_stats_end_session_initiated_bit = 3,
+    _end_match_write_stats_sessions_end_complete_bit = 4, _end_match_write_stats_data_mine_upload_initiated_bit = 5,
+    _end_match_write_stats_write_complete_bit = 6, _end_match_write_stats_webstats_submitted_bit = 7,
+    _end_match_write_stats_initialized_bit = 8, _end_match_write_stats_suppressed_bit = 9,
     _end_match_write_stats_done_bit = 10
 };
 class c_life_cycle_state_handler;
@@ -80,20 +80,20 @@ __forceinline void end_match_write_stats_observer_prioritize_upload_bandwidth(
     }
 }
 __forceinline bool end_match_write_stats_main_game_change_in_progress() {
-    return main_game_globals.game_change_in_progress;
+    return main_game_globals.map_change_pending;
 }
 }
 e_life_cycle_state_transition_type c_life_cycle_state_handler_end_match_write_stats::update_for_state_transition() {
     e_life_cycle_state_transition_type result = _life_cycle_state_transition_none;
     bool completed = m_flags.test(_all_completed_bit);
     if (!completed) {
-        result = _life_cycle_state_transition_continue;
+        result = _life_cycle_state_transition_unchanged;
     } else {
         c_life_cycle_state_manager *manager = get_manager();
         c_network_session *session = manager->get_group_session();
         e_network_session_mode mode = session->get_session_parameters()->m_parameters.session_mode.get();
         switch (mode) {
-        case _network_session_mode_end_game: result = _life_cycle_state_transition_continue; break;
+        case _network_session_mode_end_game: result = _life_cycle_state_transition_unchanged; break;
         default:
             manager->request_state_change(_life_cycle_state_post_match, 0, 0);
             result = _life_cycle_state_transition_change;
@@ -111,7 +111,7 @@ void c_life_cycle_state_handler_end_match_write_stats::exit(c_life_cycle_state_h
 void c_life_cycle_state_handler_end_match_write_stats::update_write_stats() {
     c_life_cycle_state_manager *manager = get_manager();
     c_network_session *session = manager->get_group_session();
-    if (!m_flags.test(_write_started_bit)) {
+    if (!m_flags.test(_end_match_write_stats_write_initiated_bit)) {
         int status = network_leaderboard_get_write_status();
         if (status == 1) {
             if (!m_flags.test(_write_blocked_bit)) m_flags.set(_write_blocked_bit, true);
@@ -119,10 +119,10 @@ void c_life_cycle_state_handler_end_match_write_stats::update_write_stats() {
             const c_game_results *final_game_results = game_results_get_final_results();
             if (m_flags.test(_write_blocked_bit)) m_flags.set(_write_blocked_bit, false);
             network_leaderboard_write_stats(session->managed_session_index(), final_game_results);
-            m_flags.set(_write_started_bit, true);
+            m_flags.set(_end_match_write_stats_write_initiated_bit, true);
         }
     }
-    if (m_flags.test(_write_started_bit) && !m_flags.test(_write_completed_bit)) {
+    if (m_flags.test(_end_match_write_stats_write_initiated_bit) && !m_flags.test(_write_completed_bit)) {
         int status = network_leaderboard_get_write_status();
         switch (status) {
         case 1: break;
@@ -188,51 +188,51 @@ void c_life_cycle_state_handler_end_match_write_stats::update()
         }
         if (!stats_available || !::online_local_xuid_is_online_enabled())
             skip_write = true;
-        m_flags.set(_end_match_write_stats_skip_write_bit, skip_write);
+        m_flags.set(_end_match_write_stats_suppressed_bit, skip_write);
         m_flags.set(_end_match_write_stats_initialized_bit, true);
     }
 
     c_write_stats_flags flags = m_flags;
     if (!flags.test(_end_match_write_stats_done_bit))
     {
-        if (!flags.test(_end_match_write_stats_skip_write_bit) && !flags.test(_end_match_write_stats_write_requested_bit))
+        if (!flags.test(_end_match_write_stats_suppressed_bit) && !flags.test(_end_match_write_stats_write_requested_bit))
         {
             update_write_stats();
         }
-        else if (!flags.test(_end_match_write_stats_skip_write_bit) && !flags.test(_end_match_write_stats_sessions_end_complete_bit))
+        else if (!flags.test(_end_match_write_stats_suppressed_bit) && !flags.test(_end_match_write_stats_sessions_end_complete_bit))
         {
             c_life_cycle_state_manager *manager = get_manager();
             long group_managed_session_index = manager->get_group_session()->managed_session_index();
-            if (!flags.test(_end_match_write_stats_sessions_ended_bit))
+            if (!flags.test(_end_match_write_stats_end_session_initiated_bit))
             {
                 managed_session_game_end(group_managed_session_index);
                 managed_session_game_end(manager->get_active_squad_session()->managed_session_index());
-                m_flags.set(_end_match_write_stats_sessions_ended_bit, true);
+                m_flags.set(_end_match_write_stats_end_session_initiated_bit, true);
             }
             if (!m_flags.test(_end_match_write_stats_sessions_end_complete_bit))
             {
                 s_managed_session_status status;
                 managed_session_get_status(&status.m_storage, group_managed_session_index);
-                if (!(status.test(_managed_session_operation_in_progress_bit)))
+                if (!(status.test(_managed_session_game_end_in_progress_bit)))
                 {
-                    if (status.test(_managed_session_end_succeeded_bit))
+                    if (status.test(_managed_session_game_ended_bit))
                         m_flags.set(_end_match_write_stats_sessions_end_complete_bit, true);
-                    else if (status.test(_managed_session_end_failed_bit))
+                    else if (status.test(_managed_session_game_end_failed_bit))
                         m_flags.set(_end_match_write_stats_sessions_end_complete_bit, true);
                 }
             }
         }
-        else if (!flags.test(_end_match_write_stats_results_checked_bit) && group_session->is_host())
+        else if (!flags.test(_end_match_write_stats_webstats_submitted_bit) && group_session->is_host())
         {
             const c_game_results *results = game_results_get_final_results();
             bool results_ok = true;
             if (results && results->finalized)
                 results_ok = ::game_lsp_submit_multiplayer_result((s_game_results const *)results);
-            m_flags.set(_end_match_write_stats_results_checked_bit, results_ok);
+            m_flags.set(_end_match_write_stats_webstats_submitted_bit, results_ok);
         }
         else if (!flags.test(_end_match_write_stats_write_complete_bit))
         {
-            m_flags.set(_end_match_write_stats_stats_written_bit, true);
+            m_flags.set(_end_match_write_stats_data_mine_upload_initiated_bit, true);
             m_flags.set(_end_match_write_stats_write_complete_bit, true);
         }
         else
@@ -261,7 +261,7 @@ void c_life_cycle_state_handler_end_match_write_stats::update()
             const c_network_session_membership *membership = group_session->get_session_membership();
             if (!end_match_write_stats_peer_stats_written(*membership->get_peer(membership->local_peer_index())))
             {
-                group_session->host_boot_machine(membership->local_peer_index(), _network_session_boot_reason_stats_write_failed);
+                group_session->host_boot_machine(membership->local_peer_index(), _network_session_boot_blocking_stats_write);
                 PORT_NOTE_DISBAND("end match") disband_group_session();
                 return;
             }
@@ -276,7 +276,7 @@ void c_life_cycle_state_handler_end_match_write_stats::update()
                 for (long peer_index = 0; peer_index < 16; peer_index++)
                 {
                     if (failed_peer_mask & (1 << peer_index))
-                        group_session->host_boot_machine(peer_index, _network_session_boot_reason_stats_write_failed);
+                        group_session->host_boot_machine(peer_index, _network_session_boot_blocking_stats_write);
                 }
             }
         }

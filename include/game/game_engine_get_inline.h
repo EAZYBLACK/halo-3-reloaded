@@ -15,7 +15,7 @@ static __forceinline c_game_engine *game_engine_get(void)
 
 static __forceinline c_map_variant *game_engine_get_runtime_map_variant(void)
 {
-    return &tls_game_engine_globals()->map_info;
+    return &tls_game_engine_globals()->runtime_map_variant;
 }
 
 

@@ -412,8 +412,8 @@ void c_tag_resource_cache_controller_demand_collector::set_active_slot(long inde
     if (index == -1) {
         return;
     }
-    m_active_index = index;
-    tag_resource_external_access_table *table = m_tables->table;
+    m_active_predicted_resource_molecule = index;
+    tag_resource_external_access_table *table = m_actual_predictor->table;
     if (table == 0) {
         return;
     }
@@ -433,10 +433,10 @@ void c_tag_resource_cache_controller_demand_collector::predict_resource(long res
     if (resource_handle == -1) {
         return;
     }
-    long active_index = m_active_index;
+    long active_index = m_active_predicted_resource_molecule;
     m_prediction_count++;
     if (active_index != -1) {
-        tag_resource_external_access_table *table = m_tables->table;
+        tag_resource_external_access_table *table = m_actual_predictor->table;
         if (table == 0) {
             return;
         }
@@ -526,7 +526,7 @@ bool c_tag_resource_cache_new::resource_is_locked_externally(long p1)
         while (!tr11 && tr7 < tr5) {
             const c_tag_resource_address_cache::s_published_resources_state *element
                 = &this->m_resource_address_cache.m_published_states.begin()[tr7];
-            tr11 = element->published != 0 && tag_resource_external_access_bit_test(element->available.m_flags, tr10);
+            tr11 = element->active != 0 && tag_resource_external_access_bit_test(element->locked_resources.m_flags, tr10);
             tr7 = tr7 + 1;
             tr8 = tr8 + 32;
         }
@@ -586,9 +586,9 @@ static __forceinline void tag_resource_cache_external_access_clear_flags(c_wrapp
 static __forceinline void tag_resource_cache_external_access_dispose_address_cache(c_tag_resource_address_cache *cache)
 {
     cache->m_controller = 0;
-    cache->m_states.set_elements(0, 0);
+    cache->m_cached_access_datums.set_elements(0, 0);
     cache->m_published_states.set_elements(0, 0);
-    tag_resource_cache_external_access_clear_flags(&cache->m_available_addresses);
+    tag_resource_cache_external_access_clear_flags(&cache->m_ready_resource_addresses);
     tag_resource_cache_external_access_clear_flags(&cache->m_demanded_resources);
     cache->m_allocator->deallocate(cache->m_allocation);
     cache->m_allocation = 0;
@@ -630,17 +630,17 @@ extern "C" __declspec(noalias) void tag_resource_cache_verify_resources(
     {
         c_tag_resource_address_cache *owner = reference->owner;
         s_tag_resource_cache_external_access_wrapped_flags selected;
-        if (params->m_can_load_all_desired_optional)
+        if (params->m_can_load_all_desired_resources)
             selected = params->m_required;
         else
             selected = params->m_predicted;
         s_tag_resource_cache_external_access_bit_source source;
         tag_resource_cache_external_access_bit_plane_set_from_flags(&source.planes[0], params->m_available);
         tag_resource_cache_external_access_bit_plane_set_from_flags(&source.planes[1], params->m_required);
-        tag_resource_cache_external_access_bit_plane_set_from_flags(&source.planes[2], owner->m_available_addresses);
+        tag_resource_cache_external_access_bit_plane_set_from_flags(&source.planes[2], owner->m_ready_resource_addresses);
         tag_resource_cache_external_access_bit_plane_set_from_flags(&source.planes[3], selected);
         tag_resource_cache_external_access_bit_plane_set_from_flags(&source.planes[4], params->m_requested);
-        tag_resource_cache_external_access_bit_plane_set_from_flags(&source.planes[5], params->m_pending);
+        tag_resource_cache_external_access_bit_plane_set_from_flags(&source.planes[5], params->m_last_published_deferred_resources);
         s_tag_resource_cache_external_access_bit_iterator bits;
         bits.word_count = ((unsigned long)params->m_resources->first_unallocated + 31) >> 5;
         bits.pending_bits = 0;
@@ -745,7 +745,7 @@ void c_tag_resource_cache_new::dispose_from_old_map(void)
         c_tag_resource_cache_file_access_cache *cache = &m_resource_thread_access_lock.m_access_cache_storage[index];
         cache->m_resource_flags.set_elements(0, 0);
         cache->m_resource_handles.set_elements(0, 0);
-        cache->m_resource_values.set_elements(0, 0);
+        cache->m_cached_resources.set_elements(0, 0);
         cache->m_allocator->deallocate(cache->m_allocation);
     }
     m_controller.dispose_from_old_map();
@@ -843,7 +843,7 @@ long tag_resource_cache_get_or_add_slot(s_tag_resource_cache_external_access_sta
 // @address 0x22d700 ?get_slot_from_lookup@c_tag_resource_cache_controller_demand_collector@@UAAJJJJ@Z
 long c_tag_resource_cache_controller_demand_collector::get_slot_from_lookup(long first, long second, long third) {
     long result;
-    s_tag_resource_cache_external_access_tables *lookup = m_tables;
+    s_tag_resource_cache_external_access_tables *lookup = m_actual_predictor;
     if (lookup != 0) {
         long found = -1;
         long index = tag_resource_cache_hash_find(&lookup->original_table->hash_table, first, second, third);
@@ -1267,7 +1267,7 @@ static __forceinline void *tag_resource_cache_get_permanent_resource_root_addres
     unsigned long index = (unsigned short)resource_handle;
     index /= 2;
     long external_handle = (datum_header << 16) | index;
-    return controller->m_file_datum_handler->get_permanent_resource_root_address(external_handle, optional);
+    return controller->m_resource_datum_handler->get_permanent_resource_root_address(external_handle, optional);
 }
 void c_tag_resource_cache_new::end_tracking_resource(long resource)
 {
@@ -1296,13 +1296,13 @@ void c_tag_resource_cache_new::end_tracking_resource(long resource)
 // @address 0x22d8c8 ?set_key_bits@c_tag_resource_cache_controller_demand_collector@@UAAXH@Z
 void c_tag_resource_cache_controller_demand_collector::set_key_bits(int key)
 {
-    s_tag_resource_cache_external_access_tables *tables = m_tables;
+    s_tag_resource_cache_external_access_tables *tables = m_actual_predictor;
     if (tables != 0 && key != -1) {
         s_bit_vector storage;
         storage.bits = m_demanded_resources;
         storage.count = 0xffff;
         if (tables->table != 0) {
-            tag_resource_cache_get_or_add_group(tables->table, m_active_index, key);
+            tag_resource_cache_get_or_add_group(tables->table, m_active_predicted_resource_molecule, key);
             tag_resource_external_access_table *table = tables->table;
             int found_index[2];
             found_index[0] = -1;
@@ -1318,11 +1318,11 @@ void c_tag_resource_cache_controller_demand_collector::set_key_bits(int key)
 // @address 0x22d7e8 ?update_active_slot@c_tag_resource_cache_controller_demand_collector@@UAAXXZ
 void c_tag_resource_cache_controller_demand_collector::update_active_slot()
 {
-    long active_index = m_active_index;
+    long active_index = m_active_predicted_resource_molecule;
     if (active_index != -1)
     {
-        tag_resource_cache_find_duplicate_slot(m_tables->table, active_index);
-        active_index = m_active_index;
+        tag_resource_cache_find_duplicate_slot(m_actual_predictor->table, active_index);
+        active_index = m_active_predicted_resource_molecule;
 #ifdef HALO3_64BIT
         s_bit_vector key16;
         s_bit_vector key2010;
@@ -1331,7 +1331,7 @@ void c_tag_resource_cache_controller_demand_collector::update_active_slot()
         key2010.bits = m_required_resources;
         key2010.count = 0xffff;
         if (active_index != -1)
-            tag_resource_cache_set_bits_from_set(&m_tables->original_table->ranges, active_index, key2010, key16);
+            tag_resource_cache_set_bits_from_set(&m_actual_predictor->original_table->ranges, active_index, key2010, key16);
 #else
         u_resource_key64 key16;
         u_resource_key64 key2010;
@@ -1343,9 +1343,9 @@ void c_tag_resource_cache_controller_demand_collector::update_active_slot()
             tag_resource_cache_set_bits_from_set(&m_tables->original_table->ranges, active_index, key2010.qword, key16.qword);
 #endif
         unsigned long *active_bits = m_active_bits;
-        long bit_index = (unsigned short)m_active_index;
+        long bit_index = (unsigned short)m_active_predicted_resource_molecule;
         active_bits[bit_index >> 5] |= 1 << (bit_index & 31);
-        m_active_index = -1;
+        m_active_predicted_resource_molecule = -1;
     }
 }
 
@@ -1495,7 +1495,7 @@ void c_tag_resource_cache_new::attempt_to_resize(bool force)
     tag_resource_page_table_compute_resize_sizes(&m_page_table, &necessary_size, &reading_size);
     unsigned long full_size;
     if (m_resize_policy_enabled) {
-        if (!m_allow_optional || (!m_controller.m_can_predict_optional && !force && !m_incremental_publishing))
+        if (!m_allow_optional || (!m_controller.m_optional_caching_enabled && !force && !m_incremental_publishing))
             full_size = false;
         else
             full_size = true;
@@ -1506,22 +1506,22 @@ void c_tag_resource_cache_new::attempt_to_resize(bool force)
     if (!(unsigned char)full_size)
         extra_size = 0;
     bool result = m_page_table.m_lruv_cache.resize(necessary_size, extra_size, m_resize_flags,
-        m_controller.m_can_predict_optional, &m_full_size);
+        m_controller.m_optional_caching_enabled, &m_full_size);
     m_resize_succeeded = result;
     if (!result && m_allow_optional) {
         m_full_size = false;
         m_page_table.cancel_async_and_block_until_async_done((c_tag_resource_controller_page_table_io_listener *)&m_page_io_listener_owner);
         tag_resource_page_table_dispose_reserved_pages(&m_page_table);
         tag_resource_page_table_compact_pages(&m_page_table);
-        m_page_table.m_lruv_cache.resize(necessary_size, 0, 0, m_controller.m_can_predict_optional, 0);
+        m_page_table.m_lruv_cache.resize(necessary_size, 0, 0, m_controller.m_optional_caching_enabled, 0);
     }
     bool allow_full;
-    if (!force && (m_controller.m_can_predict_optional || !m_incremental_publishing))
+    if (!force && (m_controller.m_optional_caching_enabled || !m_incremental_publishing))
         allow_full = false;
     else
         allow_full = true;
     bool full = m_full_size && allow_full;
-    m_controller.m_can_load_all_desired_optional = full;
+    m_controller.m_can_load_all_desired_resources = full;
 }
 
 // match: noalias declaration preserves caller live registers
@@ -1530,9 +1530,9 @@ static __forceinline void tag_resource_cache_external_access_controller_update_a
 {
     *out_changed = false;
     tag_resource_cache_reconcile_published_resources(controller, out_changed, address_cache);
-    if (controller->m_prediction_pending)
-        controller->m_prediction_pending = false;
-    ++controller->m_prediction_state;
+    if (controller->m_any_deferred_demands_pending)
+        controller->m_any_deferred_demands_pending = false;
+    ++controller->m_update_since_demand_frame_counter;
     if (*out_changed)
         tag_resource_cache_verify_resources((c_tag_resource_cache_controller *)controller,
             (s_tag_resource_cache_external_access_verify_reference *)address_cache);
@@ -1709,7 +1709,7 @@ unsigned char c_tag_resource_cache_controller_demand_collector::test_active_bit(
     unsigned short bit = (unsigned short)index;
     unsigned char result = tag_resource_external_access_test_bit(m_active_bits, bit);
     if (result == 0) {
-        s_tag_resource_cache_external_access_published_table *table = m_tables->original_table;
+        s_tag_resource_cache_external_access_published_table *table = m_actual_predictor->original_table;
 #ifdef HALO3_64BIT
         s_bit_vector key16;
         s_bit_vector key2010;

@@ -730,13 +730,13 @@ static __forceinline void clear_all(s_occlusion_pool *table) {
 static __forceinline void occlusion_dispose() {
  for(long i=0;i<4;i++) {
   for(long j=0;j<256;j++) {
-   D3DQuery **resource=&g_occlusion_query_globals.pools[i].data[j].value.device_query;
+   D3DQuery **resource=&g_occlusion_query_globals.occlusion_queries[i].data[j].value.d3d_occlusion_query;
    if(*resource) {
     D3DQuery_Release(*resource);
     *resource=0;
    }
   }
-  clear_all(&g_occlusion_query_globals.pools[i]);
+  clear_all(&g_occlusion_query_globals.occlusion_queries[i]);
  }
 }
 // @address 0x45dd18 ?cleanup_before_device_reset@c_rasterizer@@SA_NXZ

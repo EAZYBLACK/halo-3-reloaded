@@ -76,22 +76,22 @@ public:
 protected:
     virtual long get_current_item_count_internal();
     static long get_game_engine_sort_order(c_gui_data *datasource, long game_engine_type);
-    c_static_wchar_string<48> m_title;
+    c_static_wchar_string<48> m_recent_item_name;
     c_static_wchar_string<256> m_description;
-    c_static_wchar_string<48> m_default_title;
-    c_static_wchar_string<256> m_default_description;
+    c_static_wchar_string<48> m_file_share_name;
+    c_static_wchar_string<256> m_file_share_description;
 public:
     struct s_game_variant_category
     {
+        long special_item_type;
         long game_engine_type;
-        long sort_order;
-        c_static_wchar_string<48> name;
+        c_static_wchar_string<48> title;
         wchar_t description[256];
-        long sort_key;
+        long sort_order;
         __forceinline s_game_variant_category() { description[0] = 0; }
     };
 protected:
-    c_static_array<s_game_variant_category, 11> m_categories;
+    c_static_array<s_game_variant_category, 11> m_game_variants;
     long m_item_count;
 };
 

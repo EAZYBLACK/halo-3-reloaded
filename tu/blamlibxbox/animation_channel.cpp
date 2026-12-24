@@ -61,7 +61,7 @@ class c_channel_base;
 static __forceinline void animation_channel_get_base_channel_settings(const c_channel_base *object, c_base_channel_settings *settings)
 {
     settings->m_graph_index = object->m_graph_index;
-    settings->m_definition_index = object->m_definition_index;
+    settings->m_impulse_name = object->m_impulse_name;
     settings->m_animation_id = object->m_animation_id;
     settings->m_location = object->m_location;
     settings->m_playback_flags = object->m_playback_flags;
@@ -152,8 +152,8 @@ void c_animation_channel::enable_looping(bool enable)
     const c_model_animation *animation = get_animation();
     if ((float)(animation->frame_count - 1) <= m_frame_position)
     {
-        m_state_flags.set(_animation_state_finished_bit, true);
-        m_state_flags.set(_animation_state_stopped_bit, !animation_channel_looping_enabled(this));
+        m_state_flags.set(_animation_state_reached_last_frame_bit, true);
+        m_state_flags.set(_animation_state_playback_complete_bit, !animation_channel_looping_enabled(this));
     }
 }
 void c_animation_channel::set_frame_position(float frame_position)
@@ -161,17 +161,17 @@ void c_animation_channel::set_frame_position(float frame_position)
     const c_model_animation *animation = get_animation();
     float last_frame = (float)(animation->frame_count - 1);
     this->m_frame_position = MIN(MAX(frame_position, k_real_zero), last_frame);
-    this->m_playback_ratio = animation->get_playback_ratio_from_frame_position(this->m_frame_position);
+    this->m_frame_ratio = animation->get_playback_ratio_from_frame_position(this->m_frame_position);
     this->note_all_future_and_past_events(0);
     this->note_all_future_and_past_events(1);
     if (last_frame <= this->m_frame_position)
     {
-        this->m_playback_ratio = k_real_one;
-        this->m_state_flags.set(_animation_state_finished_bit, true);
-        this->m_state_flags.set(_animation_state_stopped_bit, !animation_channel_looping_enabled(this));
+        this->m_frame_ratio = k_real_one;
+        this->m_state_flags.set(_animation_state_reached_last_frame_bit, true);
+        this->m_state_flags.set(_animation_state_playback_complete_bit, !animation_channel_looping_enabled(this));
     }
-    this->m_state_flags.set(_animation_state_unknown3_bit, true);
-    this->m_state_flags.set(_animation_state_unknown4_bit, true);
+    this->m_state_flags.set(_animation_state_change_requested_bit, true);
+    this->m_state_flags.set(_animation_state_active_bit, true);
 }
 // @address 0x310798 ?jump_to_last_frame_and_stop@c_animation_channel@@QAAXXZ
 void c_animation_channel::jump_to_last_frame_and_stop()
@@ -179,10 +179,10 @@ void c_animation_channel::jump_to_last_frame_and_stop()
     set_frame_position_from_playback_ratio(1.0f);
     m_playback_flags.set(_animation_playback_autoplay_bit, false);
     enable_looping(false);
-    m_state_flags.set(_animation_state_stopped_bit, true);
+    m_state_flags.set(_animation_state_playback_complete_bit, true);
     m_state_flags.set(_animation_state_paused_bit, true);
-    m_state_flags.set(_animation_state_unknown3_bit, true);
-    m_state_flags.set(_animation_state_unknown4_bit, true);
+    m_state_flags.set(_animation_state_change_requested_bit, true);
+    m_state_flags.set(_animation_state_active_bit, true);
 }
 // @address 0x310818 ?set_frame_position_from_playback_ratio@c_animation_channel@@QAAXM@Z
 void c_animation_channel::set_frame_position_from_playback_ratio(float playback_ratio)
@@ -348,7 +348,7 @@ void c_animation_channel::internal_apply_weighted_node_orientations(c_animation_
     real_orientation *node_orientations,
     void (*animation_function)(long, const c_model_animation_graph *, c_animation_id, const unsigned long *, float), long user_data)
 {
-    bool use_frame_rate_scale = m_playback_flags.test(_animation_playback_unknown6_bit);
+    bool use_frame_rate_scale = m_playback_flags.test(_animation_playback_force_subframe_interpolation);
     if (m_playback_flags.test(_animation_playback_autoplay_bit) && m_playback_speed != 0.0f)
     {
         float tolerance = k_animation_channel_tick_tolerance;
@@ -433,7 +433,7 @@ void c_animation_channel::reset()
 {
   c_animation_channel *state = this;
   state->m_graph_index = -1;
-  state->m_definition_index = -1;
+  state->m_impulse_name = -1;
   state->m_animation_id.m_graph_index = -1;
   state->m_animation_id.m_animation_index = -1;
   state->m_playback_flags.clear();
@@ -450,7 +450,7 @@ void c_animation_channel::reset()
   state->m_state_flags.clear();
   state->m_playback_speed = k_real_one;
   state->m_frame_position = k_real_zero;
-  state->m_playback_ratio = k_real_zero;
+  state->m_frame_ratio = k_real_zero;
 }
 
 // @address 0xecc40 ?get_channel_settings@c_animation_channel@@QBAXPAVc_animation_channel_settings@@@Z
@@ -458,13 +458,13 @@ void c_animation_channel::get_channel_settings(c_animation_channel_settings *set
 {
     animation_channel_get_base_channel_settings(this, settings);
     settings->m_playback_ratio = get_playback_ratio();
-    settings->m_playback_rate = m_playback_speed;
+    settings->m_playback_speed = m_playback_speed;
     settings->m_flags.set(_channel_settings_paused_bit, paused());
     settings->m_flags.set(_channel_settings_blending_locked_bit, animation_channel_analog_blending_weights_locked(this));
     for (long i = 0; i < 2; i++)
     {
         settings->m_blend_ids[i] = m_animation_ids[i];
-        settings->m_blend_ratios[i] = m_weights[i].export_real();
+        settings->m_blended_animation_weight[i] = m_weights[i].export_real();
     }
 }
 
@@ -520,7 +520,7 @@ bool c_animation_channel::setup_channel(const c_animation_channel_settings *sett
     reset();
     if (setup_channel_base(settings))
     {
-        m_playback_speed = settings->m_playback_rate;
+        m_playback_speed = settings->m_playback_speed;
         set_frame_position_from_playback_ratio(settings->m_playback_ratio);
         if ((float)fabs(m_frame_position - old_frame_position) < 0.0001f)
             (this)->set_frame_position(old_frame_position);
@@ -528,13 +528,13 @@ bool c_animation_channel::setup_channel(const c_animation_channel_settings *sett
         {
             m_animation_ids[i] = settings->m_blend_ids[i];
             if (m_animation_ids[i].valid())
-                m_weights[i].import_real(settings->m_blend_ratios[i]);
+                m_weights[i].import_real(settings->m_blended_animation_weight[i]);
             else
                 m_weights[i] = 0;
         }
         prepare_animation_weights();
-        m_state_flags.set(_animation_state_unknown3_bit, true);
-        m_state_flags.set(_animation_state_unknown4_bit, true);
+        m_state_flags.set(_animation_state_change_requested_bit, true);
+        m_state_flags.set(_animation_state_active_bit, true);
         animation_channel_pause_playback(this, settings->m_flags.test(_channel_settings_paused_bit));
         animation_channel_lock_analog_blending_weights(this, settings->m_flags.test(_channel_settings_blending_locked_bit));
     }
@@ -611,7 +611,7 @@ c_animation_channel::c_animation_channel()
 static __forceinline void animation_channel_clear(c_animation_channel *state)
 {
     state->m_graph_index = -1;
-    state->m_definition_index = -1;
+    state->m_impulse_name = -1;
     state->m_animation_id.m_graph_index = -1;
     state->m_animation_id.m_animation_index = -1;
     state->m_playback_flags.clear();
@@ -629,7 +629,7 @@ void c_animation_channel::initialize(void)
 {
     m_parent_slider_index = -1;
     m_parent_slider_type = _mixing_board_parent_slider_none;
-    m_enabled = true;
+    m_initialized = true;
     animation_channel_clear(this);
     reset();
 }
@@ -640,7 +640,7 @@ extern "C" void animation_channel_initialize_and_disable(c_animation_channel *ch
 {
     channel->initialize();
     channel->c_channel_base::initialize();
-    channel->m_enabled = false;
+    channel->m_initialized = false;
 }
 
 
@@ -918,7 +918,7 @@ void c_animation_channel::get_motion_data(real_vector3d *vector, float *__restri
 {
     *vector = *global_zero_vector3d;
     *scalar = 0.0f;
-    bool valid_channel = m_enabled != 0 && m_graph_index != -1 && (unsigned short)m_animation_id.m_animation_index < 0x8000;
+    bool valid_channel = m_initialized != 0 && m_graph_index != -1 && (unsigned short)m_animation_id.m_animation_index < 0x8000;
     if (valid_channel) {
         float scale = m_playback_speed * 30.0f;
         real_point3d direction;
@@ -966,13 +966,13 @@ bool c_animation_channel::update_analog_blend_from_throttle(const real_vector3d 
     bool ready = this->valid();
     if (ready) {
         const c_model_animation *animation = get_animation();
-        if (animation && animation->movement_type) {
+        if (animation && animation->frame_info_type) {
             float zero = 0.0f;
-            float weight = MIN(MAX(dot_product3d(throttle, &animation->motion_direction), 0.0f), 1.0f);
+            float weight = MIN(MAX(dot_product3d(throttle, &animation->movement_heading), 0.0f), 1.0f);
             if (this->m_animation_ids[0].valid()) {
                 real_vector3d velocity;
                 __int64 ticks = (__int64)game_tick_rate();
-                scale_vector3d(&animation->motion_direction, (float)(double)ticks * animation->motion_distance *
+                scale_vector3d(&animation->movement_heading, (float)(double)ticks * animation->average_translation_magnitude *
                     weight, &velocity);
                 result = animation_channel_update_blend_from_velocity(this, &velocity, blend_ratio, limited);
             } else if (!animation_channel_analog_blending_weights_locked(this)) {
@@ -1001,7 +1001,7 @@ extern "C" bool animation_channel_update_blend_from_velocity(c_animation_channel
     bool ready = channel->valid();
     if (ready) {
         const c_model_animation *animation = channel->get_animation();
-        if (animation && animation->movement_type && channel->m_animation_ids[0].valid()) {
+        if (animation && animation->frame_info_type && channel->m_animation_ids[0].valid()) {
             result = true;
             if (!animation_channel_analog_blending_weights_locked(channel)) {
                 float ratio = animation_channel_default_blend;
@@ -1048,7 +1048,7 @@ bool c_animation_channel::update_to_frame_position(
     float end_frame = MAX(0.0f, frame_position);
     float frame_count = (float)primary_animation->get_frame_count();
     float last_frame = frame_count - 1.0f;
-    if (m_definition_index == 182 && playing() && playback_flags.test(_animation_playback_looping_bit) && m_playback_speed < 0.95f)
+    if (m_impulse_name == 182 && playing() && playback_flags.test(_animation_playback_looping_bit) && m_playback_speed < 0.95f)
     {
         frame_count = last_frame;
         last_frame -= 1.0f;
@@ -1064,19 +1064,19 @@ bool c_animation_channel::update_to_frame_position(
     note_all_future_and_past_events(0);
     m_past_event_flags |= m_event_flags;
     m_event_flags = c_flags<e_animation_frame_event_types, unsigned short, 13>(0);
-    m_state_flags.set(_animation_state_unknown4_bit, false);
+    m_state_flags.set(_animation_state_active_bit, false);
 
-    if (end_frame - start_frame != 0.0f || m_state_flags.test(_animation_state_unknown3_bit))
+    if (end_frame - start_frame != 0.0f || m_state_flags.test(_animation_state_change_requested_bit))
     {
-        m_state_flags.set(_animation_state_unknown4_bit, true);
-        m_state_flags.set(_animation_state_unknown3_bit, false);
-        m_state_flags.set(_animation_state_finished_bit, false);
-        m_state_flags.set(_animation_state_stopped_bit, false);
+        m_state_flags.set(_animation_state_active_bit, true);
+        m_state_flags.set(_animation_state_change_requested_bit, false);
+        m_state_flags.set(_animation_state_reached_last_frame_bit, false);
+        m_state_flags.set(_animation_state_playback_complete_bit, false);
         if (start_frame >= last_frame)
         {
-            m_playback_ratio = 1.0f;
-            m_state_flags.set(_animation_state_finished_bit, true);
-            m_state_flags.set(_animation_state_stopped_bit, !animation_channel_looping_enabled(this));
+            m_frame_ratio = 1.0f;
+            m_state_flags.set(_animation_state_reached_last_frame_bit, true);
+            m_state_flags.set(_animation_state_playback_complete_bit, !animation_channel_looping_enabled(this));
         }
 
         unsigned long events = check_animation_frame_range_for_events(
@@ -1085,12 +1085,12 @@ bool c_animation_channel::update_to_frame_position(
         {
             m_event_flags |= c_flags<e_animation_frame_event_types, unsigned short, 13>((unsigned short)events);
             m_frame_position = end_frame;
-            m_playback_ratio = primary_animation->get_playback_ratio_from_frame_position(m_frame_position);
+            m_frame_ratio = primary_animation->get_playback_ratio_from_frame_position(m_frame_position);
             if (m_frame_position >= frame_count)
             {
-                m_state_flags.set(_animation_state_finished_bit, true);
+                m_state_flags.set(_animation_state_reached_last_frame_bit, true);
                 m_frame_position = last_frame;
-                m_playback_ratio = 1.0f;
+                m_frame_ratio = 1.0f;
                 events = check_animation_frame_range_for_events(
                     dominant_subgraph, dominant_animation, &playback_flags, relative_end_frame, k_real_max, callback, user_data);
                 bool unchanged = animation_id == get_animation_id() && dominant_animation_id == get_dominant_animation_id();
@@ -1129,12 +1129,12 @@ bool c_animation_channel::update_to_frame_position(
                             m_past_event_flags.clear();
                             m_future_event_flags.clear();
                             float loop_frame = (float)primary_animation->get_loop_frame_index();
-                            if (!playback_flags.test(_animation_playback_unknown5_bit) && loop_frame == 0.0f)
+                            if (!playback_flags.test(_animation_playback_no_random_variation_on_loop) && loop_frame == 0.0f)
                             {
                                 animation_channel_set_animation_id(this, animation_manager_resolve_animation_id(manager,
                                     get_animation_id()));
                                 m_frame_position = 0.0f;
-                                m_playback_ratio = 0.0f;
+                                m_frame_ratio = 0.0f;
                                 animation_id = get_animation_id();
                                 graph->get_graph_and_animation(animation_id, &subgraph, &primary_animation);
                                 last_frame = (float)primary_animation->get_frame_count() - 1.0f;
@@ -1144,7 +1144,7 @@ bool c_animation_channel::update_to_frame_position(
                                 graph->get_graph_and_animation(dominant_animation_id, &dominant_subgraph, &dominant_animation);
                             }
                             m_frame_position = MIN(MAX(loop_frame + overshoot, 0.0f), last_frame);
-                            m_playback_ratio = primary_animation->get_playback_ratio_from_frame_position(m_frame_position);
+                            m_frame_ratio = primary_animation->get_playback_ratio_from_frame_position(m_frame_position);
                             events = check_animation_frame_range_for_events(
                                 dominant_subgraph, dominant_animation, &playback_flags, loop_frame, m_frame_position, callback, user_data);
                             unchanged = animation_id == get_animation_id() && dominant_animation_id == get_dominant_animation_id();
@@ -1159,13 +1159,13 @@ bool c_animation_channel::update_to_frame_position(
     else if (start_frame >= last_frame)
     {
         m_frame_position = m_frame_position > frame_count - 0.0001f ? frame_count - 0.0001f : m_frame_position;
-        m_playback_ratio = 1.0f;
-        m_state_flags.set(_animation_state_finished_bit, true);
-        m_state_flags.set(_animation_state_stopped_bit, !animation_channel_looping_enabled(this));
+        m_frame_ratio = 1.0f;
+        m_state_flags.set(_animation_state_reached_last_frame_bit, true);
+        m_state_flags.set(_animation_state_playback_complete_bit, !animation_channel_looping_enabled(this));
     }
 
     note_all_future_and_past_events(1);
-    return m_state_flags.test(_animation_state_unknown4_bit);
+    return m_state_flags.test(_animation_state_active_bit);
 }
 
 // @address 0x10e258 ?update@c_animation_channel@@QAA_NPBVc_animation_manager@@P6AXPBUs_animation_event_data@@J@ZJ@Z

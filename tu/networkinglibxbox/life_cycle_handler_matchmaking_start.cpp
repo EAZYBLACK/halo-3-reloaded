@@ -315,7 +315,7 @@ static __forceinline bool matchmaking_start_get_hopper_data(s_transport_qos_resu
     bool result = false;
     if (g_qos_reply_manager_globals.live_service_qos.flags.bits & 2)
     {
-        *data = g_qos_reply_manager_globals.live_service_qos.result;
+        *data = g_qos_reply_manager_globals.live_service_qos.live_service_qos;
         result = true;
     }
     return result;
@@ -330,7 +330,7 @@ static __forceinline void matchmaking_start_set_repeated_play_coefficient(long i
 {
     s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controllers[index];
     if (controller->flags & 1) {
-        controller->repeated_play_index = coefficient;
+        controller->repeated_play_coefficient = coefficient;
         user_interface_controller_update_network_properties((e_controller_index)index);
     }
 }
@@ -352,7 +352,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_start:
     switch (parameters->m_parameters.session_mode.get())
     {
     case _network_session_mode_matchmaking_start:
-        result = _life_cycle_state_transition_continue;
+        result = _life_cycle_state_transition_unchanged;
         break;
     case _network_session_mode_matchmaking_slave:
         if (squad->is_host())
@@ -381,7 +381,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_start:
             {
                 request.force_desperation = true;
                 request.initial_sessions_found_count = m_entry_data.initial_desperation_sessions_found_count;
-                request.initial_session_search_count = m_entry_data.unused;
+                request.initial_session_search_count = m_entry_data.initial_session_search_count;
             }
             manager->request_state_change(_life_cycle_state_matchmaking_find_and_assemble_match, sizeof(request), &request);
             result = _life_cycle_state_transition_change;
@@ -404,7 +404,7 @@ void c_life_cycle_state_handler_matchmaking_start::enter(c_life_cycle_state_hand
     m_search_count = 0;
     if (squad->is_host()) {
         c_network_session_parameters *parameters = squad->get_session_parameters();
-        if (m_entry_data.initial_session_search_count == 0) {
+        if (m_entry_data.start_mode == 0) {
             bool from_game = false;
             if ((unsigned long)(from->get_state() - 8) <= 6) from_game = true;
             if (from_game)
@@ -541,7 +541,7 @@ __forceinline void c_life_cycle_state_handler_matchmaking_start::update_squad_re
     c_life_cycle_state_manager *manager = m_manager;
     c_network_session *squad_session = manager->m_active_squad_session;
     const c_network_session_membership *squad_membership = squad_session->get_session_membership();
-    if (squad_membership->peer_property_flag_test(_peer_property_flag_test_all, _network_session_peer_properties_status_squad_ready_bit))
+    if (squad_membership->peer_property_flag_test(_peer_property_flag_test_all, _network_session_peer_properties_status_match_ready_to_start_bit))
         matchmaking_start_set_flag(&m_flags, 1, true);
 }
 
@@ -572,7 +572,7 @@ void c_life_cycle_state_handler_matchmaking_start::update()
         {
             squad_parameters->m_parameters.session_mode.set(_network_session_mode_idle);
         }
-        else if (squad_membership->peer_property_flag_test_any_peer(_network_session_peer_properties_status_leader_idle_controller_bit))
+        else if (squad_membership->peer_property_flag_test_any_peer(_network_session_peer_properties_status_match_has_idle_controller_bit))
         {
             squad_parameters->m_parameters.session_mode.set(_network_session_mode_idle);
         }

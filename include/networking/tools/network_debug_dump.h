@@ -16,11 +16,11 @@ struct s_netdebug_upload_task
 {
     bool active;
     c_static_string<256> stream_name;
-    void (*progress_callback)(long, long);
-    void (*completion_callback)(bool, void *);
+    void (*update_routine)(long, long);
+    void (*completion_routine)(bool, void *);
     void *callback_data;
     s_file_reference file;
-    unsigned long file_crc;
+    unsigned long checksum;
 };
 
 struct s_netdebug_globals {
@@ -39,7 +39,7 @@ struct s_netdebug_globals {
 };
 
 typedef char netdebug_upload_file_offset[(sizeof(void *) != 4 || ((offsetof(s_netdebug_upload_task, file) == 0x110))) ? 1 : -1];
-typedef char netdebug_upload_crc_offset[(sizeof(void *) != 4 || ((offsetof(s_netdebug_upload_task, file_crc) == 0x220))) ? 1 : -1];
+typedef char netdebug_upload_crc_offset[(sizeof(void *) != 4 || ((offsetof(s_netdebug_upload_task, checksum) == 0x220))) ? 1 : -1];
 typedef char netdebug_post_stream_offset[(sizeof(void *) != 4 || ((offsetof(s_netdebug_globals, post_stream) == 932))) ? 1 : -1];
 typedef char netdebug_http_client_offset[(sizeof(void *) != 4 || ((offsetof(s_netdebug_globals, http_client) == 4472))) ? 1 : -1];
 typedef char netdebug_retry_offset[(sizeof(void *) != 4 || ((offsetof(s_netdebug_globals, retry_count) == 0x21d8))) ? 1 : -1];

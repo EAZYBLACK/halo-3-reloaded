@@ -739,7 +739,7 @@ static void bot_telemetry_tick(const player_action *actions, unsigned long valid
 
     if (!g_bt.active) {
         memset(&g_bt, 0, sizeof(g_bt));
-        const c_map_variant *variant = &game_engine_globals->map_info;
+        const c_map_variant *variant = &game_engine_globals->runtime_map_variant;
         g_bt.active = true;
         g_bt.consent_epoch = port_config_bot_telemetry_epoch();
         g_bt.map_id = variant->map_id;

@@ -116,9 +116,9 @@ void c_online_rich_presence_manager::update()
                 s_hopper_information information;
                 if (hopper != 0xffff &&
                     ::user_interface_matchmaking_get_hopper_information(hopper, &information) &&
-                    information.kind != 0)
+                    information.presence_hopper_identifier != 0)
                 {
-                    m_contexts[user].hopper = information.kind;
+                    m_contexts[user].hopper = information.presence_hopper_identifier;
                     m_contexts[user].state = 2;
                 } else {
                     m_contexts[user].state = 10;
@@ -135,7 +135,7 @@ void c_online_rich_presence_manager::update()
         if (online_rich_presence_user_is_guest(controller_get(static_cast<e_controller_index>(user))->user_index))
             m_contexts[user].state = 11;
     }
-    if (GetTickCount() > m_last_update_time + 1000) {
+    if (GetTickCount() > m_last_change_time + 1000) {
         bool changed = false;
         long user = 0;
         s_presence_contexts *current = m_contexts;
@@ -159,7 +159,7 @@ void c_online_rich_presence_manager::update()
             }
         }
         if (changed)
-            m_last_update_time = GetTickCount();
+            m_last_change_time = GetTickCount();
     }
 }
 
@@ -183,9 +183,9 @@ void c_online_rich_presence_manager::set_presence_state_to_game()
             unsigned short hopper = network_squad_session_get_hopper();
             s_hopper_information information;
             if (hopper != 0xffff && ::user_interface_matchmaking_get_hopper_information(hopper, &information) &&
-                information.kind != 0)
+                information.presence_hopper_identifier != 0)
             {
-                context->hopper = information.kind;
+                context->hopper = information.presence_hopper_identifier;
                 context->state = 5;
             } else {
                 context->state = 9;

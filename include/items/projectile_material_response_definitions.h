@@ -12,7 +12,7 @@ struct s_projectile_material_response_definition {
     char spare_after_response[4];
     c_global_material_type material;
     char spare_before_potential_response[2];
-    short potential_response;
+    short possible_response;
     unsigned short potential_flags;
     float chance;
     real_bounds incidence_angle;
@@ -21,7 +21,7 @@ struct s_projectile_material_response_definition {
     float angle_noise;
     float velocity_noise;
     float initial_friction;
-    float spare_before_parallel_friction;
+    float penetration_maximum_distance;
     float parallel_friction;
     float perpendicular_friction;
 };

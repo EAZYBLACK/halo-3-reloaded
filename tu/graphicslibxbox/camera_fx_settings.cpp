@@ -88,13 +88,13 @@ void c_camera_fx_settings::s_real_exposure_parameter::calculate_new_value(c_expo
         exposure.current = (float)(0.1 * exposure.current + 0.9 * target);
     } else {
         float current = exposure.current;
-        if ((current < target && current < exposure.get_min_historic_exposure(history_seconds)) ||
-            (current > target && current > exposure.get_max_historic_exposure(history_seconds))) {
-            float blend = interpolation;
+        if ((current < target && current < exposure.get_min_historic_exposure(auto_exposure_delay)) ||
+            (current > target && current > exposure.get_max_historic_exposure(auto_exposure_delay))) {
+            float blend = blend_speed;
             float delta = fabsf(current - target) * 0.05f;
             if (blend > delta)
                 blend = delta;
-            if (!c_screen_postprocess::x_editable_settings.exposure_adapt_instantly && (unsigned char)((~(camera_fx_globals)->flags >> 1) & 1))
+            if (!c_screen_postprocess::x_editable_settings.auto_exposure_lock && (unsigned char)((~(camera_fx_globals)->flags >> 1) & 1))
                 exposure.current = (1.0f - blend) * current + blend * target;
         }
 #ifndef HALO3_64BIT
@@ -157,11 +157,11 @@ const c_camera_fx_settings::s_real_exposure_parameter *c_camera_fx_values::updat
     if (palette && palette->camera_fx.index != -1)
         tag = (const c_camera_fx_settings *)tag_get(0, palette->camera_fx.index);
     const c_camera_fx_settings::s_real_exposure_parameter *exposure = camera_fx_settings_select(base, tag, c, d, &c_camera_fx_settings::exposure);
-    float target = exposure->value;
+    float target = exposure->target;
     unsigned long flags = exposure->flags;
-    float adjustment = exposure->adjustment;
-    float minimum = exposure->minimum;
-    float maximum = exposure->maximum;
+    float adjustment = exposure->auto_exposure_target_brightness;
+    float minimum = exposure->target_min;
+    float maximum = exposure->target_max;
     if (palette && exposure != &base->exposure) {
         unsigned char palette_flags = palette->flags;
         if (palette_flags & 1) {
@@ -173,8 +173,8 @@ const c_camera_fx_settings::s_real_exposure_parameter *c_camera_fx_values::updat
             flags |= 4;
         }
         if (palette_flags & 4) {
-            minimum = palette->minimum;
-            maximum = palette->maximum;
+            minimum = palette->exposure_min;
+            maximum = palette->exposure_max;
         }
     }
 #ifdef HALO3_64BIT
@@ -191,8 +191,8 @@ const c_camera_fx_settings::s_real_exposure_parameter *c_camera_fx_values::updat
 #else
     exposure->calculate_new_value(*self, flags, target, adjustment, minimum, maximum);
 #endif
-    self->exposure_sensitivity = camera_fx_settings_select(base, tag, c, d, &c_camera_fx_settings::exposure_sensitivity)->value;
-    self->white_point = camera_fx_settings_select(base, tag, c, d, &c_camera_fx_settings::white_point)->value;
+    self->exposure_sensitivity = camera_fx_settings_select(base, tag, c, d, &c_camera_fx_settings::exposure_sensitivity)->target;
+    self->white_point = camera_fx_settings_select(base, tag, c, d, &c_camera_fx_settings::white_point)->target;
 #ifdef HALO3_64BIT
     // PC port (from Summer's halo-3 v0.11.3): bloom and color grading move at the 30 updates a second their
     // transitions assume, as the exposure does, so a high frame rate fades them at retail speed.
@@ -200,16 +200,16 @@ const c_camera_fx_settings::s_real_exposure_parameter *c_camera_fx_values::updat
 #endif
     {
         const c_camera_fx_settings::s_real_parameter *bloom_intensity = camera_fx_settings_select(base, tag, c, d, &c_camera_fx_settings::bloom_intensity);
-        self->bloom_intensity = bloom_intensity->calculate_new_value(self->bloom_intensity, bloom_intensity->value);
+        self->bloom_intensity = bloom_intensity->calculate_new_value(self->bloom_intensity, bloom_intensity->target);
         const c_camera_fx_settings::s_real_parameter *bloom_threshold = camera_fx_settings_select(base, tag, c, d, &c_camera_fx_settings::bloom_threshold);
-        float threshold_target = bloom_threshold->value;
+        float threshold_target = bloom_threshold->target;
         if (palette && exposure != &base->exposure && (palette->flags & 8))
-            threshold_target = palette->bloom_threshold;
+            threshold_target = palette->inherent_bloom;
         self->bloom_threshold = bloom_threshold->calculate_new_value(self->bloom_threshold, threshold_target);
         const c_camera_fx_settings::s_real_parameter *bloom_brightness = camera_fx_settings_select(base, tag, c, d, &c_camera_fx_settings::bloom_brightness);
-        float brightness_target = bloom_brightness->value;
+        float brightness_target = bloom_brightness->target;
         if (palette && exposure != &base->exposure && (palette->flags & 8))
-            brightness_target = palette->bloom_brightness;
+            brightness_target = palette->bloom_intensity;
         self->bloom_brightness = bloom_brightness->calculate_new_value(self->bloom_brightness, brightness_target);
         camera_fx_settings_blend_color(&self->color_balance, camera_fx_settings_select(base, tag, c, d, &c_camera_fx_settings::color_balance));
         camera_fx_settings_blend_color(&self->color_contrast, camera_fx_settings_select(base, tag, c, d, &c_camera_fx_settings::color_contrast));
@@ -220,9 +220,9 @@ const c_camera_fx_settings::s_real_exposure_parameter *c_camera_fx_values::updat
 #endif
     {
         const c_camera_fx_settings::s_real_parameter *exposure_offset = camera_fx_settings_select(base, tag, c, d, &c_camera_fx_settings::exposure_offset);
-        self->exposure_offset = exposure_offset->calculate_new_value(self->exposure_offset, exposure_offset->value);
+        self->exposure_offset = exposure_offset->calculate_new_value(self->exposure_offset, exposure_offset->target);
         const c_camera_fx_settings::s_real_parameter *exposure_scale = camera_fx_settings_select(base, tag, c, d, &c_camera_fx_settings::exposure_scale);
-        camera_fx_settings_update_real(exposure_scale, &self->exposure_scale, exposure_scale->value);
+        camera_fx_settings_update_real(exposure_scale, &self->exposure_scale, exposure_scale->target);
     }
     s_camera_fx_globals *globals = camera_fx_globals;
     self->exposure_result = camera_fx_settings_apply_global_exposure(globals, self->current, self->exposure_offset, self->exposure_scale);
@@ -285,9 +285,9 @@ float c_exposure::get_min_historic_exposure(float seconds)
 
 inline float c_camera_fx_settings::s_real_parameter::calculate_new_value(float current_value, float target_value) const
 {
-    float new_value = (float)((1.0 - interpolation) * current_value + interpolation * target_value);
-    if (max_change < 0.0f) return new_value;
-    float maximum_step = max_change;
+    float new_value = (float)((1.0 - blend_speed) * current_value + blend_speed * target_value);
+    if (blend_limit < 0.0f) return new_value;
+    float maximum_step = blend_limit;
     if ((flags & 2) != 0) maximum_step = fabsf(current_value) * maximum_step;
     float difference = new_value - current_value;
     if (fabsf(difference) <= maximum_step) return new_value;
@@ -390,21 +390,21 @@ void animate_global_exposure_modifier(s_global_modifier *modifier, float delta_t
 static __forceinline void camera_fx_settings_init_real(c_camera_fx_settings::s_real_parameter *p, float v, float m, float i, unsigned short flags = 1)
 {
     p->flags = flags;
-    p->value = v;
-    p->max_change = m;
-    p->interpolation = i;
+    p->target = v;
+    p->blend_limit = m;
+    p->blend_speed = i;
 }
 static __forceinline void camera_fx_settings_init_exposure(c_camera_fx_settings::s_real_exposure_parameter *e)
 {
     camera_fx_settings_init_real(e, 0.0f, 0.05f, 0.05f, 7);
-    e->minimum = -6.0f;
-    e->maximum = 6.0f;
-    e->history_seconds = 0.5f;
+    e->target_min = -6.0f;
+    e->target_max = 6.0f;
+    e->auto_exposure_delay = 0.5f;
 }
 static __forceinline void camera_fx_settings_init_instant(c_camera_fx_settings::s_real_instant_parameter *p, float v)
 {
     p->flags = 1;
-    p->value = v;
+    p->target = v;
 }
 
 static __forceinline void camera_fx_settings_init_color(c_camera_fx_settings::s_color_parameter *p)
@@ -419,9 +419,9 @@ extern "C" void camera_fx_settings_initialize(c_camera_fx_settings *s, bool enab
 {
     unsigned short flags = 1;
     s->exposure.set(0.0f, 0.05f, 0.05f, flags | 6);
-    s->exposure.minimum = -6.0f;
-    s->exposure.maximum = 6.0f;
-    s->exposure.history_seconds = 0.5f;
+    s->exposure.target_min = -6.0f;
+    s->exposure.target_max = 6.0f;
+    s->exposure.auto_exposure_delay = 0.5f;
     s->exposure_sensitivity.set(0.0f, flags);
     s->white_point.set(1.0f, flags);
     s->bloom_intensity.set(1.5f, 0.1f, 0.15f, flags);

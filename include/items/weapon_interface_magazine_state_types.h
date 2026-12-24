@@ -3,8 +3,8 @@
 
 struct weapon_interface_magazine_state
 {
-    bool active;
-    bool idle;
+    bool reloading;
+    bool can_fire;
     short rounds_loaded;
     short rounds_loaded_maximum;
     short rounds_inventory;

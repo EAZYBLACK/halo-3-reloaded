@@ -11,13 +11,13 @@ struct s_game_sound_deterministic_permutation;
 struct s_game_sound_impulse_internal_parameters
 {
     s_sound_source source;
-    long playback_label;
+    long playback_designator;
     long object_index;
-    const s_sound_tracker *tracking;
+    const s_sound_tracker *tracker;
     const s_sound_tracking_data *tracking_data;
     const s_game_sound_deterministic_permutation *permutation;
-    unsigned long additional_override_flags;
-    long source_type;
+    unsigned long valid_overrides;
+    long override_playback_flags;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)

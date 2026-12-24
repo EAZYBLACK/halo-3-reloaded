@@ -3,7 +3,7 @@
 
 enum e_async_completion
 {
-    _async_completion_pending,
+    _async_completion_retry,
     _async_completion_done
 };
 

@@ -197,7 +197,7 @@ void unit_action_weapon_put_away_end(long unit_index, bool primary)
         else
             item_hide_inventory(weapon_index);
         unit->unit.current_weapon_indices[hand] = -1;
-        unit_action_send_message_to_first_person(unit_index, primary ? _unit_message_put_away_end_primary : _unit_message_put_away_end_secondary);
+        unit_action_send_message_to_first_person(unit_index, primary ? _unit_message_unready_primary : _unit_message_unready_secondary);
     }
 }
 
@@ -287,7 +287,7 @@ bool unit_action_weapon_put_away_submit(long unit_index, long action, bool immed
     {
         long animation = primary ? 39 : 467;
         c_animation_channel *channel = motor_animation_resource_get_channel(unit_index, (e_motor_resource)(primary ? 2 : 3));
-        if (channel->m_definition_index == animation && !immediate)
+        if (channel->m_impulse_name == animation && !immediate)
         {
             result = false;
         }
@@ -610,11 +610,11 @@ static __forceinline long weapon_actions_get_default_markers_by_group(
             object_marker *result = &markers[count++];
             long node_index = marker->node_index;
             result->node_index = (short)node_index;
-            matrix4x3_from_point_and_quaternion(&result->node_to_marker, &marker->translation, &marker->rotation);
+            matrix4x3_from_point_and_quaternion(&result->node_matrix, &marker->translation, &marker->rotation);
             const render_model_node *node = &((const render_model_node *)model->nodes.address)[node_index];
             real_matrix4x3 node_matrix;
             matrix4x3_from_point_and_quaternion(&node_matrix, &node->default_translation, &node->default_rotation);
-            matrix4x3_compute_product(&node_matrix, &result->node_to_marker, &result->matrix);
+            matrix4x3_compute_product(&node_matrix, &result->node_matrix, &result->matrix);
             result->scale = marker->scale;
             if (mirror)
             {
@@ -806,9 +806,9 @@ static __forceinline bool weapon_actions_actor_get_grenade_override(long actor_i
 {
     character_engage_properties *properties = character_definition_engage_multi_properties_get(actor_index);
     bool result = false;
-    if (properties && properties->override_grenade_projectile.index != -1)
+    if (properties && properties->override_grenade_reference.index != -1)
     {
-        *projectile_definition = properties->override_grenade_projectile.index;
+        *projectile_definition = properties->override_grenade_reference.index;
         result = true;
     }
     return result;
@@ -863,7 +863,7 @@ extern "C" void unit_throw_grenade_initiate(long unit_index, bool infinite)
             if (projectile_index != -1)
             {
                 projectile_datum *projectile = (projectile_datum *)object_get(projectile_index);
-                projectile->projectile.flags.set(_projectile_use_physics_bit, true);
+                projectile->projectile.flags.set(_projectile_ran_first_translate_bit, true);
             }
         }
     }
@@ -967,7 +967,7 @@ void unit_throw_grenade_release(long unit_index, bool release, const real_point3
             if (attached)
             {
                 projectile_datum *projectile = (projectile_datum *)object_get(thrown_index);
-                projectile->projectile.flags.set(_projectile_attached_bit, true);
+                projectile->projectile.flags.set(_projectile_boarding_bit, true);
                 projectile_attach(thrown_index, unit->object.parent_object_index, markers[0].node_index, &markers[0].matrix.position, 0, 0);
                 ::unit_cause_player_melee_attack(unit_index, 34, 0, 1.0f);
             }
@@ -1031,7 +1031,7 @@ bool unit_action_kamikaze_submit(long unit_index, const action_request *request)
         if (element) {
             c_motor_request motor;
             motor.setup_animation(_action_kamikaze, 53, 53, 0.2f, NULL, false);
-            result = motor_system_submit(unit_index, &motor) == _motor_result_success;
+            result = motor_system_submit(unit_index, &motor) == _motor_persistent;
         }
     }
     return result;
@@ -1133,14 +1133,14 @@ bool unit_action_weapon_drop_submit(long unit_index, const action_request *reque
         bool thrown;
         if (!primary)
         {
-            drop_type = _unit_drop_type_drop_dual;
+            drop_type = _unit_drop_type_dual_secondary;
             thrown = false;
         }
         else
         {
             if (weapon_actions_unit_is_dual_wielding(unit_index))
             {
-                drop_type = _unit_drop_type_drop_secondary;
+                drop_type = _unit_drop_type_dual_primary;
                 thrown = !request->immediate;
             }
             else
@@ -1333,7 +1333,7 @@ void unit_action_weapon_ready(long unit_index, long animation, bool immediate, b
                     {
                         c_motor_request request;
                         request.setup_weapon_animation(_action_none, primary ? 114 : 466, primary ? 0 : 3, k_standard_interpolation_time);
-                        submitted = motor_system_submit(unit_index, &request) == _motor_result_success;
+                        submitted = motor_system_submit(unit_index, &request) == _motor_persistent;
                     }
                     if (!submitted)
                     {
@@ -1627,7 +1627,7 @@ bool unit_action_weapon_trade_submit(long unit_index, const action_request *requ
         }
         else if (unit->unit.actor != NONE && facing_checked)
         {
-            if (ai_globals->enabled)
+            if (ai_globals->ai_initialized_for_map)
                 actor_handle_weapon_trade_refusal(unit->unit.actor, player->unit_index);
             result = true;
         }

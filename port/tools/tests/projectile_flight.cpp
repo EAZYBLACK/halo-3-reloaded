@@ -15,7 +15,7 @@ void reset(int rate=30) {
         auto &o=scene.objects[i];
         scene.headers[i]={&o,0};
         o.parent=o.parent_node_index=o.first_child_object_index=o.next_object_index=NONE;
-        o.ignore_object_index=o.target_object_index=o.targeting_data.object_index=NONE;
+        o.weapon_index=o.target_object_index=o.targeting_data.object_index=NONE;
         o.gamestate_index=100+i;
         o.definition_index=11;
         o.unit.player_index=o.havok_component_index=o.component_index=NONE;
@@ -84,8 +84,8 @@ void check_basic() {
     auto &r=scene.direct[0];
     assert(r.data.definition_index==30 && r.data.damage_owner.player_index==7 && r.data.shot_id==101);
     assert(r.node==2 && r.region==3 && r.material==4 && r.normal.i==-1);
-    assert(r.data.flags==8 && r.data.direction.i==1 && near_value(r.data.position.x,4));
-    assert(p.flags.test(_projectile_collided_bit) && p.flags.test(_projectile_detonated_bit));
+    assert(r.data.flags==8 && r.data.direction.i==1 && near_value(r.data.epicenter.x,4));
+    assert(p.flags.test(_projectile_collided_once_anywhere_bit) && p.flags.test(_projectile_detonated_bit));
 }
 
 void check_flight() {
@@ -93,19 +93,19 @@ void check_flight() {
         reset(hz);
         def.targeting_flags=0;
         launch();
-        assert(p.age==0 && p.position.x==0 && !scene.rays);
+        assert(p.time_of_flight_ticks==0 && p.position.x==0 && !scene.rays);
         for (int i=1; i<=hz; ++i) {
             advance();
-            assert(near_value(p.time,300.f*i/hz) && near_value(p.position.x,p.time));
+            assert(near_value(p.odometer,300.f*i/hz) && near_value(p.position.x,p.odometer));
         }
-        assert(p.age==hz && !scene.hits && !scene.areas && !scene.deletes);
+        assert(p.time_of_flight_ticks==hz && !scene.hits && !scene.areas && !scene.deletes);
         reset(hz);
         def.air_gravity_scale=1;
         def.water_gravity_scale=.5f;
         launch();
         for (int i=1;i<hz;++i) advance();
         assert(near_value(p.position.z,-5) && near_value(p.linear_velocity.k,-10));
-        assert(p.time>p.position.x);
+        assert(p.odometer>p.position.x);
         reset(hz);
         scene.water=true;
         def.water_gravity_scale=.5f;
@@ -115,7 +115,7 @@ void check_flight() {
         def.guided2=600;
         def.scale=.01f;
         launch();
-        assert(near_value(p.distance,300.f/hz));
+        assert(near_value(p.thrust_odometer,300.f/hz));
         advance();
         assert(near_value(p.linear_velocity.i,300+900.f/hz));
         assert(near_value(p.position.x,(600+450.f/hz)/hz));
@@ -124,14 +124,14 @@ void check_flight() {
         p.angular_velocity={0,0,1};
         def.air_gravity_scale=1;
         launch();
-        assert(p.flags.test(_projectile_rotating_bit) && p.forward.k<0);
+        assert(p.flags.test(_projectile_has_nonzero_angular_velocity_bit) && p.forward.k<0);
         assert(near_value(dot_product3d(&p.forward,&p.up),0));
         reset(hz);
         scene.multiplier=.5f;
         p.linear_velocity={5,2,0};
         scene.objects[shooter].parent=other;
         spawn(NONE);
-        assert(p.parent_unit_index==other && p.linear_velocity.i==155 && p.linear_velocity.j==2);
+        assert(p.ignore_object_index==other && p.linear_velocity.i==155 && p.linear_velocity.j==2);
     }
     reset();
     def.guided2=300;
@@ -164,7 +164,7 @@ void check_flight() {
     reset();
     p.physics_flags=1<<9;
     launch();
-    assert(!scene.rays && p.age==1 && p.flags.test(_projectile_use_physics_bit));
+    assert(!scene.rays && p.time_of_flight_ticks==1 && p.flags.test(_projectile_ran_first_translate_bit));
 }
 
 void check_obstruction() {
@@ -279,9 +279,9 @@ void check_penetration() {
     patch(9,5);
     launch();
     assert(scene.hits==3);
-    assert(near_value(scene.direct[0].data.scale[0],.75f));
-    assert(near_value(scene.direct[1].data.scale[0],.25f));
-    assert(scene.direct[2].data.scale[0]==0);
+    assert(near_value(scene.direct[0].data.scales[0],.75f));
+    assert(near_value(scene.direct[1].data.scales[0],.25f));
+    assert(scene.direct[2].data.scales[0]==0);
     reset();
     response.response=2;
     for (int i=0;i<12;++i) patch(.5f*(i+1),i%2 ? other : target);
@@ -304,7 +304,7 @@ void setup_blast(float cover, float core, float distance=4) {
     auto &s=blast::state;
     s.candidates[s.count++]=target;
     s.effect.radius={2,6};
-    s.effect.damage.aoe_core_radius=core;
+    s.effect.damage.area_of_effect_core_radius=core;
     auto &victim=scene.objects[target];
     victim.position={2+distance,0,0};
     victim.unit.player_index=5;
@@ -323,8 +323,8 @@ void check_blast() {
             auto &r=scene.direct[0];
             assert(r.target==target && r.node==NONE && r.material==NONE);
             assert(r.data.flags==0x10001 && r.data.shot_id==101);
-            assert(near_value(r.data.distance,4) && near_value(r.data.scale[0],.5f));
-            assert(near_value(r.data.position.x,2) && r.data.direction.i==1);
+            assert(near_value(r.data.area_of_effect_distance,4) && near_value(r.data.scales[0],.5f));
+            assert(near_value(r.data.epicenter.x,2) && r.data.direction.i==1);
         }
     }
     for (int d=1;d<=8;++d)
@@ -337,7 +337,7 @@ void check_blast() {
         if (scene.hits) {
             auto &r=scene.direct[0].data;
             float weight=distance<=2 ? 1.f : (6-distance)*.25f;
-            assert(near_value(r.distance,float(distance)) && near_value(r.amount,weight));
+            assert(near_value(r.area_of_effect_distance,float(distance)) && near_value(r.scale,weight));
         }
     }
     setup_blast(-1,0);
@@ -345,7 +345,7 @@ void check_blast() {
     blast::state.candidates[blast::state.count++]=other;
     launch();
     assert(scene.hits==2 && scene.direct[0].target==other && scene.direct[1].target==target);
-    assert(scene.direct[0].data.amount==1 && scene.direct[1].data.amount==.5f);
+    assert(scene.direct[0].data.scale==1 && scene.direct[1].data.scale==.5f);
     auto data=scene.area[0].data;
     assert(blast::area_of_effect_cause_damage(&data,NONE,NONE)==target); // player preference
     scene.hits=0;
@@ -358,13 +358,13 @@ void check_blast() {
     scene.objects[other].position={5,0,0};
     scene.objects[other].physics_flags=1<<4;
     launch();
-    assert(scene.hits==2 && scene.direct[1].target==other && scene.direct[1].data.amount==.75f);
+    assert(scene.hits==2 && scene.direct[1].target==other && scene.direct[1].data.scale==.75f);
     setup_blast(-1,0);
     blast::state.effect.effect_flags=1;
     spawn();
     p.damage_scale=.25f;
     advance();
-    assert(scene.hits==1 && scene.direct[0].data.weight==.5f && scene.direct[0].data.amount==.25f);
+    assert(scene.hits==1 && scene.direct[0].data.area_of_effect_intensity==.5f && scene.direct[0].data.scale==.25f);
     setup_blast(-1,0);
     blast::state.effect.damage.flags=8;
     scene.objects[target].unit.team=p.damage_owner.team;
@@ -382,8 +382,8 @@ void check_blast() {
     launch();
     assert(scene.hits==3 && scene.areas==2);
     assert(scene.direct[0].data.definition_index==30);
-    assert(scene.direct[1].data.distance==0 && scene.direct[1].data.amount==1);
-    assert(scene.direct[2].data.distance==0 && scene.direct[2].data.amount==1);
+    assert(scene.direct[1].data.area_of_effect_distance==0 && scene.direct[1].data.scale==1);
+    assert(scene.direct[2].data.area_of_effect_distance==0 && scene.direct[2].data.scale==1);
 }
 
 #ifdef EXPORT_CONTACTS
@@ -414,9 +414,9 @@ void export_contacts() {
             auto &d=r.data;
             std::printf("%ld %ld %ld %ld %ld %ld %ld %ld %ld %ld %.9g %.9g %.9g %.9g %u %.9g %.9g %.9g\n",
                         r.target,r.node,r.region,r.material,d.definition_index,d.flags,d.shot_id,
-                        d.damage_owner.object_index,d.damage_owner.player_index,d.damage_owner.team,d.scale[0],
-                        d.position.x,d.direction.i,r.normal.i,unsigned(d.reporting_info),
-                        d.distance,d.scale[1],d.scale[2]);
+                        d.damage_owner.object_index,d.damage_owner.player_index,d.damage_owner.team,d.scales[0],
+                        d.epicenter.x,d.direction.i,r.normal.i,unsigned(d.reporting_info),
+                        d.area_of_effect_distance,d.scales[1],d.scales[2]);
         }
     }
 }
@@ -449,15 +449,15 @@ void check_responses() {
         def.detonation_damage={31};
         patch(4,target);
         launch();
-        assert(scene.hits==1 && scene.direct[0].data.scale[0]==1);
+        assert(scene.hits==1 && scene.direct[0].data.scales[0]==1);
         assert(scene.areas==(type==0));
         assert(scene.deletes==(type==0 || type==1 || type==6));
         assert(scene.attaches==(type==3));
-        if (type==3) assert(p.parent==target && p.flags.test(_projectile_perception_attached_bit));
+        if (type==3) assert(p.parent==target && p.flags.test(_projectile_attached_bit));
         if (type==4 || type==5) {
             assert(near_value(p.position.x,-2) && p.linear_velocity.i==-300);
             assert(p.damage_scale==(type==5 ? 0 : 1));
-            assert(p.collision_count==1 && p.parent_unit_index==NONE);
+            assert(p.consecutive_collision_counter==1 && p.ignore_object_index==NONE);
         }
     }
     reset();
@@ -473,7 +473,7 @@ void check_responses() {
     patch(2,NONE);
     patch(-3,target,1);
     launch();
-    assert(scene.hits==1 && scene.direct[0].data.scale[0]==0);
+    assert(scene.hits==1 && scene.direct[0].data.scales[0]==0);
     reset();
     def.responses.count=1;
     scene.materials[3].parent_material_type={2};
@@ -492,7 +492,7 @@ void check_responses() {
     scene.responses[2].response=1;
     patch(4,target);
     launch();
-    assert(!scene.hits && scene.last_effect==_effect_type_fizzle && p.impact_material.m_index==2);
+    assert(!scene.hits && scene.last_effect==_effect_type_fizzle && p.hit_global_material.m_index==2);
     for (int mask=0;mask<8;++mask)
     for (int type : {0,1,2})
     for (int difficulty : {1,2})
@@ -504,7 +504,7 @@ void check_responses() {
         scene.headers[target].object_type=type;
         scene.objects[target].unit.player_index=5;
         response.potential_flags=mask;
-        response.potential_response=2;
+        response.possible_response=2;
         response.velocity={100,200};
         response.chance=.5f;
         def.guided1=speed;
@@ -530,9 +530,9 @@ void check_responses() {
     p.damage_scale=.5f;
     advance();
     assert(scene.hits==1 && scene.areas==2);
-    assert(scene.area[0].data.scale[0]==1 && scene.area[1].data.scale[0]==.5f);
+    assert(scene.area[0].data.scales[0]==1 && scene.area[1].data.scales[0]==.5f);
     assert(scene.area[0].data.shot_id==101 && scene.area[1].data.shot_id==101);
-    assert(scene.area[0].data.ultimate_parent_index==target && scene.area[1].target==target);
+    assert(scene.area[0].data.area_of_effect_spike_object==target && scene.area[1].target==target);
     projectile_detonate(round_id,target,false,0);
     assert(scene.areas==2 && scene.widgets==1);
     for (int mode : {1,4,5})
@@ -550,7 +550,7 @@ void check_responses() {
         assert(scene.hits==(!predict && !suppressed) && scene.areas==scene.hits);
         assert(scene.hides==(predict && !local) && scene.deletes==!scene.hides);
         assert(scene.events==!predict);
-        assert(p.flags.test(_projectile_collision_recorded_bit)==(mode!=1));
+        assert(p.flags.test(_projectile_collided_with_simulation_object_bit)==(mode!=1));
         if (mode!=1) assert(p.collision_object==target && p.collision_node==2 && near_value(p.collision_position.x,3));
     }
     reset();
@@ -578,12 +578,12 @@ void check_timers() {
         def.lifetime_minimum=def.detonation_timer=2.f/30;
         def.detonation_damage={31};
         launch();
-        assert(p.scale_a==(start==0 ? .5f : 0.f));
-        if (start) p.flags.set(start==1 ? _projectile_grounded_bit :
-                               start==2 ? _projectile_stopped_bit : _projectile_collided_bit,true);
+        assert(p.detonation_timer==(start==0 ? .5f : 0.f));
+        if (start) p.flags.set(start==1 ? _projectile_collided_once_on_floor_bit :
+                               start==2 ? _projectile_stopped_after_collision_bit : _projectile_collided_once_anywhere_bit,true);
         advance();
         if (start) {
-            assert(p.scale_a==.5f && !scene.deletes);
+            assert(p.detonation_timer==.5f && !scene.deletes);
             advance();
         }
         assert(scene.areas==1 && scene.deletes==1 && scene.area[0].target==NONE);
@@ -597,10 +597,10 @@ void check_timers() {
     def.guided1=.2f;
     scene.patches[0].x=.002f;
     launch();
-    assert(p.flags.test(_projectile_stopped_bit) && p.flags.test(_projectile_grounded_bit));
-    assert(!p.flags.test(_projectile_timer_started_bit) && !scene.deletes);
+    assert(p.flags.test(_projectile_stopped_after_collision_bit) && p.flags.test(_projectile_collided_once_on_floor_bit));
+    assert(!p.flags.test(_projectile_counting_down_bit) && !scene.deletes);
     advance();
-    assert(p.flags.test(_projectile_timer_started_bit) && p.scale_a>0);
+    assert(p.flags.test(_projectile_counting_down_bit) && p.detonation_timer>0);
     reset();
     response.response=2;
     response.initial_friction=.9f;
@@ -636,11 +636,11 @@ void check_timers() {
         def.targeting_flags|=1<<2;
         def.detonation_timer=2.f/30;
         def.attached_detonation_timescale=1.f/30;
-        p.flags.set(_projectile_attached_bit,attached);
+        p.flags.set(_projectile_boarding_bit,attached);
         patch(4,target);
         launch();
         assert(scene.attaches==1 && scene.hits==1 && !scene.areas && p.parent==target);
-        assert(p.timer_rate==(attached ? 1.f : .5f));
+        assert(p.detonation_timer_delta==(attached ? 1.f : .5f));
         advance();
         if (!attached) advance();
         assert(scene.hits==2 && scene.areas==1 && scene.deletes==1);
@@ -654,7 +654,7 @@ void check_timers() {
     patch(4,target);
     launch();
     assert(projectile_handle_parent_destroyed(round_id));
-    assert(p.parent==NONE && !p.flags.test(_projectile_perception_attached_bit));
+    assert(p.parent==NONE && !p.flags.test(_projectile_attached_bit));
     advance();
     assert(scene.deletes==1);
 }
@@ -688,17 +688,17 @@ void check_combine() {
         assert(projectile_count_attached_to_object_for_supercombine(target,p.definition_index,&first,nullptr)==count);
         assert(first==round_id);
         bool eligible=count>2 && !campaign_player;
-        p.supercombine_timer_rate=1;
+        p.super_detonation_check_timer_delta=1;
         advance();
-        assert(p.flags.test(_projectile_supercombine_processed_bit));
+        assert(p.flags.test(_projectile_super_combine_check_complete_bit));
         assert(scene.requests==(eligible && mode==4));
         assert(scene.areas==(eligible && mode!=4));
         if (scene.areas) {
             assert(scene.hits==2 && scene.direct[1].data.definition_index==40);
             assert(scene.area[0].data.definition_index==41 && near_value(scene.area[0].data.origin.x,5));
-            assert(scene.objects[6].flags.test(_projectile_supercombine_consumed_bit));
-            assert(scene.objects[7].flags.test(_projectile_supercombine_consumed_bit));
-            assert(!p.flags.test(_projectile_supercombine_consumed_bit));
+            assert(scene.objects[6].flags.test(_projectile_already_super_exploded_bit));
+            assert(scene.objects[7].flags.test(_projectile_already_super_exploded_bit));
+            assert(!p.flags.test(_projectile_already_super_exploded_bit));
         }
     }
     reset();
@@ -707,7 +707,7 @@ void check_combine() {
     assert(projectile_count_attached_to_object_for_supercombine(target,10,nullptr,nullptr)==0);
     scene.objects[other].object_type=1;
     assert(projectile_count_attached_to_object_for_supercombine(target,10,nullptr,nullptr)==1);
-    p.flags.set(_projectile_supercombine_consumed_bit,true);
+    p.flags.set(_projectile_already_super_exploded_bit,true);
     assert(projectile_count_attached_to_object_for_supercombine(target,10,nullptr,nullptr)==0);
 }
 
@@ -723,7 +723,7 @@ void check_distribution() {
         projectile_initial_update(round_id,use_seed,123,&distributed,&seed);
         assert(distributed && seed==(use_seed ? 123 : 0x1234) && seed==scene.cone_seed);
         assert(scene.emissions==6 && scene.hits==6 && scene.deletes==1);
-        assert(!p.flags.test(_projectile_distributing_bit));
+        assert(!p.flags.test(_projectile_do_not_delete_bit));
         for (int i=0;i<6;++i) assert(scene.direct[i].data.shot_id==101);
     }
     reset();

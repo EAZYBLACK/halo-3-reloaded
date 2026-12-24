@@ -17,7 +17,7 @@ struct s_seam_cluster_mapping
 
 struct s_seam_mapping
 {
-    signed char structure_indices[2];
+    signed char bsp_indices[2];
     short cluster_count;
     s_seam_cluster_mapping clusters[32];
 };

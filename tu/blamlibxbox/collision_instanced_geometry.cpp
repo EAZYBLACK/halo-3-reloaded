@@ -24,14 +24,14 @@ void c_instanced_geometry_ray_hit_collector::add_ray_hit(const phys_collision_pr
     long instance_index = instance_index_from_key(body.get_shape_key());
     if (structure_instanced_geometry_mark(m_context->structure_bsp_index, instance_index)) {
         if (instanced_geometry_test_vector_internal(m_context, instance_index, m_flags, m_bsp_flags, m_point, m_vector,
-                m_result)) {
+                m_collision)) {
             float fraction;
             if ((m_flags >> 16) & 1) {
                 fraction = 0.0f;
             } else {
                 fraction = m_early_out_hit_frac;
-                if (!(fraction <= m_result->fraction))
-                    fraction = m_result->fraction;
+                if (!(fraction <= m_collision->fraction))
+                    fraction = m_collision->fraction;
             }
             m_early_out_hit_frac = fraction;
             m_hit = true;

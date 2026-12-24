@@ -1154,7 +1154,7 @@ void saved_game_files_initialize_metadata(s_saved_game_item_metadata_record *out
         buffer[0] = 0;
         const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
         if (globals) {
-            int handle = globals->global_strings.index;
+            int handle = globals->ui_string_list.index;
             if (handle != -1)
                 ok = text_group_get_string(handle, _string_id_bungie, (c_static_wchar_string<1024> *)buffer);
         }
@@ -1222,7 +1222,7 @@ extern "C" void saved_game_files_initialize_metadata_from_game(s_saved_game_item
     saved_game_files_initialize_metadata(out, controller_index, file_type, name, description, identifier, size_in_bytes);
     out->campaign_id = globals->options.campaign_id;
     out->map_id = globals->options.map_id;
-    out->game_engine_type = globals->options.game_variant.engine_type;
+    out->game_engine_type = globals->options.multiplayer_variant.engine_type;
     out->game_id = globals->options.game_instance;
     out->campaign_difficulty = globals->options.campaign_difficulty;
     if (globals->options.matchmade_game != 0) {
@@ -1359,7 +1359,7 @@ void saved_game_files_encode_metadata(const s_saved_game_item_metadata_packed *m
     stream->write_string_wchar("name", (const unsigned short *)metadata->name, 16);
     {
         unsigned long length = csstrnlen(metadata->description, 128);
-        stream->m_encoded_value_bits += ((length ? 128 - 1 : 0) + 1) * 8;
+        stream->m_potential_bit_position += ((length ? 128 - 1 : 0) + 1) * 8;
         for (long index = 0; index < 128; index++) {
             unsigned char character = (unsigned char)metadata->description[index];
             stream->write_integer("description", character, 8);
@@ -1646,8 +1646,8 @@ static __forceinline bool saved_game_files_global_string_get(long string_id, c_s
     string->m_string[0] = 0;
     if (string_id != -1) {
         const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
-        if (globals && globals->global_strings.index != -1)
-            result = text_group_get_string(globals->global_strings.index, string_id, string);
+        if (globals && globals->ui_string_list.index != -1)
+            result = text_group_get_string(globals->ui_string_list.index, string_id, string);
     }
     return result;
 }
@@ -1977,7 +1977,7 @@ static int saved_game_install_blam(unsigned user, unsigned char *data, unsigned 
             options.determinism_version > g_network_configuration.determinism_version)
             return 4;
         c_game_variant decoded;
-        if (!game_variant_decode_blf((const char *)&options.game_variant, sizeof(s_blf_game_variant_payload), true, &decoded) ||
+        if (!game_variant_decode_blf((const char *)&options.multiplayer_variant, sizeof(s_blf_game_variant_payload), true, &decoded) ||
             decoded.get_game_engine_index() != metadata.game_engine_type || options.campaign_id != -1 ||
             options.game_tick_rate != 30 || options.map_id != metadata.map_id)
             return 0;
@@ -1987,11 +1987,11 @@ static int saved_game_install_blam(unsigned user, unsigned char *data, unsigned 
         levels_get_map_scenario_path(-1, options.map_id, options.scenario_path, sizeof(options.scenario_path));
         if (!options.scenario_path[0])
             return 3;
-        memcpy(&options.game_variant, &decoded, sizeof(decoded));
+        memcpy(&options.multiplayer_variant, &decoded, sizeof(decoded));
         if (!game_options_verify(&options, 0, 0))
             return 0;
         // The normal film reader reconstructs this process-local dispatch slot.
-        memset(options.game_variant.variant_storage, 0, variant_layout::k_live_slot);
+        memset(options.multiplayer_variant.variant_storage, 0, variant_layout::k_live_slot);
 #else
         return 0;
 #endif
@@ -3611,7 +3611,7 @@ e_async_completion saved_game_files_enumerate_from_content_catalogue_callback(s_
             if (success == 1) {
                 enumerate_task->state = 5;
                 enumerate_task->done->set(0);
-                result = _async_completion_pending;
+                result = _async_completion_retry;
             }
         }
     } else {
@@ -3841,9 +3841,9 @@ extern "C" void saved_game_files_write_map_autosave(bool)
     if (game_engine_sandbox_is_active())
     {
         s_game_engine_globals *engine_globals = game_engine_globals;
-        if (!engine_globals->sandbox.variant_file_exists)
+        if (!engine_globals->sandbox.legal_accepted)
             return;
-        engine_globals->map_info.save_to(&file_data.map_variant.map_variant);
+        engine_globals->runtime_map_variant.save_to(&file_data.map_variant.map_variant);
         if (wcslen(file_data.map_variant.map_variant.m_metadata.name) == 0)
             game_engine_set_map_info_name(&file_data.map_variant.map_variant, options->map_variant.m_metadata.name);
     }

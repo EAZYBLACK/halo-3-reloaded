@@ -12,24 +12,24 @@ struct s_damage_response_camera_shake_definition
     short pad6;
     float translation;
     float rotation;
-    short wave;
+    short periodic_function;
     short pad18;
     float period;
-    float wobble;
+    float periodic_weight;
 };
 struct s_damage_response_camera_impulse_definition {
     float duration;
     short transition;
     short pad6;
     float rotation;
-    float pushback;
+    float temporary_translation;
     real_bounds jitter;
 };
 struct s_damage_response_screen_flash_definition
 {
     short type, priority;
     float duration;
-    unsigned short transition;
+    unsigned short fade_function;
     short pad10;
     float intensity;
     real_argb_color color;

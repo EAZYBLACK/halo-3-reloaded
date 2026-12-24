@@ -94,7 +94,7 @@ extern "C" c_rasterizer_index_buffer *render_geometry_get_index_buffer(const s_r
     s_geometry_storage_member *member = &g_geometry_globals.manager->m_resource_cache.m_geometry_storage;
     s_geometry_second_base *base = member;
     const c_tag_resource_cache_file_access_cache *cache = base->m_per_thread_access_cache[get_current_thread_index()];
-    const s_geometry_block *block = static_cast<const s_geometry_block *>(cache->m_resource_values[datum_index_to_absolute_index(resource_handle)]);
+    const s_geometry_block *block = static_cast<const s_geometry_block *>(cache->m_cached_resources[datum_index_to_absolute_index(resource_handle)]);
     return block->entries[entry_index].index_buffer;
 }
 

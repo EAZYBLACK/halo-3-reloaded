@@ -31,7 +31,7 @@ struct s_memory_pool_debug_header
 static inline long header_size(s_memory_pool *pool)
 {
     long size = sizeof(s_memory_pool_block);
-    if (pool->debugging_headers_enabled)
+    if (pool->debug)
         size += sizeof(s_memory_pool_debug_header);
     return size;
 }
@@ -45,13 +45,13 @@ static inline long pool_offset(s_memory_pool *pool, s_memory_pool_block *block)
 }
 static inline char *pool_data(s_memory_pool *pool)
 {
-    return pool->data_offset ? (char *)pool + pool->data_offset : 0;
+    return pool->base_handle ? (char *)pool + pool->base_handle : 0;
 }
 static inline char *pool_block_base(s_memory_pool *pool, s_memory_pool_block *block)
 {
     char *base = (char *)block;
 #ifdef HALO3_64BIT
-    if (pool->debugging_headers_enabled) base -= sizeof(s_memory_pool_debug_header);
+    if (pool->debug) base -= sizeof(s_memory_pool_debug_header);
 #else
     if (pool->debugging_headers_enabled) base -= 16;
 #endif
@@ -60,7 +60,7 @@ static inline char *pool_block_base(s_memory_pool *pool, s_memory_pool_block *bl
 static inline s_memory_pool_block *pool_base_block(s_memory_pool *pool, char *base)
 {
 #ifdef HALO3_64BIT
-    if (pool->debugging_headers_enabled) base += sizeof(s_memory_pool_debug_header);
+    if (pool->debug) base += sizeof(s_memory_pool_debug_header);
 #else
     if (pool->debugging_headers_enabled) base += 16;
 #endif
@@ -100,7 +100,7 @@ extern "C" void memory_pool_initialize(s_memory_pool *pool, const char *pool_nam
     pool->name.set(pool_name);
     aligned_data_base = ((pool_address + sizeof(s_memory_pool) + 15) & ~static_cast<uintptr_t>(15));
     pool->allocator = allocator;
-    pool->callback_list = callback_list;
+    pool->reference_tracking_callback_index = callback_list;
     pool_data_offset = (aligned_data_base != 0) ? static_cast<int>(aligned_data_base - pool_address) : 0;
 #else
     unsigned int pool_address = address_from_pointer(pool);
@@ -114,14 +114,14 @@ extern "C" void memory_pool_initialize(s_memory_pool *pool, const char *pool_nam
     pool->callback_list = callback_list;
     pool_data_offset = ((aligned_data_base != 0)) ? (aligned_data_base - pool_address) : 0;
 #endif
-    pool->data_offset = pool_data_offset;
+    pool->base_handle = pool_data_offset;
     pool->size = pool_size;
     pool->free_size = pool_size;
     pool->first_block_handle = 0;
     pool->last_block_handle = 0;
-    pool->reference_tracking_disabled = false;
+    pool->doesnt_track_references = false;
     pool->allocation_from_anywhere = false;
-    pool->debugging_headers_enabled = false;
+    pool->debug = false;
     return;
 }
 
@@ -133,7 +133,7 @@ int memory_pool_block_allocate_handle(s_memory_pool *pool, long block_reference,
     int block_header_size;
     int result;
     block_header_size = 16;
-    if (pool->debugging_headers_enabled) {
+    if (pool->debug) {
 #ifdef HALO3_64BIT
         block_header_size = sizeof(s_memory_pool_block) + sizeof(s_memory_pool_debug_header);
 #else
@@ -169,14 +169,14 @@ int memory_pool_block_reallocate_handle(char *storage, int handle, int new_size,
   if (next) {
     limit = storage + next;
   } else {
-    int off = pool->data_offset;
+    int off = pool->base_handle;
     char *t = off ? storage + off : 0;
     limit = t + pool->size;
   }
   if ((char *)block + actual <= limit) {
     pool->free_size = block->size - actual + pool->free_size;
     block->size = actual;
-    if (pool->debugging_headers_enabled) {
+    if (pool->debug) {
       s_memory_pool_debug_header *dbg = (s_memory_pool_debug_header *)block - 1;
       if (dbg) {
         dbg->file = 0;
@@ -196,8 +196,8 @@ int memory_pool_block_reallocate_handle(char *storage, int handle, int new_size,
     memory_pool_block_free((s_memory_pool *)pool, handle);
     int nh = new_handle - 16;
     s_memory_pool_block *nb = pool_block(pool, nh);
-    if (!pool->reference_tracking_disabled) {
-      pool_relocation_callback cb = g_memory_pool_relocation_callbacks[pool->callback_list];
+    if (!pool->doesnt_track_references) {
+      pool_relocation_callback cb = g_memory_pool_relocation_callbacks[pool->reference_tracking_callback_index];
       cb(nb->reference, (nb ? (char *)nb - storage : 0) + 16);
     }
     return new_handle;
@@ -225,7 +225,7 @@ void memory_pool_block_free(s_memory_pool *heap, long offset)
 
 void memory_pool_compact(struct s_memory_pool * pool)
 {
-    if (!pool->reference_tracking_disabled && pool->first_block_handle)
+    if (!pool->doesnt_track_references && pool->first_block_handle)
     {
         s_memory_pool_block *block = pool_block(pool, pool->first_block_handle);
         s_memory_pool_block *previous = 0;
@@ -238,9 +238,9 @@ void memory_pool_compact(struct s_memory_pool * pool)
                 memmove(next_address, base, block->size);
                 base = next_address;
                 block = pool_base_block(pool, base);
-                if (!pool->reference_tracking_disabled)
+                if (!pool->doesnt_track_references)
                 {
-                    pool_relocation_callback callback = g_memory_pool_relocation_callbacks[pool->callback_list];
+                    pool_relocation_callback callback = g_memory_pool_relocation_callbacks[pool->reference_tracking_callback_index];
                     callback(block->reference, pool_offset(pool, block) + 16);
                 }
             }
@@ -264,11 +264,11 @@ s_memory_pool_block *memory_pool_block_initialize(s_memory_pool *pool, char *mem
 {
   s_memory_pool_block *block = (s_memory_pool_block *)memory;
 #ifdef HALO3_64BIT
-  if (pool->debugging_headers_enabled) block = (s_memory_pool_block *)(memory + sizeof(s_memory_pool_debug_header));
+  if (pool->debug) block = (s_memory_pool_block *)(memory + sizeof(s_memory_pool_debug_header));
 #else
   if (pool->debugging_headers_enabled) block++;
 #endif
-  if (pool->debugging_headers_enabled) {
+  if (pool->debug) {
     s_memory_pool_debug_header *header = (s_memory_pool_debug_header *)block - 1;
     if (header) {
       header->file = 0;

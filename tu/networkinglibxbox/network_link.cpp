@@ -267,8 +267,8 @@ void c_network_link::send_packet_internal(const s_link_packet *packet)
     unsigned char packet_data[4096];
 
     encode_packet(packet, &packet_size, packet_data, sizeof(packet_data));
-    m_game_sent_statistics.add_event(packet->game_size);
-    m_wire_sent_statistics.add_event(compute_size_on_wire(packet));
+    m_packets_transmitted.add_event(packet->game_size);
+    m_upstream_bandwidth.add_event(compute_size_on_wire(packet));
 
     if (packet_size <= 1264 && packet_size > 0) {
         send_data_immediate(packet->type, &packet->address, packet_size, packet_data);
@@ -284,8 +284,8 @@ static __forceinline void network_link_process_voice_data(const unsigned char *d
 void c_network_link::process_packet_internal(const s_link_packet *packet)
 {
     long size_on_wire = compute_size_on_wire(packet);
-    m_game_received_statistics.add_event(packet->game_size);
-    m_wire_received_statistics.add_event(size_on_wire);
+    m_packets_received.add_event(packet->game_size);
+    m_downstream_bandwidth.add_event(size_on_wire);
 
     switch (packet->type)
     {

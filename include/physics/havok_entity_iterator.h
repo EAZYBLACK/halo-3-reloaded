@@ -24,8 +24,8 @@ public:
 
 private:
     bool m_iterating;
-    bool m_first_collections_done;
-    long m_collection_index;
+    bool m_active_islands_processed;
+    long m_island_index;
     long m_entity_index;
     phys_world *m_world;
     e_iteration_type m_iteration_type;

@@ -8,7 +8,7 @@
 struct s_watch_object_results
 {
     const char *description;
-    void *object;
+    void *datum;
 };
 
 static char watch_window_description[512];

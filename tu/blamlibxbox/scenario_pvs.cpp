@@ -20,13 +20,13 @@ void scenario_zone_set_pvs_get_row(long scenario_index,s_scenario_pvs_row *outpu
     scenario *scenario_definition=(scenario *)tag_get('scnr',scenario_index);
     s_scenario_zone_set *zone=&((s_scenario_zone_set *)scenario_definition->zone_sets.address)[zone_index];
     s_scenario_zone_set_visibility *visibility=&((s_scenario_zone_set_visibility *)scenario_definition->zone_set_pvs.address)[zone->pvs_index];
-    long bsp_index=count_bits(zone->bsp_active_mask&(unsigned long)((1i64<<(reference.bsp_index+1))-1))-1;
+    long bsp_index=count_bits(zone->bsp_zone_flags&(unsigned long)((1i64<<(reference.bsp_index+1))-1))-1;
     s_scenario_bsp_pvs *pvs=&((s_scenario_bsp_pvs *)visibility->structure_bsp_pvs.address)[bsp_index];
     s_tag_block *clusters=doors?&pvs->cluster_pvs_doors_closed:&pvs->cluster_pvs;
     s_scenario_cluster_pvs *cluster_index=TAG_BLOCK_GET_ELEMENT(clusters,reference.cluster_index,s_scenario_cluster_pvs);
     long pvs_bsp_index=0;
     for(long structure_bsp_index=0;structure_bsp_index<16;structure_bsp_index++) {
-        if(zone->bsp_active_mask&(1<<structure_bsp_index)) {
+        if(zone->bsp_zone_flags&(1<<structure_bsp_index)) {
             s_scenario_pvs_bit_vector *bits=TAG_BLOCK_GET_ELEMENT(&cluster_index->pvs,pvs_bsp_index,s_scenario_pvs_bit_vector);
             const scenario_structure_bsp_reference *bsp_reference = TAG_BLOCK_GET_ELEMENT(
                 &scenario_definition->structure_bsps, structure_bsp_index, scenario_structure_bsp_reference);

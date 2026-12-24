@@ -61,20 +61,17 @@ struct prop_state {
         long inactive_time;
         long index5c;
     };
-    union {
-        long posture;
-        long zero60;
-    };
+    long posture;
     union { bool inactive; bool orphaned; bool b64; };
-    bool b65;
-    bool b66;
-    bool b67;
+    bool noncombat;
+    bool in_combat;
+    bool fighting;
     union { bool heard_shooting; bool b68; };
     union { bool dead; bool b69; };
-    bool b6a;
-    bool b6b;
+    bool vehicle_gunner;
+    bool dangerous_vehicle_driver;
     union { bool prefer_target; bool b6c; };
-    bool b6d;
+    bool underwater;
     union { bool valid; bool b6e; };
     char pad6f;
 };

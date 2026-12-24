@@ -19,8 +19,8 @@ public:
     virtual void set_target(long) {}
     virtual void handle_deleted_object(long object_index);
 
-    bool m_sub_camera_active;
-    bool m_sub_camera_following;
+    bool m_last_update_first_person;
+    bool m_last_zoomed;
     c_first_person_camera m_camera;
     real_point3d m_position;
     real_vector3d m_forward;

@@ -47,7 +47,7 @@ void send(bool queue=false,const s_simulation_action_projectile_fire_result *r=n
         s_simulation_queue_decoded_event_data decoded{};
         assert(decode_event_from_buffer(element.data,element.data_size,&decoded));
         assert(decoded.reference_count==1 && decoded.payload_size==sizeof(seen.event));
-        seen.reference=decoded.references[0];
+        seen.reference=decoded.gamestate_indices[0];
         std::memcpy(&seen.event,decoded.payload,sizeof(seen.event));
     }
 }
@@ -173,12 +173,12 @@ void presentation() {
         reset();
         s_simulation_projectile_impact_effect_event_data a{};
         s_simulation_projectile_object_impact_effect_event_data b{};
-        a.position.x=b.position.x=2; a.material_index=b.material_index=7;
+        a.collision_point.x=b.position.x=2; a.material_index=b.material_index=7;
         long ref=13;
         switch(i) {
         case 1: a.definition_index=b.definition_index=NONE; break;
         case 2: a.definition_index=b.definition_index=1; break;
-        case 3: a.scale=b.scale=-.1f; break;
+        case 3: a.material_effect_scale=b.scale=-.1f; break;
         case 4: a.error=b.error=1.1f; break;
         case 5: a.material_index=b.material_index=9; break;
         case 6: b.node_index=1; break;
@@ -198,7 +198,7 @@ void presentation() {
         reset();
         long ref=13;
         s_simulation_projectile_object_impact_effect_event_data b{};
-        b.material_index=7; b.effect=true;
+        b.material_index=7; b.detonation_timer_started=true;
         if (i==0) projectile.object_impact_effect.index=NONE;
         if (i==1) projectile.object_impact_effect.index=projectile.impact_effect.index=NONE;
         if (i>=2) projectile.object.material_effects.index=8;

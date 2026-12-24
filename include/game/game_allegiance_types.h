@@ -8,17 +8,17 @@
 // (game_allegiance_broken takes a game_allegiance *).
 struct game_allegiance
 {
-    short team;
-    short other_team;
+    short team1_index;
+    short team2_index;
     short threshold;
-    short delay;
-    bool reverse;
-    bool forward;
+    short incident_decay_time;
+    bool team1_suspicious;
+    bool team2_suspicious;
     bool broken;
     bool changed;
     short incidents;
-    short timer;
-    long time;
+    short current_incident_decay_time;
+    long last_incident_time;
 };
 
 // relation_bits and enemy_bits hold one bit per (team, other team) pair of the 16 teams.

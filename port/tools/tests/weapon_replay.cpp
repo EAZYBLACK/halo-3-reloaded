@@ -28,7 +28,7 @@ void simulation_action_unit_reload_interrupt(long i,bool first,bool second) {
     assert(i==owner);
     interrupted=first+2*second;
 }
-enum { _unit_message_put_away_end_primary, _unit_message_put_away_end_secondary };
+enum { _unit_message_unready_primary, _unit_message_unready_secondary };
 void weapon_put_away(long,bool,bool) {}
 bool weapon_can_be_stowed(long,long) { return false; }
 void item_hide_inventory(long) {}

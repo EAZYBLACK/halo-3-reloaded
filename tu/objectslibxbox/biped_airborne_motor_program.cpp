@@ -95,7 +95,7 @@ static __forceinline biped_airborne_motor_state *biped_airborne_motor_state_get(
 }
 static __forceinline bool biped_airborne_task_valid(const c_motor_task *task)
 {
-    return task->task != -1 && task->program != -1 && task->enabled;
+    return task->task != -1 && task->program != -1 && task->m_valid;
 }
 
 // @address 0x39b4e0 ?biped_airborne_activate@@YA_NJ@Z
@@ -104,7 +104,7 @@ bool biped_airborne_activate(long object_index)
     biped_datum *biped = biped_airborne_object_get(object_index);
     biped_airborne_motor_state *state = (biped_airborne_motor_state *)biped_airborne_block_get(object_index, &biped->unit.motor_program);
     state->airborne_flags = 0;
-    state->state = 0;
+    state->generic_flags = 0;
     if (biped->biped.physics.m_mode != c_character_physics_component::_mode_ground)
         biped_airborne_object_get(object_index)->biped.physics.set_mode(c_character_physics_component::_mode_ground);
 
@@ -136,7 +136,7 @@ bool biped_airborne_activate(long object_index)
 void biped_airborne_reset_falling_cooldown(long object_index)
 {
     biped_datum *unit = (biped_datum *)object_header_get(object_index)->datum;
-    unit->biped.falling_danger_cooldown = 0;
+    unit->biped.airborne_intentional_ticks = 0;
 }
 
 static __forceinline bool biped_airborne_game_is_predicted()
@@ -237,7 +237,7 @@ bool biped_airborne_update(long object_index, s_animation_control_data *control_
                     &output, false, true, 0.0f, false, false))
             {
                 biped_airborne_update_moving(object_index, &control, &input, &output);
-                motor_system_biped_physics_postupdate_moving(object_index, &input, &output, &control.crouch);
+                motor_system_biped_physics_postupdate_moving(object_index, &input, &output, &control.crouching);
             }
             result = true;
         }
@@ -251,7 +251,7 @@ bool biped_airborne_update(long object_index, s_animation_control_data *control_
             settings.interpolation_time = 0.13333334f;
         if (control.state == 988)
             settings.primary.m_playback_ratio = motor->blend;
-        result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.moved)) | result;
+        result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | result;
     }
     return result;
 }
@@ -263,11 +263,11 @@ void biped_falling_danger(long object_index)
     bool falling = false;
     biped_datum *biped = (biped_datum *)object_header_get(object_index)->datum;
     biped_airborne_motor_state *mover = biped_airborne_motor_state_get(biped);
-    if (biped->biped.falling_danger_cooldown != 0)
-        biped->biped.falling_danger_cooldown--;
+    if (biped->biped.airborne_intentional_ticks != 0)
+        biped->biped.airborne_intentional_ticks--;
     if (!biped_airborne_flag_test(biped->biped.flags, 2) &&
         biped->biped.physics.m_mode == 1 &&
-        biped->biped.falling_danger_cooldown == 0 &&
+        biped->biped.airborne_intentional_ticks == 0 &&
         !biped_airborne_flag_test(biped->unit.unit_flags, 9) &&
         !biped_airborne_flag_test(TAG_GET('bipd', const biped_definition, biped->object.definition_index)->flags, 2) &&
         biped->unit.actor_index != -1 &&
@@ -321,10 +321,10 @@ void biped_falling_danger(long object_index)
     mover->falling_danger_ticks = (unsigned char)ticks;
     if (mover->falling_danger_ticks >= biped_airborne_game_seconds_to_ticks_round(1.0f))
     {
-        if (biped->biped.last_airborne_speech_time == -1 ||
-            (float)biped->biped.last_airborne_speech_time + biped_airborne_game_seconds_to_ticks_real(5.0f) < (float)tls_game_time_globals()->time)
+        if (biped->biped.last_falling_communication_time == -1 ||
+            (float)biped->biped.last_falling_communication_time + biped_airborne_game_seconds_to_ticks_real(5.0f) < (float)tls_game_time_globals()->time)
         {
-            biped->biped.last_airborne_speech_time = tls_game_time_globals()->time;
+            biped->biped.last_falling_communication_time = tls_game_time_globals()->time;
             ::unit_scream(object_index, 16, -1, 13, 0, 0);
         }
     }
@@ -366,7 +366,7 @@ void biped_airborne_update_moving(long object_index, s_animation_control_data *a
     {
         animation_control_data->mode = 138;
         animation_control_data->state = 31;
-        animation_control_data->moved = true;
+        animation_control_data->state_is_urgent = true;
     }
     if (manager->get_state_name() == 76 || manager->get_state_name() == 77)
         animation_control_data->state = 77;

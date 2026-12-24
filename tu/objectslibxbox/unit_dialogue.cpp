@@ -315,13 +315,13 @@ static __forceinline void unit_dialogue_update_speech(long unit_index, unit_dial
         }
     }
     if (speech->current.type > 0 && speech->notify_delay == 0 && !speech->notified) {
-        if (tls_actor_globals()->enabled)
+        if (tls_actor_globals()->ai_initialized_for_map)
             unit_dialogue_ai_notify(unit_index, speech->current, &speech->current.information);
         speech->notified = true;
     }
     if (speech->current.type > 0 && speech->duration == 0 && speech->finish_delay == 0) {
         if (!speech->notified) {
-            if (tls_actor_globals()->enabled)
+            if (tls_actor_globals()->ai_initialized_for_map)
                 unit_dialogue_ai_notify(unit_index, speech->current, &speech->current.information);
             speech->notified = true;
         }

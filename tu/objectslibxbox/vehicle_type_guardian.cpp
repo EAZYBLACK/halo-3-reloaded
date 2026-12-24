@@ -80,7 +80,7 @@ void c_vehicle_type_guardian::update_physics(long vehicle_index, s_havok_vehicle
     real_vector3d relative_velocity;
     matrix4x3_inverse_transform_vector(&instance->world_matrix, &linear_velocity, &relative_velocity);
     float boost = 1.0f;
-    if (vehicle->vehicle.m_flags.test(_guardian_vehicle_boost))
+    if (vehicle->vehicle.m_flags.test(_vehicle_control_boost_bit))
         boost = unit_compute_boost_fraction(vehicle_index) * (vehicle_def->boost_peak_power - 1.0f) + 1.0f;
     float angle = (float)atan2(throttle.j, throttle.i);
     float forward_fraction = (1.5707964f - (float)fabs(angle)) / 1.5707964f;
@@ -121,11 +121,11 @@ void c_vehicle_type_guardian::update_physics(long vehicle_index, s_havok_vehicle
     char *region_permutations;
     object_region_information *regions;
     object_get_region_information(vehicle_index, &region_count, &region_permutations, 0, &regions);
-    for (long index = 0; index < instance->definition->anti_gravity_points.count; ++index)
+    for (long index = 0; index < instance->physics->anti_gravity_points.count; ++index)
     {
         s_havok_vehicle_anti_gravity_point *wheel = &instance->anti_gravity_points[index];
         const s_havok_vehicle_anti_gravity_point_definition *wheel_definition =
-            &((const s_havok_vehicle_anti_gravity_point_definition *)instance->definition->anti_gravity_points.address)[index];
+            &((const s_havok_vehicle_anti_gravity_point_definition *)instance->physics->anti_gravity_points.address)[index];
         wheel->strength = throttle_scale;
         if (TEST_BIT(wheel_definition->flags, 0) && VALID_INDEX(wheel_definition->damage_source_region_index, region_count))
             wheel->oscillation = wheel_definition->runtime_damage_state_errors[regions[wheel_definition->damage_source_region_index].state];

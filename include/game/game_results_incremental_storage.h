@@ -30,10 +30,10 @@ struct s_game_results_incremental_storage
     unsigned short map_name[32];
     long map_id;
     union { char scenario_path[260]; char map_path[260]; };
-    bool summary_valid;
-    long end_reason;
-    bool finish_valid;
-    long finish_value;
+    bool started;
+    long start_time;
+    bool finished;
+    long finish_time;
     unsigned char final_flags[3];
     s_game_results_player_data players[16];
     s_game_results_teams teams;
@@ -50,7 +50,7 @@ typedef char incremental_unique_id_offset[(offsetof(s_game_results_incremental_s
 typedef char incremental_game_variant_offset[(offsetof(s_game_results_incremental_storage, game_variant) == 0x70) ? 1 : -1];
 typedef char incremental_map_id_offset[(offsetof(s_game_results_incremental_storage, map_id) == 0x314) ? 1 : -1];
 typedef char incremental_scenario_path_offset[(offsetof(s_game_results_incremental_storage, scenario_path) == 0x318) ? 1 : -1];
-typedef char incremental_finish_value_offset[(offsetof(s_game_results_incremental_storage, finish_value) == 0x428) ? 1 : -1];
+typedef char incremental_finish_time_offset[(offsetof(s_game_results_incremental_storage, finish_time) == 0x428) ? 1 : -1];
 typedef char incremental_players_offset[(offsetof(s_game_results_incremental_storage, players) == 0x430) ? 1 : -1];
 
 #endif

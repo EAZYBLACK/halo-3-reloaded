@@ -36,17 +36,17 @@ extern "C" bool render_transparents_test_sort_order(unsigned short index_a, unsi
     s_transparent_types *b = &records[index_b];
     if (a->sort_layer != b->sort_layer)
         return a->sort_layer > b->sort_layer;
-    if (g_transparent_sort_mode == 2 && a->has_plane + b->has_plane == 1) {
+    if (g_transparent_sort_mode == 2 && a->use_plane + b->use_plane == 1) {
         struct { real_point3d point; float pad; real_plane3d plane; } l;
         bool behind;
         bool in_front;
-        if (a->has_plane) {
-            l.point = b->position;
+        if (a->use_plane) {
+            l.point = b->centroid;
             l.plane = a->plane;
             in_front = false;
             behind = true;
         } else {
-            l.point = a->position;
+            l.point = a->centroid;
             l.plane = b->plane;
             in_front = true;
             behind = false;
@@ -57,7 +57,7 @@ extern "C" bool render_transparents_test_sort_order(unsigned short index_a, unsi
             return behind;
         return in_front;
     }
-    return a->sort_key > b->sort_key;
+    return a->z_sort > b->z_sort;
 }
 
 // @address 0x18f888 ?render@c_transparency_renderer@@SAX_N@Z
@@ -71,11 +71,11 @@ void c_transparency_renderer::render(bool set_z_buffer)
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), D3DCULL_CW);
     if (!g_render_structure_globals.lightmap_geometry_valid)
         c_lighting_interface::setup_default_lighting();
-    long first_transparent = m_markers[m_current_marker_index].first_transparent_index;
+    long first_transparent = m_markers[m_current_marker_index].starting_transparent_index;
     long total_transparent_count = m_total_transparent_count;
     for (long transparent_index = first_transparent; transparent_index < total_transparent_count; ++transparent_index) {
         s_transparent_types *transparent = &transparents[transparent_sorted_order.get_order_entry(transparent_index)];
-        transparent->render_callback(transparent->render_data, transparent->user_data);
+        transparent->render_callback(transparent->render_data, transparent->user_context);
     }
 }
 
@@ -93,6 +93,6 @@ extern "C" long render_transparents_compute_side_votes(unsigned short index_a, u
     const s_transparent_types *b = &c_transparency_renderer::transparents[index_b];
     float sum = 0.0f;
     for (long i = 0; i < 9; ++i)
-        sum += render_transparents_sign(plane3d_distance_to_point(&b->plane, &a->sample_points[i])).value;
+        sum += render_transparents_sign(plane3d_distance_to_point(&b->plane, &a->anchor_points[i])).value;
     return (long)sum;
 }

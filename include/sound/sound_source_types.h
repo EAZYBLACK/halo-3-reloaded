@@ -8,10 +8,10 @@
 
 enum e_sound_source_bit
 {
-    _sound_source_minimum_distance_valid_bit = 2,
-    _sound_source_maximum_distance_valid_bit = 3,
-    _sound_source_bit8 = 8,
-    _sound_source_bit9 = 9
+    _sound_source_overrides_minimum_distance_bit = 2,
+    _sound_source_overrides_maximum_distance_bit = 3,
+    _sound_source_radioize_hack_bit = 8,
+    _sound_source_invert_rolloff_bit = 9
 };
 
 // Complete sound source layout, also read by the sound manager's source
@@ -46,7 +46,7 @@ struct s_sound_source
 #endif
         };
     };
-    float volume;
+    float scale;
     // The impulse setup writes the integer name slot; attenuation reads the
     // same word as a gain. Preserve both attested interpretations.
     union
@@ -58,7 +58,7 @@ struct s_sound_source
     real_quaternion orientation;
     real_vector3d velocity;
     s_location location;
-    float length;
+    float cylinder_height;
     float minimum_distance;
     float maximum_distance;
     unsigned short inner_cone_angle;

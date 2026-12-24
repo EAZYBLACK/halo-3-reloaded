@@ -190,15 +190,15 @@ void structure_instanced_geometry_marker_begin()
     s_structure_globals *structure_globals = get_structure_globals();
     structure_globals->instanced_geometry_marker_sequence++;
     structure_globals->instanced_geometry_marker_initialized = true;
-    structure_globals->marker.clear();
+    structure_globals->instance_geometry_magic_numbers.clear();
 }
 
 bool structure_instanced_geometry_mark(long bsp_index, long instanced_geometry_index)
 {
     s_structure_globals *structure_globals = get_structure_globals();
     long key = (bsp_index << 12) | instanced_geometry_index;
-    if (!structure_globals->marker.element_exists(instanced_geometry_index, bsp_index, (unsigned short)key)) {
-        bool result = structure_globals->marker.add_element(instanced_geometry_index, bsp_index, (unsigned short)key, -1);
+    if (!structure_globals->instance_geometry_magic_numbers.element_exists(instanced_geometry_index, bsp_index, (unsigned short)key)) {
+        bool result = structure_globals->instance_geometry_magic_numbers.add_element(instanced_geometry_index, bsp_index, (unsigned short)key, -1);
         return result;
     } else {
         return false;
@@ -211,7 +211,7 @@ unsigned char structure_instanced_geometry_mark_get_user_data(int target_bsp_ind
 {
     bool result = false;
     c_additive_hash<512, 4096, 3307, 3> *hash =
-        &(thread_structure_globals - 1)[get_current_thread_index()].marker;
+        &(thread_structure_globals - 1)[get_current_thread_index()].instance_geometry_magic_numbers;
     long *r = hash->element_exists(
         target_instanced_geometry_index, target_bsp_index,
             (unsigned short)((target_bsp_index << 12) | target_instanced_geometry_index));

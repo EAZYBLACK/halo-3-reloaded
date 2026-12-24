@@ -13,17 +13,17 @@ struct s_simulation_globals
 {
     bool initialized;
     bool fatal_error;
-    bool film_update_pending;
+    bool simulation_deferred;
     bool aborted;
-    unsigned long abort_time;
+    unsigned long simulation_aborted_timestamp;
     long abort_reason;
-    bool skip_next_world_reset;
+    bool simulation_in_initial_state;
     bool reset_in_progress;
     bool in_online_networked_session;
-    bool loading_saved_game;
+    bool gamestate_load_in_progress;
     bool recording_film;
-    bool saved_film_dispose_pending;
-    bool shutdown_requested;
+    bool must_close_saved_film;
+    bool performed_main_save_and_exit_campaign_immediately_this_map;
     unsigned char : 8;
     c_simulation_world *world;
     c_simulation_watcher *watcher;

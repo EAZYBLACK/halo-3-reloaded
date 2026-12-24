@@ -170,9 +170,9 @@ bool move_direction_start(long actor_index, long unit_index, cs_command *command
     vector3d_from_angle(&control->direction, command->angle * 0.017453292f);
     control->flags |= 4;
     control->index = -1;
-    if (command->index >= 0 && command->index <= 3)
+    if (command->atom_modifier >= 0 && command->atom_modifier <= 3)
     {
-        switch (command->index)
+        switch (command->atom_modifier)
         {
         case 0:
             control->index = 0;
@@ -349,11 +349,11 @@ bool vehicle_atom_start(long actor_index, long script_index, cs_command *command
     if (command->point_ref != -1)
     {
         actor_attach_to_vehicle(actor_index, command->point_ref, true);
-        if (command->seat_ref != -1)
+        if (command->ref_index2 != -1)
         {
             actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
             unit_seat_source seats[64];
-            short count = (short)hs_get_unit_seats(command->point_ref, command->seat_ref, _vehicle_seat_desire_any,
+            short count = (short)hs_get_unit_seats(command->point_ref, command->ref_index2, _vehicle_seat_desire_any,
                 _unit_seat_occupancy_empty, seats, 64);
             for (short i = 0; i < count; ++i)
             {
@@ -364,7 +364,7 @@ bool vehicle_atom_start(long actor_index, long script_index, cs_command *command
                     short seat_index = seat->seat_index;
                     if (seat_index != -1 && unit_has_seat_entrance_animation(actor->unit_index, vehicle_index, seat_index)
                         && ::unit_seat_get_occupant(vehicle_index, seat_index) == -1
-                        && !(_rotl(seat->definition->flags, 21) & 1))
+                        && !(_rotl(seat->seat->flags, 21) & 1))
                     {
                         actor_attach_to_seat(actor_index, seat->unit_index, seat->seat_index, 0.0f, true);
                         result = true;
@@ -418,7 +418,7 @@ short action_atom_update(long actor_index, long unit_index, cs_command *command,
 {
     short result = 0;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    if (actor->action.type != 0 && actor->action.type == 5)
+    if (actor->action.ai_action != 0 && actor->action.ai_action == 5)
         result = 2;
     else if (actor->unit_index != -1 && motor_animation_busy(actor->unit_index))
         result = 2;
@@ -430,12 +430,12 @@ bool vocalize_atom_start(long actor_index, long unit_index, cs_command *command,
 {
     unit_speech_item speech;
     memset(&speech, 0, sizeof(speech));
-    speech.type = 14;
-    speech.vocalization = command->index;
-    speech.pad10 = 0;
-    speech.delay = 0;
+    speech.priority = 14;
+    speech.vocalization = command->atom_modifier;
+    speech.ai_notification_delay = 0;
+    speech.pause_time = 0;
     speech.sound_index = -1;
-    speech.dialogue_index = -1;
+    speech.vocalization_record_index = -1;
     speech.information.type = -1;
     speech.information.subject = -1;
     speech.information.cause = -1;
@@ -611,7 +611,7 @@ short approach_update(long actor_index, long unit_index, cs_command *command, s_
         float stop_distance_squared = script->approach_distance_sq;
         orders.target_index = target_object;
         if (stop_distance_squared > 0.0f)
-            orders.f24 = sqrtf(stop_distance_squared) * 0.75f;
+            orders.destination_tolerance = sqrtf(stop_distance_squared) * 0.75f;
         actor_move(actor_index, &orders, 0);
     }
     return result;
@@ -621,13 +621,13 @@ short vocalize_atom_update(long actor_index, long atom_index, cs_command *comman
 {
     s_unit_dialogue_datum *unit = (s_unit_dialogue_datum *)object_get_and_verify_type(atom_index, _object_mask_biped);
     s_unit_dialogue *dialogue = (s_unit_dialogue *)((char *)unit + unit->dialogue_offset);
-    return (dialogue->current.type == 14) ? 2 : 0;
+    return (dialogue->current.priority == 14) ? 2 : 0;
 }
 
 bool die_atom_start(long actor_index, long object_index, cs_command *command, s_atom_control *control, long command_index)
 {
     object_datum *unit = (object_datum *)object_get_and_verify_type(object_index, _object_mask_biped);
-    if (command->index == 1)
+    if (command->atom_modifier == 1)
         unit->damage_flags |= 0x80;
     else
         unit->damage_flags |= 0x40;
@@ -644,7 +644,7 @@ short behavior_atom_update(long actor_index, long atom_index, cs_command *comman
     else
     {
         atom->flags = flags | 0x100;
-        *global_new_behavior = command->index;
+        *global_new_behavior = command->atom_modifier;
     }
     return result;
 }
@@ -655,11 +655,11 @@ short behavior_atom_update(long actor_index, long atom_index, cs_command *comman
 inline void ai_atoms_formation_setup(long actor_index, short formation, long ai_index,
     long point_ref, long seat, c_formation_data *state)
 {
-    state->formation = formation;
-    state->formation_requested = 1;
+    state->type = formation;
+    state->valid = 1;
     state->ai_index = ai_index;
     state->point_ref = point_ref;
-    state->seat = seat;
+    state->point_ref_destination = seat;
 }
 
 // @address 0x580d80 ?formation_atom_update@@YAFJJPAUcs_command@@PAUs_atom_control@@J@Z
@@ -673,12 +673,12 @@ short formation_atom_update(long actor_index, long atom_index, cs_command *comma
         long point = command->point_ref;
         if (valid_point_ref(point))
         {
-            long seat = command->seat_ref;
+            long seat = command->ref_index2;
             if (valid_point_ref(seat))
             {
                 c_formation_data *state = (c_formation_data *)global_new_state_data;
-                ai_atoms_formation_setup(actor_index, command->index, command->formation_index,
-                    command->point_ref, command->seat_ref, state);
+                ai_atoms_formation_setup(actor_index, command->atom_modifier, command->formation_index,
+                    command->point_ref, command->ref_index2, state);
                 control->flags |= 0x100;
                 *global_new_behavior = 192;
             }
@@ -794,8 +794,8 @@ bool cs_movement_perform(long actor_index, cs_command *command, long command_ind
             case _ai_atom_fly_by:
             case _ai_atom_fly_to_and_face:
                 orders.to_air_point(&point->position);
-                orders.flags.set(_destination_flag_2, air);
-                orders.f24 = command->parameter;
+                orders.flags.set(_destination_keep_moving_bit, air);
+                orders.destination_tolerance = command->parameter;
                 break;
             case _ai_atom_go_to:
             case _ai_atom_go_by:
@@ -811,7 +811,7 @@ bool cs_movement_perform(long actor_index, cs_command *command, long command_ind
                     else
                         orders.flags.m_storage &= ~4;
                     if (set_radius)
-                        orders.f20 = command->parameter;
+                        orders.scripted_goal_throttle = command->parameter;
                 }
                 else
                     v = false;
@@ -825,7 +825,7 @@ bool cs_movement_perform(long actor_index, cs_command *command, long command_ind
                     real_vector3d euler;
                     vector3d_from_euler_angles2d(&euler, &point->facing);
                     orders.to_point(&point->position, sector);
-                    v = orders.posture(actor_index, &point->position, &euler, command->seat_ref);
+                    v = orders.posture(actor_index, &point->position, &euler, command->ref_index2);
                 }
                 else
                     v = false;
@@ -837,10 +837,10 @@ bool cs_movement_perform(long actor_index, cs_command *command, long command_ind
             if (v)
             {
                 signed char type = command->atom_type;
-                if (type >= _ai_atom_go_by && (type <= _ai_atom_go_to_and_face || type == _ai_atom_fly_to_and_face) && valid_point_ref(command->seat_ref))
+                if (type >= _ai_atom_go_by && (type <= _ai_atom_go_to_and_face || type == _ai_atom_fly_to_and_face) && valid_point_ref(command->ref_index2))
                 {
-                    cs_point_set *seat_set = cs_get_point_set((command->seat_ref >> 16) & 0xffff);
-                    cs_point *seat_point = TAG_BLOCK_GET_ELEMENT(&seat_set->points, command->seat_ref & 0xffff, cs_point);
+                    cs_point_set *seat_set = cs_get_point_set((command->ref_index2 >> 16) & 0xffff);
+                    cs_point *seat_point = TAG_BLOCK_GET_ELEMENT(&seat_set->points, command->ref_index2 & 0xffff, cs_point);
                     ai_vector_from_points3d(&point->position, &seat_point->position, &orders.m_destination_facing);
                     if (normalize3d(&orders.m_destination_facing) != 0.0f)
                     {
@@ -869,7 +869,7 @@ bool move_atom_start(long actor_index, long unit_index, cs_command *command, s_a
         valid = false;
     else if (command->atom_type >= _ai_atom_go_by && (command->atom_type <= _ai_atom_go_to_and_face || command->atom_type == _ai_atom_fly_to_and_face))
     {
-        if (!valid_point_ref(command->seat_ref))
+        if (!valid_point_ref(command->ref_index2))
             valid = false;
     }
     if (valid)
@@ -1304,9 +1304,9 @@ short approach_object_update(long actor_index, long unit_index, cs_command *comm
                         // match: 0x57fe40: the request is cleared a second time before its type is set.
                         memset(&request, 0, sizeof(request));
                         request.type = _action_melee_ai;
-                        request.melee_ai.melee_type = 0;
-                        request.melee_ai.has_vector = true;
-                        request.melee_ai.vector = direction.xy;
+                        request.melee_ai.melee_direction = 0;
+                        request.melee_ai.align_facing = true;
+                        request.melee_ai.alignment_vector = direction.xy;
                         action_submit(actor->unit_index, &request);
                     }
                 }

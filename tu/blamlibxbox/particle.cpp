@@ -365,7 +365,7 @@ extern "C" void particle_handle_impact_effect(c_particle *particle, s_particle_c
         const real_vector3d *direction = &impact->direction;
         const real_vector3d *normal = &impact->normal;
         material_effect_find_effects(false, &impact->position, source->reference.index,
-            k_global_material_type_invalid, particle_material_from_index(target_material_index), true, _effect_type_particle_impact,
+            k_global_material_type_invalid, particle_material_from_index(target_material_index), true, _material_effect_collision_small,
             (e_sweetener_size)sweetener_size, material_effect_values);
         effect_spawn_impact_effects(material_effect_values, &impact->position, normal, direction, &location, 0);
         game_sound_new_material_effect_sounds(material_effect_values, &impact->position, normal, direction, (const long *)&location, -1, intensity);
@@ -385,8 +385,8 @@ extern "C" void particle_handle_collision_event(const c_particle *particle, long
     const c_particle_system *part = &((c_particle_system *)particles->data)[(location->system_index & 0xffffUL)];
     const s_effect_definition *tag = (const s_effect_definition *)
         global_tag_instances[datum_index_to_absolute_index(part->m_tag_index)].definition;
-    const c_particle_system_definition *group = &((const s_particle_movement_effect_event *)tag->events.address)[part->m_def_index]
-        .particle_systems[part->m_sub_index];
+    const c_particle_system_definition *group = &((const s_particle_movement_effect_event *)tag->events.address)[part->m_event_block_index]
+        .particle_systems[part->m_particle_system_definition_index];
     const s_particle_collision_effect *def;
     if (group->get_particle_definition_index() != -1)
         def = (const s_particle_collision_effect *)
@@ -412,7 +412,7 @@ extern "C" void particle_handle_collision_event(const c_particle *particle, long
                     const real_vector3d *direction;
                     const real_vector3d *velocity;
                     if (collision_event) {
-                        position = &collision_event->m_position;
+                        position = &collision_event->m_collision_point;
                         direction = &collision_event->m_forward;
                         velocity = &collision_event->m_normal;
                     } else {

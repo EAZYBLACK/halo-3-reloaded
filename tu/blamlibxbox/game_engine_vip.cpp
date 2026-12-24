@@ -90,7 +90,7 @@ __forceinline void c_area_set<t_area, k_count>::initialize(long type_mask, long 
 {
     m_team_designator = team_designator;
     m_area_type_flags = type_mask;
-    m_area_flags = match_flags;
+    m_area_iteration_match_flags = match_flags;
 }
 struct s_game_engine_state_data;
 struct s_game_engine_globals;
@@ -166,7 +166,7 @@ static __forceinline void vip_chud_submit_navpoint(long user_index, s_chud_navpo
 
 __forceinline void c_destination_zone::team_visited(e_multiplayer_team_designator team_designator)
 {
-    team_designator_flags.set(team_designator, true);
+    team_has_visited.set(team_designator, true);
     simulation_action_game_engine_globals_update(1 << (tls_game_engine_globals()->vip().destination_zones.get_absolute_index(this) + 15));
 }
 // @address 0x8e6428 g_game_engine_vip_variant
@@ -195,7 +195,7 @@ static __forceinline bool game_engine_vip_player_has_unit(long player_index)
 static __forceinline bool game_engine_vip_team_has_vip(e_multiplayer_team_designator team_designator)
 {
     bool result;
-    if (team_designator != _multiplayer_team_designator_none && tls_game_engine_globals()->vip().vip_player_indices[team_designator] != NONE)
+    if (team_designator != _multiplayer_team_designator_none && tls_game_engine_globals()->vip().vip_player_index[team_designator] != NONE)
         result = true;
     else
         result = false;
@@ -242,7 +242,7 @@ e_game_team c_vip_engine::get_defending_team_index() const
 static __forceinline const c_game_variant *game_engine_vip_current_variant()
 {
     s_game_options *options = &tls_game_globals()->options;
-    return options->game_mode == 2 ? &options->game_variant : 0;
+    return options->game_mode == 2 ? &options->multiplayer_variant : 0;
 }
 // @address 0x300ee8 ?initialize_for_new_map@c_vip_engine@@UBA_NXZ
 bool c_vip_engine::initialize_for_new_map() const
@@ -250,12 +250,12 @@ bool c_vip_engine::initialize_for_new_map() const
     s_vip_globals *vip = &tls_game_engine_globals()->vip();
     if (vip) {
         new (vip) s_vip_globals;
-        vip->vip_player_indices.set_all(-1);
+        vip->vip_player_index.set_all(-1);
         vip->defending_team_index = -1;
     }
     game_engine_vip_current_variant()->get_active_variant()->can_be_cast_to(_game_engine_vip, (const void **)&g_game_engine_vip_variant);
     // match: 0x300ee8: bind the array before the adjacent store to preserve its live range.
-    c_static_array<long, 8> *vip_player_indices = &tls_game_engine_globals()->vip().vip_player_indices;
+    c_static_array<long, 8> *vip_player_indices = &tls_game_engine_globals()->vip().vip_player_index;
     tls_game_engine_globals()->vip().defending_team_index = -1;
     vip_player_indices->set_all(-1);
     return true;
@@ -307,14 +307,14 @@ bool c_vip_engine::initialize_for_new_round() const
                     tls_game_engine_globals()->vip().defending_team_index = vip_next_active_team(_game_team_none);
                 event.cause_team_index = -1;
                 event.identifier = -1;
-                event.flags = -1;
+                event.audience_player_index = -1;
                 event.cause_player_index = -1;
                 event.effect_player_index = -1;
                 event.type = 7;
                 event.effect_team_index = -1;
                 event.data_word = -1;
                 event.event = 4;
-                event.data = 0;
+                event.event_quantity = 0;
                 event.cause_team_index = tls_game_engine_globals()->vip().defending_team_index;
                 game_engine_send_event(&event);
             }
@@ -337,8 +337,8 @@ void c_vip_engine::emit_game_start_event(long player_index) const
     if (!vip_game_is_predicted()) {
         s_game_engine_event_data event;
         event.event = 0;
-        event.data = 0;
-        event.flags = player_index;
+        event.event_quantity = 0;
+        event.audience_player_index = player_index;
         event.identifier = -1;
         event.type = 7;
         event.cause_player_index = -1;
@@ -355,9 +355,9 @@ void c_vip_engine::emit_game_start_event(long player_index) const
             event.effect_player_index = -1;
             event.effect_team_index = -1;
             event.event = 4;
-            event.data = 0;
+            event.event_quantity = 0;
             event.data_word = -1;
-            event.flags = player_index;
+            event.audience_player_index = player_index;
             event.cause_team_index = tls_game_engine_globals()->vip().defending_team_index;
             game_engine_send_event(&event);
         }
@@ -369,7 +369,7 @@ void c_vip_engine::player_changed_indices(long old_player_index, long new_player
 {
     if (vip_game_is_authoritative()) {
         for (long team_designator = 0; team_designator < 8; team_designator++) {
-            if (tls_game_engine_globals()->vip().vip_player_indices[team_designator] == old_player_index)
+            if (tls_game_engine_globals()->vip().vip_player_index[team_designator] == old_player_index)
                 set_team_vip((e_multiplayer_team_designator)team_designator, new_player_index);
         }
     }
@@ -384,7 +384,7 @@ void c_vip_engine::player_changed_teams(long player_index) const
 {
     if (vip_game_is_authoritative() && game_engine_in_round()) {
         for (long team_designator = 0; team_designator < 8; team_designator++) {
-            if (tls_game_engine_globals()->vip().vip_player_indices[team_designator] == player_index) {
+            if (tls_game_engine_globals()->vip().vip_player_index[team_designator] == player_index) {
                 set_team_vip((e_multiplayer_team_designator)team_designator, NONE);
                 sanity_check_vips();
             }
@@ -406,7 +406,7 @@ void c_vip_engine::player_changed_teams(long player_index) const
 
 static __forceinline const s_multiplayer_object_boundary_geometry_data *vip_team_influence_boundary(long team_designator)
 {
-    return &tls_game_engine_globals()->vip().influence_boundaries[team_designator];
+    return &tls_game_engine_globals()->vip().vip_influence_area[team_designator];
 }
 
 // @address 0x301588 ?apply_game_engine_traits_for_player@c_vip_engine@@UBAXJPAVc_player_traits@@@Z
@@ -426,7 +426,7 @@ void c_vip_engine::apply_game_engine_traits_for_player(long player_index, c_play
             return;
         }
     }
-    long vip_player_index = tls_game_engine_globals()->vip().vip_player_indices[team_designator];
+    long vip_player_index = tls_game_engine_globals()->vip().vip_player_index[team_designator];
     bool vip_has_unit = vip_player_index != NONE && player_get(vip_player_index)->unit_index != NONE;
     if (vip_has_unit && player_in_multiplayer_object_boundary(player_index, vip_team_influence_boundary(team_designator))) {
         player_traits->set(g_game_engine_vip_variant->get_vip_influence_traits(), false);
@@ -454,12 +454,12 @@ static __forceinline void game_engine_vip_initialize_event(s_game_engine_event_d
     event->type = 7;
     event->event = subtype;
     event->identifier = NONE;
-    event->flags = NONE;
+    event->audience_player_index = NONE;
     event->cause_player_index = NONE;
     event->cause_team_index = NONE;
     event->effect_player_index = NONE;
     event->effect_team_index = NONE;
-    event->data = 0;
+    event->event_quantity = 0;
     event->data_word = NONE;
 }
 static __forceinline void game_engine_vip_increment_statistic(long player_index, long statistic)
@@ -481,7 +481,7 @@ void c_vip_engine::player_update(long player_index) const
     if (player_is_vip(player_index, &team_designator)) {
         e_multiplayer_team_designator vip_team = team_designator;
         s_game_engine_globals *globals = tls_game_engine_globals();
-        calculate_influence_boundary_geometry(&globals->vip().influence_boundaries[vip_team], player_get(player_index)->unit_index);
+        calculate_influence_boundary_geometry(&globals->vip().vip_influence_area[vip_team], player_get(player_index)->unit_index);
         if (vip_game_is_authoritative() && game_engine_in_round()) {
             if (g_game_engine_vip_variant->get_destination_zones_enabled()) {
                 c_destination_zone *zone = globals->vip().destination_zones.find_selected_area();
@@ -509,7 +509,7 @@ void c_vip_engine::player_update(long player_index) const
         }
     } else if (vip_game_is_authoritative() && game_engine_in_round()) {
         if (game_engine_vip_team_has_vip(team_designator)) {
-            long vip_player_index = tls_game_engine_globals()->vip().vip_player_indices[team_designator];
+            long vip_player_index = tls_game_engine_globals()->vip().vip_player_index[team_designator];
             if (game_engine_vip_player_has_unit(vip_player_index)
                 && player_in_multiplayer_object_boundary(player_index, vip_team_influence_boundary(team_designator))
                 && game_engine_vip_second_elapsed())
@@ -533,12 +533,12 @@ void c_vip_engine::player_just_spawned(long player_index) const
     event.type = 7;
     event.event = 1;
     event.identifier = -1;
-    event.flags = -1;
+    event.audience_player_index = -1;
     event.cause_player_index = player_index;
     event.cause_team_index = -1;
     event.effect_player_index = -1;
     event.effect_team_index = -1;
-    event.data = 0;
+    event.event_quantity = 0;
     event.data_word = -1;
     unsigned short index = (unsigned short)player_index;
     game_engine_send_event(&event);
@@ -553,12 +553,12 @@ void c_vip_engine::submit_nav_points(long user_index, long target_player_index) 
         long player_index = vip_player_index_from_user_index(user_index);
         s_chud_navpoint navpoint;
         navpoint.flags = 65;
-        navpoint.name[0] = 0;
+        navpoint.navpoint_text[0] = 0;
         navpoint.type = 2;
         navpoint.icon = 4;
-        navpoint.state = !player_is_vip(player_index, 0);
-        navpoint.object_index = 0;
-        navpoint.scale = 1.0f;
+        navpoint.color_type = !player_is_vip(player_index, 0);
+        navpoint.navpoint_identifier = 0;
+        navpoint.alpha = 1.0f;
         area->get_center(&navpoint.position);
         vip_chud_submit_navpoint(user_index, &navpoint);
     }
@@ -588,7 +588,7 @@ void c_vip_engine::get_hud_interface_state(long player_index, game_engine_interf
     if (player_is_vip(player_index, &team_designator)) {
         state->variant_custom_flags |= 1;
     } else if (team_designator != _multiplayer_team_designator_none) {
-        long vip_player_index = tls_game_engine_globals()->vip().vip_player_indices[team_designator];
+        long vip_player_index = tls_game_engine_globals()->vip().vip_player_index[team_designator];
         bool vip_has_unit = vip_player_index != NONE && player_get(vip_player_index)->unit_index != NONE;
         if (vip_has_unit && player_in_multiplayer_object_boundary(player_index, vip_team_influence_boundary(team_designator)))
             state->variant_custom_flags |= 2;
@@ -675,7 +675,7 @@ void c_vip_engine::build_simulation_update(unsigned long *update_mask, long stat
         build_global_update(global_update_mask, &changed_mask, (s_game_engine_state_data *)state);
     for (long team = 0; team < 8; ++team) {
         if (*update_mask & (1 << (team + 6))) {
-            long absolute_player_index = (unsigned short)tls_game_engine_globals()->vip().vip_player_indices[team];
+            long absolute_player_index = (unsigned short)tls_game_engine_globals()->vip().vip_player_index[team];
             if (state->team_vip[team] != absolute_player_index) {
                 state->team_vip[team] = (short)absolute_player_index;
                 changed_mask |= 1 << (team + 6);
@@ -684,8 +684,8 @@ void c_vip_engine::build_simulation_update(unsigned long *update_mask, long stat
     }
     for (long zone = 0; zone < tls_game_engine_globals()->vip().destination_zones.get_area_count(); ++zone) {
         if (*update_mask & (1 << (zone + 15))) {
-            if (state->zone_data[zone] != tls_game_engine_globals()->vip().destination_zones[zone].team_designator_flags) {
-                state->zone_data[zone] = tls_game_engine_globals()->vip().destination_zones[zone].team_designator_flags;
+            if (state->zone_data[zone] != tls_game_engine_globals()->vip().destination_zones[zone].team_has_visited) {
+                state->zone_data[zone] = tls_game_engine_globals()->vip().destination_zones[zone].team_has_visited;
                 changed_mask |= 1 << (zone + 15);
             }
         }
@@ -709,11 +709,11 @@ bool c_vip_engine::apply_simulation_update(unsigned long update_mask, long state
         result = result && apply_global_update(global_update_mask, (const s_game_engine_state_data *)state);
     for (long team = 0; team < 8; ++team) {
         if (update_mask & (1 << (team + 6)))
-            tls_game_engine_globals()->vip().vip_player_indices[team] = vip_player_index_from_absolute_index(state->team_vip[team]);
+            tls_game_engine_globals()->vip().vip_player_index[team] = vip_player_index_from_absolute_index(state->team_vip[team]);
     }
     for (long zone = 0; zone < 12; ++zone) {
         if (update_mask & (1 << (zone + 15)))
-            tls_game_engine_globals()->vip().destination_zones[zone].team_designator_flags.set_unsafe(state->zone_data[zone]);
+            tls_game_engine_globals()->vip().destination_zones[zone].team_has_visited.set_unsafe(state->zone_data[zone]);
     }
     if (update_mask & 0x10000000)
         tls_game_engine_globals()->vip().defending_team_index = state->defending_team;
@@ -727,7 +727,7 @@ bool player_was_vip(long player_index, e_multiplayer_team_designator *team_desig
         = game_engine_team_index_to_team_designator((e_game_team)player_get(player_index)->configuration.host.team_index);
     if (team_designator)
         *team_designator = designator;
-    return designator != _multiplayer_team_designator_none && tls_game_engine_globals()->vip().vip_player_indices[designator] == player_index;
+    return designator != _multiplayer_team_designator_none && tls_game_engine_globals()->vip().vip_player_index[designator] == player_index;
 }
 
 // 0x2ecf20
@@ -743,7 +743,7 @@ static __forceinline bool vip_player_was_vip_inline(long player_index)
 {
     player_datum *player = (player_datum *)(tls_player_data()->data + (player_index & 0xffff) * sizeof(player_datum));
     e_multiplayer_team_designator team = game_engine_team_index_to_team_designator((e_game_team)player->configuration.host.team_index);
-    return team != _multiplayer_team_designator_none && tls_game_engine_globals()->vip().vip_player_indices[team] == player_index;
+    return team != _multiplayer_team_designator_none && tls_game_engine_globals()->vip().vip_player_index[team] == player_index;
 }
 
 // @address 0x302910 ?randomly_choose_vip@@YAXW4e_multiplayer_team_designator@@@Z
@@ -780,12 +780,12 @@ void set_team_vip(e_multiplayer_team_designator team_designator, long player_ind
         if (tls_game_engine_globals()->vip().defending_team_index != tls_game_engine_globals()->team_mapping[team_designator])
             invalid_team = true;
     }
-    if (player_index != tls_game_engine_globals()->vip().vip_player_indices[team_designator] && !invalid_team) {
+    if (player_index != tls_game_engine_globals()->vip().vip_player_index[team_designator] && !invalid_team) {
         if (game_engine_in_round() && player_index != NONE) {
             if (g_game_engine_vip_variant->get_zone_movement() == 10)
                 vip_select_next_destination_zone(true);
         }
-        tls_game_engine_globals()->vip().vip_player_indices[team_designator] = player_index;
+        tls_game_engine_globals()->vip().vip_player_index[team_designator] = player_index;
         simulation_action_game_engine_globals_update(1 << (team_designator + 6));
     }
 }
@@ -805,12 +805,12 @@ extern "C" void vip_select_next_destination_zone(unsigned char send_event)
     event.type = 7;
     event.event = 6;
     event.identifier = -1;
-    event.flags = -1;
+    event.audience_player_index = -1;
     event.cause_player_index = -1;
     event.cause_team_index = -1;
     event.effect_player_index = -1;
     event.effect_team_index = -1;
-    event.data = 0;
+    event.event_quantity = 0;
     event.data_word = -1;
     game_engine_send_event(&event);
 }
@@ -821,10 +821,10 @@ void sanity_check_vips()
     c_game_engine_vip_variant *variant = g_game_engine_vip_variant;
     for (long team_designator = 0; team_designator < 8; team_designator++) {
         if ((game_engine_vip_team_has_vip((e_multiplayer_team_designator)team_designator)
-                && (!vip_datum_try_and_get(tls_player_data(), tls_game_engine_globals()->vip().vip_player_indices[team_designator])
-                    || (player_get(tls_game_engine_globals()->vip().vip_player_indices[team_designator])->flags & 2) != 0
+                && (!vip_datum_try_and_get(tls_player_data(), tls_game_engine_globals()->vip().vip_player_index[team_designator])
+                    || (player_get(tls_game_engine_globals()->vip().vip_player_index[team_designator])->flags & 2) != 0
                     || game_engine_team_index_to_team_designator((e_game_team)((player_datum *)datum_try_and_get(tls_player_data(),
-                        tls_game_engine_globals()->vip().vip_player_indices[team_designator]))->configuration.host.team_index) != team_designator))
+                        tls_game_engine_globals()->vip().vip_player_index[team_designator]))->configuration.host.team_index) != team_designator))
             || (variant->get_single_vip() && team_designator != _multiplayer_team_designator_first)) {
             set_team_vip((e_multiplayer_team_designator)team_designator, NONE);
             variant = g_game_engine_vip_variant;
@@ -857,10 +857,10 @@ void c_area_set<t_area, k_count>::select_area(e_area_cycle_options area_cycle_op
         if (current_area)
             current_area->set_selected(false);
         else
-            area_cycle_options = _area_cycle_in_order;
+            area_cycle_options = _area_cycle_sequential;
         t_area *selected_area = 0;
         switch (area_cycle_options) {
-        case _area_cycle_in_order: {
+        case _area_cycle_sequential: {
             if (m_area_count <= 0)
                 return;
             long current_index = !current_area ? NONE : get_absolute_index(current_area);
@@ -875,7 +875,7 @@ void c_area_set<t_area, k_count>::select_area(e_area_cycle_options area_cycle_op
             break;
         }
         default:
-            // match: 0x302f38: without it the random case gains a bne to the exit for out-of-range options, so the switch tests only _area_cycle_in_order
+            // match: 0x302f38: without it the random case gains a bne to the exit for out-of-range options, so the switch tests only _area_cycle_sequential
             __assume(0);
         }
         if (selected_area)
@@ -922,7 +922,7 @@ void c_area_set<t_area, k_count>::update_areas()
     c_game_engine_vip_object_iterator iterator;
     long count = 0;
 
-    iterator.begin(m_area_type_flags, 0, m_area_flags);
+    iterator.begin(m_area_type_flags, 0, m_area_iteration_match_flags);
     while (iterator.next() && count < 20) {
         long handle = iterator.get_index();
         s_multiplayer_object_properties *owner_data = game_engine_vip_object_get_owner_data(handle);
@@ -968,17 +968,17 @@ extern "C" void multiplayer_object_build_boundary_primitive(const vip_s_implicit
             {
                 s_implicit_geometry_primitive *primitive;
                 long primitive_type;
-                if (shape->type != 1)
+                if (shape->shape != 1)
                 {
-                    if (shape->type != 2)
+                    if (shape->shape != 2)
                     {
-                        if (shape->type != 3)
+                        if (shape->shape != 3)
                             return;
                         float b3 = shape->neg_height;
                         float b2 = shape->height;
-                        float b1 = shape->depth;
+                        float b1 = shape->box_length;
                         float b0 = shape->width;
-                        primitive = (s_implicit_geometry_primitive *)implicit_geometry_new_primitive(primitive_object_index, color, &shape->matrix);
+                        primitive = (s_implicit_geometry_primitive *)implicit_geometry_new_primitive(primitive_object_index, color, &shape->boundary_transform);
                         if (!primitive)
                             return;
                         primitive->parameters[2] = (float)fabs(b2);
@@ -992,7 +992,7 @@ extern "C" void multiplayer_object_build_boundary_primitive(const vip_s_implicit
                         float b3 = shape->neg_height;
                         float b2 = shape->height;
                         float b0 = shape->width;
-                        primitive = (s_implicit_geometry_primitive *)implicit_geometry_new_primitive(primitive_object_index, color, &shape->matrix);
+                        primitive = (s_implicit_geometry_primitive *)implicit_geometry_new_primitive(primitive_object_index, color, &shape->boundary_transform);
                         if (!primitive)
                             return;
                         primitive->parameters[1] = (float)fabs(b2);
@@ -1004,7 +1004,7 @@ extern "C" void multiplayer_object_build_boundary_primitive(const vip_s_implicit
                 else
                 {
                     float b0 = shape->width;
-                    primitive = (s_implicit_geometry_primitive *)implicit_geometry_new_primitive(primitive_object_index, color, &shape->matrix);
+                    primitive = (s_implicit_geometry_primitive *)implicit_geometry_new_primitive(primitive_object_index, color, &shape->boundary_transform);
                     if (!primitive)
                         return;
                     primitive->parameters[0] = b0;

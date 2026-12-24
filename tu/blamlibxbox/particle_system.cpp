@@ -190,18 +190,18 @@ long c_particle_system::create(const c_particle_system_definition *definition, l
                 system->set_flag(4, false);
             system->m_random_seed = seed;
             for (long i = 0; i < 4; i++)
-                system->m_random_values[i] = _real_random_range(&system->m_random_seed, 0.0f, 1.0f);
+                system->m_random_seeds[i] = _real_random_range(&system->m_random_seed, 0.0f, 1.0f);
             system->m_effect_index = effect_index;
             system->m_tag_index = tag_index;
-            system->m_type = definition->get_type();
-            system->m_next_system = -1;
-            system->m_previous_system = -1;
+            system->m_priority = definition->get_type();
+            system->m_next_sibling_index = -1;
+            system->m_previous_sibling_index = -1;
             system->m_first_location = -1;
             system->m_last_location = -1;
-            system->m_sub_index = (unsigned short)sub_index;
-            system->m_def_index = (unsigned char)def_index;
-            system->m_location_index = location_index;
-            system->m_count = 0;
+            system->m_particle_system_definition_index = (unsigned short)sub_index;
+            system->m_event_block_index = (unsigned char)def_index;
+            system->m_event_counter = location_index;
+            system->m_particle_count = 0;
             g_particle_system_type_created[type] = true;
         } else {
             g_particle_system_type_created[type] = false;
@@ -244,9 +244,9 @@ void c_particle_system::frame_advance_all(float dt)
         if (bit_test(system->m_flags, 5)) {
             long count = particle_system_pulse_emitters(system, dt);
             if (!(dt <= 0.0f))
-                system->m_count = (unsigned short)count;
+                system->m_particle_count = (unsigned short)count;
         }
-        if (!(dt <= 0.0f) && system->m_count == 0 && !bit_test(system->m_flags, 3)) {
+        if (!(dt <= 0.0f) && system->m_particle_count == 0 && !bit_test(system->m_flags, 3)) {
             long index = iterator.get_index();
             s_data_array *data_array = (s_data_array *)g_particle_system_data_array;
             c_particle_system *datum = datum_get<c_particle_system>(data_array, index);
@@ -255,9 +255,9 @@ void c_particle_system::frame_advance_all(float dt)
             keep = false;
         }
         if (keep) {
-            if ((short)system->m_count > 0 && particle_system_test_long_flag(particle->flags2, 12))
+            if ((short)system->m_particle_count > 0 && particle_system_test_long_flag(particle->m_appearance_flags, 12))
                 c_render_globals::set_depth_fade_active(true);
-            if ((short)system->m_count > 0 && particle_system_test_long_flag(particle->flags2, 13))
+            if ((short)system->m_particle_count > 0 && particle_system_test_long_flag(particle->m_appearance_flags, 13))
                 c_render_globals::set_distortion_active(true);
         }
     }
@@ -281,7 +281,7 @@ extern "C" float particle_location_compute_fade(const s_particle_location_datum 
         const c_atmosphere_setting *render_object =
             (const c_atmosphere_setting *)render_objects_get_cluster_element(system->m_location.cluster_reference, 0);
         if (render_object != 0)
-            return render_object->cluster_weight;
+            return render_object->effect_weight;
         return 0.0f;
     }
     if (location->state & 1)
@@ -321,14 +321,14 @@ extern "C" int particle_location_update_emitters(s_particle_location_datum *loca
 {
     long count = 0;
     c_particle_system *system = datum_get<c_particle_system>(g_particle_system_data_array, location->system_index);
-    location->scale = particle_location_compute_fade(location, -1);
-    if ((short)system->m_count > 0 && !(delta <= 0.0f)) {
-        long emitter_index = location->first_emitter_index;
+    location->lod_amount = particle_location_compute_fade(location, -1);
+    if ((short)system->m_particle_count > 0 && !(delta <= 0.0f)) {
+        long emitter_index = location->emitter_list_head;
         if (emitter_index != -1) {
             do {
                 c_particle_emitter *emitter = datum_get<c_particle_emitter>(g_particle_emitter_data, emitter_index);
                 count += particle_emitter_update_particles(emitter, state_list, delta);
-                emitter_index = emitter->m_next_emitter;
+                emitter_index = emitter->m_next_sibling_index;
             } while (emitter_index != -1);
         }
     }
@@ -352,18 +352,18 @@ static __forceinline bool particle_system_effect_should_frame_advance(long effec
 static __forceinline bool particle_system_effect_should_render(long effect_index, bool should_frame_advance)
 {
     const effect_datum *effect = datum_get<effect_datum>(tls_particle_effect_data_array(), effect_index);
-    return !particle_system_test_long_flag(effect->flags.get_unsafe(), _effect_culled_bit) && should_frame_advance;
+    return !particle_system_test_long_flag(effect->flags.get_unsafe(), _effect_invisible_bit) && should_frame_advance;
 }
 // @address 0x159db0 ?query_effect@c_particle_system@@QAAXXZ
 void c_particle_system::query_effect()
 {
     effect_update_particle_query_record(this);
-    switch (effect_get_event_status(m_effect_index, m_def_index, m_location_index, &m_age)) {
+    switch (effect_get_event_status(m_effect_index, m_event_block_index, m_event_counter, &m_age)) {
     case _event_status_invalid:
         set_flag(0x8, false);
         set_flag(0x10, false);
         break;
-    case _event_status_finished:
+    case _event_dormant:
         set_flag(0x10, false);
         break;
     case _event_status_active:
@@ -376,10 +376,10 @@ void c_particle_system::query_effect()
     if (m_effect_index == -1) {
         if (!bit_test(m_flags, 5) || bit_test(m_flags, 1) && bit_test(m_flags, 2)) {
             release_particles();
-            m_count = 0;
+            m_particle_count = 0;
         }
     } else {
-        short particle_count = (short)m_count;
+        short particle_count = (short)m_particle_count;
         set_flag(0x20, particle_system_effect_should_frame_advance(m_effect_index, particle_count));
         set_flag(0x40, particle_system_effect_should_render(m_effect_index, bit_test(m_flags, 5)));
     }
@@ -397,8 +397,8 @@ long c_particle_system::frame_advance(float delta)
             list.update_particle_location((const c_particle_location *)location);
             int updated_count = particle_location_update(location, delta, &list);
             particle_count += updated_count;
-            m_count += updated_count;
-            location_index = location->next_location_index;
+            m_particle_count += updated_count;
+            location_index = location->next_sibling_index;
         } while (location_index != -1);
     }
     return particle_count;
@@ -415,7 +415,7 @@ extern "C" long particle_system_pulse_emitters(c_particle_system *system, float 
             s_particle_location_datum *location = datum_get<s_particle_location_datum>(g_particle_location_data_array, location_index);
             list.update_particle_location((const c_particle_location *)location);
             count += particle_location_update_emitters(location, &list, delta);
-            location_index = location->next_location_index;
+            location_index = location->next_sibling_index;
         } while (location_index != -1);
     }
     system->m_flags |= 2;
@@ -432,18 +432,18 @@ __forceinline long s_particle_location_datum::get_index() const
 __forceinline void s_particle_location_datum::add_to_list(long *first, long *last)
 {
         long index = get_index();
-        next_location_index = -1;
+        next_sibling_index = -1;
         if ((*first) == -1)
             (*first) = index;
         if ((*last) != -1)
-            particle_system_location_get((*last))->next_location_index = index;
+            particle_system_location_get((*last))->next_sibling_index = index;
         (*last) = index;
 }
 // @address 0x152fb8 ?add_particle_location@c_particle_system@@QAAJXZ
 long c_particle_system::add_particle_location()
 {
     long location_index = particle_location_new(
-        m_type, (this - ((c_particle_system *)g_particle_system_data_array->data)) | (m_identifier << 16),
+        m_priority, (this - ((c_particle_system *)g_particle_system_data_array->data)) | (m_identifier << 16),
             (long)(_real_random_range(&m_random_seed, 0.0f, 1.0f) * 65535.0f));
     if (location_index != -1) {
         s_particle_location_datum *location = particle_system_location_get(location_index);
@@ -459,7 +459,7 @@ void c_particle_system::release_particles()
     if (location_index != -1) {
         long next_index;
         do {
-            next_index = datum_get<s_particle_location_datum>(g_particle_location_data_array, location_index)->next_location_index;
+            next_index = datum_get<s_particle_location_datum>(g_particle_location_data_array, location_index)->next_sibling_index;
             particle_location_delete(location_index);
             location_index = next_index;
         } while (next_index != -1);
@@ -471,9 +471,9 @@ extern "C" long particle_system_compute_visibility(const c_particle_system *syst
     const c_particle_definition *particle = definition->get_particle_definition();
 
     bool visible = 1;
-    unsigned long flags2 = particle->flags2;
+    unsigned long flags2 = particle->m_appearance_flags;
     long result = visible;
-    bool in_player_mask = ((short)system->m_player_mask & (visible << player_index)) != 0;
+    bool in_player_mask = ((short)system->m_first_person_user_mask & (visible << player_index)) != 0;
 
     if (_rotl(flags2, 19) & 1)
         result = 2;
@@ -523,7 +523,7 @@ static __forceinline bool particle_system_cinematic_active()
 extern "C" void particle_system_render(c_particle_system *system, long user_index, bool first_person, long pass)
 {
     const c_particle_system_definition *definition = system->get_particle_system_definition();
-    bool should_render = bit_test(system->m_flags, 6) && (short)system->m_count > 0 &&
+    bool should_render = bit_test(system->m_flags, 6) && (short)system->m_particle_count > 0 &&
         !definition->get_bit7() && (system->m_location.cluster_reference.bsp_index != -1 || particle_system_cinematic_active());
     if (should_render) {
         if (definition->get_bit13())
@@ -533,7 +533,7 @@ extern "C" void particle_system_render(c_particle_system *system, long user_inde
             do {
                 s_particle_location_datum *location = particle_system_location_get(location_index);
                 if (first_person == (location->state & 1) && particle_location_compute_fade(location, user_index) > 0.0f) {
-                    long emitter_index = location->first_emitter_index;
+                    long emitter_index = location->emitter_list_head;
                     while (emitter_index != -1) {
                         c_particle_emitter *emitter = datum_get<c_particle_emitter>(g_particle_emitter_data, emitter_index);
                         particle_emitter_render(emitter, pass);
@@ -541,10 +541,10 @@ extern "C" void particle_system_render(c_particle_system *system, long user_inde
                             location->state |= 4;
                         if (bit_test(emitter->m_flags, 1))
                             location->state |= 8;
-                        emitter_index = emitter->m_next_emitter;
+                        emitter_index = emitter->m_next_sibling_index;
                     }
                 }
-                location_index = location->next_location_index;
+                location_index = location->next_sibling_index;
             } while (location_index != -1);
         }
     }
@@ -627,8 +627,8 @@ void c_particle_system::remove_further_particle_locations(long location_index)
 {
     long next_index;
     if (location_index != -1) {
-        next_index = particle_system_location_get(location_index)->next_location_index;
-        particle_system_location_get(location_index)->next_location_index = -1;
+        next_index = particle_system_location_get(location_index)->next_sibling_index;
+        particle_system_location_get(location_index)->next_sibling_index = -1;
         this->m_last_location = location_index;
     } else {
         next_index = this->m_first_location;
@@ -636,7 +636,7 @@ void c_particle_system::remove_further_particle_locations(long location_index)
         this->m_last_location = -1;
     }
     while (next_index != -1) {
-        long next = datum_get<s_particle_location_datum>(g_particle_location_data_array, next_index)->next_location_index;
+        long next = datum_get<s_particle_location_datum>(g_particle_location_data_array, next_index)->next_sibling_index;
         particle_location_delete(next_index);
         next_index = next;
     }
@@ -667,14 +667,14 @@ inline float particle_system_lod::compute_distance_fade(const c_particle_system 
     if (!definition->get_distance_fade_disabled()) {
         if (!definition->get_distance_in_world_units())
             scaled = g_particle_inv_render_delta * scaled;
-        if (scaled <= definition->near_cutoff_distance)
+        if (scaled <= definition->lod_in_distance)
             return zero;
-        if (scaled >= definition->far_cutoff_distance)
+        if (scaled >= definition->lod_out_distance)
             return zero;
-        if (scaled < definition->near_cutoff_distance + definition->near_fade_range)
-            return (scaled - definition->near_cutoff_distance) * definition->near_fade_scale;
-        if (scaled > definition->far_cutoff_distance - definition->far_fade_range)
-            return (definition->far_cutoff_distance - scaled) * definition->far_fade_scale;
+        if (scaled < definition->lod_in_distance + definition->lod_in_feather_distance)
+            return (scaled - definition->lod_in_distance) * definition->inverse_lod_in_feather_distance;
+        if (scaled > definition->lod_out_distance - definition->lod_out_feather_distance)
+            return (definition->lod_out_distance - scaled) * definition->inverse_lod_out_feather_distance;
     }
 #if defined(_XBOX) && !defined(__clang__)
     return real_constant_pool_one();

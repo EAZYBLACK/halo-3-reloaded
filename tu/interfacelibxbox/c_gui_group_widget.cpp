@@ -77,7 +77,7 @@ void c_gui_group_widget::initialize(const s_group_widget_block *group_widget_blo
     }
     if (create_children)
         create_and_add_children_from_definition();
-    m_name = m_definition.name;
+    m_name = m_definition.widget_identifier;
     c_gui_widget::initialize();
 }
 
@@ -141,9 +141,9 @@ bool c_gui_group_widget::contains_submenu_control_definition(long submenu_name,
                     tag_get('lst3', list_widget->list_widget_template.index));
                 is_submenu |= (template_definition->core.flags & 8) != 0;
             }
-            if (is_submenu && (list_widget->definition.core.name == submenu_name ||
-                ((list_widget->definition.core.name == -1 || list_widget->definition.core.name == 0) &&
-                 referenced_definition != 0 && referenced_definition->core.name == submenu_name)))
+            if (is_submenu && (list_widget->definition.core.widget_identifier == submenu_name ||
+                ((list_widget->definition.core.widget_identifier == -1 || list_widget->definition.core.widget_identifier == 0) &&
+                 referenced_definition != 0 && referenced_definition->core.widget_identifier == submenu_name)))
             {
                 *submenu_definition = *list_widget;
                 found = true;
@@ -178,7 +178,7 @@ void c_gui_button_key_widget::initialize(const s_button_key_block *button_key_bl
     }
     if (create_children)
         create_and_add_children_from_definition();
-    m_name = m_definition.name;
+    m_name = m_definition.widget_identifier;
     c_gui_widget::initialize();
 }
 

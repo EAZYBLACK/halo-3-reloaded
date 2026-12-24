@@ -99,7 +99,7 @@ void c_network_channel::allocate(unsigned long flags, const char *name, c_networ
     register_base_client(49, (c_network_channel_client *)connection);
     c_network_message_queue *queue = &m_message_queue;
     queue->reset();
-    queue->m_initialized = 1;
+    queue->m_allocated = 1;
     queue->m_name = NULL;
     queue->m_message_types = types;
     register_base_client(25, (c_network_channel_client *)queue);
@@ -134,7 +134,7 @@ void c_network_channel::open(const transport_address *remote_address, bool shoul
         queue->m_outgoing_window.open(queue->m_outgoing_window.newest_sequence_number() + 1);
         memset(fragment, 0, sizeof(*fragment));
         fragment->size = 32;
-        queue->m_connect_establish_pending = true;
+        queue->m_first_fragment_reserved = true;
     }
 }
 
@@ -218,15 +218,15 @@ void c_network_channel::update_packet_delivery()
     e_network_packet_event packet_event;
     while ((packet_event = m_connection.get_packet_event(&sequence_number, &size_on_wire, &round_trip_msec)) != _network_packet_event_none)
     {
-        if (packet_event == _network_packet_event_acknowledged || packet_event == _network_packet_event_delivered)
+        if (packet_event == _network_packet_event_acknowledged || packet_event == _network_packet_event_retired_acknowledged)
         {
             c_network_channel *channel = this;
-            channel->record_activity(_network_channel_activity_packet_delivery);
+            channel->record_activity(_network_channel_activity_receive_acknowledgement);
             if (channel->m_state == _network_channel_state_established)
                 channel->establish_connection();
         }
 #if !defined(_XBOX) || defined(__clang__)
-        if (packet_event == _network_packet_event_delivered_late) PD_ADD(PM_PACKET_LATE, 1);
+        if (packet_event == _network_packet_event_retired) PD_ADD(PM_PACKET_LATE, 1);
         if (packet_event == _network_packet_event_lost) PD_ADD(PM_PACKET_LOSS, 1);
         PD_EVENT(PD_CHANNEL, packet_event, size_on_wire, round_trip_msec, simulation_attached());
 #endif
@@ -238,7 +238,7 @@ void c_network_channel::update_packet_delivery()
             while (iterator_next(&iterator))
                 iterator.client->notify_packet_acknowledged(sequence_number);
         }
-        if (packet_event == _network_packet_event_delivered || packet_event == _network_packet_event_delivered_late ||
+        if (packet_event == _network_packet_event_retired_acknowledged || packet_event == _network_packet_event_retired ||
             packet_event == _network_packet_event_lost)
         {
             bool lost = packet_event == _network_packet_event_lost;
@@ -360,7 +360,7 @@ bool c_network_channel::iterator_next(s_client_iterator *__restrict iterator) co
 
 bool c_network_channel_simulation_gatekeeper::write_to_packet(long, c_bitstream *bitstream, long, long)
 {
-    bitstream->write_bool("simulation-data", m_initialized);
+    bitstream->write_bool("simulation-data", m_write_simulation_data_available);
     return false;
 }
 
@@ -369,8 +369,8 @@ e_network_read_result c_network_channel_simulation_gatekeeper::read_from_packet(
 {
     e_network_read_result result = _network_read_result_success;
     bool simulation_data = packet->read_bool("simulation-data");
-    if (simulation_data != m_active)
-        result = _network_read_result_failure;
+    if (simulation_data != m_read_simulation_data_expected)
+        result = _network_read_result_premature_stop;
     return result;
 }
 
@@ -418,14 +418,14 @@ void c_network_channel::send_packet(c_bitstream *packet, bool sequenced, bool fo
         packet->begin_writing(8, 0, false);
         long space_available = packet->get_space_left_in_bits();
         unsigned long client_flags;
-        if (m_simulation_interface && m_simulation_interface->m_send_data_expected)
+        if (m_simulation_interface && m_simulation_interface->m_established)
         {
-            m_gatekeeper.m_initialized = true;
+            m_gatekeeper.m_write_simulation_data_available = true;
             client_flags = 0;
         }
         else
         {
-            m_gatekeeper.m_initialized = false;
+            m_gatekeeper.m_write_simulation_data_available = false;
             client_flags = 1;
         }
         s_client_iterator iterator;
@@ -510,14 +510,14 @@ bool c_network_channel::receive_packet(c_bitstream *packet, long size_on_wire, b
     if (!consistency_check)
         packet->begin_reading();
     unsigned long client_flags;
-    if (m_simulation_interface && m_simulation_interface->m_send_data_expected)
+    if (m_simulation_interface && m_simulation_interface->m_established)
     {
-        m_gatekeeper.m_active = true;
+        m_gatekeeper.m_read_simulation_data_expected = true;
         client_flags = 0;
     }
     else
     {
-        m_gatekeeper.m_active = false;
+        m_gatekeeper.m_read_simulation_data_expected = false;
         client_flags = 1;
     }
     s_client_iterator iterator;
@@ -533,21 +533,21 @@ bool c_network_channel::receive_packet(c_bitstream *packet, long size_on_wire, b
         long filler_size = packet->read_integer("filler-size-bits", 14);
         if (filler_size < 1 || filler_size > 0x3000)
         {
-            problem = _network_read_result_error;
+            problem = _network_read_result_corrupt;
         }
         else
         {
             unsigned char filler[1536];
             packet->read_raw_data("filler", filler, filler_size);
             if (packet->error_occurred())
-                problem = _network_read_result_error;
+                problem = _network_read_result_corrupt;
         }
     }
     if (packet->error_occurred())
-        problem = _network_read_result_error;
+        problem = _network_read_result_corrupt;
     switch (problem)
     {
-    case _network_read_result_failure:
+    case _network_read_result_premature_stop:
         packet->discard_remaining_data();
     case _network_read_result_success:
         packet->finish_reading();
@@ -572,7 +572,7 @@ bool c_network_channel::receive_packet(c_bitstream *packet, long size_on_wire, b
         break;
     case _network_read_result_discard:
         break;
-    case _network_read_result_error:
+    case _network_read_result_corrupt:
         break;
     default:
         // match: 0x42f1e0: unreachable hint omits dead branch check
@@ -614,7 +614,7 @@ bool c_network_channel::idle()
         bool force_heartbeat = false;
         bool send_sequenced = false;
         unsigned long flags;
-        if (m_simulation_interface && m_simulation_interface->m_send_data_expected)
+        if (m_simulation_interface && m_simulation_interface->m_established)
             flags = 0;
         else
             flags = 1;

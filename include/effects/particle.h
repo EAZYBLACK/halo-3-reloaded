@@ -54,12 +54,12 @@ public:
 
     short m_identifier;
     unsigned short m_flags;
-    long m_next_index;
+    long m_next_particle;
     long m_emitter_index;
-    unsigned long m_gpu_index;
+    unsigned long m_gpu_address;
     float m_age;
     float m_inverse_lifespan;
-    float m_correlation_1;
+    float m_emission_time;
     unsigned short m_random_seed[8];
     union {
         real_point3d m_position;
@@ -67,7 +67,7 @@ public:
     };
     real_vector3d m_velocity;
     float m_rotational_velocity;
-    float m_random_offset;
+    float m_physical_rotation;
     real_argb_color m_color;
     real_vector3d m_axis;
     s_property_values m_property_values;

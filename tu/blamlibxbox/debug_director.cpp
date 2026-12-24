@@ -51,13 +51,13 @@ bool c_debug_director::should_draw_hud_saved_film() const
 // @address 0x2a4e58 ?inhibits_facing@c_debug_director@@UBA_NXZ
 bool c_debug_director::inhibits_facing() const
 {
-    return m_inhibits_facing;
+    return m_input_inhibited;
 }
 
 // @address 0x2a4e58 ?inhibits_input@c_debug_director@@UBA_NXZ
 bool c_debug_director::inhibits_input() const
 {
-    return m_inhibits_facing;
+    return m_input_inhibited;
 }
 
 // @address 0x2a4e60 ?changed_camera@c_debug_director@@AAAXXZ
@@ -66,13 +66,13 @@ void c_debug_director::changed_camera()
     set_camera_mode(k_debug_director_camera_modes[m_camera_index], 0.0f, 0);
     if (get_camera()->get_type() == _camera_mode_flying)
     {
-        m_inhibits_facing = true;
+        m_input_inhibited = true;
         debug_director_flags_set(&m_camera.m_flags, 2, false);
         return;
     }
     else
     {
-        m_inhibits_facing = false;
+        m_input_inhibited = false;
     }
 }
 
@@ -87,8 +87,8 @@ void c_debug_director::update(float dt)
         s_game_input_state *input_state = &input_abstraction_globals.input_states[controller_index];
         c_abstract_button *buttons = input_state->buttons;
         c_abstract_button *mode_button = &buttons[12];
-        if (buttons[0].m_alternate_button_index != -1)
-            buttons[0].m_alternate_button_index = -1;
+        if (buttons[0].m_button_locked_index != -1)
+            buttons[0].m_button_locked_index = -1;
         bool long_press = mode_button->down_msec() >= 1000;
         if (long_press)
         {
@@ -101,9 +101,9 @@ void c_debug_director::update(float dt)
             c_abstract_button *facing_button = &buttons[9];
             if (facing_button->down_frames() == 1)
             {
-                m_inhibits_facing = !m_inhibits_facing;
+                m_input_inhibited = !m_input_inhibited;
                 facing_button->m_flags |= 1;
-                if (m_inhibits_facing)
+                if (m_input_inhibited)
                 {
                     set_camera_mode(_camera_mode_flying, 0.0f, 0);
                     debug_director_flags_set(&m_camera.m_flags, 2, false);

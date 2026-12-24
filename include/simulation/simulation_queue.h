@@ -40,7 +40,7 @@ public:
     {
         long result = 0;
         if (initialized)
-            result = bytes;
+            result = size;
         return result;
     }
 
@@ -48,7 +48,7 @@ public:
     {
         long result = 0;
         if (initialized)
-            result = allocated_elements;
+            result = m_allocated_count;
         return result;
     }
 
@@ -79,7 +79,7 @@ public:
     {
         s_simulation_queue_element *result = 0;
         if (initialized && queued_count() > 0)
-            result = first;
+            result = head;
         return result;
     }
 
@@ -95,13 +95,13 @@ public:
     {
         if (initialized)
         {
-            if (!last)
-                first = element;
+            if (!tail)
+                head = element;
             else
-                last->next = element;
-            last = element;
+                tail->next = element;
+            tail = element;
             count++;
-            bytes += element->data_size + sizeof(s_simulation_queue_element);
+            size += element->data_size + sizeof(s_simulation_queue_element);
         }
     }
 
@@ -110,29 +110,29 @@ public:
         *element_out = 0;
         if (initialized)
         {
-            if (first)
+            if (head)
             {
-                *element_out = first;
-                first = first->next;
+                *element_out = head;
+                head = head->next;
                 count--;
-                bytes -= (*element_out)->data_size + sizeof(s_simulation_queue_element);
+                size -= (*element_out)->data_size + sizeof(s_simulation_queue_element);
                 (*element_out)->next = 0;
             }
-            if (!first)
-                last = 0;
+            if (!head)
+                tail = 0;
         }
     }
 
     bool initialized;
-    long allocated_elements;
+    long m_allocated_count;
     long allocated_bytes;
     long count;
-    long bytes;
-    s_simulation_queue_element *first;
-    s_simulation_queue_element *last;
+    long size;
+    s_simulation_queue_element *head;
+    s_simulation_queue_element *tail;
 };
 
 typedef char simulation_queue_size[(sizeof(void *) != 4 || ((sizeof(c_simulation_queue) == 0x1c) )) ? 1 : -1];
-typedef char simulation_queue_head_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_queue, first) == 0x14) )) ? 1 : -1];
+typedef char simulation_queue_head_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_queue, head) == 0x14) )) ? 1 : -1];
 
 #endif

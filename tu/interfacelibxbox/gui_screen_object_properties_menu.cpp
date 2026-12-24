@@ -75,11 +75,11 @@ class c_controller_input_message;
 
 long c_gui_property_value_datasource::get_current_item_count_internal()
 {
-    if (real_range)
+    if (use_real_mode)
     {
-        return (long)((maximum - minimum) * 2.0f + 1.0f);
+        return (long)((range_max - range_min) * 2.0f + 1.0f);
     }
-    return option_count;
+    return number_of_possible_options;
 }
 
 bool c_sandbox_object_properties_items_datasource::get_text_value(long element_handle, long value_name, text_string *value)
@@ -94,7 +94,7 @@ bool c_sandbox_object_properties_items_datasource::get_text_value(long element_h
         {
             // match: 0x4f5190 inlines the datasource search; the out-of-line get_data call shape differs.
             c_gui_data *values = 0;
-            c_gui_screen_widget *screen = owner;
+            c_gui_screen_widget *screen = this->screen;
             for (long i = 0; i < screen->m_datasource_count; i++)
             {
                 if (screen->m_datasource[i]->get_name() == property_name)
@@ -106,14 +106,14 @@ bool c_sandbox_object_properties_items_datasource::get_text_value(long element_h
             if (values)
             {
                 s_variant_object_datum object;
-                tls_game_engine_globals()->map_info.get_variant_object_datum(
-                    owner->map_variant_index, &object);
+                tls_game_engine_globals()->runtime_map_variant.get_variant_object_datum(
+                    this->screen->map_variant_index, &object);
                 s_variant_multiplayer_object_properties_definition *properties = &object.properties;
                 switch (property_name)
                 {
                 case _object_properties_string_respawn_rate:
                 {
-                    long value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->spawn_rate);
+                    long value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->spawn_time_in_seconds);
                     if (value_index == -1)
                         value->clear();
                     else
@@ -124,7 +124,7 @@ bool c_sandbox_object_properties_items_datasource::get_text_value(long element_h
                 case _object_properties_string_teleporter_channel:
                 case _object_properties_string_spawn_order:
                 {
-                    long value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->spare_clips);
+                    long value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->shared_storage);
                     if (value_index == -1)
                         value->clear();
                     else
@@ -154,7 +154,7 @@ bool c_sandbox_object_properties_items_datasource::get_text_value(long element_h
                     break;
                 }
                 case _object_properties_string_team_affiliation:
-                    values->get_text_value(properties->team_designator, _object_properties_string_name, value);
+                    values->get_text_value(properties->team_affiliation, _object_properties_string_name, value);
                     break;
                 case _object_properties_string_shape_type:
                     values->get_text_value(map_variant_value_pair_get_value_index(property_name, (long)properties->boundary_shape),
@@ -239,13 +239,13 @@ bool c_gui_property_value_datasource::get_text_value(long element_handle, long v
 {
     bool result = false;
     value->clear();
-    if (real_range)
+    if (use_real_mode)
     {
         float range_value = element_handle * 0.5f;
-        range_value += minimum;
+        range_value += range_min;
         value->print(L"%.2f", range_value);
     }
-    else if (value_name == _object_properties_string_name && element_handle >= 0 && element_handle < option_count)
+    else if (value_name == _object_properties_string_name && element_handle >= 0 && element_handle < number_of_possible_options)
     {
         if (options[element_handle].value)
             gui_screen_object_properties_menu_sandbox_get_string(options[element_handle].value, value);
@@ -261,7 +261,7 @@ bool c_gui_property_value_datasource::get_string_id_value(long index, long type,
     bool result = false;
     if (type == _object_properties_string_name)
     {
-        if (index >= 0 && index < option_count)
+        if (index >= 0 && index < number_of_possible_options)
         {
             *value = options[index].value;
             result = true;
@@ -274,7 +274,7 @@ bool c_gui_property_value_datasource::get_string_id_value(long index, long type,
 bool c_gui_property_value_datasource::initialize(long name)
 {
     bool result = false;
-    real_range = false;
+    use_real_mode = false;
     m_name = name;
     result = true;
     if (result)
@@ -292,24 +292,24 @@ bool c_gui_property_value_datasource::initialize(long name)
                         const s_text_value_pair *value_pair = &property->values[0];
                         if (value_pair->type == _text_value_pair_parameter_real)
                         {
-                            real_range = true;
-                            minimum = (float)value_pair->value;
+                            use_real_mode = true;
+                            range_min = (float)value_pair->value;
                             value_pair = &property->values[1];
-                            maximum = (float)value_pair->value;
+                            range_max = (float)value_pair->value;
                         }
                     }
-                    if (!real_range)
+                    if (!use_real_mode)
                     {
                         for (short j = 0; j < property->values.count(); ++j)
                         {
                             const s_text_value_pair *value_pair = &property->values[j];
                             if (value_pair)
                             {
-                                long index = option_count++;
+                                long index = number_of_possible_options++;
                                 s_gui_property_value_option &pair = options[index];
                                 /* the record's pair type is {value, string_id}; this unit's option is {string_id, value} */
                                 pair.string_id = value_pair->value;
-                                pair.value = value_pair->display_string;
+                                pair.value = value_pair->text_label;
                             }
                         }
                     }
@@ -326,7 +326,7 @@ void c_sandbox_object_properties_screen_widget::show_only_necessary_fields(const
     if (fields)
     {
         fields->clear_disabled_elements();
-        switch ((signed char)variant_object->properties.teleporter_channel)
+        switch ((signed char)variant_object->properties.cached_object_type)
         {
         case _multiplayer_object_type_none:
             fields->set_disabled_element(_object_properties_string_name, _object_properties_string_spare_clips);
@@ -367,8 +367,8 @@ void c_sandbox_object_properties_screen_widget::show_only_necessary_fields(const
             fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_bottom);
             fields->set_disabled_element(_object_properties_string_name, _object_properties_string_shape_depth);
             fields->set_disabled_element(_object_properties_string_name, _object_properties_string_spawn_order);
-            if (variant_object->quota_index != -1 && weapon_is_age_based(
-                tls_game_engine_globals()->map_info.quotas[variant_object->quota_index].object_definition_index))
+            if (variant_object->definition_index != -1 && weapon_is_age_based(
+                tls_game_engine_globals()->runtime_map_variant.quotas[variant_object->definition_index].object_definition_index))
             {
                 fields->set_disabled_element(_object_properties_string_name, _object_properties_string_spare_clips);
             }
@@ -506,7 +506,7 @@ void c_sandbox_object_properties_screen_widget::initialize_datasource()
         if (map_variant_index != -1)
         {
             s_variant_object_datum variant_object;
-            tls_game_engine_globals()->map_info.get_variant_object_datum(map_variant_index, &variant_object);
+            tls_game_engine_globals()->runtime_map_variant.get_variant_object_datum(map_variant_index, &variant_object);
             show_only_necessary_fields(&variant_object);
         }
     }
@@ -517,7 +517,7 @@ void c_sandbox_object_properties_screen_widget::update(unsigned long current_mil
     if (map_variant_index != -1)
     {
         s_variant_object_datum variant_object;
-        tls_game_engine_globals()->map_info.get_variant_object_datum(map_variant_index, &variant_object);
+        tls_game_engine_globals()->runtime_map_variant.get_variant_object_datum(map_variant_index, &variant_object);
         show_only_necessary_fields(&variant_object);
         if (variant_object.flags.is_empty() || variant_object.flags.test(_variant_object_placement_scenario_object_removed_bit))
             transition_out_with_transition_type(0, _screen_transition_normal);
@@ -551,7 +551,7 @@ bool c_sandbox_object_properties_screen_widget::handle_controller_input_message(
             void *memory = user_interface_malloc_tracked(sizeof(c_load_budget_screen_message), 0, 0);
             if (memory)
             {
-                long &budget_index = object.quota_index;
+                long &budget_index = object.definition_index;
                 long definition_index = map_variant->quotas[budget_index].object_definition_index;
                 long category = 0;
                 if (global_scenario)
@@ -601,19 +601,19 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
                 switch (property_name)
                 {
                 case _object_properties_string_respawn_rate:
-                    value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->spawn_rate);
+                    value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->spawn_time_in_seconds);
                     break;
                 case _object_properties_string_spare_clips:
                 case _object_properties_string_teleporter_channel:
                 case _object_properties_string_spawn_order:
-                    value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->spare_clips);
+                    value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->shared_storage);
                     break;
                 case _object_properties_string_on_map_at_start:
                 value_index = map_variant_value_pair_get_value_index(
                     property_name, (long)(((unsigned long)~properties->placement_flags.get_unsafe() >> 1) & 1));
                 break;
                 case _object_properties_string_team_affiliation:
-                    value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->team_designator);
+                    value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->team_affiliation);
                     break;
                 case _object_properties_string_shape_type:
                     value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->boundary_shape);
@@ -659,19 +659,19 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
         switch (name)
         {
         case _object_properties_string_respawn_rate:
-            if (!properties->placement_flags.test(_variant_placement_flag1_bit) || map_variant_value_pair_get_integer(name, value_index) != 0)
-                properties->spawn_rate = (unsigned char)map_variant_value_pair_get_integer(name, value_index);
+            if (!properties->placement_flags.test(_map_variant_not_initially_placed_bit) || map_variant_value_pair_get_integer(name, value_index) != 0)
+                properties->spawn_time_in_seconds = (unsigned char)map_variant_value_pair_get_integer(name, value_index);
             break;
         case _object_properties_string_spare_clips:
         case _object_properties_string_teleporter_channel:
         case _object_properties_string_spawn_order:
-            properties->spare_clips = (unsigned char)map_variant_value_pair_get_integer(name, value_index);
+            properties->shared_storage = (unsigned char)map_variant_value_pair_get_integer(name, value_index);
             break;
         case _object_properties_string_on_map_at_start:
         {
             bool symmetric = map_variant_value_pair_get_integer(name, value_index) == 0;
-            if ((signed char)properties->spawn_rate == 0) symmetric = false;
-            properties->placement_flags.set(_variant_placement_flag1_bit, symmetric);
+            if ((signed char)properties->spawn_time_in_seconds == 0) symmetric = false;
+            properties->placement_flags.set(_map_variant_not_initially_placed_bit, symmetric);
             break;
         }
         case _object_properties_string_symmetry:
@@ -692,7 +692,7 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
             }
             break;
         case _object_properties_string_team_affiliation:
-            properties->team_designator = (e_variant_team_designator)map_variant_value_pair_get_integer(name, value_index);
+            properties->team_affiliation = (e_variant_team_designator)map_variant_value_pair_get_integer(name, value_index);
             break;
         case _object_properties_string_shape_type:
             properties->boundary_shape = (e_multiplayer_object_boundary_shape)map_variant_value_pair_get_integer(name, value_index);

@@ -109,7 +109,7 @@ e_online_session_search_status online_session_search_get_status()
     case _overlapped_task_state_starting:
     case _overlapped_task_state_pending:
     case _overlapped_task_state_completing: result = _online_session_search_status_pending; break;
-    case _overlapped_task_state_success: result = _online_session_search_status_success; break;
+    case _overlapped_task_state_success: result = _online_session_search_complete; break;
     case _overlapped_task_state_failure: result = _online_session_search_status_failure; break;
     case _overlapped_task_state_none: result = _online_session_search_status_none; break;
     default: result = _online_session_search_status_none; break;
@@ -125,7 +125,7 @@ e_online_session_search_status online_session_search_by_id_get_status()
     case _overlapped_task_state_starting:
     case _overlapped_task_state_pending:
     case _overlapped_task_state_completing: result = _online_session_search_status_pending; break;
-    case _overlapped_task_state_success: result = _online_session_search_status_success; break;
+    case _overlapped_task_state_success: result = _online_session_search_complete; break;
     case _overlapped_task_state_failure: result = _online_session_search_status_failure; break;
     case _overlapped_task_state_none: result = _online_session_search_status_none; break;
     default: result = _online_session_search_status_none; break;

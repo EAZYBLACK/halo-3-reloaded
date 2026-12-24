@@ -19,7 +19,7 @@ struct s_visibility_region
     visibility_projection projections[6];
     short cluster_count;
     visibility_cluster clusters[128];
-    long cluster_indices[128];
+    long cluster_remap_table[128];
     short volume_count;
     visibility_volume volumes[512];
 };

@@ -15,7 +15,7 @@ class c_area_set
     friend class c_ctf_engine;
     friend class c_territories_engine;
 public:
-    __forceinline c_area_set() : m_area_count(0), m_area_type_flags(0), m_area_flags(0) {}
+    __forceinline c_area_set() : m_area_count(0), m_area_type_flags(0), m_area_iteration_match_flags(0) {}
     __forceinline t_area *begin() { return m_areas.begin(); }
     __forceinline t_area *end() { return m_areas.begin() + m_area_count; }
     __forceinline long get_area_count() { return m_area_count; }
@@ -54,7 +54,7 @@ public:
     long m_area_count;
     long m_team_designator;
     long m_area_type_flags;
-    long m_area_flags;
+    long m_area_iteration_match_flags;
 };
 
 typedef char game_engine_area_set_ten_size[(sizeof(c_area_set<c_area, 10>) == 0x3f8) ? 1 : -1];

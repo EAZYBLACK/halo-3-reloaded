@@ -55,12 +55,12 @@ public:
     void queue_profile(unsigned long queue_context, const c_contrail_profile *profile, bool temporary);
     struct s_row {
         short identifier;
-        long next_row_index;
-        long owner;
-        unsigned short index;
-        unsigned char allocated;
+        long prev;
+        long next;
+        unsigned short row;
+        unsigned char used_count;
         float lifespan;
-        __forceinline long get_last_allocated() const { return (index << 4) + allocated - 1; }
+        __forceinline long get_last_allocated() const { return (row << 4) + used_count - 1; }
     };
 private:
     friend class c_contrail;
@@ -77,7 +77,7 @@ private:
     __forceinline bool get_prev_profile_temporary() const { return (flags & 1) != 0; }
     long identifier;
     long contrail_index;
-    long first_row_index;
+    long row_head;
     unsigned short profile_count;
     unsigned short flags;
 };

@@ -5,7 +5,7 @@
 
 struct s_game_results_damage_statistics
 {
-    bool active;
+    bool valid;
     char pad;
     s_game_results_statistic values[5];
 };

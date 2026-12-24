@@ -377,8 +377,8 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
         short raw_step_index = 0;
         short smoothed_step_index = 0;
         bool finished = false;
-        real_point3d current_point = *state->input.start.get_point();
-        short current_reference_frame = state->input.start.reference_frame();
+        real_point3d current_point = *state->input.start_point.get_point();
+        short current_reference_frame = state->input.start_point.reference_frame();
         c_sector_ref current_sector_ref = raw_steps->sector;
 
         while (raw_step_index < raw_step_count)
@@ -467,7 +467,7 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
                             false, &state->error, &pill_result))
                     {
                         collision_step_index = test_step_index;
-                        collision_structure_bsp_index = pill_result.structure_bsp_index;
+                        collision_structure_bsp_index = pill_result.link_structure_index;
                         collision_link_index = pill_result.link_index;
                         collision = true;
                     }
@@ -496,7 +496,7 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
                     {
                         const real_point3d *previous_point = collision_step_index > 0
                             ? raw_steps[collision_step_index - 1].point.get_point()
-                            : state->input.start.get_point();
+                            : state->input.start_point.get_point();
                         real_point3d projected_previous_point;
                         project_point3d(previous_point, projection, projection_sign, &projected_previous_point);
                         real_point3d projected_collision_point;
@@ -572,7 +572,7 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
 
                 if (smoothed_step_index >= 4)
                     break;
-                else if (!state->input.allow_narrow_links && ai_distance_squared3d(&state->input.start, &smoothed_step->point) > 400.0f)
+                else if (!state->input.giant && ai_distance_squared3d(&state->input.start_point, &smoothed_step->point) > 400.0f)
                     break;
                 raw_step_index = collision_step_index;
             }

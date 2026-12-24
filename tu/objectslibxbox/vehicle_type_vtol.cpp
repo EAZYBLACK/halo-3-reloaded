@@ -226,7 +226,7 @@ bool c_vehicle_type_vtol::compute_function_value(long vehicle_index, long functi
         *value = left > right ? left : right;
         break;
     case _string_id_gear_position:
-        *value = lift;
+        *value = m_gear_position;
         break;
     default:
         result = false;
@@ -242,8 +242,8 @@ void c_vehicle_type_vtol::compute_engine_scales(float * scale_a, float * scale_b
     float b = 0.0f;
     for (unsigned long i = 0; i < 4; i++)
     {
-        a += (float)this->engine_a[i];
-        b += (float)this->engine_b[i];
+        a += (float)this->m_lift_effect_scale_left_history[i];
+        b += (float)this->m_lift_effect_scale_right_history[i];
     }
     *scale_a = 0.0009803922f * a;
     *scale_b = 0.0009803922f * b;
@@ -464,17 +464,17 @@ void c_vehicle_type_vtol::update_physics(long object_index, s_havok_vehicle_phys
     compute_throttle(object_index, &throttle);
 
     if (!(fabs(throttle.k) < k_vehicle_type_vtol_normalization_epsilon)) {
-        target_altitude = instance->center_of_mass.z + throttle.k * definition->active_altitude_range;
-        target_altitude = MIN(MAX(target_altitude,
+        m_target_elevation = instance->center_of_mass.z + throttle.k * definition->active_altitude_range;
+        m_target_elevation = MIN(MAX(m_target_elevation,
             instance->center_of_mass.z - definition->active_altitude_range),
             instance->center_of_mass.z + definition->active_altitude_range);
     } else {
-        target_altitude = MIN(MAX(target_altitude,
+        m_target_elevation = MIN(MAX(m_target_elevation,
             instance->center_of_mass.z - definition->altitude_range),
             instance->center_of_mass.z + definition->altitude_range);
     }
 
-    float altitude_delta = target_altitude - instance->center_of_mass.z;
+    float altitude_delta = m_target_elevation - instance->center_of_mass.z;
     real_vector3d linear_velocity, angular_velocity;
     object_get_velocities(object_index, &linear_velocity, &angular_velocity);
     float vertical_velocity = linear_velocity.k;
@@ -499,7 +499,7 @@ void c_vehicle_type_vtol::update_physics(long object_index, s_havok_vehicle_phys
     vehicle_type_vtol_apply_thrust(instance, &right_lift, &right_position,
         unit->unit.throttle_scale * 0.5f * instance->mass, &force, &torque);
     const float *drag_coefficient = &definition->drag;
-    for (long i = 0; i < instance->definition->anti_gravity_points.count; i++)
+    for (long i = 0; i < instance->physics->anti_gravity_points.count; i++)
         instance->anti_gravity_points[i].strength = unit->unit.throttle_scale;
 
     if (definition->drag > 0.0f || definition->constant_drag > 0.0f) {
@@ -532,8 +532,8 @@ void c_vehicle_type_vtol::update_physics(long object_index, s_havok_vehicle_phys
     long history_index = tls_game_time_globals()->time & 3;
     long left_history = (long)(left_scale * 255.0f);
     long right_history = (long)(right_scale * 255.0f);
-    engine_a[history_index] = (unsigned char)MIN(MAX(left_history, 0), 255);
-    engine_b[history_index] = (unsigned char)MIN(MAX(right_history, 0), 255);
+    m_lift_effect_scale_left_history[history_index] = (unsigned char)MIN(MAX(left_history, 0), 255);
+    m_lift_effect_scale_right_history[history_index] = (unsigned char)MIN(MAX(right_history, 0), 255);
     update_rotor_damping(object_index);
 
     float function_value;
@@ -551,6 +551,6 @@ void c_vehicle_type_vtol::update_physics(long object_index, s_havok_vehicle_phys
             lift_speed = (lift_speed - minimum) * scale + minimum;
         }
     }
-    lift += game_tick_length() * lift_speed;
-    lift = (float)fmod((double)lift, 1.0);
+    m_gear_position += game_tick_length() * lift_speed;
+    m_gear_position = (float)fmod((double)m_gear_position, 1.0);
 }

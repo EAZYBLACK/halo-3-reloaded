@@ -6,7 +6,7 @@
 enum e_life_cycle_matchmaking_find_match_role;
 struct s_matchmaking_start_event;
 
-struct s_matchmaking_start_data { long initial_session_search_count; long initial_desperation_sessions_found_count; long unused; };
+struct s_matchmaking_start_data { long start_mode; long initial_desperation_sessions_found_count; long initial_session_search_count; };
 
 class c_life_cycle_state_handler_matchmaking_start : public c_life_cycle_state_handler
 {

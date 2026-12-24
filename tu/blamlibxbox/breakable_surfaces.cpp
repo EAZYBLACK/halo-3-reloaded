@@ -331,7 +331,7 @@ extern "C" void breakable_surfaces_collect_connected_surfaces(long slot_index, l
     for (;;) {
         stack.top().surface = &((collision_surface *)bsp->surfaces.address)[stack.top().surface_index];
         stack.top().edge_index = stack.top().surface->first_edge;
-        bool extant = (set_flags->bits[stack.top().surface->breakable_surface_bit >> 5] & (1UL << (stack.top().surface->breakable_surface_bit &
+        bool extant = (set_flags->bits[stack.top().surface->breakable_surface_index >> 5] & (1UL << (stack.top().surface->breakable_surface_index &
         31))) != 0;
         visited.bits[stack.top().surface_index >> 5] |= 1UL << (stack.top().surface_index & 31);
         if (extant) {
@@ -346,7 +346,7 @@ extern "C" void breakable_surfaces_collect_connected_surfaces(long slot_index, l
             stack.top().adjacent_surface_index = stack.top().edge->surfaces[!stack.top().side];
             if (!breakable_surfaces_test_visited(visited.bits, stack.top().adjacent_surface_index)) {
                 stack.top().adjacent_surface = &((collision_surface *)bsp->surfaces.address)[stack.top().adjacent_surface_index];
-                if (stack.top().adjacent_surface->breakable_surface == set_index) {
+                if (stack.top().adjacent_surface->breakable_surface_set_index == set_index) {
                     stack.push_surface(stack.top().adjacent_surface_index, false);
                     break;
                 }
@@ -381,8 +381,8 @@ extern "C" void breakable_surfaces_mark_connected_surfaces(s_breakable_surface_s
             stack.top().adjacent_surface_index = stack.top().edge->surfaces[!stack.top().side];
             if (!breakable_surfaces_test_visited(visited, stack.top().adjacent_surface_index)) {
                 stack.top().adjacent_surface = &((collision_surface *)bsp->surfaces.address)[stack.top().adjacent_surface_index];
-                if (stack.top().adjacent_surface->breakable_surface == set_index &&
-                set->surface_flags.test(stack.top().adjacent_surface->breakable_surface_bit)) {
+                if (stack.top().adjacent_surface->breakable_surface_set_index == set_index &&
+                set->extant_flags.test(stack.top().adjacent_surface->breakable_surface_index)) {
                     stack.push_surface(stack.top().adjacent_surface_index, false);
                     break;
                 }
@@ -429,7 +429,7 @@ unsigned char breakable_surface_is_valid_set(long slot_index, long variant_index
     }
     if (table != 0 && (set_index >= 0 && set_index < table->surfaces.count)) {
         collision_surface *set = &((collision_surface *)table->surfaces.address)[set_index];
-        if ((set->flags & 8) && set->breakable_surface == surface_a && set->breakable_surface_bit == surface_b)
+        if ((set->flags & 8) && set->breakable_surface_set_index == surface_a && set->breakable_surface_index == surface_b)
             result = true;
     }
     return result;
@@ -445,7 +445,7 @@ static __forceinline s_breakable_surface_set *breakable_surface_get_set(long slo
 bool breakable_surface_extant(long slot_index, long variant_index, long set_index, long surface_index)
 {
     s_breakable_surface_set *set = breakable_surface_get_set(slot_index, variant_index, set_index);
-    return set && global_structure_bsp_is_active(slot_index) && set->surface_flags.test(surface_index);
+    return set && global_structure_bsp_is_active(slot_index) && set->extant_flags.test(surface_index);
 }
 
 // 0x22b810
@@ -456,7 +456,7 @@ void breakable_surface_mark_broken(long slot_index, long variant_index, long set
     if (globals->active) {
         s_breakable_surface_set *set = breakable_surface_get_set(slot_index, variant_index, set_index);
         if (set) {
-            unsigned long *flags = set->surface_flags.get_writeable_bits_direct();
+            unsigned long *flags = set->extant_flags.get_writeable_bits_direct();
             flags[surface_index >> 5] &= ~(1UL << (surface_index & 31));
             globals->dirty = 1;
         }
@@ -486,7 +486,7 @@ void breakable_surfaces_dispose_from_old_structure_bsp(unsigned long structure_b
             if (entry)
                 entry = &entry[iterator.event->set_index];
             ::datum_delete(g_breakable_surface_event_data, iterator.iterator.index);
-            entry->next_index = -1;
+            entry->broken_event_index = -1;
         }
         iterator.event = (s_breakable_surfaces_broken_event *)data_iterator_next(&iterator.iterator);
     }
@@ -498,14 +498,14 @@ extern "C" void breakable_surfaces_new_broken_event(const real_point3d *position
 {
     s_breakable_surface_set *set = breakable_surface_get_set(bsp_index, variant_index, set_index);
     if (set) {
-        long previous = set->next_index;
+        long previous = set->broken_event_index;
         if (previous == -1 || breakable_surfaces_event_get(previous)->time != game_time_globals->time) {
             if (g_breakable_surface_event_data->actual_count < 64) {
                 structure_bsp *definition = (structure_bsp *)global_tag_instances[
                     datum_index_to_absolute_index(((scenario_structure_bsp_reference
                         *)global_scenario->structure_bsps.address)[bsp_index].structure_bsp.index)].definition;
                 long event_index = datum_new(g_breakable_surface_event_data);
-                set->next_index = event_index;
+                set->broken_event_index = event_index;
                 s_breakable_surfaces_broken_event *event = breakable_surfaces_event_get(event_index);
                 unsigned long *flags = event->surface_bits;
                 unsigned long mask = 1 << (surface_index & 31);
@@ -529,8 +529,8 @@ extern "C" void breakable_surfaces_new_broken_event(const real_point3d *position
                 normalize3d(&event->direction);
             }
         }
-        if (set->next_index != -1) {
-            unsigned long *flags = breakable_surfaces_event_get(set->next_index)->surface_bits;
+        if (set->broken_event_index != -1) {
+            unsigned long *flags = breakable_surfaces_event_get(set->broken_event_index)->surface_bits;
             flags[surface_index >> 5] |= 1 << (surface_index & 31);
         }
     }
@@ -556,8 +556,8 @@ extern "C" void breakable_surface_break_from_record(long bsp_index, long instanc
     }
     collision_surface *record = &((collision_surface *)table->surfaces.address)[surface_index];
     if (((collisions_breakable_surface_globals *)g_breakable_surface_globals)->active) {
-        breakable_surfaces_new_broken_event(position, 0, material, bsp_index, instance_index, record->breakable_surface,
-            record->breakable_surface_bit, surface_index);
+        breakable_surfaces_new_broken_event(position, 0, material, bsp_index, instance_index, record->breakable_surface_set_index,
+            record->breakable_surface_index, surface_index);
     }
 }
 
@@ -608,8 +608,8 @@ long breakable_surfaces_new_slot(void)
     if (entry)
         entry += slot->set_index;
     for (long index = 0; index < 16; index++) {
-        if (entry->material_indices[index] == slot_index)
-            entry->material_indices[index] = -1;
+        if (entry->impact_decal_indices[index] == slot_index)
+            entry->impact_decal_indices[index] = -1;
     }
     ((collisions_breakable_surface_globals *)g_breakable_surface_globals)->next_slot = (((collisions_breakable_surface_globals
         *)g_breakable_surface_globals)->next_slot + 1) % 127;
@@ -675,7 +675,7 @@ extern "C" void breakable_surface_break_surface(long bsp_index, long variant_ind
         }
         breakable_surface_mark_broken(bsp_index, variant_index, set_index, surface_index, 0);
         breakable_surfaces_new_broken_event(position, direction, material, bsp_index, variant_index, set_index, surface_index, record_index);
-        entry->active = true;
+        entry->support_dirty = true;
     }
 }
 // 0x22cf40
@@ -777,21 +777,21 @@ void breakable_surfaces_new_crack(const real_point3d *position, long slot_index,
     real_matrix4x3 *matrix = breakable_surface_get_bsp(slot_index, variant_index, &node);
     collision_surface *record = &((collision_surface *)((collision_bsp *)matrix)->surfaces.address)[record_index];
     long free_material_index = 0;
-    s_breakable_surface_set *set = breakable_surface_get_set(slot_index, variant_index, record->breakable_surface);
+    s_breakable_surface_set *set = breakable_surface_get_set(slot_index, variant_index, record->breakable_surface_set_index);
     if (set != 0) {
         free_material_index = -1;
         for (long material_index = 0; material_index < 16; material_index++) {
-            if ((unsigned char)set->material_indices[material_index] == 255)
+            if ((unsigned char)set->impact_decal_indices[material_index] == 255)
                 free_material_index = material_index;
         }
         if (free_material_index != -1) {
             collisions_breakable_surface_globals *globals = (collisions_breakable_surface_globals *)g_breakable_surface_globals;
             collisions_breakable_surface_slot *slot = &globals->slots[globals->next_slot];
             long new_slot_index = breakable_surfaces_new_slot();
-            set->material_indices[free_material_index] = (char)new_slot_index;
+            set->impact_decal_indices[free_material_index] = (char)new_slot_index;
             slot->time = game_time_globals->time;
-            slot->surface_b = record->breakable_surface_bit;
-            short set_index_value = record->breakable_surface;
+            slot->surface_b = record->breakable_surface_index;
+            short set_index_value = record->breakable_surface_set_index;
             slot->slot_index = slot_index;
             slot->variant_index = variant_index;
             slot->record_index = record_index;
@@ -864,8 +864,8 @@ void breakable_surfaces_collect_broken_surfaces(s_breakable_surfaces_list *list,
             if (!breakable_surfaces_hash_find(&hash, key, (unsigned short)key)) {
                 if (adjacent != -1) {
                     collision_surface *adjacent_surface = &((collision_surface *)bsp->surfaces.address)[adjacent];
-                    if (adjacent_surface->breakable_surface == set_index && adjacent_surface->material == material_index) {
-                        if ((flags[adjacent_surface->breakable_surface_bit >> 5] & (1UL << (adjacent_surface->breakable_surface_bit & 31))) != 0) {
+                    if (adjacent_surface->breakable_surface_set_index == set_index && adjacent_surface->material == material_index) {
+                        if ((flags[adjacent_surface->breakable_surface_index >> 5] & (1UL << (adjacent_surface->breakable_surface_index & 31))) != 0) {
                             if (list->count != 512) {
                                 long count = list->count++;
                                 list->indices[count] = key;
@@ -1044,7 +1044,7 @@ void breakable_surfaces_break_disconnected(long bsp_index, long variant_index, l
         visited.bits[stack.top().surface_index >> 5] = (1UL << (stack.top().surface_index & 31)) | visited.bits[stack.top().surface_index >> 5];
         if (!extant)
         breakable_surface_break_surface(
-        bsp_index, variant_index, set_index, stack.top().surface->breakable_surface_bit, stack.top().surface_index, position, material, 0);
+        bsp_index, variant_index, set_index, stack.top().surface->breakable_surface_index, stack.top().surface_index, position, material, 0);
         for (;;) {
             stack.top().edge = &((collision_edge *)bsp->edges.address)[stack.top().edge_index];
             stack.top().side = stack.top().edge->surfaces[1] == stack.top().surface_index;
@@ -1052,7 +1052,7 @@ void breakable_surfaces_break_disconnected(long bsp_index, long variant_index, l
             if (!(visited.bits[stack.top().adjacent_surface_index >> 5] & (1UL << (stack.top().adjacent_surface_index & 31)))) {
                 visited.bits[stack.top().adjacent_surface_index >> 5] |= 1UL << (stack.top().adjacent_surface_index & 31);
                 stack.top().adjacent_surface = &((collision_surface *)bsp->surfaces.address)[stack.top().adjacent_surface_index];
-                if (stack.top().adjacent_surface->breakable_surface == set_index) {
+                if (stack.top().adjacent_surface->breakable_surface_set_index == set_index) {
                     stack.push_surface(stack.top().adjacent_surface_index, false);
                     break;
                 }
@@ -1079,18 +1079,18 @@ void breakable_surfaces_propagate_break(long bsp_index, long variant_index, long
     collision_surface *surface = &((collision_surface *)bsp->surfaces.address)[record_index];
     s_breakable_surface_set *set = ::breakable_surface_get_first_set(bsp_index, variant_index);
     if (set)
-        set = &set[surface->breakable_surface];
+        set = &set[surface->breakable_surface_set_index];
     memset(&visited, 0, ((bsp->surfaces.count + 31) >> 5) * sizeof(unsigned long));
-    breakable_surfaces_collect_connected_surfaces(bsp_index, variant_index, surface->breakable_surface, record_index, bsp, &surface_count,
+    breakable_surfaces_collect_connected_surfaces(bsp_index, variant_index, surface->breakable_surface_set_index, record_index, bsp, &surface_count,
         surface_indices);
     for (long index = 0; index < surface_count; index++) {
         long surface_index = surface_indices[index];
         if (!breakable_surfaces_test_visited(visited.bits, surface_index)) {
-            if (set->surface_flags.test(((collision_surface *)bsp->surfaces.address)[surface_index].breakable_surface_bit))
-                breakable_surfaces_mark_connected_surfaces(set, surface->breakable_surface, surface_index, bsp, visited.bits);
+            if (set->extant_flags.test(((collision_surface *)bsp->surfaces.address)[surface_index].breakable_surface_index))
+                breakable_surfaces_mark_connected_surfaces(set, surface->breakable_surface_set_index, surface_index, bsp, visited.bits);
         }
     }
-    breakable_surfaces_break_disconnected(bsp_index, variant_index, surface->breakable_surface, record_index, bsp, visited.bits, position, material);
+    breakable_surfaces_break_disconnected(bsp_index, variant_index, surface->breakable_surface_set_index, record_index, bsp, visited.bits, position, material);
 }
 
 // @address 0x23bb60 breakable_surfaces_handle_pending_break
@@ -1102,10 +1102,10 @@ void breakable_surfaces_handle_pending_break(void)
     if (index < count) {
         s_breakable_surface_set *entry = &globals->entries[0];
         do {
-            if (entry->active && entry->next_index != -1) {
-                s_breakable_surfaces_broken_event *event = breakable_surfaces_event_get(entry->next_index);
+            if (entry->support_dirty && entry->broken_event_index != -1) {
+                s_breakable_surfaces_broken_event *event = breakable_surfaces_event_get(entry->broken_event_index);
                 breakable_surfaces_propagate_break(event->bsp_index, event->variant_index, event->cause, &event->damage_position, &event->material);
-                entry->active = false;
+                entry->support_dirty = false;
                 return;
             }
             entry++;
@@ -1235,7 +1235,7 @@ void breakable_surface_render_cracks(long bsp_index, long variant_index, long se
         tag_instances = global_tag_instances;
     }
     for (long index = 0; index < 16; index++) {
-        long slot_index = (signed char)set->material_indices[index];
+        long slot_index = (signed char)set->impact_decal_indices[index];
         if (slot_index == -1)
             continue;
         unsigned long random = (unsigned long)slot_index * 0x10100;
@@ -1378,15 +1378,15 @@ void breakable_surface_damage(long bsp_index, long variant_index, long set_index
         if (best_count <= 0.0f)
             break;
         float force = 0.0f;
-        long damage_index = damage_data->effect;
+        long damage_index = damage_data->definition_index;
         unsigned char damage_bit = (unsigned char)((damage_data->flags >> 8) & 1);
         if (damage_index != -1) {
             const s_damage_effect_definition *damage_def = (const s_damage_effect_definition
                 *)tag_instances[datum_index_to_absolute_index(damage_index)].definition;
             float damage = _real_random_range(tls_random_seed(), damage_def->damage.damage_upper_bound.lower,
                 damage_def->damage.damage_upper_bound.upper);
-            float base = damage_def->damage.damage_lower_bound;
-            damage = (damage - base) * damage_data->amount + base;
+            float base = damage_def->damage.damage_minimum;
+            damage = (damage - base) * damage_data->scale + base;
             damage *= damage_armor_table_lookup(damage_def->damage.general_damage, damage_def->damage.specific_damage, entry->armor_type_a,
                 entry->armor_type_b);
             float limit = material_def->maximum_vitality * breakable_damage_count_scale;
@@ -1404,13 +1404,13 @@ void breakable_surface_damage(long bsp_index, long variant_index, long set_index
             if (r <= force) goto apply_damage;
         }
         if (damage_bit == 0)
-            breakable_surfaces_new_crack(&damage_data->position, bsp_index, variant_index, record_index);
+            breakable_surfaces_new_crack(&damage_data->epicenter, bsp_index, variant_index, record_index);
         break;
     apply_damage:
         float best = breakable_damage_max_distance;
         long best_edge = -1;
         breakable_surface_break_surface(bsp_index, variant_index, set_index, surface_index, record_index,
-            &damage_data->position, (const s_breakable_surfaces_event_material *)&damage_data->location, &damage_data->direction);
+            &damage_data->epicenter, (const s_breakable_surfaces_event_material *)&damage_data->location, &damage_data->direction);
         record = &((collision_surface *)bsp->surfaces.address)[record_index];
         long first_edge = record->first_edge;
         long edge_index = first_edge;
@@ -1435,13 +1435,13 @@ void breakable_surface_damage(long bsp_index, long variant_index, long set_index
                 short nearby_index = edge->surfaces[!side];
                 collision_surface *nearby = &((collision_surface *)bsp->surfaces.address)[nearby_index];
                 if ((nearby->flags & 8) != 0) {
-                    long nearby_surface = nearby->breakable_surface_bit;
-                    const long &record_surface = record->breakable_surface_bit;
+                    long nearby_surface = nearby->breakable_surface_index;
+                    const long &record_surface = record->breakable_surface_index;
                     if (nearby_surface != record_surface) {
-                        long nearby_set = nearby->breakable_surface;
-                        if (nearby_set == record->breakable_surface && breakable_surfaces_is_shortest_edge(bsp, nearby_index, edge_index) == 0)
+                        long nearby_set = nearby->breakable_surface_set_index;
+                        if (nearby_set == record->breakable_surface_set_index && breakable_surfaces_is_shortest_edge(bsp, nearby_index, edge_index) == 0)
                             breakable_surface_break_surface(bsp_index, variant_index, nearby_set, nearby_surface, nearby_index,
-                                &damage_data->position, (const s_breakable_surfaces_event_material *)&damage_data->location, 0);
+                                &damage_data->epicenter, (const s_breakable_surfaces_event_material *)&damage_data->location, 0);
                     }
                 }
             }
@@ -1605,10 +1605,10 @@ extern "C" void breakable_surfaces_update(void)
             s_breakable_surface_set *set = breakable_surface_get_set(iterator.event->bsp_index, iterator.event->variant_index,
                 iterator.event->set_index);
             if (set != 0) {
-                if (set->next_index == iterator.iterator.index) {
-                    set->next_index = iterator.event->previous_event;
-                } else if (set->next_index != -1) {
-                    long previous = set->next_index;
+                if (set->broken_event_index == iterator.iterator.index) {
+                    set->broken_event_index = iterator.event->previous_event;
+                } else if (set->broken_event_index != -1) {
+                    long previous = set->broken_event_index;
                     do {
                         s_breakable_surfaces_broken_event *previous_event = breakable_surfaces_event_get(previous);
                         previous = previous_event->previous_event;

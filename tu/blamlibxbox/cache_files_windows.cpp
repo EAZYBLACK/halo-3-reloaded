@@ -531,7 +531,7 @@ void cache_file_map_has_failed(const char *path, long load_action)
                 failed_map = candidate;
                 break;
             }
-            if (!failed_map || candidate->timestamp < failed_map->timestamp)
+            if (!failed_map || candidate->time_in_milliseconds < failed_map->time_in_milliseconds)
             {
                 failed_map = candidate;
             }
@@ -546,7 +546,7 @@ void cache_file_map_has_failed(const char *path, long load_action)
         failed_map->failure_count = 0;
     }
 
-    failed_map->timestamp = GetTickCount();
+    failed_map->time_in_milliseconds = GetTickCount();
     failed_map->failure_count++;
     find_failed_map(path);
 }

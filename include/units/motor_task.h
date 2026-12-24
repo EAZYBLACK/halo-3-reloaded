@@ -24,7 +24,7 @@ public:
     // Bytes 0x16-0x17: genuine unnamed gap (March methods never touch +22; resources pinned at +24 by March set/clear).
     short pad_16;
     unsigned short resources;
-    bool enabled;
+    bool m_valid;
 
     bool program_default();
 
@@ -37,7 +37,7 @@ public:
     }
 
     __forceinline bool valid() const {
-        return task != _motor_task_none && program != _motor_program_none && enabled;
+        return task != _motor_task_none && program != _motor_program_none && m_valid;
     }
 
     __forceinline bool conflicts(short resource_mask) const {
@@ -48,12 +48,12 @@ public:
         task = new_task;
         action = new_action;
         program = new_program;
-        enabled = true;
+        m_valid = true;
         resources = resource_mask;
         interrupted = false;
         if (!valid())
-            enabled = false;
-        return enabled;
+            m_valid = false;
+        return m_valid;
     }
 };
 
@@ -67,6 +67,6 @@ typedef char motor_task_posture_exit_offset[(offsetof(c_motor_task, posture_exit
 typedef char motor_task_duration_offset[(offsetof(c_motor_task, duration) == 0x14) ? 1 : -1];
 typedef char motor_task_ticks_remaining_offset[(offsetof(c_motor_task, ticks_remaining) == 0x14) ? 1 : -1];
 typedef char motor_task_resources_offset[(offsetof(c_motor_task, resources) == 0x18) ? 1 : -1];
-typedef char motor_task_enabled_offset[(offsetof(c_motor_task, enabled) == 0x1a) ? 1 : -1];
+typedef char motor_task_m_valid_offset[(offsetof(c_motor_task, m_valid) == 0x1a) ? 1 : -1];
 
 #endif // UNITS_MOTOR_TASK_H

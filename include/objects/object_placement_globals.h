@@ -6,9 +6,9 @@
 struct s_data_array;
 
 // March objects\object_placement.cpp:153 reaches the globals through
-// object_placement_globals->placed_structure_bsp_mask; the allocation is 4 bytes.
+// object_placement_globals->ever_processed_structure_bsp_mask; the allocation is 4 bytes.
 struct s_object_placement_globals {
-    unsigned long placed_structure_bsp_mask;
+    unsigned long ever_processed_structure_bsp_mask;
 };
 typedef char object_placement_globals_size[(sizeof(s_object_placement_globals) == 4) ? 1 : -1];
 

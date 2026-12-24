@@ -150,7 +150,7 @@ static __forceinline void object_get_region_information(long object_index, long 
 static __forceinline void havok_utilities_deallocate_collector(void *block, int size)
 {
     phys_thread_memory *memory = &phys_thread_memory::get_singleton_instance();
-    if (g_havok_memory_globals.active_allocator == _memory_allocator_havok)
+    if (g_havok_memory_globals.active_allocator == _memory_allocator_type_startup)
     {
         phys_memory *allocator = &g_havok_memory;
         allocator->free_chunk(block, size, PHYS_MEM_AGENT);
@@ -217,7 +217,7 @@ c_runtime_node_to_havok_component_rigid_body_index_mapping::c_runtime_node_to_ha
     s_object_material_definition *definition = (s_object_material_definition *)tag_get('obje', object->definition_index);
     long model_index = definition->model.index;
     m_node_count = 0;
-    m_unmapped_rigid_body = -1;
+    m_object_space_node_to_rigid_body_mapping = -1;
     if (model_index != -1) {
         s_model_definition *model = (s_model_definition *)tag_get('hlmt', model_index);
         if (model->physics_model_index != -1) {
@@ -231,7 +231,7 @@ c_runtime_node_to_havok_component_rigid_body_index_mapping::c_runtime_node_to_ha
                     if (physics_body != -1) {
                         long node = physics->rigid_bodies.begin()[physics_body].node;
                         if (node != -1) m_node_to_rigid_body_mapping[node] = (signed char)body;
-                        else m_unmapped_rigid_body = (signed char)body;
+                        else m_object_space_node_to_rigid_body_mapping = (signed char)body;
                     }
                 }
             }
@@ -1419,8 +1419,8 @@ static __forceinline void havok_utilities_initialize_sphere_tests(long count, s_
         tests[i].object_index = -1;
         tests[i].rigid_body_index = -1;
         tests[i].material = k_global_material_type_default;
-        tests[i].flag = 0;
-        tests[i].surface_index = 0;
+        tests[i].is_moving_surface = 0;
+        tests[i].surface_flags = 0;
     }
 }
 
@@ -1462,11 +1462,11 @@ extern "C" void havok_calculate_features_in_simple_shape_phantom(long component_
                 test->object_index = entry->object_index;
                 test->rigid_body_index = entry->rigid_body_index;
                 test->material = entry->material_type;
-                test->flag = entry->flags;
-                test->surface_index = entry->surface_index;
+                test->is_moving_surface = entry->flags;
+                test->surface_flags = entry->surface_index;
                 test->normal = entry->plane.n;
-                test->contact_velocity = *global_zero_vector3d;
-                havok_utilities_sphere_point_from_line(&query->marker_position, &entry->plane.n, -test->distance, &test->position);
+                test->moving_surface_velocity = *global_zero_vector3d;
+                havok_utilities_sphere_point_from_line(&query->marker_position, &entry->plane.n, -test->distance, &test->collision_point);
             }
         }
     } else if (phantom) {
@@ -1499,15 +1499,15 @@ extern "C" void havok_calculate_features_in_simple_shape_phantom(long component_
                             &normal, &material_type, &hit_component_index, &rigid_body_index, &unknown, &surface_index) &&
                         normal.k > m_minimum_normal_k) {
                         m_tests[index].hit_found = true;
-                        m_tests[index].position = position;
+                        m_tests[index].collision_point = position;
                         m_tests[index].normal = normal;
                         m_tests[index].material = material_type;
                         m_tests[index].distance = distance;
                         m_tests[index].object_index = hit_component_index != -1 ? havok_component_get(hit_component_index)->m_object_index : -1;
                         m_tests[index].rigid_body_index = rigid_body_index;
-                        m_tests[index].flag = flags;
-                        m_tests[index].contact_velocity = velocity;
-                        m_tests[index].surface_index = surface_index;
+                        m_tests[index].is_moving_surface = flags;
+                        m_tests[index].moving_surface_velocity = velocity;
+                        m_tests[index].surface_flags = surface_index;
                     }
                 }
             }
@@ -1541,12 +1541,12 @@ extern "C" void havok_calculate_features_in_simple_shape_phantom(long component_
                 entry->valid = test.hit_found;
                 entry->center = query->marker_position;
                 if (test.hit_found) {
-                    havok_utilities_plane3d_from_point_and_normal(&entry->plane, &test.position, &test.normal);
+                    havok_utilities_plane3d_from_point_and_normal(&entry->plane, &test.collision_point, &test.normal);
                     entry->object_index = tests[i].object_index;
                     entry->rigid_body_index = test.rigid_body_index;
                     entry->material_type = test.material;
-                    entry->flags = test.flag;
-                    cache[i].surface_index = test.surface_index;
+                    entry->flags = test.is_moving_surface;
+                    cache[i].surface_index = test.surface_flags;
                 }
             }
         }

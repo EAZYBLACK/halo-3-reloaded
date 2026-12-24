@@ -1,6 +1,7 @@
 """Run the BR timing fixture with selected pre-port-fix bodies from repository history."""
 import argparse
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 
@@ -11,11 +12,32 @@ import weapon_replay
 from source_fixture import HERE, ROOT, compile_fixture, selections, source
 
 DISC_SOURCE = "85cd911927547bfcaa37e8c0ca6f956efb156e56"
+# That revision predates these corrected names; its code is otherwise used as it was.
+CORRECTED = {
+    "_weapon_definition_dual_wield_error_simple": "_weapon_uses_old_dual_weapon_error_bit",
+    "_weapon_definition_weapon_ages": "_weapon_ages_with_each_kill_bit",
+    "_weapon_barrel_tracks_target": "_weapon_barrel_fires_locked_projectiles_bit",
+    "_unit_message_overheat_enter": "_unit_message_weapon_overheating",
+    "last_loud_weapon_fire_time": "last_loud_noise_time",
+    "linear_velocity": "translational_velocity",
+    "cone_direction": "area_of_effect_forward",
+    "aim_exists": "predicted_aim_assist_valid",
+    "exceeded": "player_velocity_exceeds_motion_sensor_threshold",
+    "aim_assist.target": "aim_assist.entity_index",
+    "predicted_aim_assist.target": "predicted_aim_assist.entity_index",
+    "motion->type": "motion->control_context",
+    "projectile->parent_unit_index": "projectile->ignore_object_index",
+    "damage.position": "damage.epicenter",
+    "damage.object_index": "damage.damage_creating_object_index",
+    "damage.scale": "damage.scales",
+}
 
 
 def historical(unit):
-    return subprocess.check_output(["git", "show", DISC_SOURCE + ":tu/" + unit],
+    text = subprocess.check_output(["git", "show", DISC_SOURCE + ":tu/" + unit],
                                    cwd=ROOT, encoding="utf-8")
+    names = "|".join(map(re.escape, CORRECTED))
+    return re.sub(rf"\b(?:{names})\b", lambda name: CORRECTED[name[0]], text)
 
 
 def substitute(text, functions):

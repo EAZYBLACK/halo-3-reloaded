@@ -6,12 +6,12 @@
 
 struct s_swarm_spawner {
     long swarm_index;
-    short creature_count;
-    short spawn_ticks;
+    short lifetime_ticks;
+    short ticks_until_next_creation;
     short flags;
     short pad0a;
     long definition_index;
-    long starting_location_index;
+    long object_index;
     long marker_name;
     union {
         real_matrix4x3 matrix;
@@ -27,8 +27,8 @@ struct s_swarm_spawner {
         };
         float spawn_parameters[8];
     };
-    float minimum_spawn_delay;
-    float maximum_spawn_delay;
+    float time_between_min;
+    float time_between_max;
 };
 
 typedef char swarm_spawner_size_check[(sizeof(s_swarm_spawner) == 120) ? 1 : -1];

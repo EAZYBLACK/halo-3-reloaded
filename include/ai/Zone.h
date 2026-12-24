@@ -27,13 +27,13 @@ struct area_definition
 {
     char name[32];
     long flags;
-    c_ai_point3d point;
-    float radius;                              // squads: adoption and dynamic-area falloff
-    short first_firing_position;
+    c_ai_point3d mean_point;
+    float std_dev;                              // squads: adoption and dynamic-area falloff
+    short starting_index;
     short firing_position_count;
-    unsigned long cluster_bits[8];             // squads_test_activation intersects these with the BSP PVS.
+    unsigned long cluster_occupancy_bitvector[8];             // squads_test_activation intersects these with the BSP PVS.
     short manual_reference_frame;
-    short structure_bsp_index;
+    short area_type;
     s_tag_block flight_hints;
 };
 
@@ -47,16 +47,16 @@ struct zone_definition
     s_tag_block areas;
 };
 
-typedef char area_definition_radius_offset[(offsetof(area_definition, radius) == 0x34) ? 1 : -1];
+typedef char area_definition_std_dev_offset[(offsetof(area_definition, std_dev) == 0x34) ? 1 : -1];
 typedef char area_definition_flags_offset[(offsetof(area_definition, flags) == 0x20) ? 1 : -1];
 typedef char area_definition_size[(sizeof(area_definition) == 0x6c) ? 1 : -1];
-typedef char area_definition_point_offset[(offsetof(area_definition, point) == 0x24) ? 1 : -1];
-typedef char area_definition_firing_position_offset[(offsetof(area_definition, first_firing_position) == 0x38) ? 1 : -1];
+typedef char area_definition_mean_point_offset[(offsetof(area_definition, mean_point) == 0x24) ? 1 : -1];
+typedef char area_definition_firing_position_offset[(offsetof(area_definition, starting_index) == 0x38) ? 1 : -1];
 typedef char area_definition_flight_hints_offset[(offsetof(area_definition, flight_hints) == 0x60) ? 1 : -1];
-typedef char area_definition_cluster_bits_offset[(offsetof(area_definition, cluster_bits) == 0x3c) ? 1 : -1];
+typedef char area_definition_cluster_occupancy_bitvector_offset[(offsetof(area_definition, cluster_occupancy_bitvector) == 0x3c) ? 1 : -1];
 typedef char area_definition_name_offset[(offsetof(area_definition, name) == 0) ? 1 : -1];
 typedef char area_definition_manual_reference_frame_offset[(offsetof(area_definition, manual_reference_frame) == 0x5c) ? 1 : -1];
-typedef char area_definition_structure_bsp_index_offset[(offsetof(area_definition, structure_bsp_index) == 0x5e) ? 1 : -1];
+typedef char area_definition_area_type_offset[(offsetof(area_definition, area_type) == 0x5e) ? 1 : -1];
 typedef char zone_definition_size[(sizeof(zone_definition) == 0x40) ? 1 : -1];
 typedef char zone_definition_name_offset[(offsetof(zone_definition, name) == 0) ? 1 : -1];
 typedef char zone_definition_flags_offset[(offsetof(zone_definition, flags) == 0x20) ? 1 : -1];

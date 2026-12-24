@@ -38,12 +38,12 @@ struct s_camera_frame
     real_vector3d up;
     int : 32;
     int : 32;
-    float field_of_view;
+    float focal_length;
     long depth_of_field;
     float depth_values[4];
 };
 typedef char camera_frame_size[(sizeof(s_camera_frame) == 0x44) ? 1 : -1];
-typedef char camera_frame_field_of_view_offset[(offsetof(s_camera_frame, field_of_view) == 0x2c) ? 1 : -1];
+typedef char camera_frame_focal_length_offset[(offsetof(s_camera_frame, focal_length) == 0x2c) ? 1 : -1];
 struct s_cinematic_scene;
 
 void transform_into_flag_space(struct real_matrix4x3 * matrix, long cutscene_flag_index);

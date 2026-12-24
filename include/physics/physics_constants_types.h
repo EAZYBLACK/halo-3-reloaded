@@ -10,7 +10,7 @@ struct s_physics_constants
     float water_density;
     float air_density;
     real_vector3d velocity_frame;
-    long character_ground_adhesion_forces_disable_time;
+    long character_ground_adhesion_forces_enable_time;
     float slip_surface_maximum_k;
 };
 

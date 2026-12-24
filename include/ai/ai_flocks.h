@@ -5,11 +5,11 @@
 
 #include "math/real_math_types.h"
 
-// Perlin-noise wander state (perlin_state_update): flock boids and swarm creatures (swarm_creature_state::movement_noise).
+// Perlin-noise wander state (perlin_state_update): flock boids and swarm creatures (swarm_creature_state::perlin).
 struct s_perlin_state {
-    short period;
-    short elapsed;
-    real_point3d target;
+    short random_offset_total_ticks;
+    short random_offset_ticks;
+    real_point3d random_offset;
     real_point3d previous;
 };
 
@@ -26,7 +26,7 @@ extern "C" void flocks_update(void);
 
 struct creature_datum;
 struct flock_boid_iterator {
-    long next_object_index;
+    long next_boid_index;
     long current_object_index;
 };
 

@@ -20,7 +20,7 @@ struct s_simulation_game_engine_player_state_data
     bool active_in_game;
     bool sitting_out;
     short desired_respawn_player;
-    real_vector3d player_control_aiming;
+    real_vector3d desired_aiming_vector;
     bool is_host;
     unsigned short host_estimated_bps;
     unsigned short host_transmission_rate;

@@ -12,28 +12,28 @@ class c_particle_definition
 {
 public:
     void initialize_particle(const c_particle_state_list *state_list, c_particle *particle, long lightprobe_index) const;
-    __forceinline bool get_particle_is_particle_model() const { return (flags2 & 0x8000) != 0; }
+    __forceinline bool get_particle_is_particle_model() const { return (m_appearance_flags & 0x8000) != 0; }
     __forceinline bool get_particle_dies_on_structure_collision() const { return (flags >> 1) & 1; }
     __forceinline bool get_particle_dies_on_media_collision() const { return (flags >> 2) & 1; }
     __forceinline bool get_has_collision_effect() const { return (flags >> 7) & 1; }
 private:
-    __forceinline bool get_particle_tint_from_lightmap() const { return (flags2 & 8) != 0; }
-    __forceinline bool get_particle_tint_from_diffuse_texture() const { return (flags2 & 0x10) != 0; }
+    __forceinline bool get_particle_tint_from_lightmap() const { return (m_appearance_flags & 8) != 0; }
+    __forceinline bool get_particle_tint_from_diffuse_texture() const { return (m_appearance_flags & 0x10) != 0; }
     __forceinline void evaluate_animation_rate_if_not_constant_over_time(const c_particle_state_list *state_list, float *value) const;
 public:
     unsigned long flags;
     s_tag_block m_attachments;
-    unsigned long flags2;
-    unsigned short count;
+    unsigned long m_appearance_flags;
+    unsigned short m_billboard_orientation;
     short m_first_sequence_index;
     short m_sequence_count;
     real_point2d m_center_offset;
-    float scalar;
-    float angle;
-    float near_fade;
-    float forward_scale;
-    float up_scale;
-    float depth_scale;
+    float m_curvature;
+    float m_edge_fade_range;
+    float m_edge_fade_cutoff;
+    float m_motion_blur_translation_scale;
+    float m_motion_blur_rotation_scale;
+    float m_motion_blur_aspect_scale;
     s_tag_reference render_method;
     s_tag_block m_render_method_options;
     s_tag_block m_render_method_parameters;
@@ -47,7 +47,7 @@ public:
     c_editable_property<c_particle_state_list> m_color;
     c_editable_property<c_particle_state_list> m_intensity;
     c_editable_property<c_particle_state_list> m_alpha;
-    unsigned long flags3;
+    unsigned long m_animation_flags;
     c_editable_property<c_particle_state_list> m_frame_index;
     c_editable_property<c_particle_state_list> m_animation_rate;
     c_editable_property<c_particle_state_list> m_palette_animation;
@@ -70,7 +70,7 @@ typedef char particle_definition_used_states_offset[(offsetof(c_particle_definit
 typedef char particle_definition_sort_layer_offset[(offsetof(c_particle_definition, m_sort_layer) == 0x72) ? 1 : -1];
 typedef char particle_definition_animation_rate_offset[(offsetof(c_particle_definition, m_animation_rate) == 0x120) ? 1 : -1];
 
-typedef char particle_definition_flags_offset[(offsetof(c_particle_definition, flags2) == 0x10) ? 1 : -1];
+typedef char particle_definition_flags_offset[(offsetof(c_particle_definition, m_appearance_flags) == 0x10) ? 1 : -1];
 typedef char particle_definition_render_method_offset[(offsetof(c_particle_definition, render_method) == 0x3c) ? 1 : -1];
 typedef char particle_definition_model_offset[(offsetof(c_particle_definition, particle_model) == 0x16c) ? 1 : -1];
 typedef char particle_definition_sprite_offset[(sizeof(void *) != 4 || offsetof(c_particle_definition, m_sprite_data) == 0x180) ? 1 : -1];

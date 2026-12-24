@@ -23,12 +23,12 @@ public:
         contrail = 0;
         profile = 0;
         values[15] = 0.0f;
-        flags = 0x8000;
-        used_flags = k_contrail_default_used_flags;
+        valid_states = 0x8000;
+        used_states = k_contrail_default_used_flags;
     }
 
     float get_state_value(long state) const { return values[state]; }
-    void invalidate_states(unsigned long mask) { flags &= ~mask; }
+    void invalidate_states(unsigned long mask) { valid_states &= ~mask; }
     void set_contrail_profile(const ::c_contrail_profile *new_profile)
     {
         profile = new_profile;
@@ -62,8 +62,8 @@ public:
     const ::c_contrail *contrail;
     const ::c_contrail_profile *profile;
     float values[16];
-    unsigned long flags;
-    unsigned long used_flags;
+    unsigned long valid_states;
+    unsigned long used_states;
 };
 
 typedef char contrail_states_size[(sizeof(void *) != 4 || ((sizeof(c_contrail_states) == 0x58) )) ? 1 : -1];
@@ -71,7 +71,7 @@ typedef char contrail_states_location_offset[(sizeof(void *) != 4 || ((offsetof(
 typedef char contrail_states_contrail_offset[(sizeof(void *) != 4 || ((offsetof(c_contrail_states, contrail) == 8) )) ? 1 : -1];
 typedef char contrail_states_profile_offset[(sizeof(void *) != 4 || ((offsetof(c_contrail_states, profile) == 12) )) ? 1 : -1];
 typedef char contrail_states_values_offset[(sizeof(void *) != 4 || ((offsetof(c_contrail_states, values) == 16) )) ? 1 : -1];
-typedef char contrail_states_flags_offset[(sizeof(void *) != 4 || ((offsetof(c_contrail_states, flags) == 80) )) ? 1 : -1];
-typedef char contrail_states_used_flags_offset[(sizeof(void *) != 4 || ((offsetof(c_contrail_states, used_flags) == 84) )) ? 1 : -1];
+typedef char contrail_states_valid_states_offset[(sizeof(void *) != 4 || ((offsetof(c_contrail_states, valid_states) == 80) )) ? 1 : -1];
+typedef char contrail_states_used_states_offset[(sizeof(void *) != 4 || ((offsetof(c_contrail_states, used_states) == 84) )) ? 1 : -1];
 
 #endif // EFFECTS_CONTRAIL_STATES_TYPES_H

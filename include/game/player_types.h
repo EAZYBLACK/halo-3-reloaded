@@ -23,7 +23,7 @@ struct game_player_options {
 // Eight recent shots are retained for each player.
 struct s_player_shot_info {
     union { unsigned short identifier; short signed_identifier; };
-    unsigned char flags;
+    unsigned char damage_reporting_info;
     long time;
 };
 

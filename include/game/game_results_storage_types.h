@@ -59,10 +59,10 @@ public:
     unsigned short map_name[32];
     long map_id;
     union { char scenario_path[260]; char map_path[260]; };
-    bool summary_valid;
-    long end_reason;
-    bool finish_valid;
-    long finish_value;
+    bool started;
+    long start_time;
+    bool finished;
+    long finish_time;
     union
     {
         struct { unsigned char first_final_flags[2]; bool invalid; };
@@ -88,6 +88,6 @@ typedef char results_unique_id_offset[(offsetof(c_game_results, unique_id) == 0x
 typedef char results_game_variant_offset[(offsetof(c_game_results, game_variant) == 0x70) ? 1 : -1];
 typedef char results_map_id_offset[(offsetof(c_game_results, map_id) == 0x314) ? 1 : -1];
 typedef char results_scenario_path_offset[(offsetof(c_game_results, scenario_path) == 0x318) ? 1 : -1];
-typedef char results_finish_value_offset[(offsetof(c_game_results, finish_value) == 0x428) ? 1 : -1];
+typedef char results_finish_time_offset[(offsetof(c_game_results, finish_time) == 0x428) ? 1 : -1];
 typedef char results_players_offset[(offsetof(c_game_results, players) == 0x430) ? 1 : -1];
 #endif

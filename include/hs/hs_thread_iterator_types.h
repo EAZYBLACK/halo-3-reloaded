@@ -5,9 +5,9 @@
 
 struct s_hs_thread_iterator {
     long index;
-    bool active_only;
-    bool include_remote;
-    bool finished;
+    bool iterate_deterministic;
+    bool iterate_non_deterministic;
+    bool non_deterministic;
 };
 
 #endif // HS_HS_THREAD_ITERATOR_TYPES_H

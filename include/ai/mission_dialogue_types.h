@@ -16,7 +16,7 @@ struct mission_dialogue_line
 {
     long name;
     c_typed_tag_block<s_ai_mission_dialogue_variant> variants;
-    long playback_label;
+    long default_sound_effect_id;
 };
 
 struct ai_mission_dialogue
@@ -29,6 +29,6 @@ typedef char mission_dialogue_variant_sound_offset[(offsetof(s_ai_mission_dialog
 typedef char mission_dialogue_variant_playback_offset[(offsetof(s_ai_mission_dialogue_variant, playback_label) == 0x14) ? 1 : -1];
 typedef char mission_dialogue_line_size[(sizeof(mission_dialogue_line) == 0x14) ? 1 : -1];
 typedef char mission_dialogue_line_variants_offset[(offsetof(mission_dialogue_line, variants) == 4) ? 1 : -1];
-typedef char mission_dialogue_line_playback_offset[(offsetof(mission_dialogue_line, playback_label) == 0x10) ? 1 : -1];
+typedef char mission_dialogue_line_playback_offset[(offsetof(mission_dialogue_line, default_sound_effect_id) == 0x10) ? 1 : -1];
 
 #endif

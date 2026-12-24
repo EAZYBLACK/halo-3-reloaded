@@ -32,9 +32,9 @@
 
 static __forceinline bool actor_type_grunt_behavior_flee_setup(c_flee_state_data *flee_state, long actor_index, long leader_index, long ticks)
 {
-    flee_state->target_resolved = true;
-    flee_state->target = leader_index;
-    flee_state->position_exposure_ticks = (short)ticks;
+    flee_state->initialized = true;
+    flee_state->flee_actor_index = leader_index;
+    flee_state->forced_flee_ticks = (short)ticks;
     return true;
 }
 
@@ -78,7 +78,7 @@ void behavior_scared_by_leader_deactivate(long actor_index, c_behavior_state *be
     long clump_index = actor->clump_index;
     if (clump_index != -1) {
         clump_datum *clump = &((clump_datum *)tls_clump_data()->data)[(unsigned short)clump_index];
-        clump->last_scared_time = tls_game_time_globals()->time;
+        clump->behavior_check_timer = tls_game_time_globals()->time;
     }
 }
 
@@ -192,7 +192,7 @@ long behavior_scared_by_leader_activate(long actor_index, c_behavior_state *beha
                     joint->leader_actor_index = nearest_index;
                     // match: 0x58f1f0: reading the game time slot directly here (not through tls_game_time_globals()) keeps the
                     // distance3d fmuls/fmadds operand tie in the loop above (one more inline expansion shifts c2's rank keys)
-                    clump->last_scared_time = TLS_GAME_TIME_GLOBALS->time;
+                    clump->behavior_check_timer = TLS_GAME_TIME_GLOBALS->time;
                 }
             }
         }
@@ -200,8 +200,8 @@ long behavior_scared_by_leader_activate(long actor_index, c_behavior_state *beha
         joint_invitation_iterator iterator;
         iterator.actor_index = actor_index;
         iterator.index = (short)result;
-        iterator.type = 193;
-        iterator.done = false;
+        iterator.behavior_index = 193;
+        iterator.checking_clump = false;
         invitation_data *invitation = joint_invitation_iterator_next(&iterator);
         if (invitation != 0) {
             do {

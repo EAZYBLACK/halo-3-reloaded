@@ -4,10 +4,10 @@
 #include "tag_files/tag_types.h"
 
 struct character_firing_pattern {
- float rate, burst_time, burst_separation, damage_modifier;
- float projectile_error, projectile_error_minimum, projectile_error_maximum, burst_error;
- float burst_error_minimum, burst_error_maximum, leading, leading_variance;
- float aiming, aiming_variance, tracking, tracking_variance;
+ float rate, target_track_fraction, target_lead_fraction, burst_origin_radius;
+ float burst_origin_angle, burst_return_length_lower_bound, burst_return_length_upper_bound, burst_return_angle;
+ float burst_error_minimum, burst_duration_upper_bound, burst_separation_lower_bound, burst_separation_upper_bound;
+ float weapon_damage_modifier, projectile_error_angle, burst_maximum_angular_velocity, burst_maximum_error_angle;
 };
 
 struct character_firing_pattern_properties

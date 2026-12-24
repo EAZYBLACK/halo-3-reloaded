@@ -99,7 +99,7 @@ struct s_barrel_firing_effect {
 };
 enum e_weapon_barrel_definition_flags
 {
-    _weapon_barrel_tracks_target = 13
+    _weapon_barrel_fires_locked_projectiles_bit = 13
 };
 struct s_weapon_barrel_definition {
     union

@@ -185,7 +185,7 @@ long muffins_new(long object_index, long widget_index, real_matrix4x3 *matrix)
             s_muffin_datum *muffin = s_muffin_datum::get(muffin_index);
             muffin->definition_index = object_index;
             muffin->object_index = widget_index;
-            muffin->time = 0.0f;
+            muffin->time_accumulator = 0.0f;
             if (!muffin_create(muffin_index, widget_index))
             {
                 ::datum_delete(tls_muffin_data(), muffin_index);
@@ -222,7 +222,7 @@ void muffins_render_opaque(long muffin_index, long entry_point)
         render_method_submit_set_extern_info(31 - _CountLeadingZeros(-active_mask & active_mask), &state->shader_info);
         if (entry_point >= 5)
             render_objects_set_lighting_constants(&state->shader_info.lighting, 0, entry_point);
-        for (long piece_index = 0; piece_index < muffin->piece_count; ++piece_index)
+        for (long piece_index = 0; piece_index < muffin->muffin_count; ++piece_index)
         {
             s_muffin_piece *piece = &muffin->pieces[piece_index];
             if (piece->flags & 2)
@@ -297,7 +297,7 @@ void muffin_check_for_delete(long muffin_index)
     if (!delete_muffin)
     {
         delete_muffin = true;
-        for (long piece_index = 0; piece_index < muffin->piece_count; piece_index++)
+        for (long piece_index = 0; piece_index < muffin->muffin_count; piece_index++)
         {
             s_muffin_piece *piece = &muffin->pieces[piece_index];
             if (!(piece->flags & 4))
@@ -317,7 +317,7 @@ void muffins_update(float dt)
     long muffin_index = data_next_index(tls_muffin_data(), -1);
     while (muffin_index != -1) {
         s_muffin_datum *muffin = s_muffin_datum::get(muffin_index);
-        float *time = &muffin->time;
+        float *time = &muffin->time_accumulator;
         *time += dt;
         if (*time >= 1.0f / 30.0f) {
             havok_muffin_update(muffin_index, *time);
@@ -393,7 +393,7 @@ void muffins_transfer(long widget_index, long old_object_index, long new_object_
     s_muffin_datum *muffin = datum_get<s_muffin_datum>(tls_muffin_data(), muffin_index);
     s_muffin_definition *definition = TAG_GET('mufn', s_muffin_definition, muffin->definition_index);
     muffin->object_index = new_object_index;
-    for (long piece_index = 0; piece_index < muffin->piece_count; piece_index++) {
+    for (long piece_index = 0; piece_index < muffin->muffin_count; piece_index++) {
         s_muffin_piece *piece = &muffin->pieces[piece_index];
         if ((piece->flags & 4) == 0) {
             s_muffin_definition_piece *piece_definition = &definition->pieces[piece->node_index];
@@ -410,7 +410,7 @@ void muffins_transfer(long widget_index, long old_object_index, long new_object_
                 real_matrix4x3 *old_node_matrices = object_get_node_matrices(old_object_index, &old_node_count);
                 real_matrix4x3 *new_node_matrices = object_get_node_matrices(new_object_index, &new_node_count);
                 if ((piece_definition->flags & 2) != 0) {
-                    piece->matrix = new_marker.node_to_marker;
+                    piece->matrix = new_marker.node_matrix;
                 } else {
                     real_matrix4x3 old_marker_matrix;
                     real_matrix4x3 new_node_inverse;
@@ -430,9 +430,9 @@ bool muffin_create(long muffin_index, long widget_index)
     const s_muffin_definition *definition = TAG_GET('mufn', s_muffin_definition, muffin->definition_index);
     const render_model_definition *render_model = TAG_GET('mode', render_model_definition, definition->render_model.index);
     const render_model_region *region = TAG_BLOCK_GET_ELEMENT(&render_model->regions, 0, render_model_region);
-    for (long entry_index = 0; entry_index < definition->entries.count; entry_index++) {
-        const s_muffin_entry *entry = TAG_BLOCK_GET_ELEMENT(&definition->entries, entry_index, s_muffin_entry);
-        if (muffin->piece_count >= NUMBEROF(muffin->pieces))
+    for (long entry_index = 0; entry_index < definition->muffin_markers.count; entry_index++) {
+        const s_muffin_entry *entry = TAG_BLOCK_GET_ELEMENT(&definition->muffin_markers, entry_index, s_muffin_entry);
+        if (muffin->muffin_count >= NUMBEROF(muffin->pieces))
             continue;
         if (_random_range(get_local_random_seed_address(), 0, 0, 0, 0, 100) >= entry->probability)
             continue;
@@ -469,7 +469,7 @@ bool muffin_create(long muffin_index, long widget_index)
         object_marker marker;
         if (internal_object_get_markers_by_string_id(widget_index, marker_name, &marker, 1, false) <= 0)
             continue;
-        s_muffin_piece *piece = &muffin->pieces[muffin->piece_count];
+        s_muffin_piece *piece = &muffin->pieces[muffin->muffin_count];
         piece->flags = 0;
         if (_real_random_range(get_local_random_seed_address(), 0.0f, 1.0f) < piece_definition->immortality)
             piece->flags |= 8;
@@ -486,8 +486,8 @@ bool muffin_create(long muffin_index, long widget_index)
         piece->marker_name = marker_name;
         piece->start_time = 0;
         piece->scale = (unsigned char)scale;
-        memcpy(&piece->matrix, &marker.node_to_marker, sizeof(real_matrix4x3));
-        muffin->piece_count++;
+        memcpy(&piece->matrix, &marker.node_matrix, sizeof(real_matrix4x3));
+        muffin->muffin_count++;
     }
     return true;
 }

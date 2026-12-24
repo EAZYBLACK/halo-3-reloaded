@@ -39,10 +39,10 @@ bool detail_sound_build_impulse_definition(looping_sound_detail *detail, long lo
 enum e_looping_sound_refresh_state
 {
     _looping_sound_refresh_start = 0,
-    _looping_sound_refresh_update = 1,
+    _looping_sound_refresh_loop = 1,
     _looping_sound_refresh_stop = 2,
     _looping_sound_refresh_inaudible = _looping_sound_refresh_start,
-    _looping_sound_refresh_audible = _looping_sound_refresh_update,
+    _looping_sound_refresh_audible = _looping_sound_refresh_loop,
     _looping_sound_refresh_stopped = _looping_sound_refresh_stop,
     _looping_sound_refresh_3 = 3
 };

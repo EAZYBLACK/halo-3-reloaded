@@ -12,8 +12,8 @@
 
 constexpr long NONE=-1, round_id=1, shooter=2, target=3, other=4;
 constexpr int _game_simulation_distributed_client=4, _game_simulation_synchronous_client=2;
-constexpr int _object_mask_projectile=8, _object_mask_all=-1, _object_data_flag_3=3;
-constexpr int _object_physics_flag_1=1, _object_physics_flag_2=2, _object_deleted_when_deactivated_bit=0;
+constexpr int _object_mask_projectile=8, _object_mask_all=-1, _object_wholly_under_media_bit=3;
+constexpr int _object_was_in_local_physics_bit=1, _object_in_local_physics_bit=2, _object_deleted_when_deactivated_bit=0;
 constexpr float k_projectiles_arc_epsilon=.0001f, k_projectiles_fat_test_maximum_fraction=FLT_MAX;
 constexpr float k_projectiles_collision_minimum_effect_velocity=.25f, k_projectiles_collision_resting_normal=.3f;
 constexpr float projectiles_translate_minimum_ground_normal=.3f, projectiles_ballistic_minimum_time=.001f;
@@ -109,7 +109,7 @@ struct block { long count; void *address; };
 struct conical_distribution { long angular_count, radial_count; float maximum_angle,exponent; };
 struct s_projectile_material_response_definition {
     c_global_material_type material;
-    short response, potential_response, scale_effects_by;
+    short response, possible_response, scale_effects_by;
     long potential_flags;
     float chance, initial_friction, perpendicular_friction, parallel_friction, velocity_noise, angle_noise;
     struct { float lower, upper; } incidence_angle, velocity;
@@ -148,7 +148,7 @@ struct object_datum {
     bits flag_bits;
     unsigned long damage_flags, flags_d6;
     struct { long player_index,team; } unit;
-    struct { long braking_ticks; } vehicle;
+    struct { long on_ground_ticks; } vehicle;
     float bounding_radius;
     long damage_identifier,component_index,recycling_flags;
     real_matrix4x3 nodes[3];
@@ -156,26 +156,26 @@ struct object_datum {
 struct s_projectile_object_datum : object_datum {
     bits flags;
     signed char action;
-    short age, shot_id, collision_count;
-    long team, parent_unit_index, ignore_object_index, collision_object, collision_node;
+    short time_of_flight_ticks, shot_id, consecutive_collision_counter;
+    long secondary_ignore_object_index, ignore_object_index, weapon_index, collision_object, collision_node;
     s_projectile_targeting_data targeting_data;
     long target_object_index, target_node_index;
-    c_global_material_type impact_material;
+    c_global_material_type hit_global_material;
     real_vector3d rotation_axis,hit_normal;
-    real_point3d collision_position, initial_position;
-    float damage_scale, maximum_damage_distance, time, collision_time, distance, velocity_scale;
-    float scale_a,scale_b,action_timer_rate,timer_rate,supercombine_timer,supercombine_timer_rate;
-    float tracking_angular_velocity, acceleration_velocity,rotation_sine,rotation_cosine;
+    real_point3d collision_position, start_point;
+    float damage_scale, maximum_damage_distance, odometer, bounce_odometer, thrust_odometer, velocity_scale;
+    float detonation_timer,arming_time,arming_time_delta,detonation_timer_delta,supercombine_timer,super_detonation_check_timer_delta;
+    float guided_angular_velocity, last_thrust_speed,rotation_sine,rotation_cosine;
 };
 using unit_datum=s_projectile_object_datum;
 struct s_object_header { s_projectile_object_datum *datum; long object_type; };
-struct object_placement_data { long owner_object_index,player_index; real_point3d position; };
+struct object_placement_data { long creator_object_index,player_index; real_point3d position; };
 struct s_water_physics_test_sphere_result { c_global_material_type material_type; };
 struct s_collision_test_flags { unsigned long object_flags,collision_flags; };
 constexpr s_collision_test_flags k_projectiles_collision_test_flags{1,0}, k_projectiles_fat_collision_test_flags{2,0};
 struct collision_result {
     long type, object_index, node_index, material_index, region_index, flags, structure_bsp_index;
-    long instance_index,breakable_surface,breakable_surface_bit,surface_index,bsp_reference;
+    long instance_index,breakable_surface_set_index,breakable_surface_index,surface_index,bsp_reference;
     float fraction;
     real_point3d point;
     real_plane3d plane;
@@ -186,17 +186,17 @@ using translate_collision_result=collision_result;
 using detonate_collision_result=collision_result;
 struct damage_proximity_object { float radius; };
 struct s_damage_data {
-    union { long definition_index,effect; };
-    long flags,shot_id,ultimate_parent_index,object_index,damage_identifier;
-    bool close,in_range;
-    damage_proximity_object *proximity;
-    real_vector3d initial_direction,cone_direction;
-    float weight,distance;
+    long definition_index;
+    long flags,shot_id,area_of_effect_spike_object,damage_creating_object_index,damage_identifier;
+    bool area_of_effect_spike,area_of_effect_emp;
+    damage_proximity_object *optional_batchifier;
+    real_vector3d aoe_force_direction,area_of_effect_forward;
+    float area_of_effect_intensity,area_of_effect_distance;
     unsigned char reporting_info;
-    union { float scale[3]; struct { float amount,shield_amount,cone_amount; }; };
-    float shield_vitality;
+    union { float scales[3]; struct { float scale,shake_scale,multiplier; }; };
+    float material_effect_scale;
     union { s_damage_owner damage_owner,owner_data; };
-    real_point3d origin,position;
+    real_point3d origin,epicenter;
     real_vector3d direction;
     s_location location;
     c_global_material_type material_type;
@@ -240,7 +240,7 @@ auto &response=scene.responses[0];
 struct { s_object_header *data; } headers{scene.headers}, *object_header_data=&headers;
 struct game_globals_storage { struct { long game_simulation,game_mode,campaign_difficulty; } options; } game, *game_globals=&game;
 struct { long time,rate; } clock_data, *game_time_globals=&clock_data;
-struct { bool enabled; } ai{}, *ai_globals=&ai;
+struct { bool ai_initialized_for_map; } ai{}, *ai_globals=&ai;
 long g_projectile_last_damaged_parent=NONE;
 long datum_index_to_absolute_index(long i) { assert(i>=0 && i<12); return i; }
 #define DATUM_INDEX_TO_ABSOLUTE_INDEX datum_index_to_absolute_index
@@ -284,7 +284,7 @@ void object_set_position_direct(long i,const real_point3d *pos,const real_vector
     if (u) o.up=*u;
 }
 void object_set_velocities(long i,const real_vector3d *v,const real_vector3d *) { scene.objects[i].linear_velocity=*v; }
-void object_set_at_rest(long i,bool rest) { scene.objects[i].flags.set(_projectile_at_rest_bit,rest); }
+void object_set_at_rest(long i,bool rest) { scene.objects[i].flags.set(_projectile_at_rest_on_early_mover_object_bit,rest); }
 void object_detach(long i) { scene.objects[i].parent=NONE; }
 void object_delete(long i) { assert(i==round_id); ++scene.deletes; }
 void object_set_hidden(long i,bool hidden) { assert(i==round_id && hidden); ++scene.hides; }
@@ -329,8 +329,8 @@ void damage_data_new(s_damage_data *d,long index) {
     *d={};
     d->definition_index=index;
     d->material_type={NONE};
-    d->ultimate_parent_index=d->object_index=NONE;
-    d->scale[0]=d->scale[1]=d->scale[2]=1;
+    d->area_of_effect_spike_object=d->damage_creating_object_index=NONE;
+    d->scales[0]=d->scales[1]=d->scales[2]=1;
 }
 void object_cause_damage(s_damage_data *data,long i,long node,long region,long material,const real_vector3d *normal) {
     assert(scene.hits<24);
@@ -397,7 +397,7 @@ void _distriubuite_vector_in_cone3d(unsigned long *seed,const char *,const char 
 enum e_effect_type { _effect_type_impact, _effect_type_fizzle, _effect_type_overpenetrate,
                      _effect_type_attach, _effect_type_bounce, _effect_type_ricochet };
 enum { _effect_non_deterministic,_effect_deterministic,_string_id_forward };
-struct s_effect_vector { real_vector3d vector; real_point3d point; long marker_name; };
+struct s_effect_vector { real_vector3d forward; real_point3d point; long marker_name; };
 struct s_effect_creation_data {
     bits m_flags;
     float scale_a,scale_b;

@@ -6,15 +6,15 @@ struct s_lens_flare
 {
     int tag_index;
     real_point3d position;
-    real_vector3d direction;
+    real_vector3d forward;
     unsigned long color;
-    float scale, intensity, rotation;
-    int frame;
-    int age;
-    int element_key1;
+    float age_function_input, scale, marker_scale;
+    int last_pulse_tick;
+    int expected_pixel_count;
+    int attached_type_index;
     int element_type;
     signed char flags;
-    int element_key2;
+    int user_index;
 };
 typedef char lens_flare_value_size[(sizeof(s_lens_flare) == 68) ? 1 : -1];
 #endif

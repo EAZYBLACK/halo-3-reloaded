@@ -6,40 +6,40 @@
 
 struct collision_sphere
 {
-    long user0;
-    unsigned long user1;
-    long user2;
-    long user3;
-    unsigned char user4;
-    unsigned char user5;
-    short user6;
+    long object_index;
+    unsigned long bsp_reference;
+    long structure_bsp_index;
+    long surface_index;
+    unsigned char flags;
+    unsigned char breakable_surface_index;
+    short material_index;
     real_point3d center;
     float radius;
 };
 
 struct collision_cylinder
 {
-    long user0;
-    unsigned long user1;
-    long user2;
-    long user3;
-    unsigned char user4;
-    unsigned char user5;
-    short user6;
+    long object_index;
+    unsigned long bsp_reference;
+    long structure_bsp_index;
+    long surface_index;
+    unsigned char flags;
+    unsigned char breakable_surface_index;
+    short material_index;
     real_point3d base;
     real_vector3d height;
-    float radius;
+    float width;
 };
 
 struct collision_prism
 {
-    long user0;
-    unsigned long user1;
-    long user2;
-    long user3;
-    unsigned char user4;
-    unsigned char user5;
-    short user6;
+    long object_index;
+    unsigned long bsp_reference;
+    long structure_bsp_index;
+    long surface_index;
+    unsigned char flags;
+    unsigned char breakable_surface_index;
+    short material_index;
     real_plane3d plane;
     float height;
     short projection;
@@ -67,12 +67,12 @@ struct collision_feature_list
 
 struct collision_plane
 {
-    long user0;
-    unsigned long user1;
-    long user2;
-    unsigned char user4;
-    unsigned char user5;
-    short user6;
+    long object_index;
+    unsigned long bsp_reference;
+    long surface_index;
+    unsigned char flags;
+    unsigned char breakable_surface_index;
+    short material_index;
     float t;
     real_point3d point;
     real_plane3d plane;

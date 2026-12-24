@@ -24,7 +24,7 @@ public:
     bool m_game_roster_is_local_party;
     bool m_team_game;
     bool m_team_switching_enabled;
-    bool m_show_party_indicators;
+    bool m_show_party_bar_internal;
     s_roster_team m_teams[16];
 };
 

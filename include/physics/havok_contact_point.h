@@ -26,7 +26,7 @@ public:
     {
         return m_contact_point_id == contact_point_id
             && m_structure_bsp_index == bsp_index
-            && m_other_havok_component_index == other_havok_component_index
+            && m_contact_havok_component_index == other_havok_component_index
             && rigid_body_index == m_rigid_body_index
             && other_rigid_body_index == m_other_rigid_body_index;
     }
@@ -39,8 +39,8 @@ public:
     void notify_is_deleted() { m_life_cycle_flags |= 2; }
     void update_contact_point_properties(phys_contact_point_props *properties, long component_index);
     // Inline accessors for the contacted component, object, and surface normal.
-    __forceinline long get_contact_havok_component_index() const { return m_other_havok_component_index; }
-    __forceinline long get_contact_point_object_index() const { return m_other_object_index; }
+    __forceinline long get_contact_havok_component_index() const { return m_contact_havok_component_index; }
+    __forceinline long get_contact_point_object_index() const { return m_contact_point_object_index; }
     __forceinline const real_vector3d *get_normal() const { return &m_normal; }
     // March accessors: 82a63930, 82a63968, 82a63c50, 82a63c90, 82b798b8.
     __forceinline long get_impact_datum_index() const { return m_impact_datum_index; }
@@ -62,8 +62,8 @@ public:
     long m_surface_index;
     c_global_material_type m_global_material_type_a;
     c_global_material_type m_global_material_type_b;
-    long m_other_havok_component_index;
-    long m_other_object_index;
+    long m_contact_havok_component_index;
+    long m_contact_point_object_index;
     real_point3d m_position;
     real_vector3d m_normal;
     float m_distance;

@@ -10,10 +10,10 @@ class c_network_storage_item_interface;
 enum e_network_storage_queue_task_result
 {
     _network_storage_queue_task_result_value_2 = 2,
-    _network_storage_queue_task_result_value_3 = 3,
-    _network_storage_queue_task_result_value_4 = 4,
-    _network_storage_queue_task_result_value_5 = 5,
-    _network_storage_queue_task_result_value_6 = 6,
+    _network_storage_queue_task_result_service_error = 3,
+    _network_storage_queue_task_result_permission_error = 4,
+    _network_storage_queue_task_result_location_error = 5,
+    _network_storage_queue_task_result_file_not_found = 6,
     _network_storage_queue_task_result_aborted = 13
 };
 
@@ -27,13 +27,13 @@ extern "C" long g_network_storage_default_data_failures;
 
 // March initialize (8266fef8) stores a definition pointer, not a vfptr.
 struct s_network_storage_item_definition {
-    const char *local_directory;
+    const char *online_location;
     const wchar_t *online_filename;
-    void *reserved_08;
-    void *reserved_0c;
-    bool (*use_default_data_proc)(c_network_storage_item_interface *);
-    bool (*upload_completed_proc)(c_network_storage_item_interface *);
-    bool (*download_completed_proc)(c_network_storage_item_interface *);
+    void *current_version;
+    void *local_directory;
+    bool (*default_data_func)(c_network_storage_item_interface *);
+    bool (*upload_completed_func)(c_network_storage_item_interface *);
+    bool (*download_completed_func)(c_network_storage_item_interface *);
 };
 class c_network_storage_item_interface {
 public:

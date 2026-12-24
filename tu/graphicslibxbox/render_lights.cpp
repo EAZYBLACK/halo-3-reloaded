@@ -383,7 +383,7 @@ void c_lights_view::compute_visibility(long light_index, light_geometry *geometr
     s_visibility_input input;
     render_lights_compute_collection(c_visibility_collection(&input), m_visibility_projections, m_visibility_projection_count,
         &light->bounding_sphere_center, light->bounding_sphere_radius,
-        camera_collection->get_input()->region_index, light->location.cluster_reference, camera_collection->get_input()->option0,
+        camera_collection->get_input()->visible_items_marker_index, light->location.cluster_reference, camera_collection->get_input()->option0,
             camera_collection->get_input()->option1);
 }
 
@@ -524,9 +524,9 @@ extern "C" void render_lights_iterate_lights(void *context, long unused_user_ind
             if (light_adjust_position_from_attachment_last_minute((light_datum *)light,
                 c_player_view::get_current()->get_rasterizer_camera())) {
                 if (definition->flags & 0x100) {
-                    callback(id, view_index, entry->specular_fade * entry->specular_fade * scale, context);
+                    callback(id, view_index, entry->distance_fade * entry->distance_fade * scale, context);
                     --maximum;
-                } else if (render_lights_insert_sorted(id, entry->intensity, values, items, &count) == -1) {
+                } else if (render_lights_insert_sorted(id, entry->priority, values, items, &count) == -1) {
                     entry->players[view_index].fade = 0;
                     entry->players[view_index].cooldown = 60;
                 }
@@ -534,8 +534,8 @@ extern "C" void render_lights_iterate_lights(void *context, long unused_user_ind
         }
     }
     if (render_lights_cinematic_in_progress()) {
-        if (render_lights_cinematic_in_progress() && cinematic_new_globals && cinematic_new_globals->current_scene != -1 &&
-            ((const s_cinematic_scene *)global_tag_instances[datum_index_to_absolute_index(cinematic_new_globals->current_scene)].definition)->type == 0)
+        if (render_lights_cinematic_in_progress() && cinematic_new_globals && cinematic_new_globals->cinematic_tag_index != -1 &&
+            ((const s_cinematic_scene *)global_tag_instances[datum_index_to_absolute_index(cinematic_new_globals->cinematic_tag_index)].definition)->type == 0)
         {
             for (int i = 0; i < count; ++i) {
                 s_nondeterministic_light_player_state *state =
@@ -573,7 +573,7 @@ extern "C" void render_lights_iterate_lights(void *context, long unused_user_ind
         if (amount) {
             if (amount > 100)
                 amount = 100;
-            float factor = entry->specular_fade * (float)(long)amount * 0.01f;
+            float factor = entry->distance_fade * (float)(long)amount * 0.01f;
             callback(items[i], view_index, factor * factor * scale, context);
         }
     }

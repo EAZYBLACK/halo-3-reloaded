@@ -5,18 +5,18 @@ struct object_placement_data {
     long definition, owner, flags;
     s_damage_owner source;
     real_point3d position;
-    real_vector3d forward, up, linear_velocity;
+    real_vector3d forward, up, translational_velocity;
 };
 struct s_damage_data {
-    long flags, object_index, location;
-    real_point3d position, origin;
-    float scale[1];
-    real_vector3d cone_direction;
+    long flags, damage_creating_object_index, location;
+    real_point3d epicenter, origin;
+    float scales[1];
+    real_vector3d area_of_effect_forward;
     unsigned char reporting_info;
     s_damage_owner damage_owner;
 };
 struct weapons_create_projectile {
-    long definition_index, parent_unit_index, weapon_index, collision_object, collision_node;
+    long definition_index, ignore_object_index, weapon_index, collision_object, collision_node;
     real_point3d collision_position;
     struct { long m_storage; } flags;
     float damage_scale;
@@ -93,7 +93,7 @@ bool weapons_create_unit_is_dual_wielding(long) { return world.paired; }
 unsigned char weapons_create_reporting_info(unsigned char type, unsigned char mods) { return (type<<2)|mods; }
 #ifdef TRIGGER_TO_SCORE
 struct player_datum {
-    struct { unsigned short identifier=0xffff; unsigned char flags=0; long time=0; } shots[8];
+    struct { unsigned short identifier=0xffff; unsigned char damage_reporting_info=0; long time=0; } shots[8];
 } shooters[3];
 struct s_game_engine_globals { unsigned short next_shot_identifier; } identifiers, *game_engine_globals=&identifiers;
 auto game_engine_get() { return game_engine_globals; }
@@ -130,7 +130,7 @@ long object_new(object_placement_data *p) {
     auto &obj=launch.projectiles[n];
     obj.definition_index=p->definition;
     obj.flags.m_storage=2;
-    obj.weapon_index=obj.parent_unit_index=NONE;
+    obj.weapon_index=obj.ignore_object_index=NONE;
     world.headers[first_object+n]={&obj,5};
     return first_object+n;
 }

@@ -15,12 +15,12 @@ struct s_game_engine_settings_definition
     s_tag_block slayer;
     s_tag_block oddball;
     s_tag_block ctf;
-    s_tag_block king;
-    s_tag_block vip;
-    s_tag_block juggernaut;
+    s_tag_block assault_definitions;
+    s_tag_block infection_definitions;
+    s_tag_block king_definitions;
     s_tag_block territories;
-    s_tag_block assault;
-    s_tag_block infection;
+    s_tag_block juggernaut_definitions;
+    s_tag_block vip_definitions;
     s_tag_block sandbox;
 };
 

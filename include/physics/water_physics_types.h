@@ -6,10 +6,10 @@
 
 struct s_water_physics_test_sphere_result
 {
-    float depth;
+    float surface_distance;
     real_plane3d surface_plane;
     real_plane3d plane;
-    real_vector3d flow;
+    real_vector3d water_velocity;
     float fraction;
     long structure_bsp_index;
     long water_instance_index;

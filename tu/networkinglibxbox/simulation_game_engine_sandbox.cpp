@@ -225,7 +225,7 @@ bool c_simulation_map_variant_group_entity_definition::create_game_entity(
     s_game_engine_globals *globals = tls_game_engine_globals();
     s_simulation_gamestate_entity_datum *data_block = (s_simulation_gamestate_entity_datum *)tls_simulation_gamestate_entity_data()->data;
     data_block[datum_index_to_absolute_index(handle)].object_index = entity_data;
-    globals->map_info.m_simulation_indices[entity_data] = handle;
+    globals->runtime_map_variant.m_simulation_indices[entity_data] = handle;
     if (update_mask != 0) {
         update_game_entity(handle, update_mask, state_data_size, state_data);
     }
@@ -338,10 +338,10 @@ bool c_simulation_map_variant_group_entity_definition::entity_update_encode(bool
                 {
                     packet->write_integer("game-engine-flags", object_state->properties.game_engine_flags, 16);
                     packet->write_integer("placement-flags", object_state->properties.placement_flags, 8);
-                    packet->write_integer("spawn-rate", object_state->properties.spawn_rate, 8);
-                    packet->write_integer("spare-clips", object_state->properties.spare_clips, 8);
+                    packet->write_integer("spawn-rate", object_state->properties.spawn_time_in_seconds, 8);
+                    packet->write_integer("spare-clips", object_state->properties.shared_storage, 8);
                     packet->write_integer("boundary-shape", object_state->properties.boundary_shape, 8);
-                    packet->write_integer("team-designator", object_state->properties.team_designator, 8);
+                    packet->write_integer("team-designator", object_state->properties.team_affiliation, 8);
                     packet->write_integer("flags", object_state->flags, 16);
                     switch (object_state->properties.boundary_shape)
                     {
@@ -492,10 +492,10 @@ bool c_simulation_map_variant_group_entity_definition::entity_update_decode(bool
         {
             state->properties.game_engine_flags.set_unsafe((unsigned short)packet->read_integer("game-engine-flags", 16));
             state->properties.placement_flags.set_unsafe((unsigned char)packet->read_integer("placement-flags", 8));
-            state->properties.spawn_rate = (unsigned char)packet->read_integer("spawn-rate", 8);
-            state->properties.spare_clips = (unsigned char)packet->read_integer("spare-clips", 8);
+            state->properties.spawn_time_in_seconds = (unsigned char)packet->read_integer("spawn-rate", 8);
+            state->properties.shared_storage = (unsigned char)packet->read_integer("spare-clips", 8);
             state->properties.boundary_shape = (e_multiplayer_object_boundary_shape)packet->read_integer("boundary-shape", 8);
-            state->properties.team_designator = (e_variant_team_designator)packet->read_integer("team-designator", 8);
+            state->properties.team_affiliation = (e_variant_team_designator)packet->read_integer("team-designator", 8);
             state->flags = (short)packet->read_integer("flags", 16);
             switch (state->properties.boundary_shape)
             {

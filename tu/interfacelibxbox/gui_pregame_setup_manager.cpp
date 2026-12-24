@@ -230,7 +230,7 @@ typedef char pregame_selected_item_insertion_offset[(sizeof(void *) != 4 || ((of
 typedef char pregame_selected_item_choice_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_network_mode_selected_item, m_choice) == 0x194))) ? 1 : -1];
 
 typedef char pregame_selected_item_hopper_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_gui_hopper_selected_item, m_information) + offsetof(s_hopper_information, id) == 0x1d0))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_gui_hopper_selected_item, m_information) + offsetof(s_hopper_information, hopper_identifier) == 0x1d0))) ? 1 : -1];
 
 typedef char pregame_selected_item_film_category_offset[
     (sizeof(void *) != 4 || ((offsetof(c_gui_saved_film_selected_item, m_saved_film_category) == 0x2b0))) ? 1 : -1];
@@ -285,7 +285,7 @@ bool c_gui_pregame_setup_manager::get_selected_item_title(wchar_t *title, long t
             string.set(level.display_name);
         break;
     }
-    case _gui_selected_item_campaign: {
+    case _gui_selection_type_level: {
         if (network_life_cycle_session_get_map(&campaign_id, &map_id)
             && levels_try_and_get_datum(g_level_globals.map_levels, map_id, (s_datum *)&level))
             string.set(level.display_name);
@@ -311,7 +311,7 @@ bool c_gui_pregame_setup_manager::get_selected_item_title(wchar_t *title, long t
             string.set(reinterpret_cast<const wchar_t *>(hopper_information.name));
         break;
     }
-    case _gui_selected_item_advertisement: {
+    case _gui_selection_type_network_mode: {
         c_static_wchar_string<1024> advertisement_string;
         int string_id;
         switch (user_interface_networking_get_session_advertisement()) {
@@ -319,7 +319,7 @@ bool c_gui_pregame_setup_manager::get_selected_item_title(wchar_t *title, long t
         case _network_advertise_xbox_live_friends_only: string_id = _pregame_lobby_string_network_mode_xbox_live_advertise_friends; break;
         case _network_advertise_xbox_live_invite_only: string_id = _pregame_lobby_string_network_mode_xbox_live_advertise_invite_only; break;
         case _network_advertise_system_link: string_id = _pregame_lobby_string_network_mode_system_link_advertise; break;
-        case _network_advertise_offline: string_id = _pregame_lobby_string_network_mode_offline; break;
+        case _network_advertise_nothing: string_id = _pregame_lobby_string_network_mode_offline; break;
         // match: 0x4b9108: unreachable hint omits dead branch check
         default: __assume(0);
         }
@@ -329,7 +329,7 @@ bool c_gui_pregame_setup_manager::get_selected_item_title(wchar_t *title, long t
     }
     case _gui_selected_item_film: {
         s_saved_film_description *film = ((s_saved_film_description *)::user_interface_game_settings_get_film());
-        if (film != 0 && film->film_type != 0 && film->film_type != 6)
+        if (film != 0 && film->category != 0 && film->category != 6)
             string.set(film->name);
         break;
     }
@@ -346,7 +346,7 @@ long c_gui_pregame_setup_manager::get_selected_item_category_id(e_gui_selected_i
 {
     long result = -1;
     s_hopper_information hopper_information;
-    if (m_item_locked[type] == 0) {
+    if (m_selected_from_recent_list[type] == 0) {
         switch (type) {
         case _gui_selected_item_map: {
             e_campaign_id campaign;
@@ -356,7 +356,7 @@ long c_gui_pregame_setup_manager::get_selected_item_category_id(e_gui_selected_i
         }
         case _gui_selected_item_film:
             break;
-        case _gui_selected_item_campaign: {
+        case _gui_selection_type_level: {
             e_map_id map;
             e_campaign_id campaign;
             if (network_life_cycle_session_get_map(&campaign, &map)) result = campaign;
@@ -376,18 +376,18 @@ long c_gui_pregame_setup_manager::get_selected_item_category_id(e_gui_selected_i
             hopper = network_squad_session_get_hopper();
             if (hopper != 0xffff) {
                 if (::user_interface_matchmaking_get_hopper_information(hopper, &hopper_information))
-                    result = hopper_information.value;
+                    result = hopper_information.category_identifier;
             }
             break;
         }
-        case _gui_selected_item_advertisement: {
+        case _gui_selection_type_network_mode: {
             e_gui_network_session_advertisement_mode mode = user_interface_networking_get_session_advertisement();
             switch ((unsigned int)mode) {
             case _network_advertise_xbox_live_open:
             case _network_advertise_xbox_live_friends_only:
             case _network_advertise_xbox_live_invite_only: result = 0; break;
             case _network_advertise_system_link: result = 1; break;
-            case _network_advertise_offline: result = 2; break;
+            case _network_advertise_nothing: result = 2; break;
             // match: 0x4b9358: unreachable hint omits dead branch check
             default: __assume(0);
             }
@@ -411,7 +411,7 @@ void c_gui_pregame_setup_manager::change_advertisement_mode(e_gui_network_sessio
         c_load_dialog_screen_message *message = new (memory) c_load_dialog_screen_message(k_any_controller, _console_window, 0x1000c, 0x30006, 0x10022);
         if (message == 0) return;
         message->set_dispose_on_success_screen_index(parent_screen_index);
-        m_advertisement_mode = advertisement_mode;
+        m_network_mode_change_request = advertisement_mode;
         ::user_interface_messaging_post((c_message const *)(c_deletable *)message);
         return;
     }
@@ -483,7 +483,7 @@ static __forceinline bool pregame_setup_controller_in_use(const c_controller_int
 // @address 0x4ba4e8 gui_pregame_setup_manager_apply_pending_setup
 extern "C" void gui_pregame_setup_manager_apply_pending_setup(c_gui_pregame_setup_manager *manager, s_pregame_setup_params *setup)
 {
-    unsigned char *item_locked = manager->m_item_locked;
+    unsigned char *item_locked = manager->m_selected_from_recent_list;
     s_pregame_setup_work work_data;
     char (&map_name)[256] = work_data.map_name;
     c_game_variant &variant = work_data.variant();
@@ -526,7 +526,7 @@ extern "C" void gui_pregame_setup_manager_apply_pending_setup(c_gui_pregame_setu
             }
         }
         if (target_players >= 1 && target_players <= max_coop_players) {
-            long preferred = g_user_interface_globals.active_controller.peek();
+            long preferred = g_user_interface_globals.reload_from_persistent_storage_controler_at_next_map_load.peek();
             if ((unsigned long)preferred < 4 &&
                 pregame_setup_controller_in_use(controller_get((e_controller_index)preferred)) &&
                 saved_game_files_controller_can_persist(preferred))
@@ -735,7 +735,7 @@ extern "C" void gui_pregame_setup_manager_apply_pending_setup(c_gui_pregame_setu
     }
     case _gui_game_mode_theater: {
         memset(&request_setup.theater.film, 0, sizeof(request_setup.theater.film));
-        request_setup.theater.film.film_type = 0;
+        request_setup.theater.film.category = 0;
         request_setup.theater.film.campaign_id = -1;
         request_setup.theater.film.map_id = -1;
         request_setup.theater.film.difficulty = _campaign_difficulty_level_normal;
@@ -762,7 +762,7 @@ extern "C" void gui_pregame_setup_manager_apply_pending_setup(c_gui_pregame_setu
         } while (next != -1);
         ::user_interface_squad_set_start_mode(_network_game_start_mode_film);
         e_network_session_class session_class = network_squad_session_get_session_class();
-        user_interface_squad_set_film(&request_setup.theater.film.film_type, session_class == _network_session_class_xbox_live);
+        user_interface_squad_set_film(&request_setup.theater.film.category, session_class == _network_session_class_xbox_live);
         break;
     }
     // match: 0x4ba4e8: unreachable hint omits dead branch check
@@ -779,7 +779,7 @@ extern "C" bool gui_pregame_setup_manager_get_film_map_title(void *context, wcha
     s_saved_film_description *film = ((s_saved_film_description *)::user_interface_game_settings_get_film());
     if (film)
     {
-        if (film->film_type != 0 && film->film_type != 6)
+        if (film->category != 0 && film->category != 6)
         {
             result = c_gui_pregame_setup_manager::get_selected_item_title(output, capacity, _gui_selected_item_map);
         }
@@ -822,7 +822,7 @@ bool gui_pregame_setup_manager_initialize_squad_for_mode(long game_mode)
                 success = true;
             }
         }
-        g_pregame_setup_manager.m_pending_setup_valid = false;
+        g_pregame_setup_manager.m_start_countdown_when_ready = false;
     }
     return success;
 }
@@ -939,7 +939,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
     setup.mode = network_life_cycle_squad_session_get_ui_game_mode();
     switch (selected_item->get_selection_type())
     {
-    case _gui_selected_item_campaign:
+    case _gui_selection_type_level:
     {
         levels_map_datum level;
         if (levels_try_and_get_datum(g_level_globals.map_levels, ((const c_gui_level_selected_item *)selected_item)->m_map_id, (s_datum *)&level)
@@ -953,7 +953,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
             setup_changed = true;
             setup.campaign.campaign_id = ((const c_gui_level_selected_item *)selected_item)->m_sort_key;
             setup.campaign.map_id = ((const c_gui_level_selected_item *)selected_item)->m_map_id;
-            m_item_locked[selected_item->get_selection_type()] = locked;
+            m_selected_from_recent_list[selected_item->get_selection_type()] = locked;
             network_squad_session_set_campaign_insertion_point(((const c_gui_level_selected_item *)selected_item)->m_extra);
         }
         else
@@ -968,7 +968,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
             setup.campaign = last_setup->campaign;
             setup_changed = true;
             setup.campaign.difficulty = ((const c_gui_difficulty_selected_item *)selected_item)->m_difficulty;
-            m_item_locked[selected_item->get_selection_type()] = locked;
+            m_selected_from_recent_list[selected_item->get_selection_type()] = locked;
         }
         else
         {
@@ -1010,7 +1010,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
         {
             if (user_interface_squad_set_map_variant_with_verify((s_user_interface_session_privacy_request *)map_variant))
             {
-                m_item_locked[selected_item->get_selection_type()] = locked;
+                m_selected_from_recent_list[selected_item->get_selection_type()] = locked;
             }
             else
             {
@@ -1041,7 +1041,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
                     setup.custom().variant_source.location = calls->get_location();
                     calls->get_name(setup.custom().variant_source.name, 256);
                     controller_get((e_controller_index)controller_index)->get_player_identifier(&setup.custom().variant_source.owner);
-                    m_item_locked[selected_item->get_selection_type()] = locked;
+                    m_selected_from_recent_list[selected_item->get_selection_type()] = locked;
                 }
                 else
                 {
@@ -1056,7 +1056,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
         user_interface_play_sound(_ui_sound_error, -1);
         break;
     }
-    case _gui_selected_item_advertisement:
+    case _gui_selection_type_network_mode:
     {
         e_network_session_class session_class = network_squad_session_get_session_class();
         switch (((const c_gui_network_mode_selected_item *)selected_item)->m_choice)
@@ -1108,7 +1108,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
                 parent_screen_index = -1;
                 break;
             }
-            change_advertisement_mode(_network_advertise_offline, session_class, _network_session_class_offline, parent_screen_index);
+            change_advertisement_mode(_network_advertise_nothing, session_class, _network_session_class_offline, parent_screen_index);
             parent_screen_index = -1;
             break;
         case _network_mode_choice_system_link_browse:
@@ -1132,13 +1132,13 @@ void c_gui_pregame_setup_manager::set_selected_item(
         break;
     }
     case _gui_selected_item_hopper:
-        if (user_interface_matchmaking_set_hopper(((const c_gui_hopper_selected_item *)selected_item)->m_information.id))
+        if (user_interface_matchmaking_set_hopper(((const c_gui_hopper_selected_item *)selected_item)->m_information.hopper_identifier))
         {
             setup_changed = true;
             setup.matchmaking = last_setup->matchmaking;
             user_interface_matchmaking_squad_set_search_preference(0);
-            setup.matchmaking.hopper_identifier = ((const c_gui_hopper_selected_item *)selected_item)->m_information.id;
-            m_item_locked[selected_item->get_selection_type()] = locked;
+            setup.matchmaking.hopper_identifier = ((const c_gui_hopper_selected_item *)selected_item)->m_information.hopper_identifier;
+            m_selected_from_recent_list[selected_item->get_selection_type()] = locked;
         }
         else
         {
@@ -1167,14 +1167,14 @@ void c_gui_pregame_setup_manager::set_selected_item(
             memset(setup.theater().description, 0, sizeof(setup.theater().description));
             wchar_t *description = setup.theater().description;
             ustrnzcpy_inline(description, calls->get_description(), 128);
-            m_item_locked[selected_item->get_selection_type()] = locked;
+            m_selected_from_recent_list[selected_item->get_selection_type()] = locked;
             if (saved_film_can_load(controller_index, setup.theater().name))
             {
                 user_interface_squad_set_film(&setup.theater().film_category, network_squad_session_get_session_class() == 2);
                 network_squad_session_set_game_options(setup.theater().game_engine_index, setup.theater().game_variant_index, &setup.theater().options);
                 if (setup.theater().options.campaign_id == -1)
                 {
-                    user_interface_squad_set_game_variant_with_verify(&setup.theater().options.game_variant);
+                    user_interface_squad_set_game_variant_with_verify(&setup.theater().options.multiplayer_variant);
                     // TU2 (12070) 0x4b9468: a map variant that fails verification now fails the film.
                     if (setup.theater().options.map_variant.m_map_id != _map_id_none)
                     {
@@ -1216,7 +1216,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
             // and only the squad leader is shown the error.
             s_saved_film_description cleared_film;
             memset(&cleared_film, 0, sizeof(cleared_film));
-            cleared_film.film_type = 6;
+            cleared_film.category = 6;
             user_interface_squad_set_film(&cleared_film, network_squad_session_get_session_class() == 2);
             if (::network_life_cycle_squad_local_peer_is_leader())
                 g_gui_error_manager.post_error(0x20050, k_any_controller, false);

@@ -6,9 +6,9 @@
 
 struct s_core_widget_definition {
     long flags;
-    long name;
-    short unknown;
-    short font;
+    long widget_identifier;
+    short scaled_anchoring;
+    short render_depth_bias;
     s_gui_rectangle bounds[2];
     s_gui_tag_reference animation;
 
@@ -17,15 +17,15 @@ struct s_core_widget_definition {
 
 struct s_runtime_core_widget_definition {
     long flags;
-    long name;
-    long unknown;
-    long font;
+    long widget_identifier;
+    long scaled_anchoring;
+    long render_depth_bias;
     real_rectangle2d current_bounds;
     real_rectangle2d authored_bounds;
     long animation_definition_index;
 
     __forceinline s_runtime_core_widget_definition()
-        : flags(0), name(0), unknown(0), font(0), current_bounds(), animation_definition_index(-1) {
+        : flags(0), widget_identifier(0), scaled_anchoring(0), render_depth_bias(0), current_bounds(), animation_definition_index(-1) {
         current_bounds.y1 = 0.0f;
         current_bounds.y0 = 0.0f;
         current_bounds.x1 = 0.0f;

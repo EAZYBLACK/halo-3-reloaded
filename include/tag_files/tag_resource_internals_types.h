@@ -31,7 +31,7 @@ public:
     inline c_tag_resource_interop_verifier(...);
 
     c_basic_buffer<void> m_control_data;
-    c_basic_buffer<void> m_cache_data;
+    c_basic_buffer<void> m_pageable_data;
     c_basic_buffer<void> m_optional_data;
 };
 

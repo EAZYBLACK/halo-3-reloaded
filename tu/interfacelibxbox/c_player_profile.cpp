@@ -848,7 +848,7 @@ void c_player_profile_interface::initialize_to_default_settings()
     generate_random_service_tag(customization.desired_service_tag);
     customization.service_tag_was_randomly_generated = true;
     customization.service_tag_failed_verification = false;
-    set_voice_output_setting_inline(_voice_output_setting_default, false);
+    set_voice_output_setting_inline(_voice_output_setting_proximity_speakers_team_headset, false);
     set_voice_mask_inline(voice_mask_none, false);
     set_unknown_setting_104_inline(0, false);
     set_unknown_setting_108(0, false);

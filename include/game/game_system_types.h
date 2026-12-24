@@ -22,7 +22,7 @@ struct s_game_system
     void (*dispose_from_old_structure_bsp_proc)(unsigned long);
     void (*change_pvs_proc)(const s_game_cluster_bit_vectors *, const s_game_cluster_bit_vectors *, bool);
     void (*change_activation_proc)(const s_game_cluster_bit_vectors *, const s_game_cluster_bit_vectors *);
-    void (*prepare_for_designer_zone_set_switch)(const s_game_non_bsp_zone_set *, const s_game_non_bsp_zone_set *, c_scenario_resource_registry *);
+    void (*prepare_for_non_bsp_zone_set_switch_proc)(const s_game_non_bsp_zone_set *, const s_game_non_bsp_zone_set *, c_scenario_resource_registry *);
     void (*initialize_for_new_non_bsp_zone_set)(const s_game_non_bsp_zone_set *);
     void (*dispose_from_old_non_bsp_zone_set)(const s_game_non_bsp_zone_set *);
 };

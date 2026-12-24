@@ -62,10 +62,10 @@ void game_save_initialize_for_new_map(void)
     s_game_save_globals *globals = g_game_save_globals;
     memset(globals, 0, sizeof(*globals));
     // match: 0x253ef8: volatile keeps stw r11,14h(r10) first; without it stw r8,0(r10) hoists above both -1 stores
-    *(volatile long *)&globals->dangerous_object_index = -1;
+    *(volatile long *)&globals->unsafe_object_index = -1;
     globals->last_save_time = -1;
     // match: 0x253ef8: volatile keeps stw r8,0(r10) last; without it the state=0 store hoists above both -1 stores
-    *(volatile long *)&globals->state = 0;
+    *(volatile long *)&globals->save_priority = 0;
 }
 
 // @address 0x233de8 ?game_save_dispose_from_old_map@@YAXXZ
@@ -113,8 +113,8 @@ void t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_c
 bool game_safe_to_save_internal(bool unused)
 {
     bool result = true;
-    long *dangerous_object_index = &g_game_save_globals->dangerous_object_index;
-    g_game_save_globals->dangerous_object_index = -1;
+    long *dangerous_object_index = &g_game_save_globals->unsafe_object_index;
+    g_game_save_globals->unsafe_object_index = -1;
     long last_save_time = g_game_save_globals->last_save_time;
     bool time_elapsed = last_save_time == -1 || game_time_get() > last_save_time + (long)((float)game_tick_rate() * 10.0f + 0.5f);
     if (!time_elapsed)
@@ -126,8 +126,8 @@ bool game_safe_to_save_internal(bool unused)
         game_allegiance *allegiance = tls_game_allegiance_globals()->allegiances;
         for (short i = 0; i < count && !traitor; i++, allegiance++)
         {
-            e_game_team other_team = (e_game_team)allegiance->other_team;
-            e_game_team team = (e_game_team)allegiance->team;
+            e_game_team other_team = (e_game_team)allegiance->team2_index;
+            e_game_team team = (e_game_team)allegiance->team1_index;
             traitor = game_team_is_traitor(team, other_team) || game_team_is_traitor(other_team, team);
         }
         if (traitor)
@@ -145,7 +145,7 @@ bool game_safe_to_save_internal(bool unused)
         result = false;
     if (result && players_any_are_in_the_air(dangerous_object_index))
         result = false;
-    if (result && players_any_are_near_death(&g_game_save_globals->dangerous_object_index))
+    if (result && players_any_are_near_death(&g_game_save_globals->unsafe_object_index))
         result = false;
     if (result)
     {
@@ -157,9 +157,9 @@ bool game_safe_to_save_internal(bool unused)
     }
     if (result && tls_game_globals()->game_lost)
         result = false;
-    if (result && vehicle_moving_near_any_player(&g_game_save_globals->dangerous_object_index))
+    if (result && vehicle_moving_near_any_player(&g_game_save_globals->unsafe_object_index))
         result = false;
-    if (result && ::vehicle_about_to_detonate_near_any_player((long *)(&g_game_save_globals->dangerous_object_index)))
+    if (result && ::vehicle_about_to_detonate_near_any_player((long *)(&g_game_save_globals->unsafe_object_index)))
         result = false;
     if (result && tls_players_globals()->suppressed)
         return false;
@@ -204,13 +204,13 @@ void game_save_update(void)
 
     if (cinematic_in_progress())
     {
-        active = g_game_save_globals->state == 4;
+        active = g_game_save_globals->save_priority == 4;
         immediate = active;
     }
-    else if (g_game_save_globals->state > 0)
+    else if (g_game_save_globals->save_priority > 0)
     {
         active = true;
-        immediate = g_game_save_globals->state >= 3;
+        immediate = g_game_save_globals->save_priority >= 3;
     }
 
     if (active)
@@ -224,14 +224,14 @@ void game_save_update(void)
             else
             {
                 save = true;
-                cinematic_skip = g_game_save_globals->state == 4;
+                cinematic_skip = g_game_save_globals->save_priority == 4;
             }
         }
         else
         {
-            if (g_game_save_globals->safe_check_ticks > 0)
+            if (g_game_save_globals->ticks_until_next_save_check > 0)
             {
-                g_game_save_globals->safe_check_ticks--;
+                g_game_save_globals->ticks_until_next_save_check--;
             }
             else
             {
@@ -244,9 +244,9 @@ void game_save_update(void)
                 {
                     g_game_save_globals->safe_count = 0;
                 }
-                g_game_save_globals->safe_check_ticks = game_seconds_to_ticks_round(0.33f);
+                g_game_save_globals->ticks_until_next_save_check = game_seconds_to_ticks_round(0.33f);
             }
-            if (!save && g_game_save_globals->state != 2 && game_ticks_to_seconds(game_time_get() - g_game_save_globals->start_time) >= 8.0f)
+            if (!save && g_game_save_globals->save_priority != 2 && game_ticks_to_seconds(game_time_get() - g_game_save_globals->start_time) >= 8.0f)
                 cancel = true;
         }
     }
@@ -255,13 +255,13 @@ void game_save_update(void)
     if (save || cancel) {
         if (save) PD_ADD(PM_CHECKPOINTS, 1);
         if (cancel) PD_ADD(PM_CANCELLED_SAVES, 1);
-        PD_EVENT(PD_CHECKPOINT, save ? 1 : 2, g_game_save_globals->state,
+        PD_EVENT(PD_CHECKPOINT, save ? 1 : 2, g_game_save_globals->save_priority,
                  game_time_get() - g_game_save_globals->start_time, cinematic_skip);
     }
 #endif
     if (save)
     {
-        g_game_save_globals->state = 0;
+        g_game_save_globals->save_priority = 0;
         if (cinematic_skip)
         {
             director_reset();
@@ -293,7 +293,7 @@ void game_save_update(void)
     }
     else if (cancel)
     {
-        g_game_save_globals->state = 0;
+        g_game_save_globals->save_priority = 0;
     }
 }
 

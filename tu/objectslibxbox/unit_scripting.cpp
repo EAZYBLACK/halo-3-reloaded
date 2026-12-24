@@ -213,8 +213,8 @@ void unit_scripting_set_component_flag_8(long object_index, bool set)
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, NONE);
     c_animation_manager *block = (c_animation_manager *)((char *)object + object->animation.offset);
     c_mixing_board_definition *layout = 0;
-    if (block->m_mixing_board_type <= 2)
-        layout = &g_mixing_board_definition_list[block->m_mixing_board_type];
+    if (block->m_mixing_board_definition_index <= 2)
+        layout = &g_mixing_board_definition_list[block->m_mixing_board_definition_index];
     if (layout) {
         if (layout->component_types[4].count > 0) {
             unsigned char *data = (unsigned char *)block + layout->component_types[4].offset + 0xb0;
@@ -260,7 +260,7 @@ bool unit_scripting_vehicle_test_seat(long vehicle_index, long seat_label, long 
    short seat_count = 0;
    seat_count = unit_get_all_seats(vehicle_index,seats,64);
    for (long seat_index = 0; seat_index < seat_count; ++seat_index) {
-    const unit_seat *seat = seats[seat_index].definition;
+    const unit_seat *seat = seats[seat_index].seat;
     if ((seat_label == 0 || seat_label == -1 || seat_label == seat->label) &&
      unit->object.parent_object_index == seats[seat_index].unit_index &&
      unit->unit.parent_seat_index == seats[seat_index].seat_index) {
@@ -295,7 +295,7 @@ bool unit_scripting_vehicle_test_seat_list(long unit_index, long seat_label, lon
         for (long seat_index = 0; seat_index < seat_count; ++seat_index) {
             long local_index = seats[seat_index].seat_index;
             long object_index = seats[seat_index].unit_index;
-            const unit_seat *seat = seats[seat_index].definition;
+            const unit_seat *seat = seats[seat_index].seat;
             if (seat_label == 0 || seat_label == -1 || seat_label == seat->label) {
                 c_object_iterator<unit_datum> iterator;
                 bool found = false;
@@ -334,7 +334,7 @@ void unit_scripting_enter_vehicle(long unit_index, long vehicle_index, long seat
     unit_seat_source seats[64];
     short seat_count = unit_get_all_seats(vehicle_index, seats, 64);
     for (long seat_index = 0; seat_index < seat_count; ++seat_index) {
-        const unit_seat *seat = seats[seat_index].definition;
+        const unit_seat *seat = seats[seat_index].seat;
         unsigned short seat_local = seats[seat_index].seat_index;
         long seat_object = seats[seat_index].unit_index;
         if (seat_label == seat->label &&
@@ -514,7 +514,7 @@ void unit_scripting_magic_melee_attack()
         s_unit_scripting_request request;
         memset(&request, 0, sizeof(request));
         request.type = 43;
-        request.melee_ai.melee_type = 0;
+        request.melee_ai.melee_direction = 0;
         action_submit(unit_index, (const action_request *)&request);
     }
 }

@@ -74,7 +74,7 @@ void c_gui_start_menu_hq_screenshots_submenu::dispose()
 c_gui_bitmap_widget *c_gui_screenshot_screen::create_bitmap_widget(
     const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name == _hq_screenshots_submenu_string_screenshots_preview)
+    if (definition->widget_identifier == _hq_screenshots_submenu_string_screenshots_preview)
     {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_custom_bitmap_widget), 0, 0);
         if (memory != 0)

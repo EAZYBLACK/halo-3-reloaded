@@ -290,11 +290,11 @@ extern "C" void particle_block_delete_element(long block_index, bool delete_foll
 // @address 0x15d0d0 ?own_constants@s_gpu_constant_table_base@@QBAXXZ
 void s_gpu_constant_table_base::own_constants() const
 {
-    if (this->valid) {
+    if (this->any_in_place) {
         for (unsigned long i = 0; i < this->desc_count; i++) {
-            c_rasterizer_constant_desc *desc = &this->descs[i];
+            c_rasterizer_constant_desc *desc = &this->constants[i];
             if (desc->owned) {
-                if (!this->shader->is_pixel)
+                if (!this->table->is_pixel)
                     c_rasterizer::get_device()->GpuOwnVertexShaderConstantF(desc->start, desc->count);
                 else
                     c_rasterizer::get_device()->GpuOwnPixelShaderConstantF(desc->start, desc->count);
@@ -308,11 +308,11 @@ void s_gpu_constant_table_base::own_constants() const
 // @address 0x15de50 ?disown_constants@s_gpu_constant_table_base@@QBAXXZ
 void s_gpu_constant_table_base::disown_constants() const
 {
-    if (this->valid) {
+    if (this->any_in_place) {
         for (unsigned long i = 0; i < this->desc_count; i++) {
-            c_rasterizer_constant_desc *desc = &this->descs[i];
+            c_rasterizer_constant_desc *desc = &this->constants[i];
             if (desc->owned) {
-                if (!this->shader->is_pixel)
+                if (!this->table->is_pixel)
                     c_rasterizer::get_device()->GpuDisownVertexShaderConstantF(desc->start, desc->count);
                 else
                     c_rasterizer::get_device()->GpuDisownPixelShaderConstantF(desc->start, desc->count);
@@ -326,12 +326,12 @@ void c_rasterizer_constant_table_ref::set_constants(const c_rasterizer_constant_
     const s_gpu_constant_table_base *table = (const s_gpu_constant_table_base *)this;
     if (constant_desc->count) {
         if (constant_desc->owned) {
-            if (!table->shader->is_pixel)
+            if (!table->table->is_pixel)
                 c_rasterizer::get_device()->GpuLoadVertexShaderConstantF4Pointer(constant_desc->start, data, (constant_desc->count + 3) & -4);
             else
                 c_rasterizer::get_device()->GpuLoadPixelShaderConstantF4Pointer(constant_desc->start, data, (constant_desc->count + 3) & -4);
         } else {
-            if (!table->shader->is_pixel)
+            if (!table->table->is_pixel)
                 c_rasterizer::get_device()->SetVertexShaderConstantF(constant_desc->start, (const float *)data, constant_desc->count);
             else
                 c_rasterizer::get_device()->SetPixelShaderConstantF(constant_desc->start, (const float *)data, constant_desc->count);
@@ -569,7 +569,7 @@ static __forceinline void particle_block_emitter_set_spawn_memexport()
 {
     s_gpu_constant_table_base *table = (s_gpu_constant_table_base *)&g_contrail_spawn_shaders.vertex_shader.constants;
     ((c_rasterizer_constant_table_ref const *)table)
-        ->set_constants(table->descs, (void const *)(&c_contrail_gpu::x_layout.bounds[0].bounds));
+        ->set_constants(table->constants, (void const *)(&c_contrail_gpu::x_layout.bounds[0].bounds));
 }
 // @address 0x15df40 ?spawn_all@c_particle_emitter_gpu@@SAXXZ
 void c_particle_emitter_gpu::spawn_all()
@@ -630,7 +630,7 @@ void c_particle_emitter_gpu::frame_advance_all(float elapsed_time)
         c_rasterizer::get_device()->BeginExport(0, g_contrail_gpu_vertex_buffer.get_d3d_buffer(), 0);
         s_gpu_constant_table_base *constant_table = (s_gpu_constant_table_base *)&g_contrail_update_shaders.constants;
         ((c_rasterizer_constant_table_ref const *)constant_table)
-            ->set_constants(constant_table->descs, (void const *)(&c_contrail_gpu::x_layout.bounds[0].bounds));
+            ->set_constants(constant_table->constants, (void const *)(&c_contrail_gpu::x_layout.bounds[0].bounds));
         c_contrail_states states;
         c_data_iterator<c_contrail_gpu> iterator;
         iterator.begin((s_data_array *)g_contrail_gpu_data);
@@ -798,14 +798,14 @@ template<> inline s_entry_table *s_gpu_global_vertex_shader<c_particle_emitter_g
 void particle_block_bind_render_slot_set(
     s_gpu_global_shader<c_particle_emitter_gpu::s_render_vertex_shader_constant_list> *slot_set, s_entry_table *table)
 {
-  slot_set->shader = table;
+  slot_set->table = table;
   const int *key = c_particle_emitter_gpu::s_render_vertex_shader_constant_list::x_keys;
   for (int i = 0; i < 5; i++) {
-    int index = gpu_constant_table_find_entry(slot_set->shader, *key);
+    int index = gpu_constant_table_find_entry(slot_set->table, *key);
     if (index != -1)
-      static_cast<s_constant_entry &>(slot_set->slots[i]) = slot_set->shader->entries[index];
+      static_cast<s_constant_entry &>(slot_set->slots[i]) = slot_set->table->entries[index];
     slot_set->slots[i].owned = c_particle_emitter_gpu::s_render_vertex_shader_constant_list::x_in_place[i];
-    slot_set->valid = slot_set->valid || slot_set->slots[i].owned;
+    slot_set->any_in_place = slot_set->any_in_place || slot_set->slots[i].owned;
     key++;
   }
 }
@@ -842,7 +842,7 @@ __forceinline c_particle_system *system_get(long index) {return &*((c_particle_s
 __forceinline c_particle_system_definition *get_system_definition(c_particle_system *s)
 {
     const s_effect_definition *e = TAG_GET('effe', const s_effect_definition, s->m_tag_index);
-    return &((s_particle_movement_effect_event *)e->events.address)[s->m_def_index].particle_systems[s->m_sub_index];
+    return &((s_particle_movement_effect_event *)e->events.address)[s->m_event_block_index].particle_systems[s->m_particle_system_definition_index];
 }
 __forceinline c_particle_emitter *emitter_get(long index) {return &*((c_particle_emitter *)((s_data_array *)g_particle_emitter_data)->data + (index&0xffff));}
 __forceinline c_particle_location *get_location(c_particle_emitter *e) {
@@ -855,7 +855,7 @@ __forceinline unsigned char get_override_near_fade(c_particle_system_definition 
 __forceinline void set_struct(const s_gpu_constant_table_base *table, long index, const render_state *state)
 {
     ((c_rasterizer_constant_table_ref const *)table)
-        ->set_constants(&table->descs[index], (void const *)(state));
+        ->set_constants(&table->constants[index], (void const *)(state));
 }
 
 
@@ -893,7 +893,7 @@ extern "C" void particle_block_frame_advance_emitter(s_particle_emitter_gpu_bloc
     BOOL use_fade = flag_test_mask(system->m_flags, 7) && system->m_effect_index != -1;
     c_rasterizer::get_device()->SetVertexShaderConstantB(20, &use_fade, 1);
     if (use_fade)
-        render_setup_fade_constants(0, definition->near_cutoff_distance, definition->far_cutoff_distance);
+        render_setup_fade_constants(0, definition->lod_in_distance, definition->lod_out_distance);
 
     BOOL use_occlusion = flag_test_mask(system->m_flags, 8) && flag_test_mask(definition->flags, 13) && system->m_effect_index != -1;
     c_rasterizer::get_device()->SetVertexShaderConstantB(21, &use_occlusion, 1);
@@ -949,18 +949,18 @@ template<> void c_particle_emitter_gpu::set_shader_render_state<c_particle_emitt
  const c_particle_emitter_definition *emitter_def=definition->get_emitter(m_definition_index);
  render_state state;
  state.flags.x=(float)particle->flags;
- state.flags2.x=(float)particle->flags2;
- state.flags3.x=(float)particle->flags3;
+ state.flags2.x=(float)particle->m_appearance_flags;
+ state.flags3.x=(float)particle->m_animation_flags;
  state.first_person.x=(float)get_first_person(get_location(emitter));
- state.scalar.x=particle->scalar;
+ state.scalar.x=particle->m_curvature;
  state.uv=*get_uv_scroll_rate(emitter_def);
  state.time.x=(float)game_time_get()*game_tick_length();
- state.count.x=(float)particle->count;
+ state.count.x=(float)particle->m_billboard_orientation;
  state.render_flags.x=(float)flags;
- state.inverse_far=1.0f/definition->far_fade;
+ state.inverse_far=1.0f/definition->near_fade_range;
  state.near_fade=get_override_near_fade((c_particle_system_definition*)definition)?definition->override_fade:definition->near_fade;
- state.inverse_angle=1.0f/(particle->angle*0.017453292f);
- state.angle=particle->near_fade*0.017453292f;
+ state.inverse_angle=1.0f/(particle->m_edge_fade_range*0.017453292f);
+ state.angle=particle->m_edge_fade_cutoff*0.017453292f;
  set_struct((const s_gpu_constant_table_base *)table,3,&state);
 }
 
@@ -1099,14 +1099,14 @@ int k_particle_block_7slot_keys[7] = { 0x80000, 0x8000b, 0x80001, 0x80002, 0x800
 
 void s_gpu_shader<s_particle_block_contrail_vertex_shader_constant_list>::initialize(c_rasterizer_constant_table_ref table_ref)
 {
-  this->shader = table_ref.table;
+  this->table = table_ref.table;
   const int *key = k_particle_block_7slot_keys;
   for (int i = 0; i < 7; i++) {
-    int index = gpu_constant_table_find_entry(this->shader, *key);
+    int index = gpu_constant_table_find_entry(this->table, *key);
     if (index != -1)
-      static_cast<s_constant_entry &>(this->slots[i]) = this->shader->entries[index];
+      static_cast<s_constant_entry &>(this->slots[i]) = this->table->entries[index];
     this->slots[i].owned = k_particle_block_7slot_required[i];
-    this->valid = this->valid || this->slots[i].owned;
+    this->any_in_place = this->any_in_place || this->slots[i].owned;
     key++;
   }
 }
@@ -1120,7 +1120,7 @@ void c_contrail_gpu::set_shader_strip<s_particle_block_contrail_vertex_shader_co
     all[1].x = visibility_projections_and_volumes_zero;
     all[0].x = (float)value;
     memset(&all[2], 0, sizeof(all) - 2 * sizeof(all[0]));
-    long first = first_row_index;
+    long first = row_head;
     long row_index = first;
     long count = 0;
     s_contrail_chain_link *row;
@@ -1136,7 +1136,7 @@ void c_contrail_gpu::set_shader_strip<s_particle_block_contrail_vertex_shader_co
         entry--;
     }
     ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
-        ->set_constants(&table->descs[1], (void const *)(all));
+        ->set_constants(&table->constants[1], (void const *)(all));
 }
 // @address 0x192598 ??$set_shader_strip@Us_render_vertex_shader_constant_list@c_light_volume_gpu@@@c_light_volume_gpu@@ABAXPBU?$s_gpu_constant_table@Us_render_vertex_shader_constant_list@c_light_volume_gpu@@@@J@Z
 template<>
@@ -1147,7 +1147,7 @@ void c_light_volume_gpu::set_shader_strip<c_light_volume_gpu::s_render_vertex_sh
     all[1].x = visibility_projections_and_volumes_zero;
     all[0].x = (float)value;
     memset(&all[2], 0, sizeof(all) - 2 * sizeof(all[0]));
-    long first = m_first_row_index;
+    long first = m_row_head;
     long row_index = first;
     long count = 0;
     s_contrail_chain_link *row;
@@ -1163,7 +1163,7 @@ void c_light_volume_gpu::set_shader_strip<c_light_volume_gpu::s_render_vertex_sh
         entry--;
     }
     ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
-        ->set_constants(&table->descs[0], (void const *)(all));
+        ->set_constants(&table->constants[0], (void const *)(all));
 }
 
 // ---- 0x182718 set_shader_variants support ----
@@ -1182,15 +1182,15 @@ void c_particle_emitter_gpu::set_shader_variants<c_particle_emitter_gpu::s_rende
     const c_particle_system *system = particle_block_gpu_system_get(m_system_index);
     const c_particle_definition *definition = system->get_particle_definition();
     ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
-        ->set_constants(&table->descs[2], (void const *)(definition->m_sprite_data));
+        ->set_constants(&table->constants[2], (void const *)(definition->m_sprite_data));
     c_rasterizer_constant_desc desc;
-    desc = table->descs[1];
+    desc = table->constants[1];
     desc.count = (unsigned char)definition->m_sprite_count;
     ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
         ->set_constants(&desc, (void const *)(definition->m_frames_data));
-    if ((_rotl(definition->flags2, 17) & 1) != 0) {
+    if ((_rotl(definition->m_appearance_flags, 17) & 1) != 0) {
         const c_particle_model_definition *model_definition = c_particle_model_definition::get(c_tag_index(definition->particle_model));
-        desc = table->descs[0];
+        desc = table->constants[0];
         const void *frames = model_definition->m_variants;
         desc.count = (unsigned char)model_definition->m_variant_count;
         ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
@@ -1209,15 +1209,15 @@ void c_particle_emitter_gpu::set_shader_state<c_particle_emitter_gpu::s_update_v
     real_vector4d dest[27];
     c_particle_system *system = system_get(m_system_index);
     const s_effect_definition *effect = TAG_GET('effe', const s_effect_definition, system->m_tag_index);
-    s_particle_movement_effect_event *event = &((s_particle_movement_effect_event *)effect->events.address)[system->m_def_index];
-    c_particle_system_definition *system_def = &event->particle_systems[system->m_sub_index];
+    s_particle_movement_effect_event *event = &((s_particle_movement_effect_event *)effect->events.address)[system->m_event_block_index];
+    c_particle_system_definition *system_def = &event->particle_systems[system->m_particle_system_definition_index];
     const c_particle_emitter_definition *emitter_def = system_def->get_emitter(m_definition_index);
     for (int bit = 0; bit < 27; bit++) {
         if ((((1 << bit) & emitter_def->get_used_particle_states()) & 0xfe117b02) != 0)
             dest[bit].x = states->get_state_value(bit);
     }
     c_rasterizer_constant_desc desc;
-    desc = table->descs[1];
+    desc = table->constants[1];
     desc.count = 27;
     ((c_rasterizer_constant_table_ref const *)table)->set_constants(&desc, (void const *)(dest));
 }
@@ -1248,7 +1248,7 @@ extern "C" void particle_block_frame_advance_contrail(void *datum, float elapsed
 {
     c_contrail_gpu *self = (c_contrail_gpu *)datum;
     c_contrail_states *s = (c_contrail_states *)states_in;
-    if (self->first_row_index == -1) return;
+    if (self->row_head == -1) return;
     const c_contrail *t = datum_get<const c_contrail>(g_contrail_data_array, self->contrail_index);
     particle_block_upload_vertex_shader_constant(33, 1, (const real_vector4d *)&elapsed);
     particle_block_upload_vertex_shader_constant(32, 1, (const real_vector4d *)g_gpu_particle_default_constants);
@@ -1267,23 +1267,23 @@ extern "C" void particle_block_frame_advance_contrail(void *datum, float elapsed
                 &g_contrail_update_shaders.constants,
             (const c_contrail_states *)s);
     c_contrail_gpu::s_row *r = 0;
-    long index = self->first_row_index;
+    long index = self->row_head;
     while ((r = particle_block_try_get_row(index)) != 0) {
         r->lifespan -= elapsed;
         if (r->lifespan < 0.0f) {
-            self->profile_count -= r->allocated;
-            if (index == self->first_row_index) { self->first_row_index = r->owner; self->flags &= ~1; }
-            long next = r->owner;
+            self->profile_count -= r->used_count;
+            if (index == self->row_head) { self->row_head = r->next; self->flags &= ~1; }
+            long next = r->next;
             particle_block_delete_contrail_block(index, 0);
             index = next;
         } else {
-            if (r->allocated != 0)
+            if (r->used_count != 0)
             {
-                c_rasterizer::draw_primitive(c_rasterizer_index_buffer::_primitive_type_point_list, r->index << 4, r->allocated);
+                c_rasterizer::draw_primitive(c_rasterizer_index_buffer::_primitive_type_point_list, r->row << 4, r->used_count);
                 if (g_contrail_gpu_block_until_idle)
                     c_rasterizer::get_device()->BlockUntilIdle();
             }
-            index = r->owner;
+            index = r->next;
         }
     }
 }
@@ -1330,7 +1330,7 @@ void c_particle_emitter_gpu::set_shader_update_state<c_particle_emitter_gpu::s_u
     constants.x.x = x_value;
     constants.y.x = y_value;
     constants.z.x = z_value;
-    ((c_rasterizer_constant_table_ref const *)table)->set_constants(&table->descs[5], (void const *)(&constants));
+    ((c_rasterizer_constant_table_ref const *)table)->set_constants(&table->constants[5], (void const *)(&constants));
 }
 
 static __forceinline void particle_block_scale_direction(const float *source, float scale, float *dest)
@@ -1346,11 +1346,11 @@ extern "C" void particle_block_set_direction_constants(const c_particle_emitter_
     const s_observer_result *view = g_particle_render_camera;
     c_particle_system *system = system_get(emitter->m_system_index);
     const c_particle_definition *definition = TAG_GET('prt3', const c_particle_definition, get_particle_definition_index(system));
-    particle_block_scale_direction(g_particle_render_camera->velocity.n, definition->forward_scale, constants.forward.n);
-    particle_block_scale_direction(view->angular_velocity.n, definition->up_scale, constants.up.n);
-    constants.depth.x = definition->depth_scale;
+    particle_block_scale_direction(g_particle_render_camera->velocity.n, definition->m_motion_blur_translation_scale, constants.forward.n);
+    particle_block_scale_direction(view->angular_velocity.n, definition->m_motion_blur_rotation_scale, constants.up.n);
+    constants.depth.x = definition->m_motion_blur_aspect_scale;
     memset(&constants.depth.y, 0, sizeof(float) * 2);
-    ((c_rasterizer_constant_table_ref const *)table)->set_constants(&table->descs[4], (void const *)(&constants));
+    ((c_rasterizer_constant_table_ref const *)table)->set_constants(&table->constants[4], (void const *)(&constants));
 }
 
 
@@ -1396,7 +1396,7 @@ extern "C" void particle_block_frame_advance_all(float dt)
         c_rasterizer::get_device()->BeginExport(0, g_particle_gpu_vertex_buffer.get_d3d_buffer(), 0);
         s_gpu_constant_table_base *constant_table = (s_gpu_constant_table_base *)&g_particle_update_shaders.vertex_shader.constants;
         ((c_rasterizer_constant_table_ref const *)constant_table)
-            ->set_constants(constant_table->descs, (void const *)(c_particle_emitter_gpu::x_layout.bounds));
+            ->set_constants(constant_table->constants, (void const *)(c_particle_emitter_gpu::x_layout.bounds));
         c_data_iterator<s_particle_emitter_gpu_block> iterator;
         iterator.begin(g_particle_gpu_block_data);
         while (iterator.next())
@@ -1523,17 +1523,17 @@ void c_particle_emitter_gpu::render() const
     c_rasterizer::set_vertex_stream(&g_particle_gpu_vertex_buffer);
     c_rasterizer::get_device()->SetVertexShaderConstantF(32, g_gpu_particle_default_constants, 1);
 
-    if (flag_test_mask(particle->flags2, 10))
+    if (flag_test_mask(particle->m_appearance_flags, 10))
         particle_block_restore_atmosphere_constants();
 
     DWORD cull_mode;
-    if (flag_test_mask(particle->flags2, 9)) {
+    if (flag_test_mask(particle->m_appearance_flags, 9)) {
         c_rasterizer::get_device()->GetRenderState(D3DRS_CULLMODE, &cull_mode);
         c_rasterizer::get_device()->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
     }
 
     s_gpu_variant_data *variant;
-    if (flag_test_mask(particle->flags2, 15)) {
+    if (flag_test_mask(particle->m_appearance_flags, 15)) {
         variant = &g_particle_model_gpu_variant;
         const c_particle_model_definition *model = c_particle_model_definition::get(c_tag_index(particle->particle_model));
         model->set_vertex_stream();
@@ -1547,11 +1547,11 @@ void c_particle_emitter_gpu::render() const
         variant->shader->initialize(render_method);
     set_shader_variants<s_render_vertex_shader_constant_list>(variant->shader->get_constant_table());
     set_shader_render_state<s_render_vertex_shader_constant_list>(variant->shader->get_constant_table(), variant->vertex_count);
-    if (flag_test_mask(particle->flags2, 8))
+    if (flag_test_mask(particle->m_appearance_flags, 8))
         particle_block_set_direction_constants(this, (s_gpu_constant_table_base *)variant->shader->get_constant_table());
-    if (flag_test_mask(particle->flags2, 11)) {
+    if (flag_test_mask(particle->m_appearance_flags, 11)) {
         const s_geometry_sample *sample = particle_block_get_geometry_sample(system->m_lightprobe_index);
-        c_lighting_interface::calculate_and_set_ravi_constants(sample->red, sample->green, sample->blue, 1.0f);
+        c_lighting_interface::calculate_and_set_ravi_constants(sample->light_probe_r, sample->light_probe_g, sample->light_probe_b, 1.0f);
     }
 
     long definition_index = system->m_tag_index;
@@ -1575,7 +1575,7 @@ void c_particle_emitter_gpu::render() const
             row_index = row->next_index;
         }
     }
-    if (flag_test_mask(particle->flags2, 9))
+    if (flag_test_mask(particle->m_appearance_flags, 9))
         c_rasterizer::get_device()->SetRenderState(D3DRS_CULLMODE, cull_mode);
     c_render_method_data::m_valid = false;
     render_method_submit_valid();
@@ -1733,8 +1733,8 @@ extern "C" unsigned long particle_block_queue_gpu_particle(
         g_particle_queue_alloc_success[allocation] = false;
         return -1;
     }
-    unsigned long particle_address = particle->m_gpu_index == -1 ?
-        particle_block_allocate_element_slot(reference, type, (1.0f - particle->m_age + elapsed_time) / particle->m_inverse_lifespan) : particle->m_gpu_index;
+    unsigned long particle_address = particle->m_gpu_address == -1 ?
+        particle_block_allocate_element_slot(reference, type, (1.0f - particle->m_age + elapsed_time) / particle->m_inverse_lifespan) : particle->m_gpu_address;
     if (particle_address == -1) {
         g_particle_queue_alloc_success[allocation] = false;
         return -1;
@@ -1753,12 +1753,12 @@ extern "C" unsigned long particle_block_queue_gpu_particle(
     const unsigned __int64 *random = reinterpret_cast<const unsigned __int64 *>(particle->m_random_seed);
     const unsigned __int64 *random2 = reinterpret_cast<const unsigned __int64 *>(particle->m_random_seed + 4);
     __vector4 scale;
-    scale.v[0] = particle->m_random_offset;
+    scale.v[0] = particle->m_physical_rotation;
     scale.v[1] = 0.0f;
     scale.v[2] = 0.0f;
     scale.v[3] = 0.0f;
     __vector4 time;
-    time.v[0] = particle->m_correlation_1;
+    time.v[0] = particle->m_emission_time;
     time.v[1] = temporary ? 1.0e10f : particle->m_inverse_lifespan;
     time.v[2] = particle->m_age;
     time.v[3] = 0.0f;

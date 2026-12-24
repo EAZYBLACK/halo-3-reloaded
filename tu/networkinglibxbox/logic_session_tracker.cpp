@@ -114,7 +114,7 @@ bool c_session_tracker::initialize(bool initializing)
 {
     // match: 0x419db0: pins this to session_tracker_globals for direct global addressing
     __assume(this == (c_session_tracker *)&session_tracker_globals);
-    m_state = 0;
+    m_sort_method = 0;
     m_session_count = 0;
     m_session_storage_size = 0;
     m_sessions = 0;
@@ -122,7 +122,7 @@ bool c_session_tracker::initialize(bool initializing)
     m_unsuitable_session_maximum = 0;
     m_unsuitable_session_storage_size = 0;
     m_unsuitable_sessions = 0;
-    m_maximum_qos_attempt_count = 0;
+    m_maximum_qos_tasks = 0;
     for (long attempt_index = 0; attempt_index < m_qos_attempts.get_count(); ++attempt_index) {
         clear_qos_attempt(attempt_index);
     }
@@ -135,10 +135,10 @@ bool c_session_tracker::allocate_storage(long sort_method, long qos_status_data_
     // match: 0x419ee0: pins this to session_tracker_globals for direct global addressing
     __assume(this == (c_session_tracker *)&session_tracker_globals);
     bool result = false;
-    m_state = 1;
+    m_sort_method = 1;
     m_quality = (c_matchmaking_quality *)quality;
-    m_sort_method = 2;
-    m_maximum_qos_attempt_count = ((g_network_configuration.session_qos_target_limit > 2
+    m_expected_qos_data_type = 2;
+    m_maximum_qos_tasks = ((g_network_configuration.session_qos_target_limit > 2
                                        ? g_network_configuration.session_qos_target_limit
                                        : 2) < 10
             ? (g_network_configuration.session_qos_target_limit > 2
@@ -236,13 +236,13 @@ void c_session_tracker::update()
     __assume(this == (c_session_tracker *)&session_tracker_globals);
     if (m_flags.test(_session_tracker_initialized_bit)) {
         update_sessions_for_refresh();
-        for (long qos_attempt_index = 0; qos_attempt_index < m_maximum_qos_attempt_count; ++qos_attempt_index) {
+        for (long qos_attempt_index = 0; qos_attempt_index < m_maximum_qos_tasks; ++qos_attempt_index) {
             update_qos_receive(qos_attempt_index);
             update_qos_send(qos_attempt_index);
         }
-        if (m_flags.test(_session_tracker_allocated_bit)) {
+        if (m_flags.test(_session_tracker_sort_required_bit)) {
             bool sorted = false;
-            switch (m_state) {
+            switch (m_sort_method) {
             case 0:
                 sorted = true;
                 break;
@@ -251,7 +251,7 @@ void c_session_tracker::update()
                 break;
             }
             if (sorted) {
-                m_flags.set(_session_tracker_allocated_bit, false);
+                m_flags.set(_session_tracker_sort_required_bit, false);
             }
         }
     }
@@ -342,7 +342,7 @@ void c_session_tracker::mark_tracked_session_unsuitable(s_session_tracker_sessio
         add_session_to_unsuitable_sessions(&session->secure_identifier);
         session->flags.set(_session_tracker_session_unsuitable_bit, true);
         session->unsuitable_reason = reason;
-        m_flags.set(_session_tracker_allocated_bit, true);
+        m_flags.set(_session_tracker_sort_required_bit, true);
     }
 }
 
@@ -367,7 +367,7 @@ void c_session_tracker::build_qos_target_list(e_transport_qos_type qos_type,
                     add_target = true;
                 }
                 if (qos_type == _transport_qos_type_default) {
-                    if (session->flags.test(_session_tracker_session_retry_qos_bit)) {
+                    if (session->flags.test(_session_tracker_session_refresh_bit)) {
                         add_target = true;
                     }
                     add_target = add_target && session->qos_complete[0];
@@ -421,7 +421,7 @@ void c_session_tracker::update_qos_send(long qos_attempt_index)
                     session->qos_target_status = 0;
                 }
                 qos_attempt->target_count = qos_target_count;
-                qos_attempt->start_time = network_time_get();
+                qos_attempt->attempt_timestamp = network_time_get();
                 qos_attempt->qos_type = qos_type;
             }
         }
@@ -468,25 +468,25 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
                     bool finished = true;
                     tracked_session->qos_target_status = target_status;
                     switch (target_status) {
-                    case _transport_qos_target_idle:
+                    case _transport_qos_target_status_pending:
                     case _transport_qos_target_probing:
-                    case _transport_qos_target_timed_out:
+                    case _transport_qos_target_status_in_progress_partial:
                         finished = false;
                         break;
-                    case _transport_qos_target_failed:
-                        mark_tracked_session_unsuitable(tracked_session, _session_unsuitable_qos_failed);
+                    case _transport_qos_target_status_refused:
+                        mark_tracked_session_unsuitable(tracked_session, _session_unsuitable_qos_refused);
                         break;
-                    case _transport_qos_target_unavailable:
-                        mark_tracked_session_unsuitable(tracked_session, _session_unsuitable_qos_unavailable);
+                    case _transport_qos_target_status_unreachable:
+                        mark_tracked_session_unsuitable(tracked_session, _session_unsuitable_qos_unreachable);
                         break;
-                    case _transport_qos_target_complete: {
+                    case _transport_qos_target_status_succeeded: {
                         bool got_result = transport_qos_get_result(
                             qos_attempt->qos_index, tracked_session->qos_target_index,
                             &tracked_session->qos_status);
                         if (!got_result) {
                             mark_tracked_session_unsuitable(tracked_session, _session_unsuitable_qos_result_failed);
                         } else if (tracked_session->qos_status.data_block_size == 0) {
-                            mark_tracked_session_unsuitable(tracked_session, _session_unsuitable_qos_empty_data_block);
+                            mark_tracked_session_unsuitable(tracked_session, _session_unsuitable_qos_payload_empty);
                         } else {
                             s_network_squad_status_data status_data;
                             if (network_session_qos_status_decode_from_block(tracked_session->qos_status.data_block_size,
@@ -494,21 +494,21 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
                                 if (network_build_is_compatible(
                                         status_data.type, status_data.version,
                                         status_data.build)) {
-                                    if (m_sort_method == status_data.state) {
+                                    if (m_expected_qos_data_type == status_data.state) {
                                         if (m_quality != 0
                                             && qos_attempt->qos_type == _transport_qos_type_default
-                                            && !(tracked_session->flags.m_storage & (1 << _session_tracker_session_retry_qos_bit))) {
+                                            && !(tracked_session->flags.m_storage & (1 << _session_tracker_session_refresh_bit))) {
                                             m_quality->add_qos_result(
                                                 &tracked_session->description,
                                                 &tracked_session->qos_status);
                                         }
                                         memcpy(&tracked_session->qos_data, &status_data, sizeof(tracked_session->qos_data));
-                                        tracked_session->flags.set(_session_tracker_session_retry_qos_bit, false);
+                                        tracked_session->flags.set(_session_tracker_session_refresh_bit, false);
                                         tracked_session->qos_completion_time = network_time_get();
                                         tracked_session->qos_complete[qos_attempt->qos_type] = 1;
                                     } else {
                                         mark_tracked_session_unsuitable(tracked_session,
-                                            _session_unsuitable_qos_unexpected_payload_type);
+                                            _session_unsuitable_qos_payload_wrong_type);
                                     }
                                 } else {
                                     mark_tracked_session_unsuitable(tracked_session,
@@ -520,7 +520,7 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
                             }
                             tracked_session->qos_status.data_block_size = 0;
                             tracked_session->qos_status.data_block = 0;
-                            m_flags.set(_session_tracker_allocated_bit, true);
+                            m_flags.set(_session_tracker_sort_required_bit, true);
                         }
                         break;
                     }
@@ -537,7 +537,7 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
         }
         bool timed_out = false;
         if (!complete && qos_attempt->qos_type == _transport_qos_type_default
-            && network_time_since_inline(qos_attempt->start_time) > g_network_configuration.qos_timeout) {
+            && network_time_since_inline(qos_attempt->attempt_timestamp) > g_network_configuration.qos_timeout) {
             timed_out = true;
         }
         if (complete || timed_out) {
@@ -567,10 +567,10 @@ void c_session_tracker::update_sessions_for_refresh()
         if (session->qos_complete[1]
             && !session->flags.test(_session_tracker_session_unsuitable_bit)
             && !session->flags.test(_session_tracker_session_undesirable_bit)
-            && !session->flags.test(_session_tracker_session_retry_qos_bit)
+            && !session->flags.test(_session_tracker_session_refresh_bit)
             && network_time_since_inline(session->qos_completion_time) > g_network_configuration.qos_refresh_interval)
             {
-            session->flags.set(_session_tracker_session_retry_qos_bit, true);
+            session->flags.set(_session_tracker_session_refresh_bit, true);
         }
     }
 }

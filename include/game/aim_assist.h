@@ -8,7 +8,7 @@
 #include "units/unit_control.h"
 #include <string.h>
 
-enum e_aim_assist_flags { _aim_assist_secondary_bit = 0, _aim_assist_multiplayer_bit = 1 };  // names: player_control
+enum e_aim_assist_flags { _aim_assist_compute_only_for_target_lead_vector_bit = 0, _aim_assist_compute_target_lead_vector_bit = 1 };  // names: player_control
 
 struct aim_assist_parameters
 {
@@ -30,14 +30,14 @@ struct s_aim_assist_target
     real_point3d position;
     real_vector3d velocity;
     float radius;
-    real_vector3d forward;
+    real_vector3d cone_axis;
     float cone_angle;
     bool friendly;
-    real_vector3d direction_to_target;
+    real_vector3d vector;
     real_vector3d direction;
-    float distance, angle, primary_score, secondary_score, tertiary_score;
+    float distance, angle, primary_autoaim_level, secondary_autoaim_level, magnetism_level;
     long flags;
-    float tracking_distance;
+    float lock_on_distance;
 };
 
 // Functions defined in tu/blamlibxbox/aim_assist.cpp.

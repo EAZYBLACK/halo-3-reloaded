@@ -38,7 +38,7 @@ public:
     const c_particle_system_definition *get_particle_system_definition() const;
     const c_particle_definition *get_particle_definition() const;
     __forceinline float get_age() const { return m_age; }
-    __forceinline float get_random_seed(unsigned long index) const { return m_random_values[index]; }
+    __forceinline float get_random_seed(unsigned long index) const { return m_random_seeds[index]; }
     __forceinline float get_exported_function(unsigned long index) const
     {
         switch (index)
@@ -63,11 +63,11 @@ public:
     unsigned short m_header;
     float m_age;
     unsigned short m_flags;
-    unsigned short m_sub_index;
+    unsigned short m_particle_system_definition_index;
     long m_tag_index;
-    unsigned char m_def_index;
-    unsigned char m_type;
-    unsigned short m_location_index;
+    unsigned char m_event_block_index;
+    unsigned char m_priority;
+    unsigned short m_event_counter;
     long m_effect_index;
     long m_lightprobe_index;
     long m_breakable_surface_event_index;
@@ -75,14 +75,14 @@ public:
     float m_effect_scale_a;
     float m_effect_scale_b;
     mutable unsigned long m_random_seed;
-    float m_random_values[4];
+    float m_random_seeds[4];
     long m_first_location;
     long m_last_location;
-    long m_next_system;
-    long m_previous_system;
+    long m_next_sibling_index;
+    long m_previous_sibling_index;
     long m_object_index;
-    short m_player_mask;
-    unsigned short m_count;
+    short m_first_person_user_mask;
+    unsigned short m_particle_count;
 
 private:
     friend void effects_delete_unused_for_new_map(const s_game_non_bsp_zone_set *, const s_game_non_bsp_zone_set *, c_scenario_resource_registry *);

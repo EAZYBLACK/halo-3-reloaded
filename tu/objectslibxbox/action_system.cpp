@@ -272,7 +272,7 @@ extern "C" void unit_handle_message_from_weapon(long unit_index, long weapon_ind
             unit->unit.dual_error_ticks[1] = (unsigned char)game_seconds_to_ticks_round(0.3f);
         break;
     }
-    case _unit_message_overheat_enter:
+    case _unit_message_weapon_overheating:
         action_submit_event(unit_index,
             parameter ? _action_secondary_weapon_overheat_enter : _action_primary_weapon_overheat_enter);
         break;

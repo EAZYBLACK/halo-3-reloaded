@@ -10,21 +10,13 @@ struct s_network_message_parameters_update
     bool initial_update;
     unsigned __int64 cleared_parameters;
     unsigned __int64 updated_parameters;
-    union
-    {
-        unsigned char payload[6144];
-        unsigned char parameters[6144];
-    };
+    unsigned char payload[6144];
 };
 
 struct s_network_message_parameters_request
 {
     s_transport_secure_identifier session_id;
-    union
-    {
-        unsigned __int64 parameter_flags;
-        unsigned __int64 change_request_parameters;
-    };
+    unsigned __int64 change_request_parameters;
     union
     {
         unsigned char data[6144];

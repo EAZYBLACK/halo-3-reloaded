@@ -30,29 +30,29 @@ struct s_lens_flare_reflection
     float brightness_max;
     float tint_modulation_factor;
     real_rgb_color tint_color;
-    float animation_speed;
+    float tint_power;
 };
 
 struct s_lens_flare_definition
 {
     float falloff_angle;
     float cutoff_angle;
-    union { float cos_falloff_angle; float direction_offset; };
-    union { float cos_cutoff_angle; struct { short orientation; short exposure; }; };
+    union { float occlusion_offset_radius; float direction_offset; };
+    union { float occlusion_offset_direction; struct { short orientation; short occlusion_inner_radius_scale_enum; }; };
     float near_fade_begin;
     float near_fade_end;
     float far_fade_begin;
     float far_fade_end;
     s_tag_reference bitmap;
     word occlusion_flags;
-    short pad32;
+    short runtime_flags;
     short rotation_function;
     short pad36;
     float rotation_function_scale;
     short falloff_function;
     short pad3e;
     s_tag_block reflections;
-    word flags;
+    word animation_flags;
     short pad4e;
     s_tag_block time_brightness;
     s_tag_block age_brightness;

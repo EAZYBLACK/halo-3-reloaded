@@ -19,7 +19,7 @@ struct s_vehicle_turning_control_definition
 struct s_vehicle_steering_animation_definition
 {
     float interpolation_scale;
-    float maximum_angle;
+    float interpolation_max_angle;
 };
 
 typedef char vehicle_steering_control_size[(sizeof(s_vehicle_steering_control_definition) == 8) ? 1 : -1];

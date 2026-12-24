@@ -7,7 +7,7 @@ struct chud_ammo_impulses { chud_ammo_impulse impulses[3]; long count; };
 struct c_chud_impulse_manager
 {
     chud_ammo_impulses ammo;
-    long grenade_counts[4];
+    long grenade_pickups[4];
 
     static c_chud_impulse_manager *get(long user_index);
     void picked_up_grenade(long grenade_index);

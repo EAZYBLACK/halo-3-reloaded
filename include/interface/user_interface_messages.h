@@ -17,10 +17,10 @@ class c_gui_screen_widget;
 
 enum e_ui_message_type {
     _ui_controller_input = 1,
-    _ui_xenon = 2,
+    _message_type_xenon = 2,
     _ui_load_screen = 3,
-    _ui_xenon_message = 5,
-    _message_type_dialog_result = 6,
+    _message_type_change_display_group = 5,
+    _message_type_screen_custom = 6,
 };
 
 // Enumerators are the ones units have named so far; the full lists are not recovered.
@@ -101,7 +101,7 @@ public:
     e_event_type m_event_type;
     e_controller_component m_component;
     long m_event_value;
-    bool m_handled; // Set once the message has been handled; initially false
+    bool m_from_automation; // Set once the message has been handled; initially false
 };
 typedef char user_interface_messages_size_c_controller_input_message[(sizeof(void *) != 4 || ((sizeof(c_controller_input_message) == 0x28) )) ? 1 : -1];
 
@@ -220,8 +220,8 @@ public:
 
     long m_title;
     long m_message;
-    bool m_respond_to_controller_events; // Whether the screen responds to controller input; set by the full constructor above
-    bool m_show_progress;
+    bool m_blocking; // Whether the screen responds to controller input; set by the full constructor above
+    bool m_loaded_manually;
 };
 typedef char user_interface_messages_size_c_load_in_progress_screen_message[(sizeof(void *) != 4
     || ((sizeof(c_load_in_progress_screen_message) == 0x48) )) ? 1 : -1];

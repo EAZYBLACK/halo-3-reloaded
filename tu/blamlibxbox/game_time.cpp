@@ -234,7 +234,7 @@ void game_time_initialize_for_new_map()
     // match: 0x1e6d88: preserve the original volatile TLS read during new-map initialization.
     game_time_globals->ticks_per_second = static_cast<game_globals_storage *volatile &>(game_globals)->options.game_tick_rate;
     game_time_globals->tick_length = 1.0f / (float)game_time_globals->ticks_per_second;
-    game_time_globals->rate_scale = 1.0f;
+    game_time_globals->speed = 1.0f;
     game_time_globals->initialized = true;
 }
 void game_time_dispose_from_old_map()
@@ -255,7 +255,7 @@ void game_time_set_rate_scale_direct(float rate_scale)
     int ticks_per_second = (int)((float)options->game_tick_rate / scale + 0.5f);
     game_time_globals->ticks_per_second = (short)ticks_per_second;
     game_time_globals->tick_length = 1.0f / (float)ticks_per_second;
-    game_time_globals->rate_scale = (float)options->game_tick_rate / (float)ticks_per_second;
+    game_time_globals->speed = (float)options->game_tick_rate / (float)ticks_per_second;
 }
 
 // @address 0x3d264 k_game_time_controller_pause_reasons
@@ -481,7 +481,7 @@ bool game_time_update(float world_seconds_elapsed, float *game_seconds_elapsed_o
 
     game_time_update_pause_state();
     if (game_is_playback())
-        game_time_globals->rate_scale = g_saved_film_timer_globals.playback_speed;
+        game_time_globals->speed = g_saved_film_timer_globals.playback_speed;
 
     // match: 0xa8190: preserve the original volatile TLS snapshot read in game_time_update.
     const game_globals_storage *game = static_cast<game_globals_storage *volatile &>(game_globals);
@@ -501,7 +501,7 @@ bool game_time_update(float world_seconds_elapsed, float *game_seconds_elapsed_o
         }
     }
 
-    if (game_time_update_in_progress(game) && !game_time_is_paused() && game_time_globals->rate_scale > 0.0f)
+    if (game_time_update_in_progress(game) && !game_time_is_paused() && game_time_globals->speed > 0.0f)
     {
         game_time_globals_definition *globals = game_time_globals;
         bool match_remote_time = false;
@@ -521,13 +521,13 @@ bool game_time_update(float world_seconds_elapsed, float *game_seconds_elapsed_o
 
         if (!match_remote_time && !unrestricted_time)
         {
-            float speed = (globals->rate_scale > 1.0f ? globals->rate_scale : 1.0f) < 5.0f
-                ? (globals->rate_scale > 1.0f ? globals->rate_scale : 1.0f) : 5.0f;
+            float speed = (globals->speed > 1.0f ? globals->speed : 1.0f) < 5.0f
+                ? (globals->speed > 1.0f ? globals->speed : 1.0f) : 5.0f;
             long maximum_ticks = (long)(2.0f * speed + 0.5f);
             game_ticks_limit = game_ticks_limit <= maximum_ticks ? game_ticks_limit : maximum_ticks;
         }
 
-        game_seconds_elapsed = world_seconds_elapsed * globals->rate_scale;
+        game_seconds_elapsed = world_seconds_elapsed * globals->speed;
         game_ticks = game_seconds_elapsed * (float)globals->ticks_per_second + globals->leftover_ticks;
         game_ticks_target = (long)game_ticks;
         if (match_remote_time)

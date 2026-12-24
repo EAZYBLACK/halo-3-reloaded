@@ -113,8 +113,8 @@ void c_contrail_states::update_states(unsigned long update_mask)
     short tick_rate;
     float tick_seconds;
     int tick_count;
-    pending_update = used_flags & ~flags & update_mask;
-    previous_flags = flags;
+    pending_update = used_states & ~valid_states & update_mask;
+    previous_flags = valid_states;
     if (pending_update) {
         if (pending_update & 61) {
             contrail_profile = profile;
@@ -148,12 +148,12 @@ void c_contrail_states::update_states(unsigned long update_mask)
             tick_rate = time_globals->ticks_per_second;
             tick_seconds = time_globals->tick_length;
             tick_count = time_globals->time;
-            flags = previous_flags | pending_update;
+            valid_states = previous_flags | pending_update;
             values[6] = (float)(tick_count % tick_rate) * tick_seconds;
             return;
         }
     }
-    flags = previous_flags | pending_update;
+    valid_states = previous_flags | pending_update;
 }
 
 void c_contrail_states::set_contrail_system(class c_contrail_system const * _sym_p1)
@@ -161,10 +161,10 @@ void c_contrail_states::set_contrail_system(class c_contrail_system const * _sym
   if (_sym_p1 != system) {
     unsigned long old_flags = object_element_flags(system);
     system = _sym_p1;
-    used_flags &= ~old_flags;
-    flags &= ~0x80;
-    flags &= ~0x7000;
-    used_flags |= object_element_flags(_sym_p1);
+    used_states &= ~old_flags;
+    valid_states &= ~0x80;
+    valid_states &= ~0x7000;
+    used_states |= object_element_flags(_sym_p1);
     update_states(0xf0c0);
   }
 }

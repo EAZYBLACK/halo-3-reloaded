@@ -139,7 +139,7 @@ bool c_replication_scheduler::write_to_packet(long packet_index, c_bitstream *pa
         for (long request_index = 0; request_index < request_count; ++request_index)
         {
             long client_index = requests[request_index].client_index;
-            if (requests[request_index].size_in_bits <= usable_remaining_bits)
+            if (requests[request_index].minimum_bits_required <= usable_remaining_bits)
             {
                 c_replication_scheduler_client *client = m_clients[client_index];
                 c_bitstream *client_packet = &client_storage.client_packets[client_index];

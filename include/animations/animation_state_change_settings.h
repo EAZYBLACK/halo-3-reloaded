@@ -9,7 +9,7 @@ struct s_state_changes_requested
 {
     c_flags<e_goal_settings_comparison_bits, unsigned long, 4> goals;
     c_flags<e_channel_settings_comparison_bits, unsigned long, 10> transition;
-    c_flags<e_channel_settings_comparison_bits, unsigned long, 10> primary;
+    c_flags<e_channel_settings_comparison_bits, unsigned long, 10> state_flags;
 };
 
 struct s_animation_state_change_settings

@@ -18,7 +18,7 @@ public:
         m_vector = vector;
         m_context = context;
         m_hit = false;
-        m_result = result;
+        m_collision = result;
         m_early_out_hit_frac = result->fraction;
     }
     virtual ~c_instanced_geometry_ray_hit_collector() {}
@@ -33,7 +33,7 @@ public:
     const real_vector3d *m_vector;
     const s_collision_bsp_test_context *m_context;
     bool m_hit;
-    collision_result *m_result;
+    collision_result *m_collision;
 };
 #if !defined(_WIN64) && !defined(__LP64__)
 typedef char c_instanced_geometry_ray_hit_collector_result_offset[

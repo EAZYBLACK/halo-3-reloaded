@@ -3,8 +3,8 @@
 
 enum e_voice_output_setting
 {
-    _voice_output_setting_default = 0,
-    _voice_output_setting_speakers = 1,
+    _voice_output_setting_proximity_speakers_team_headset = 0,
+    _voice_output_setting_headset = 1,
     k_voice_output_setting_count = 2
 };
 

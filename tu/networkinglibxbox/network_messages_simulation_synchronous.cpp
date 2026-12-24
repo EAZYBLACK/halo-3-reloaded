@@ -64,7 +64,7 @@ struct s_network_message_synchronous_client_ready
 };
 typedef char synchronous_payload_data_offset[(offsetof(s_network_message_simulation_synchronous_payload, data) == 16) ? 1 : -1];
 typedef char synchronous_update_metadata_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_network_message_synchronous_update, metadata.async_buffer_position) == 0x14ac))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_network_message_synchronous_update, metadata.saved_film_position) == 0x14ac))) ? 1 : -1];
 
 static __forceinline void network_messages_simulation_synchronous_clear_words(void *queue)
 {
@@ -118,13 +118,13 @@ void network_message_synchronous_encode_actions(c_bitstream *stream, long messag
     const s_network_message_synchronous_actions *message = (const s_network_message_synchronous_actions *)message_data;
     stream->write_integer("action-number", message->action_number, 32);
     stream->write_integer("current-update-number", message->update_number + 1, 32);
-    stream->write_integer("user-flags", message->action_mask, 4);
+    stream->write_integer("user-flags", message->valid_user_mask, 4);
     for (long action_index = 0; action_index < 4; action_index++)
     {
-        if (((1 << action_index) & message->action_mask) != 0)
+        if (((1 << action_index) & message->valid_user_mask) != 0)
             player_action_encode(stream, (const player_action *)&message->actions[action_index]);
     }
-    stream->write_integer("action-test-flags", message->checksum, 27);
+    stream->write_integer("action-test-flags", message->action_test_flags, 27);
 }
 
 // @address 0x40c5d8 network_message_synchronous_decode_actions
@@ -134,13 +134,13 @@ bool network_message_synchronous_decode_actions(c_bitstream *stream, long messag
     bool success = true;
     message->action_number = stream->read_integer("action-number", 32);
     message->update_number = stream->read_integer("current-update-number", 32) - 1;
-    message->action_mask = stream->read_integer("user-flags", 4);
+    message->valid_user_mask = stream->read_integer("user-flags", 4);
     for (long action_index = 0; action_index < 4; action_index++)
     {
-        if (((1 << action_index) & message->action_mask) != 0)
+        if (((1 << action_index) & message->valid_user_mask) != 0)
             success = success && player_action_decode(stream, (player_action *)&message->actions[action_index]);
     }
-    message->checksum = stream->read_integer("action-test-flags", 27);
+    message->action_test_flags = stream->read_integer("action-test-flags", 27);
     success = success && !stream->error_occurred();
     success = success && message->action_number >= 0;
     success = success && message->update_number >= -1;
@@ -186,9 +186,9 @@ bool c_network_message_synchronous_actions::compare(long message_storage_size, v
     s_network_message_synchronous_actions *first_message = (s_network_message_synchronous_actions *)first_storage;
     s_network_message_synchronous_actions *second_message = (s_network_message_synchronous_actions *)second_storage;
     bool result = true;
-    if (first_message->action_mask == second_message->action_mask) {
+    if (first_message->valid_user_mask == second_message->valid_user_mask) {
         for (long i = 0; i < 4; i++) {
-            if (((1 << i) & first_message->action_mask) != 0) {
+            if (((1 << i) & first_message->valid_user_mask) != 0) {
                 result = result && player_action_compare((const player_action *)&first_message->actions[i], (player_action *)&second_message->actions[i]);
             }
         }
@@ -265,8 +265,8 @@ void network_message_synchronous_encode_update(c_bitstream *stream, long message
     stream->write_integer("key-flags", message->metadata.flags, 3);
     if ((bool)((message->metadata.flags >> 2) & 1))
     {
-        stream->write_integer("key-a", message->metadata.async_buffer_position, 32);
-        stream->write_integer("key-b", message->metadata.film_storage_used, 32);
+        stream->write_integer("key-a", message->metadata.saved_film_position, 32);
+        stream->write_integer("key-b", message->metadata.saved_film_tick, 32);
     }
 }
 
@@ -290,8 +290,8 @@ bool network_message_synchronous_decode_update(c_bitstream *stream, long message
             message->metadata.flags = key_flags;
             if ((bool)(((key_flags >> 2) & 0x3fff) & 1))
             {
-                message->metadata.async_buffer_position = stream->read_integer("key-a", 32);
-                message->metadata.film_storage_used = stream->read_integer("key-b", 32);
+                message->metadata.saved_film_position = stream->read_integer("key-a", 32);
+                message->metadata.saved_film_tick = stream->read_integer("key-b", 32);
             }
             bool ok = true;
             ok = ok && !stream->error_occurred();

@@ -27,7 +27,7 @@ struct s_unit_camera_acceleration_axis
 struct s_unit_camera_acceleration
 {
     s_unit_camera_acceleration_axis axes[3];
-    float rate;
+    float maximum_displacement_velocity;
 };
 
 struct s_unit_camera
@@ -38,9 +38,9 @@ struct s_unit_camera
     float pitch_auto_level;
     real_bounds pitch_range;
     c_typed_tag_block<s_unit_camera_track> camera_tracks;
-    float pitch_lower_margin;
-    float pitch_upper_margin;
-    float pitch_recenter_rate;
+    float pitch_minimum_spring;
+    float pitch_maximum_spring;
+    float spring_velocity;
     c_typed_tag_block<s_unit_camera_acceleration> camera_acceleration;
 };
 
@@ -49,7 +49,7 @@ struct s_unit_camera_info
     long unit_index;
     short seat_index;
     const s_unit_camera *camera;
-    real_point3d position;
+    real_point3d unit_origin;
     long weapon_index;
 };
 

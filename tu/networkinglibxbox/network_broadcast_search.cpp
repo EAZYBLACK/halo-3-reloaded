@@ -33,19 +33,19 @@ void network_broadcast_search_dispose()
 
 void network_broadcast_search_end()
 {
-    if (g_broadcast_search_globals.searching)
+    if (g_broadcast_search_globals.search_active)
         // match: 0x419ad0: spelled `= false`, the zero is hoisted into nonvolatile r28 and the frame grows 112->128B
-        g_broadcast_search_globals.searching = (bool)(_rotl(g_broadcast_search_globals.searching & ~1u, 32) & 1);
+        g_broadcast_search_globals.search_active = (bool)(_rotl(g_broadcast_search_globals.search_active & ~1u, 32) & 1);
 }
 
 static __forceinline void network_broadcast_search_session_expire(s_network_broadcast_search_globals *globals, s_available_session *session)
 {
     memset(session, 0, sizeof(*session));
-    globals->changed = true;
+    globals->sessions_updated = true;
 }
 void network_broadcast_search_update()
 {
-    if (g_broadcast_search_globals.searching) {
+    if (g_broadcast_search_globals.search_active) {
         if (network_time_since(g_broadcast_search_globals.last_search_time) > 2000) {
             transport_address address;
             s_network_message_broadcast_search message;
@@ -71,8 +71,8 @@ bool network_banhammer_controller_idle_for_too_long(e_controller_index controlle
     s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controllers[controller_index];
     bool idle_for_too_long = false;
     if ((controller->flags & 1) != 0 &&
-        (network_time_since(controller->session_start_time) >= g_network_configuration.controller_idle_timeout_seconds * 1000 ||
-         network_time_since(controller->last_activity_time) >= g_network_configuration.controller_idle_timeout_seconds * 1000))
+        (network_time_since(controller->stick_input_changed_time) >= g_network_configuration.controller_idle_timeout_seconds * 1000 ||
+         network_time_since(controller->button_input_changed_time) >= g_network_configuration.controller_idle_timeout_seconds * 1000))
     {
         idle_for_too_long = true;
     }
@@ -81,7 +81,7 @@ bool network_banhammer_controller_idle_for_too_long(e_controller_index controlle
 
 void network_broadcast_search_handle_reply(const transport_address *from, const s_network_message_broadcast_reply *message)
 {
-    if (g_broadcast_search_globals.searching) {
+    if (g_broadcast_search_globals.search_active) {
         long existing_session_index = -1;
         long unused_session_index = -1;
         long replacement_session_index = -1;
@@ -118,7 +118,7 @@ void network_broadcast_search_handle_reply(const transport_address *from, const 
             if (memcmp(&session->status, &message->status, sizeof(session->status)) != 0) {
                 memcpy(&session->status, &message->status, sizeof(session->status));
                 session->changed = true;
-                g_broadcast_search_globals.changed = true;
+                g_broadcast_search_globals.sessions_updated = true;
             }
             session->valid = true;
             session->last_reply_time = network_time_get();

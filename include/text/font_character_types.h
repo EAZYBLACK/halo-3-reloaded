@@ -4,12 +4,12 @@
 
 struct s_font_character
 {
-    short advance;
+    short character_width;
     unsigned short packed_size;
     short width;
     short height;
-    short bearing;
-    short top;
+    short initial_offset;
+    short bitmap_origin_y;
     // The packed pixel data follows the header.
 };
 #endif

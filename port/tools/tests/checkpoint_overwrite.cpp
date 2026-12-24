@@ -31,12 +31,12 @@ struct {
 } g_game_state_async_file_state;
 struct { bool reset_map, reset_map_parameter, shutdown_requested; } main_globals;
 struct {
-    bool game_change_in_progress, game_unload_pending;
-    int status, game_change_timer;
+    bool map_change_pending, map_change_pending_unload;
+    int status, map_change_timer;
     game_options options;
 } main_game_globals;
 struct { game_options options; } game;
-struct { bool m_initial_player_update; } watcher;
+struct { bool m_game_revert_occurred; } watcher;
 struct { decltype(::watcher) *watcher; } simulation = {&watcher};
 struct { struct { int get_mode() { return 0; } } film; } g_saved_film_timer_globals;
 bool g_checkpoint_protected, g_resume_menu_pending;
@@ -56,7 +56,7 @@ bool game_is_playback() { return false; }
 bool game_in_progress() { return true; }
 bool main_save_map_should_write_state() { return true; }
 void game_finish() { ++finishes; }
-void main_menu_launch() { ++menus; main_game_globals.game_change_in_progress = true; }
+void main_menu_launch() { ++menus; main_game_globals.map_change_pending = true; }
 void main_game_change_immediate(game_options *);
 void guide_toast_post(int, const char *, const char *, const char *, const char *) { ++notices; }
 void saved_film_dispose() {}
@@ -157,9 +157,9 @@ int main() {
             for (Fault problem : failures) {
                 if (slot && problem == no_memory) continue;
                 start(problem, slot);
-                main_game_globals.game_change_in_progress = true;
+                main_game_globals.map_change_pending = true;
                 process_map_change();
-                assert(main_game_globals.game_change_in_progress && !g_resume_menu_pending);
+                assert(main_game_globals.map_change_pending && !g_resume_menu_pending);
                 assert(menus == 1 && notices == 1 && !restores && live.checkpoint == 0);
                 assert(!game_state_should_autosave_checkpoint() && !g_game_state_checkpoint_autosave_armed);
                 game_state_delete_campaign_session_autosave(&game.options);
@@ -175,9 +175,9 @@ int main() {
             assert(!writes && disk.checkpoint == 1 && notices == 1);
         }
         start(none, slot);
-        main_game_globals.game_change_in_progress = true;
+        main_game_globals.map_change_pending = true;
         process_map_change();
-        assert(!main_game_globals.game_change_in_progress && !g_resume_menu_pending);
+        assert(!main_game_globals.map_change_pending && !g_resume_menu_pending);
         assert(game_state_globals.loaded_from_persistent_storage && live.checkpoint == 1 && !menus);
         assert(game_state_should_autosave_checkpoint() && releases == slot);
         cache = {{2}, 2};

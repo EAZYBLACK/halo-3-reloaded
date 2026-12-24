@@ -60,7 +60,7 @@ void reset(int rate = 30) {
     players[2].configuration.host.team = 2;
     passengers = editing = false;
     time_data = {rate,1.0f/rate,300};
-    stats.m_stats_started = true;
+    stats.m_track_stats = true;
     seen = {};
     unit_def = {};
     info = {};
@@ -80,8 +80,8 @@ void reset(int rate = 30) {
     info.indirect_material_type = {0};
     info.shield_stun_time = 2;
     info.stun_time = 1;
-    info.shield_recharge_rate = 0.5f;
-    info.body_recharge_rate = 0.25f;
+    info.runtime_shield_recharge_velocity = 0.5f;
+    info.runtime_body_recharge_velocity = 0.25f;
     info.body_recharge_fraction = 0.75f;
     tables[0] = tables[1] = {};
     materials = {};
@@ -131,7 +131,7 @@ void basic() {
     assert(near(seen.aftermath.shield_damage,0.25f));
     fire(30);
     assert(seen.shots == 1 && victim.shield_vitality == 0 && victim.body_vitality == 1);
-    assert(victim.m_damage_flags.test(_damage_shield_depleted) && seen.model_changes == 1);
+    assert(victim.m_damage_flags.test(_object_shield_depleted_bit) && seen.model_changes == 1);
     fire(10);
     assert(near(victim.body_vitality,0.9f) && seen.model_changes == 1);
     reset();
@@ -143,7 +143,7 @@ void basic() {
     assert(seen.updates[0] == (64|128));
 }
 
-bool dead() { return victim.m_damage_flags.test(_object_damage_body_depleted_bit); }
+bool dead() { return victim.m_damage_flags.test(_object_dead_bit); }
 void aim_at_head() {
     section.flags = FLAG(7);
     effect.damage.flags |= FLAG(1);
@@ -165,7 +165,7 @@ void absorption_matrix() {
                 offence.m_damage_modifier = out.setting;
                 defence.m_damage_resistance = in.setting;
                 victim.shield_vitality = shield;
-                if (!shield) victim.m_damage_flags.set(_damage_shield_depleted,true);
+                if (!shield) victim.m_damage_flags.set(_object_shield_depleted_bit,true);
                 fire(amount);
                 float effective = amount * out.factor / in.factor;
                 float remaining = 40*shield - effective;
@@ -190,7 +190,7 @@ void precision() {
     fire(1);
     assert(dead() && seen.kills == 1 && victim.body_vitality == 0);
     assert((seen.aftermath.flags & (FLAG(0)|FLAG(6))) == (FLAG(0)|FLAG(6)));
-    assert((shot.reporting_info & 3) == 1 && seen.aftermath.response_metadata == 1);
+    assert((shot.reporting_info & 3) == 1 && seen.aftermath.special_death_type == 1);
     reset();
     aim_at_head();
     fire(std::nextafter(40.0f,41.0f));
@@ -248,7 +248,7 @@ void vehicle_body() {
         reset();
         victim.object_type = headers[0].object_type = 1;
         victim.unit.player_index = NONE;
-        game.options.game_variant.variant_flags = protected_vehicle ? 2 : 0;
+        game.options.multiplayer_variant.variant_flags = protected_vehicle ? 2 : 0;
         shot.flags |= FLAG(8);
         fire(50);
         assert(victim.shield_vitality == 0 && seen.shots == 0);
@@ -266,7 +266,7 @@ void protection() {
     fire(50);
     assert(near(victim.body_vitality,0.9f) && victim.shield_vitality == 0);
     reset();
-    defence.m_damage_resistance = _damage_resistance_100000_percent;
+    defence.m_damage_resistance = _damage_resistance_invulnerable;
     fire(150);
     assert(seen.shots == 1 && victim.shield_vitality == 1 && victim.body_vitality == 1);
     effect.damage.flags = FLAG(20);
@@ -275,13 +275,13 @@ void protection() {
     reset();
     set_shooter_team(0);
     offence.m_damage_modifier = _damage_modifier_200_percent;
-    shot.in_range = 1;
+    shot.area_of_effect_emp = 1;
     fire(10);
-    assert(seen.shots == 1 && !shot.in_range && victim.shield_vitality == 1);
+    assert(seen.shots == 1 && !shot.area_of_effect_emp && victim.shield_vitality == 1);
     // A blocked hit still reaches unit aftermath with zero damage.
     assert(seen.unit_requests==1 && seen.unit_request.owner_team==0);
     assert(seen.unit_request.shield_damage==0 && seen.unit_request.body_damage==0);
-    game.options.game_variant.social_options_flags = 1;
+    game.options.multiplayer_variant.social_options_flags = 1;
     fire(10);
     assert(seen.shots == 1 && near(victim.shield_vitality,0.5f));
     assert(seen.unit_requests==2 && (seen.unit_request.flags & FLAG(4)));
@@ -368,7 +368,7 @@ void shield_routes() {
     fire(10);
     assert(near(victim.body_vitality,0.9f) && victim.shield_vitality == 1);
     reset();
-    shot.in_range = 1;
+    shot.area_of_effect_emp = 1;
     fire(10);
     assert(near(victim.body_vitality,0.9f) && near(victim.shield_vitality,0.75f));
     assert(seen.aftermath.flags & FLAG(10));
@@ -392,7 +392,7 @@ void shield_routes() {
     attacker.shield_vitality = 0.5f;
     benefit.m_vampirism = 5;
     set_shooter_team(0);
-    game.options.game_variant.social_options_flags = 1;
+    game.options.multiplayer_variant.social_options_flags = 1;
     fire(10);
     assert(near(victim.shield_vitality,0.75f) && attacker.shield_vitality == 0.5f);
 }
@@ -442,7 +442,7 @@ void lethal() {
     assert(dead() && seen.kills == 1 && !(seen.aftermath.flags & 1));
     assert(seen.stat_requests == 0 && seen.unit_requests == 1);
     reset();
-    stats.m_stats_started = false;
+    stats.m_track_stats = false;
     fire(140);
     assert(dead() && seen.stat_requests == 0 && seen.unit_requests == 1);
     reset();
@@ -454,7 +454,7 @@ void lethal() {
     fire(140);
     assert(!dead() && seen.kills == 0 && victim.body_vitality == 0);
     reset();
-    victim.m_damage_flags.set(_object_damage_vitality_pinned_bit,true);
+    victim.m_damage_flags.set(_object_cannot_die_from_damage_bit,true);
     fire(160);
     assert(!dead() && near(victim.body_vitality,0.0001f));
     reset();
@@ -542,7 +542,7 @@ void recovery(int rate) {
     assert(near(victim.body_vitality,0.75f));
     advance(1);
     assert(near(victim.shield_vitality,0.5f/rate));
-    assert(!victim.m_damage_flags.test(_damage_shield_depleted));
+    assert(!victim.m_damage_flags.test(_object_shield_depleted_bit));
     advance(2*rate);
     assert(near(victim.shield_vitality,1) && near(victim.body_vitality,0.75f));
     reset(rate);
@@ -649,7 +649,7 @@ void script_vitality() {
     assert(near(victim.body_vitality,0.8f) && victim.shield_vitality == 0);
     script::unit_scripting_set_current_vitality(0,75,30);
     assert(victim.body_vitality == 1 && victim.shield_vitality == 1);
-    assert(!victim.m_damage_flags.test(_damage_shield_depleted));
+    assert(!victim.m_damage_flags.test(_object_shield_depleted_bit));
     script::unit_scripting_set_current_vitality(0,0,10);
     assert(dead() && seen.kills == 1 && victim.shield_vitality == 0);
     assert(seen.stat_requests == 0);

@@ -26,16 +26,16 @@ public:
 private:
     char spare_after_flags[4];
 public:
-    float far_fade;
+    float near_fade_range;
     float near_fade;
     float override_fade;
 public:
-    float near_cutoff_distance;
-    float near_fade_range;
-    float near_fade_scale;
-    float far_cutoff_distance;
-    float far_fade_range;
-    float far_fade_scale;
+    float lod_in_distance;
+    float lod_in_feather_distance;
+    float inverse_lod_in_feather_distance;
+    float lod_out_distance;
+    float lod_out_feather_distance;
+    float inverse_lod_out_feather_distance;
 private:
     c_typed_tag_block<c_particle_emitter_definition> emitters;
     char spare_after_emitters[0x5c - 0x58];
@@ -101,5 +101,5 @@ typedef char particle_system_definition_environment_offset[(offsetof(c_particle_
 typedef char particle_system_definition_disposition_offset[(offsetof(c_particle_system_definition, disposition) == 0x1c) ? 1 : -1];
 typedef char particle_system_definition_camera_offset[(offsetof(c_particle_system_definition, camera_mode) == 0x1e) ? 1 : -1];
 
-typedef char particle_system_definition_far_fade_offset[(offsetof(c_particle_system_definition, far_fade) == 0x28) ? 1 : -1];
+typedef char particle_system_definition_near_fade_range_offset[(offsetof(c_particle_system_definition, near_fade_range) == 0x28) ? 1 : -1];
 #endif // EFFECTS_PARTICLE_SYSTEM_DEFINITIONS_H

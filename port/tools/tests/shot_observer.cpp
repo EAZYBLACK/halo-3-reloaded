@@ -11,7 +11,7 @@
 #undef PD_EVENT
 #undef PD_ADD
 
-struct s_player_shot_info { unsigned short identifier; long time; int flags; };
+struct s_player_shot_info { unsigned short identifier; long time; int damage_reporting_info; };
 struct player_datum { int player_identifier; s_player_shot_info shots[8]; };
 struct s_data_array { player_datum *data; };
 static player_datum entries[16];

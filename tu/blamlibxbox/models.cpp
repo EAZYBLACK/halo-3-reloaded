@@ -130,11 +130,11 @@ static __forceinline void models_initialize_permutation_possibility(long permuta
 {
     possibility->permutation_index = permutation_index;
     possibility->variant_index = -1;
-    possibility->type = 0;
+    possibility->state = 0;
     possibility->property = 0;
     possibility->effect = -1;
-    possibility->flags = 0;
-    possibility->weight = 1.0f;
+    possibility->looping_effect_marker_name = 0;
+    possibility->probability = 1.0f;
 }
 
 void model_select_initial_permutation(long model_index, long variant_index, char *region_permutation_indices,
@@ -202,7 +202,7 @@ void model_select_initial_permutation(long model_index, long variant_index, char
                 region_permutation_indices[region_index] = (char)chosen_possibility->permutation_index;
                 region_information[region_index].variant_index = (char)chosen_possibility->variant_index;
                 region_information[region_index].properties = (unsigned char)chosen_possibility->property;
-                region_information[region_index].state = (signed char)chosen_possibility->type;
+                region_information[region_index].state = (signed char)chosen_possibility->state;
             }
         }
     }
@@ -242,7 +242,7 @@ bool model_set_state_or_property_per_region(long object_index, long model_index,
                 const s_model_permutation_possibility *possibility = &possibilities[possibility_index];
                 region_permutation_indices[region_index] = (char)possibility->permutation_index;
                 region->variant_index = (char)possibility->variant_index;
-                if (region->state != possibility->type) {
+                if (region->state != possibility->state) {
                     if (region->effect != -1) effect_stop(region->effect, true);
                     if (possibility->effect != -1) {
                         s_effect_creation_data creation;
@@ -252,12 +252,12 @@ bool model_set_state_or_property_per_region(long object_index, long model_index,
                         creation.structure_bsp_index = object_index;
                         creation.lightprobe_slot_index = 574;
                         creation.user_mask = 574;
-                        creation.parent_effect_index = possibility->flags;
+                        creation.parent_effect_index = possibility->looping_effect_marker_name;
                         creation.flags = 3;
                         region->effect = effect_new_from_creation_data(&creation);
                     }
                 }
-                region->state = (signed char)possibility->type;
+                region->state = (signed char)possibility->state;
                 region->properties = (unsigned char)possibility->property;
                 result = true;
             }
@@ -358,11 +358,11 @@ void model_find_permutation_possibilities(const s_model_variant_region *variant_
                 if (found && *possibility_count < maximum_possibility_count) {
                     possibilities[*possibility_count].permutation_index = permutation_index;
                     possibilities[*possibility_count].variant_index = variant_index;
-                    possibilities[*possibility_count].type = selected_type;
+                    possibilities[*possibility_count].state = selected_type;
                     possibilities[*possibility_count].property = selected_property;
                     possibilities[*possibility_count].effect = effect;
-                    possibilities[*possibility_count].flags = flags;
-                    possibilities[*possibility_count].weight = permutation->weight;
+                    possibilities[*possibility_count].looping_effect_marker_name = flags;
+                    possibilities[*possibility_count].probability = permutation->weight;
                     ++*possibility_count;
                 }
             }
@@ -389,11 +389,11 @@ long model_select_permutation_possibility(long possibility_count, const s_model_
         float total_weight = 0.0f;
         long index;
         for (index = 0; index < possibility_count; index++)
-            total_weight += possibilities[index].weight;
+            total_weight += possibilities[index].probability;
         float random_weight = _real_random_range(tls_random_seed(), 0.0f, total_weight);
         float cumulative_weight = 0.0f;
         for (index = 0; index < possibility_count; index++) {
-            cumulative_weight += possibilities[index].weight;
+            cumulative_weight += possibilities[index].probability;
             if (random_weight <= cumulative_weight || index == possibility_count - 1) {
                 result = index;
                 break;

@@ -51,7 +51,7 @@ struct s_jump_seam_jump_index {
   short pad2;
 };
 struct s_jump_seam {
-  short seam_index;
+  short user_jump_index;
   short pad2;
   float length;
   union { s_tag_block jumps; struct { long jump_index_count; TAG_POINTER(s_jump_seam_jump_index) jump_indices; TAG_POINTER(void) jump_indices_definition; }; };
@@ -184,7 +184,7 @@ short ai_hint_get_hoist_markers(long object_index, object_marker *markers, short
 bool ai_hint_vault_range_valid(const real_point3d *start, const real_point3d *end, const special_movement *movement)
 {
     bool result = false;
-    int mask = movement->movement_hints & 3;
+    int mask = movement->hint_type_flags & 3;
     short vault_height;
     float lower;
     float upper;
@@ -260,7 +260,7 @@ long pathfinding_find_jump_seam(pathfinding_data *exclude_data, short seam_index
                 {
                     s_jump_seam *jump_seam = (s_jump_seam *)tag_block_get_element_with_size(&data->seams, seam,
                         sizeof(s_jump_seam));
-                    if (jump_seam->seam_index == seam_index)
+                    if (jump_seam->user_jump_index == seam_index)
                     {
                         if (jump_seam->jump_index_count > 0)
                         {
@@ -405,7 +405,7 @@ extern "C" bool ai_hint_find_hoist_marker(
         short marker_count = 0;
         float best_distance = FLT_MAX;
         short best_marker = -1;
-        marker_count = ai_hint_get_hoist_markers(object_index, markers, 32, (short)movement->hoist_flags);
+        marker_count = ai_hint_get_hoist_markers(object_index, markers, 32, (short)movement->movement_hint_flags);
         for (short marker_index = 0; marker_index < marker_count; marker_index++)
         {
             if (ai_hint_definitions_marker_valid(&markers[marker_index]))
@@ -469,7 +469,7 @@ long pathfinding_find_jump_seam(pathfinding_data *data, hint_jump_data *jump, co
             }
         }
     }
-    return pathfinding_find_jump_seam(data, seam->seam_index, distance, out_structure_bsp_index);
+    return pathfinding_find_jump_seam(data, seam->user_jump_index, distance, out_structure_bsp_index);
 }
 
 // @address 0xddd50 ai_hint_get_jump_destination_rail
@@ -542,7 +542,7 @@ enum e_action_hoist ai_hint_get_best_hoist_height(long object_index, float heigh
             character_movement_properties *movement =
                 character_definition_movement_properties_get(actor->character_index);
             if (movement)
-                allowed = movement->hoist_flags >> 10;
+                allowed = movement->movement_hint_flags >> 10;
         }
     }
     short best = -1;
@@ -617,7 +617,7 @@ unsigned char ai_hint_find_mount_marker(long actor_index, long object_index, flo
         object_marker markers[32];
         float best_distance = FLT_MAX;
         short best_marker = -1;
-        short marker_count = ai_hint_get_mount_markers(object_index, markers, 32, (short)movement->hoist_flags);
+        short marker_count = ai_hint_get_mount_markers(object_index, markers, 32, (short)movement->movement_hint_flags);
         for (short marker_index = 0; marker_index < marker_count; marker_index++)
         {
             if (ai_hint_definitions_mount_marker_valid(&markers[marker_index].matrix.forward))
@@ -658,7 +658,7 @@ bool ai_hint_find_vault_marker(long actor_index, long object_index, float radius
         float best_score = k_vault_initial_score;
         short best_marker = -1;
         short marker_count = ai_hint_get_vault_markers(object_index, markers, 32,
-            (short)movement->hoist_flags);
+            (short)movement->movement_hint_flags);
         short previous_marker_index = 0;
         if (marker_count > 0)
         {

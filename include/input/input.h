@@ -7,8 +7,8 @@
 #include <stddef.h>
 
 struct gamepad_state {
-    unsigned char trigger[2];
-    unsigned char trigger_threshold[2];
+    unsigned char analog_buttons[2];
+    unsigned char analog_button_thresholds[2];
     unsigned char button_frames[16];
     unsigned short button_milliseconds[16];
     point2d sticks[2];

@@ -23,11 +23,11 @@ struct s_channel_observer {
 };
 // Built-in thresholds plus PC broadband simulation rate. No downloaded overrides.
 struct Configuration {
-    float simulation_packet_rate=30, safe_sequence_threshold=.5f;
-    float safe_packet_rate_minimum=0,safe_packet_rate_maximum=0;
-    float voice_fraction_authority=0,voice_fraction_client=0,voice_fraction_unattached=0;
-    long stream_packet_overhead_high=96,stream_packet_overhead_low=0,stream_packet_rate_count=7;
-    float stream_packet_rate_thresholds[7]={1.f,2.f/3,.5f,1.f/3,.25f,.2f,.1f};
+    float voice_maximum_packet_rate=30, safety_window_threshold=.5f;
+    float safety_packet_interval=0,safety_packet_maximum_interval=0;
+    float voice_fraction_authority=0,voice_fraction_client=0,voice_fraction_non_simulation=0;
+    long desired_payload_bytes_simulation=96,desired_payload_bytes_out_of_game=0,packet_rate_multiplier_count=7;
+    float packet_rate_multipliers[7]={1.f,2.f/3,.5f,1.f/3,.25f,.2f,.1f};
 };
 struct { Configuration observer; } g_network_configuration;
 static unsigned long now;

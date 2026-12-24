@@ -15,7 +15,7 @@ struct path_collision_result
     // Latched by pathfinding_test_vector_with_flags on first entering a sector
     // whose normal is not flat-up (0x10 clear): whether that happened, and the
     // ray distance at entry (FLT_MAX when the whole walk stays on flat floor).
-    bool entered_non_floor_sector;
+    bool step_collision;
     float non_floor_sector_t;
 };
 

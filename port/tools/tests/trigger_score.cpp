@@ -96,13 +96,13 @@ void run(const Scenario &test, Trace &r) {
     assert(placement.owner==owner && placement.source.index==owner && placement.definition==20);
     assert(placement.position.y==0 && placement.position.z==0 && placement.forward.i==1);
     assert(placement.forward.j==0 && placement.forward.k==0 && placement.up.k==1);
-    assert(placement.linear_velocity.j==0 && placement.linear_velocity.k==0 && !launch.has_seed[0]);
+    assert(placement.translational_velocity.j==0 && placement.translational_velocity.k==0 && !launch.has_seed[0]);
     r.source_unit=placement.source.index;
     r.player=world.unit.unit.player_index;
     r.tag=placement.definition;
     r.origin_x=placement.position.x;
     r.forward_x=placement.forward.i;
-    r.inherited_x=placement.linear_velocity.i;
+    r.inherited_x=placement.translational_velocity.i;
     r.speed=projectile_def.initial_velocity;
     r.power=projectile.damage_scale;
     assert(r.power==(world.paired ? .9375f : 1.f));
@@ -110,7 +110,7 @@ void run(const Scenario &test, Trace &r) {
     r.reporting=projectile_def.reporting_type;
     r.flags=projectile_def.targeting_flags;
     const auto &entry=shooters[r.player].shots[0];
-    assert(entry.identifier==r.identifier && entry.flags==r.reporting*4 && entry.time==ticks.time);
+    assert(entry.identifier==r.identifier && entry.damage_reporting_info==r.reporting*4 && entry.time==ticks.time);
     assert(r.identifier==701+(r.phase && test.released_at!=0));
 }
 #elif defined(CHAIN_FLIGHT)
@@ -132,7 +132,7 @@ void run(const Scenario &test, Trace &r) {
     p.damage_owner={r.source_unit,r.player,1};
     object_placement_data placement{r.source_unit,r.player,p.position};
     assert(projectile_new(round_id,&placement,nullptr));
-    assert(p.parent_unit_index==shooter && p.shot_id==NONE && p.linear_velocity.i==r.speed);
+    assert(p.ignore_object_index==shooter && p.shot_id==NONE && p.linear_velocity.i==r.speed);
     p.shot_id=short(r.identifier);
     p.damage_scale=r.power;
     float range=r.phase ? test.final_range : test.first_range;
@@ -149,16 +149,16 @@ void run(const Scenario &test, Trace &r) {
     const auto &d=hit.data;
     assert(hit.target==target && hit.node==2 && hit.region==3 && hit.material==4);
     assert(d.definition_index==30 && d.damage_owner.object_index==shooter);
-    assert(d.direction.i==1 && hit.normal.i==-1 && d.distance==0);
+    assert(d.direction.i==1 && hit.normal.i==-1 && d.area_of_effect_distance==0);
     r.owner_player=d.damage_owner.player_index;
     r.owner_team=d.damage_owner.team;
     r.hit_id=d.shot_id;
     r.report=d.reporting_info;
     r.hit_flags=d.flags;
-    r.impact_x=d.position.x;
-    r.scale=d.scale[0];
-    r.shield_scale=d.scale[1];
-    r.multiplier=d.scale[2];
+    r.impact_x=d.epicenter.x;
+    r.scale=d.scales[0];
+    r.shield_scale=d.scales[1];
+    r.multiplier=d.scales[2];
     assert(r.hit_id==r.identifier && r.owner_player==r.player && r.owner_team==1);
     assert(r.report==r.reporting*4 && r.hit_flags==8 && near_value(r.impact_x,range));
     assert(near_value(r.scale,r.power*(1-range/8)) && r.shield_scale==1 && r.multiplier==1);
@@ -184,10 +184,10 @@ void run(const Scenario &test, Trace &r) {
         shot.owner_data.set(1,r.owner_player,r.owner_team);
         shot.shot_id=short(r.hit_id);
         shot.flags=r.hit_flags;
-        shot.scale[0]=r.scale;
-        shot.scale[1]=r.shield_scale;
-        shot.scale[2]=r.multiplier;
-        shot.position=shot.origin={r.impact_x,0,0};
+        shot.scales[0]=r.scale;
+        shot.scales[1]=r.shield_scale;
+        shot.scales[2]=r.multiplier;
+        shot.epicenter=shot.origin={r.impact_x,0,0};
         shot.direction={{1,0,0}};
         shot.reporting_info=static_cast<unsigned char>(r.report);
         real_vector3d plane{{-1,0,0}};
@@ -225,7 +225,7 @@ void run(const Scenario &test, Trace &r) {
     r.body_damage=a.body_damage;
     r.live_shield_damage=victim.shield_damage;
     r.live_body_damage=victim.body_damage;
-    assert(a.damage_definition_index==0 && !a.ping_type && !a.response_metadata);
+    assert(a.damage_definition_index==0 && !a.ping_type && !a.special_death_type);
     assert((r.unit_flags&1)==r.depleted && r.attacker_slot==r.player && r.object_slot==1);
     assert(r.team_id==r.owner_team && r.cause==r.report);
     if (r.requests) {

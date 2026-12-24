@@ -8,18 +8,18 @@
 struct s_sound_effect_track_data
 {
     long effect_index;
-    const void *callback;
+    const void *original_tracker;
 };
 
 struct s_sound_impulse_definition
 {
     unsigned long flags;
     unsigned long playback_flags;
-    unsigned long datum_flags;
+    unsigned long sound_internal_flags;
     s_sound_source source;
-    long object_index;
+    long source_identifier;
     long controller_index;
-    const void *callbacks;
+    const void *sound_tracker;
     union
     {
 #ifdef HALO3_64BIT
@@ -34,8 +34,8 @@ struct s_sound_impulse_definition
         };
     };
     short event_size;
-    short hardware_voice;
-    signed char voice_state;
+    short override_voice_index;
+    signed char override_speaker_index;
     real_decibel gain;
     long playback_index;
     short pitch_range;

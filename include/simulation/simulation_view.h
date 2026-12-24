@@ -49,17 +49,17 @@ public:
     long m_remote_establishment_identifier;
     c_network_channel *m_channel;
     unsigned long m_channel_connection_identifier;
-    c_network_channel_simulation_interface m_simulation_interface;
+    c_network_channel_simulation_interface m_channel_interface;
     bool m_active;
     unsigned long m_acknowledged_player_mask;
     long m_synchronous_action_number;
     long m_synchronous_update_number;
     long m_synchronous_catchup_attempts;
     long m_catchup_start;
-    long m_catchup_end;
+    long m_synchronous_catchup_time_of_last_activity;
     long m_catchup_finish_time;
-    long m_catchup_attempt;
-    long m_catchup_data;
+    long m_synchronous_catchup_buffer_offset;
+    long m_synchronous_catchup_stage;
     union {
         long m_catchup_word0;
         struct {
@@ -84,7 +84,7 @@ public:
 
     bool exists() const { return m_view_type != 0; }
     bool active() const { return m_active; }
-    bool established() const { bool result = false; if (m_channel) result = m_simulation_interface.established(); return result; }
+    bool established() const { bool result = false; if (m_channel) result = m_channel_interface.established(); return result; }
     bool is_distributed() const { return m_view_type == 3 || m_view_type == 4; }
     bool is_client_view() const { return ((1 << m_view_type) & 20U) != 0; }
     bool is_dead(long *reason = 0) const { if (reason) *reason = m_death_reason; return m_death_reason != 0; }
@@ -97,7 +97,7 @@ public:
     unsigned long get_connection_identifier() const { return m_channel_connection_identifier; }
     e_simulation_view_establishment_mode get_view_establishment_mode() const { return m_establishment_mode; }
     long get_view_establishment_identifier() const { return m_establishment_identifier; }
-    bool synchronous_catchup_in_progress() const { return m_catchup_attempt != -1; }
+    bool synchronous_catchup_in_progress() const { return m_synchronous_catchup_buffer_offset != -1; }
     unsigned long get_acknowledged_player_mask() const { return m_acknowledged_player_mask; }
     void force_unacknowledge_player(long player_index) { m_acknowledged_player_mask &= ~(1 << player_index); }
     bool client_in_game() const
@@ -109,7 +109,7 @@ public:
             result = m_establishment_mode >= 3;
         return result;
     }
-    void notify_closed() { kill_view(_simulation_view_reason_channel_closed); detach_observer_channel(); }
+    void notify_closed() { kill_view(_simulation_view_reason_channel_disconnect); detach_observer_channel(); }
     c_replication_control_view *get_control_view();
     bool observer_channel_backlogged(e_network_message_type message_type) const;
     void observer_channel_set_waiting_on_backlog(e_network_message_type message_type);
@@ -135,10 +135,10 @@ private:
 
 typedef char simulation_view_size[(sizeof(void *) != 4 || sizeof(c_simulation_view) == 0xb8) ? 1 : -1];
 typedef char simulation_view_datum_offset[(sizeof(void *) != 4 || offsetof(c_simulation_view, m_view_datum_index) == 8) ? 1 : -1];
-typedef char simulation_view_interface_offset[(sizeof(void *) != 4 || offsetof(c_simulation_view, m_simulation_interface) == 0x48) ? 1 : -1];
+typedef char simulation_view_interface_offset[(sizeof(void *) != 4 || offsetof(c_simulation_view, m_channel_interface) == 0x48) ? 1 : -1];
 typedef char simulation_view_machine_offset[(sizeof(void *) != 4 || offsetof(c_simulation_view, m_machine_identifier) == 0x18) ? 1 : -1];
 typedef char simulation_view_active_offset[(sizeof(void *) != 4 || offsetof(c_simulation_view, m_active) == 0x7c) ? 1 : -1];
-typedef char simulation_view_catchup_offset[(sizeof(void *) != 4 || offsetof(c_simulation_view, m_catchup_attempt) == 0x9c) ? 1 : -1];
+typedef char simulation_view_catchup_offset[(sizeof(void *) != 4 || offsetof(c_simulation_view, m_synchronous_catchup_buffer_offset) == 0x9c) ? 1 : -1];
 
 #include "networking/session/network_session_parameter_observer.h"
 

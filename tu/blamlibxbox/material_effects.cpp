@@ -39,7 +39,7 @@ static __forceinline long material_effects_fallback_effect_type(long effect_type
     case _effect_type_grinding:
         fallback_type = _effect_type_rolling;
         break;
-    case _effect_type_biped_bodyfall:
+    case _material_effect_biped_jump_land_hard:
         fallback_type = _effect_type_biped_jump_land;
         break;
     }
@@ -55,12 +55,12 @@ static __forceinline bool material_effects_type_has_effects(long material_effect
             &definition->material_effects, effect_type, s_material_effect);
         if (search == _material_effect_search_effects)
         {
-            if (material_effect->first_materials.count > 0)
+            if (material_effect->sounds.count > 0)
                 result = true;
         }
         else
         {
-            if (material_effect->second_materials.count > 0)
+            if (material_effect->effects.count > 0)
                 result = true;
         }
     }
@@ -70,9 +70,9 @@ static __forceinline bool material_effects_type_has_effects(long material_effect
 s_material_effect_material *material_effect_find_material_internal(
     const s_material_effect *effect, e_material_effect_search search, c_global_material_type material_type)
 {
-    bool search_first = (_material_effect_search_first == search);
+    bool search_first = (_material_effect_search_sounds == search);
     s_material_effect_material *result = NULL;
-    long count = search_first ? effect->first_materials.count : effect->second_materials.count;
+    long count = search_first ? effect->sounds.count : effect->effects.count;
     c_global_material_type current_material_type = material_type;
     while (!result && current_material_type.get_material(global_game_globals))
     {
@@ -81,9 +81,9 @@ s_material_effect_material *material_effect_find_material_internal(
         {
             s_material_effect_material *material;
             if (search_first)
-                material = TAG_BLOCK_GET_ELEMENT(&effect->first_materials, material_index, s_material_effect_material);
+                material = TAG_BLOCK_GET_ELEMENT(&effect->sounds, material_index, s_material_effect_material);
             else
-                material = TAG_BLOCK_GET_ELEMENT(&effect->second_materials, material_index, s_material_effect_material);
+                material = TAG_BLOCK_GET_ELEMENT(&effect->effects, material_index, s_material_effect_material);
             if (material->global_material_type == current_material_type)
             {
                 result = material;
@@ -225,7 +225,7 @@ void material_effect_find_effects(bool skip_proximity_check, const real_point3d 
         case _effect_type_overpenetrate:
             radius = 70.0f;
             break;
-        case _effect_type_obstacle_smash:
+        case _material_effect_collision_medium:
         case _effect_type_fizzle:
         case _effect_type_attach:
         case _effect_type_bounce:
@@ -241,10 +241,10 @@ void material_effect_find_effects(bool skip_proximity_check, const real_point3d 
         case _effect_type_biped_jump:
         case _effect_type_biped_jump_land:
         case _effect_type_biped_sprint:
-        case _effect_type_biped_jump_land_hard:
-        case _effect_type_biped_bodyfall:
+        case _material_effect_biped_bodyfall:
+        case _material_effect_biped_jump_land_hard:
         case _effect_type_biped_unused_2:
-        case _effect_type_particle_impact:
+        case _material_effect_collision_small:
             radius = 10.0f;
         }
         if (!active_user_close_to_point_not_deterministic(point, radius, _adjust_for_fov_scale_none))
@@ -257,12 +257,12 @@ void material_effect_find_effects(bool skip_proximity_check, const real_point3d 
     s_global_material_definition *material_definition = target_material_type.get_material(global_game_globals);
     if (material_effects_index != NONE)
     {
-        effect_material = material_effect_find_material(material_effects_index, resolved_effect_type, _material_effect_search_first, target_material_type);
+        effect_material = material_effect_find_material(material_effects_index, resolved_effect_type, _material_effect_search_sounds, target_material_type);
         sweetener_material = material_effect_find_material(material_effects_index, effect_type, _material_effect_search_second, target_material_type);
     }
     if (!effect_material)
         effect_material = global_material_material_effect_find_material_recursive(
-            material_type, resolved_effect_type, _material_effect_search_first, target_material_type);
+            material_type, resolved_effect_type, _material_effect_search_sounds, target_material_type);
     if (!sweetener_material)
         sweetener_material = global_material_material_effect_find_material_recursive(
             material_type, effect_type, _material_effect_search_second, target_material_type);
@@ -283,8 +283,8 @@ void material_effect_find_effects(bool skip_proximity_check, const real_point3d 
             else
                 out_values[1] = material_definition->effect_sounds[sweetener_size].index;
         }
-        long effect_index = effect_material->effect.index;
-        long second_effect_index = effect_material->second_effect.index;
+        long effect_index = effect_material->tag.index;
+        long second_effect_index = effect_material->secondary_tag.index;
         out_values[2] = second_effect_index;
         out_values[0] = effect_index;
     }
@@ -307,8 +307,8 @@ void material_effect_find_effects(bool skip_proximity_check, const real_point3d 
             else
                 out_values[4] = material_definition->sweetener_sounds[sweetener_size].index;
         }
-        long sweetener_effect_index = sweetener_material->effect.index;
-        long sweetener_second_effect_index = sweetener_material->second_effect.index;
+        long sweetener_effect_index = sweetener_material->tag.index;
+        long sweetener_second_effect_index = sweetener_material->secondary_tag.index;
         out_values[5] = sweetener_second_effect_index;
         out_values[3] = sweetener_effect_index;
     }

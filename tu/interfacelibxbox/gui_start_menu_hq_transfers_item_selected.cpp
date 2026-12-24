@@ -39,7 +39,7 @@ bool c_gui_transfers_selected_item_datasource::initialize(long parameter)
     item_count = 0;
     item_ids[0] = _transfer_menu_cancel;
     long count = item_count;
-    unsigned char has_secondary_item = this->has_secondary_item;
+    unsigned char has_secondary_item = this->item_is_first_in_queue;
     count++;
     item_count = count;
     if (has_secondary_item != 0)

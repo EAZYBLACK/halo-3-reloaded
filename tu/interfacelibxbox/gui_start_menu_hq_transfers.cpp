@@ -81,7 +81,7 @@ class c_gui_screen_widget;
 void c_load_transfers_item_selected_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
     c_gui_start_menu_hq_transfers_item_selected *screen = (c_gui_start_menu_hq_transfers_item_selected *)screen_widget;
-    screen->setup(m_name, &m_status, m_enabled);
+    screen->setup(m_name, &m_status, m_item_is_first_in_queue);
 }
 
 // 0x4b81d8
@@ -285,7 +285,7 @@ void c_gui_start_menu_hq_transfers::initialize_datasource()
 // @address 0x4cac88 ?create_bitmap_widget@c_gui_start_menu_hq_transfers@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 c_gui_bitmap_widget *c_gui_start_menu_hq_transfers::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name == _start_menu_string_game_variant)
+    if (definition->widget_identifier == _start_menu_string_game_variant)
         return new(0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     return new(0, 0, _ui_allocation_marker_dummy) c_gui_bitmap_widget();
 }

@@ -18,7 +18,7 @@ static __forceinline unsigned long bitstream_wide_strings_ustrnlen(const unsigne
 __forceinline void c_bitstream::write_string_wchar(const char *name, const unsigned short *string, long maximum_length)
 {
     unsigned long length = bitstream_wide_strings_ustrnlen(string, maximum_length);
-    m_encoded_value_bits += ((length ? maximum_length - 1 : 0) + 1) * 16;
+    m_potential_bit_position += ((length ? maximum_length - 1 : 0) + 1) * 16;
     for (long index = 0; index < maximum_length; index++)
     {
         unsigned short character = string[index];

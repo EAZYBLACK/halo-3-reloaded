@@ -15,7 +15,7 @@ static __forceinline long scenario_lightmap_find_bsp_data_index(long handle, lon
         const s_scenario_lightmap_definition *definition = TAG_GET('sLdT', s_scenario_lightmap_definition, handle);
         for (long i = 0; i < definition->lightmaps.count; i++) {
             const s_scenario_lightmap_bsp_data *bsp = TAG_BLOCK_GET_ELEMENT(&definition->lightmaps, i, s_scenario_lightmap_bsp_data);
-            if (bsp->identifier == identifier) { result = i; break; }
+            if (bsp->bsp_reference_index == identifier) { result = i; break; }
         }
     }
     return result;

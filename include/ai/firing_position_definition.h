@@ -21,18 +21,18 @@ struct firing_position_definition
         };
     };
     short flags;
-    union { unsigned short cornering_flags; short unknown; };
+    union { unsigned short posture_flags; short unknown; };
     union { short area; short area_index; };
     union { short cluster; short cluster_index; };
     union { c_sector_ref sector; c_sector_ref sector_ref; };
     real_euler_angles2d normal;
-    float facing;
+    float yaw;
 };
 
 typedef char firing_position_definition_size[(sizeof(firing_position_definition) == 0x28) ? 1 : -1];
 typedef char firing_position_definition_flags_offset[(offsetof(firing_position_definition, flags) == 0x10) ? 1 : -1];
 typedef char firing_position_definition_sector_offset[(offsetof(firing_position_definition, sector) == 0x18) ? 1 : -1];
 typedef char firing_position_definition_normal_offset[(offsetof(firing_position_definition, normal) == 0x1c) ? 1 : -1];
-typedef char firing_position_definition_facing_offset[(offsetof(firing_position_definition, facing) == 0x24) ? 1 : -1];
+typedef char firing_position_definition_yaw_offset[(offsetof(firing_position_definition, yaw) == 0x24) ? 1 : -1];
 
 #endif // AI_FIRING_POSITION_DEFINITION_H

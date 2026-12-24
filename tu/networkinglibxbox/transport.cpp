@@ -46,7 +46,7 @@ void transport_register_transition_functions(void (*startup)(void *), void (*shu
     transport_startup_state.startup_functions[transport_startup_state.transition_function_count] = startup;
     transport_startup_state.shutdown_functions[transport_startup_state.transition_function_count] = shutdown;
     transport_startup_state.reset_functions[transport_startup_state.transition_function_count] = reset;
-    transport_startup_state.callback_datas[transport_startup_state.transition_function_count] = context;
+    transport_startup_state.transport_function_context[transport_startup_state.transition_function_count] = context;
     ++transport_startup_state.transition_function_count;
 }
 
@@ -56,7 +56,7 @@ void transport_reset()
     {
         void (*reset)(void *) = transport_startup_state.reset_functions[index];
         if (reset)
-            reset(transport_startup_state.callback_datas[index]);
+            reset(transport_startup_state.transport_function_context[index]);
     }
 }
 
@@ -123,14 +123,14 @@ void transport_shutdown(void)
 {
     s_transport_globals *globals = &transport_startup_state;
     if (globals->started != 0) {
-        network_session_interface_handle_message(_session_network_message_transport_shutdown);
+        network_session_interface_handle_message(_network_message_network_interface_connection_lost);
         int count = globals->transition_function_count;
         int index = 0;
         if (count > 0) {
             do {
                 transport_transition_function_t callback = globals->shutdown_functions[index];
                 if (callback != 0) {
-                    callback(globals->callback_datas[index]);
+                    callback(globals->transport_function_context[index]);
                     count = globals->transition_function_count;
                 }
                 ++index;
@@ -220,7 +220,7 @@ void transport_startup(void)
             for (long callback_index = 0; callback_index < transport_startup_state.transition_function_count; callback_index++) {
                 void (*callback)(void *) = transport_startup_state.startup_functions[callback_index];
                 if (callback) {
-                    callback(transport_startup_state.callback_datas[callback_index]);
+                    callback(transport_startup_state.transport_function_context[callback_index]);
                 }
             }
         } else {

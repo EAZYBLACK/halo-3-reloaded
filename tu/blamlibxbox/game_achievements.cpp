@@ -89,7 +89,7 @@ bool game_conditions_allow_achievement(long player_index, e_achievement achievem
             } while (false);
             unsigned char teams;
             if (multiplayer)
-                teams = options->game_variant.flags & 1;
+                teams = options->multiplayer_variant.flags & 1;
             else
                 teams = 0;
             long difficulty = options->campaign_difficulty;

@@ -184,7 +184,7 @@ static void lobby_fit_option(c_gui_list_widget *list)
     items[n]->set_list_item_index(n);
     items[n]->initialize(block);
     items[n]->create_and_add_children_from_skin_definition(skin, items[n]->m_definition.animation_definition_index,
-        (short)items[n]->get_core_definition()->font);
+        (short)items[n]->get_core_definition()->render_depth_bias);
     if (list->m_definition.rows == n) ++list->m_definition.rows;
     for (long i = 0; i <= n; ++i)
     {
@@ -525,7 +525,7 @@ extern "C" unsigned int gui_screen_pregame_lobby_get_start_label(unsigned char a
     case _session_game_start_error_must_connect_to_live_for_match:
       text_id = _pregame_lobby_string_match_error_must_connect_to_live_for_match;
       break;
-    case _session_game_start_error_must_have_live_for_match:
+    case _session_game_start_match_error_must_be_in_live_lobby_for_match:
       text_id = _pregame_lobby_string_match_error_must_have_live_for_match;
       break;
     case _session_game_start_error_invalid_hopper:
@@ -615,7 +615,7 @@ extern "C" unsigned int gui_screen_pregame_lobby_get_start_label(unsigned char a
     case _session_game_start_error_film_harddrive_required:
       text_id = _pregame_lobby_string_error_film_harddrive_required;
       break;
-    case _session_game_start_error_film_party_leader_requirement:
+    case _session_game_start_error_theater_leader_must_be_host:
       text_id = _pregame_lobby_string_error_film_party_leader_requirement;
       break;
     case _session_game_start_error_film_all_players_not_compatible:
@@ -639,7 +639,7 @@ extern "C" unsigned int gui_screen_pregame_lobby_get_start_label(unsigned char a
     case _session_game_start_error_invalid_film_selected_language:
       text_id = _pregame_lobby_string_match_error_invalid_film_selected_language;
       break;
-    case _session_game_start_error_signedin_controller_detatched:
+    case _session_game_start_error_user_controller_not_attached:
       text_id = _pregame_lobby_string_error_signedin_controller_detatched;
       break;
     default:
@@ -664,7 +664,7 @@ static __forceinline bool gui_screen_pregame_lobby_controller_has_saved_game_sta
 static __forceinline void gui_screen_pregame_lobby_set_reload_from_persistent_storage(e_controller_index controller_index)
 {
     __lwsync();
-    _InterlockedExchange(&g_user_interface_globals.active_controller.value, controller_index);
+    _InterlockedExchange(&g_user_interface_globals.reload_from_persistent_storage_controler_at_next_map_load.value, controller_index);
 }
 
 static __forceinline long gui_screen_pregame_lobby_get_name_from_gui_game_mode(long game_mode)
@@ -716,7 +716,7 @@ bool c_gui_screen_pregame_lobby::handle_list_item_chosen(
                     e_window_index window = get_render_window();
                     c_load_pregame_selection_screen_message *selection_message =
                         new (memory) c_load_pregame_selection_screen_message(controller_index, window, screen_name,
-                            _gui_selected_item_advertisement);
+                            _gui_selection_type_network_mode);
                     selection_message->set_parent_screen_index(this->m_screen_index);
                     ::user_interface_messaging_post(selection_message);
                 }
@@ -993,7 +993,7 @@ extern "C" bool parse_xml_lobby_network(void *context, wchar_t *output, long cap
     case _network_advertise_system_link:
         string_id = _pregame_lobby_string_network_mode_system_link_advertise;
         break;
-    case _network_advertise_offline:
+    case _network_advertise_nothing:
         string_id = _pregame_lobby_string_network_mode_offline;
         break;
     default:
@@ -1095,7 +1095,7 @@ extern "C" void gui_pregame_lobby_commit_team_change(long player_index, c_gui_ro
 // @address 0x4f2878 ?create_list_widget@c_gui_screen_pregame_lobby@@UAAPAVc_gui_list_widget@@PBUs_list_widget_block@@@Z
 c_gui_list_widget *c_gui_screen_pregame_lobby::create_list_widget(const s_list_widget_block *definition)
 {
-    if (definition->definition.core.name == _pregame_lobby_string_roster) {
+    if (definition->definition.core.widget_identifier == _pregame_lobby_string_roster) {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_roster_list_widget), 0, 0);
         if (memory)
             return new (memory) c_gui_roster_list_widget(true, false);
@@ -1112,7 +1112,7 @@ c_gui_list_widget *c_gui_screen_pregame_lobby::create_list_widget(const s_list_w
 #if !defined(_XBOX) || defined(__clang__)
 c_gui_bitmap_widget *c_gui_screen_pregame_lobby::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name == _pregame_lobby_string_map_image) {
+    if (definition->widget_identifier == _pregame_lobby_string_map_image) {
         return new(0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     }
     return new(0, 0, _ui_allocation_marker_dummy) c_gui_bitmap_widget();

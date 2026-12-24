@@ -217,8 +217,8 @@ static __forceinline bool sector_analysis_get_forward(firing_position_definition
         real_matrix4x3 rotation;
         real_matrix4x3 facing;
         matrix4x3_rotation_between_vectors(&rotation, global_up3d, &normal);
-        float cosine = (float)cos(position->facing);
-        float sine = (float)sin(position->facing);
+        float cosine = (float)cos(position->yaw);
+        float sine = (float)sin(position->yaw);
         matrix4x3_rotation_from_axis_and_angle(&facing, global_up3d, sine, cosine);
         matrix4x3_compute_product(&rotation, &facing, &rotation);
         *forward = rotation.forward;
@@ -232,7 +232,7 @@ bool runtime_manual_cornering_get_info(long actor_index, firing_position_ref ref
     bool result = false;
     firing_position_definition *position = firing_position_ref_get_definition(reference);
     real_vector3d forward;
-    if (actor_index != -1 && position->cornering_flags != 0 && sector_analysis_get_forward(position, &forward))
+    if (actor_index != -1 && position->posture_flags != 0 && sector_analysis_get_forward(position, &forward))
     {
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
         short type = -1;
@@ -243,7 +243,7 @@ bool runtime_manual_cornering_get_info(long actor_index, firing_position_ref ref
             path_collision_result collision;
             pathfinding_test_vector(position->point.get_point(), position->sector, g_sector_none, &forward, sector_analysis_ray_length, 0, &collision);
             real_point3d corner;
-            if (position->cornering_flags & 4)
+            if (position->posture_flags & 4)
             {
                 corner = collision.point;
                 type = 3;
@@ -252,12 +252,12 @@ bool runtime_manual_cornering_get_info(long actor_index, firing_position_ref ref
             else
             {
                 float offset = 0.0f;
-                if (position->cornering_flags & 1)
+                if (position->posture_flags & 1)
                 {
                     type = 1;
                     offset = -0.2f;
                 }
-                else if (position->cornering_flags & 2)
+                else if (position->posture_flags & 2)
                 {
                     type = 2;
                     offset = 0.2f;

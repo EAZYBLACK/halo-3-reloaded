@@ -563,7 +563,7 @@ static __forceinline void water_renderer_set_cull_mode(e_cull_mode cull_mode)
 
 void c_water_renderer::ripple_update()
 {
-    float ripple_rate = g_main_render_timing_data->total;
+    float ripple_rate = g_main_render_timing_data->game_dt;
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0x4623d8: shared constant-pool base register; the threshold base is reused by the inlined z-buffer -1.0 lfs
     float minimum_ripple_rate = k_real_constants_minus_one[1175];
@@ -1373,7 +1373,7 @@ void c_water_renderer::render_water_part(const s_render_geometry *render_geometr
     long render_method_index = materials[part->render_method_index].render_method.index;
     if (!render_method_submit(render_method_index,
             (const c_render_method *)tag_get('rm  ', render_method_index),
-            _vertex_type_water, (e_transfer_vector_vertex_types)mesh->prt_type, entry_point, false)) {
+            _vertex_type_water, (e_transfer_vector_vertex_types)mesh->transfer_vector_vertex_type, entry_point, false)) {
         return;
     }
 

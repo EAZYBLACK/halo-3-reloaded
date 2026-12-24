@@ -6,10 +6,10 @@
 
 struct s_game_results_incremental_update
 {
-    bool summary_valid;
-    long summary_value;
-    bool finish_valid;
-    long finish_value;
+    bool started;
+    long start_time;
+    bool finished;
+    long finish_time;
     bool finalized;
     s_game_results_packet_player players[16];
     s_game_results_packet_team teams[16];

@@ -24,7 +24,7 @@ public:
 
     __forceinline c_havok_contact_point *get_contact_point_through_reference();
 
-    bool unfiltered;
+    bool include_deleted_points;
     long object_index;
     short rigid_body_index;
     short contact_point_index;

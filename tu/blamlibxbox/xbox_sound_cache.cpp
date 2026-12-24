@@ -87,7 +87,7 @@ unsigned long _sound_cache_sound_request(long definition_index, s_sound_permutat
     unsigned long result = 0;
     bool reference = (request & 2) != 0;
     bool pending = false;
-    if (chunk->resource_index != -1 && chunk->cache_index == -1 && definition_index != -1 && (request & 1) != 0)
+    if (chunk->file_offset_internal != -1 && chunk->cache_index == -1 && definition_index != -1 && (request & 1) != 0)
         sound_cache_allocate_and_read_block(definition_index, chunk, &pending);
     if (chunk->cache_index != -1) {
         lruv_block_touch(g_sound_cache_globals.lruv, chunk->cache_index);
@@ -290,7 +290,7 @@ static __forceinline c_asynchronous_io_marker *xbox_sound_cache_datum_marker(s_c
 }
 static __forceinline long &xbox_sound_cache_datum_tag_index(s_cache_sound_datum *cache_sound)
 {
-    return cache_sound->tag_index;
+    return cache_sound->data_offset;
 }
 static __forceinline bool xbox_sound_cache_sound_class_is_dialog(long sound_class)
 {
@@ -317,7 +317,7 @@ static __forceinline unsigned char xbox_sound_cache_read_permutation_chunk(const
     unsigned char success = false;
     const sound_definition *sound = (const sound_definition *)instance->definition;
     if (sound->resource_index != -1) {
-        long chunk_resource_index = chunk->resource_index;
+        long chunk_resource_index = chunk->file_offset_internal;
         success = get_geometry_runtime_manager()->submit_resource_read(sound->resource_index,
             xbox_sound_cache_sound_class_is_high_priority(sound->sound_class), chunk_resource_index, size, buffer, marker);
     }

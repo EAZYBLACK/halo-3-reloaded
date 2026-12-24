@@ -6,8 +6,8 @@
 enum e_matchmaking_find_match_flags
 {
     _matchmaking_find_match_search_started_bit,
-    _matchmaking_find_match_join_pending_bit,
-    _matchmaking_find_match_search_complete_bit,
+    _matchmaking_find_match_joining_remote_session_bit,
+    _matchmaking_find_match_search_in_desperation_bit,
     k_matchmaking_find_match_flag_count
 };
 

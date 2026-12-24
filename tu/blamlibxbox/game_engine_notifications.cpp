@@ -187,7 +187,7 @@ short game_engine_notify_shot_fired(long player_index, unsigned char flags)
         }
         result = notifications_next_shot_identifier();
         player->shots[selected_shot].identifier = result;
-        player->shots[selected_shot].flags = flags;
+        player->shots[selected_shot].damage_reporting_info = flags;
         player->shots[selected_shot].time = time;
     }
     return result;
@@ -226,7 +226,7 @@ static __forceinline void notifications_events_notify_player_deleted(long player
     {
         s_game_engine_queued_event *queued_event = &((s_game_engine_globals *)game_engine_globals)->queued_events[event_index];
         if (queued_event->flags.test(0) && !queued_event->flags.test(1) &&
-            (queued_event->event.flags == player_index ||
+            (queued_event->event.audience_player_index == player_index ||
              queued_event->event.cause_player_index == player_index ||
              queued_event->event.effect_player_index == player_index))
         {
@@ -262,8 +262,8 @@ static __forceinline void notifications_events_player_changed_indices(long old_p
         s_game_engine_queued_event *queued_event = &((s_game_engine_globals *)game_engine_globals)->queued_events[event_index];
         if ((queued_event->flags.get_unsafe() & 1) != 0 && (queued_event->flags.get_unsafe() & 2) == 0)
         {
-            if (queued_event->event.flags == old_player_index)
-                queued_event->event.flags = new_player_index;
+            if (queued_event->event.audience_player_index == old_player_index)
+                queued_event->event.audience_player_index = new_player_index;
             if (queued_event->event.cause_player_index == old_player_index)
                 queued_event->event.cause_player_index = new_player_index;
             if (queued_event->event.effect_player_index == old_player_index)
@@ -318,7 +318,7 @@ struct s_player_datum;
 static __forceinline const c_game_variant *notifications_current_game_variant(void)
 {
     const game_options *options = &tls_game_globals()->options;
-    return options->game_mode == 2 ? &options->game_variant : 0;
+    return options->game_mode == 2 ? &options->multiplayer_variant : 0;
 }
 
 static __forceinline long notifications_inherit_respawn_ticks(long player_index, long ticks, long earliest_ticks)
@@ -411,12 +411,12 @@ void game_engine_player_changed_teams(long player_index, e_game_team team, e_gam
             event.type = 0;
             event.event = 24;
             event.identifier = -1;
-            event.flags = -1;
+            event.audience_player_index = -1;
             event.cause_player_index = -1;
             event.cause_team_index = -1;
             event.effect_player_index = -1;
             event.effect_team_index = -1;
-            event.data = 0;
+            event.event_quantity = 0;
             event.data_word = -1;
             event.cause_player_index = player_index;
             event.cause_team_index = notification_prepare_player_get(player_index)->configuration.host.team;
@@ -449,12 +449,12 @@ void game_engine_player_rejoined(long player_index)
             event.type = 0;
             event.event = 25;
             event.identifier = -1;
-            event.flags = -1;
+            event.audience_player_index = -1;
             event.cause_player_index = -1;
             event.cause_team_index = -1;
             event.effect_player_index = -1;
             event.effect_team_index = -1;
-            event.data = 0;
+            event.event_quantity = 0;
             event.data_word = -1;
             event.cause_player_index = player_index;
             event.cause_team_index = notification_prepare_player_get(player_index)->configuration.host.team;
@@ -471,8 +471,8 @@ extern "C" void game_engine_mark_user_unit_changed(long player_index, long objec
     if (!game_is_playback() &&
         ((1u << ((s_controllers *)g_director_globals)->slots[player_index].perspective) & 3) &&
         object_index != -1) {
-        ((s_game_engine_globals *)game_engine_globals)->user_fade[player_index] = 1.0f;
-        ((s_game_engine_globals *)game_engine_globals)->pending_flags |= 1 << player_index;
+        ((s_game_engine_globals *)game_engine_globals)->fade_to_black_amount[player_index] = 1.0f;
+        ((s_game_engine_globals *)game_engine_globals)->fade_to_black_cache_latch |= 1 << player_index;
     }
 }
 
@@ -508,7 +508,7 @@ void game_engine_handle_deleted_object(long object_index)
         }
     }
 
-    if (main_game_globals.game_change_in_progress == 0)
+    if (main_game_globals.map_change_pending == 0)
     {
         table = (c_area_set<c_teleporter_area, 32> *)&((s_game_engine_globals *)game_engine_globals)->teleporter_slot_table;
         if (notifications_area_set_contains(table, object_index) != 0)
@@ -536,7 +536,7 @@ void game_engine_multiplayer_weapon_register(long weapon_index, short multiplaye
             weapon->multiplayer_weapon_identifier = multiplayer_weapon_identifier;
             ::simulation_action_object_update(weapon_index, 0x80000);
             tracker->weapon_index = weapon_index;
-            tracker->id = multiplayer_weapon_identifier;
+            tracker->multiplayer_weapon_identifier = multiplayer_weapon_identifier;
             tracker->carrier_unit_index = -1;
             tracker->carrier_player_index = -1;
             const c_game_engine *engine = current_game_engine();
@@ -613,12 +613,12 @@ static __forceinline void notifications_event_initialize(long type, long event, 
     data->type = type;
     data->event = event;
     data->identifier = -1;
-    data->flags = -1;
+    data->audience_player_index = -1;
     data->cause_player_index = -1;
     data->cause_team_index = -1;
     data->effect_player_index = -1;
     data->effect_team_index = -1;
-    data->data = 0;
+    data->event_quantity = 0;
     data->data_word = -1;
 }
 
@@ -727,8 +727,8 @@ void game_engine_player_added(long player_index)
                 user_index = ((long)::director_get_perspective(player_index, user_index));
             if (user_index != -1)
             {
-                ((s_game_engine_globals *)game_engine_globals)->user_fade[user_index] = 1.0f;
-                ((s_game_engine_globals *)game_engine_globals)->pending_flags |= 1 << user_index;
+                ((s_game_engine_globals *)game_engine_globals)->fade_to_black_amount[user_index] = 1.0f;
+                ((s_game_engine_globals *)game_engine_globals)->fade_to_black_cache_latch |= 1 << user_index;
             }
         } while (user_index != -1);
         game_results_notify_player_indices_changed();

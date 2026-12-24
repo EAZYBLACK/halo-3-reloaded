@@ -24,12 +24,12 @@ enum e_animation_playback_flag_bits {
     _animation_playback_autoplay_bit,
     _animation_playback_looping_bit,
     // When set, auxilary-channel setup zeroes the yaw setting instead of keeping it.
-    _animation_playback_unknown2_bit = 2,
+    _animation_playback_allow_random_start = 2,
     // When set, channel setup resolves the animation and blend ids through the animation graph.
-    _animation_playback_unknown4_bit = 4,
+    _animation_playback_allow_random_variation = 4,
     // When clear with a zero loop frame, update_to_frame_position resolves a new animation id on loop.
-    _animation_playback_unknown5_bit = 5,
-    _animation_playback_unknown6_bit = 6,
+    _animation_playback_no_random_variation_on_loop = 5,
+    _animation_playback_force_subframe_interpolation = 6,
 };
 
 enum e_animation_graph_location {
@@ -72,7 +72,7 @@ public:
     __forceinline void clear_base()
     {
         m_graph_index = -1;
-        m_definition_index = -1;
+        m_impulse_name = -1;
         m_animation_id.clear();
         m_playback_flags.clear();
         m_location = _animation_location_none;
@@ -81,7 +81,7 @@ public:
     c_flags<e_channel_settings_comparison_bits, unsigned long, 10> compare_base_settings(const c_base_channel_settings &other) const;
 
     long m_graph_index;                                                          // graph tag index
-    long m_definition_index;
+    long m_impulse_name;
     c_animation_id m_animation_id;
     c_flags<e_animation_playback_flag_bits, unsigned short, 16> m_playback_flags;
     c_enum<e_animation_graph_location, char, 0, 7> m_location;
@@ -97,7 +97,7 @@ public:
     {
         m_parent_slider_index = -1;
         m_parent_slider_type = _mixing_board_parent_slider_none;
-        m_enabled = true;
+        m_initialized = true;
         clear();
     }
 
@@ -105,7 +105,7 @@ public:
     __forceinline void clear()
     {
         m_graph_index = -1;
-        m_definition_index = -1;
+        m_impulse_name = -1;
         m_animation_id.clear();
         m_playback_flags.clear();
         m_location = _animation_location_none;
@@ -116,12 +116,12 @@ public:
     {
         m_parent_slider_index = -1;
         m_parent_slider_type = _mixing_board_parent_slider_none;
-        m_enabled = true;
+        m_initialized = true;
         clear();
     }
 
     // True when the channel is enabled and names a valid animation.
-    __forceinline bool valid() const { return m_enabled && m_graph_index != -1 && m_animation_id.valid(); }
+    __forceinline bool valid() const { return m_initialized && m_graph_index != -1 && m_animation_id.valid(); }
     __forceinline bool autoplay_enabled() const { return m_playback_flags.test(_animation_playback_autoplay_bit); }
     __forceinline bool looping_enabled() const { return m_playback_flags.test(_animation_playback_looping_bit); }
     // channel_base.h:195
@@ -171,13 +171,13 @@ protected:
 
 public:
     long m_graph_index;                                                          // graph tag index
-    long m_definition_index;
+    long m_impulse_name;
     c_animation_id m_animation_id;
     c_flags<e_animation_playback_flag_bits, unsigned short, 16> m_playback_flags;
     c_enum<e_animation_graph_location, char, 0, 7> m_location;
     char m_parent_slider_index;                                                  // NONE when unparented
     c_enum<e_mixing_board_parent_slider_type, unsigned char, 0, 3> m_parent_slider_type;
-    char m_enabled;  // whether the channel is enabled
+    char m_initialized;  // whether the channel is enabled
 };
 typedef char channel_base_size[(sizeof(c_channel_base) == 20) ? 1 : -1];
 

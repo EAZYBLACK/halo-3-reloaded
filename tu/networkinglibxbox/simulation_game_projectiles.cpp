@@ -152,7 +152,7 @@ static __forceinline long simulation_game_projectiles_effect_required_bits(const
     if ((payload->flags & 4) != 0)
     {
         bits += 28;
-        if (payload->has_material_effect)
+        if (payload->location_valid)
             bits += 8;
     }
     return bits;
@@ -587,7 +587,7 @@ long c_simulation_projectile_effect_event_definition::minimum_required_bits(cons
     const s_simulation_projectile_effect_event_data *q = (const s_simulation_projectile_effect_event_data *)p->get_payload_data();
     int result = 72;
     if ((q->flags & 4) != 0) {
-        unsigned char f = q->has_material_effect;
+        unsigned char f = q->location_valid;
         result = 100;
         if (f != 0)
             result = 108;
@@ -649,9 +649,9 @@ bool c_simulation_projectile_effect_event_definition::apply_game_event(long refe
         bool location_valid = false;
         if ((event_data->flags & 1) != 0 || (event_data->flags & 2) != 0 || (event_data->flags & 4) != 0)
         {
-            if (event_data->has_material_effect)
-                simulation_game_projectiles_location_set(&effect_location, 0, event_data->material_effect_index, 0);
-            if (!event_data->has_material_effect || simulation_game_projectiles_location_valid(&effect_location))
+            if (event_data->location_valid)
+                simulation_game_projectiles_location_set(&effect_location, 0, event_data->cluster_index, 0);
+            if (!event_data->location_valid || simulation_game_projectiles_location_valid(&effect_location))
                 location_valid = true;
         }
         if (((event_data->flags & 1) != 0 || (event_data->flags & 2) != 0) && location_valid)
@@ -773,7 +773,7 @@ long c_simulation_projectile_entity_definition::create_object(long creation_data
             if (player)
             {
                 long player_index = simulation_game_projectiles_player_index_from_absolute(player_data, creation->owner_player_index);
-                placement.owner_object_index = player->unit_index;
+                placement.creator_object_index = player->unit_index;
                 placement.player_index = player_index;
                 placement.team_index = player->configuration.host.team_index;
                 placement.damage_owner.set(player->unit_index, player_index, player->configuration.host.team_index);
@@ -818,9 +818,9 @@ void c_simulation_projectile_effect_event_definition::event_payload_encode(long 
   {
     packet->write_integer("material-index", event_data->material_index + 1, 8);
     packet->write_unit_vector("material-normal", &event_data->material_normal);
-    packet->write_bool("has-material-effect", event_data->has_material_effect);
-    if (event_data->has_material_effect)
-      packet->write_integer("material-effect-index", event_data->material_effect_index, 8);
+    packet->write_bool("has-material-effect", event_data->location_valid);
+    if (event_data->location_valid)
+      packet->write_integer("material-effect-index", event_data->cluster_index, 8);
   }
 }
 
@@ -835,16 +835,16 @@ bool c_simulation_projectile_effect_event_definition::event_payload_decode(long 
     {
         event_data->material_index = packet->read_integer("material-index", 8) - 1;
         packet->read_unit_vector("material-normal", &event_data->material_normal);
-        event_data->has_material_effect = packet->read_bool("has-material-effect");
-        if (event_data->has_material_effect)
-            event_data->material_effect_index = packet->read_integer("material-effect-index", 8);
+        event_data->location_valid = packet->read_bool("has-material-effect");
+        if (event_data->location_valid)
+            event_data->cluster_index = packet->read_integer("material-effect-index", 8);
     }
     else
     {
         event_data->material_index = -1;
         simulation_game_projectiles_copy_vector3d(&event_data->material_normal, &k_real_math_identity_matrix_storage.up);
-        event_data->material_effect_index = -1;
-        event_data->has_material_effect = false;
+        event_data->cluster_index = -1;
+        event_data->location_valid = false;
     }
     return true;
 }
@@ -913,7 +913,7 @@ float c_simulation_projectile_impact_effect_event_definition::calculate_relevanc
     const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry, float maximum_distance)
 {
     const s_simulation_projectile_impact_effect_event_data *payload = (const s_simulation_projectile_impact_effect_event_data *)event->get_payload_data();
-    return simulation_calculate_position_relevance(&payload->position, maximum_distance, telemetry);
+    return simulation_calculate_position_relevance(&payload->collision_point, maximum_distance, telemetry);
 }
 
 void c_simulation_projectile_impact_effect_event_definition::write_description_to_string(
@@ -934,13 +934,13 @@ void c_simulation_projectile_impact_effect_event_definition::event_payload_encod
     float maximum = 1.0f;
     float minimum = 0.0f;
 #endif
-    packet->write_quantized_real("material-effect-scale", event_data->scale, minimum, maximum, 7, true, false);
+    packet->write_quantized_real("material-effect-scale", event_data->material_effect_scale, minimum, maximum, 7, true, false);
     packet->write_quantized_real("material-effect-error", event_data->error, minimum, maximum, 7, true, false);
-    packet->write_unit_vector("impact-direction-normal", &event_data->direction);
-    simulation_write_quantized_position(packet, &event_data->position, 12, true, 0);
+    packet->write_unit_vector("impact-direction-normal", &event_data->impact_direction_normal);
+    simulation_write_quantized_position(packet, &event_data->collision_point, 12, true, 0);
     packet->write_unit_vector("collision-plane-normal", &event_data->normal);
     packet->write_integer("material-index", event_data->material_index + 1, 8);
-    packet->write_bool("flag", event_data->extra);
+    packet->write_bool("flag", event_data->generated_from_impact);
 }
 
 // 0x437240
@@ -955,13 +955,13 @@ bool c_simulation_projectile_impact_effect_event_definition::event_payload_decod
     float minimum = 0.0f;
     float maximum = 1.0f;
 #endif
-    event_data->scale = packet->read_quantized_real("material-effect-scale", minimum, maximum, 7, true);
+    event_data->material_effect_scale = packet->read_quantized_real("material-effect-scale", minimum, maximum, 7, true);
     event_data->error = packet->read_quantized_real("material-effect-error", minimum, maximum, 7, true);
-    packet->read_unit_vector("impact-direction-normal", &event_data->direction);
-    ::simulation_read_quantized_position(packet, &event_data->position, 12, 0);
+    packet->read_unit_vector("impact-direction-normal", &event_data->impact_direction_normal);
+    ::simulation_read_quantized_position(packet, &event_data->collision_point, 12, 0);
     packet->read_unit_vector("collision-plane-normal", &event_data->normal);
     event_data->material_index = packet->read_integer("material-index", 8) - 1;
-    event_data->extra = packet->read_bool("flag");
+    event_data->generated_from_impact = packet->read_bool("flag");
     return true;
 }
 
@@ -972,15 +972,15 @@ bool c_simulation_projectile_impact_effect_event_definition::apply_game_event(
   const s_simulation_projectile_impact_effect_event_data *event_data = (const s_simulation_projectile_impact_effect_event_data *)payload;
   if (event_data->definition_index == -1 || tag_try_and_get_unsafe(0x70726f6a, event_data->definition_index) == 0)
     return true;
-  if (event_data->scale < 0.0f || event_data->scale > 1.0f)
+  if (event_data->material_effect_scale < 0.0f || event_data->material_effect_scale > 1.0f)
     return true;
   if (event_data->error < 0.0f || event_data->error > 1.0f)
     return true;
   c_global_material_type material = simulation_game_projectiles_material_from_index(event_data->material_index);
   if (event_data->material_index != -1 && material.m_index == -1)
     return true;
-  projectile_create_scaled_impact_effect(event_data->definition_index, event_data->scale, event_data->error, &event_data->direction,
-      &event_data->position, &event_data->normal, material, false, -1, -1, false, event_data->extra);
+  projectile_create_scaled_impact_effect(event_data->definition_index, event_data->material_effect_scale, event_data->error, &event_data->impact_direction_normal,
+      &event_data->collision_point, &event_data->normal, material, false, -1, -1, false, event_data->generated_from_impact);
   return true;
 }
 
@@ -1028,7 +1028,7 @@ void c_simulation_projectile_object_impact_effect_event_definition::event_payloa
     packet->write_unit_vector("collision-plane-normal", &event_data->normal);
     packet->write_integer("material-index", event_data->material_index + 1, 8);
     packet->write_integer("collision_node_index", event_data->node_index, 8);
-    packet->write_bool("detonation-timer-started", event_data->effect);
+    packet->write_bool("detonation-timer-started", event_data->detonation_timer_started);
     packet->write_bool("flag", event_data->extra);
 }
 
@@ -1052,7 +1052,7 @@ bool c_simulation_projectile_object_impact_effect_event_definition::event_payloa
     packet->read_unit_vector("collision-plane-normal", &event_data->normal);
     event_data->material_index = packet->read_integer("material-index", 8) - 1;
     event_data->node_index = packet->read_integer("collision_node_index", 8);
-    event_data->effect = packet->read_bool("detonation-timer-started");
+    event_data->detonation_timer_started = packet->read_bool("detonation-timer-started");
     event_data->extra = packet->read_bool("flag");
     return true;
 }
@@ -1083,7 +1083,7 @@ bool c_simulation_projectile_object_impact_effect_event_definition::apply_game_e
   real_point3d position;
   matrix4x3_transform_point(&matrices[event_data->node_index], &event_data->position, &position);
   projectile_create_scaled_impact_effect(event_data->definition_index, event_data->scale, event_data->error, &event_data->direction,
-      &position, &event_data->normal, material, true, object_index, event_data->node_index, event_data->effect, event_data->extra);
+      &position, &event_data->normal, material, true, object_index, event_data->node_index, event_data->detonation_timer_started, event_data->extra);
   return true;
 }
 

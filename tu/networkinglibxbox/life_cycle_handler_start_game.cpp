@@ -73,7 +73,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_start_game::update
     switch (mode)
     {
     case 2:
-        transition = _life_cycle_state_transition_continue;
+        transition = _life_cycle_state_transition_unchanged;
         break;
     case 3:
         manager->request_state_change(_life_cycle_state_in_game, 0, 0);

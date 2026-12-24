@@ -51,11 +51,11 @@ protected:
     virtual bool verify_nescessary_state_is_set();
 private:
     c_http_post_source m_post_source;
-    c_static_string<256> m_cookies;
-    c_static_string<128> m_boundary;
-    long m_post_header_size;
-    long m_prologue_size;
-    long m_epilogue_size;
+    c_static_string<256> m_mime_header;
+    c_static_string<128> m_mime_footer;
+    long m_http_header_length;
+    long m_mime_header_length;
+    long m_mime_footer_length;
 };
 
 class c_http_get_stream : public c_http_stream

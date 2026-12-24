@@ -13,7 +13,7 @@ struct s_network_session_peer_connectivity
     unsigned short peer_connectivity_mask;
     unsigned short peer_probe_mask;
     long latency_minimum_msec;
-    long latency_average_msec;
+    long latency_estimate_msec;
     long latency_maximum_msec;
 };
 
@@ -22,21 +22,21 @@ struct s_network_session_peer_properties
 {
     wchar_t name[16];                              // March set_peer_properties ustrcmp's it first
     wchar_t session_name[32];
-    unsigned long map_content_mask;
+    unsigned long available_multiplayer_map_mask;
     long map_id;
     long map_status;
     long map_progress;
-    unsigned __int64 id;
+    unsigned __int64 peer_game_instance;
     long hopper_identifier;                        // (multiplayer_game_hopper: compared with the hopper, 0xffff is none)
-    long hopper_error;                             // (multiplayer_game_hopper: the peer's hopper error)
-    bool has_gamestate_bonus;
-    long upstream_bandwidth;
-    long downstream_bandwidth;
-    bool is_peer_flagged;
+    long game_start_error;                             // (multiplayer_game_hopper: the peer's hopper error)
+    bool has_hard_drive;
+    long peer_estimated_downstream_bandwidth_bps;
+    long peer_estimated_upstream_bandwidth_bps;
+    bool peer_upstream_estimate_is_reliable;
     long nat_type;
-    unsigned long connection_quality;
-    long connectivity_badness;
-    long host_badness;
+    unsigned long connectivity_badness_rating;
+    long host_badness_rating;
+    long client_badness_rating;
     s_network_session_peer_connectivity connectivity;
     long language;
     long determinism_version;

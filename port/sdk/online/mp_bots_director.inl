@@ -141,13 +141,13 @@ static bool director_item(int team, const s_director_view &view, s_director_item
     bool found = false;
     for (long i = 0; i < ge->multiplayer_weapon_count && i < 8; ++i) {
         const auto &tr = ge->multiplayer_weapons[i];
-        if (tr.weapon_index == NONE || tr.id < 0 || tr.id > 8)
+        if (tr.weapon_index == NONE || tr.multiplayer_weapon_identifier < 0 || tr.multiplayer_weapon_identifier > 8)
             continue;
-        if (bomb && (ge->bomb_weapon_flags[tr.id] & 4)) {
+        if (bomb && (ge->bomb_weapon_flags[tr.multiplayer_weapon_identifier] & 4)) {
             if (plan_sites) continue;
             return false;
         }
-        if (bomb ? (tr.id != team && tr.id != 8) : tr.id == team)
+        if (bomb ? (tr.multiplayer_weapon_identifier != team && tr.multiplayer_weapon_identifier != 8) : tr.multiplayer_weapon_identifier == team)
             continue;
         int c = tr.carrier_player_index == NONE ? -1 : (int)(tr.carrier_player_index & 0xffff);
         if (c >= 0 && (c >= 16 || !view.allies[c].live ||
@@ -160,7 +160,7 @@ static bool director_item(int team, const s_director_view &view, s_director_item
             pos = view.allies[c].pos;
         else if (tr.carrier_unit_index != NONE || !obj_tracker_pos(tr, &pos))
             continue;
-        item = { (int)tr.id, c, tr.weapon_index, pos, pos };
+        item = { (int)tr.multiplayer_weapon_identifier, c, tr.weapon_index, pos, pos };
         found = true;
     }
     if (!found)
@@ -212,7 +212,7 @@ static void director_task(int p, s_bot_task &t)
             auto *ge = game_engine_globals;
             for (long i = 0; i < ge->multiplayer_weapon_count && i < 8; ++i) {
                 const auto &tr = ge->multiplayer_weapons[i];
-                if (tr.id + 1 != side_state.item_key || tr.weapon_index == NONE || tr.carrier_player_index != NONE)
+                if (tr.multiplayer_weapon_identifier + 1 != side_state.item_key || tr.weapon_index == NONE || tr.carrier_player_index != NONE)
                     continue;
                 obj_task(&t, _bot_task_take, 2, o.target);
                 t.object_index = tr.weapon_index;
@@ -225,7 +225,7 @@ static void director_task(int p, s_bot_task &t)
         return;
     if (t.kind == _bot_task_take) {
         const auto *tr = bot_objective_tracker(t.object_index);
-        if (!tr || tr->id + 1 != side_state.item_key)
+        if (!tr || tr->multiplayer_weapon_identifier + 1 != side_state.item_key)
             return;
     }
     obj_task(&t, _bot_task_escort, o.role == _dir_screen || o.role == _dir_support ? 2 : 1, o.target);

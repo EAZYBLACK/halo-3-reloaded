@@ -73,11 +73,11 @@ typedef char gui_roster_speaker_size[(sizeof(void *) != 4 || ((sizeof(s_voice_pl
 // @address 0x502ca0 ?get_current_item_count_internal@c_gui_roster_data@@MAAJXZ
 // @address 0x502bf8 ??0c_gui_roster_data@@IAA@W4e_controller_index@@@Z
 c_gui_roster_data::c_gui_roster_data(e_controller_index controller_index) :
-    m_wanted_player_slot_count(0),
-    m_party_player_slot_count(0),
+    m_matchmaking_last_known_good_extra_slots_searching(0),
+    m_matchmaking_last_known_good_extra_slots_found(0),
     m_player_count(0),
-    m_controller_index(controller_index),
-    m_player_list_update_paused(false)
+    m_driving_controler(controller_index),
+    m_pause_updating(false)
 {
     memset(m_players, 0, sizeof(m_players));
 }
@@ -118,7 +118,7 @@ c_gui_roster_data::s_player_row *c_gui_roster_data::add_player_internal(
         }
         row->controller_index = controller;
         row->voice = voice;
-        row->state = 0;
+        row->party_bar_length = 0;
         row->flags = flags;
         row->matchmaking = matchmaking;
         ++m_player_count;
@@ -275,7 +275,7 @@ bool c_gui_roster_data::get_integer_value(long element_handle, long value_name, 
             result = true;
             break;
         case _roster_data_column_state:
-            *value = row->state;
+            *value = row->party_bar_length;
             result = true;
             break;
         case _roster_data_column_bungienet_user:
@@ -294,7 +294,7 @@ static __forceinline bool gui_roster_data_global_string_get(long string_id, c_st
     if (string_id != -1) {
         const s_user_interface_shared_globals *globals = ((const s_user_interface_shared_globals *)::user_interface_shared_tag_globals_try_and_get());
         if (globals != 0) {
-            long string_list = globals->global_strings.index;
+            long string_list = globals->ui_string_list.index;
             if (string_list != -1)
                 result = text_group_get_string(string_list, string_id, string);
         }
@@ -367,7 +367,7 @@ static __forceinline void gui_roster_data_add_slot(c_gui_roster_data *roster, in
         s->game_team_index = 0;
         s->controller_index = _controller_none;
         s->voice = c_gui_roster_data::_voice_not_talking;
-        s->state = 0;
+        s->party_bar_length = 0;
         s->flags = 0;
         s->matchmaking = false;
         roster->m_player_count = roster->m_player_count + 1;
@@ -391,8 +391,8 @@ void c_gui_roster_data::update_matchmaking_slots(void)
     b = 0;
     switch (kind) {
     case 0:
-        a = m_wanted_player_slot_count;
-        b = m_party_player_slot_count;
+        a = m_matchmaking_last_known_good_extra_slots_searching;
+        b = m_matchmaking_last_known_good_extra_slots_found;
         break;
     case 1: case 2:
         a = progress.search_criteria.want_player_count - hi;
@@ -403,8 +403,8 @@ void c_gui_roster_data::update_matchmaking_slots(void)
         b = hi - lo;
         break;
     }
-    m_wanted_player_slot_count = a;
-    m_party_player_slot_count = b;
+    m_matchmaking_last_known_good_extra_slots_searching = a;
+    m_matchmaking_last_known_good_extra_slots_found = b;
     {
         for (i = 0; (int)i < b; i++) gui_roster_data_add_slot(this, 1);
     }
@@ -432,7 +432,7 @@ void gui_roster_data_merge_duplicate_rows(c_gui_roster_data *roster)
             match = 0;
             if (current->type == 0 && leader->type == 0)
             {
-                same_id = (current->party_nonce == leader->party_nonce) ? 1 : 0;
+                same_id = (current->squad_nonce == leader->squad_nonce) ? 1 : 0;
                 match = (int)same_id;
                 if (current->show_teams)
                 {
@@ -441,13 +441,13 @@ void gui_roster_data_merge_duplicate_rows(c_gui_roster_data *roster)
             }
             if ((unsigned char)match != 0)
             {
-                current->state = 0;
-                leader->state++;
+                current->party_bar_length = 0;
+                leader->party_bar_length++;
                 continue;
             }
         }
         leader = current;
-        current->state = 1;
+        current->party_bar_length = 1;
     }
 }
 }
@@ -477,7 +477,7 @@ extern "C" void gui_roster_data_update_row_session_data(c_gui_roster_data::s_pla
                 session_peer_index = players[truncated_row_index].peer_index;
         }
     }
-    row->peer_index = session_peer_index;
+    row->machine_index = session_peer_index;
     session_sequence_number = -1;
     {
         unsigned long player_mask = 0;
@@ -488,7 +488,7 @@ extern "C" void gui_roster_data_update_row_session_data(c_gui_roster_data::s_pla
                 session_sequence_number = players[row_player_index].player_sequence_number;
         }
     }
-    row->player_sequence_number = session_sequence_number;
+    row->squad_join_sequence_number = session_sequence_number;
     row->is_squad_leader = false;
     row->leader_team_index = -1;
     if (saved_leader_index != -1)
@@ -532,7 +532,7 @@ void gui_roster_data_add_joinable_controllers(c_gui_roster_data *roster)
         row->game_team_index = 0;
         row->controller_index = (e_controller_index)controller_index;
         row->voice = c_gui_roster_data::_voice_not_talking;
-        row->state = 0;
+        row->party_bar_length = 0;
         row->flags = 0;
         row->matchmaking = false;
         ++roster->m_player_count;
@@ -615,9 +615,9 @@ long gui_roster_data_compare_squad_rows(const c_gui_roster_data::s_player_row *a
             equal = gui_roster_data_compare_long(a->configuration.host.team_index, b->configuration.host.team_index, &result);
     }
     if (equal)
-        equal = gui_roster_data_compare_long(a->player_sequence_number, b->player_sequence_number, &result);
+        equal = gui_roster_data_compare_long(a->squad_join_sequence_number, b->squad_join_sequence_number, &result);
     if (equal)
-        equal = gui_roster_data_compare_long_descending(a->peer_index, b->peer_index, &result);
+        equal = gui_roster_data_compare_long_descending(a->machine_index, b->machine_index, &result);
     if (equal)
         return wcsncmp(a->configuration.host.player_name, b->configuration.host.player_name, 16);
     return result;
@@ -659,7 +659,7 @@ long gui_roster_data_compare_group_rows(const c_gui_roster_data::s_player_row *a
         result = -result;
     }
     if (equal)
-        equal = gui_roster_data_compare_long((long)a->party_nonce, (long)b->party_nonce, &result);
+        equal = gui_roster_data_compare_long((long)a->squad_nonce, (long)b->squad_nonce, &result);
     if (equal)
         return wcsncmp(a->configuration.host.player_name, b->configuration.host.player_name, 16);
     return result;
@@ -699,7 +699,7 @@ c_gui_roster_data::e_voice_talking_state c_gui_roster_data::get_voice_for_player
             if (gui_roster_data_voice_player_away_in_private_chat(player_index)) voice = _voice_private_chat;
             if (voice_player_has_voice(player_index)) {
                 if (voice == _voice_not_talking)
-                    voice = voice_player_is_talking(player_index) ? _voice_talking : _voice_available;
+                    voice = voice_player_is_talking(player_index) ? _voice_talking : _voice_state_has_voice;
                 if (controller_index == 255) {
                     if (voice_any_local_player_muting(player_index)) voice = _voice_muted;
                 } else {
@@ -718,7 +718,7 @@ static __forceinline bool gui_roster_data_rows_match(const c_gui_roster_data::s_
 {
     bool match = false;
     if (other->type == 0 && row->type == 0) {
-        match = other->party_nonce == row->party_nonce;
+        match = other->squad_nonce == row->squad_nonce;
         if (other->show_teams)
             match = match & (other->configuration.host.team_index == row->configuration.host.team_index);
     }
@@ -787,7 +787,7 @@ void c_gui_squad_roster_data::update()
     }
 
     bool pause = false;
-    pause = pause || m_player_list_update_paused;
+    pause = pause || m_pause_updating;
     pause = pause || (!user_interface_interactive_session_is_squad() && !user_interface_interactive_session_is_group());
     long progress_state = progress.type;
     pause = pause || (network_life_cycle_in_matchmaking() && progress_state == 0);
@@ -846,7 +846,7 @@ void c_gui_squad_roster_data::update()
                 user_interface_session_get_player_identifier(player_index),
                 user_interface_session_get_player_data(player_index),
                 controller_index,
-                c_gui_roster_data::get_voice_for_player(m_controller_index, player_index),
+                c_gui_roster_data::get_voice_for_player(m_driving_controler, player_index),
                 special_status,
                 user_interface_networking_has_found_game(),
                 matchmaking);
@@ -858,7 +858,7 @@ void c_gui_squad_roster_data::update()
                 }
                 else
                 {
-                    row->party_nonce = user_interface_session_is_silver_or_gold_live(row->player_index);
+                    row->squad_nonce = user_interface_session_is_silver_or_gold_live(row->player_index);
                     row->show_teams = user_interface_networking_should_show_teams();
                 }
             }

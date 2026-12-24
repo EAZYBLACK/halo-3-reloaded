@@ -9,9 +9,9 @@ struct s_object_function_definition
 {
     unsigned long flags;
     long scripting_name;
-    long import_name;
+    long export_name;
     long turn_off_with;
-    float min_value;
+    float lower_bound;
     c_function_definition function;
     long scale_by;
 };

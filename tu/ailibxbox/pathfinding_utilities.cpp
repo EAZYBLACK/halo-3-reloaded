@@ -91,7 +91,7 @@ static __forceinline bool creature_pathfinding_available(long creature_index)
     creature_datum *creature = (creature_datum *)pathfinding_object_get(creature_index, _object_mask_creature);
     bool result = false;
     if (creature->creature.physics.get_mode() == c_character_physics_component::_mode_ground)
-        result = !creature->creature.m_flags.test(_creature_flag_7);
+        result = !creature->creature.m_flags.test(_creature_no_contact_with_ground_bit);
     else
         result = true;
     return result;
@@ -237,7 +237,7 @@ static __forceinline long pathfinding_actor_index_from_object(long object_index)
     {
         swarm_creature_state *state = pathfinding_creature_get_swarm_state(object_index);
         if (state != 0)
-            actor_index = state->swarm_index;
+            actor_index = state->actor_index;
     }
     return actor_index;
 }

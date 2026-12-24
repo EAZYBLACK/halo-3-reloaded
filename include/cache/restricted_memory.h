@@ -174,7 +174,7 @@ public:
             return 0;
 
         m_primary_locked.set(1);
-        if (slot.valid.set(0) != 0)
+        if (slot.readable_flag.set(0) != 0)
         {
             m_primary_readers.increment();
             set_user_addresses_internal(static_cast<unsigned char *>(address));
@@ -190,7 +190,7 @@ public:
     bool has_available_mirror() const
     {
         const long mirror_count = m_mirror_count;
-        return mirror_count > 0 && m_mirrors[m_mirror_readers.peek() % mirror_count].valid.peek() != 0;
+        return mirror_count > 0 && m_mirrors[m_mirror_readers.peek() % mirror_count].readable_flag.peek() != 0;
     }
 
 #if !defined(_XBOX) || defined(__clang__)
@@ -199,7 +199,7 @@ public:
     bool has_unclaimed_mirror() const
     {
         const long mirror_count = m_mirror_count;
-        return mirror_count > 0 && m_mirrors[m_primary_readers.peek() % mirror_count].valid.peek() != 0;
+        return mirror_count > 0 && m_mirrors[m_primary_readers.peek() % mirror_count].readable_flag.peek() != 0;
     }
 #endif
 
@@ -220,11 +220,11 @@ private:
 
     struct s_mirror_slot
     {
-        c_interlocked_long readers;
-        c_synchronized_long valid;
-        c_synchronized_long locked;
+        c_interlocked_long valid;
+        c_synchronized_long readable_flag;
+        c_synchronized_long writable_flag;
         c_restricted_section *section;
-        s_mirror_slot() : readers(0), valid(0), locked(0) {}
+        s_mirror_slot() : valid(0), readable_flag(0), writable_flag(0) {}
         ~s_mirror_slot() {}
     };
     struct s_registered_member

@@ -25,11 +25,11 @@ struct s_queued_work_item {
     e_queued_work_item_type type;
     s_online_file_description description;
     long priority;
-    char hash[33];
-    unsigned __int64 owner_xuid;
-    unsigned __int64 requester_xuid;
+    char server_identifier[33];
+    unsigned __int64 user_xuid;
+    unsigned __int64 share_identifier;
     long slot;
-    bool user_initiated;
+    bool from_auto_queue;
     char name[256];
 };
 
@@ -41,28 +41,28 @@ class c_online_files_enqueuer {
 private:
     static e_async_completion async_do_enqueue_for_transfer(s_async_task *task);
 public:
-    __forceinline c_online_files_enqueuer() : m_task_id(-1), m_done(0), m_success(0)
+    __forceinline c_online_files_enqueuer() : m_task_id(-1), m_enqueue_for_transfer_async_task_signal(0), m_success(0)
     {
-        memset(m_items, 0, sizeof(m_items));
+        memset(m_enqueue_queue, 0, sizeof(m_enqueue_queue));
     }
     static __forceinline e_async_completion (*enqueue_callback())(s_async_task *) { return async_do_enqueue_for_transfer; }
     __forceinline void enqueue(const s_queued_work_item *item)
     {
         if (m_task_id != -1)
-            async_block_until_done(&m_done, simple_yield_function, true, false, 0, 0);
-        for (long index = 0; index < sizeof(m_items) / sizeof(m_items[0]); index++)
+            async_block_until_done(&m_enqueue_for_transfer_async_task_signal, simple_yield_function, true, false, 0, 0);
+        for (long index = 0; index < sizeof(m_enqueue_queue) / sizeof(m_enqueue_queue[0]); index++)
         {
-            if (m_items[index].type == _queued_work_item_type_none)
+            if (m_enqueue_queue[index].type == _queued_work_item_type_none)
             {
-                m_items[index] = *item;
+                m_enqueue_queue[index] = *item;
                 break;
             }
         }
     }
     void update(bool *changed);
-    s_queued_work_item m_items[8];
+    s_queued_work_item m_enqueue_queue[8];
     long m_task_id;
-    c_synchronized_long m_done;
+    c_synchronized_long m_enqueue_for_transfer_async_task_signal;
     c_synchronized_long m_success;
     s_queued_work_item m_current_item;
 };
@@ -105,24 +105,24 @@ public:
     bool get_transfer_status_by_slot(unsigned __int64 owner_xuid, long slot, s_queued_work_item_status *status) const;
     __forceinline void mark_dirty()
     {
-        m_status_dirty = true;
+        m_need_refresh = true;
     }
     __forceinline void refresh()
     {
-        m_refresh_count++;
-        m_status_dirty = true;
+        m_file_share_changed_dirty_token++;
+        m_need_refresh = true;
     }
     __forceinline void update();
     __forceinline long get_transfer_count() const { return m_transfer_count; }
     s_queued_work_item_status_tracker m_transfers[16];
     long m_transfer_count;
-    long m_refresh_count;
-    bool m_status_dirty;
+    long m_file_share_changed_dirty_token;
+    bool m_need_refresh;
     long m_state;
     long m_task_id;
     volatile long m_task_done;
     volatile long m_enumeration_done;
-    bool m_enumeration_succeeded;
+    bool m_transfers_list_changed;
     c_signed_in_users_watcher m_signed_in_users_watcher;
 private:
     void start_enumerate_files();

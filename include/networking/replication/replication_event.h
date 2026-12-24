@@ -50,7 +50,7 @@ public:
     void make_ready()
     {
         m_state = 1;
-        m_creation_time = replication_event_network_time_get();
+        m_timestamp = replication_event_network_time_get();
     }
     void set_outgoing_bit(long view_index) { m_outgoing_mask |= (1 << view_index); }
     void clear_outgoing_bit(long view_index) { m_outgoing_mask &= ~(1 << view_index); }
@@ -58,7 +58,7 @@ public:
 
     long m_state;
     long m_type;
-    unsigned long m_creation_time;
+    unsigned long m_timestamp;
     long m_cancel_timer;
     long m_entity_references[2];
     void *m_payload_data;

@@ -33,7 +33,7 @@ bool physics_model_instance_new(s_physics_model_instance *out,long index) {
    real_matrix4x3 *nodes=(real_matrix4x3 *)((char *)node_object+node_object->nodes.offset);
    out->object_index=index;
    out->component_index=object->component;
-   object_get_world_matrix(index,&out->world_matrix);
+   object_get_world_matrix(index,&out->object_matrix);
    out->model_index=definition->model.index;
    out->physics_model_index=model->physics_model_index;
    out->model=model;

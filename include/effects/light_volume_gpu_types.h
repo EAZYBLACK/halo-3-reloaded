@@ -22,7 +22,7 @@ public:
     void render(const s_effect_parameters *parameters) const;
     long m_identifier;
     long m_effect_index;
-    long m_first_row_index;
+    long m_row_head;
     unsigned short m_row_count;
     unsigned short m_flags;
     struct s_row {

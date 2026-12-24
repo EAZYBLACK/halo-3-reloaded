@@ -74,7 +74,7 @@ typedef char campaign_select_level_map_offset[(sizeof(void *) != 4 || ((offsetof
 // @address 0x4dbd18 ?create_bitmap_widget@c_gui_screen_campaign_select_level@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 c_gui_bitmap_widget * c_gui_screen_campaign_select_level::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name == _campaign_select_level_string_level_image)
+    if (definition->widget_identifier == _campaign_select_level_string_level_image)
     {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_custom_bitmap_widget), 0, 0);
         if (memory != 0)

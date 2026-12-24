@@ -340,7 +340,7 @@ extern "C" bool simulation_queue_decode_entity_reference(c_bitstream *packet, lo
     if (*entity_type >= 0 && *entity_type < 22 && gamestate != -1)
     {
         bool error = packet->overflowed();
-        if (packet->m_error_occurred)
+        if (packet->m_data_error_detected)
             error = true;
         if (!error)
             valid = true;
@@ -418,7 +418,7 @@ extern "C" bool decode_simulation_queue_creation_from_buffer(unsigned char *buff
                     definition->entity_update_decode(true, &update_mask, creation->state_data_size, creation->state_data, &stream, false);
                 }
                 bool error = stream.m_current.current_stream_bit_position > stream.m_data_size_bytes * 8;
-                if (stream.m_error_occurred)
+                if (stream.m_data_error_detected)
                     error = true;
                 success = !error;
             }
@@ -456,7 +456,7 @@ extern "C" unsigned char decode_simulation_queue_update_from_buffer(unsigned cha
             if (success)
             {
                 bool error = stream.m_current.current_stream_bit_position > stream.m_data_size_bytes * 8;
-                if (stream.m_error_occurred)
+                if (stream.m_data_error_detected)
                     error = true;
                 success = !error;
             }

@@ -7,7 +7,7 @@
 // AI dialogue (adlg) tag layouts.
 struct s_involuntary_vocalization { short vocalization_index; short pad; };
 struct vocalization_pattern {
-    short pad0;
+    short dialogue_type;
     short vocalization_index;
     union {
         struct { short next_index; short pad6; };
@@ -15,24 +15,24 @@ struct vocalization_pattern {
     };
     short speaker_type;
     short listener_type;
-    short relation;
+    short hostility;
     short flags;
-    unsigned short target_team;
-    short target_object_type;
+    unsigned short cause_actor_type;
+    short cause_type;
     long target_ai_type_name;
     short speaker_object_type;
     short padding1a;
-    short executing_state;
+    short speaker_behavior;
     short danger_level;
     short attitude;
-    unsigned char event_unit_relation;
-    unsigned char event_target_relation;
+    unsigned char speaker_subject_spatial_relation;
+    unsigned char speaker_cause_spatial_relation;
     long condition_flags;
     unsigned short spatial_relation;
-    short vocalization_filter;
-    unsigned short speaker_team;
-    short unit_object_type;
-    long unit_ai_type_name;
+    short damage_type;
+    unsigned short subject_actor_type;
+    short subject_type;
+    long subject_ai_type_name;
 };
 typedef char vocalization_pattern_size[(sizeof(vocalization_pattern) == 0x34) ? 1 : -1];
 struct vocalization_pattern_range { short start, count; };

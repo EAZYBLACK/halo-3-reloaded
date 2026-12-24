@@ -17,9 +17,9 @@ public:
     virtual bool inhibits_input() const { return true; }
     virtual void find_any_player();
     long m_camera_mode;
-    long m_mode;
-    unsigned char m_initial_camera;
-    bool m_follow_any_player;
+    long m_show_hud_state;
+    unsigned char m_current_camera_mode_index;
+    bool m_ever_had_target;
 };
 
 class c_saved_film_director : public c_observer_director
@@ -29,14 +29,14 @@ public:
     __forceinline c_saved_film_director(long user_index) : c_observer_director(user_index)
     {
         set_camera_mode(_camera_mode_first_person, 0.0f, 0);
-        m_adjusting_playback_speed = false;
+        m_speed_controled_by_trigger = false;
     }
     virtual e_director_mode get_type() const { return _director_mode_saved_film; }
     virtual void update(float elapsed_time);
     virtual void find_any_player();
-    bool m_adjusting_playback_speed;
+    bool m_speed_controled_by_trigger;
 };
 
-typedef char saved_film_director_playback_offset[(sizeof(void *) != 4 || ((offsetof(c_saved_film_director, m_adjusting_playback_speed) == 0x158))) ? 1 : -1];
+typedef char saved_film_director_playback_offset[(sizeof(void *) != 4 || ((offsetof(c_saved_film_director, m_speed_controled_by_trigger) == 0x158))) ? 1 : -1];
 
 #endif

@@ -24,15 +24,15 @@ extern "C" unsigned char main_game_load_scenario(game_options *options);
 struct s_main_game_globals
 {
     ~s_main_game_globals() {}
-    long state;
+    long map_memory_configuration;
     long status;
     char scenario_path[260];
     bool reset_in_progress;                       // March main_game_reset_in_progress() reads +268
-    bool game_won;
-    bool game_change_in_progress;
-    bool game_unload_pending;
-    unsigned long game_change_time;
-    long game_change_timer;                       // zeroed with the change flags when a change completes (March main_game_change_update)
+    bool map_advance_pending;
+    bool map_change_pending;
+    bool map_change_pending_unload;
+    unsigned long map_change_initiate_time;
+    long map_change_timer;                       // zeroed with the change flags when a change completes (March main_game_change_update)
     game_options options;
 };
 
@@ -41,10 +41,10 @@ extern "C" s_main_game_globals main_game_globals;
 
 __forceinline bool main_game_reset_in_progress() { return main_game_globals.reset_in_progress; }
 
-typedef char main_game_globals_offset_game_won[(offsetof(s_main_game_globals, game_won) == 0x10d) ? 1 : -1];
+typedef char main_game_globals_offset_map_advance_pending[(offsetof(s_main_game_globals, map_advance_pending) == 0x10d) ? 1 : -1];
 typedef char main_game_globals_offset_reset_in_progress[(offsetof(s_main_game_globals, reset_in_progress) == 0x10c) ? 1 : -1];
 typedef char main_game_globals_offset_options[(offsetof(s_main_game_globals, options) == 0x118) ? 1 : -1];
-typedef char main_game_globals_offset_game_unload_pending[(offsetof(s_main_game_globals, game_unload_pending) == 0x10f) ? 1 : -1];
+typedef char main_game_globals_offset_map_change_pending_unload[(offsetof(s_main_game_globals, map_change_pending_unload) == 0x10f) ? 1 : -1];
 typedef char main_game_globals_size_check[(sizeof(s_main_game_globals) == 0xf928) ? 1 : -1];
 
 

@@ -18,13 +18,13 @@ class c_path_destination;
 
 enum e_destination_flags
 {
-    _destination_flag_0 = 0,
-    _destination_flag_1 = 1,
-    _destination_flag_2 = 2,
-    _destination_flag_3 = 3,                      // action pending (posture, corner, land set it; equals compares action)
-    _destination_flag_4 = 4,
-    _destination_flag_5 = 5,
-    _destination_flag_6 = 6,
+    _destination_desired_facing_go_by_bit = 0,
+    _destination_desired_facing_valid_bit = 1,
+    _destination_keep_moving_bit = 2,
+    _destination_action_valid_bit = 3,                      // action pending (posture, corner, land set it; equals compares action)
+    _destination_hit_waypoint_bit = 4,
+    _destination_perch_bit = 5,
+    _destination_air_bit = 6,
     k_destination_flags_count = 7
 };
 
@@ -79,10 +79,10 @@ public:
         long prop_ref_index;                      // type 4
     };
     long target_index;                            // object (to_prop: prop state's, else the prop ref's)
-    float f1c;
-    float f20;
-    float f24;
-    float f28;
+    float scripted_speed;
+    float scripted_goal_throttle;
+    float destination_tolerance;
+    float raw_path_destination_tolerance;
     real_vector3d m_destination_facing;           // March assert text names it
     c_ai_action action;
 };

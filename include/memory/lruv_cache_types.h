@@ -23,7 +23,7 @@ struct s_lruv_cache
     unsigned long hole_algorithm;
     unsigned long maximum_page_count;
     long page_size_bits;
-    long pages_per_block_ratio;          // (maximum_page_count / block capacity) << 3; -1 without blocks
+    long fragmentation_threshold;          // (maximum_page_count / block capacity) << 3; -1 without blocks
     long frame;
     long first_block_index;
     long last_block_index;

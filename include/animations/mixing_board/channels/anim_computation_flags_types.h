@@ -1,6 +1,6 @@
 #ifndef ANIMATIONS_MIXING_BOARD_CHANNELS_ANIM_COMPUTATION_FLAGS_TYPES_H
 #define ANIMATIONS_MIXING_BOARD_CHANNELS_ANIM_COMPUTATION_FLAGS_TYPES_H
 
-enum e_anim_computation_flags { _anim_computation_default_bit = 0 };
+enum e_anim_computation_flags { _anim_compute_subframe_accurate = 0 };
 
 #endif // ANIMATIONS_MIXING_BOARD_CHANNELS_ANIM_COMPUTATION_FLAGS_TYPES_H

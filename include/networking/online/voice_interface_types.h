@@ -14,7 +14,7 @@ enum e_voice_lifecycle
     _voice_lifecycle_in_game = 1,
     _voice_lifecycle_in_game_pending = 2,
     _voice_lifecycle_out_of_game = 3,
-    _voice_lifecycle_out_of_game_pending = 4
+    _voice_lifecycle_out_of_game_team_only = 4
 };
 enum e_voice_player_status_flags { _voice_player_in_session = 0, _voice_player_local = 1, _voice_player_registered = 2, _voice_player_has_voice = 3 };
 enum e_voice_controller_status_flags { _voice_controller_valid = 0 };

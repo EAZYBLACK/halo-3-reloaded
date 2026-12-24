@@ -93,7 +93,7 @@
 #include "memory/data.h"
 #include "interface/user_interface_sound.h"
 #include "units/unit_animation.h"
-enum { _aim_assist_secondary_bit = 0, _aim_assist_multiplayer_bit = 1 };
+enum { _aim_assist_compute_only_for_target_lead_vector_bit = 0, _aim_assist_compute_target_lead_vector_bit = 1 };
 struct s_player_control_aim_assist_angles
 {
     float yaw;
@@ -210,9 +210,9 @@ void player_control_dispose_from_old_map()
 // @address 0xa8850 ?player_control_initialize_for_new_map@@YAXXZ
 void player_control_initialize_for_new_map()
 {
-    player_control_globals->input_locked_flags = 0;
-    player_control_globals->input_flags = 0;
-    player_control_globals->input_held_flags = 0;
+    player_control_globals->testing_for_action_flags = 0;
+    player_control_globals->action_test_flags = 0;
+    player_control_globals->inhibit_button_flags = 0;
     player_control_globals->input_released_flags = 0;
     g_player_control_globals_deterministic->action_test_flags = 0;
     for (long input_user_index = 0; input_user_index < 4; input_user_index++) {
@@ -220,19 +220,19 @@ void player_control_initialize_for_new_map()
         if (input_user_index != -1) {
             s_player_control_globals *globals = player_control_globals;
             s_player_control_state *state = &globals->states[input_user_index];
-            if (!globals->flag || state->unit_index != -1) {
+            if (!globals->initialized || state->unit_index != -1) {
                 state->unit_index = -1;
                 player_control_set_action_from_unit(-1, &state->action);
             }
         }
     }
-    player_control_globals->flag = true;
-    player_control_globals->a = 1.0f;
-    player_control_globals->b = 1.0f;
-    player_control_globals->c = 0.0f;
-    player_control_globals->enabled = false;
-    player_control_globals->d = 0.0f;
-    player_control_globals->e = 0.0f;
+    player_control_globals->initialized = true;
+    player_control_globals->current_input_scale = 1.0f;
+    player_control_globals->current_input_scale_target = 1.0f;
+    player_control_globals->current_input_scale_time_remaining = 0.0f;
+    player_control_globals->player_input_scale_in_progress = false;
+    player_control_globals->maximum_down_pitch_allowed = 0.0f;
+    player_control_globals->maximum_up_pitch_allowed = 0.0f;
 #if !defined(_XBOX) || defined(__clang__)
     memset(g_player_control_tap_latches, 0, sizeof(g_player_control_tap_latches));
 #endif
@@ -330,13 +330,13 @@ void player_control_initialize()
             0,
             4,
             0);
-    player_control_globals->flag = false;
-    player_control_globals->a = 1.0f;
-    player_control_globals->b = 1.0f;
-    player_control_globals->c = 0.0f;
-    player_control_globals->enabled = false;
-    player_control_globals->d = 0.0f;
-    player_control_globals->e = 0.0f;
+    player_control_globals->initialized = false;
+    player_control_globals->current_input_scale = 1.0f;
+    player_control_globals->current_input_scale_target = 1.0f;
+    player_control_globals->current_input_scale_time_remaining = 0.0f;
+    player_control_globals->player_input_scale_in_progress = false;
+    player_control_globals->maximum_down_pitch_allowed = 0.0f;
+    player_control_globals->maximum_up_pitch_allowed = 0.0f;
 }
 
 // @address 0x2227e8 player_control_can_use_debug_controls
@@ -369,7 +369,7 @@ extern "C" void player_control_update_debug_toggles(void)
     unsigned char modifier_down_frames;
     int debug_controller_index;
     debug_controls_ready = !((((unsigned char)player_control_can_use_debug_controls()) == 0)) &&
-        (((unsigned int)player_control_globals->thread_active != 0));
+        (((unsigned int)player_control_globals->machinima_camera_enabled != 0));
     if ((((unsigned char)debug_controls_ready) != 0))
     {
         debug_controller_index = 0;
@@ -388,7 +388,7 @@ extern "C" void player_control_update_debug_toggles(void)
             first_modifier_button = &user_button_state->buttons[first_modifier_reload];
             if (((unsigned int)(first_modifier_button->m_flags & 1) == 0))
             {
-                button_locked_by = first_modifier_button->m_alternate_button_index;
+                button_locked_by = first_modifier_button->m_button_locked_index;
                 button_access_allowed = !(!((button_locked_by == -1)) && ((button_locked_by != first_modifier_button->m_button_index)));
                 if ((((unsigned char)button_access_allowed) != 0))
                     modifier_down_frames = first_modifier_button->m_down_frames;
@@ -408,7 +408,7 @@ extern "C" void player_control_update_debug_toggles(void)
                          ->down_frames()) == 1))
             {
                 first_toggle_globals = player_control_globals;
-                first_toggle_globals->thread_enabled = (first_toggle_globals->thread_enabled == 0);
+                first_toggle_globals->machinima_camera_old_controls = (first_toggle_globals->machinima_camera_old_controls == 0);
                 ::user_interface_play_sound(_ui_sound_dialog, -1);
             }
             second_toggle_slot = user_button_state->abstract_buttons[_input_action_unknown23];
@@ -418,7 +418,7 @@ extern "C" void player_control_update_debug_toggles(void)
                          ->down_frames()) != 1))
                 continue;
             second_toggle_globals = player_control_globals;
-            second_toggle_globals->thread_unknown58a = (second_toggle_globals->thread_unknown58a == 0);
+            second_toggle_globals->machinima_camera_debug = (second_toggle_globals->machinima_camera_debug == 0);
             ::user_interface_play_sound(_ui_sound_dialog, -1);
         } while (++debug_controller_index < 4);
     }
@@ -428,8 +428,8 @@ extern "C" void player_control_update_debug_toggles(void)
 // @address 0x225d18 player_control_is_old_controls_active
 extern "C" bool player_control_is_old_controls_active(void)
 {
-    return player_control_can_use_debug_controls() && player_control_globals->thread_active &&
-        player_control_globals->thread_enabled;
+    return player_control_can_use_debug_controls() && player_control_globals->machinima_camera_enabled &&
+        player_control_globals->machinima_camera_old_controls;
 }
 
 // @address 0x227910 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_player_control_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
@@ -482,7 +482,7 @@ extern "C" void player_control_set_user_unit(long input_user_index, long unit_in
     if (input_user_index != -1) {
         s_player_control_globals *globals = player_control_globals;
         s_player_control_user_state *user = &globals->users[input_user_index];
-        if (!globals->flag || user->unit_index != unit_index) {
+        if (!globals->initialized || user->unit_index != unit_index) {
             memset(user, 0, sizeof(*user));
             user->unit_index = unit_index;
             player_control_clear_action(&user->action);
@@ -527,85 +527,85 @@ static __forceinline void player_control_flags_set(unsigned long *flags, long bi
 extern "C" void player_control_update_input_flags(s_game_input_state *input_state, s_player_control_input *input)
 {
     if (input->button_flags & (1 << 2))
-        player_control_globals->input_flags |= 1;
+        player_control_globals->action_test_flags |= 1;
     if (input->action_flags & (1 << 1))
-        player_control_globals->input_flags |= 2;
+        player_control_globals->action_test_flags |= 2;
     if (input->action_flags & (1 << 28))
-        player_control_globals->input_flags |= 32;
+        player_control_globals->action_test_flags |= 32;
     if (input->action_flags & (1 << 2))
-        player_control_globals->input_flags |= 0x100000;
+        player_control_globals->action_test_flags |= 0x100000;
     if (input->action_flags & (1 << 5))
-        player_control_globals->input_flags |= 64;
+        player_control_globals->action_test_flags |= 64;
     if (input->control_flags & (1 << 4))
-        player_control_globals->input_flags |= 4;
+        player_control_globals->action_test_flags |= 4;
     if (input->control_flags & (1 << 5))
-        player_control_globals->input_flags |= 8;
+        player_control_globals->action_test_flags |= 8;
     if (input->control_flags & (1 << 2))
-        player_control_globals->input_flags |= 0x200;
+        player_control_globals->action_test_flags |= 0x200;
     if (input->control_flags & (1 << 0))
-        player_control_globals->input_flags |= 128;
+        player_control_globals->action_test_flags |= 128;
     if (input->control_flags & (1 << 1))
-        player_control_globals->input_flags |= 0x100;
+        player_control_globals->action_test_flags |= 0x100;
     if (input->button_flags & (1 << 12))
-        player_control_globals->input_flags |= 0x2000000;
+        player_control_globals->action_test_flags |= 0x2000000;
     if (input->button_flags & (1 << 13))
-        player_control_globals->input_flags |= 0x4000000;
+        player_control_globals->action_test_flags |= 0x4000000;
     if (input->primary_trigger > 0.0f)
-        player_control_globals->input_flags |= 16;
+        player_control_globals->action_test_flags |= 16;
     if (input_state->get_button(11).get_down_frames())
-        player_control_globals->input_flags |= 0x40000;
+        player_control_globals->action_test_flags |= 0x40000;
     if (input_state->get_button(12).get_down_frames())
-        player_control_globals->input_flags |= 0x80000;
+        player_control_globals->action_test_flags |= 0x80000;
     if (input->pitch_delta > 0.0f)
-        player_control_globals->input_flags |= 0x400;
+        player_control_globals->action_test_flags |= 0x400;
     else if (input->pitch_delta < 0.0f)
-        player_control_globals->input_flags |= 0x800;
+        player_control_globals->action_test_flags |= 0x800;
     if (input->yaw_delta > 0.0f)
-        player_control_globals->input_flags |= 0x1000;
+        player_control_globals->action_test_flags |= 0x1000;
     else if (input->yaw_delta < 0.0f)
-        player_control_globals->input_flags |= 0x2000;
+        player_control_globals->action_test_flags |= 0x2000;
     if (input->throttle.x > 0.0f)
-        player_control_globals->input_flags |= 0x4000;
+        player_control_globals->action_test_flags |= 0x4000;
     else if (input->throttle.x < 0.0f)
-        player_control_globals->input_flags |= 0x8000;
+        player_control_globals->action_test_flags |= 0x8000;
     if (input->throttle.y > 0.0f)
-        player_control_globals->input_flags |= 0x10000;
+        player_control_globals->action_test_flags |= 0x10000;
     else if (input->throttle.y < 0.0f)
-        player_control_globals->input_flags |= 0x20000;
+        player_control_globals->action_test_flags |= 0x20000;
     if (input->vehicle_pitch > 0.0f)
-        player_control_globals->input_flags |= 0x800000;
+        player_control_globals->action_test_flags |= 0x800000;
     else if (input->vehicle_pitch < 0.0f)
-        player_control_globals->input_flags |= 0x1000000;
+        player_control_globals->action_test_flags |= 0x1000000;
     s_player_control_globals *globals = player_control_globals;
-    if (flag_test((unsigned long)globals->input_locked_flags, 0L)) {
+    if (flag_test((unsigned long)globals->testing_for_action_flags, 0L)) {
         input->button_flags = (input->button_flags & 0xfff1) | 8;
-    } else if (flag_test((unsigned long)globals->input_held_flags, 0L)) {
-        player_control_flags_set(&globals->input_held_flags, 0, flag_test((unsigned long)input->button_flags, 2L));
+    } else if (flag_test((unsigned long)globals->inhibit_button_flags, 0L)) {
+        player_control_flags_set(&globals->inhibit_button_flags, 0, flag_test((unsigned long)input->button_flags, 2L));
         input->button_flags = (input->button_flags & 0xfff1) | 8;
     }
-    if (flag_test((unsigned long)globals->input_locked_flags, 2L)) {
+    if (flag_test((unsigned long)globals->testing_for_action_flags, 2L)) {
         input->control_flags &= ~16;
-    } else if (flag_test((unsigned long)globals->input_held_flags, 2L)) {
-        player_control_flags_set(&globals->input_held_flags, 2, flag_test((unsigned long)input->control_flags, 4L));
+    } else if (flag_test((unsigned long)globals->inhibit_button_flags, 2L)) {
+        player_control_flags_set(&globals->inhibit_button_flags, 2, flag_test((unsigned long)input->control_flags, 4L));
         input->control_flags &= ~16;
     }
-    if (flag_test((unsigned long)globals->input_locked_flags, 3L)) {
+    if (flag_test((unsigned long)globals->testing_for_action_flags, 3L)) {
         input->control_flags &= ~32;
-    } else if (flag_test((unsigned long)globals->input_held_flags, 3L)) {
-        player_control_flags_set(&globals->input_held_flags, 3, flag_test((unsigned long)input->control_flags, 5L));
+    } else if (flag_test((unsigned long)globals->inhibit_button_flags, 3L)) {
+        player_control_flags_set(&globals->inhibit_button_flags, 3, flag_test((unsigned long)input->control_flags, 5L));
         input->control_flags &= ~32;
     }
-    if (flag_test((unsigned long)globals->input_flags, 21L))
+    if (flag_test((unsigned long)globals->action_test_flags, 21L))
         input->pitch_delta = (float)fabs(input->pitch_delta);
-    else if (flag_test((unsigned long)globals->input_flags, 22L))
+    else if (flag_test((unsigned long)globals->action_test_flags, 22L))
         input->pitch_delta = -(float)fabs(input->pitch_delta);
-    if (flag_test((unsigned long)globals->input_held_flags, 12L))
+    if (flag_test((unsigned long)globals->inhibit_button_flags, 12L))
         input->yaw_delta = input->yaw_delta > 0.0f ? 0.0f : input->yaw_delta;
-    if (flag_test((unsigned long)globals->input_held_flags, 13L))
+    if (flag_test((unsigned long)globals->inhibit_button_flags, 13L))
         input->yaw_delta = input->yaw_delta > 0.0f ? input->yaw_delta : 0.0f;
-    if (flag_test((unsigned long)globals->input_held_flags, 10L))
+    if (flag_test((unsigned long)globals->inhibit_button_flags, 10L))
         input->pitch_delta = input->pitch_delta > 0.0f ? 0.0f : input->pitch_delta;
-    if (flag_test((unsigned long)globals->input_held_flags, 11L))
+    if (flag_test((unsigned long)globals->inhibit_button_flags, 11L))
         input->pitch_delta = input->pitch_delta > 0.0f ? input->pitch_delta : 0.0f;
 }
 
@@ -670,17 +670,17 @@ extern "C" void player_control_set_input_scale(float value, float duration)
     s_player_control_globals *globals;
     value = MIN(MAX(value, 0.0f), 1.0f);
     globals = player_control_globals;
-    globals->b = value;
+    globals->current_input_scale_target = value;
     if (duration > 0.0f) {
         duration = MIN(MAX(duration, k_real_epsilon), 60.0f);
-        globals->c = duration;
-        globals->enabled = true;
+        globals->current_input_scale_time_remaining = duration;
+        globals->player_input_scale_in_progress = true;
     } else {
-        float &current = globals->a;
-        float &time = globals->c;
+        float &current = globals->current_input_scale;
+        float &time = globals->current_input_scale_time_remaining;
         current = value;
         time = 0.0f;
-        globals->enabled = fabsf(value - 1.0f) >= k_real_epsilon;
+        globals->player_input_scale_in_progress = fabsf(value - 1.0f) >= k_real_epsilon;
     }
 }
 
@@ -861,7 +861,7 @@ static __forceinline void player_control_main_time_mark_input_collection_time()
     milliseconds |= g_main_time_globals->milliseconds & 0xffffffff00000000ui64;
     if (milliseconds < g_main_time_globals->milliseconds)
         milliseconds += 1i64 << 32;
-    g_main_time_globals->input_collection_milliseconds = milliseconds;
+    g_main_time_globals->last_input_timestamp = milliseconds;
 }
 
 // ---- player_control_get_controller_input ----
@@ -1275,7 +1275,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
             c_aim_assist_flags aim_assist_flags;
             aim_assist_flags.clear();
             if ((::game_globals->options.game_mode == 2))
-                aim_assist_flags.set(_aim_assist_multiplayer_bit, true);
+                aim_assist_flags.set(_aim_assist_compute_target_lead_vector_bit, true);
             real_vector3d aiming_vector;
             s_player_control_aim_assist_angles aim_angles;
             player_build_aiming_vector_from_facing(player_index, &state->action.look, &aiming_vector);
@@ -1286,7 +1286,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
                 player_control_aim_assist_clear(&input->aim_assist);
                 s_aim_assist_targeting_result secondary;
                 s_player_control_aim_assist_angles secondary_angles;
-                aim_assist_flags.set(_aim_assist_secondary_bit, true);
+                aim_assist_flags.set(_aim_assist_compute_only_for_target_lead_vector_bit, true);
                 aim_assist_compute_control(input_user_index, aim_assist_flags, &aiming_vector, state->action.zoom,
                     (real_euler_angles2d *)&secondary_angles, &secondary);
                 if (secondary.target_object_index != -1)
@@ -1696,7 +1696,7 @@ void player_control_update(float world_seconds_elapsed, float game_seconds_elaps
             user_mask |= 1 << user_index;
         }
     }
-    player_control_simulation_process_input(user_mask, actions, player_control_globals->input_flags);
+    player_control_simulation_process_input(user_mask, actions, player_control_globals->action_test_flags);
     player_control_main_time_mark_input_collection_time();
     player_control_update_debug_toggles();
 }
@@ -1740,7 +1740,7 @@ static void player_control_modify_desired_angles_internal(long user_index, float
     unit_get_camera_info(state->unit_index, &camera);
     const float two_pi = 6.283185482f;
     if (state->active) {
-        position = camera.position;
+        position = camera.unit_origin;
         unit_get_camera_position(camera.unit_index, &position);
         real_vector3d direction;
         vector_from_points3d(&position, &state->position, &direction);
@@ -1777,7 +1777,7 @@ static void player_control_modify_desired_angles_internal(long user_index, float
     state->action.look.yaw += yaw_delta;
     if (camera.seat_index != -1) {
         unit_seat *seat = player_control_desired_seat_get(camera.unit_index, camera.seat_index);
-        if (seat->left_aiming_angle != 0.0f || seat->right_aiming_angle != 0.0f) {
+        if (seat->yaw_minimum != 0.0f || seat->yaw_maximum != 0.0f) {
         real_matrix4x3 *nodes;
         object_datum *object = object_get(camera.unit_index);
         if (object->parent_object_index == -1 || object->parent_node_index == -1 || !(unsigned char)flag_test((unsigned long)seat->flags, 26L)) {
@@ -1790,7 +1790,7 @@ static void player_control_modify_desired_angles_internal(long user_index, float
         }
         real_euler_angles2d orientation;
         euler_angles2d_from_vector3d(&orientation, &nodes->forward);
-        float min_yaw = seat->left_aiming_angle + orientation.yaw, max_yaw = seat->right_aiming_angle + orientation.yaw;
+        float min_yaw = seat->yaw_minimum + orientation.yaw, max_yaw = seat->yaw_maximum + orientation.yaw;
         float range = player_control_signed_angular_difference(min_yaw, max_yaw);
         float from_max = player_control_signed_angular_difference(state->action.look.yaw, max_yaw);
         float from_min = player_control_signed_angular_difference(min_yaw, state->action.look.yaw);
@@ -1841,9 +1841,9 @@ static void player_control_modify_desired_angles_internal(long user_index, float
         }
     }
     s_player_control_globals *globals = player_control_globals;
-    if ((unsigned char)flag_test((unsigned long)globals->input_flags, 21L) || (unsigned char)flag_test((unsigned long)globals->input_flags, 22L)) {
-        lower = globals->d*k_radians_per_degree;
-        upper = globals->e*k_radians_per_degree;
+    if ((unsigned char)flag_test((unsigned long)globals->action_test_flags, 21L) || (unsigned char)flag_test((unsigned long)globals->action_test_flags, 22L)) {
+        lower = globals->maximum_down_pitch_allowed*k_radians_per_degree;
+        upper = globals->maximum_up_pitch_allowed*k_radians_per_degree;
         lower = PIN(lower, -1.492256522f, 1.492256522f);
         upper = PIN(upper, -1.492256522f, 1.492256522f);
     }
@@ -1851,7 +1851,7 @@ static void player_control_modify_desired_angles_internal(long user_index, float
     if (camera.seat_index != -1)
     {
         long ticks =
-            (long)(player_control_desired_seat_get(camera.unit_index, camera.seat_index)->interpolation_ticks * game_time_globals->ticks_per_second +
+            (long)(player_control_desired_seat_get(camera.unit_index, camera.seat_index)->pitch_interpolation_seconds * game_time_globals->ticks_per_second +
                 0.5f);
         if (ticks > 0)
             inverse_ticks = 1.0f / (float)ticks;
@@ -1861,15 +1861,15 @@ static void player_control_modify_desired_angles_internal(long user_index, float
     state->action.look.pitch = pitch_delta + state->action.look.pitch;
     state->action.look.pitch = PIN(state->action.look.pitch, state->minimum_pitch, state->maximum_pitch);
     if (pitch_delta == 0.0f && camera.camera) {
-        float lower_soft = camera.camera->pitch_lower_margin + lower, upper_soft = upper - camera.camera->pitch_upper_margin;
+        float lower_soft = camera.camera->pitch_minimum_spring + lower, upper_soft = upper - camera.camera->pitch_maximum_spring;
         if (state->action.look.pitch < lower_soft) {
             float distance = fabsf(state->action.look.pitch-lower_soft)*0.63661975f;
-            float rate = game_time_globals->tick_length*camera.camera->pitch_recenter_rate;
+            float rate = game_time_globals->tick_length*camera.camera->spring_velocity;
             interpolate_scalar(&state->action.look.pitch, lower_soft, distance*rate);
         }
         if (state->action.look.pitch > upper_soft) {
             float distance = fabsf(state->action.look.pitch-upper_soft)*0.63661975f;
-            float rate = game_time_globals->tick_length*camera.camera->pitch_recenter_rate;
+            float rate = game_time_globals->tick_length*camera.camera->spring_velocity;
             interpolate_scalar(&state->action.look.pitch, upper_soft, distance*rate);
         }
     }
@@ -1959,12 +1959,12 @@ static __forceinline s_player_control_globals *player_control_globals_get()
 
 static __forceinline void player_control_input_apply_scale(s_player_control_input *input)
 {
-    float scale = PIN(player_control_globals_get()->a, 0.0f, 1.0f);
+    float scale = PIN(player_control_globals_get()->current_input_scale, 0.0f, 1.0f);
     input->throttle.x *= scale;
     input->throttle.y *= scale;
     input->yaw_delta *= scale;
     input->pitch_delta *= scale;
-    player_control_globals_get()->a = scale;
+    player_control_globals_get()->current_input_scale = scale;
     if (scale < k_real_epsilon)
     {
         input->primary_trigger = 0.0f;
@@ -2074,26 +2074,26 @@ extern "C" void player_control_update_player(
         input.button_flags = button_flags;
         PLAYER_CONTROL_SET_FLAG(input.action_flags, 0, primary_action);
     }
-    else if (player_control_globals_get()->enabled)
+    else if (player_control_globals_get()->player_input_scale_in_progress)
     {
         float tick_length = game_time_globals->tick_length;
         if (tick_length > k_real_epsilon)
         {
-            float &current = player_control_globals_get()->a;
-            float &time = player_control_globals_get()->c;
+            float &current = player_control_globals_get()->current_input_scale;
+            float &time = player_control_globals_get()->current_input_scale_time_remaining;
             if (time > tick_length)
             {
-                current += (player_control_globals_get()->b - current) * (tick_length / time);
+                current += (player_control_globals_get()->current_input_scale_target - current) * (tick_length / time);
                 time -= tick_length;
             }
             else
             {
-                current = player_control_globals_get()->b;
+                current = player_control_globals_get()->current_input_scale_target;
                 time = 0.0f;
             }
         }
-        if (fabsf(player_control_globals_get()->a - 1.0f) < k_real_epsilon && fabsf(player_control_globals_get()->b - 1.0f) < k_real_epsilon)
-            player_control_globals_get()->enabled = false;
+        if (fabsf(player_control_globals_get()->current_input_scale - 1.0f) < k_real_epsilon && fabsf(player_control_globals_get()->current_input_scale_target - 1.0f) < k_real_epsilon)
+            player_control_globals_get()->player_input_scale_in_progress = false;
 
         player_control_input_apply_scale(&input);
     }
@@ -2211,9 +2211,9 @@ extern "C" void player_control_update_player(
             }
             if (PLAYER_CONTROL_TEST_BIT(input.control_flags, 9))
             {
-                player_control_globals_get()->thread_active = !player_control_globals_get()->thread_active;
-                player_control_globals_get()->thread_enabled = false;
-                player_control_globals_get()->thread_unknown58a = player_control_globals_get()->thread_active;
+                player_control_globals_get()->machinima_camera_enabled = !player_control_globals_get()->machinima_camera_enabled;
+                player_control_globals_get()->machinima_camera_old_controls = false;
+                player_control_globals_get()->machinima_camera_debug = player_control_globals_get()->machinima_camera_enabled;
                 user_interface_play_sound(_ui_sound_dialog, -1);
             }
             if (PLAYER_CONTROL_TEST_BIT(input.action_flags, 5) || PLAYER_CONTROL_TEST_BIT(input.action_flags, 6) ||

@@ -214,20 +214,20 @@ bool sound_effect_track_and_update_internal(long sound_effect_index)
     s_sound_effect_datum *sound_effect = datum_get<s_sound_effect_datum>(((s_data_array *)g_sound_effect_data), sound_effect_index);
     switch (sound_effect->source_type.m_value)
     {
-    case _sound_effect_source_sound:
+    case _sound_effect_source_impulse:
         if (!(sound_effect->flags & 8) && !(sound_effect->flags & 16))
         {
             long sound_index = sound_effect->sound_index;
             sound_effect_manager_sound_datum *sound = datum_get<sound_effect_manager_sound_datum>(g_sound_data, sound_index);
             c_flags<e_sound_datum_flag_bits, unsigned short, 11> track_flags;
             result = sound_track_and_update(sound_index, sound->tracker, &track_flags);
-            if (track_flags.test(_sound_datum_flag_bit5))
+            if (track_flags.test(_sound_stop_tracking_bit))
                 sound_effect->flags |= 8;
         }
         else
             result = true;
         break;
-    case _sound_effect_source_impulse:
+    case _sound_effect_source_looping:
         return false;
     case _sound_effect_source_manual:
         result = !(sound_effect->flags & 16);
@@ -242,7 +242,7 @@ bool sound_effect_track_and_update_internal(long sound_effect_index)
 static __forceinline float sound_effect_manager_sound_source_get_minimum_distance(const s_sound_source *sound_source, long sound_index)
 {
     float result;
-    if (sound_source->source_flags.test(_sound_source_minimum_distance_valid_bit))
+    if (sound_source->source_flags.test(_sound_source_overrides_minimum_distance_bit))
         result = sound_source->minimum_distance;
     else
         result = sound_definition_get_minimum_distance(sound_index);
@@ -251,7 +251,7 @@ static __forceinline float sound_effect_manager_sound_source_get_minimum_distanc
 static __forceinline float sound_effect_manager_sound_source_get_maximum_distance(const s_sound_source *sound_source, long sound_index)
 {
     float result;
-    if (sound_source->source_flags.test(_sound_source_maximum_distance_valid_bit))
+    if (sound_source->source_flags.test(_sound_source_overrides_maximum_distance_bit))
         result = sound_source->maximum_distance;
     else
         result = sound_definition_get_maximum_distance(sound_index);
@@ -263,30 +263,30 @@ void sound_effect_get_source(long sound_effect_index, s_sound_source *sound_sour
     s_sound_effect_datum *sound_effect = datum_get<s_sound_effect_datum>(((s_data_array *)g_sound_effect_data), sound_effect_index);
     switch (sound_effect->source_type)
     {
-    case _sound_effect_source_sound:
+    case _sound_effect_source_impulse:
     {
         sound_effect_manager_sound_datum *sound = datum_get<sound_effect_manager_sound_datum>(g_sound_data, sound_effect->get_identifier(sound_effect_index));
         if (sound_source != &sound->source)
         {
             memcpy(sound_source, &sound->source, sizeof(s_sound_source));
-            if (sound_source->source_flags.test(_sound_source_bit8))
+            if (sound_source->source_flags.test(_sound_source_radioize_hack_bit))
             {
                 sound_source->minimum_distance = sound_effect_manager_sound_source_get_minimum_distance(&sound->source, sound->definition_index);
-                sound_source->source_flags.set(_sound_source_minimum_distance_valid_bit, true);
+                sound_source->source_flags.set(_sound_source_overrides_minimum_distance_bit, true);
                 sound_source->maximum_distance = sound_effect_manager_sound_source_get_maximum_distance(&sound->source, sound->definition_index);
-                sound_source->source_flags.set(_sound_source_maximum_distance_valid_bit, true);
-                sound_source->source_flags.set(_sound_source_bit9, true);
+                sound_source->source_flags.set(_sound_source_overrides_maximum_distance_bit, true);
+                sound_source->source_flags.set(_sound_source_invert_rolloff_bit, true);
             }
         }
         break;
     }
-    case _sound_effect_source_impulse:
+    case _sound_effect_source_looping:
         game_looping_sound_get_source(sound_effect->get_identifier(sound_effect_index), sound_source);
         break;
     case _sound_effect_source_manual:
         sound_source->spatialization &= 0xf0;
         sound_source->spatialization &= 0x0f;
-        sound_source->volume = sound_effect->manual_volume;
+        sound_source->scale = sound_effect->manual_volume;
         sound_source->name = 0;
         break;
     default:
@@ -302,14 +302,14 @@ void sound_effect_set_track_data(long sound_effect_index, s_sound_impulse_defini
     impulse_definition->event_size = 48;
     s_sound_effect_track_data *track_data = &impulse_definition->track_data;
     if (impulse_definition->flags & (1 << _sound_impulse_tracking_valid_bit))
-        track_data->callback = impulse_definition->callbacks;
+        track_data->original_tracker = impulse_definition->sound_tracker;
     else
     {
         sound_effect->flags |= 8;
-        track_data->callback = 0;
+        track_data->original_tracker = 0;
     }
     track_data->effect_index = sound_effect_index;
-    impulse_definition->callbacks = &k_sound_effect_impulse_callbacks;
+    impulse_definition->sound_tracker = &k_sound_effect_impulse_callbacks;
     impulse_definition->flags |= 1 << _sound_impulse_tracking_valid_bit;
     if (impulse_definition->flags & (1 << _sound_impulse_playback_valid_bit))
         sound_effect->controller_index = sound_playback_controller_find_add_reference(impulse_definition->controller_index);
@@ -344,9 +344,9 @@ long sound_effect_manager_create_impulse(long sound_index, s_sound_impulse_defin
         if (result != -1)
         {
             s_sound_effect_datum *effect = datum_get<s_sound_effect_datum>(((s_data_array *)g_sound_effect_data), effect_index);
-            effect->source_type = _sound_effect_source_sound;
+            effect->source_type = _sound_effect_source_impulse;
             effect->sound_index = result;
-            effect->source_data = (short)impulse->playback_flags;
+            effect->playback_flags = (short)impulse->playback_flags;
             sound_effect_update_components_internal(effect_index, _sound_effect_refresh_start);
         }
         else
@@ -385,7 +385,7 @@ long sound_effect_manager_create_manual(long playback_index, float scale)
             s_sound_effect_datum *effect = datum_get<s_sound_effect_datum>(((s_data_array *)g_sound_effect_data), effect_index);
             effect->source_type = _sound_effect_source_manual;
             sound_effect_manager_set_scale_manual_internal(effect_index, scale);
-            effect->source_data = 8;
+            effect->playback_flags = 8;
             sound_effect_update_components_internal(effect_index, _sound_effect_refresh_start);
         }
     }
@@ -452,12 +452,12 @@ void sound_effect_update_components_internal(long effect_index, e_sound_effect_r
     if (sound_effect->controller_index != -1)
         controller = &((c_sound_playback_controller *)((s_data_array *)g_sound_playback_controller_data)->data)
             [datum_index_to_absolute_index(sound_effect->controller_index)];
-    long controller_identifier = controller->owner_identifier;
+    long controller_identifier = controller->controler_identifier;
     s_sound_source source;
     source.source_flags.clear();
     sound_effect_get_source(effect_index, &source);
     sound_effect_manager_looping_parameters loop_parameters;
-    if (sound_effect->source_type == _sound_effect_source_impulse)
+    if (sound_effect->source_type == _sound_effect_source_looping)
     {
         long looping_index = sound_effect->sound_index;
         game_looping_sound_datum *looping = &((game_looping_sound_datum *)game_looping_sound_data.m_data->data)[datum_index_to_absolute_index(looping_index)];
@@ -477,14 +477,14 @@ void sound_effect_update_components_internal(long effect_index, e_sound_effect_r
             case 'lsnd':
             {
                 const unsigned long *looping_definition = (const unsigned long *)tag_get(0, component->definition_index);
-                bool use_loop_parameters = (component->flags & (1 << 5)) && sound_effect->source_type == _sound_effect_source_impulse;
+                bool use_loop_parameters = (component->flags & (1 << 5)) && sound_effect->source_type == _sound_effect_source_looping;
                 e_looping_sound_refresh_state refresh_state = (e_looping_sound_refresh_state)(use_loop_parameters
                     ? k_sound_effect_manager_game_refresh_states[loop_parameters.loop_state]
                     : k_sound_effect_manager_effect_refresh_states[(long)effect_refresh_state]);
                 bool alternate = use_loop_parameters ? loop_parameters.alternate
                     : ((component->flags & (1 << 3)) || (sound_effect->source_stopped()
                         && sound_effect->stopping_abnormally() && (component->flags & (1 << 4))));
-                unsigned long playback_flags = (unsigned short)sound_effect->source_data;
+                unsigned long playback_flags = (unsigned short)sound_effect->playback_flags;
                 if (*looping_definition & (1 << 3))
                     playback_flags &= ~1;
                 if (*looping_definition & (1 << 6))
@@ -506,13 +506,13 @@ void sound_effect_update_components_internal(long effect_index, e_sound_effect_r
                 {
                     s_sound_impulse_definition impulse;
                     impulse.flags = 21;
-                    impulse.playback_flags = (unsigned short)sound_effect->source_data;
+                    impulse.playback_flags = (unsigned short)sound_effect->playback_flags;
                     memcpy(&impulse.source, &source, sizeof(source));
                     if ((long)effect_refresh_state != _sound_effect_refresh_stop)
                     {
                         impulse.controller_index = controller_identifier;
                         impulse.flags |= 32;
-                        impulse.callbacks = &k_sound_effect_manager_component_callbacks;
+                        impulse.sound_tracker = &k_sound_effect_manager_component_callbacks;
                         memset(&impulse.tracking_data, 0, sizeof(impulse.tracking_data) + sizeof(impulse.track_data));
                         impulse.event_size = 48;
                         impulse.track_data.effect_index = effect_index;

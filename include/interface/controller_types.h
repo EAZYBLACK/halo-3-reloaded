@@ -65,7 +65,7 @@ public:
     bool is_signed_in_to_live() const;
     bool is_silver_or_gold_live() const;
     bool is_guest() const;
-    bool is_unsigned_in_user() const { return flags.test(_controller_state_unsigned_in_user); }
+    bool is_unsigned_in_user() const { return flags.test(_controller_state_temporary_bit); }
     bool is_attached() const { return flags.test(_controller_state_attached); }
     bool get_storage_device_selection_performed() { return flags.test(_controller_state_storage_device_selected); }
     void set_storage_device_selection_performed(bool performed)

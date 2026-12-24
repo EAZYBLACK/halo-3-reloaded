@@ -12,7 +12,7 @@ struct real_vector3d { float i,j,k; };
 #include "decisions.inc"
 #pragma clang diagnostic pop
 
-constexpr unsigned short down = 1<<_weapon_control_trigger_down_0, held = 1<<_weapon_control_trigger_held_0;
+constexpr unsigned short down = 1<<_weapon_control_primary_trigger_bit, held = 1<<_weapon_control_primary_predicted_trigger_bit;
 
 void reset(long hz=30) {
     world = World{};
@@ -137,7 +137,7 @@ void check_controls() {
         reset(hz);
         step(down | (1<<_weapon_control_busy));
         assert(world.calls==0);
-        step(down | (1<<_weapon_control_autofire));
+        step(down | (1<<_weapon_control_user_suppress_events_bit));
         assert(world.calls==0);
         step(down);
         assert(world.calls==1);
@@ -360,7 +360,7 @@ void check_launch() {
         auto &shot=launch.projectiles[i];
         assert(p.definition==20 && p.owner==owner && p.source.index==owner);
         assert((p.flags&4) && p.position.x==9 && p.forward.i==1);
-        assert(p.linear_velocity.i==2 && p.linear_velocity.j==3 && p.linear_velocity.k==4);
+        assert(p.translational_velocity.i==2 && p.translational_velocity.j==3 && p.translational_velocity.k==4);
         assert(shot.weapon_index==gun && shot.damage_scale==1 && shot.shot_id==101);
         assert(launch.initial[i].shot_id==101 && launch.initial[i].damage_scale==1);
         assert(bool(shot.flags.m_storage&2)==(i==1));
@@ -372,7 +372,7 @@ void check_launch() {
     launch.motion={-5,0,0};
     step(down | 128);
     assert(launch.cone_calls==0 && launch.projectiles[0].damage_scale==.75f);
-    assert(launch.placements[0].linear_velocity.i==0);
+    assert(launch.placements[0].translational_velocity.i==0);
     reset();
     bd.flags=1;
     world.unit.unit.targeting={{4},{3},.5f};
@@ -383,7 +383,7 @@ void check_launch() {
     world.headers[owner].object_type=1;
     vehicle_def.flags=1<<11;
     step(down);
-    assert(launch.projectiles[0].parent_unit_index==gun);
+    assert(launch.projectiles[0].ignore_object_index==gun);
     reset();
     world.unit.unit.player_index=NONE;
     world.unit.unit.actor_index=0;
@@ -408,7 +408,7 @@ void check_launch() {
         launch.block_crate=blocked;
         step(down);
         assert(launch.spawned==!blocked && launch.replicated==!blocked && !launch.updates);
-        if (!blocked) assert(launch.placements[0].definition==27 && launch.placements[0].linear_velocity.i==8);
+        if (!blocked) assert(launch.placements[0].definition==27 && launch.placements[0].translational_velocity.i==8);
     }
     reset();
     launch.markers=3;
@@ -599,7 +599,7 @@ void check_ready() {
     for (int i=-128; i<=127; ++i) {
         reset();
         unsigned short controls=down;
-        if (units_weapon_update_positive((signed char)i)) controls |= 1<<_weapon_control_autofire;
+        if (units_weapon_update_positive((signed char)i)) controls |= 1<<_weapon_control_user_suppress_events_bit;
         step(controls);
         assert(launch.spawned==(i<=0));
         if (i>0) {
@@ -708,7 +708,7 @@ void check_charge() {
         step(0);
         assert(world.action.type==60 && world.action.melee_player.target==4);
         assert(world.action.melee_player.type==(distance>90 ? 2 : 1));
-        assert(world.action.melee_player.weapon_slot==(distance>90 && local ? 2 : 0));
+        assert(world.action.melee_player.melee_prediction_type==(distance>90 && local ? 2 : 0));
     }
     reset();
     trigger.behavior=6;

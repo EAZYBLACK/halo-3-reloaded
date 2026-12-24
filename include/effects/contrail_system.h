@@ -9,15 +9,15 @@ class c_contrail_system {
 public:
     unsigned short identifier;
     union { long owner; long effect_index; };
-    union { unsigned char priority; unsigned char event_block_index; };
-    unsigned char type;
-    short location;
+    unsigned char event_block_index;
+    unsigned char priority;
+    short event_counter;
     long part_block_index;
     long definition_index;
     long lightprobe_slot_index;
     long first_location;
     unsigned short flags;
-    unsigned char extra;
+    unsigned char camera_mode;
     union { signed char bsp_index; unsigned char first_person_flags; };
     float age;
     union { float pulse_time; float effect_scale_a; };

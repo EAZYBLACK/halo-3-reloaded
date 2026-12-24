@@ -9,13 +9,13 @@ struct game_time_globals_definition {
     short ticks_per_second;
     float tick_length;
     long time;
-    float rate_scale;
+    float speed;
     float leftover_ticks;
     float rate_scale_timer;
     float rate_scale_duration;
     float rate_scale_initial;
     float rate_scale_final;
-    long pause_game_tick;
+    long game_message_tick;
 };
 
 typedef char game_time_globals_size_must_be_44[(sizeof(game_time_globals_definition) == 44) ? 1 : -1];

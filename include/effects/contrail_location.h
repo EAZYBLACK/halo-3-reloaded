@@ -23,7 +23,7 @@ public:
     unsigned long flags;
     real_matrix4x3 matrix;
     real_vector3d velocity;
-    real_point3d last_position;
+    real_point3d origin;
     void frame_advance(float delta_time);
     __forceinline void set_should_frame_advance(bool value) { if (value) flags |= 1; else flags &= ~1u; }
     static __forceinline c_contrail_location *get(long index)
@@ -41,6 +41,6 @@ public:
 
 
 typedef char contrail_location_size[(sizeof(c_contrail_location) == 0x60) ? 1 : -1];
-typedef char contrail_location_last_position_offset[(offsetof(c_contrail_location, last_position) == 0x54) ? 1 : -1];
+typedef char contrail_location_origin_offset[(offsetof(c_contrail_location, origin) == 0x54) ? 1 : -1];
 
 #endif

@@ -206,22 +206,22 @@ void c_simulation_watcher::setup_connection()
                 watcher_transport_secure_address_extract_identifier(membership->get_peer_address(peer_index),
                     &machine_identifiers[peer_index]);
         }
-        m_local_session_membership_update_number = m_session->get_local_session_membership_update_number();
-        m_session_membership_update_number = membership->update_number();
+        m_machine_last_local_membership_update_number = m_session->get_local_session_membership_update_number();
+        m_machine_last_membership_update_number = membership->update_number();
         m_machine_valid_mask = machine_valid_mask;
         m_local_machine_index = membership->local_peer_index();
         memcpy(m_machine_identifiers, machine_identifiers, sizeof(m_machine_identifiers));
         m_world->set_machine_identifier(&m_machine_identifiers[m_local_machine_index]);
         m_world->set_machine_index(m_local_machine_index);
-        m_machines_from_gamestate = true;
-        m_connection_setup = true;
+        m_machine_update_pending = true;
+        m_changes_pending_acknowledgement = true;
     }
     else
     {
         const game_options *options = watcher_game_options_get();
         m_machine_valid_mask = options->machine_valid_mask;
         memcpy(m_machine_identifiers, options->machines, sizeof(m_machine_identifiers));
-        m_machines_from_gamestate = false;
+        m_machine_update_pending = false;
         m_local_machine_index = -1;
         if (options->local_machine_exists)
         {
@@ -284,7 +284,7 @@ void c_simulation_watcher::handle_new_gamestate(unsigned long flags)
                 players_set_local_machine(NULL);
             else
                 players_set_local_machine(&gamestate_machine_identifiers[local_machine_index]);
-            m_machines_from_gamestate = true;
+            m_machine_update_pending = true;
         }
         else
         {
@@ -301,7 +301,7 @@ void c_simulation_watcher::handle_new_gamestate(unsigned long flags)
             m_world->set_machine_index(m_local_machine_index);
             players_set_machines(m_machine_valid_mask, m_machine_identifiers);
             players_set_local_machine(&m_machine_identifiers[m_local_machine_index]);
-            m_machines_from_gamestate = false;
+            m_machine_update_pending = false;
         }
         handle_player_creation();
     }
@@ -323,7 +323,7 @@ void c_simulation_watcher::handle_new_gamestate(unsigned long flags)
             players_set_local_machine(NULL);
         else
             players_set_local_machine(&gamestate_machine_identifiers[local_machine_index]);
-        m_machines_from_gamestate = true;
+        m_machine_update_pending = true;
     }
 }
 
@@ -334,7 +334,7 @@ void c_simulation_watcher::handle_player_creation()
     simulation_player_collection_build((s_player_collection *)&m_players);
     watcher_players_get_machines(&m_player_machines.valid_mask, m_player_machines.identifiers);
     m_last_player_update = -1;
-    m_connection_setup = true;
+    m_changes_pending_acknowledgement = true;
     if (m_world->is_authority())
         m_world->deactivate_all_players();
 }
@@ -435,7 +435,7 @@ bool c_simulation_watcher::need_to_generate_updates(void) const
         m_world->runs_simulation() &&
         m_world->can_generate_updates())
     {
-        if (m_machines_from_gamestate)
+        if (m_machine_update_pending)
             need_updates = true;
         if (m_session && m_session->established())
         {
@@ -459,7 +459,7 @@ bool c_simulation_watcher::get_pending_acknowledgement(
     bool flag, unsigned long *type, s_machine_identifier *machine, unsigned long *p4, unsigned long *p5, s_player_identifier *player)
 {
     bool result = false;
-    if (flag || m_connection_setup)
+    if (flag || m_changes_pending_acknowledgement)
     {
         *type = m_machine_valid_mask;
         memcpy(machine, m_machine_identifiers, sizeof(m_machine_identifiers));
@@ -471,7 +471,7 @@ bool c_simulation_watcher::get_pending_acknowledgement(
             if (m_players.valid_mask & (1 << player_index))
                 player[player_index] = m_players.players[player_index].identifier;
         }
-        m_connection_setup = false;
+        m_changes_pending_acknowledgement = false;
         result = true;
     }
     return result;
@@ -619,7 +619,7 @@ long c_simulation_watcher::channel_is_load_bearing(long observer_channel_index) 
         if (view && !watcher_view_disconnected(view))
         {
             result = 2;
-            if (view->m_catchup_attempt != NONE)
+            if (view->m_synchronous_catchup_buffer_offset != NONE)
                 result = 3;
         }
     }
@@ -841,7 +841,7 @@ bool c_simulation_watcher::update_machines(const s_transport_secure_address *add
 {
     const s_network_session_peer (&peer_array)[16] = *(const s_network_session_peer (*)[16])peers;
     bool success = true;
-    if (m_local_session_membership_update_number != local_update) {
+    if (m_machine_last_local_membership_update_number != local_update) {
         s_machine_identifier identifiers[16];
         memset(identifiers, 0, sizeof(identifiers));
         for (long i = 0; i < 16; ++i)
@@ -884,13 +884,13 @@ bool c_simulation_watcher::update_machines(const s_transport_secure_address *add
                 }
         }
         if (success) {
-            m_local_session_membership_update_number = local_update;
-            m_session_membership_update_number = update;
+            m_machine_last_local_membership_update_number = local_update;
+            m_machine_last_membership_update_number = update;
             m_machine_valid_mask = valid.m_storage[0];
             m_local_machine_index = m_world->m_local_machine_index;
             memcpy(m_machine_identifiers, identifiers, sizeof(identifiers));
-            m_machines_from_gamestate = true;
-            m_connection_setup = true;
+            m_machine_update_pending = true;
+            m_changes_pending_acknowledgement = true;
         }
     }
     return success;
@@ -1165,7 +1165,7 @@ void c_simulation_watcher::generate_player_updates(
                             }
                             simulation_player_update *update = player_update_allocate(player_update_count, maximum_player_update_count,
                                 player_updates);
-                            bool joined_in_progress = !m_initial_player_update;
+                            bool joined_in_progress = !m_game_revert_occurred;
                             simulation_player_update_generate_add(update, &m_players, player_index, &network_player->identifier,
                                 machine_identifier, network_player->peer_user_index, network_player->controller_index,
                                 &network_player->configuration, joined_in_progress);
@@ -1182,8 +1182,8 @@ void c_simulation_watcher::generate_player_updates(
                 }
             }
             m_last_player_update = m_session->get_local_session_membership_update_number();
-            m_connection_setup = *player_update_count > previous_update_count;
-            m_initial_player_update = false;
+            m_changes_pending_acknowledgement = *player_update_count > previous_update_count;
+            m_game_revert_occurred = false;
         }
     }
 }

@@ -29,7 +29,7 @@ void render_visibility_build_projection(const render_camera *render_camera, cons
     s_cluster_reference cluster_reference, visibility_projection *visibility_projection)
 {
     memset(visibility_projection, 0, sizeof(*visibility_projection));
-    visibility_projection->mirrored = false;
+    visibility_projection->parallel_projection_flag = false;
     visibility_projection->basis_to_world.rotation.left = render_camera->up;
     normalize3d(&visibility_projection->basis_to_world.rotation.left);
     negate_vector3d(&render_camera->forward, &visibility_projection->basis_to_world.rotation.up);
@@ -40,15 +40,15 @@ void render_visibility_build_projection(const render_camera *render_camera, cons
     visibility_projection->basis_to_world.position = render_camera->position;
     visibility_projection->basis_to_world.scale = 1.0f;
     matrix4x3_inverse(&visibility_projection->basis_to_world, &visibility_projection->world_to_basis);
-    visibility_projection->near_plane_valid = true;
-    visibility_projection->near_clip = render_camera->near_clip;
+    visibility_projection->near_bounded_flag = true;
+    visibility_projection->near_distance = render_camera->z_near;
     visibility_projection->near_plane.normal = render_camera->forward;
     visibility_projection->near_plane.distance = dot_product3d(&render_camera->position, &render_camera->forward) +
-        render_camera->near_clip;
-    visibility_projection->far_plane_valid = true;
-    visibility_projection->far_distance = render_camera->far_clip;
-    visibility_projection->polygon_count = render_visibility_polygon2d_from_bounds(&render_projection->frustum, 4, visibility_projection->polygon);
-    visibility_projection->volume_valid = true;
+        render_camera->z_near;
+    visibility_projection->far_bounded_flag = true;
+    visibility_projection->far_distance = render_camera->z_far;
+    visibility_projection->convex_hull_point_count = render_visibility_polygon2d_from_bounds(&render_projection->projection_bounds, 4, visibility_projection->polygon);
+    visibility_projection->volume_bounded_flag = true;
     // March asserts success here (render_visibility.cpp:176); the release build drops the assert.
-    bool success = visibility_volume_build(visibility_projection, 0, &render_projection->frustum, &visibility_projection->volume);
+    bool success = visibility_volume_build(visibility_projection, 0, &render_projection->projection_bounds, &visibility_projection->volume);
 }

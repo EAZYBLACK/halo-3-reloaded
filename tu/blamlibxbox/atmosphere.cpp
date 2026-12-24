@@ -52,7 +52,7 @@ struct s_atmosphere_constant_tag
 };
 
 typedef char atmosphere_setting_size[(sizeof(c_atmosphere_setting) == 0xa4) ? 1 : -1];
-typedef char atmosphere_weather_index_offset[(offsetof(c_atmosphere_setting, weather_effect.index) == 152) ? 1 : -1];
+typedef char atmosphere_weather_index_offset[(offsetof(c_atmosphere_setting, effect_tag.index) == 152) ? 1 : -1];
 
 typedef real_linear_rgb_color c_color_RGB;
 
@@ -200,12 +200,12 @@ extern "C" void atmosphere_get_sun_parameters(s_atmosphere_sky_index sky_index, 
         color->red = converted.red;
         color->green = converted.green;
         color->blue = converted.blue;
-        float pitch_sine = sine((setting->pitch * 0.0055555557f) * 3.1415927f);
-        float yaw_cosine = cosine((setting->yaw * 0.0055555557f) * 3.1415927f);
-        float next_pitch_angle = setting->pitch * 0.0055555557f;
+        float pitch_sine = sine((setting->dominant_light_theta * 0.0055555557f) * 3.1415927f);
+        float yaw_cosine = cosine((setting->dominant_light_phi * 0.0055555557f) * 3.1415927f);
+        float next_pitch_angle = setting->dominant_light_theta * 0.0055555557f;
         direction->i = pitch_sine * yaw_cosine;
-        direction->j = sine(next_pitch_angle * 3.1415927f) * (float)sin((double)((setting->yaw * 0.0055555557f) * 3.1415927f));
-        direction->k = cosine((setting->pitch * 0.0055555557f) * 3.1415927f);
+        direction->j = sine(next_pitch_angle * 3.1415927f) * (float)sin((double)((setting->dominant_light_phi * 0.0055555557f) * 3.1415927f));
+        direction->k = cosine((setting->dominant_light_theta * 0.0055555557f) * 3.1415927f);
     }
     else
     {
@@ -221,7 +221,7 @@ void c_atmosphere_fog_interface::set_constant(const s_weighted_atmosphere_parame
 {
     if (parameters && tls_effect_render_globals()->camera_relative)
     {
-        enabled = parameters && parameters->valid;
+        enabled = parameters && parameters->atmosphere_enabled;
         if (!enabled)
             disable_atmosphere();
         else
@@ -229,9 +229,9 @@ void c_atmosphere_fog_interface::set_constant(const s_weighted_atmosphere_parame
             real_vector3d sun_direction = parameters->sun_direction;
             normalize3d_with_default(&sun_direction, &k_negative_identity4x3.up);
             real_vector4d constants[7];
-            float mie_scale = 1.0f - parameters->mie_anisotropy * parameters->mie_anisotropy;
+            float mie_scale = 1.0f - parameters->henyey_greenstein * parameters->henyey_greenstein;
             constants[0].x = sun_direction.i;
-            constants[0].w = parameters->sun_intensity;
+            constants[0].w = parameters->distance_bias;
             constants[0].y = sun_direction.j;
             float red_scattering = parameters->rayleigh_scattering.red + parameters->mie_scattering.red;
             constants[0].z = sun_direction.k;
@@ -251,24 +251,24 @@ void c_atmosphere_fog_interface::set_constant(const s_weighted_atmosphere_parame
                 constants[1].y = 0.0f;
                 constants[1].z = 0.0f;
             }
-            constants[1].w = parameters->distance_bias < 0.1f ? 0.1f : parameters->distance_bias;
+            constants[1].w = parameters->max_fog_thickness < 0.1f ? 0.1f : parameters->max_fog_thickness;
             constants[2].x = parameters->rayleigh_scattering.red * 1.442695f;
             constants[2].y = parameters->rayleigh_scattering.green * 1.442695f;
             constants[2].z = parameters->rayleigh_scattering.blue * 1.442695f;
-            constants[2].w = parameters->mie_anisotropy + 1.0f;
+            constants[2].w = parameters->henyey_greenstein + 1.0f;
             constants[3].x = parameters->mie_scattering.red * 1.442695f;
             constants[3].y = parameters->mie_scattering.green * 1.442695f;
             constants[3].z = parameters->mie_scattering.blue * 1.442695f;
-            constants[3].w = parameters->rayleigh_height;
+            constants[3].w = parameters->reference_datum_plane;
             constants[4].x = parameters->fog_color.red;
             constants[4].y = parameters->fog_color.green;
             constants[4].z = parameters->fog_color.blue;
-            constants[4].w = parameters->fog_intensity;
+            constants[4].w = parameters->mie_height;
             constants[5].x = parameters->mie_color.red * mie_scale;
             constants[5].y = parameters->mie_color.green * mie_scale;
             constants[5].z = parameters->mie_color.blue * mie_scale;
-            constants[5].w = parameters->mie_height;
-            constants[6].x = constants[6].y = constants[6].z = constants[6].w = parameters->mie_anisotropy * 2.0f;
+            constants[5].w = parameters->rayleigh_height;
+            constants[6].x = constants[6].y = constants[6].z = constants[6].w = parameters->henyey_greenstein * 2.0f;
             if (vertex_shader)
             {
                 c_rasterizer::get_device()->SetVertexShaderConstantF(233, &constants[0].x, 6);
@@ -317,9 +317,9 @@ extern "C" void atmosphere_query_sky_sun_parameters(long index, real_linear_rgb_
         return;
 
     const s_sky_gen_light *light = TAG_BLOCK_GET_ELEMENT(lights, lights->count - 1, const s_sky_gen_light);
-    color->red = (light->color.red * light->intensity) * 0.2f;
-    color->green = (light->color.green * light->intensity) * 0.2f;
-    color->blue = (light->color.blue * light->intensity) * 0.2f;
+    color->red = (light->color.red * light->solid_angle) * 0.2f;
+    color->green = (light->color.green * light->solid_angle) * 0.2f;
+    color->blue = (light->color.blue * light->solid_angle) * 0.2f;
     *direction = light->direction;
 }
 
@@ -407,7 +407,7 @@ void c_atmosphere_fog_interface::change_pvs(const s_game_cluster_bit_vectors *, 
             used.set(palette_entry->atmosphere_setting_index, true);
             const c_atmosphere_setting *weather =
                 TAG_BLOCK_GET_ELEMENT(&sky->atmosphere_settings, palette_entry->atmosphere_setting_index, c_atmosphere_setting);
-            c_tag_index definition_index(weather->weather_effect.index);
+            c_tag_index definition_index(weather->effect_tag.index);
             if (definition_index == -1)
                 continue;
             if (tls_effect_render_globals()->cached_indices[palette_entry->atmosphere_setting_index] == -1)

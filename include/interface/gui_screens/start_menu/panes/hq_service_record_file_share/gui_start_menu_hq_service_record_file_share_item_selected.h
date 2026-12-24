@@ -89,21 +89,21 @@ public:
         c_load_screen_message(_string_id_screenshots_file_share_previewer, controller, window, layered_position)
     {
         m_owner_xuid = owner_xuid;
-        m_target_xuid = target_xuid;
+        m_share_xuid = target_xuid;
         m_slot = slot;
         memcpy(&m_description, description, sizeof(m_description));
-        memcpy(m_filename, filename, sizeof(m_filename));
+        memcpy(m_server_identifier, filename, sizeof(m_server_identifier));
     }
     virtual void apply_initial_state(c_gui_screen_widget *screen) const;
 
     unsigned __int64 m_owner_xuid;
-    unsigned __int64 m_target_xuid;
+    unsigned __int64 m_share_xuid;
     long m_slot;
-    char m_filename[33];
+    char m_server_identifier[33];
     s_online_file_description m_description;
 };
 typedef char load_screenshots_file_share_previewer_filename_offset[(sizeof(void *) != 4
-    || offsetof(c_load_screenshots_file_share_previewer_screen_message, m_filename) == 0x54) ? 1 : -1];
+    || offsetof(c_load_screenshots_file_share_previewer_screen_message, m_server_identifier) == 0x54) ? 1 : -1];
 typedef char load_screenshots_file_share_previewer_description_offset[(sizeof(void *) != 4
     || offsetof(c_load_screenshots_file_share_previewer_screen_message, m_description) == 0x78) ? 1 : -1];
 

@@ -20,7 +20,7 @@
 __forceinline long c_replication_entity_manager::preallocate_entity() {
     long entity_index = -1;
     long index;
-    for (index = m_next_entity; index < 1024; index++) {
+    for (index = m_entity_creation_start_position; index < 1024; index++) {
         if (!m_entity_data[index].allocated()) {
             entity_index = index;
             break;
@@ -30,7 +30,7 @@ __forceinline long c_replication_entity_manager::preallocate_entity() {
     }
     if (entity_index == -1) {
         long wrapped_index;
-        for (wrapped_index = 0; wrapped_index < m_next_entity; wrapped_index++) {
+        for (wrapped_index = 0; wrapped_index < m_entity_creation_start_position; wrapped_index++) {
             if (!m_entity_data[wrapped_index].allocated()) {
                 entity_index = wrapped_index;
                 break;
@@ -41,7 +41,7 @@ __forceinline long c_replication_entity_manager::preallocate_entity() {
     }
     if (entity_index != -1) {
         m_entity_data[entity_index].flags = 1;
-        m_next_entity = (entity_index + 1) % 1024;
+        m_entity_creation_start_position = (entity_index + 1) % 1024;
     }
     return entity_index;
 }
@@ -91,7 +91,7 @@ void c_replication_entity_manager::delete_local_entity(long entity_index) {
             }
         }
     }
-    if (entity->views == 0) {
+    if (entity->deletion_mask == 0) {
         delete_entity_internal(entity_index);
     }
 }
@@ -99,7 +99,7 @@ void c_replication_entity_manager::delete_local_entity(long entity_index) {
 // @address 0x42d2f8 ?acknowledge_entity_deletion@c_replication_entity_manager@@AAAXJJ@Z
 void c_replication_entity_manager::acknowledge_entity_deletion(long view_index, long entity_index) {
     s_replication_entity_data *entity = get_entity(entity_index);
-    if (entity->views == 0) {
+    if (entity->deletion_mask == 0) {
         delete_entity_internal(entity_index);
     }
 }

@@ -9,7 +9,7 @@
 struct s_integer_statistic_definition
 {
     const char *name;
-    long pad4;
+    long aggregate_operation;
     unsigned short minimum;
     unsigned short maximum;
     long bit_count;

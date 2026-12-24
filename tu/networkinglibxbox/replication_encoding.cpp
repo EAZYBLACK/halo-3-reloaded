@@ -44,8 +44,8 @@ bool player_motion_valid(const s_player_motion *motion)
 {
     bool valid = true;
     valid = valid && motion != 0;
-    valid = valid && motion->type >= 0 && motion->type < 2;
-    if (motion->type == 1)
+    valid = valid && motion->control_context >= 0 && motion->control_context < 2;
+    if (motion->control_context == 1)
         valid = valid && motion->identifier < 16;
     else
         valid = valid && motion->identifier == 255;
@@ -82,7 +82,7 @@ static __forceinline void replication_encoding_entity_index_decode(c_bitstream *
 
 void predicted_aim_assist_encode(c_bitstream *packet, const s_player_predicted_aim_assist *aim)
 {
-    if (aim->target != -1)
+    if (aim->entity_index != -1)
     {
         packet->write_bool("predicted-aim-assist", true);
         float primary = aim->primary_autoaim_level > k_predicted_aim_assist_minimum_autoaim_level
@@ -93,7 +93,7 @@ void predicted_aim_assist_encode(c_bitstream *packet, const s_player_predicted_a
             : k_predicted_aim_assist_minimum_autoaim_level;
         packet->write_quantized_real("primary-autoaim-level", primary, k_predicted_aim_assist_minimum_autoaim_level, 1.0f, 4, false, false);
         packet->write_quantized_real("secondary-autoaim-level", secondary, k_predicted_aim_assist_minimum_autoaim_level, 1.0f, 4, false, false);
-        replication_encoding_entity_index_encode(packet, aim->target);
+        replication_encoding_entity_index_encode(packet, aim->entity_index);
         packet->write_bool("model-target-exists", aim->model_target != -1);
         if (aim->model_target != -1)
             packet->write_integer("model-target", aim->model_target, 5);
@@ -113,14 +113,14 @@ bool predicted_aim_assist_decode(c_bitstream *packet, s_player_predicted_aim_ass
 {
     bool success = true;
     memset(aim, 0, sizeof(*aim));
-    aim->target = -1;
+    aim->entity_index = -1;
     aim->model_target = -1;
     if (packet->read_bool("predicted-aim-assist"))
     {
         aim->primary_autoaim_level = packet->read_quantized_real("primary-autoaim-level", k_predicted_aim_assist_minimum_autoaim_level, 1.0f, 4, false);
         aim->secondary_autoaim_level = packet->read_quantized_real("secondary-autoaim-level", k_predicted_aim_assist_minimum_autoaim_level, 1.0f, 4, false);
-        replication_encoding_entity_index_decode(packet, &aim->target);
-        success = success && aim->target != -1;
+        replication_encoding_entity_index_decode(packet, &aim->entity_index);
+        success = success && aim->entity_index != -1;
         if (packet->read_bool("model-target-exists"))
             aim->model_target = packet->read_integer("model-target", 5);
         aim->only_lead_vector_valid = packet->read_bool("only-lead-vector-valid");
@@ -162,12 +162,12 @@ void player_prediction_encode(c_bitstream *packet, const s_player_prediction *pr
     }
     else
     {
-        packet->write_bool("predicted-gamestate-valid", prediction->identifier + 1 != 0);
-        if (prediction->identifier != -1)
-            replication_encoding_gamestate_index_encode(packet, prediction->identifier);
+        packet->write_bool("predicted-gamestate-valid", prediction->predicted_gamestate_index + 1 != 0);
+        if (prediction->predicted_gamestate_index != -1)
+            replication_encoding_gamestate_index_encode(packet, prediction->predicted_gamestate_index);
     }
-    packet->write_integer("flags", prediction->flags, 4);
-    simulation_write_quantized_position(packet, &prediction->origin, 16, false, 0);
+    packet->write_integer("flags", prediction->control_context_identifier, 4);
+    simulation_write_quantized_position(packet, &prediction->position, 16, false, 0);
     packet->write_axes("prediction-axes", &prediction->forward, &prediction->up);
     real_vector3d velocity = prediction->velocity;
     limit3d_with_limit_squared(&velocity, 350.0f);
@@ -179,8 +179,8 @@ void player_prediction_encode(c_bitstream *packet, const s_player_prediction *pr
 
 void player_motion_encode(c_bitstream *packet, const s_player_motion *motion)
 {
-    packet->write_integer("type", motion->type, 1);
-    if (motion->type == 1)
+    packet->write_integer("type", motion->control_context, 1);
+    if (motion->control_context == 1)
         packet->write_integer("identifier", motion->identifier, 4);
     packet->write_quantized_real("yaw", motion->facing.yaw, 0.0f, 6.2831855f, 13, false, false);
     packet->write_quantized_real("pitch", motion->facing.pitch, -3.1415927f, 3.1415927f, 12, false, false);
@@ -197,10 +197,10 @@ void player_motion_encode(c_bitstream *packet, const s_player_motion *motion)
     packet->write_bool("primary-predicted-fire-secondary", motion->fire[1]);
     packet->write_bool("secondary-predicted-fire-primary", motion->fire[2]);
     packet->write_bool("secondary-predicted-fire-secondary", motion->fire[3]);
-    packet->write_bool("predicted-aim-assist-exists", motion->aim_exists);
-    if (motion->aim_exists)
+    packet->write_bool("predicted-aim-assist-exists", motion->predicted_aim_assist_valid);
+    if (motion->predicted_aim_assist_valid)
         predicted_aim_assist_encode(packet, &motion->aim_assist);
-    packet->write_bool("motion-sensor-velocity-threshold-exceeded", motion->exceeded);
+    packet->write_bool("motion-sensor-velocity-threshold-exceeded", motion->player_velocity_exceeds_motion_sensor_threshold);
 }
 
 bool player_motion_decode(c_bitstream *packet, s_player_motion *motion)
@@ -210,10 +210,10 @@ bool player_motion_decode(c_bitstream *packet, s_player_motion *motion)
     motion->identifier = 255;
     motion->aim_assist.primary_autoaim_level = 0.0f;
     motion->aim_assist.secondary_autoaim_level = 0.0f;
-    motion->aim_assist.target = -1;
+    motion->aim_assist.entity_index = -1;
     motion->aim_assist.model_target = -1;
-    motion->type = packet->read_integer("type", 1);
-    if (motion->type == 1)
+    motion->control_context = packet->read_integer("type", 1);
+    if (motion->control_context == 1)
         motion->identifier = (unsigned char)packet->read_integer("identifier", 4);
     motion->facing.yaw = packet->read_quantized_real("yaw", 0.0f, 6.2831855f, 13, false);
     motion->facing.pitch = packet->read_quantized_real("pitch", -3.1415927f, 3.1415927f, 12, false);
@@ -229,13 +229,13 @@ bool player_motion_decode(c_bitstream *packet, s_player_motion *motion)
     motion->fire[1] = packet->read_bool("primary-predicted-fire-secondary");
     motion->fire[2] = packet->read_bool("secondary-predicted-fire-primary");
     motion->fire[3] = packet->read_bool("secondary-predicted-fire-secondary");
-    motion->aim_exists = packet->read_bool("predicted-aim-assist-exists");
-    if (motion->aim_exists)
+    motion->predicted_aim_assist_valid = packet->read_bool("predicted-aim-assist-exists");
+    if (motion->predicted_aim_assist_valid)
     {
         bool decoded = predicted_aim_assist_decode(packet, &motion->aim_assist);
         success = success && decoded;
     }
-    motion->exceeded = packet->read_bool("motion-sensor-velocity-threshold-exceeded");
+    motion->player_velocity_exceeds_motion_sensor_threshold = packet->read_bool("motion-sensor-velocity-threshold-exceeded");
     success = success && player_motion_valid(motion);
     return success;
 }
@@ -257,14 +257,14 @@ bool player_prediction_decode(c_bitstream *packet, s_player_prediction *predicti
     }
     else if (packet->read_bool("predicted-gamestate-valid"))
     {
-        replication_encoding_gamestate_index_decode(packet, &prediction->identifier);
+        replication_encoding_gamestate_index_decode(packet, &prediction->predicted_gamestate_index);
     }
     else
     {
-        prediction->identifier = -1;
+        prediction->predicted_gamestate_index = -1;
     }
-    prediction->flags = (unsigned char)packet->read_integer("flags", 4);
-    ::simulation_read_quantized_position(packet, &prediction->origin, 16, 0);
+    prediction->control_context_identifier = (unsigned char)packet->read_integer("flags", 4);
+    ::simulation_read_quantized_position(packet, &prediction->position, 16, 0);
     packet->read_axes("prediction-axes", &prediction->forward, &prediction->up);
     packet->read_vector("prediction-translational-velocity", &prediction->velocity, k_player_prediction_minimum_magnitude, 350.0f, 10);
     packet->read_vector("prediction-angular-velocity", &prediction->angular, k_player_prediction_minimum_magnitude, 30.0f, 8);
@@ -287,7 +287,7 @@ bool player_prediction_compare_identical(const s_player_prediction *left, const 
     bool identical = true;
     identical = identical && vector3d_equal(&left->angular, &right->angular);
     identical = identical && vector3d_equal(&left->forward, &right->forward);
-    identical = identical && point3d_equal(&left->origin, &right->origin);
+    identical = identical && point3d_equal(&left->position, &right->position);
     identical = identical && vector3d_equal(&left->velocity, &right->velocity);
     identical = identical && vector3d_equal(&left->up, &right->up);
     return identical;
@@ -298,8 +298,8 @@ bool player_prediction_valid(const s_player_prediction *prediction)
     bool valid = true;
     valid = valid && prediction != 0;
     valid = valid && prediction->entity != -1;
-    valid = valid && (unsigned int)(prediction->flags & -16) == 0;
-    valid = valid && valid_real_point3d(&prediction->origin);
+    valid = valid && (unsigned int)(prediction->control_context_identifier & -16) == 0;
+    valid = valid && valid_real_point3d(&prediction->position);
     valid = valid && valid_real_vector3d_axes2(&prediction->forward, &prediction->up);
     valid = valid && valid_real_vector3d(&prediction->velocity);
     valid = valid && valid_real_vector3d(&prediction->angular);

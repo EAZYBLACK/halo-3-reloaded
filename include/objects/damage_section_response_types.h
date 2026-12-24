@@ -4,8 +4,8 @@
 enum e_damage_section_response_type
 {
     _damage_section_response_none = -1,
-    _damage_section_response_instantaneous = 0,
-    _damage_section_response_delayed = 1,
+    _damage_section_response_fire = 0,
+    _damage_section_response_effect_only = 1,
     k_damage_section_response_type_count
 };
 

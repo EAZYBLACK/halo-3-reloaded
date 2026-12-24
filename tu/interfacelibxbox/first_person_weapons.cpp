@@ -136,13 +136,13 @@ long first_person_weapon_state_from_message(short unit_message)
     switch (unit_message) {
     case _unit_message_idle:
         return _string_id_idle;
-    case _unit_message_fire_1:
+    case _unit_message_weapon_primary_fire:
         return _string_id_fire_1;
-    case _unit_message_fire_2:
+    case _unit_message_weapon_secondary_fire:
         return _string_id_fire_2;
-    case _unit_message_misfire_1:
+    case _unit_message_weapon_primary_misfire:
         return _string_id_misfire_1;
-    case _unit_message_misfire_2:
+    case _unit_message_weapon_secondary_misfire:
         return _string_id_misfire_2;
     case _unit_message_light_on:
         return _string_id_light_on;
@@ -152,9 +152,9 @@ long first_person_weapon_state_from_message(short unit_message)
         return _string_id_reload_empty;
     case _unit_message_reload_full:
         return _string_id_reload_full;
-    case _unit_message_fully_charged:
+    case _unit_message_weapon_charged:
         return _string_id_overcharged;
-    case _unit_message_overheat_enter:
+    case _unit_message_weapon_overheating:
         return _string_id_overheating;
     case _unit_message_overheat_exit:
         return _string_id_o_h_exit;
@@ -164,7 +164,7 @@ long first_person_weapon_state_from_message(short unit_message)
         return _string_id_reload_continue_empty;
     case _unit_message_reload_continue_full:
         return _string_id_reload_continue_full;
-    case _unit_message_reload_finished:
+    case _unit_message_weapon_reload_continuous_exit:
         return _string_id_reload_exit;
     case _unit_message_melee:
         return _string_id_melee;
@@ -949,7 +949,7 @@ bool first_person_weapon_set_state(long user_index, long slot_index, long state,
                     manager->set_goal(_string_id_current, weapon_class, 1, state, 146, playback_flags)) {
                     result = true;
                     weapon->state_timer = 0;
-                    if (manager != 0 && state_channel->valid() && state_channel->m_definition_index == state &&
+                    if (manager != 0 && state_channel->valid() && state_channel->m_impulse_name == state &&
                         (state == _string_id_fire_1 || state == _string_id_fire_2)) {
                         if (_rotl(definition->flags, 32 - 30) & 1)
                             weapon->state_timer = (short)weapon->animations.channels[0].get_frames_remaining();
@@ -1500,7 +1500,7 @@ extern "C" void first_person_weapon_apply_weapon_ik(long user_index, render_firs
                     iterator.marker = -1;
                     iterator.attach_to_marker = -1;
                     iterator.index = -1;
-                    iterator.mode = 0;
+                    iterator.pass = 0;
                     iterator.mode_name = animations->current.mode;
                     const c_model_animation_graph *graph =
                         (const c_model_animation_graph *)tag_get('jmad', animations->graph);
@@ -1637,18 +1637,18 @@ void first_person_weapon_handle_message(long unit_index, long weapon_index, e_un
             {
             case _unit_message_ready_primary:
             case _unit_message_ready_secondary:
-            case _unit_message_put_away_end_primary:
-            case _unit_message_put_away_end_secondary:
+            case _unit_message_unready_primary:
+            case _unit_message_unready_secondary:
                 first_person_weapon_attach(user_index, user->object_indices[0], false);
                 break;
-            case _unit_message_fire_1:
-            case _unit_message_fire_2:
+            case _unit_message_weapon_primary_fire:
+            case _unit_message_weapon_secondary_fire:
                 weapon->firing_time += 0.05f;
                 break;
             }
             bool suppress = weapon->weapon_index != -1 && weapon->unknown_index != state;
             long message_value = message;
-            if (message_value >= _unit_message_reload_continue_empty && message_value <= _unit_message_reload_finished)
+            if (message_value >= _unit_message_reload_continue_empty && message_value <= _unit_message_weapon_reload_continuous_exit)
                 suppress = false;
             if (state != -1)
                 first_person_weapon_set_state(user_index, slot_index, state, suppress);
@@ -1827,7 +1827,7 @@ void first_person_weapon_build_node_matrices(long user_index, long slot_index)
             if (weapon_model)
                 object_apply_function_overlay_node_orientations(weapon_index, weapon_model, animation_manager, NULL, weapon->node_count, orientations);
             const c_model_animation *state_animation = first_person_weapons_get_state_animation(animations);
-            if (state_animation && ((state_animation->animation_flags >> (4)) & 1))
+            if (state_animation && ((state_animation->playback_flags >> (4)) & 1))
                 interpolate = false;
 
             ((c_interpolator_control *)&first_person->elapsed)->set_status(interpolate, interpolate ? 0.4f : 0.2f);
@@ -2025,7 +2025,7 @@ static __forceinline long first_person_weapons_graph_find_node_with_flags(const 
 {
     for (long node_index = 0; node_index < graph->m_nodes.count; node_index++)
     {
-        if ((((const animation_graph_node *)graph->m_nodes.address)[node_index].flags & flags) == flags)
+        if ((((const animation_graph_node *)graph->m_nodes.address)[node_index].model_flags & flags) == flags)
             return node_index;
     }
     return NONE;
@@ -2089,7 +2089,7 @@ void first_person_weapon_attach_weapon_slot(long user_index, long slot_index, co
                             for (long node_index = 0; node_index < weapon->hands_node_remap_count; node_index++)
                             {
                                 long graph_node_index = weapon->hands_node_remapping[node_index];
-                                if (graph_node_index != NONE && !((((const animation_graph_node *)graph->m_nodes.address)[graph_node_index].flags >> (5)) & 1))
+                                if (graph_node_index != NONE && !((((const animation_graph_node *)graph->m_nodes.address)[graph_node_index].model_flags >> (5)) & 1))
                                     weapon->hands_node_secondary_remapping[node_index] = NONE;
                             }
                         }
@@ -2119,7 +2119,7 @@ void first_person_weapon_attach_weapon_slot(long user_index, long slot_index, co
                                 short parent_node_index = ((const animation_graph_node *)graph->m_nodes.address)[root_node_index].parent_node_index;
                                 if (parent_node_index != NONE)
                                 {
-                                    if (((((const animation_graph_node *)graph->m_nodes.address)[parent_node_index].flags >> (3)) & 1))
+                                    if (((((const animation_graph_node *)graph->m_nodes.address)[parent_node_index].model_flags >> (3)) & 1))
                                         weapon->opposite_hand_node_index = (short)first_person_weapons_graph_find_node_with_flags(graph, FLAG(4));
                                     else
                                         weapon->opposite_hand_node_index = (short)first_person_weapons_graph_find_node_with_flags(graph, FLAG(3));
@@ -2309,7 +2309,7 @@ static inline void first_person_weapons_set_channel_speed(c_animation_channel *c
 }
 static __forceinline long first_person_weapons_channel_impulse_name(const c_animation_channel *channel)
 {
-    return ((const c_animation_channel *)channel)->m_definition_index;
+    return ((const c_animation_channel *)channel)->m_impulse_name;
 }
 static __forceinline bool first_person_weapons_flying_through_air(long unit_index)
 {
@@ -2361,7 +2361,7 @@ static __forceinline bool first_person_weapons_unit_slider_active(long unit_inde
 static __forceinline bool first_person_weapons_camera_channel_valid(const c_animation_channel *channel)
 {
     // match: 0x48bf68: u64 ref pins the r27/r28 colors in the channel-valid check; a plain value swaps them
-    const unsigned __int64 &wide_enabled = (unsigned char)channel->m_enabled;
+    const unsigned __int64 &wide_enabled = (unsigned char)channel->m_initialized;
     const unsigned long enabled = (unsigned long)wide_enabled;
     return enabled != 0 && channel->m_graph_index != NONE && channel->m_animation_id.m_animation_index >= 0;
 }
@@ -2578,11 +2578,11 @@ void first_person_weapon_update(long user_index)
             if (channel_valid)
             {
                 const c_model_animation *animation = channel->get_dominant_animation();
-                animation_allows = !animation || !((animation->animation_flags >> (3)) & 1);
-                if (((c_animation_channel *)channel)->m_definition_index == _string_id_ready &&
+                animation_allows = !animation || !((animation->playback_flags >> (3)) & 1);
+                if (((c_animation_channel *)channel)->m_impulse_name == _string_id_ready &&
                     channel->get_playback_time_remaining() < k_standard_interpolation_time)
                     immediate = true;
-                if (((animation->animation_flags >> (7)) & 1))
+                if (((animation->playback_flags >> (7)) & 1))
                 {
                     animation_allows = true;
                     immediate = true;

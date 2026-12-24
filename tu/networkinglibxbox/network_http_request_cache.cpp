@@ -18,7 +18,7 @@ void network_http_request_cache_add_file_to_cache(
 {
   const char *name = (const char *)description;
   s_network_request_cache_entry *slot = 0;
-  s_network_request_cache_entry *entry = g_network_request_cache_globals.entries;
+  s_network_request_cache_entry *entry = g_network_request_cache_globals.cache_array;
   unsigned long offset = 0;
   do {
     if (entry->name.is_empty()) {
@@ -29,9 +29,9 @@ void network_http_request_cache_add_file_to_cache(
     }
     offset += sizeof(s_network_request_cache_entry);
     entry++;
-  } while (offset < sizeof(g_network_request_cache_globals.entries));
+  } while (offset < sizeof(g_network_request_cache_globals.cache_array));
   if (!slot)
-    slot = &g_network_request_cache_globals.entries[g_network_request_cache_globals.first_entry_time & 31];
+    slot = &g_network_request_cache_globals.cache_array[g_network_request_cache_globals.first_entry_time & 31];
   slot->name.set(name);
   int hashStateStorage[24];
   XHashMemoryBegin((XHASH_STATE *)hashStateStorage);

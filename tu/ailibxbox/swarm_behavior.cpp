@@ -90,7 +90,7 @@ void behavior_swarm_scatter_deactivate(long actor_index, c_behavior_state *)
 static __forceinline void swarm_behavior_creature_iterator_new(long index, swarm_creature_iterator *i)
 {
     swarm_datum *s = datum_get<swarm_datum>(tls_swarm_data(), index);
-    i->next_object_index = s->first_object_index;
+    i->next_creature_index = s->first_swarm_creature_index;
     i->current_object_index = -1;
 }
 static __forceinline swarm_creature_state *swarm_behavior_creature_state_get(creature_datum *creature)
@@ -117,7 +117,7 @@ short behavior_swarm_scatter_next(long index,c_behavior_state *behavior_state,c_
     } else {
      prop_state *prop=(prop_state*)prop_state_get_by_index(prop_index);
      bool clear=true;
-     float radius=0.75f*p->scatter_distance;
+     float radius=0.75f*p->scatter_radius;
      swarm_creature_iterator iter; swarm_behavior_creature_iterator_new(swarm_index,&iter);
      creature_datum *c;
      while((c=swarm_creature_iterator_next(&iter))!=0) {
@@ -237,7 +237,7 @@ bool prop_ref_infectable(long prop_index)
 static __forceinline bool swarm_infect_available(void)
 {
     bool result = false;
-    if (tls_actor_globals()->enabled && tls_actor_globals()->active_actor_count <= 25
+    if (tls_actor_globals()->ai_initialized_for_map && tls_actor_globals()->active_ai_count <= 25
         && tls_actor_globals()->scripted_unknown_time < tls_game_time_globals()->time)
         result = true;
     return result;
@@ -276,7 +276,7 @@ short infect_get_impulse(long actor_index, c_behavior_state *)
    creature_datum *creature;
    while((creature=swarm_creature_iterator_next(&creature_iterator))!=0) {
     swarm_creature_state *creature_state=creature->creature.link_type==0 ? swarm_behavior_creature_state_get(creature) : 0;
-    if (creature_state && creature->object.parent_object_index == -1 && creature_state->prop_ref_index == -1 && creature->creature.physics.m_mode == 1 &&
+    if (creature_state && creature->object.parent_object_index == -1 && creature_state->infection_target_pref_index == -1 && creature->creature.physics.m_mode == 1 &&
         !(bool)((creature->creature.flags >> 5) & 1))
     {
      real_point3d creature_origin;
@@ -288,8 +288,8 @@ short infect_get_impulse(long actor_index, c_behavior_state *)
    if(best_object!=-1) {
     creature_datum *target=(creature_datum *)datum_get<object_header_datum>(tls_object_header_data(), best_object)->datum;
     swarm_creature_state *creature_state=target->creature.link_type==0 ? swarm_behavior_creature_state_get(target) : 0;
-    creature_state->prop_ref_index=best_prop_ref;
-    creature_state->resurrect_type=(best_up==0)+3;
+    creature_state->infection_target_pref_index=best_prop_ref;
+    creature_state->infection_target_type=(best_up==0)+3;
     best_prop->flags|=32;
    }
   }

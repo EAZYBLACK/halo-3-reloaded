@@ -164,7 +164,7 @@ void c_gui_game_details_menu_datasource::show_only_necessary_fields(const s_netw
         && online_cached_user_is_silver_or_gold(controller) && online_cached_user_is_online_enabled(controller);
     const s_network_squad_status_player *player = &config->details.players[player_index];
     bool local_player = ::user_interface_session_player_get_player_index(&player->identifier) != -1;
-    bool live_player = player->configuration.client.online && player->configuration.client.silver;
+    bool live_player = player->configuration.client.is_silver_or_gold_live && player->configuration.client.is_online_enabled;
     if (!local_player && user_interface_remote_squad_is_joinable(config))
         join = true;
     if (live_player && online) {
@@ -573,7 +573,7 @@ void c_gui_game_details::update_render_state(unsigned long current_milliseconds)
       short maximum = (short)(frame_count - 1);
       if (*minimum > maximum)
         minimum = &maximum;
-      frame->m_bitmap_override = *minimum;
+      frame->m_override_sprite_frame = *minimum;
     } else {
       widget->set_visible(false);
     }
@@ -655,7 +655,7 @@ static __forceinline bool gui_game_details_global_string_get(long string_id, c_s
     if (string_id != -1) {
         const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
         if (globals) {
-            long string_list_index = globals->global_strings.index;
+            long string_list_index = globals->ui_string_list.index;
             if (string_list_index != -1) {
                 text_group_get_string(string_list_index, string_id, string);
                 result = true;
@@ -945,7 +945,7 @@ extern "C" bool parse_lobby_delaying_player(void *, wchar_t *buffer, long size)
 // 0x49a680 c_gui_game_details::create_list_widget
 c_gui_list_widget *c_gui_game_details::create_list_widget(const s_list_widget_block *definition)
 {
-    if (definition->definition.core.name == _game_details_string_roster) {
+    if (definition->definition.core.widget_identifier == _game_details_string_roster) {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_roster_list_widget), 0, 0);
         if (memory)
             return new (memory) c_gui_roster_list_widget(false, false);

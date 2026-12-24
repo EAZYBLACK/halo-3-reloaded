@@ -28,7 +28,7 @@ c_gui_roster_list_widget::c_gui_roster_list_widget(bool game_roster_is_local_par
 {
     m_game_roster_is_local_party = game_roster_is_local_party;
     m_team_game = false;
-    m_show_party_indicators = false;
+    m_show_party_bar_internal = false;
     for (long i = 0; i < 16; i = i + 1)
     {
         m_teams[i].active = false;
@@ -312,7 +312,7 @@ void c_gui_roster_list_widget::update_render_state(unsigned long current_millise
             long team_color = -1;
             base_color_bitmap->set_visible(player_present);
             rank_bitmap->set_visible(player_present);
-            party_bitmap->set_visible(player_present && m_show_party_indicators && party_index > 0);
+            party_bitmap->set_visible(player_present && m_show_party_bar_internal && party_index > 0);
             if (team_game)
             {
                 bool team_active = team_index != -1 && (m_teams[team_index].active || m_teams[team_index].display_until >= current_milliseconds);

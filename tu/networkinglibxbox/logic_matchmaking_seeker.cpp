@@ -144,7 +144,7 @@ void c_matchmaking_seeker::search_begin(const s_matchmaking_seeker_search_start_
         }
     }
 #endif
-    if (search_start_parameters->flag_2_enabled)
+    if (search_start_parameters->expect_local_machine_in_search_results)
         m_flags.m_storage |= 2;
     else
         m_flags.m_storage &= ~2;
@@ -245,7 +245,7 @@ void c_matchmaking_seeker::update_tracked_sessions(void)
         s_network_session_tracker_session_data session_data;
         if (!((c_session_tracker *)&session_tracker_globals)->get_session_data(session_index, &session_data))
         {
-            network_session_tracker_mark_session_unsuitable(&session_data.description, _session_unsuitable_session_data_unavailable);
+            network_session_tracker_mark_session_unsuitable(&session_data.description, _session_unsuitable_failed_to_get_session_data);
             continue;
         }
         joinable = true;
@@ -263,7 +263,7 @@ void c_matchmaking_seeker::update_tracked_sessions(void)
                 {
                     tracked.undesirable_reason = _session_undesirable_latency;
                     tracked.qos_complete[_transport_qos_type_default] = false;
-                    tracked.flags.set(_session_tracker_session_retry_qos_bit, true);
+                    tracked.flags.set(_session_tracker_session_refresh_bit, true);
                     continue;
                 }
 #endif
@@ -292,8 +292,8 @@ void c_matchmaking_seeker::build_query_strict_skill(long step, s_matchmaking_ses
     query->preference = m_search_preference;
     query->hopper_identifier = m_session_properties.hopper_identifier;
     query->hopper_ranking = m_session_properties.player_count;
-    query->composition_flag_2 = ((m_session_properties.composition_flags & (1 << _network_session_matchmaking_composition_flag_2)) != 0);
-    query->nat_type = logic_matchmaking_seeker_maximum_compatible_nat_type((e_online_nat_type)m_session_properties.nat_type);
+    query->composition_flag_2 = ((m_session_properties.composition_flags & (1 << _network_session_matchmaking_composition_enable_mixed_skill_restriction_bit)) != 0);
+    query->nat_type = logic_matchmaking_seeker_maximum_compatible_nat_type((e_online_nat_type)m_session_properties.most_restrictive_nat_type);
 
     long skill_range = long_interpolate_with_bounds(g_network_configuration.strict_skill_range_start,
         g_network_configuration.strict_skill_range_end, g_network_configuration.strict_skill_steps, step);
@@ -316,17 +316,17 @@ void c_matchmaking_seeker::build_query_strict_skill(long step, s_matchmaking_ses
     query->maximum_average_mu = m_session_properties.average_mu + mu_delta;
 
     if (m_ranked)
-        query->flags.set(_matchmaking_session_search_query_progressive, true);
+        query->flags.set(_matchmaking_session_search_query_gamer_zone_excluded, true);
 
-    query->language = m_session_properties.language;
-    query->country = m_session_properties.country;
-    query->region = m_session_properties.region;
+    query->language = m_session_properties.gamer_zone;
+    query->country = m_session_properties.gamer_region;
+    query->region = m_session_properties.language;
     query->maximum_latency = g_network_configuration.maximum_latency;
-    query->composition_flag_0 = ((m_session_properties.composition_flags & (1 << _network_session_matchmaking_composition_flag_0)) != 0);
+    query->composition_flag_0 = ((m_session_properties.composition_flags & (1 << _network_session_matchmaking_composition_session_of_quitters_bit)) != 0);
 
     if (final_step)
     {
-        query->flags.set(_matchmaking_session_search_query_final_strict_step, true);
+        query->flags.set(_matchmaking_session_search_query_average_experience_excluded, true);
     }
     else
     {
@@ -640,7 +640,7 @@ void c_matchmaking_seeker::build_query_any(long step, s_matchmaking_session_sear
     query->preference = m_search_preference;
     if (query->preference != 1) {
         long delta = long_interpolate_with_bounds(g_network_configuration.strict_skill_range_end,
-            multiplayer_game_hopper_compute_skill_match_delta(m_session_properties.maximum_skill_level),
+            multiplayer_game_hopper_compute_skill_match_delta(m_session_properties.minimum_adjusted_skill_level),
             g_network_configuration.matchmaking_search_state_timeout, step);
         network_matchmaking_build_allowed_skill_range(
             &m_session_properties, delta, &query->minimum_skill, &query->maximum_skill);

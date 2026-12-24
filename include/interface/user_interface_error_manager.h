@@ -42,7 +42,7 @@ public:
     bool valid;
     bool requires_resolution;
     bool auto_dismissable;
-    bool show_buttons;
+    bool uses_spinner;
     long error_name;
     int category;
     int icon;
@@ -52,7 +52,7 @@ public:
     e_controller_index controller_index;
     c_static_wchar_string<256> custom_title;
     c_static_wchar_string<256> custom_message;
-    bool final_flag;
+    bool blocking;
     __forceinline bool is_valid() const { return valid; }
     __forceinline int get_error_category() const { return category; }
     __forceinline long get_posted_time() const { return time; }
@@ -64,7 +64,7 @@ public:
     __forceinline long get_title() const { return title; }
     __forceinline long get_message() const { return message; }
     __forceinline bool get_requires_resolution() const { return requires_resolution; }
-    __forceinline bool get_final_flag() const { return final_flag; }
+    __forceinline bool get_final_flag() const { return blocking; }
     __forceinline const wchar_t *get_custom_title() const
     {
         if (custom_title.length() > 0)
@@ -118,10 +118,10 @@ public:
     }
     bool any_error_active_for_window(e_window_index window_index);
 
-    enum e_alert_display_mode { _alert_display_mode_none, _alert_display_mode_ui, _alert_display_mode_in_game };
+    enum e_alert_display_mode { _alert_display_mode_none, _alert_display_mode_toast, _alert_display_mode_in_render_window };
     c_gui_queued_error errors[32];
-    e_alert_display_mode previous_display_mode;            // update compares/stores it
-    bool warning_posted;
+    e_alert_display_mode last_error_display_mode;            // update compares/stores it
+    bool utility_drive_cleared_message_shown;
 
 private:
     e_alert_display_mode get_error_display_mode(e_controller_index *controller_index);
@@ -148,9 +148,9 @@ private:
 typedef char c_gui_queued_error_size[(sizeof(c_gui_queued_error) == 0x424) ? 1 : -1];
 typedef char c_gui_queued_error_custom_title_offset[(offsetof(c_gui_queued_error, custom_title) == 0x20) ? 1 : -1];
 typedef char c_gui_queued_error_custom_message_offset[(offsetof(c_gui_queued_error, custom_message) == 0x220) ? 1 : -1];
-typedef char c_gui_queued_error_final_flag_offset[(offsetof(c_gui_queued_error, final_flag) == 0x420) ? 1 : -1];
-typedef char c_gui_error_manager_display_mode_offset[(offsetof(c_gui_error_manager, previous_display_mode) == 0x8480) ? 1 : -1];
-typedef char c_gui_error_manager_warning_offset[(offsetof(c_gui_error_manager, warning_posted) == 0x8484) ? 1 : -1];
+typedef char c_gui_queued_error_blocking_offset[(offsetof(c_gui_queued_error, blocking) == 0x420) ? 1 : -1];
+typedef char c_gui_error_manager_display_mode_offset[(offsetof(c_gui_error_manager, last_error_display_mode) == 0x8480) ? 1 : -1];
+typedef char c_gui_error_manager_warning_offset[(offsetof(c_gui_error_manager, utility_drive_cleared_message_shown) == 0x8484) ? 1 : -1];
 typedef char c_gui_error_manager_size[(sizeof(c_gui_error_manager) == 0x8488) ? 1 : -1];
 
 // Functions defined in tu/interfacelibxbox/user_interface_error_manager.cpp.

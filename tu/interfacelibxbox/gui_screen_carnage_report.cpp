@@ -164,7 +164,7 @@ static __forceinline const c_game_results *carnage_final_game_results()
 {
     const c_game_results *result = 0;
     const c_game_results *final_results = carnage_results_final();
-    if (final_results && final_results->finish_valid)
+    if (final_results && final_results->finished)
         result = final_results;
     return result;
 }
@@ -398,7 +398,7 @@ bool parse_xml_game_variant(void *context, wchar_t *output_buffer, long output_c
     finalized_game_results = 0;
     results_finalized = g_current_game_results.initialized && g_current_game_results.finalized;
     if (results_finalized) {
-        if (g_current_game_results.finish_valid)
+        if (g_current_game_results.finished)
             finalized_game_results = &g_current_game_results;
     }
     parse_succeeded = false;
@@ -894,13 +894,13 @@ void c_gui_game_results_team_data::update()
     if (results) {
         for (unsigned long team_index = 0; team_index < 16; ++team_index) {
             if (results->teams.team[team_index].team_exists) {
-                team_indices[team_count] = team_index;
+                element_handle_to_game_results_team_index_mapping[team_count] = team_index;
                 ++team_count;
             }
         }
         if (team_count > 0) {
             g_game_results_sort_results = results;
-            qsort(team_indices, team_count, sizeof(long), carnage_report_compare_teams_by_place);
+            qsort(element_handle_to_game_results_team_index_mapping, team_count, sizeof(long), carnage_report_compare_teams_by_place);
             g_game_results_sort_results = 0;
         }
     }
@@ -912,7 +912,7 @@ bool c_gui_game_results_team_data::get_integer_value(long element_index, long va
     bool result = false;
     const c_game_results *results = carnage_final_game_results();
     if (results && element_index >= 0 && element_index < team_count) {
-        long team_index = team_indices[element_index];
+        long team_index = element_handle_to_game_results_team_index_mapping[element_index];
         if (team_index != -1) {
             switch (value_name) {
             case _scoreboard_column_team:
@@ -931,7 +931,7 @@ bool c_gui_game_results_team_data::get_text_value(long element_index, long value
     const c_game_results *results = carnage_final_game_results();
     c_static_wchar_string<256> text;
     if (results && interface_get_global_datasource(_carnage_report_string_teams) != 0 && element_index >= 0 && element_index < team_count) {
-        long team_index = team_indices[element_index];
+        long team_index = element_handle_to_game_results_team_index_mapping[element_index];
         if (team_index != -1) {
             switch (value_name) {
             case _string_id_name:
@@ -961,10 +961,10 @@ bool medal_record_compare(long a,long b,void *context) {
 const s_medal_record *record_a=(const s_medal_record *)&a;
 const s_medal_record *record_b=(const s_medal_record *)&b;
 bool result;
-if(g_game_results_medal_info[record_a->medal].priority < g_game_results_medal_info[record_b->medal].priority) result=false;
-else if(g_game_results_medal_info[record_a->medal].priority > g_game_results_medal_info[record_b->medal].priority) result=true;
-else if(g_game_results_medal_info[record_a->medal].order > g_game_results_medal_info[record_b->medal].order) result=false;
-else if(g_game_results_medal_info[record_a->medal].order < g_game_results_medal_info[record_b->medal].order) result=true;
+if(g_game_results_medal_info[record_a->medal].medal_class < g_game_results_medal_info[record_b->medal].medal_class) result=false;
+else if(g_game_results_medal_info[record_a->medal].medal_class > g_game_results_medal_info[record_b->medal].medal_class) result=true;
+else if(g_game_results_medal_info[record_a->medal].rank > g_game_results_medal_info[record_b->medal].rank) result=false;
+else if(g_game_results_medal_info[record_a->medal].rank < g_game_results_medal_info[record_b->medal].rank) result=true;
 else if(record_a->count > record_b->count) result=false;
 else if(record_a->count < record_b->count) result=true;
 else if(record_a->medal > record_b->medal) result=false;
@@ -1022,7 +1022,7 @@ bool c_gui_top_medals_data::initialize(long name)
     short previous_priority = -1;
     medal_count = 0;
     for (short index = 0; index < record_count && medal_count < 3; ++index) {
-        short priority = (short)g_game_results_medal_info[medal_records[index].medal].priority;
+        short priority = (short)g_game_results_medal_info[medal_records[index].medal].medal_class;
         if (priority != previous_priority || priority >= 6 || priority < 2 && 3 - medal_count >= record_count - index) {
             records[medal_count] = medal_records[index];
             previous_priority = priority;
@@ -1184,8 +1184,8 @@ bool c_gui_top_medals_data::get_text_value(long element_index, long value_name, 
         case _carnage_report_string_player_medal:
             if (record->medal < 58) {
                 const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
-                if (globals && globals->global_strings.index != -1) {
-                    text_group_get_string(globals->global_strings.index, k_medal_name_string_ids[record->medal], value);
+                if (globals && globals->ui_string_list.index != -1) {
+                    text_group_get_string(globals->ui_string_list.index, k_medal_name_string_ids[record->medal], value);
                     value->append_print(L" x%i", record->count);
                     success = true;
                 }
@@ -1528,14 +1528,14 @@ extern "C" short gui_game_results_data_find_first_player_for_team(c_gui_game_res
         if (results) {
             if (results->teams_enabled) {
                 long count = 0;
-                if (!data->players_sorted) {
+                if (!data->mvp_sorted) {
                     for (unsigned long player = 0; player < 16; ++player) {
                         if (results->players[player].player_exists)
                             data->sorted_player_indices[count++] = player;
                     }
                     g_game_results_sort_results = results;
                     qsort(data->sorted_player_indices, count, sizeof(long), game_results_sort_players_by_statistics);
-                    data->players_sorted = true;
+                    data->mvp_sorted = true;
                     g_game_results_sort_results = 0;
                 }
                 long index = gui_screen_carnage_report_find_sorted_player(data, results, team);
@@ -1694,7 +1694,7 @@ e_render_data_size c_gui_screen_carnage_report::get_render_data_size()
 // @address 0x4dffd8 ?create_bitmap_widget@c_gui_screen_carnage_report@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 c_gui_bitmap_widget *c_gui_screen_carnage_report::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name == _carnage_report_string_map_image)
+    if (definition->widget_identifier == _carnage_report_string_map_image)
         return new (0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     return new (0, 0, _ui_allocation_marker_dummy) c_gui_bitmap_widget();
 }

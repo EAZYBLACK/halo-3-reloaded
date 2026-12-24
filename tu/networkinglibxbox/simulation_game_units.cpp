@@ -154,13 +154,13 @@ struct s_simulation_unit_state_data : s_simulation_object_state_data {
     bool active_camo_active;
     float active_camo_maximum;
     float active_camo_regrowth;
-    float active_camo_level;
+    float active_camouflage_regrowth_rate;
     long parent_vehicle_gamestate_index;
     long equipment_definition_index;
-    long equipment_index;
+    long equipment_pickup_time;
     signed char map_editor_flags;
-    bool hud_info_a;
-    bool hud_info_b;
+    bool tracked_target;
+    bool locked_target;
     unsigned char control_context;
 };
 typedef char simulation_unit_state_size[(sizeof(s_simulation_unit_state_data) == 0x128) ? 1 : -1];
@@ -211,7 +211,7 @@ struct s_simulation_unit_equipment_use_event_data {
 };
 struct s_simulation_unit_creation_data : s_simulation_object_creation_data {
     s_player_appearance appearance;
-    long model_variant;
+    long variant_name;
     long team_index;
 };
 struct s_simulation_unit_creation_state : s_simulation_object_state_data {
@@ -541,9 +541,9 @@ void c_simulation_unit_entity_definition::build_object_creation_data(long object
         if (unit->object.variant_index != -1 && model->model.index != -1) {
             const s_model_definition *render_model = (const s_model_definition *)tag_get('hlmt', model->model.index);
             const s_model_variant *variant = &((s_model_variant *)render_model->variants.address)[unit->object.variant_index];
-            unit_creation->model_variant = variant->name;
+            unit_creation->variant_name = variant->name;
         } else {
-            unit_creation->model_variant = 0;
+            unit_creation->variant_name = 0;
         }
     }
     unit_creation->team_index = unit->unit.team;
@@ -584,7 +584,7 @@ bool c_simulation_unit_entity_definition::build_baseline_state_data(long creatio
             }
         }
         state->equipment_definition_index = -1;
-        state->equipment_index = -1;
+        state->equipment_pickup_time = -1;
         state->active_camo_maximum = 1.0f;
         result = true;
     }
@@ -1005,8 +1005,8 @@ bool c_simulation_vehicle_flip_event_definition::apply_game_event(long reference
     if (unit_index != -1 && vehicle_index != -1) {
         object_datum *vehicle = (object_datum *)object_get(vehicle_index);
         object_datum *unit = (object_datum *)object_get(unit_index);
-        if (!vehicle->m_damage_flags.test(_object_damage_body_depleted_bit) &&
-            !unit->m_damage_flags.test(_object_damage_body_depleted_bit)) {
+        if (!vehicle->m_damage_flags.test(_object_dead_bit) &&
+            !unit->m_damage_flags.test(_object_dead_bit)) {
             if (distance_squared3d(&vehicle->bounding_center, &unit->bounding_center) <= 16.0f) {
                 action_request request;
                 memset(&request, 0, sizeof(request));
@@ -1156,7 +1156,7 @@ bool c_simulation_unit_entity_definition::entity_creation_decode(long creation_d
     s_simulation_unit_creation_data *data = (s_simulation_unit_creation_data *)creation_data;
     bool object_valid = object_creation_decode(data, packet, flag);
     bool appearance_valid = player_appearance_decode(packet, &data->appearance, _player_configuration_encoding_full);
-    unsigned char *buffer = (unsigned char *)&data->model_variant;
+    unsigned char *buffer = (unsigned char *)&data->variant_name;
     unsigned __int64 value = bitstream_read_window_bits(packet, 32) << 32;
     unsigned long bytes = 4;
     do {
@@ -1183,7 +1183,7 @@ void c_simulation_unit_entity_definition::entity_creation_encode(long creation_d
     const s_simulation_unit_creation_data *data = (const s_simulation_unit_creation_data *)creation_data;
     object_creation_encode(data, packet, quantize);
     player_appearance_encode(packet, &data->appearance, _player_configuration_encoding_full);
-    packet->write_raw_data("variant-name", &data->model_variant, 32);
+    packet->write_raw_data("variant-name", &data->variant_name, 32);
     packet->write_bool("team-valid", data->team_index != -1);
     if (data->team_index != -1)
         packet->write_integer("team", data->team_index, 5);
@@ -1221,7 +1221,7 @@ bool c_simulation_unit_board_vehicle_event_definition::apply_game_event(long ref
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         long vehicle_index = simulation_gamestate_entity_try_and_get_object_index(references[1], 2);
-        if (!unit->object.m_damage_flags.test(_object_damage_body_depleted_bit) && vehicle_index != -1) {
+        if (!unit->object.m_damage_flags.test(_object_dead_bit) && vehicle_index != -1) {
             if (event_data->boarding_seat_index != -1 && !action_executing(unit_index, _action_vehicle_board)) {
                 unit_datum *vehicle = (unit_datum *)object_get(vehicle_index);
                 unit_definition *vehicle_definition = (unit_definition *)tag_get('vehi', vehicle->object.definition_index);
@@ -1235,7 +1235,7 @@ bool c_simulation_unit_board_vehicle_event_definition::apply_game_event(long ref
                             action_submit_event(unit_index, 20);
                             board = true;
                         }
-                        if (vehicle->object.m_damage_flags.test(_object_damage_body_depleted_bit))
+                        if (vehicle->object.m_damage_flags.test(_object_dead_bit))
                             board = false;
                         if (board) {
                             long occupant_index = ::unit_seat_get_occupant(vehicle_index, (short)event_data->boarding_seat_index);
@@ -1274,9 +1274,9 @@ bool c_simulation_unit_enter_vehicle_event_definition::apply_game_event(long ref
         unit_datum *parent = (unit_datum *)object_get(parent_index);
         bool can_enter;
         long occupant_index;
-        if (!unit->object.m_damage_flags.test(_object_damage_body_depleted_bit) &&
+        if (!unit->object.m_damage_flags.test(_object_dead_bit) &&
             unit->object.parent_object_index == -1 &&
-            !parent->object.m_damage_flags.test(_object_damage_body_depleted_bit)) {
+            !parent->object.m_damage_flags.test(_object_dead_bit)) {
             unit_definition *parent_definition =
                 (unit_definition *)tag_get('unit', parent->object.definition_index);
             if (event_data->seat_index >= 0 &&
@@ -1306,8 +1306,8 @@ const float k_simulation_game_units_quantize_minimum = 0.0f;
 void c_simulation_unit_melee_damage_event_definition::event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool quantize)
 {
     const s_simulation_unit_melee_damage_event_data *event_data = (const s_simulation_unit_melee_damage_event_data *)payload;
-    simulation_write_quantized_position(packet, &event_data->position, 12, false, 0);
-    packet->write_integer("direction", bitstream_encode_unit_vector(&event_data->direction), 19);
+    simulation_write_quantized_position(packet, &event_data->impact_point, 12, false, 0);
+    packet->write_integer("direction", bitstream_encode_unit_vector(&event_data->impact_normal), 19);
     simulation_write_definition_index("damage-definition-index", packet, event_data->damage_definition_index);
     packet->write_bool("clang-damage-definition-exists", event_data->clang_damage_definition_index != -1);
     if (event_data->clang_damage_definition_index != -1)
@@ -1322,9 +1322,9 @@ void c_simulation_unit_melee_damage_event_definition::event_payload_encode(long 
         packet->write_integer("surface-index", event_data->surface_index, 17);
     }
     packet->write_integer("material-index", event_data->material_index + 1, 8);
-    packet->write_integer("global-material-index", event_data->global_material_index + 1, 6);
+    packet->write_integer("global-material-index", event_data->object_material_index + 1, 6);
     packet->write_integer("scale", quantize_real(event_data->scale, 0.0f, k_simulation_game_units_quantize_maximum, 8, false, false), 8);
-    packet->m_encoded_value_bits += 8;
+    packet->m_potential_bit_position += 8;
     packet->write_integer("damage-reporting-info", event_data->damage_reporting_info, 8);
 }
 
@@ -1352,7 +1352,7 @@ bool c_simulation_unit_grenade_initiate_event_definition::apply_game_event(long 
     long unit_index = simulation_gamestate_entity_try_and_get_object_index(references[0], 1);
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
-        if (!unit->object.m_damage_flags.test(_object_damage_body_depleted_bit)) {
+        if (!unit->object.m_damage_flags.test(_object_dead_bit)) {
             long current_weapon_index = simulation_game_units_unit_get_weapon(unit, unit->unit.current_weapon_index);
             long desired_weapon_index = simulation_game_units_unit_get_weapon(unit, unit->unit.desired_weapon_index);
             if (current_weapon_index != -1)
@@ -1423,7 +1423,7 @@ bool c_simulation_unit_grenade_release_event_definition::apply_game_event(long r
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         bool can_throw = true;
         bool forced = false;
-        if (unit->object.m_damage_flags.test(_object_damage_body_depleted_bit)) {
+        if (unit->object.m_damage_flags.test(_object_dead_bit)) {
             if (unit->object.flags_d6 & (1 << 3)) {
                 can_throw = false;
             } else {
@@ -1484,9 +1484,9 @@ bool c_simulation_unit_grenade_release_event_definition::apply_game_event(long r
 bool c_simulation_unit_melee_damage_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize)
 {
     s_simulation_unit_melee_damage_event_data *event_data = (s_simulation_unit_melee_damage_event_data *)payload;
-    ::simulation_read_quantized_position(packet, &event_data->position, 12, 0);
+    ::simulation_read_quantized_position(packet, &event_data->impact_point, 12, 0);
     long direction = packet->read_integer("direction", 19);
-    bitstream_decode_unit_vector(direction, &event_data->direction);
+    bitstream_decode_unit_vector(direction, &event_data->impact_normal);
     event_data->damage_definition_index = simulation_read_definition_index("damage-definition-index", packet);
     if (packet->read_bool("clang-damage-definition-exists"))
         event_data->clang_damage_definition_index = simulation_read_definition_index("clang-damage-definition-index", packet);
@@ -1507,7 +1507,7 @@ bool c_simulation_unit_melee_damage_event_definition::event_payload_decode(long 
         event_data->surface_index = -1;
     }
     event_data->material_index = packet->read_integer("material-index", 8) - 1;
-    event_data->global_material_index = packet->read_integer("global-material-index", 6) - 1;
+    event_data->object_material_index = packet->read_integer("global-material-index", 6) - 1;
     event_data->scale = dequantize_real(packet->read_integer("scale", 8), 0.0f, k_simulation_game_units_quantize_maximum, 8, false);
     event_data->damage_reporting_info = (unsigned char)packet->read_integer("damage-reporting-info", 8);
     return true;
@@ -1538,7 +1538,7 @@ bool c_simulation_unit_melee_initiate_event_definition::apply_game_event(long re
         long minimum_recovery_ticks = game_seconds_to_ticks_round(0.2f);
         if (unit->unit.player_index != -1)
             melee_recovery_ticks = player_get(unit->unit.player_index)->melee_remaining_ticks;
-        if (!unit->object.m_damage_flags.test(_object_damage_body_depleted_bit) && event_data->prediction_type != 1) {
+        if (!unit->object.m_damage_flags.test(_object_dead_bit) && event_data->prediction_type != 1) {
             bool predicted = false;
             if (game_globals->options.game_simulation == 4)
                 predicted = true;
@@ -1559,9 +1559,9 @@ bool c_simulation_unit_melee_initiate_event_definition::apply_game_event(long re
                 memset(&request, 0, sizeof(request));
                 request.type = 60;
                 request.melee_player.type = event_data->melee_type;
-                request.melee_player.weapon_slot = event_data->prediction_type;
-                request.melee_player.flag = true;
-                request.melee_player.mode = true;
+                request.melee_player.melee_prediction_type = event_data->prediction_type;
+                request.melee_player.ignore_melee_suppression_timer = true;
+                request.melee_player.target_unit_override = true;
                 request.melee_player.target = target_index;
                 action_submit(unit_index, (const action_request *)&request);
             }
@@ -1578,7 +1578,7 @@ void c_simulation_unit_melee_clang_event_definition::event_payload_encode(long p
     const s_simulation_unit_melee_clang_event_data *event_data = (const s_simulation_unit_melee_clang_event_data *)payload;
     simulation_write_definition_index("clang-effect-index", packet, event_data->definition_index);
     simulation_write_quantized_position(packet, &event_data->position, 12, false, 0);
-    packet->write_integer("direction", bitstream_encode_unit_vector(&event_data->direction), 19);
+    packet->write_integer("direction", bitstream_encode_unit_vector(&event_data->forward), 19);
 }
 
 // @address 0x449dc8 ?event_payload_decode@c_simulation_unit_melee_clang_event_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
@@ -1588,7 +1588,7 @@ bool c_simulation_unit_melee_clang_event_definition::event_payload_decode(long p
     event_data->definition_index = simulation_read_definition_index("clang-effect-index", packet);
     ::simulation_read_quantized_position(packet, &event_data->position, 12, 0);
     long direction = packet->read_integer("direction", 19);
-    bitstream_decode_unit_vector(direction, &event_data->direction);
+    bitstream_decode_unit_vector(direction, &event_data->forward);
     return true;
 }
 
@@ -1599,7 +1599,7 @@ bool c_simulation_unit_melee_clang_event_definition::apply_game_event(long refer
     bool result = false;
     long definition_index = event_data->definition_index;
     if (tag_try_and_get_unsafe('effe', definition_index)) {
-        effect_new_unattached_from_point(definition_index, &event_data->position, &event_data->direction, global_up3d, 1, 1, NULL, NULL);
+        effect_new_unattached_from_point(definition_index, &event_data->position, &event_data->forward, global_up3d, 1, 1, NULL, NULL);
         result = true;
     }
     return result;
@@ -1629,7 +1629,7 @@ static __forceinline void simulation_game_units_write_quantized_real(c_bitstream
     float maximum, long size_in_bits, bool exact_midpoint, bool exact_endpoints)
 {
     packet->write_integer(name, quantize_real(value, minimum, maximum, size_in_bits, exact_midpoint, exact_endpoints), size_in_bits);
-    packet->m_encoded_value_bits += size_in_bits;
+    packet->m_potential_bit_position += size_in_bits;
 }
 static __forceinline void simulation_game_units_weapon_set_encode(c_bitstream *packet, const s_unit_weapon_set *weapon_set)
 {
@@ -1727,7 +1727,7 @@ bool c_simulation_unit_entity_definition::entity_update_encode(bool initial_upda
                     k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true, false);
                 simulation_game_units_write_quantized_real(packet, "active-camo-regrowth", state->active_camo_regrowth,
                     k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true, false);
-                simulation_game_units_write_quantized_real(packet, "active-camo-level", state->active_camo_level,
+                simulation_game_units_write_quantized_real(packet, "active-camo-level", state->active_camouflage_regrowth_rate,
                     k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true, false);
             }
             helper.finish_component();
@@ -1735,8 +1735,8 @@ bool c_simulation_unit_entity_definition::entity_update_encode(bool initial_upda
                 simulation_write_definition_index("equipment-definition-index", packet, state->equipment_definition_index);
             helper.finish_component();
             if (helper.write_component_header(29, "hud-info-exists")) {
-                packet->write_bool("hud-info-a", state->hud_info_a);
-                packet->write_bool("hud-info-b", state->hud_info_b);
+                packet->write_bool("hud-info-a", state->tracked_target);
+                packet->write_bool("hud-info-b", state->locked_target);
             }
             helper.finish_component();
             if (helper.write_component_header(30, "map-editor-flags-exist"))
@@ -1869,7 +1869,7 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
             k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true);
         state->active_camo_regrowth = dequantize_real(packet->read_integer("active-camo-regrowth", 6),
             k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true);
-        state->active_camo_level = dequantize_real(packet->read_integer("active-camo-level", 6), k_simulation_game_units_quantize_minimum,
+        state->active_camouflage_regrowth_rate = dequantize_real(packet->read_integer("active-camo-level", 6), k_simulation_game_units_quantize_minimum,
             k_simulation_game_units_quantize_maximum, 6, true);
         *update_mask |= 1 << 27;
     }
@@ -1878,8 +1878,8 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
         *update_mask |= 1 << 28;
     }
     if (packet->read_bool("hud-info-exists")) {
-        state->hud_info_a = packet->read_bool("hud-info-a");
-        state->hud_info_b = packet->read_bool("hud-info-b");
+        state->tracked_target = packet->read_bool("hud-info-a");
+        state->locked_target = packet->read_bool("hud-info-b");
         *update_mask |= 1 << 29;
     }
     if (packet->read_bool("map-editor-flags-exist")) {
@@ -1920,10 +1920,10 @@ bool c_simulation_unit_entity_definition::entity_state_lossy_compare(void *first
     second_state->active_camo_regrowth = 0.0f;
     first_state->active_camo_regrowth = 0.0f;
     result = result &&
-        c_bitstream::compare_quantized_reals(first_state->active_camo_level, second_state->active_camo_level,
+        c_bitstream::compare_quantized_reals(first_state->active_camouflage_regrowth_rate, second_state->active_camouflage_regrowth_rate,
             k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true, false);
-    second_state->active_camo_level = 0.0f;
-    first_state->active_camo_level = 0.0f;
+    second_state->active_camouflage_regrowth_rate = 0.0f;
+    first_state->active_camouflage_regrowth_rate = 0.0f;
     return result;
 }
 
@@ -2190,9 +2190,9 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
             state->active_camo_regrowth = regrowth;
             regrowth_changed = true;
         }
-        if (state->active_camo_level != level)
+        if (state->active_camouflage_regrowth_rate != level)
         {
-            state->active_camo_level = level;
+            state->active_camouflage_regrowth_rate = level;
             level_changed = true;
         }
         if (active_changed || maximum_changed || regrowth_changed || level_changed)
@@ -2209,10 +2209,10 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
                     ->object.definition_index;
             equipment_index = object->unit.equipment_pickup_time;
         }
-        if (state->equipment_definition_index != equipment_definition || state->equipment_index != equipment_index)
+        if (state->equipment_definition_index != equipment_definition || state->equipment_pickup_time != equipment_index)
         {
             state->equipment_definition_index = equipment_definition;
-            state->equipment_index = equipment_index;
+            state->equipment_pickup_time = equipment_index;
             SET_BIT(result, 28, true);
         }
     }
@@ -2226,10 +2226,10 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
             hud_a = TEST_BIT(player->flags, 14);
             hud_b = TEST_BIT(player->flags, 15);
         }
-        if (state->hud_info_a != hud_a || state->hud_info_b != hud_b)
+        if (state->tracked_target != hud_a || state->locked_target != hud_b)
         {
-            state->hud_info_a = hud_a;
-            state->hud_info_b = hud_b;
+            state->tracked_target = hud_a;
+            state->locked_target = hud_b;
             SET_BIT(result, 29, true);
         }
     }
@@ -2311,7 +2311,7 @@ bool c_simulation_unit_melee_damage_event_definition::apply_game_event(long refe
             target = 0;
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         s_player_melee_action_state *action = (s_player_melee_action_state *)object_header_block_get(unit, &unit->unit.action);
-        if (!unit->object.m_damage_flags.test(_object_damage_body_depleted_bit)) {
+        if (!unit->object.m_damage_flags.test(_object_dead_bit)) {
             long damage_definition_index = event_data->damage_definition_index;
             if (damage_definition_index == -1 || tag_try_and_get_unsafe('jpt!', damage_definition_index) != 0) {
                 long clang_damage_definition_index = event_data->clang_damage_definition_index;
@@ -2367,15 +2367,15 @@ bool c_simulation_unit_melee_damage_event_definition::apply_game_event(long refe
                                 damage_target.damage_scale = event_data->scale;
                                 damage_target.breakable_surface_set_index = bsp_index;
                                 damage_target.object_index = target_index;
-                                damage_target.position = event_data->position;
+                                damage_target.position = event_data->impact_point;
                                 damage_target.breakable_surface_instance_index = (short)breakable_surface_b;
                                 damage_target.breakable_surface_index = (short)breakable_surface_a;
                                 damage_target.breakable_surface_bsp_index = variant_index;
                                 damage_target.breakable_surface_cluster_index = set_index;
                                 damage_target.global_material_index = material_index;
                                 damage_target.hit_material_flags = (unsigned char)reporting_info;
-                                damage_target.model_region_index = event_data->global_material_index;
-                                damage_target.direction = event_data->direction;
+                                damage_target.model_region_index = event_data->object_material_index;
+                                damage_target.direction = event_data->impact_normal;
                                 unit_validate_synchronized_melee_damage(unit_index, damage_definition_index, clang_damage_definition_index,
                                     &owner, &damage_target, &valid_a, &valid_b);
                                 s_global_material_definition *material = simulation_game_units_melee_get_material(material_index);
@@ -2442,11 +2442,11 @@ long c_simulation_unit_entity_definition::create_object(long creation_data_size,
         bool use_change_colors;
         game_engine_get_change_colors(player_index, &creation->appearance, (e_game_team)creation->team_index, change_colors, &use_change_colors);
         if (use_change_colors) {
-            placement.active_change_colors |= 15;
+            placement.change_color_override_mask |= 15;
             memcpy(placement.change_colors, change_colors, sizeof(change_colors));
         }
         model_customization_get_overrides_for_placement(&creation->appearance, &placement);
-        placement.model_variant_index = creation->model_variant;
+        placement.model_variant_index = creation->variant_name;
         object_index = object_create_object(creation, state, update_mask, &placement);
         if (object_index != -1) {
             unit_delete_all_weapons(object_index);
@@ -2650,7 +2650,7 @@ void c_simulation_unit_entity_definition::apply_object_update(long object_index,
             unit_active_camouflage_enable(object_index, 4.0f, false);
         else
             unit_active_camouflage_disable(object_index, 4.0f);
-        object->unit.active_camo_level = state->active_camo_level;
+        object->unit.active_camo_level = state->active_camouflage_regrowth_rate;
     }
     if (TEST_BIT(update_mask, 28))
     {
@@ -2674,11 +2674,11 @@ void c_simulation_unit_entity_definition::apply_object_update(long object_index,
         if (player_index != -1)
         {
             player_datum *player = player_get(player_index);
-            if (state->hud_info_a)
+            if (state->tracked_target)
                 player->flags |= 0x4000;
             else
                 player->flags &= ~0x4000;
-            if (state->hud_info_b)
+            if (state->locked_target)
                 player->flags |= 0x8000;
             else
                 player->flags &= ~0x8000;
@@ -2693,7 +2693,7 @@ void c_simulation_unit_entity_definition::apply_object_update(long object_index,
         flags_valid = flags_valid && map_editor_flags.valid();
         if (flags_valid)
         {
-            if (object->unit.map_editor_flags.test(_unit_map_editor_helper_flag_0) != map_editor_flags.test(_unit_map_editor_helper_flag_0))
+            if (object->unit.map_editor_flags.test(_unit_map_editor_detached_from_world) != map_editor_flags.test(_unit_map_editor_detached_from_world))
             {
                 long parent_index = object_index;
                 if (parent_index != -1)
@@ -2707,7 +2707,7 @@ void c_simulation_unit_entity_definition::apply_object_update(long object_index,
                     if (ancestor_index != object_index)
                         object_detach(object_index);
                 }
-                if (!map_editor_flags.test(_unit_map_editor_helper_flag_0))
+                if (!map_editor_flags.test(_unit_map_editor_detached_from_world))
                 {
                     object_activate(object_index);
                     object_set_hidden(object_index, false);
@@ -2820,7 +2820,7 @@ void c_simulation_unit_entity_definition::prepare_creation_data_for_gameworld(lo
 bool c_simulation_unit_entity_definition::object_required_to_join_game(long object_index)
 {
     object_datum *object = (object_datum *)object_get(object_index);
-    return !object->m_damage_flags.test(_object_damage_body_depleted_bit);
+    return !object->m_damage_flags.test(_object_dead_bit);
 }
 
 // @address 0x1c3400 ?handle_delete_object@c_simulation_unit_entity_definition@@UAA_NJ@Z

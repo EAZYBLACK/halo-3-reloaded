@@ -60,10 +60,10 @@ enum e_network_session_mode
 // for the squad session, group and matchmaking for the group session).
 enum e_session_creation_flags
 {
-    _session_creation_flag_local = 0,
-    _session_creation_flag_squad,
+    _session_creation_master_bit = 0,
+    _session_creation_uses_presence_bit,
     _session_creation_flag_matchmaking,
-    _session_creation_flag_group,
+    _session_creation_uses_arbitration_bit,
 
     k_session_creation_flag_count
 };
@@ -82,7 +82,7 @@ enum e_network_join_refuse_reason
                                                          // change_local_state_peer_joining: the host address is our own
     _network_join_refuse_reason_could_not_connect = 2,   // not in March; idle_peer_joining: no secure connection in time
     _network_join_refuse_reason_join_timed_out = 3,      // not in March; idle_peer_joining: no initial updates in time
-    _network_join_refuse_reason_squad_full = 7,         // no March name (not in its table); user_interface_session.cpp
+    _network_join_refuse_reason_session_full = 7,         // no March name (not in its table); user_interface_session.cpp
     _network_join_refuse_reason_session_disbanded = 9,
     _network_join_refuse_reason_session_booted = 10,
     _network_join_refuse_reason_address_invalid = 11,   // March name table entry 8 "address-invalid", shifted by 3 like its neighbours
@@ -102,9 +102,9 @@ enum e_network_join_refuse_reason
     _network_join_refuse_reason_peer_version_too_low = 25,
     _network_join_refuse_reason_host_version_too_low = 26,
     _network_join_refuse_reason_holding_in_queue = 27,
-    _network_join_refuse_reason_still_connected = 28,   // March name table entry 25 "still-connected", shifted by 3 like its neighbours
-    _network_join_refuse_reason_local_host = 29,        // March name table entry 26 "local-host", shifted by 3 like its neighbours
-    _network_join_refuse_reason_alternate_host = 30,    // March name table entry 27 "alternate-host", shifted by 3 like its neighbours
+    _network_join_refuse_reason_film_in_progress = 28,   // March name table entry 25 "still-connected", shifted by 3 like its neighbours
+    _network_join_refuse_reason_campaign_in_progress = 29,        // March name table entry 26 "local-host", shifted by 3 like its neighbours
+    _network_join_refuse_reason_user_content_not_permitted = 30,    // March name table entry 27 "alternate-host", shifted by 3 like its neighbours
 };
 
 #endif // NETWORKING_SESSION_NETWORK_SESSION_TYPES_H

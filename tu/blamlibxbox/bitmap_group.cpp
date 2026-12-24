@@ -115,8 +115,8 @@ inline unsigned char bitmap_group_get_xenon_hardware_format(long tag_index, long
         const long resource_index = cached.interleaved ? cached.interleaved_resource_index : index;
         if (absolute_index < render_cache->m_resource_handles.count() &&
             render_cache->m_resource_handles[absolute_index] == cached.resource_handle &&
-            render_cache->m_resource_values[absolute_index] == cached.block &&
-            render_cache->m_resource_pages[absolute_index] == cached.resident_page && cached.block->elements == cached.elements &&
+            render_cache->m_cached_resources[absolute_index] == cached.block &&
+            render_cache->m_cached_resource_snapshots[absolute_index] == cached.resident_page && cached.block->elements == cached.elements &&
             cached.interleaved == ((cached.bitmap->runtime_flags & 0x40) != 0) &&
             (!cached.interleaved || (cached.bitmap->interleaved_resource_index == cached.interleaved_resource_index &&
                 cached.bitmap->interleaved_texture_index == cached.interleaved_texture_index)) &&
@@ -125,7 +125,7 @@ inline unsigned char bitmap_group_get_xenon_hardware_format(long tag_index, long
             if (out_datum)
             {
                 const auto *geometry_cache = resource_cache.m_geometry_storage.m_per_thread_access_cache[thread_index];
-                *out_datum = geometry_cache->m_resource_pages[absolute_index];
+                *out_datum = geometry_cache->m_cached_resource_snapshots[absolute_index];
             }
             *out_entry = cached.bitmap;
             *out_element = c_rasterizer_texture_ref(cached.texture_datum);
@@ -147,11 +147,11 @@ inline unsigned char bitmap_group_get_xenon_hardware_format(long tag_index, long
     const long absolute_index = datum_index_to_absolute_index(handle);
     const long resident_handle = handle != -1 && render_cache ? render_cache->m_resource_handles[absolute_index] : -1;
     const auto *block = resident_handle != -1
-        ? static_cast<const s_bitmap_hardware_texture_block *>(render_cache->m_resource_values[absolute_index]) : nullptr;
+        ? static_cast<const s_bitmap_hardware_texture_block *>(render_cache->m_cached_resources[absolute_index]) : nullptr;
     if (out_datum)
     {
         const auto *geometry_cache = resource_cache.m_geometry_storage.m_per_thread_access_cache[thread_index];
-        *out_datum = geometry_cache->m_resource_pages[absolute_index];
+        *out_datum = geometry_cache->m_cached_resource_snapshots[absolute_index];
     }
     if (!block)
         return false;
@@ -165,7 +165,7 @@ inline unsigned char bitmap_group_get_xenon_hardware_format(long tag_index, long
     if (resident_handle == handle && block->elements && out_element->valid())
     {
         cached = { cache.generation, tag_index, index, bitmaps, entry, textures.address, &reference, block, block->elements,
-            render_cache->m_resource_pages[absolute_index], handle, out_element->get_datum_ref(), true,
+            render_cache->m_cached_resource_snapshots[absolute_index], handle, out_element->get_datum_ref(), true,
             interleaved, entry->interleaved_resource_index, entry->interleaved_texture_index };
     }
 #else

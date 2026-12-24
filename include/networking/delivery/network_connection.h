@@ -31,7 +31,7 @@ public:
         unsigned long timestamp;
         long size_on_wire;
         long round_trip_time;
-        unsigned short acknowledgement_range;
+        unsigned short unretired_window_size;
         unsigned short flags;
     };
     virtual const char *get_client_name() const;
@@ -62,7 +62,7 @@ public:
     }
 public:
     bool m_allocated;
-    bool m_overflowed;
+    bool m_connection_lost;
     const char *m_name;
     c_sliding_window m_incoming_window;
     c_sliding_window m_outgoing_window;
@@ -71,11 +71,11 @@ public:
     s_connection_incoming_packet m_incoming_packets[128];
     s_connection_outgoing_packet m_outgoing_packets[128];
     long m_highest_acknowledged_sequence_number;
-    long m_last_transmitted_incoming_sequence_number;
-    long m_last_retired_incoming_sequence_number;
-    bool m_incoming_window_closed;
-    bool m_remote_window_closed;
-    long m_retire_time;
+    long m_highest_incoming_acknowledged_sequence_number;
+    long m_highest_incoming_known_retired_sequence_number;
+    bool m_incoming_window_fully_retired;
+    bool m_outgoing_window_fully_retired;
+    long m_current_timeout_msec;
 };
 
 #endif // NETWORKING_DELIVERY_NETWORK_CONNECTION_H

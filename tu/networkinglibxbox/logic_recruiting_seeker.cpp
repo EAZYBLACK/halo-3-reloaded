@@ -68,13 +68,13 @@ bool c_recruiting_seeker::search_begin(e_controller_index controller_index, long
     initialize();
     controller = controller_index;
     start_time = network_time_get();
-    flags.set(_recruiting_seeker_flag_bit1, false);
+    flags.set(_recruiting_seeker_expect_local_machine_in_search_results_bit, false);
     playlist = playlist_index;
     if (!((c_session_tracker *)&session_tracker_globals)->allocate_storage(1, 2, quality))
-        flags.set(_recruiting_seeker_flag_bit5, true);
+        flags.set(_recruiting_seeker_search_failed_bit, true);
     else
-        flags.set(_recruiting_seeker_flag_bit0, true);
-    return flags.test(_recruiting_seeker_flag_bit0);
+        flags.set(_recruiting_seeker_search_in_progress_bit, true);
+    return flags.test(_recruiting_seeker_search_in_progress_bit);
 }
 
 
@@ -83,11 +83,11 @@ void c_recruiting_seeker::update_session_search()
     long session_count;
     long session_index;
     s_network_session_tracker_session_status status;
-    if (!flags.test(_recruiting_seeker_flag_bit2) && !flags.test(_recruiting_seeker_flag_bit4))
+    if (!flags.test(_recruiting_seeker_online_search_in_progress_bit) && !flags.test(_recruiting_seeker_online_search_results_being_tracked_bit))
         update_online_session_search_initiate();
-    if (flags.test(_recruiting_seeker_flag_bit2))
+    if (flags.test(_recruiting_seeker_online_search_in_progress_bit))
         update_online_session_search();
-    if (flags.test(_recruiting_seeker_flag_bit4)) {
+    if (flags.test(_recruiting_seeker_online_search_results_being_tracked_bit)) {
         session_count = session_tracker_globals.count;
         for (session_index = 0; session_index < session_count; ++session_index)
         {
@@ -98,7 +98,7 @@ void c_recruiting_seeker::update_session_search()
             if (!((c_session_tracker *)&session_tracker_globals)->get_session_data(session_index, &session_data))
             {
                 ::network_session_tracker_mark_session_unsuitable(&session_data.description,
-                    _session_unsuitable_session_data_unavailable);
+                    _session_unsuitable_failed_to_get_session_data);
                 continue;
             }
         }
@@ -149,7 +149,7 @@ void c_recruiting_seeker::update_online_session_search()
     switch (status) {
     case _online_session_search_status_none: failed = true; break;
     case _online_session_search_status_pending: cleanup = false; break;
-    case _online_session_search_status_success: search_complete = true; break;
+    case _online_session_search_complete: search_complete = true; break;
     case _online_session_search_status_failure: failed = true; break;
     // match: 0x45c138: default __assume(0) omits the cmplwi-3/bgt status guard, keeps bl get_status hoisted, and pins the bool color r11
     default: __assume(0);
@@ -161,7 +161,7 @@ void c_recruiting_seeker::update_online_session_search()
         if (!logic_recruiting_seeker_online_search_get_results(&results)) {
             failed = true;
         } else {
-            flags.set(_recruiting_seeker_flag_bit4, true);
+            flags.set(_recruiting_seeker_online_search_results_being_tracked_bit, true);
             m_searches[m_current_session_search_index].stats.count = results.count;
             m_searches[m_current_session_search_index].stats.finish = network_time_get();
             time = network_time_get();
@@ -191,7 +191,7 @@ void c_recruiting_seeker::update_online_session_search()
         }
     }
     if (failed) mark_current_session_search_query_failed();
-    if (cleanup) flags.set(_recruiting_seeker_flag_bit2, false);
+    if (cleanup) flags.set(_recruiting_seeker_online_search_in_progress_bit, false);
 }
 
 static __forceinline long logic_recruiting_seeker_session_count() { return session_tracker_globals.count; }
@@ -234,7 +234,7 @@ void c_recruiting_seeker::update_tracked_session_statistics()
         }
     }
     if (stats->c4 + stats->c5 == session_count)
-        flags.set(_recruiting_seeker_flag_bit4, false);
+        flags.set(_recruiting_seeker_online_search_results_being_tracked_bit, false);
 }
 
 
@@ -297,7 +297,7 @@ void c_recruiting_seeker::mark_current_session_search_query_failed()
     m_failure_count++;
     m_searches[m_current_session_search_index].stats.failures++;
     m_searches[m_current_session_search_index].stats.failure_time = network_time_get();
-    flags.set(_recruiting_seeker_flag_bit3, true);
+    flags.set(_recruiting_seeker_online_search_failed_bit, true);
 }
 
 void c_recruiting_seeker::build_online_query_from_query(const s_recruiting_session_search_query *search_query, s_online_session_search_parameters *parameters)

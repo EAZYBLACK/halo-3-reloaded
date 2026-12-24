@@ -123,9 +123,9 @@ bool unit_phase_update(long object_index, s_animation_control_data *control_data
         s_state_changes_requested requested;
         requested.goals.clear();
         requested.transition.clear();
-        requested.primary.clear();
+        requested.state_flags.clear();
         motor_animation_build_state_change_settings_from_control_data(object_index, &local_control, &requested, &settings);
-        motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, local_control.moved);
+        motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, local_control.state_is_urgent);
     }
     return true;
 }

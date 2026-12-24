@@ -42,9 +42,9 @@ public:
     c_editable_property<real_point2d> profile_offset;
     c_editable_property<c_contrail_states> profile_rotation;
     c_editable_property<c_contrail_states> profile_rotation_rate;
-    union { unsigned short flags; unsigned short profile_type; };
-    unsigned char first_flag;
-    unsigned char second_flag;
+    union { unsigned short flags; unsigned short appearance_flags; };
+    unsigned char profile_type;
+    unsigned char ngon_sides;
     // The render block is viewed as a render method when submitted (as in s_effect_entry).
     union {
         c_render_method shader;
@@ -59,7 +59,7 @@ public:
             long shader_atmosphere_index;
         };
     };
-    union { long prediction_atom_index; unsigned short appearance_flags; };
+    long prediction_atom_index;
     real_vector2d uv_tiling_rate;
     real_vector2d uv_scroll_rate;
     c_editable_property<c_contrail_states> profile_color;
@@ -81,7 +81,7 @@ typedef char contrail_definition_states_offset[(sizeof(void *) != 4 || offsetof(
 typedef char effect_property_row_size[(sizeof(void *) != 4 || sizeof(s_contrails_property_row) == 0x17c) ? 1 : -1];
 
 typedef char contrail_definition_shader_offset[(offsetof(c_contrail_definition, render_source) == 0x130) ? 1 : -1];
-typedef char contrail_definition_appearance_offset[(offsetof(c_contrail_definition, appearance_flags) == 0x16c) ? 1 : -1];
+typedef char contrail_definition_appearance_offset[(offsetof(c_contrail_definition, appearance_flags) == 0x12c) ? 1 : -1];
 typedef char contrail_definition_uv_offset[(offsetof(c_contrail_definition, uv_tiling_rate) == 0x170) ? 1 : -1];
 typedef char contrail_definition_properties_offset[(offsetof(c_contrail_definition, gpu_properties) == 0x248) ? 1 : -1];
 typedef char contrail_definition_acceleration_offset[(offsetof(c_contrail_definition, profile_self_acceleration) == 0x64) ? 1 : -1];

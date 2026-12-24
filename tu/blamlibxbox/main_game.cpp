@@ -155,7 +155,7 @@ static __forceinline void main_game_user_interface_enter_game_shell()
 {
     long milliseconds = g_user_interface_globals.milliseconds.peek();
     __lwsync();
-    _InterlockedExchange(&g_user_interface_globals.last_input.value, milliseconds);
+    _InterlockedExchange(&g_user_interface_globals.last_event_handled_milliseconds.value, milliseconds);
 }
 
 // @address 0x1f45b8 ?main_menu_launch@@YAXXZ
@@ -247,7 +247,7 @@ void main_game_internal_pregame_load(void)
 void main_game_set_map_memory_stage(long state)
 {
     main_game_physical_memory_stage_push();
-    main_game_globals.state = state;
+    main_game_globals.map_memory_configuration = state;
     for (unsigned long index = 0; index < 8; index++) {
         if (k_main_game_map_memory_callbacks[index].initialize) {
             k_main_game_map_memory_callbacks[index].initialize(static_cast<e_map_memory_configuration>(state));
@@ -298,16 +298,16 @@ void main_game_configure_map_memory(const game_options *options)
     // Stage 6 is the epilogue's, which follows the last mission in the same co-op game.
     const bool distributed_campaign = (stage == 4 || stage == 6) && options &&
         (options->simulation_type == 4 || options->simulation_type == 5);
-    const bool reconfigure = main_game_globals.state > 0 && distributed_campaign != g_map_memory_distributed_campaign;
+    const bool reconfigure = main_game_globals.map_memory_configuration > 0 && distributed_campaign != g_map_memory_distributed_campaign;
     g_map_memory_distributed_campaign = distributed_campaign;
     if ((stage == 4 || stage == 6) && options && options->simulation_type >= 2)
         port_net_note(distributed_campaign ? "campaign netcode: predicted" : "campaign netcode: lockstep");
-    if (main_game_globals.state != stage || reconfigure)
+    if (main_game_globals.map_memory_configuration != stage || reconfigure)
 #else
-    if (main_game_globals.state != stage)
+    if (main_game_globals.map_memory_configuration != stage)
 #endif
     {
-        if (main_game_globals.state > 0)
+        if (main_game_globals.map_memory_configuration > 0)
         {
             for (long index = NUMBEROF(k_main_game_map_memory_callbacks) - 1; index >= 0; index--)
             {
@@ -315,7 +315,7 @@ void main_game_configure_map_memory(const game_options *options)
                     k_main_game_map_memory_callbacks[index].dispose();
             }
             physical_memory_pop_stage(4);
-            main_game_globals.state = 0;
+            main_game_globals.map_memory_configuration = 0;
         }
         if (stage > 0)
             main_game_set_map_memory_stage(stage);
@@ -398,7 +398,7 @@ void main_menu_build_game_options(game_options *options)
             options->game_mode = 2;
             options->map_id = (e_map_id)k_probe_multiplayer_maps[index].map_id;
             csnzprintf(options->scenario_path, sizeof(options->scenario_path), "%s%s", "d:\\maps\\", probe_map);
-            game_engine_variant_initialize_default(&options->game_variant, engine);
+            game_engine_variant_initialize_default(&options->multiplayer_variant, engine);
             options->map_variant.create_default(options->map_id);
             if (const char *probe_film = getenv("HALO3_PROBE_RECORD_FILM"))
                 options->record_saved_film = atol(probe_film) != 0;
@@ -408,7 +408,7 @@ void main_menu_build_game_options(game_options *options)
     // Match retail Campaign Lobby's user_interface_controller_get_campaign_progress() default (4 = none)
     // instead of memset's 0 (Easy completed), which breaks 040_voi's campaign_is_finished_normal check.
     if (getenv("HALO3_PROBE_MAP") != 0)
-        options->players[0].configuration.client.bungienet_user_role = 4;
+        options->players[0].configuration.client.campaign_difficulty_completed = 4;
     // tmp/rumble_splitscreen + tmp/coop_4p: with HALO3_PROBE_MAP, HALO3_LOCAL_PLAYERS=2..4 adds local players 1..N-1
     // (split screen), player n on user n and controller n with its own identifier (and in multiplayer its own team), as
     // each local player who joins the lobby is: the probe's stand-in for signing in on controllers 2..4 in the lobby.
@@ -451,7 +451,7 @@ extern "C" void main_menu_update_launch_options(void)
 {
     game_options options;
     main_menu_build_game_options(&options);
-    game_engine_variant_validate(&options.game_variant);
+    game_engine_variant_validate(&options.multiplayer_variant);
     if (!map_variant_is_valid((const s_map_variant_validation *)&options.map_variant))
         options.map_variant.create_default((e_map_id)options.map_variant.map_id);
     main_game_set_pending_options(&options);
@@ -552,9 +552,9 @@ extern "C" void main_game_set_pending_options(const game_options *options)
 {
     if (options != 0)
         memcpy(&main_game_globals.options, options, sizeof(main_game_globals.options));
-    main_game_globals.game_change_in_progress = 1;
-    main_game_globals.game_unload_pending = (options == 0);
-    main_game_globals.game_change_time = GetTickCount();
+    main_game_globals.map_change_pending = 1;
+    main_game_globals.map_change_pending_unload = (options == 0);
+    main_game_globals.map_change_initiate_time = GetTickCount();
     if (options == 0) {
         if (!network_life_cycle_globals_get()->initialized) network_life_cycle_end();
         else if (network_life_cycle_globals_get()->manager.m_current_state == 0) network_life_cycle_end();
@@ -716,15 +716,15 @@ bool main_game_start(const game_options *options)
     state.current[0] = 0;
     state.current[1] = 0;
     scenario_apply_zone_set_change(zone_set_index, 0, 0, 0, &state, 0, true);
-    game_create_objects(_game_create_mode_lock);
+    game_create_objects(_game_create_from_main);
     game_create_players();
     bool zone_set_switched = false;
     if (scenario_switch_zone_set(zone_set_index, true))
         zone_set_switched = true;
     if (zone_set_switched)
     {
-        game_start(_game_create_mode_lock);
-        main_game_create_ai(_game_create_mode_lock);
+        game_start(_game_create_from_main);
+        main_game_create_ai(_game_create_from_main);
         success = true;
     }
     if (success)
@@ -838,7 +838,7 @@ void main_game_reset_map(bool reset_random_seed)
     unsigned long old_structure_bsp_mask = game_globals->active_structure_bsp_mask;
     unsigned long zone_set_bsp_mask;
     if (zone_set_index != -1)
-        zone_set_bsp_mask = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].bsp_active_mask;
+        zone_set_bsp_mask = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].bsp_zone_flags;
     else
         zone_set_bsp_mask = 0;
     unsigned long active_designer_zone_mask = game_globals->active_designer_zone_mask;
@@ -926,7 +926,7 @@ extern "C" unsigned char main_game_load_scenario(game_options *options)
                     scenario_get_bsp_state(&out_state);
                     s_scenario_zone_set *entries = (s_scenario_zone_set *)scenario_definition->zone_sets.address;
                     s_scenario_zone_set *entry = &entries[zone_set_index];
-                    out_state.required_structure_bsp_mask |= entry->bsp_active_mask;
+                    out_state.required_structure_bsp_mask |= entry->bsp_zone_flags;
                     out_state.required_cinematic_zone_mask |= entry->cinematic_zones;
                     out_state.required_designer_zone_mask |= entry->designer_zone_required_mask;
                     long zone_data = scenario_zone_set_get_data();
@@ -1042,16 +1042,16 @@ bool main_game_change_immediate(const game_options *options)
 #if !defined(_XBOX) || defined(__clang__)
                         // Preparing a checkpoint can re-enter main_game_change_immediate.
                         // Consume the Resume request once, before changing maps.
-                        long controller_index = _InterlockedExchange(&g_user_interface_globals.active_controller.value, -1);
+                        long controller_index = _InterlockedExchange(&g_user_interface_globals.reload_from_persistent_storage_controler_at_next_map_load.value, -1);
 #else
-                        long controller_index = g_user_interface_globals.active_controller.peek();
+                        long controller_index = g_user_interface_globals.reload_from_persistent_storage_controler_at_next_map_load.peek();
 #endif
                         if (controller_index != -1)
                         {
                             game_state_try_and_load_from_persistent_storage((e_controller_index)controller_index);
 #if defined(_XBOX) && !defined(__clang__)
                             __lwsync();
-                            _InterlockedExchange(&g_user_interface_globals.active_controller.value, -1);
+                            _InterlockedExchange(&g_user_interface_globals.reload_from_persistent_storage_controler_at_next_map_load.value, -1);
 #endif
                         }
                     }

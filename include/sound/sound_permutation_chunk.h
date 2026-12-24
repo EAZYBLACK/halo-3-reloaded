@@ -5,11 +5,11 @@
 // bounds, and flags packed with the sample size.
 struct s_sound_permutation_chunk
 {
-    long resource_index;
+    long file_offset_internal;
     long flags_and_sample_size;
     long cache_index;
-    unsigned long first_sample;
-    unsigned long last_sample;
+    unsigned long xma2_source_buffer_sample_start;
+    unsigned long xma2_source_buffer_sample_end;
 
     __forceinline long get_sample_size() const { return flags_and_sample_size & 0x03ffffff; }
     __forceinline bool test_flag(long bit) const { return (flags_and_sample_size & (1UL << (bit + 26))) != 0; }

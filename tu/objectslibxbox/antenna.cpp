@@ -55,7 +55,7 @@ struct antenna_vertex_definition {
 };
 struct antenna_definition {
     long marker_name;
-    s_tag_reference bitmap;
+    s_tag_reference texture;
     s_tag_reference physics;
     float spring_strength_coefficient;
     float falloff_pixels;
@@ -63,7 +63,7 @@ struct antenna_definition {
     float point_of_bend;
     float starting_bend;
     float ending_bend;
-    float length;
+    float runtime_total_length;
     long vertex_count;
     TAG_POINTER(antenna_vertex_definition) vertices;
     TAG_POINTER(void) vertex_definition;
@@ -71,7 +71,7 @@ struct antenna_definition {
 
 typedef char antenna_vertex_definition_size[(sizeof(antenna_vertex_definition) == 0x40) ? 1 : -1];
 typedef char antenna_definition_size[(sizeof(antenna_definition) == 0x4c) ? 1 : -1];
-typedef char antenna_bitmap_index_offset[(offsetof(antenna_definition, bitmap) + offsetof(s_tag_reference, index) == 0x10) ? 1 : -1];
+typedef char antenna_bitmap_index_offset[(offsetof(antenna_definition, texture) + offsetof(s_tag_reference, index) == 0x10) ? 1 : -1];
 typedef char antenna_physics_index_offset[(offsetof(antenna_definition, physics) + offsetof(s_tag_reference, index) == 0x20) ? 1 : -1];
 
 static __forceinline void antenna_data_make_invalid(s_data_array *array)
@@ -109,7 +109,7 @@ void antenna_delete(long antenna_index)
 void antenna_get_sorting_position(long antenna_index, real_point3d *position, s_location *location, long *object_index)
 {
     antenna_datum *antenna = datum_get<antenna_datum>(g_antenna_data, antenna_index);
-    *position = antenna->position;
+    *position = antenna->last_attachment_location;
     *object_index = antenna->object_index;
     object_get_location(antenna->object_index, location);
 }
@@ -147,21 +147,21 @@ long antenna_new(long tag_index, long object_index, real_matrix4x3 *matrix)
         {
             s_data_array *data = g_antenna_data;
             antenna_datum *antenna = datum_get<antenna_datum>(data, index);
-            antenna->initialized = true;
+            antenna->first_update = true;
             antenna->active = definition->vertex_count < 2;
             antenna->tag_index = tag_index;
             antenna->object_index = object_index;
-            antenna->position.y = 0.0f;
-            antenna->position.x = 0.0f;
-            antenna->position.z = 0.0f;
-            antenna->last_update_time = -1;
+            antenna->last_attachment_location.y = 0.0f;
+            antenna->last_attachment_location.x = 0.0f;
+            antenna->last_attachment_location.z = 0.0f;
+            antenna->last_update_index = -1;
             antenna_vertex *vertex = antenna->vertices;
-            antenna_initialize_vertex(vertex, &antenna->position);
-            real_point3d base = antenna->position;
+            antenna_initialize_vertex(vertex, &antenna->last_attachment_location);
+            real_point3d base = antenna->last_attachment_location;
             vertex = &antenna->vertices[1];
             vertex->flags = 0;
             set_real_vector3d(&vertex->velocity, 0.0f, 0.0f, 0.0f);
-            float length = definition->length;
+            float length = definition->runtime_total_length;
             float *tip_z = &vertex->position.z;
             vertex->position.x = base.x + length * 0.0f;
             vertex->position.y = base.y + length * 0.0f;
@@ -182,9 +182,9 @@ void antenna_update_attachment(antenna_datum *datum, antenna_definition *definit
     *vector = marker.matrix.forward;
     scenario_location_from_point(location, &marker.matrix.position);
     real_vector3d delta;
-    delta.i = point->x - datum->position.x;
-    delta.j = point->y - datum->position.y;
-    delta.k = point->z - datum->position.z;
+    delta.i = point->x - datum->last_attachment_location.x;
+    delta.j = point->y - datum->last_attachment_location.y;
+    delta.k = point->z - datum->last_attachment_location.z;
     if (fabsf(delta.i) > 1.0f || fabsf(delta.j) > 1.0f || fabsf(delta.k) > 1.0f) {
         for (short i = 0; i < 2; i++) {
             antenna_vertex *vertex = &datum->vertices[i];
@@ -194,7 +194,7 @@ void antenna_update_attachment(antenna_datum *datum, antenna_definition *definit
         }
     }
     // match: 0x37d9e8: pointer __restrict qualifier prevents alias reload
-    real_point3d *__restrict position = &datum->position;
+    real_point3d *__restrict position = &datum->last_attachment_location;
     *position = *point;
 }
 
@@ -202,14 +202,14 @@ void antenna_update_attachment(antenna_datum *datum, antenna_definition *definit
 extern "C" float antenna_compute_sprite_width_scale(antenna_definition *definition, long vertex_index, float width)
 {
     float result = 0.0f;
-    if (definition->bitmap.index != -1) {
+    if (definition->texture.index != -1) {
         const short &sequence_index = definition->vertices[vertex_index].sequence_index;
-        bitmap_group *bitmap_definition = antenna_get_bitmap_definition(definition->bitmap.index);
+        bitmap_group *bitmap_definition = antenna_get_bitmap_definition(definition->texture.index);
         if (sequence_index >= 0 && sequence_index < bitmap_definition->sequences.count) {
             bitmap_sequence *sequence = &((bitmap_sequence *)bitmap_definition->sequences.address)[sequence_index];
             if (sequence->sprites.count != 0) {
                 bitmap_sprite *sprite = (bitmap_sprite *)sequence->sprites.address;
-                bitmap_data *bitmap = antenna_try_get_bitmap(definition->bitmap.index, sprite->bitmap_index);
+                bitmap_data *bitmap = antenna_try_get_bitmap(definition->texture.index, sprite->bitmap_index);
                 if (bitmap != 0) {
                     float sprite_width = (sprite->bounds.x1 - sprite->bounds.x0) * bitmap->width
                         - bitmap_definition->sprite_spacing * 2.0f - 1.0f;
@@ -287,7 +287,7 @@ extern "C" void antenna_render_transparent(void *user_data, unsigned short anten
 }
 
 static __forceinline float antenna_spring_reach(const antenna_definition *definition)
-{ return definition->length * definition->point_of_bend; }
+{ return definition->runtime_total_length * definition->point_of_bend; }
 
 
 static __forceinline real_point3d *compute_resting_tip(const real_point3d *point,
@@ -334,7 +334,7 @@ extern "C" void antenna_compute_render_vectors(const antenna_datum *datum, real_
     antenna_copy_endpoint(&datum->vertices[0].position, first);
     const antenna_definition *definition = (const antenna_definition *)tag_get(NONE, (datum->tag_index));
     antenna_copy_endpoint(&datum->vertices[1].position, second);
-    *acceleration = datum->acceleration;
+    *acceleration = datum->attachment_vector;
     float length = antenna_spring_reach(definition);
     real_point3d resting_tip;
     compute_resting_tip(first, acceleration, length, &resting_tip);
@@ -370,7 +370,7 @@ void antenna_render_proper(antenna_datum *antenna, antenna_definition *definitio
             vector_from_points3d(&previous, &point, &direction);
             float width = antenna_compute_sprite_width_scale(definition, vertex_index, sqrtf(magnitude_squared3d(&direction)));
             if (width > 0.0f)
-                build_sprite(definition->bitmap.index, 1, vertex->sequence_index, 0, &previous, &direction, 0.0f, width, 0, &vertex->color);
+                build_sprite(definition->texture.index, 1, vertex->sequence_index, 0, &previous, &direction, 0.0f, width, 0, &vertex->color);
             previous = point;
         }
     }
@@ -381,17 +381,17 @@ void antenna_render_proper(antenna_datum *antenna, antenna_definition *definitio
 // @address 0x37d628
 void antenna_update(antenna_datum *antenna, antenna_definition *definition, float delta_time)
 {
-    bool update = game_in_progress() && tls_game_time_globals()->time > antenna->last_update_time;
+    bool update = game_in_progress() && tls_game_time_globals()->time > antenna->last_update_index;
     s_location location;
     real_point3d attachment_point;
     real_vector3d attachment_vector;
     antenna_update_attachment(antenna, definition, &location, &attachment_point, &attachment_vector);
-    antenna->acceleration = attachment_vector;
+    antenna->attachment_vector = attachment_vector;
     if (!antenna->active && update)
     {
         real_point3d previous_point;
         real_point3d previous_endpoint;
-        antenna->last_update_time = tls_game_time_globals()->time;
+        antenna->last_update_index = tls_game_time_globals()->time;
         float inverse_time = 1.0f / 0.0333f;
         for (long vertex_index = 0; vertex_index < 2; vertex_index++)
         {
@@ -420,7 +420,7 @@ void antenna_update(antenna_datum *antenna, antenna_definition *definition, floa
                 offset.j = point.y - previous_point.y;
                 offset.k = point.z - previous_point.z;
                 float distance = sqrtf(magnitude_squared3d(&offset));
-                float scale = definition->length / distance;
+                float scale = definition->runtime_total_length / distance;
                 real_point3d constrained;
                 point_from_line3d(&previous_point, &offset, scale, &constrained);
                 point.x = (1.0f - spring) * constrained.x + spring * previous_endpoint.x;
@@ -434,7 +434,7 @@ void antenna_update(antenna_datum *antenna, antenna_definition *definition, floa
             if (normalize3d(&axis) == 0.0f)
                 axis = *global_left3d;
             real_vector3d rotated;
-            scale_vector3d(global_up3d, definition->length, &rotated);
+            scale_vector3d(global_up3d, definition->runtime_total_length, &rotated);
             float angle = angle_between_vectors3d(&up, &direction);
             float rotation_cosine = (float)cos(angle);
             float rotation_sine = (float)sin(angle);

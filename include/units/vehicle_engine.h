@@ -7,12 +7,12 @@
 // Note: "toruqe" is the established spelling used by this interface; keep it as is.
 struct s_toruqe_curve_definition
 {
-    float start;
-    float peak;
-    float peak_rpm_fraction;
+    float min_torque;
+    float max_torque;
+    float peak_torque_scale;
     float exponent;
-    float end;
-    float overrun;
+    float torque_at_max_angular_velocity;
+    float torque_at_2x_max_angular_velocity;
 };
 
 struct s_vehicle_gear_definition
@@ -28,7 +28,7 @@ struct s_vehicle_gear_definition
 struct s_vehicle_engine_definition
 {
     float engine_moment;
-    float maximum_rpm;
+    float engine_max_angular_velocity;
     s_tag_block gears;
     s_tag_reference shift_sound;
 };
@@ -46,22 +46,22 @@ typedef char vehicle_engine_shift_sound_offset[(offsetof(s_vehicle_engine_defini
 // The leading words hold throttle, rpm and load torque, followed by gears and shift timing counters.
 struct s_vehicle_engine
 {
-    float throttle;
-    float rpm;
-    float load_torque;
+    float cruising_to_loaded_transition;
+    float engine_angular_velocity;
+    float torque_from_wheels;
     signed char gear;
     signed char desired_gear;
-    unsigned char fade_ticks;
+    unsigned char shift_counter;
     unsigned char clutch_in_ticks;
-    unsigned char idle_ticks;
-    unsigned char up_ticks;
-    unsigned char down_ticks;
+    unsigned char ticks_in_gear;
+    unsigned char ticks_above_shift_threshold;
+    unsigned char ticks_below_shift_threshold;
 };
 
 typedef char vehicle_engine_size[(sizeof(s_vehicle_engine) == 0x14) ? 1 : -1];
 typedef char vehicle_engine_gear_offset[(offsetof(s_vehicle_engine, gear) == 0xc) ? 1 : -1];
-typedef char vehicle_engine_fade_ticks_offset[(offsetof(s_vehicle_engine, fade_ticks) == 0xe) ? 1 : -1];
-typedef char vehicle_engine_up_ticks_offset[(offsetof(s_vehicle_engine, up_ticks) == 0x11) ? 1 : -1];
+typedef char vehicle_engine_shift_counter_offset[(offsetof(s_vehicle_engine, shift_counter) == 0xe) ? 1 : -1];
+typedef char vehicle_engine_ticks_above_shift_threshold_offset[(offsetof(s_vehicle_engine, ticks_above_shift_threshold) == 0x11) ? 1 : -1];
 
 // Functions defined in tu/objectslibxbox/vehicle_engine.cpp that other units call.
 

@@ -169,10 +169,10 @@ static __forceinline void gui_start_menu_hq_service_record_file_share_start_enum
     s_file_share_enumerator_state *enumerator, unsigned __int64 owner_xuid, unsigned __int64 target_xuid)
 {
     enumerator->m_xuid = owner_xuid;
-    enumerator->m_state = 0;
+    enumerator->m_request_result = 0;
     enumerator->m_quota_bytes = 0;
     enumerator->m_quota_slots = 0;
-    enumerator->m_owner_xuid = target_xuid;
+    enumerator->m_share_xuid = target_xuid;
     enumerator->m_visible_slots = 0;
     enumerator->started = true;
 }
@@ -261,13 +261,13 @@ void c_load_file_share_choose_category_screen_message::apply_initial_state(c_gui
     destination->m_e = m_quota_total;
     destination->m_d = m_quota_used;
     destination->m_c = m_slot_index;
-    destination->m_b = m_player_xuid;
-    destination->m_a = m_owner_xuid;
+    destination->m_b = m_share_xuid;
+    destination->m_a = m_user_xuid;
 }
 
 void c_load_file_share_choose_item_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
-    ((c_gui_start_menu_hq_service_record_file_share_choose_item *)screen_widget)->setup(m_owner_xuid, m_player_xuid,
+    ((c_gui_start_menu_hq_service_record_file_share_choose_item *)screen_widget)->setup(m_user_xuid, m_share_xuid,
         m_slot_index, m_quota_used, m_quota_total, (e_saved_game_file_type)m_file_type);
 }
 
@@ -277,7 +277,7 @@ void c_load_file_share_item_selected_screen_message::apply_initial_state(c_gui_s
     c_gui_start_menu_hq_service_record_file_share_item_selected *__restrict destination =
         (c_gui_start_menu_hq_service_record_file_share_item_selected *)screen_widget;
     destination->m_size = m_slot_index;
-    destination->m_player_xuid = m_player_xuid;
+    destination->m_player_xuid = m_share_xuid;
     destination->m_owner_xuid = m_owner_xuid;
     memcpy(&destination->m_file_share_slot, &m_slot, sizeof(m_slot));
     destination->m_identity.identity = m_identity;
@@ -338,7 +338,7 @@ void c_gui_file_share_slots_datasource::update()
             }
             ++m_slot_count;
         }
-        if (m_show_quota && m_slot_count > 0)
+        if (m_is_owner && m_slot_count > 0)
         {
             s_player_marketplace_user *user = &g_player_marketplace_users[m_controller_index];
             g_player_marketplace_users[m_controller_index].controller_index = m_controller_index;
@@ -456,7 +456,7 @@ bool c_gui_file_share_slots_datasource::get_string_id_value(long element_handle,
             else
             {
                 result = true;
-                *value = m_show_quota ? _start_menu_string_empty_owner : _start_menu_string_empty;
+                *value = m_is_owner ? _start_menu_string_empty_owner : _start_menu_string_empty;
             }
         }
     }
@@ -481,7 +481,7 @@ void c_gui_start_menu_hq_service_record_file_share::post_initialize()
 c_gui_bitmap_widget *c_gui_start_menu_hq_service_record_file_share::create_bitmap_widget(
     const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name == _start_menu_string_game_variant)
+    if (definition->widget_identifier == _start_menu_string_game_variant)
         return new(0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     return new(0, 0, _ui_allocation_marker_dummy) c_gui_bitmap_widget();
 }
@@ -532,7 +532,7 @@ void c_gui_start_menu_hq_service_record_file_share::initialize()
     }
 
     c_online_file_manager *manager = (c_online_file_manager *)(&g_online_file_manager);
-    m_enumerator.m_active_transfer_token = manager->m_active_transfer_tracker.m_refresh_count;
+    m_enumerator.m_active_transfer_token = manager->m_active_transfer_tracker.m_file_share_changed_dirty_token;
     e_controller_index controller_index = get_any_responding_controller();
     g_player_marketplace_users[controller_index].controller_index = controller_index;
     m_controller_state = g_player_marketplace_users[controller_index].controller_state;
@@ -552,10 +552,10 @@ static __forceinline void gui_start_menu_hq_service_record_file_share_update_res
     s_file_share_enumerator_state *enumerator, unsigned __int64 owner_xuid, unsigned __int64 target_xuid)
 {
     enumerator->m_xuid = owner_xuid;
-    enumerator->m_state = 0;
+    enumerator->m_request_result = 0;
     enumerator->m_quota_bytes = 0;
     enumerator->m_quota_slots = 0;
-    enumerator->m_owner_xuid = target_xuid;
+    enumerator->m_share_xuid = target_xuid;
     enumerator->m_visible_slots = 0;
 }
 
@@ -568,7 +568,7 @@ void c_gui_start_menu_hq_service_record_file_share::dispose()
 
 __forceinline c_gui_file_share_slots_datasource::c_gui_file_share_slots_datasource(
     c_online_files_enumerator *enumerator, long controller_index, bool show_quota)
-    : m_enumerator(enumerator), m_controller_index(controller_index), m_slot_count(0), m_show_quota(show_quota)
+    : m_enumerator(enumerator), m_controller_index(controller_index), m_slot_count(0), m_is_owner(show_quota)
 {
 }
 
@@ -679,7 +679,7 @@ void c_gui_start_menu_hq_service_record_file_share::update_slots()
         c_gui_bitmap_widget *icon =
             (c_gui_bitmap_widget *)item->get_child_widget(_gui_bitmap_widget, _start_menu_string_transfers);
         if (icon)
-            icon->m_bitmap_override = frame;
+            icon->m_override_sprite_frame = frame;
         gui_start_menu_hq_service_record_file_share_set_child_flag(item, _gui_bitmap_widget,
             _start_menu_string_transfers, transferring && status.state != 1 && status.state != 5);
         gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget,
@@ -691,10 +691,10 @@ void c_gui_start_menu_hq_service_record_file_share::update_slots()
         gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_bnet_pro_background, has_first);
         gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_bnet_pro_logo, has_first);
         gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_bnet_pro_important, has_first && has_second);
-        if (bitmap && !image_requested && bitmap->bitmap_index == -1)
+        if (bitmap && !image_requested && bitmap->m_async_task_id == -1)
         {
             gui_start_menu_hq_service_record_file_share_set_map_image(bitmap, data, element_handle, 1);
-            image_requested = bitmap->bitmap_index != -1;
+            image_requested = bitmap->m_async_task_id != -1;
         }
     }
 }
@@ -718,7 +718,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_update_quota(c_gui_s
         int slot_index = 0;
         screen->m_quota_used = 0;
         if (slot_count > 0) {
-            const s_file_share_enumerator_slot *file_share_slot = ((const c_online_files_enumerator *)&screen->m_enumerator)->m_slots;
+            const s_file_share_enumerator_slot *file_share_slot = ((const c_online_files_enumerator *)&screen->m_enumerator)->m_online_files;
             do {
                 if (slot_index >= 0 && (unsigned int)slot_index < 25 && file_share_slot != 0 && file_share_slot->state == 2) {
                     screen->m_quota_used = (&file_share_slot->description.metadata)->size_in_bytes + (unsigned long)screen->m_quota_used;
@@ -993,7 +993,7 @@ static __forceinline long gui_start_menu_hq_service_record_file_share_find_trans
     internal_critical_section_enter(29);
     for (long index = 0; index < tracker->m_transfer_count; index++)
     {
-        if (tracker->m_transfers[index].status.owner_xuid == owner_xuid && tracker->m_transfers[index].status.slot == slot)
+        if (tracker->m_transfers[index].status.share_identifier == owner_xuid && tracker->m_transfers[index].status.slot == slot)
         {
             transfer_index = index;
             break;
@@ -1157,7 +1157,7 @@ bool c_gui_start_menu_hq_service_record_file_share::handle_list_item_chosen(
 void c_gui_start_menu_hq_service_record_file_share::update(unsigned long current_milliseconds)
 {
     c_online_file_manager *manager = (c_online_file_manager *)&g_online_file_manager;
-    long dirty_token = manager->m_active_transfer_tracker.m_refresh_count;
+    long dirty_token = manager->m_active_transfer_tracker.m_file_share_changed_dirty_token;
     e_controller_index controller_index = get_any_responding_controller();
     g_player_marketplace_users[controller_index].controller_index = controller_index;
     long controller_state = g_player_marketplace_users[controller_index].controller_state;
@@ -1245,7 +1245,7 @@ typedef char file_share_content_available_offset[(sizeof(void *) != 4
 typedef char file_share_quota_bytes_offset[(sizeof(void *) != 4
     || (offsetof(c_gui_start_menu_hq_service_record_file_share, m_enumerator) + offsetof(s_file_share_enumerator_state, m_quota_bytes) == 23344)) ? 1 : -1];
 typedef char file_share_enumerator_slots_offset[(sizeof(void *) != 4
-    || (offsetof(c_gui_start_menu_hq_service_record_file_share, m_enumerator) + offsetof(c_online_files_enumerator, m_slots) == 23880)) ? 1 : -1];
+    || (offsetof(c_gui_start_menu_hq_service_record_file_share, m_enumerator) + offsetof(c_online_files_enumerator, m_online_files) == 23880)) ? 1 : -1];
 
 // @address 0x74fc94 g_file_share_selected_slot
 extern "C" { long g_file_share_selected_slot = -1; }

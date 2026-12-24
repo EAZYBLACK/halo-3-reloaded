@@ -7,9 +7,9 @@
 
 enum e_terminal_state
 {
-    _terminal_state_inactive,
+    _terminal_state_default,
     _terminal_state_activating,
-    _terminal_state_active,
+    _terminal_state_ui,
     k_terminal_state_count
 };
 

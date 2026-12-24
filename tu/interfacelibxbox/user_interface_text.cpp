@@ -247,7 +247,7 @@ static __forceinline void user_interface_text_global_string_get(long string_id, 
     if (string_id != -1) {
         const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
         if (globals) {
-            long string_list_index = globals->global_strings.index;
+            long string_list_index = globals->ui_string_list.index;
             if (string_list_index != -1)
                 text_group_get_string(string_list_index, string_id, string);
         }
@@ -448,7 +448,7 @@ void parse_map_load_percent(long, e_utf32, c_static_wchar_string<1024> *string)
     levels_map_datum map;
     if (levels_try_and_get_datum(g_level_globals.map_levels,
             map_id, (s_datum *)&map))
-        progress = ::cache_file_map_progress_helper(_scenario_type_campaign, (char const *)(map.name), _cache_file_progress_fraction);
+        progress = ::cache_file_map_progress_helper(_scenario_type_campaign, (char const *)(map.name), _cache_file_progress_completed);
     string->print(L"%d", (long)(progress * 100.0f));
 }
 

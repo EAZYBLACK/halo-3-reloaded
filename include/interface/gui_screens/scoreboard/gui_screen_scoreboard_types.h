@@ -135,12 +135,12 @@ public:
  enum e_voice_talking_state
  {
   _voice_none = 0,
-  _voice_available,
+  _voice_state_has_voice,
   _voice_talking,
   _voice_private_chat,
   _voice_muted
  };
- c_gui_scoreboard_data(e_controller_index controller) : m_scoreboard_mode(0), count(0), m_controller_index(controller) {}
+ c_gui_scoreboard_data(e_controller_index controller) : m_scoreboard_mode(0), count(0), m_driving_controler(controller) {}
  void update_for_scoreboard_mode(bool teams, bool round);
  e_voice_talking_state get_voice_for_player(long player_index);
  virtual void update();
@@ -152,7 +152,7 @@ public:
  long m_scoreboard_mode;
  s_gui_scoreboard_player_row rows[25];
  long count;
- e_controller_index m_controller_index;
+ e_controller_index m_driving_controler;
  static int scoreboard_sort_proc(const void *a, const void *b);
 };
 

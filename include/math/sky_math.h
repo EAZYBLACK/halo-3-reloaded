@@ -16,8 +16,8 @@ public:
 	void set(float, float, const float *, long);
 
 private:
-	real_vector4d m_samples[512];
-	long m_count;
+	real_vector4d m_control_points[512];
+	long m_num_control_points;
 };
 typedef char spectral_curve_size[(sizeof(c_spectral_curve) == 0x2004) ? 1 : -1];
 

@@ -41,13 +41,13 @@ public:
 private:
   c_animation_id animation_id;
   float thrust;
-  float forward;
+  float speed;
   union { float turn; float animation_weight; };
-  float vertical;
-  float lift_scale;
+  float slide;
+  float speed_anti_gravity_fraction;
 public:
   signed char type;
-  unsigned char count;
+  unsigned char trick_tick;
 private:
   float compute_trick_t(long object_index);
 public:

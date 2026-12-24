@@ -488,7 +488,7 @@ bool voice_lifecycle_out_of_game(void) {
     bool out_of_game = false;
     if (g_voice_interface_globals.initialized) {
         e_voice_lifecycle lifecycle = voice_get_lifecycle();
-        if (lifecycle >= _voice_lifecycle_out_of_game && lifecycle <= _voice_lifecycle_out_of_game_pending) out_of_game = true;
+        if (lifecycle >= _voice_lifecycle_out_of_game && lifecycle <= _voice_lifecycle_out_of_game_team_only) out_of_game = true;
     }
     return out_of_game;
 }
@@ -567,12 +567,12 @@ void voice_interface_set_voice_repeater(void) {
                         if (membership->is_peer_valid(peer_index)) {
                             const s_network_session_peer *peer = membership->get_peer(peer_index);
                             if (local_peer_index != peer_index && peer->properties.nat_type != 3 &&
-                                peer->properties.upstream_bandwidth >= g_network_configuration.minimum_voice_repeater_upstream_bandwidth &&
-                                peer->properties.downstream_bandwidth >= g_network_configuration.minimum_voice_repeater_downstream_bandwidth) {
+                                peer->properties.peer_estimated_downstream_bandwidth_bps >= g_network_configuration.minimum_voice_repeater_upstream_bandwidth &&
+                                peer->properties.peer_estimated_upstream_bandwidth_bps >= g_network_configuration.minimum_voice_repeater_downstream_bandwidth) {
                                 if (peer->properties.connectivity.peer_connectivity_mask == membership->get_peer_valid_mask() &&
-                                    peer->properties.downstream_bandwidth > best_downstream_bandwidth) {
+                                    peer->properties.peer_estimated_upstream_bandwidth_bps > best_downstream_bandwidth) {
                                     repeater_peer_index = peer_index;
-                                    best_downstream_bandwidth = peer->properties.downstream_bandwidth;
+                                    best_downstream_bandwidth = peer->properties.peer_estimated_upstream_bandwidth_bps;
                                 }
                             }
                         }
@@ -670,7 +670,7 @@ static __forceinline bool slot_valid(long index)
 {
     c_simulation_world *state = g_simulation_globals.world;
     bool result = false;
-    if (index >= 0 && index < 16U && state->m_players[index].m_control_index != -1)
+    if (index >= 0 && index < 16U && state->m_players[index].m_player_index != -1)
         result = true;
     return result;
 }
@@ -678,7 +678,7 @@ static __forceinline unsigned char slot_flag(long index)
 {
     c_simulation_world *state = g_simulation_globals.world;
     bool flag = false;
-    if (state->m_players[index].m_control_index != -1)
+    if (state->m_players[index].m_player_index != -1)
         flag = state->m_players[index].m_active;
     return flag;
 }
@@ -1082,7 +1082,7 @@ void voice_interface_update_voice_lifecycle(void) {
                 lifecycle = _voice_lifecycle_out_of_game;
                 break;
             case 2:
-                lifecycle = _voice_lifecycle_out_of_game_pending;
+                lifecycle = _voice_lifecycle_out_of_game_team_only;
                 break;
             case 3:
                 lifecycle = _voice_lifecycle_none;
@@ -1242,10 +1242,10 @@ extern "C" bool voice_try_and_get_hopper_settings(s_voice_hopper_settings *__res
         const c_network_session_parameters *parameters = &(*(c_network_session_parameters *)session->m_session_parameters);
         if (parameters->m_parameters.matchmaking_hopper.get_allowed()) {
             const s_network_session_matchmaking_hopper *hopper = parameters->m_parameters.matchmaking_hopper.get();
-            settings->voice_mode = hopper->stats_write;
-            settings->voice_option_40 = hopper->language_filter;
-            settings->voice_option_44 = hopper->country_code_filter;
-            settings->voice_option_48 = hopper->gamerzone_filter;
+            settings->voice_mode = hopper->pre_match_voice_configuration;
+            settings->voice_option_40 = hopper->in_match_voice_configuration;
+            settings->voice_option_44 = hopper->post_match_voice_configuration;
+            settings->voice_option_48 = hopper->restrict_open_channel;
             settings->teams = hopper->team_game;
             success = true;
         }
@@ -1319,7 +1319,7 @@ static __forceinline bool voice_xenon_out_of_game_lifecycle(bool initialized) {
     bool result = false;
     if (initialized) {
         e_voice_lifecycle lifecycle = voice_get_lifecycle();
-        if (lifecycle >= _voice_lifecycle_out_of_game && lifecycle <= _voice_lifecycle_out_of_game_pending) result = true;
+        if (lifecycle >= _voice_lifecycle_out_of_game && lifecycle <= _voice_lifecycle_out_of_game_team_only) result = true;
     }
     return result;
 }

@@ -490,10 +490,10 @@ bool c_network_session::create_host_session(c_flags<e_session_creation_flags, un
         // match: 0x3e3040: flags value range folds the managed-session call setup.
         __assume(managed_session_flags == 2);
         c_flags<e_managed_session_creation_flags, unsigned char, 4> managed_flags;
-        managed_flags.set(_managed_session_creation_master, creation_flags.test(_session_creation_flag_local));
-        managed_flags.set((e_managed_session_creation_flags)_session_creation_flag_squad, creation_flags.test(_session_creation_flag_squad));
+        managed_flags.set(_managed_session_creation_master, creation_flags.test(_session_creation_master_bit));
+        managed_flags.set((e_managed_session_creation_flags)_session_creation_uses_presence_bit, creation_flags.test(_session_creation_uses_presence_bit));
         managed_flags.set((e_managed_session_creation_flags)_session_creation_flag_matchmaking, creation_flags.test(_session_creation_flag_matchmaking));
-        managed_flags.set((e_managed_session_creation_flags)_session_creation_flag_group, creation_flags.test(_session_creation_flag_group));
+        managed_flags.set((e_managed_session_creation_flags)_session_creation_uses_arbitration_bit, creation_flags.test(_session_creation_uses_arbitration_bit));
         m_managed_session_index = managed_session_create_host(session_class, managed_flags, transport_platform, 0, 0, online_context, managed_session_flags);
         if (m_managed_session_index == -1)
             success = false;
@@ -517,7 +517,7 @@ bool c_network_session::create_host_session(c_flags<e_session_creation_flags, un
                 player_index = (&m_session_membership)->get_next_player(player_index))
             {
                 s_network_session_player *player = &m_session_membership.m_current_membership.players[player_index];
-                player->left_game = group_session;
+                player->player_occupies_a_public_slot = group_session;
             }
             m_session_membership.network_session_set_slot_counts(0, 0, false);
         }
@@ -536,10 +536,10 @@ bool c_network_session::create_host_session(c_flags<e_session_creation_flags, un
                 if (network_session_interface_get_local_user_identifier(user_index, &player_identifier, false))
                 {
                     unsigned __int64 player_xuid = network_session_get_local_user_xuid(user_index);
-                    bool silver_or_gold_live = g_network_session_interface_globals.users[user_index].configuration.client.online;
-                    bool online_enabled = g_network_session_interface_globals.users[user_index].configuration.client.silver;
-                    bool guest = g_network_session_interface_globals.users[user_index].configuration.client.guest;
-                    bool bot = g_network_session_interface_globals.users[user_index].configuration.client.bot;
+                    bool silver_or_gold_live = g_network_session_interface_globals.users[user_index].configuration.client.is_silver_or_gold_live;
+                    bool online_enabled = g_network_session_interface_globals.users[user_index].configuration.client.is_online_enabled;
+                    bool guest = g_network_session_interface_globals.users[user_index].configuration.client.is_user_created_content_allowed;
+                    bool bot = g_network_session_interface_globals.users[user_index].configuration.client.is_friend_created_content_allowed;
                     e_network_join_refuse_reason refuse_reason = can_accept_player_join_request(
                         &player_identifier, 0, user_index, player_xuid, online_enabled, guest, bot, false);
                     if (refuse_reason == _network_join_refuse_reason_none)
@@ -587,8 +587,8 @@ void c_network_session_membership::set_peer_properties(long peer_index, const s_
         if (observer_channel_index != -1) {
             if (!g_network_configuration.observer.disable_bad_client_anticheating)
                 session->m_observer->observer_channel_set_quality_statistics_ignored(observer_channel_index, network_owner_entry_is_pending(this, peer_index));
-            session->m_observer->observer_channel_set_peer_properties(observer_channel_index, peer_properties->upstream_bandwidth,
-                peer_properties->downstream_bandwidth);
+            session->m_observer->observer_channel_set_peer_properties(observer_channel_index, peer_properties->peer_estimated_downstream_bandwidth_bps,
+                peer_properties->peer_estimated_upstream_bandwidth_bps);
         }
         increment_update();
     }
@@ -631,7 +631,7 @@ void c_network_session::check_to_send_peer_leave_request(void)
         s_transport_secure_identifier message;
         memset(&message, 0, sizeof(message));
         managed_session_get_id(m_managed_session_index, &message);
-        send_message_to_peer(_session_message_transmission_type_all, m_session_membership.m_current_membership.host_peer_index,
+        send_message_to_peer(_session_message_fastest, m_session_membership.m_current_membership.host_peer_index,
             _network_message_type_leave_session,
             sizeof(message), &message);
         m_local_state_data.peer_leaving.leave_request_timestamp = network_time_get();
@@ -703,7 +703,7 @@ extern "C" void network_session_refuse_pending_player(c_network_session *session
         message.refuse_reason = reason;
         message.player_identifier = session->m_player_we_are_adding.player_identifier;
         message.user_index = session->m_player_we_are_adding.user_index;
-        session->send_message_to_peer(c_network_session::_session_message_transmission_type_direct, peer_index,
+        session->send_message_to_peer(c_network_session::_session_message_reliable, peer_index,
             _network_message_type_player_refuse, sizeof(message), &message);
     }
     memset(&session->m_player_we_are_adding, 0, sizeof(session->m_player_we_are_adding));
@@ -723,7 +723,7 @@ bool c_network_session::peer_request_properties_update(
         managed_session_get_id(m_managed_session_index, &message.identifier);
         message.address = *transport_secure_address;
         message.properties = *network_session_peer_properties;
-        send_message_to_peer(_session_message_transmission_type_direct, m_session_membership.m_current_membership.host_peer_index,
+        send_message_to_peer(_session_message_reliable, m_session_membership.m_current_membership.host_peer_index,
             _network_message_type_peer_properties, sizeof(message), &message);
         result = true;
     }
@@ -759,7 +759,7 @@ bool c_network_session::peer_request_player_remove(long user_index)
             memset(&message, 0, sizeof(message));
             managed_session_get_id(m_managed_session_index, &message.session_id);
             message.user_index = user_index;
-            send_message_to_peer(_session_message_transmission_type_direct, m_session_membership.m_current_membership.host_peer_index,
+            send_message_to_peer(_session_message_reliable, m_session_membership.m_current_membership.host_peer_index,
                 _network_message_type_player_remove, sizeof(message), &message);
             result = true;
         }
@@ -778,7 +778,7 @@ bool c_network_session::leader_request_boot_machine(const s_transport_secure_add
         long peer_index = membership.get_peer_from_secure_address(address);
         if (peer_index != -1 && peer_index != m_session_membership.m_local_peer_index) {
             if ((this)->is_host()) {
-                boot_peer(peer_index, _network_session_boot_reason_leader_booted);
+                boot_peer(peer_index, _network_session_boot_from_ui);
                 result = true;
             }
             else {
@@ -786,8 +786,8 @@ bool c_network_session::leader_request_boot_machine(const s_transport_secure_add
                 memset(&message, 0, sizeof(message));
                 managed_session_get_id(m_managed_session_index, &message.session_id);
                 message.boot_peer_address = *address;
-                message.reason = _network_session_boot_reason_leader_booted;
-                send_message_to_peer(_session_message_transmission_type_direct, m_session_membership.m_current_membership.host_peer_index,
+                message.reason = _network_session_boot_from_ui;
+                send_message_to_peer(_session_message_reliable, m_session_membership.m_current_membership.host_peer_index,
                     _network_message_type_boot_machine, sizeof(message), &message);
                 result = true;
             }
@@ -864,7 +864,7 @@ void c_network_session::notify_channel_connection(long observer_channel_index, u
             s_transport_secure_identifier message;
             memset(&message, 0, sizeof(message));
             managed_session_get_id(m_managed_session_index, &message);
-            send_message_to_peer(_session_message_transmission_type_direct, peer_index, _network_message_type_peer_establish, sizeof(message), &message);
+            send_message_to_peer(_session_message_reliable, peer_index, _network_message_type_peer_establish, sizeof(message), &message);
         }
         return;
     }
@@ -896,7 +896,7 @@ void c_network_session::boot_peer(long peer_index, e_network_session_boot_reason
     memset(&message, 0, sizeof(message));
     managed_session_get_id(m_managed_session_index, &message.session_id);
     message.reason = boot_reason;
-    send_message_to_peer(_session_message_transmission_type_all, peer_index, _network_message_type_session_boot, sizeof(message), &message);
+    send_message_to_peer(_session_message_fastest, peer_index, _network_message_type_session_boot, sizeof(message), &message);
     m_session_membership.remove_peer(peer_index);
 }
 void c_network_session::disband_peer(long peer_index)
@@ -907,7 +907,7 @@ void c_network_session::disband_peer(long peer_index)
         s_transport_secure_identifier message;
         memset(&message, 0, sizeof(message));
         managed_session_get_id(m_managed_session_index, &message);
-        send_message_to_peer(_session_message_transmission_type_all, peer_index, _network_message_type_session_disband, sizeof(message), &message);
+        send_message_to_peer(_session_message_fastest, peer_index, _network_message_type_session_disband, sizeof(message), &message);
         m_session_membership.remove_peer(peer_index);
         return;
     }
@@ -938,7 +938,7 @@ void c_network_session::initiate_leave_protocol(bool force)
             s_transport_secure_identifier key;
             memset(&key, 0, sizeof(key));
             managed_session_get_id(m_managed_session_index, &key);
-            send_message_to_all_peers(_session_message_transmission_type_all, _network_message_type_session_disband, sizeof(key), &key);
+            send_message_to_all_peers(_session_message_fastest, _network_message_type_session_disband, sizeof(key), &key);
             memset(&m_local_state_data, 0, sizeof(m_local_state_data));
             m_local_state = _network_session_state_host_disband;
             return;
@@ -959,7 +959,7 @@ void c_network_session::initiate_leave_protocol(bool force)
             memset(&message, 0, sizeof(message));
             managed_session_get_id(m_managed_session_index, &message.session_id);
             message.refusal_reason = (long)_network_session_state_election;
-            send_message_to_all_peers(_session_message_transmission_type_all, _network_message_type_election_refuse, sizeof(message), &message);
+            send_message_to_all_peers(_session_message_fastest, _network_message_type_election_refuse, sizeof(message), &message);
             return;
         }
         (this)->disconnect();
@@ -1001,11 +1001,11 @@ void c_network_session::send_message_to_peer(e_session_message_transmission_type
     long observer_channel = m_session_membership.get_observer_channel_index(peer_index);
     if (observer_channel == -1)
         return;
-    if (transmission_type == _session_message_transmission_type_direct ||
-        (transmission_type == _session_message_transmission_type_all &&
+    if (transmission_type == _session_message_reliable ||
+        (transmission_type == _session_message_fastest &&
          m_observer->observer_channel_connected(observer_owner(), observer_channel)))
         m_observer->observer_channel_send_message(observer_owner(), observer_channel, false, message_type, message_size, message);
-    if (transmission_type == _session_message_transmission_type_direct_only || transmission_type == _session_message_transmission_type_all)
+    if (transmission_type == _session_message_out_of_band || transmission_type == _session_message_fastest)
         m_observer->observer_channel_send_message(observer_owner(), observer_channel, true, message_type, message_size, message);
 }
 
@@ -1066,7 +1066,7 @@ extern "C" long network_session_get_join_refuse_reason(const c_network_session *
         else if (status->closed_mode == 3)
             refuse_reason = _network_join_refuse_reason_in_matchmaking;
         else if (status->is_closed_by_user)
-            refuse_reason = _network_join_refuse_reason_squad_full;
+            refuse_reason = _network_join_refuse_reason_session_full;
     }
     return refuse_reason;
 }
@@ -1153,8 +1153,8 @@ void c_network_session::add_pending_join_to_session(unsigned __int64 join_nonce)
                     // match: 0x3e4880: restrict player pointer keeps register coloring.
                     s_network_session_player *__restrict player = &membership->m_current_membership.players[player_index];
                     player_xuids[player_count] = player->configuration.client.xuid;
-                    player_flags_a[player_count] = player->configuration.client.silver;
-                    player_flags_b[player_count] = player->left_game == 0;
+                    player_flags_a[player_count] = player->configuration.client.is_online_enabled;
+                    player_flags_b[player_count] = player->player_occupies_a_public_slot == 0;
                     player_count++;
                 }
             }
@@ -1237,7 +1237,7 @@ void c_network_session::abort_pending_join(unsigned __int64 join_nonce)
             peer_index = (membership)->get_next_peer(peer_index))
         {
             if (membership->m_current_membership.peers[peer_index].join_nonce == join_nonce)
-                boot_peer(peer_index, _network_session_boot_reason_invalid_join_nonce);
+                boot_peer(peer_index, _network_session_boot_for_join_abort);
         }
     } else {
         disconnect();
@@ -1301,7 +1301,7 @@ void c_network_session::peer_request_player_add(long user_index, const s_player_
                 if ((this)->is_host()) {
                     long local_peer_index = m_session_membership.m_local_peer_index;
                     e_network_join_refuse_reason refuse_reason = can_accept_player_join_request(identifier, local_peer_index, user_index,
-                        configuration->xuid, configuration->silver, configuration->guest, configuration->bot, true);
+                        configuration->xuid, configuration->is_online_enabled, configuration->is_user_created_content_allowed, configuration->is_friend_created_content_allowed, true);
                     if (refuse_reason != 0) {
                         m_local_user_player_add[user_index].refuse_reason = refuse_reason;
                         m_session_membership.remove_player_from_player_add_queue(identifier);
@@ -1314,7 +1314,7 @@ void c_network_session::peer_request_player_add(long user_index, const s_player_
                     message.player_identifier = *identifier;
                     message.player_update_number = player_sequence_number;
                     message.controller_index = controller_index;
-                    message.configuration = *configuration;
+                    message.player_data_from_client = *configuration;
                     message.voice = voice_settings;
                     long channel = m_session_membership.get_observer_channel_index(m_session_membership.m_current_membership.host_peer_index);
                     if (channel != -1)
@@ -1399,7 +1399,7 @@ e_network_join_refuse_reason c_network_session::can_accept_player_join_request(c
                      (network_session5_peer_valid(this, peer_index) &&
                          m_session_membership.m_current_membership.peers[peer_index].user_player_indices[user_index] == -1)) &&
             session_is_full(0, 1))
-            result = _network_join_refuse_reason_squad_full;
+            result = _network_join_refuse_reason_session_full;
         }
         if (!result) {
             if (m_session_class == 2 && !silver)
@@ -1473,10 +1473,10 @@ bool c_network_session::join_remote_session(c_flags<e_session_creation_flags, un
             const s_player_configuration *player_data = membership->get_player_data(player_index);
             join_request.joining_players[player_count].player_identifier = *membership->get_player_identifier(player_index);
             join_request.joining_players[player_count].player_xuid = player_data->client.xuid;
-            join_request.joining_players[player_count].is_silver_or_gold_live = player_data->client.online;
-            join_request.joining_players[player_count].is_online_enabled = player_data->client.silver;
-            join_request.joining_players[player_count].is_guest = player_data->client.guest;
-            join_request.joining_players[player_count].is_bot = player_data->client.bot;
+            join_request.joining_players[player_count].is_silver_or_gold_live = player_data->client.is_silver_or_gold_live;
+            join_request.joining_players[player_count].is_online_enabled = player_data->client.is_online_enabled;
+            join_request.joining_players[player_count].is_user_created_content_allowed = player_data->client.is_user_created_content_allowed;
+            join_request.joining_players[player_count].is_friend_created_content_allowed = player_data->client.is_friend_created_content_allowed;
             join_request.joining_players[player_count].global_statistics = player_data->client.global_statistics;
             join_request.joining_players[player_count].hopper_statistics = player_data->client.hopper_statistics;
             player_mapping[player_index] = player_count;
@@ -1520,10 +1520,10 @@ bool c_network_session::join_remote_session(c_flags<e_session_creation_flags, un
                     s_player_configuration configuration;
                     network_session_get_local_user_configuration(user_index, &configuration);
                     join_request.joining_players[player_count].player_xuid = configuration.client.xuid;
-                    join_request.joining_players[player_count].is_silver_or_gold_live = configuration.client.online;
-                    join_request.joining_players[player_count].is_online_enabled = configuration.client.silver;
-                    join_request.joining_players[player_count].is_guest = configuration.client.guest;
-                    join_request.joining_players[player_count].is_bot = configuration.client.bot;
+                    join_request.joining_players[player_count].is_silver_or_gold_live = configuration.client.is_silver_or_gold_live;
+                    join_request.joining_players[player_count].is_online_enabled = configuration.client.is_online_enabled;
+                    join_request.joining_players[player_count].is_user_created_content_allowed = configuration.client.is_user_created_content_allowed;
+                    join_request.joining_players[player_count].is_friend_created_content_allowed = configuration.client.is_friend_created_content_allowed;
                     join_request.joining_players[player_count].global_statistics = configuration.client.global_statistics;
                     join_request.joining_players[player_count].hopper_statistics = configuration.client.hopper_statistics;
                     join_request.joining_peers[0].player_indices[user_index] = player_count;
@@ -1572,10 +1572,10 @@ bool c_network_session::create_session_for_remote_join(c_flags<e_session_creatio
         s_transport_secure_address local_address;
         if (transport_secure_address_get(&local_address)) {
             c_flags<e_managed_session_creation_flags, unsigned char, 4> managed_flags;
-            managed_flags.set(_managed_session_creation_master, creation_flags.test(_session_creation_flag_local));
-            managed_flags.set((e_managed_session_creation_flags)_session_creation_flag_squad, creation_flags.test(_session_creation_flag_squad));
+            managed_flags.set(_managed_session_creation_master, creation_flags.test(_session_creation_master_bit));
+            managed_flags.set((e_managed_session_creation_flags)_session_creation_uses_presence_bit, creation_flags.test(_session_creation_uses_presence_bit));
             managed_flags.set((e_managed_session_creation_flags)_session_creation_flag_matchmaking, creation_flags.test(_session_creation_flag_matchmaking));
-            managed_flags.set((e_managed_session_creation_flags)_session_creation_flag_group, creation_flags.test(_session_creation_flag_group));
+            managed_flags.set((e_managed_session_creation_flags)_session_creation_uses_arbitration_bit, creation_flags.test(_session_creation_uses_arbitration_bit));
             m_managed_session_index = managed_session_create_client(
                 session_class, managed_flags, transport_platform, 0, 16, session_id, address, key, online_context, 2);
             if (m_managed_session_index != -1)
@@ -1778,7 +1778,7 @@ void c_network_session::join_accept(const s_network_session_join_request *join_r
             }
         }
         if (peer_index == -1) {
-            result = _network_join_refuse_reason_squad_full;
+            result = _network_join_refuse_reason_session_full;
         } else {
             if (membership->add_peer(peer_index, _network_session_peer_state_reserved, request_peer->network_version, &request_peer->address,
                     join_request->join_party_nonce, join_request->join_nonce))
@@ -1799,20 +1799,20 @@ void c_network_session::join_accept(const s_network_session_join_request *join_r
                             join_request->joining_players[requested_player_index].player_xuid,
                             join_request->joining_players[requested_player_index].is_silver_or_gold_live,
                                 join_request->joining_players[requested_player_index].is_online_enabled,
-                                join_request->joining_players[requested_player_index].is_guest,
-                            join_request->joining_players[requested_player_index].is_bot, join_request->join_from_recruiting);
+                                join_request->joining_players[requested_player_index].is_user_created_content_allowed,
+                            join_request->joining_players[requested_player_index].is_friend_created_content_allowed, join_request->join_from_recruiting);
                         s_player_configuration configuration;
                         memset(&configuration, 0, sizeof(configuration));
                         configuration.client.xuid = join_request->joining_players[requested_player_index].player_xuid;
-                        configuration.client.online = join_request->joining_players[requested_player_index].is_silver_or_gold_live;
-                        configuration.client.silver = join_request->joining_players[requested_player_index].is_online_enabled;
-                        configuration.client.desired_team_index = -1;
-                        configuration.client.guest = join_request->joining_players[requested_player_index].is_guest;
-                        configuration.client.bot = join_request->joining_players[requested_player_index].is_bot;
+                        configuration.client.is_silver_or_gold_live = join_request->joining_players[requested_player_index].is_silver_or_gold_live;
+                        configuration.client.is_online_enabled = join_request->joining_players[requested_player_index].is_online_enabled;
+                        configuration.client.user_selected_team_index = -1;
+                        configuration.client.is_user_created_content_allowed = join_request->joining_players[requested_player_index].is_user_created_content_allowed;
+                        configuration.client.is_friend_created_content_allowed = join_request->joining_players[requested_player_index].is_friend_created_content_allowed;
                         configuration.client.global_statistics = join_request->joining_players[requested_player_index].global_statistics;
                         configuration.client.hopper_statistics = join_request->joining_players[requested_player_index].hopper_statistics;
                         configuration.host.team_index = -1;
-                        configuration.host.user_team_index = -1;
+                        configuration.host.assigned_team_index = -1;
                         multiplayer_game_hopper_build_calculated_stats(&configuration.client.global_statistics,
                             &configuration.client.hopper_statistics, &configuration.host.calculated_statistics);
                         memcpy(&membership->m_current_membership.players[player_index].configuration, &configuration, sizeof(configuration));
@@ -1877,7 +1877,7 @@ e_network_join_refuse_reason c_network_session::can_accept_join_request(const s_
                         peer_player_count++;
                         result = can_accept_player_join_request(&join_request->joining_players[player_index].player_identifier, existing_peer, user,
                             join_request->joining_players[player_index].player_xuid, join_request->joining_players[player_index].is_online_enabled,
-                            join_request->joining_players[player_index].is_guest, join_request->joining_players[player_index].is_bot, false);
+                            join_request->joining_players[player_index].is_user_created_content_allowed, join_request->joining_players[player_index].is_friend_created_content_allowed, false);
                     }
                 }
             }
@@ -1898,11 +1898,11 @@ e_network_join_refuse_reason c_network_session::can_accept_join_request(const s_
         if (result == 0 && session_is_full(peer_count, player_count)) {
             port_bots_make_room_for_join(const_cast<c_network_session *>(this), player_count);
             if (session_is_full(peer_count, player_count))
-                result = _network_join_refuse_reason_squad_full;
+                result = _network_join_refuse_reason_session_full;
         }
 #else
         if (result == 0 && session_is_full(peer_count, player_count))
-            result = _network_join_refuse_reason_squad_full;
+            result = _network_join_refuse_reason_session_full;
 #endif
 #if !defined(_XBOX) || defined(__clang__)
         // Bot backfill control (Start Menu > Settings > Network > Bot Backfill):
@@ -1928,14 +1928,14 @@ e_network_join_refuse_reason c_network_session::can_accept_join_request(const s_
             if (joining_bot_cluster) {
                 int backfill = port_config_bot_backfill();
                 if (backfill == 2) {
-                    result = _network_join_refuse_reason_squad_full;
+                    result = _network_join_refuse_reason_session_full;
                 } else if (backfill == 1) {
                     if (port_matchmaking_search_elapsed_ms() < k_port_backfill_delay_ms) {
                         long max_players = network_session_get_maximum_player_count(this);
                         long reserve = max_players > 4 ? 2 : 1;
                         long cur_players = m_session_membership.get_player_count();
                         if (cur_players + player_count > max_players - reserve)
-                            result = _network_join_refuse_reason_squad_full;
+                            result = _network_join_refuse_reason_session_full;
                     }
                 }
             }
@@ -2246,7 +2246,7 @@ bool c_network_session::peer_request_player_desired_properties_update(long user_
             message.update_number = peer_index;
             message.controller_index = controller_index;
             message.voice = voice_settings;
-            message.configuration = *configuration;
+            message.player_data_from_client = *configuration;
             long channel = m_session_membership.m_peer_channels[m_session_membership.m_current_membership.host_peer_index].observer_channel_index;
             if (channel != -1)
                 m_observer->observer_channel_send_message(observer_owner(), channel, false, _network_message_type_player_properties, sizeof(message), &message);
@@ -2362,7 +2362,7 @@ void c_network_session::process_pending_joins()
                         kick_peer_index = (membership)->get_next_peer(kick_peer_index))
                     {
                         if (kick_peer_index != membership->host_peer_index())
-                            boot_peer(kick_peer_index, _network_session_boot_reason_recreating_session);
+                            boot_peer(kick_peer_index, _network_session_boot_for_join);
                         else
                             membership->set_peer_connection_state(kick_peer_index, _network_session_peer_state_connected);
                     }
@@ -2443,9 +2443,9 @@ void c_network_session::process_pending_joins()
             m_player_we_are_adding.peer_index = add_entry->peer_index;
             m_player_we_are_adding.user_index = add_entry->peer_user_index;
             m_player_we_are_adding.xuid = add_entry->player_data.xuid;
-            m_player_we_are_adding.silver = add_entry->player_data.silver;
-            m_player_we_are_adding.guest = add_entry->player_data.guest;
-            m_player_we_are_adding.bot = add_entry->player_data.bot;
+            m_player_we_are_adding.silver = add_entry->player_data.is_online_enabled;
+            m_player_we_are_adding.guest = add_entry->player_data.is_user_created_content_allowed;
+            m_player_we_are_adding.bot = add_entry->player_data.is_friend_created_content_allowed;
             e_network_join_refuse_reason refuse_reason = can_accept_player_join_request(
                 &m_player_we_are_adding.player_identifier,
                 m_player_we_are_adding.peer_index,
@@ -2587,7 +2587,7 @@ __forceinline void c_network_session::idle()
                     if (observer_channel_index != -1 && m_observer->observer_channel_dead(observer_owner(), observer_channel_index))
                     {
                         bool disband = true;
-                        long host_badness = m_session_membership.get_host_peer()->properties.connectivity_badness +
+                        long host_badness = m_session_membership.get_host_peer()->properties.host_badness_rating +
                             g_network_configuration.bandwidth.latency_tier_delta;
                         if (g_network_configuration.host_migration_on_channel_death != 0
 #if !defined(_XBOX) || defined(__clang__)
@@ -2596,7 +2596,7 @@ __forceinline void c_network_session::idle()
                             && !network_life_cycle_in_matchmaking() // TU2: no host migration on channel death in matchmaking
                             && !network_owner_entry_is_pending(&m_session_membership, peer_index)
                             && m_session_membership.get_peer(peer_index)->connection_state == 8
-                            && host_badness >= m_session_membership.get_peer(peer_index)->properties.host_badness)
+                            && host_badness >= m_session_membership.get_peer(peer_index)->properties.client_badness_rating)
                         {
                             do
                             {
@@ -2605,14 +2605,14 @@ __forceinline void c_network_session::idle()
                                     game_mode = *(*(c_network_session_parameters *)m_session_parameters).m_parameters.ui_game_mode.get();
                                 e_bandwidth_configuration_host_preference host_preference;
                                 if (session_type() == _network_session_type_group)
-                                    host_preference = _bandwidth_configuration_host_preference_latency;
+                                    host_preference = _host_preference_matchmaking;
                                 else if (game_is_in_progress() && game_globals->options.game_mode == 3)
-                                    host_preference = _bandwidth_configuration_host_preference_connectivity;
+                                    host_preference = _host_preference_lobby;
                                 else
                                 {
                                     if (game_mode == 0 || game_mode == 4)
                                         break;
-                                    host_preference = _bandwidth_configuration_host_preference_quality;
+                                    host_preference = _host_preference_custom_game;
                                 }
                                 s_network_session_find_host result = find_good_peer_to_be_host(
                                     host_preference, false, false, false, -1, 1 << peer_index, 1 << peer_index, true);
@@ -2719,7 +2719,7 @@ __forceinline void c_network_session::idle()
                         if (p != m_session_membership.local_peer_index() &&
                             (is_known_bot_cluster_ip(extract_peer_ip(&m_session_membership.get_peer(p)->secure_address)) ||
                              peer_has_known_bot(&m_session_membership, p))) {
-                            boot_peer(p, _network_session_boot_reason_recreating_session);
+                            boot_peer(p, _network_session_boot_for_join);
                         }
                         p = next_p;
                     }
@@ -2890,17 +2890,17 @@ __forceinline void c_network_session::idle()
             if (session_type() == _network_session_type_group)
             {
                 migration_interval = g_network_configuration.bandwidth.host_migration_interval_group;
-                host_preference = _bandwidth_configuration_host_preference_latency;
+                host_preference = _host_preference_matchmaking;
             }
             else if (game_is_in_progress() && game_globals->options.game_mode == 3)
             {
                 migration_interval = g_network_configuration.bandwidth.host_migration_interval_campaign;
-                host_preference = _bandwidth_configuration_host_preference_connectivity;
+                host_preference = _host_preference_lobby;
             }
             else
             {
                 migration_interval = g_network_configuration.bandwidth.host_migration_interval_matchmaking;
-                host_preference = _bandwidth_configuration_host_preference_quality;
+                host_preference = _host_preference_custom_game;
             }
 
             if (migration_interval != 0

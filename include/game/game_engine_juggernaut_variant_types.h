@@ -24,7 +24,7 @@ enum e_juggernaut_initial_juggernaut_settings
 enum e_juggernaut_next_juggernaut_settings
 {
     _juggernaut_next_juggernaut_killer = 0,
-    _juggernaut_next_juggernaut_killed_by,
+    _juggernaut_next_juggernaut_tag,
     _juggernaut_next_juggernaut_unchanged,
     _juggernaut_next_juggernaut_random,
     k_juggernaut_next_juggernaut_settings_count

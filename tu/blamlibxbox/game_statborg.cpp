@@ -114,7 +114,7 @@ void c_game_statborg::stats_reset_for_round_switch() {
 }
 void c_game_statborg::stats_promote_to_authority() {
  const c_game_results *results=&g_current_game_results;
- if(results->summary_valid) {
+ if(results->started) {
   long engine_type=0;
   if(current_game_engine_entry()) engine_type=current_game_engine()->get_type();
   for(long player_index=0;player_index<16;player_index++) {
@@ -212,7 +212,7 @@ void c_game_statborg::adjust_team_stat(e_game_team team_index,e_statborg_entry s
 static __forceinline long game_statborg_results_statistic_get_current(long player,long team,long statistic)
 {
  long result=-1;
- if(g_game_results_globals.active) {
+ if(g_game_results_globals.recording) {
   if(player!=-1) result=g_current_game_results.statistics.player[player].statistics[statistic].value;
   else if((unsigned long)team<16) result=g_current_game_results.statistics.team[team].statistics[statistic].value;
  }

@@ -544,7 +544,7 @@ void object_types_initialize() {
   for (short part_index = 0; (unsigned short)part_index < 16; part_index++) {
    object_type_definition *part = definition->parts[part_index];
    if (!part) break;
-   definition->inherited_mask |= part->inherited_mask;
+   definition->deleted_object_type_mask |= part->deleted_object_type_mask;
    if (!part->next) {
     *link = part;
     link = &part->next;
@@ -570,7 +570,7 @@ void object_types_initialize() {
   for (long part_index = 0; part_index < 16; part_index++) {
    object_type_definition *part = definition->parts[part_index];
    if (part) {
-    definition->inherited_mask |= part->inherited_mask;
+    definition->deleted_object_type_mask |= part->deleted_object_type_mask;
     if (part->handle_deleted_object) g_object_types_deleted_object_mask |= object_types_flag(type);
     if (part->handle_deleted_player) g_object_types_deleted_player_mask |= object_types_flag(type);
    }
@@ -579,9 +579,9 @@ void object_types_initialize() {
  for (long type = 0; type < 14; type++) {
   object_type_definition *definition = object_type_definition_get((e_object_type)type);
   unsigned long bit = object_types_flag(type);
-  definition->mask = 0;
+  definition->deleted_object_notification_mask = 0;
   for (long other = 0; other < 14; other++) {
-   if (object_type_definition_get((e_object_type)other)->inherited_mask & bit) definition->mask |= object_types_flag(other);
+   if (object_type_definition_get((e_object_type)other)->deleted_object_type_mask & bit) definition->deleted_object_notification_mask |= object_types_flag(other);
   }
  }
 }
@@ -638,8 +638,8 @@ void object_type_delete(long object_index) {
  object_type_definition *definition=object_type_definition_get(object_data->object_identifier.get_type());
  for(short type_index=0;definition->parts[type_index];type_index++) {
   object_type_definition *type_definition=definition->parts[type_index];
-  if(type_definition->delete_proc && object_data->type_part_flags.test(type_index)) {
-   type_definition->delete_proc(object_index);
+  if(type_definition->datum_delete && object_data->type_part_flags.test(type_index)) {
+   type_definition->datum_delete(object_index);
    object_data->type_part_flags.set(type_index,false);
   }
  }
@@ -661,9 +661,9 @@ bool object_type_new(long object_index, object_placement_data *placement, bool *
  object_data->type_part_flags.clear();
  for (short type_index = 0; definition->parts[type_index]; type_index++) {
   object_type_definition *type_definition = definition->parts[type_index];
-  if (type_definition->new_proc) {
+  if (type_definition->datum_new) {
    object_data->type_part_flags.set(type_index, success);
-   success = success && type_definition->new_proc(object_index, placement, out_of_objects);
+   success = success && type_definition->datum_new(object_index, placement, out_of_objects);
   }
  }
  return success;

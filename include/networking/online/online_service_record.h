@@ -18,13 +18,13 @@ struct s_service_record_identity
     wchar_t name[16];
     s_player_appearance appearance;
     short pad3e;
-    long color_index;
+    long campaign_progress;
     long highest_skill;
     long experience;
-    long hopper_weight;
+    long experience_base;
     e_experience_rank rank;
     e_experience_grade grade;
-    long games_played;
+    long games_completed;
 };
 
 typedef char service_record_identity_size[(sizeof(s_service_record_identity) == 0x5c) ? 1 : -1];

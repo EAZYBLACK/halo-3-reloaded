@@ -138,9 +138,9 @@ void c_wrapped_array_allocation_description<unsigned long>::assign_storage(c_raw
 __forceinline void c_tag_resource_cache_file_access_cache::initialize(unsigned long count, c_allocation_base *allocator)
 {
     c_wrapped_array_no_init<s_allocation_description_holder> list_storage;
-    c_wrapped_array_allocation_description<void *> values_description(m_resource_values, count);
+    c_wrapped_array_allocation_description<void *> values_description(m_cached_resources, count);
     c_wrapped_array_allocation_description<long> handles_description(m_resource_handles, count);
-    c_wrapped_array_allocation_description<__int64> pages_description(m_resource_pages, count);
+    c_wrapped_array_allocation_description<__int64> pages_description(m_cached_resource_snapshots, count);
     s_allocation_description_holder descriptions[] = {
         { values_description },
         { handles_description },

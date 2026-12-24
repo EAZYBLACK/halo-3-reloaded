@@ -133,7 +133,7 @@ void overlapped_initialize()
     g_overlapped_memory_pool = memory_pool;
     if (memory_pool)
     {
-        memory_pool->reference_tracking_disabled = true;
+        memory_pool->doesnt_track_references = true;
         memory_pool->allocation_from_anywhere = true;
     }
     c_virtual_keyboard_task::get_instance("..\\cseries\\async_xoverlapped.cpp", 178, k_any_controller, 0, 0, 0, 0, 0);

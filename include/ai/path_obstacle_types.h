@@ -28,9 +28,9 @@ struct obstacles
 {
     short obstacle_count;
     short disc_count;
-    short flag1_count;                            // discs added with flag bit 0
-    short flag8_count;                            // discs added with flag bit 3
-    short unused;                                 // cleared by obstacles_new, never read (March add_disc touches +0..+6 only)
+    short disc_optional_count;                            // discs added with flag bit 0
+    short high_threshold_disc_count;                            // discs added with flag bit 3
+    short medium_threshold_disc_count;                                 // cleared by obstacles_new, never read (March add_disc touches +0..+6 only)
     obstacle_disc discs[MAXIMUM_DISC_COUNT];
 };
 

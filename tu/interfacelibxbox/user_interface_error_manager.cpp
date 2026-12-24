@@ -31,7 +31,7 @@
 #include "game/game_state_accessors.h"
 #include <new>
 
-enum e_alert_display_mode { _alert_display_mode_none, _alert_display_mode_ui, _alert_display_mode_in_game };
+enum e_alert_display_mode { _alert_display_mode_none, _alert_display_mode_toast, _alert_display_mode_in_render_window };
 
 struct s_user_interface_error_manager_window_alert
 {
@@ -81,12 +81,12 @@ void c_gui_queued_error::set(s_gui_alert_description *description, const wchar_t
     this->message = description->message;
     this->controller_index = controller_index;
     this->auto_dismissable = (description->flags & 1) != 0;
-    this->show_buttons = (description->flags & 2) != 0;
+    this->uses_spinner = (description->flags & 2) != 0;
     this->custom_title.set(custom_title ? custom_title : L"");
     this->custom_message.set(custom_message ? custom_message : L"");
     this->valid = true;
     this->requires_resolution = requires_resolution;
-    this->final_flag = final_flag;
+    this->blocking = final_flag;
     this->time = posted_time;
 }
 
@@ -125,10 +125,10 @@ void c_gui_error_manager::initialize_for_new_map()
             }
         }
     }
-    if (!warning_posted && g_utility_drive_was_formatted)
+    if (!utility_drive_cleared_message_shown && g_utility_drive_was_formatted)
     {
         post_error_with_custom_message(0x20080, 0, 0, k_any_controller, false, true);
-        warning_posted = true;
+        utility_drive_cleared_message_shown = true;
     }
 }
 
@@ -249,19 +249,19 @@ static __forceinline bool user_interface_error_manager_is_alert_dialog(long name
 // @address 0x9d178 user_interface_error_manager_get_display_mode
 extern "C" e_alert_display_mode user_interface_error_manager_get_display_mode(e_controller_index *controller_index)
 {
-    e_alert_display_mode display_mode = _alert_display_mode_ui;
+    e_alert_display_mode display_mode = _alert_display_mode_toast;
     c_window_manager *window_manager = &g_window_manager;
     if (controller_index)
         *controller_index = k_any_controller;
     if (game_in_progress() && !game_is_ui_shell())
-        display_mode = _alert_display_mode_in_game;
+        display_mode = _alert_display_mode_in_render_window;
     for (c_gui_screen_widget *screen = window_manager->get_topmost_screen(_console_window);
         screen != 0;
         screen = window_manager->get_screen_below(_console_window, screen))
     {
         if (!user_interface_error_manager_is_alert_dialog(screen->get_name()))
         {
-            display_mode = _alert_display_mode_ui;
+            display_mode = _alert_display_mode_toast;
             if (controller_index)
                 *controller_index = screen->get_driving_controller();
             break;
@@ -284,7 +284,7 @@ extern "C" void user_interface_error_manager_clear_stale_errors(c_gui_error_mana
         {
             if (!controller_in_use(controller_get(error->get_controller_index())))
                 error->clear();
-            else if (display_mode == _alert_display_mode_ui && controller_index != k_any_controller &&
+            else if (display_mode == _alert_display_mode_toast && controller_index != k_any_controller &&
                 error->get_controller_index() != controller_index && error->get_auto_dismissable())
                 error->clear();
         }
@@ -332,7 +332,7 @@ extern "C" void gui_error_manager_update(c_gui_error_manager *error_manager)
     s_user_interface_error_manager_window_alert window_alerts[5] = {0};
     user_interface_error_manager_clear_stale_errors(error_manager);
     qsort(error_manager->errors, 32, sizeof(c_gui_queued_error), queued_error_sort_proc);
-    if (display_mode == _alert_display_mode_ui)
+    if (display_mode == _alert_display_mode_toast)
     {
         c_gui_queued_error *current_error = 0;
         for (unsigned int index = 0; index < 32; ++index)
@@ -368,7 +368,7 @@ extern "C" void gui_error_manager_update(c_gui_error_manager *error_manager)
     {
         c_gui_queued_error *error = window_alerts[window_index].error;
         c_gui_alert_screen_widget *current_screen = static_cast<c_gui_alert_screen_widget *>(window_manager_get_alert_screen((e_window_index)window_index));
-        unsigned char mode_changed = error_manager->previous_display_mode != display_mode;
+        unsigned char mode_changed = error_manager->last_error_display_mode != display_mode;
         int higher_priority_pending;
         if (error && current_screen)
         {
@@ -395,11 +395,11 @@ extern "C" void gui_error_manager_update(c_gui_error_manager *error_manager)
             }
         }
     }
-    error_manager->previous_display_mode = (c_gui_error_manager::e_alert_display_mode)display_mode;
+    error_manager->last_error_display_mode = (c_gui_error_manager::e_alert_display_mode)display_mode;
 }
 
 __forceinline c_gui_error_manager::c_gui_error_manager()
-    : previous_display_mode(_alert_display_mode_ui), warning_posted(false)
+    : last_error_display_mode(_alert_display_mode_toast), utility_drive_cleared_message_shown(false)
 {
 }
 

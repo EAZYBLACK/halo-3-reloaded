@@ -12,7 +12,7 @@ __forceinline void c_simulation_object_entity_definition::object_build_creation_
     data->definition_index = object->definition_index;
     data->scenario_datum_index = object->scenario_datum_index;
     data->map_variant_index = object->map_variant_index;
-    data->allow_duplicate_scenario_objects = (object->flags_d6 >> 2) & 1;
+    data->object_respawned = (object->flags_d6 >> 2) & 1;
     data->child_variant_index = object->marker;
 }
 

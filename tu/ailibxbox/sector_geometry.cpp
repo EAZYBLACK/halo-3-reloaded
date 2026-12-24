@@ -399,9 +399,9 @@ static __forceinline real_plane2d *plane2d_from_point_and_normal(real_plane2d *p
 static __forceinline bool path_error_info_contains_link(const path_error_info *error_info, long link_index)
 {
     bool found = false;
-    for (short index = 0; index < error_info->b; index++)
+    for (short index = 0; index < error_info->num_thresholds; index++)
     {
-        if ((unsigned short)error_info->links[index].type == 0xffff && error_info->links[index].index == link_index && (error_info->a & (1 << index)))
+        if ((unsigned short)error_info->links[index].type == 0xffff && error_info->links[index].sector_link_index == link_index && (error_info->error_stage & (1 << index)))
         {
             found = true;
             break;
@@ -424,7 +424,7 @@ bool pathfinding_test_vector_with_flags(const real_point3d *point, c_sector_ref 
     result->sector.clear();
     result->link_index = 0xffff;
     result->t = length;
-    result->entered_non_floor_sector = false;
+    result->step_collision = false;
     result->non_floor_sector_t = 3.402823466e+38f;
     float previous_t = rasterizer_states_mode_5_slope_scale_bias;
     if (sector_ref != sector_ref2 && sector_ref.valid())
@@ -474,9 +474,9 @@ bool pathfinding_test_vector_with_flags(const real_point3d *point, c_sector_ref 
                 previous_sector = current_sector;
                 current_sector = next_sector;
                 sector = &((pathfinding_sector *)current_data->sectors.address)[current_sector.sector_index];
-                if (!(sector->flags & 0x10) && !result->entered_non_floor_sector)
+                if (!(sector->flags & 0x10) && !result->step_collision)
                 {
-                    result->entered_non_floor_sector = true;
+                    result->step_collision = true;
                     result->non_floor_sector_t = previous_t;
                 }
                 if (current_sector == sector_ref2)
@@ -700,11 +700,11 @@ bool __cdecl pathfinding_test_pill2d(bool, const obstacles *list, short ignore_i
     result->distance = max_distance;
     result->sector.clear();
     result->link_index = 0xffff;
-    result->structure_bsp_index = NONE;
+    result->link_structure_index = NONE;
     result->disc_index = NONE;
     result->obstacle_index = NONE;
-    result->left_side_blocked = false;
-    result->right_side_blocked = false;
+    result->left_collision = false;
+    result->right_collision = false;
     float limit = subtract_radius ? max_distance - radius : max_distance;
     if (!skip_rays)
     {
@@ -737,7 +737,7 @@ bool __cdecl pathfinding_test_pill2d(bool, const obstacles *list, short ignore_i
                     success = true;
                     result->distance = first.t;
                     result->link_index = first.link_index;
-                    result->structure_bsp_index = first.sector.structure_bsp_index;
+                    result->link_structure_index = first.sector.structure_bsp_index;
                 }
             }
             real_vector3d perp;
@@ -751,7 +751,7 @@ bool __cdecl pathfinding_test_pill2d(bool, const obstacles *list, short ignore_i
                     float t = side.t;
                     if (!(t >= limit))
                     {
-                        result->left_side_blocked = true;
+                        result->left_collision = true;
                         if (!(t >= result->distance))
                         {
                             bool verify = true;
@@ -761,7 +761,7 @@ bool __cdecl pathfinding_test_pill2d(bool, const obstacles *list, short ignore_i
                             {
                                 result->distance = t;
                                 result->link_index = side.link_index;
-                                result->structure_bsp_index = side.sector.structure_bsp_index;
+                                result->link_structure_index = side.sector.structure_bsp_index;
                                 success = true;
                             }
                         }
@@ -777,7 +777,7 @@ bool __cdecl pathfinding_test_pill2d(bool, const obstacles *list, short ignore_i
                     float t = side.t;
                     if (!(t >= limit))
                     {
-                        result->right_side_blocked = true;
+                        result->right_collision = true;
                         if (!(t >= result->distance))
                         {
                             bool verify = true;
@@ -787,7 +787,7 @@ bool __cdecl pathfinding_test_pill2d(bool, const obstacles *list, short ignore_i
                             {
                                 result->distance = t;
                                 result->link_index = side.link_index;
-                                result->structure_bsp_index = side.sector.structure_bsp_index;
+                                result->link_structure_index = side.sector.structure_bsp_index;
                                 success = true;
                             }
                         }
@@ -809,7 +809,7 @@ bool __cdecl pathfinding_test_pill2d(bool, const obstacles *list, short ignore_i
             {
                 result->distance = pill.distance;
                 result->link_index = 0xffff;
-                result->structure_bsp_index = NONE;
+                result->link_structure_index = NONE;
                 result->disc_index = pill.disc_index;
                 result->obstacle_index = pill.obstacle_index;
                 success = true;

@@ -10,7 +10,7 @@ struct s_vehicle_human_jeep_definition;
 
 enum e_vehicle_definition_flags
 {
-    _vehicle_definition_weapon_vector = 3
+    _vehicle_ai_weapon_cannot_rotate_bit = 3
 };
 
 struct vehicle_definition : unit_definition
@@ -38,8 +38,8 @@ struct vehicle_definition : unit_definition
     };
     s_havok_vehicle_physics_definition havok_vehicle_physics;
     float powered_seat_power_rate;                         // vehicle_program_update, +0x3f8
+    float seat_entrance_impulse;
     float seat_exit_impulse;
-    float seat_enter_impulse;
     float damaged_threshold;                              // vehicle_program_update, +0x404
     long flip_message;
     s_tag_reference suspension_sound;
@@ -72,8 +72,8 @@ typedef char vehicle_suspension_sound_offset[(offsetof(vehicle_definition, suspe
 
 typedef char vehicle_definition_seats_offset[(offsetof(vehicle_definition, seats) == 0x2a0) ? 1 : -1];
 typedef char vehicle_flip_message_offset[(offsetof(vehicle_definition, flip_message) == 0x408) ? 1 : -1];
-typedef char vehicle_seat_exit_impulse_offset[(offsetof(vehicle_definition, seat_exit_impulse) == 0x3fc) ? 1 : -1];
-typedef char vehicle_seat_enter_impulse_offset[(offsetof(vehicle_definition, seat_enter_impulse) == 0x400) ? 1 : -1];
+typedef char vehicle_seat_entrance_impulse_offset[(offsetof(vehicle_definition, seat_entrance_impulse) == 0x3fc) ? 1 : -1];
+typedef char vehicle_seat_exit_impulse_offset[(offsetof(vehicle_definition, seat_exit_impulse) == 0x400) ? 1 : -1];
 typedef char vehicle_boost_rider_damage_offset[(offsetof(vehicle_definition, boost_rider_damage.index) == 0x438) ? 1 : -1];
 typedef char vehicle_boost_rider_response_offset[(offsetof(vehicle_definition, boost_rider_response.index) == 0x448) ? 1 : -1];
 

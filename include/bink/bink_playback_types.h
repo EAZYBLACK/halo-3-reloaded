@@ -147,10 +147,10 @@ enum
 };
 struct s_bink_prediction_message
 {
-    c_static_string<256> name;
+    c_static_string<256> bink_path;
     long index;
     long state;
-    bool recording;
+    bool mask_load_times;
     unsigned long flags;
     __forceinline s_bink_prediction_message &operator=(const s_bink_prediction_message &other)
     {

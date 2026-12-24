@@ -139,7 +139,7 @@ bool actor_handle_speech(long actor_index, long other_actor_index, ai_informatio
      handled = true;
      break;
     case 5:
-     actor_stimulus_prop_just_killed(actor_index, information->prop_index, other_actor_index);
+     actor_stimulus_prop_just_killed(actor_index, information->pref_index, other_actor_index);
      handled = true;
      break;
    }
@@ -173,7 +173,7 @@ void clump_handle_sound(long clump_index, long sound_index, long object_index, b
   if (prop_index != -1) {
    prop_datum *prop = datum_get<prop_datum>(prop_data, prop_index);
    if (!prop->ignore) {
-    long ref_index = prop->first;
+    long ref_index = prop->first_prop_ref_index;
     while (ref_index != -1) {
      prop_ref_datum *ref = datum_get<prop_ref_datum>(prop_ref_data, ref_index);
      if (datum_get<actor_datum>(actor_data, ref->actor_index)->active) {
@@ -246,13 +246,13 @@ static __forceinline void event_handling_data_iterator_new(s_data_iterator *iter
 }
 static __forceinline void event_handling_clump_iterator_new(clump_actor_cursor *iterator)
 {
- if (ai_globals->enabled)
+ if (ai_globals->ai_initialized_for_map)
   event_handling_data_iterator_new(&iterator->iterator, clump_data);
 }
 static __forceinline clump_datum *event_handling_clump_iterator_next(clump_actor_cursor *iterator)
 {
  clump_datum *result = 0;
- if (ai_globals->enabled) {
+ if (ai_globals->ai_initialized_for_map) {
   iterator->datum = (clump_datum *)::data_iterator_next(&iterator->iterator);
   if (iterator->datum)
    result = (clump_datum *)iterator->datum;
@@ -286,7 +286,7 @@ void handle_sound(long actor_index, long object_index, short clump_count, bool t
   if (unit->unit.player_index != -1) {
    ai_player_state *state = ai_player_state_get(unit->unit.player_index);
    if (state)
-    state->reset_a = 0;
+    state->ticks_since_shooting = 0;
   }
  }
  if (test_audibility && event_handling_location_valid(location))
@@ -333,7 +333,7 @@ void handle_intuition(long actor_index, long object_index, long prop_index, shor
 
 static __forceinline void event_handling_stimulus_bumped(prop_ref_datum *prop_ref)
 {
- prop_ref->maximum_awareness = 3;
+ prop_ref->perception = 3;
  prop_ref->awareness = 3;
 }
 

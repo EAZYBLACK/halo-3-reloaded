@@ -7,7 +7,7 @@
 
 struct s_scenario_soft_ceiling {
   unsigned short flags;
-  short pad2;
+  short runtime_flags;
   long name;
   long pad8;
 };

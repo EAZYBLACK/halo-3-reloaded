@@ -142,7 +142,7 @@ void c_gui_screen_pregame_lobby_matchmaking::stop_fade_during_countdown()
 
 c_gui_bitmap_widget *c_gui_screen_pregame_lobby_matchmaking::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name == _string_id_nightmap)
+    if (definition->widget_identifier == _string_id_nightmap)
     {
         return new(0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     }
@@ -317,7 +317,7 @@ void c_gui_screen_pregame_lobby_matchmaking::update(unsigned long current_millis
             if (visible_widget)
                 visible_widget->set_visible(visibility.ranked);
             if (count_widget)
-                ((c_gui_bitmap_widget *)count_widget)->set_sprite_frame(visibility.number);
+                ((c_gui_bitmap_widget *)count_widget)->set_sprite_frame(visibility.image_index);
         }
     }
     if (matchmaking_is_lobby_in_live_mode()

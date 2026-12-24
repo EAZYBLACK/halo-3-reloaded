@@ -12,7 +12,7 @@ constexpr int NONE = -1;
 struct block { int count; void *address; };
 struct s_task {
     long name;
-    int inhibit_difficulty = 0, maximum_squad_count = 0, maximum_body_count = 0;
+    int inhibit_difficulty = 0, max_body_count = 0, lifetime_count = 0;
     float minimum_strength = -1;
     unsigned flags = 0;
 } tasks[] = {{17}, {23}};
@@ -29,8 +29,8 @@ struct game_time_globals_definition { int time, ticks_per_second; } timer{0, 30}
 #define TLS_GAME_TIME_GLOBALS (&timer)
 constexpr float k_objectives_break_timeout_seconds = 1; // No broken records in these cases.
 struct squad_datum {
-    int objective_index = 0, task_index = 0, next_index = NONE;
-    int living_count = 2, strength = 7, flags = 0x80;
+    int objective_index = 0, task_index = 0, objective_next_squad_index = NONE;
+    int current_non_swarm_count = 2, strength = 7, flags = 0x80;
 } squad;
 struct s_objective_record {
     bool changed = true;
@@ -38,14 +38,14 @@ struct s_objective_record {
 } objectives[3];
 struct storage { void *data; } objective_store{objectives}, squad_store{&squad};
 storage *g_objectives_data = &objective_store, *squad_data = &squad_store;
-enum flag { _task_record_broken, _task_record_activated, _task_record_active_latched, _task_record_exhausted };
+enum flag { _task_record_broken, _task_record_activated, _task_record_active_latched, _task_record_latched_off_bit };
 struct s_task_record {
     struct {
         bool values[4]{};
         bool test(flag index) const { return values[index]; }
         void set(flag index, bool value) { values[index] = value; }
     } flags;
-    int count = 0, deaths = 0, body_count = 0, break_time = 0;
+    int current_count = 0, body_count = 0, lifetime_count = 0, broken_time = 0;
 } records[2];
 s_task_record *objective_get_task_record(long obj, int task) {
     assert(obj == 0 && task >= 0 && task < 2);
@@ -64,12 +64,12 @@ bool objective_decide(short i) {
     probes[attempts++] = i;
     return i == winner;
 }
-struct s_task_info { int squad_count; };
+struct s_task_info { int original_number; };
 struct s_task_iterator { short objective_index, task_index; };
 void task_iterator_new(s_task_iterator *, short, short) {}
 bool task_iterator_next(s_task_iterator *) { return false; }
 void task_exhaust(short obj, short task) {
-    objective_get_task_record(obj, task)->flags.set(_task_record_exhausted, true);
+    objective_get_task_record(obj, task)->flags.set(_task_record_latched_off_bit, true);
 }
 bool objectives_task_flag_test(s_task *t, int bit) { return TEST_BIT(t->flags, bit); }
 int objectives_game_difficulty_level_get() { return 0; }
@@ -127,13 +127,13 @@ static void scheduling() {
     winner = 0;
     objectives_update();
     assert(updates == 2 && objectives[0].changed && !objectives[1].changed && !objectives[2].changed);
-    assert(records[0].count == 2 && records[0].count != squad.strength);
+    assert(records[0].current_count == 2 && records[0].current_count != squad.strength);
     assert(attempts == 2 && probes[0] == 2 && probes[1] == 0 && globals.next_decision_index == 1);
     squad.flags = 0;
     attempts = 0;
     winner = NONE;
     objectives_update();
-    assert(updates == 4 && !objectives[0].changed && records[0].count == 2);
+    assert(updates == 4 && !objectives[0].changed && records[0].current_count == 2);
     assert(attempts == 3 && probes[0] == 1 && probes[1] == 2 && probes[2] == 0);
     attempts = 0;
     globals.next_decision_index = -1;
@@ -162,20 +162,20 @@ static void activation() {
     assert(ai_scripting_task_status(id) == 1); // Actor lookup takes precedence.
     actor_present = false;
     auto &r = records[1];
-    r.flags.set(_task_record_exhausted, false);
+    r.flags.set(_task_record_latched_off_bit, false);
     assert(ai_scripting_task_status(id) == 3);
     script_active = true;
-    tasks[1].maximum_body_count = r.body_count = 1;
+    tasks[1].lifetime_count = r.lifetime_count = 1;
     assert(ai_scripting_task_status(id) == 2); // No task_info in this query.
     s_task_info empty{0};
     bool exhausted = false;
     assert(!objective_task_test_activation(0, 1, &empty, false, &exhausted));
-    assert(exhausted && !r.flags.test(_task_record_exhausted));
+    assert(exhausted && !r.flags.test(_task_record_latched_off_bit));
     assert(!objective_task_test_activation(0, 1, &empty, true, &exhausted));
-    assert(r.flags.test(_task_record_exhausted));
+    assert(r.flags.test(_task_record_latched_off_bit));
     assert(ai_scripting_set_task_condition(id, true));
     tasks[1].minimum_strength = 0.6f;
-    assert(ai_scripting_task_status(id) == 4 && !r.flags.test(_task_record_exhausted));
+    assert(ai_scripting_task_status(id) == 4 && !r.flags.test(_task_record_latched_off_bit));
     tasks[1].minimum_strength = 0.5f;
     assert(ai_scripting_task_status(id) == 2);
 }

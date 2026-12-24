@@ -11,14 +11,14 @@ struct s_scenery_object { unsigned long flags; };
 struct unit_definition : s_object_definition {};
 struct s_equipment_definition { long flags; };
 struct s_damage_best_choice { long object_index; float weight; };
-struct s_area_of_effect_object { float distance_squared; long object_index; bool low_priority; };
+struct s_area_of_effect_object { float distance_squared; long object_index; bool is_non_critical; };
 struct s_damage_effect_definition {
     long effect_flags;
     struct { float lower,upper; } radius;
     float aoe_spike_radius,shake_radius,emp_radius,ai_stun_radius;
     struct {
         unsigned long flags;
-        float dmg_outer_cone_angle,dmg_inner_cone_angle,aoe_core_radius;
+        float area_of_effect_outer_cone_angle,area_of_effect_inner_cone_angle,area_of_effect_core_radius;
         struct { float lower,upper; } damage_upper_bound;
     } damage;
 };

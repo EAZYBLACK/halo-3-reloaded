@@ -97,7 +97,7 @@ struct s_shadow_bounds_vertices
 
 typedef char render_lightmap_shadows_canonical_layout_1[(sizeof(void *) != 4 || ((sizeof(c_view) == 0x294))) ? 1 : -1];
 typedef char render_lightmap_shadows_canonical_layout_2[
-    (sizeof(void *) != 4 || ((offsetof(c_lightmap_shadows_view, m_object_bounding_box) == 0x298))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_lightmap_shadows_view, m_projection_bounds) == 0x298))) ? 1 : -1];
 
 static __forceinline bool render_lightmap_shadows_rectangle_intersects(const real_rectangle2d *a, const real_rectangle2d *b)
 {
@@ -140,7 +140,7 @@ void render_lightmap_shadow_calculate_radius(long object_index, const real_point
 void c_lightmap_shadows_view::compute_visibility(long object_index, long light_index)
 {
     light_geometry geometry;
-    if (object_shadow_visible(object_index, &m_object_bounding_box, &geometry))
+    if (object_shadow_visible(object_index, &m_projection_bounds, &geometry))
         render_visibility_add_object_to_items(object_index, g_visibility_globals.collection_input->option1, false, true);
 }
 
@@ -162,7 +162,7 @@ bool c_lightmap_shadows_view::object_shadow_visible(long object_index, s_oriente
         geometry = &default_geometry;
 
     const render_lighting *lighting = object_get_cached_render_lighting(object_index);
-    real_vector3d light_direction = lighting ? lighting->down : *global_down3d;
+    real_vector3d light_direction = lighting ? lighting->shadow_direction : *global_down3d;
     if (!valid_real_vector3d(&light_direction))
         light_direction = *global_down3d;
 
@@ -240,8 +240,8 @@ bool obb_visible(s_oriented_bounding_box *obb)
         inl_matrix4x3_transform_point(&obb->matrix, &edges[i][1], &transformed[i][1]);
     }
     bool visible = visibility_project_connected_points_clipped(
-        &input->projection, input->projection.near_clip, &transformed[0][0], 24, 0, 0, 0, &rect, true, false, false);
-    return visible & render_lightmap_shadows_rectangle_intersects(&input->projection.volume.rectangle, (const real_rectangle2d *)&rect);
+        &input->projection, input->projection.near_distance, &transformed[0][0], 24, 0, 0, 0, &rect, true, false, false);
+    return visible & render_lightmap_shadows_rectangle_intersects(&input->projection.volume.frustum_bounds, (const real_rectangle2d *)&rect);
 }
 
 extern "C" {
@@ -351,7 +351,7 @@ extern "C" void render_lightmap_shadows_compute_scattering(const s_weighted_atmo
     const real_point3d *point, const real_point3d *eye, float distance_bias, real_linear_rgb_color *transmittance,
     real_linear_rgb_color *inscattering)
 {
-    if (g_effect_render_globals->camera_relative && parameters->valid)
+    if (g_effect_render_globals->camera_relative && parameters->atmosphere_enabled)
     {
         real_vector3d direction;
         render_lightmap_shadows_fog_vector(eye, point, &direction);
@@ -359,12 +359,12 @@ extern "C" void render_lightmap_shadows_compute_scattering(const s_weighted_atmo
         real_vector3d sun_direction = parameters->sun_direction;
         normalize3d_with_default(&sun_direction, global_down3d);
         float cosine = -dot_product3d(&sun_direction, &direction);
-        float fog_distance = MAX(parameters->sun_intensity + distance + distance_bias, 0.0f);
-        fog_distance = MIN(fog_distance, parameters->distance_bias);
+        float fog_distance = MAX(parameters->distance_bias + distance + distance_bias, 0.0f);
+        fog_distance = MIN(fog_distance, parameters->max_fog_thickness);
         const real_rgb_color *mie_scattering = &parameters->mie_scattering;
-        float point_height = MAX(point->z - parameters->rayleigh_height, 0.0f);
-        float eye_height = MAX(eye->z - parameters->rayleigh_height, 0.0f);
-        const float *rayleigh_density_scale = &parameters->fog_intensity;
+        float point_height = MAX(point->z - parameters->reference_datum_plane, 0.0f);
+        float eye_height = MAX(eye->z - parameters->reference_datum_plane, 0.0f);
+        const float *rayleigh_density_scale = &parameters->mie_height;
         float height_difference = point_height - eye_height;
         float rayleigh_integral;
         float mie_integral;
@@ -373,14 +373,14 @@ extern "C" void render_lightmap_shadows_compute_scattering(const s_weighted_atmo
             float point_density = (float)exp(-(point_height / *rayleigh_density_scale));
             float eye_density = (float)exp(-(eye_height / *rayleigh_density_scale));
             rayleigh_integral = -((point_density - eye_density) * *rayleigh_density_scale / height_difference * fog_distance);
-            point_density = (float)exp(-(point_height / parameters->mie_height));
-            eye_density = (float)exp(-(eye_height / parameters->mie_height));
-            mie_integral = -((point_density - eye_density) / height_difference * parameters->mie_height * fog_distance);
+            point_density = (float)exp(-(point_height / parameters->rayleigh_height));
+            eye_density = (float)exp(-(eye_height / parameters->rayleigh_height));
+            mie_integral = -((point_density - eye_density) / height_difference * parameters->rayleigh_height * fog_distance);
         }
         else
         {
             rayleigh_integral = (float)exp(-(point_height / *rayleigh_density_scale)) * fog_distance;
-            mie_integral = (float)exp(-(point_height / parameters->mie_height)) * fog_distance;
+            mie_integral = (float)exp(-(point_height / parameters->rayleigh_height)) * fog_distance;
         }
         const real_rgb_color *rayleigh_scattering = &parameters->rayleigh_scattering;
         const float mie_red = (float)mie_scattering->red;
@@ -394,8 +394,8 @@ extern "C" void render_lightmap_shadows_compute_scattering(const s_weighted_atmo
         scattering_fraction.green = 1.0f - transmittance->green;
         scattering_fraction.blue = 1.0f - transmittance->blue;
         float rayleigh_phase = render_lightmap_shadows_square(cosine) + 1.0f;
-        float anisotropy = parameters->mie_anisotropy;
-        const float &square_anisotropy = parameters->mie_anisotropy;
+        float anisotropy = parameters->henyey_greenstein;
+        const float &square_anisotropy = parameters->henyey_greenstein;
         float anisotropy_squared = render_lightmap_shadows_square(square_anisotropy);
         float inverse_mie_distance = 1.0f / square_root(anisotropy + 1.0f - anisotropy * cosine * render_lightmap_shadows_two);
         float mie_phase = (1.0f - anisotropy_squared) * (inverse_mie_distance * inverse_mie_distance * inverse_mie_distance);
@@ -615,10 +615,10 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
     render_lightmap_shadows_color_write(7);
     if (c_rasterizer::set_explicit_shaders(52, _vertex_type_tiny_position, _transfer_vector_vertex_none, _entry_point_default))
     {
-        render_mesh_submit_rigid_matrix(&view->m_object_bounding_box.matrix);
+        render_mesh_submit_rigid_matrix(&view->m_projection_bounds.matrix);
         real_vector4d bounds[2];
-        render_lightmap_shadows_set_vector4d(&bounds[0], view->m_object_bounding_box.half_extents.i * 2.0f,
-            view->m_object_bounding_box.half_extents.j * 2.0f, view->m_object_bounding_box.half_extents.k * 2.0f, 1.0f);
+        render_lightmap_shadows_set_vector4d(&bounds[0], view->m_projection_bounds.half_extents.i * 2.0f,
+            view->m_projection_bounds.half_extents.j * 2.0f, view->m_projection_bounds.half_extents.k * 2.0f, 1.0f);
         render_lightmap_shadows_set_vector4d(&bounds[1], 0.0f, 0.0f, 0.0f, 0.0f);
         c_rasterizer::inl_set_vertex_shader_constant(12, 2, bounds);
         if (!g_debug_shadow_bounds_solid)
@@ -639,7 +639,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
         }
         c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 6);
-        c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_shadow_apply);
+        c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_volume_back_planes);
         render_lightmap_shadows_draw_bounds();
         D3DDevice_FlushHiZStencil(c_rasterizer::get_device(), (D3DFHZS_FLUSHTYPE)0);
         if (g_debug_shadow_bounds_solid)
@@ -649,25 +649,25 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
             render_lightmap_shadows_set_pixel_constants(1, 1, &color);
         }
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 2);
-        c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_shadow_generate);
+        c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_volume_front_planes);
         render_lightmap_shadows_draw_bounds();
     }
     c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
     render_lightmap_shadows_color_write(0);
-    c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_shadow_read);
+    c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_ambient_object_clear_shadow_bit);
     bool saved_shadow_mode = g_render_static_lighting_active;
     g_render_static_lighting_active = true;
     c_object_renderer::render_static_lighting(c_rasterizer::_z_buffer_mode_read_only);
     g_render_static_lighting_active = saved_shadow_mode;
     c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
     render_lightmap_shadows_color_write(7);
-    const real_matrix4x3 *bounds_matrix = &view->m_object_bounding_box.matrix;
+    const real_matrix4x3 *bounds_matrix = &view->m_projection_bounds.matrix;
     render_mesh_submit_rigid_matrix(bounds_matrix);
     real_vector4d bounds[2];
     const c_lightmap_shadows_view *bounds_view = view;
     const c_lightmap_shadows_view *const *bounds_reference = &bounds_view;
-    render_lightmap_shadows_set_vector4d(&bounds[0], (*bounds_reference)->m_object_bounding_box.half_extents.i * 1.25f,
-        (*bounds_reference)->m_object_bounding_box.half_extents.j * 1.25f, (*bounds_reference)->m_object_bounding_box.half_extents.k * 1.25f, 1.0f);
+    render_lightmap_shadows_set_vector4d(&bounds[0], (*bounds_reference)->m_projection_bounds.half_extents.i * 1.25f,
+        (*bounds_reference)->m_projection_bounds.half_extents.j * 1.25f, (*bounds_reference)->m_projection_bounds.half_extents.k * 1.25f, 1.0f);
     render_lightmap_shadows_set_vector4d(&bounds[1], 0.0f, 0.0f, 0.0f, 0.0f);
     c_rasterizer::set_vertex_shader_constant(12, 2, bounds);
     c_rasterizer::set_stencil_mode((c_rasterizer::e_stencil_mode)(g_debug_shadow_histencil ? 5 : 6));
@@ -775,8 +775,8 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
         float pixel_scale = (2.0f / player_projection->projection_matrix[1][1]) / (float)c_rasterizer::render_globals.height;
         const render_projection *fog_projection = view->get_rasterizer_projection();
         real_point3d center;
-        point_from_line3d(&fog_projection->view_to_world.position, &fog_projection->view_to_world.up, view->m_object_bounding_box.half_extents.k, &center);
-        float radius = sqrtf(magnitude_squared3d(&view->m_object_bounding_box.half_extents));
+        point_from_line3d(&fog_projection->view_to_world.position, &fog_projection->view_to_world.up, view->m_projection_bounds.half_extents.k, &center);
+        float radius = sqrtf(magnitude_squared3d(&view->m_projection_bounds.half_extents));
         float distance = render_lightmap_shadows_distance3d(&center, &player_projection->view_to_world.position);
         real_linear_rgb_color transmittance, near_inscattering, far_inscattering;
         render_lightmap_shadows_compute_scattering(&c_atmosphere_fog_interface::m_default_parameters, &player_projection->view_to_world.position, &center,
@@ -813,10 +813,10 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
             (const s_model_definition *)global_tag_instances[datum_index_to_absolute_index(model_index)].definition;
         if (model->render_model_index != -1)
         {
-            for (long index = 0; index < model->shadow_capsules.count; ++index)
+            for (long index = 0; index < model->model_occlusion_spheres.count; ++index)
             {
                 const s_model_shadow_capsule *capsule =
-                    &static_cast<const s_model_shadow_capsule *>(model->shadow_capsules.address)[index];
+                    &static_cast<const s_model_shadow_capsule *>(model->model_occlusion_spheres.address)[index];
                 real_point3d start, end;
                 real_vector3d axis;
                 (void)&axis;
@@ -940,7 +940,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
     D3DDevice_FlushHiZStencil(c_rasterizer::get_device(), (D3DFHZS_FLUSHTYPE)1);
     c_view::begin(this);
     render_occlusions_setup_depth_target(1, resolve_size, resolve_size);
-    c_object_renderer::render_static_lighting(c_rasterizer::_z_buffer_mode_decal);
+    c_object_renderer::render_static_lighting(c_rasterizer::_z_buffer_mode_shadow_generate);
     rectangle2d bounds;
     bounds.x0 = bounds.y0 = 0;
     bounds.x1 = bounds.y1 = (short)resolve_size;
@@ -952,10 +952,10 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
     D3DDevice_SetRenderState_ColorWriteEnable1(c_rasterizer::get_device(), 7);
     if (c_rasterizer::set_explicit_shaders(52, _vertex_type_tiny_position, _transfer_vector_vertex_none, _entry_point_default))
     {
-        render_mesh_submit_rigid_matrix(&m_object_bounding_box.matrix);
+        render_mesh_submit_rigid_matrix(&m_projection_bounds.matrix);
         real_vector4d constants[2];
-        render_lightmap_shadows_set_vector4d(&constants[0], m_object_bounding_box.half_extents.i, m_object_bounding_box.half_extents.j,
-            m_object_bounding_box.half_extents.k, 1.0f);
+        render_lightmap_shadows_set_vector4d(&constants[0], m_projection_bounds.half_extents.i, m_projection_bounds.half_extents.j,
+            m_projection_bounds.half_extents.k, 1.0f);
         render_lightmap_shadows_set_vector4d(&constants[1], 0.0f, 0.0f, 0.0f, 0.0f);
         c_rasterizer::inl_set_vertex_shader_constant(12, 2, constants);
         if (!g_debug_shadow_bounds_solid)
@@ -976,7 +976,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
         }
         c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 6);
-        c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_shadow_apply);
+        c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_volume_back_planes);
         render_lightmap_shadows_draw_bounds();
         D3DDevice_FlushHiZStencil(c_rasterizer::get_device(), (D3DFHZS_FLUSHTYPE)0);
         if (g_debug_shadow_bounds_solid)
@@ -986,7 +986,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
             c_rasterizer::set_pixel_shader_constant(1, 1, &back_color);
         }
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 2);
-        c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_shadow_generate);
+        c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_volume_front_planes);
         render_lightmap_shadows_draw_bounds();
     }
     c_rasterizer::set_stencil_mode((c_rasterizer::e_stencil_mode)(g_debug_shadow_histencil ? 5 : 6));
@@ -1083,8 +1083,8 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
         float pixel_size = 2.0f / player_projection->projection_matrix[1][1] / (float)c_rasterizer::render_globals.height;
         const render_projection *fog_projection = &rasterizer_projection;
         real_point3d center;
-        point_from_line3d(&fog_projection->view_to_world.position, &fog_projection->view_to_world.rotation.up, m_object_bounding_box.half_extents.k, &center);
-        float radius = sqrtf(magnitude_squared3d(&m_object_bounding_box.half_extents));
+        point_from_line3d(&fog_projection->view_to_world.position, &fog_projection->view_to_world.rotation.up, m_projection_bounds.half_extents.k, &center);
+        float radius = sqrtf(magnitude_squared3d(&m_projection_bounds.half_extents));
         float distance = sqrtf(distance_squared3d(&center, eye));
         real_linear_rgb_color transmittance, near_inscattering, far_inscattering;
         render_lightmap_shadows_compute_scattering(&c_atmosphere_fog_interface::m_default_parameters,

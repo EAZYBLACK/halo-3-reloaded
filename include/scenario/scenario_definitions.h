@@ -81,7 +81,7 @@ struct s_scenario_zone_set
     long name;
     long pvs_index;
     long flags;
-    unsigned long bsp_active_mask;
+    unsigned long bsp_zone_flags;
     unsigned long designer_zone_required_mask;
     unsigned long designer_zone_forbidden_mask;
     unsigned long cinematic_zones;
@@ -90,7 +90,7 @@ struct s_scenario_zone_set
 };
 
 typedef char scenario_zone_set_size[(sizeof(s_scenario_zone_set) == 0x24) ? 1 : -1];
-typedef char scenario_zone_set_bsp_mask_offset[(offsetof(s_scenario_zone_set, bsp_active_mask) == 0xc) ? 1 : -1];
+typedef char scenario_zone_set_bsp_mask_offset[(offsetof(s_scenario_zone_set, bsp_zone_flags) == 0xc) ? 1 : -1];
 typedef char scenario_zone_set_required_mask_offset[(offsetof(s_scenario_zone_set, designer_zone_required_mask) == 0x10) ? 1 : -1];
 typedef char scenario_zone_set_forbidden_mask_offset[(offsetof(s_scenario_zone_set, designer_zone_forbidden_mask) == 0x14) ? 1 : -1];
 typedef char scenario_zone_set_cinematic_mask_offset[(offsetof(s_scenario_zone_set, cinematic_zones) == 0x18) ? 1 : -1];

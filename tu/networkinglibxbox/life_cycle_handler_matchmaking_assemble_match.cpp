@@ -73,24 +73,24 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_assemb
     e_life_cycle_state_transition_type transition = _life_cycle_state_transition_none;
     switch (groupSession->get_session_parameters()->m_parameters.session_mode.get()) {
     case _network_session_mode_matchmaking_gathering:
-        transition = _life_cycle_state_transition_continue;
+        transition = _life_cycle_state_transition_unchanged;
         break;
     case _network_session_mode_matchmaking_disbanding:
         if (squadSession->is_host()) {
             squadSession->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_matchmaking_start);
         }
-        transition = _life_cycle_state_transition_continue;
+        transition = _life_cycle_state_transition_unchanged;
         break;
     case _network_session_mode_matchmaking_arbitrating:
         manager->request_state_change(_life_cycle_state_matchmaking_arbitration, 0, 0);
         transition = _life_cycle_state_transition_change;
         break;
     }
-    if (transition == _life_cycle_state_transition_continue) {
+    if (transition == _life_cycle_state_transition_unchanged) {
         transition = _life_cycle_state_transition_none;
         switch (squadSession->get_session_parameters()->m_parameters.session_mode.get()) {
         case _network_session_mode_matchmaking_slave:
-            transition = _life_cycle_state_transition_continue;
+            transition = _life_cycle_state_transition_unchanged;
             break;
         case _network_session_mode_matchmaking_start:
             manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_matchmaking_start_entry_data);
@@ -181,9 +181,9 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::enter(c_life_cycle_s
     if (!((((unsigned char)time_override_enabled) != 0))) {
         progress_timestamp = (int)GetTickCount();
     }
-    m_progress_update_time = progress_timestamp;
-    m_qos_update_time = 0;
-    m_gather_start_time = 0;
+    m_qos_listener_stats_query_time = progress_timestamp;
+    m_last_qos_listener_data_replies_sent = 0;
+    m_ready_to_start_time = 0;
     memset(&m_advertised_properties, 0, sizeof(m_advertised_properties));
     memset(&m_address_state, 0, sizeof(m_address_state));
     cond = assemble_group_session->is_host();
@@ -242,7 +242,7 @@ bool c_life_cycle_state_handler_matchmaking_assemble_match::ready_to_lockdown()
         long start_early_seconds = hopper->get_gather_start_game_early_seconds();
         long give_up_seconds = hopper->get_gather_give_up_seconds();
         long start_early_countdown = assemble_match_maximum(0, start_early_seconds -
-            network_time_since(m_gather_start_time) / 1000);
+            network_time_since(m_ready_to_start_time) / 1000);
         long give_up_countdown = assemble_match_maximum(0, give_up_seconds -
             network_time_since(m_start_time) / 1000);
         if (start_early_countdown == 0 || give_up_countdown == 0)
@@ -278,7 +278,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update_progress()
     if (parameters->m_parameters.matchmaking_progress.get_allowed() && parameters->m_parameters.matchmaking_progress.get()->type == 2)
         contacted = parameters->m_parameters.matchmaking_progress.get()->assembling_match.qos_listener_data_replies_sent;
     progress.type = 2;
-    if (network_time_since(m_progress_update_time) / 1000 >= 1)
+    if (network_time_since(m_qos_listener_stats_query_time) / 1000 >= 1)
     {
         s_transport_session_description description;
         s_life_cycle_qos_request stats;
@@ -287,10 +287,10 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update_progress()
                 managed_session_index, false, &description, 0) &&
             life_cycle_initialize_qos_request(&description, &stats))
         {
-            contacted = (stats.words[3] - m_qos_update_time + contacted) % 255;
-            m_qos_update_time = stats.words[3];
+            contacted = (stats.words[3] - m_last_qos_listener_data_replies_sent + contacted) % 255;
+            m_last_qos_listener_data_replies_sent = stats.words[3];
         }
-        m_progress_update_time = network_time_get();
+        m_qos_listener_stats_query_time = network_time_get();
     }
     progress.assembling_match.qos_listener_data_replies_sent = contacted;
     progress.assembling_match.give_up_timer_seconds = assemble_match_maximum(0, hopper->get_gather_give_up_seconds() -
@@ -323,7 +323,7 @@ bool c_life_cycle_state_handler_matchmaking_assemble_match::pick_games()
     unsigned long game_mask = ~0UL;
     long player_count = membership->get_player_count();
     for (long peer = membership->get_first_peer(); peer != -1; peer = membership->get_next_peer(peer))
-        game_mask &= membership->get_peer(peer)->properties.map_content_mask;
+        game_mask &= membership->get_peer(peer)->properties.available_multiplayer_map_mask;
     s_game_hopper_picked_game_collection picked_games;
     bool picked = multiplayer_game_hoppers_pick_random_game_collection(player_count, game_mask, &picked_games);
     if (picked)
@@ -357,12 +357,12 @@ static unsigned long assemble_match_peers_without_a_shared_map(c_network_session
     unsigned long evict_mask = 0;
     if (host_peer == -1)
         return 0;
-    shared &= (unsigned long)membership->get_peer(host_peer)->properties.map_content_mask;
+    shared &= (unsigned long)membership->get_peer(host_peer)->properties.available_multiplayer_map_mask;
     if (shared == 0)
         return 0;
     for (long peer = membership->get_first_peer(); peer != -1; peer = membership->get_next_peer(peer))
     {
-        unsigned long theirs = (unsigned long)membership->get_peer(peer)->properties.map_content_mask;
+        unsigned long theirs = (unsigned long)membership->get_peer(peer)->properties.available_multiplayer_map_mask;
         // (a built-in bot is played by the host, with the host's maps, and has no party that could leave)
         if (peer == host_peer || port_is_virtual_bot_address(&membership->get_peer(peer)->secure_address))
             continue;
@@ -399,7 +399,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update()
             s_network_session_matchmaking_composition composition;
             long status = network_session_build_matchmaking_composition(group, &composition);
             long assembling_ms = network_time_since(m_start_time);
-            if (status == _network_session_matchmaking_composition_build_result_player_not_ready &&
+            if (status == _network_session_matchmaking_composition_build_result_session_not_ready_no_stats &&
                 assembling_ms < 5000)
                 return;
             char text[192];
@@ -453,7 +453,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update()
                         assemble_match_set_join_mode(3);
                     else
                     {
-                        m_gather_start_time = network_time_get();
+                        m_ready_to_start_time = network_time_get();
                         m_flag_bits.set(2, true);
                     }
                 }

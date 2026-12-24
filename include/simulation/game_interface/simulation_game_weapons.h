@@ -10,9 +10,9 @@
 class c_replication_outgoing_event;
 
 struct s_simulation_weapon_reload_event_data {
-    bool primary;
-    bool secondary;
-    bool tertiary;
+    bool interrupt;
+    bool reload_primary;
+    bool reload_secondary;
 };
 struct s_simulation_weapon_pickup_event_data {
     s_unit_weapon_set weapon_set;

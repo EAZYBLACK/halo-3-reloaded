@@ -110,7 +110,7 @@ extern "C" void c_gui_bitmap_widget_clip_points_to_bounds(real_point2d *points, 
 
 // @address 0x5000a8 ??0c_gui_bitmap_widget@@QAA@XZ
 c_gui_bitmap_widget::c_gui_bitmap_widget() :
-    c_gui_widget(_gui_bitmap_widget), m_override_bitmap_index(-1), m_bitmap_override(-1), m_sequence_override(-1), m_definition()
+    c_gui_widget(_gui_bitmap_widget), m_override_bitmap_index(-1), m_override_sprite_frame(-1), m_sequence_override(-1), m_definition()
 {
 }
 
@@ -131,7 +131,7 @@ void c_gui_bitmap_widget::initialize(const struct s_bitmap_widget_block *bitmap_
             replace = true;
         }
         add_definition_fields(&block->definition, definition, &parent_bounds, replace);
-        m_name = m_definition.name;
+        m_name = m_definition.widget_identifier;
     }
     c_gui_widget::initialize();
 }
@@ -156,14 +156,14 @@ real_rectangle2d *c_gui_bitmap_widget::get_current_bounds(real_rectangle2d *boun
             real_vector2d dimensions_scale = c_gui_bitmap_widget_authoring_to_target_dimensions_scaling();
             real_vector2d aspect_scale = interface_get_authoring_aspect_conversion_scaling(interface_get_closest_authored_ui_aspect_ratio());
             if (m_definition.bitmap_definition_index != -1 &&
-                (unsigned short)m_animated_state.bitmap_sequence_index != 0xffff &&
-                (unsigned short)m_animated_state.bitmap_frame_index != 0xffff)
+                (unsigned short)m_animated_state.bitmap_sprite_sequence != 0xffff &&
+                (unsigned short)m_animated_state.bitmap_sprite_frame != 0xffff)
             {
                 const bitmap_group *group = (const bitmap_group *)tag_get('bitm', m_definition.bitmap_definition_index);
                 if (group != 0 && group->sequences.count > 0)
                 {
                     real_rectangle2d *sprite_bounds = bitmap_group_get_sprite_bounds_from_sequence(m_definition.bitmap_definition_index,
-                        m_animated_state.bitmap_sequence_index, m_animated_state.bitmap_frame_index);
+                        m_animated_state.bitmap_sprite_sequence, m_animated_state.bitmap_sprite_frame);
                     if (sprite_bounds != 0)
                     {
                         width_scale = sprite_bounds->x1 - sprite_bounds->x0;
@@ -188,10 +188,10 @@ void c_gui_bitmap_widget::update_render_state(unsigned long current_milliseconds
     bool bitmap_from_data = (flags >> 6) & 1;
     bool sequence_from_data = (flags >> 7) & 1;
     if (m_sequence_override != -1)
-        m_animated_state.bitmap_sequence_index = (short)m_sequence_override;
-    if (m_bitmap_override != -1)
+        m_animated_state.bitmap_sprite_sequence = (short)m_sequence_override;
+    if (m_override_sprite_frame != -1)
     {
-        m_animated_state.bitmap_frame_index = (short)m_bitmap_override;
+        m_animated_state.bitmap_sprite_frame = (short)m_override_sprite_frame;
     }
     else if (bitmap_from_data || sequence_from_data)
     {
@@ -229,14 +229,14 @@ void c_gui_bitmap_widget::update_render_state(unsigned long current_milliseconds
             data->get_integer_value(element_handle, data_name, &value))
         {
             if (bitmap_from_data)
-                m_animated_state.bitmap_frame_index = (short)value;
+                m_animated_state.bitmap_sprite_frame = (short)value;
             else if (sequence_from_data)
-                m_animated_state.bitmap_sequence_index = (short)value;
+                m_animated_state.bitmap_sprite_sequence = (short)value;
         }
         else
         {
-            m_animated_state.bitmap_sequence_index = -1;
-            m_animated_state.bitmap_frame_index = -1;
+            m_animated_state.bitmap_sprite_sequence = -1;
+            m_animated_state.bitmap_sprite_frame = -1;
         }
     }
 }
@@ -244,8 +244,8 @@ void c_gui_bitmap_widget::update_render_state(unsigned long current_milliseconds
 void c_gui_bitmap_widget::set_animated_state_baseline(s_animation_transform *baseline)
 {
     c_gui_widget::set_animated_state_baseline(baseline);
-    baseline->bitmap_sequence_index = m_definition.initial_sprite_sequence;
-    baseline->bitmap_frame_index = m_definition.initial_sprite_frame;
+    baseline->bitmap_sprite_sequence = m_definition.initial_sprite_sequence;
+    baseline->bitmap_sprite_frame = m_definition.initial_sprite_frame;
 }
 
 // @address 0x500b28 ?get_ambient_state@c_gui_bitmap_widget@@MAA?AW4e_animation_state@@XZ
@@ -256,9 +256,9 @@ e_animation_state c_gui_bitmap_widget::get_ambient_state()
     if (parent_list != 0)
     {
         const c_gui_list_widget *list = (const c_gui_list_widget *)parent_list;
-        if (this == list->m_more_items_preceeding_indicator && parent_list->get_enabled())
+        if (this == list->m_more_items_preceeding_bitmap && parent_list->get_enabled())
             ambient_state = (((c_gui_list_widget *)parent_list)->list_has_more_elements_preceeding() == 0) + 18;
-        else if (this == list->m_more_items_following_indicator && parent_list->get_enabled())
+        else if (this == list->m_more_items_following_bitmap && parent_list->get_enabled())
             ambient_state = (((c_gui_list_widget *)parent_list)->list_has_more_elements_following() == 0) + 18;
     }
     if (ambient_state == -1)
@@ -305,8 +305,8 @@ const bitmap_data *c_gui_bitmap_widget::get_current_bitmap() const
         bitmap_index = m_override_bitmap_index;
     if (bitmap_index != -1)
     {
-        long sequence_index = get_animated_state()->bitmap_sequence_index;
-        long frame_index = get_animated_state()->bitmap_frame_index;
+        long sequence_index = get_animated_state()->bitmap_sprite_sequence;
+        long frame_index = get_animated_state()->bitmap_sprite_frame;
         const bitmap_group *group = (const bitmap_group *)tag_get('bitm', m_definition.bitmap_definition_index);
         if (group)
         {
@@ -434,14 +434,14 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
         }
         else
         {
-            bitmap_render_data->sprite.sequence_index = m_animated_state.bitmap_sequence_index;
-            bitmap_render_data->sprite.frame_index = m_animated_state.bitmap_frame_index;
+            bitmap_render_data->sprite.sequence_index = m_animated_state.bitmap_sprite_sequence;
+            bitmap_render_data->sprite.frame_index = m_animated_state.bitmap_sprite_frame;
         }
     }
 #if !defined(_XBOX) || defined(__clang__)
     // The retail palette is one image. Compress it and its focus ring to the new row pitch.
     // The inactive palette is an unnamed bitmap at depth 10 on the Colors screen.
-    bool inactive = m_name == 0 && m_definition.font == 10 && get_parent_screen() &&
+    bool inactive = m_name == 0 && m_definition.render_depth_bias == 10 && get_parent_screen() &&
         get_parent_screen()->get_name() == _start_menu_string_start_menu_settings_appearance_colors;
     bool palette = m_name == 0x2606 || inactive;
     bool ring = get_parent() && get_parent()->get_type() == _gui_list_item_widget &&
@@ -457,7 +457,7 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
             points[i + 1].y = points[i].y + (points[i + 1].y - points[i].y) * ratio;
     }
     bool is_network_mode_live_logo = false;
-    if (m_animated_state.bitmap_sequence_index == 0 && m_animated_state.bitmap_frame_index == 0 &&
+    if (m_animated_state.bitmap_sprite_sequence == 0 && m_animated_state.bitmap_sprite_frame == 0 &&
         bitmap_definition_index != -1 && !scaled && !player_emblem)
     {
         for (c_gui_widget *w = this; w != 0; w = robust_pointer_get_repaired_value(&w->m_parent))
@@ -479,9 +479,9 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
         const real_argb_color *cumulative_tint = get_cumulative_color_tint(&tint);
         bitmap_render_data->tint = real_a_rgb_color_to_pixel32(cumulative_tint->alpha, &cumulative_tint->rgb);
     }
-    bitmap_render_data->texture_offset = m_animated_state.texture_offset;
-    bitmap_render_data->blend_method = PIN(m_definition.blend_method, 0, 12);
-    bitmap_render_data->shader_definition_index = m_definition.shader_definition_index;
+    bitmap_render_data->texture_offset = m_animated_state.texture_uv;
+    bitmap_render_data->frame_buffer_blend_function = PIN(m_definition.blend_method, 0, 12);
+    bitmap_render_data->explicit_shader_index = m_definition.shader_definition_index;
     bool clip_to_window = (bitmap_render_data->flags >> 2) & 1;
     if (clip_to_window)
     {
@@ -651,8 +651,8 @@ extern "C" void c_gui_bitmap_widget_render(const s_gui_bitmap_widget_render_data
                 u1 = (effective_bounds.points[3].x + 0.5f) * inverse_width;
                 texture_bottom = (effective_bounds.points[3].y + 0.5f) * inverse_height;
                 const s_user_interface_shared_globals *globals = user_interface_shared_tag_globals_try_and_get();
-                float blur_x = globals ? globals->blur_x : c_gui_bitmap_widget_default_blur;
-                float blur_y = globals ? globals->blur_y : c_gui_bitmap_widget_default_blur;
+                float blur_x = globals ? globals->horizontal_blur_factor : c_gui_bitmap_widget_default_blur;
+                float blur_y = globals ? globals->vertical_blur_factor : c_gui_bitmap_widget_default_blur;
                 c_screen_postprocess::setup_rasterizer_for_postprocess(false);
                 c_rasterizer::e_surface surface = c_screen_postprocess::blur_display(blur_x, blur_y);
                 c_rasterizer::set_render_target(0, c_rasterizer::_surface_display);
@@ -804,7 +804,7 @@ extern "C" void c_gui_bitmap_widget_render(const s_gui_bitmap_widget_render_data
                 parameters.texture_address[1] = parameters.texture_address[0];
                 parameters.secondary_scale = parameters.scale1;
             }
-            parameters.alpha_blend_mode = (short)PIN(render_data->blend_method, 0, 12);
+            parameters.alpha_blend_mode = (short)PIN(render_data->frame_buffer_blend_function, 0, 12);
             parameters.explicit_shader_index = shader_index;
 #if !defined(_XBOX) || defined(__clang__)
             // Blur generation above uses the full render target. Only its

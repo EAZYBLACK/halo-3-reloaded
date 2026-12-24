@@ -75,7 +75,7 @@ bool behavior_flood_eject_parasite_activate(long actor_index, c_behavior_state *
 
 static __forceinline void actor_type_flood_swarm_iterator_new(clump_actor_cursor *cursor)
 {
-    if (tls_actor_globals()->enabled)
+    if (tls_actor_globals()->ai_initialized_for_map)
     {
         cursor->iterator.absolute_index = -1;
         cursor->iterator.index = -1;
@@ -114,7 +114,7 @@ extern "C" void actor_type_flood_handle_eject_parasite(long actor_index)
                 search_origin.x = origin.x;
                 do
                 {
-                real_vector3d v; vector_from_points3d(&swarm->position, &search_origin, &v); float distance_squared = v.j * v.j + v.k * v.k + v.i * v.i;
+                real_vector3d v; vector_from_points3d(&swarm->swarm_center, &search_origin, &v); float distance_squared = v.j * v.j + v.k * v.k + v.i * v.i;
                 if (distance_squared < best_distance_squared)
                 {
                     best_index = cursor.index;

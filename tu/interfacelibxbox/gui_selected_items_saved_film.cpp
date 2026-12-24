@@ -237,13 +237,13 @@ void c_gui_saved_film_category_datasource::add_category(long title_id, long desc
     c_static_wchar_string<1024> title;
     c_static_wchar_string<1024> description;
     c_gui_screen_widget *screen = g_window_manager.get_screen_by_screen_index(m_screen_index);
-    if (m_category_count < 7 && screen->get_string_by_string_id(title_id, &title) && screen->get_string_by_string_id(description_id, &description))
+    if (m_saved_film_count < 7 && screen->get_string_by_string_id(title_id, &title) && screen->get_string_by_string_id(description_id, &description))
     {
-        title.copy_to(m_categories[m_category_count].title, 48);
-        description.copy_to(m_categories[m_category_count].description, 256);
-        m_categories[m_category_count].category = category;
-        m_categories[m_category_count].mode = mode;
-        m_category_count++;
+        title.copy_to(m_saved_films[m_saved_film_count].title, 48);
+        description.copy_to(m_saved_films[m_saved_film_count].description, 256);
+        m_saved_films[m_saved_film_count].category = category;
+        m_saved_films[m_saved_film_count].mode = mode;
+        m_saved_film_count++;
     }
 }
 
@@ -251,29 +251,29 @@ bool c_gui_saved_film_category_datasource::get_integer_value(long element_handle
 {
     bool result = false;
     *value_address = -1;
-    if (element_handle >= 0 && element_handle < m_category_count)
+    if (element_handle >= 0 && element_handle < m_saved_film_count)
     {
         switch (value_name)
         {
         case _saved_film_string_special_status:
             result = true;
-            *value_address = m_categories[element_handle].mode;
+            *value_address = m_saved_films[element_handle].mode;
             break;
         case _saved_film_string_image_index:
         {
             result = true;
-            long category_mode = m_categories[element_handle].mode;
+            long category_mode = m_saved_films[element_handle].mode;
             if (category_mode == 0)
                 *value_address = 0;
             else if (category_mode == 1)
                 result = *value_address = 1;
             else
-                *value_address = m_categories[element_handle].category;
+                *value_address = m_saved_films[element_handle].category;
             break;
         }
         case _saved_film_string_category:
             result = true;
-            *value_address = m_categories[element_handle].category;
+            *value_address = m_saved_films[element_handle].category;
             break;
         }
     }
@@ -283,19 +283,19 @@ bool c_gui_saved_film_category_datasource::get_integer_value(long element_handle
 bool c_gui_saved_film_category_datasource::get_text_value(long category_entry_index, long field_id, c_static_wchar_string<1024> *out_string)
 {
     bool success = false;
-    if (category_entry_index >= 0 && category_entry_index < m_category_count)
+    if (category_entry_index >= 0 && category_entry_index < m_saved_film_count)
     {
         if (field_id != _saved_film_string_title)
         {
             if (field_id == _saved_film_string_description)
             {
-                out_string->set(m_categories[category_entry_index].description);
+                out_string->set(m_saved_films[category_entry_index].description);
                 success = true;
             }
         }
         else
         {
-            out_string->set(m_categories[category_entry_index].title);
+            out_string->set(m_saved_films[category_entry_index].title);
             success = true;
         }
     }
@@ -304,7 +304,7 @@ bool c_gui_saved_film_category_datasource::get_text_value(long category_entry_in
 
 long c_gui_saved_film_category_datasource::get_current_item_count_internal()
 {
-    return m_category_count;
+    return m_saved_film_count;
 }
 
 bool c_gui_saved_film_category_datasource::get_string_id_value(long element_handle, long string_id, long *result)

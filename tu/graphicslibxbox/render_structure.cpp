@@ -173,7 +173,7 @@ s_structure_bsp_resources *c_structure_bsp_resource_interface::get_resources() c
   s_geometry_storage_member *member = &g_geometry_globals.manager->m_resource_cache.m_geometry_storage;
   s_geometry_second_base *secondary = member;
   return static_cast<s_structure_bsp_resources *>(
-      secondary->m_per_thread_access_cache[get_current_thread_index()]->m_resource_values[datum_index_to_absolute_index(index)]);
+      secondary->m_per_thread_access_cache[get_current_thread_index()]->m_cached_resources[datum_index_to_absolute_index(index)]);
 }
 
 void c_structure_renderer::pop_marker()
@@ -1498,14 +1498,14 @@ extern "C" long structure_renderer_setup_instance_lighting(long mode, long bsp_i
         if (render_structure_get_lightmap_bsp_data(bsp_index) != NULL && structure_lighting != NULL)
         {
             const s_structure_lighting_cluster *cluster_ref =
-                &((const s_structure_lighting_cluster *)structure_lighting->instanced_geometry_lighting.address)[instance->instance_index];
+                &((const s_structure_lighting_cluster *)structure_lighting->instances.address)[instance->instance_index];
             short primary = cluster_ref->primary;
             if (primary != -1)
             {
-                long sample_index = ((const s_lighting_cluster *)structure_lighting->static_per_vertex_lighting.address)[primary].sample_index;
+                long sample_index = ((const s_lighting_cluster *)structure_lighting->bsp_pervertex_blocks.address)[primary].sample_index;
                 if (sample_index != -1)
                 {
-                    const c_rasterizer_vertex_buffer *samples = render_geometry_get_vertex_buffer(&structure_lighting->render_geometry, sample_index);
+                    const c_rasterizer_vertex_buffer *samples = render_geometry_get_vertex_buffer(&structure_lighting->imported_geometry, sample_index);
                     if (samples == NULL || samples->get_d3d_buffer() == NULL)
                     {
                         result = 5;
@@ -1521,11 +1521,11 @@ extern "C" long structure_renderer_setup_instance_lighting(long mode, long bsp_i
             else
             {
                 short secondary = cluster_ref->secondary;
-                if (secondary != -1 && secondary >= 0 && secondary < structure_lighting->instanced_geometry_light_probes.count)
+                if (secondary != -1 && secondary >= 0 && secondary < structure_lighting->single_probes.count)
                 {
                     s_lighting_data lighting;
                     xm_convert_half_to_float_stream((FLOAT *)&lighting, 4,
-        (const HALF *)((const unsigned char *)structure_lighting->instanced_geometry_light_probes.address + secondary * 72), 2, 36);
+        (const HALF *)((const unsigned char *)structure_lighting->single_probes.address + secondary * 72), 2, 36);
                     c_lighting_interface::calculate_and_set_ravi_constants(lighting.red, lighting.green, lighting.blue, 1.0f);
                     c_lighting_interface::set_object_dominant_light_direction_and_intensity(
                         &lighting.dominant_direction,
@@ -1777,7 +1777,7 @@ namespace {
 void render_structure_draw_instance_part(s_render_structure_instance_part_context &context, long part_index, long mode, long count)
 {
     s_render_instance_part *instance_part = &g_render_structure_globals.parts[part_index];
-    if (instance_part->lod != 0 && (instance_part->pass & count) != 0)
+    if (instance_part->alpha_byte != 0 && (instance_part->pass & count) != 0)
     {
         long bsp_index = instance_part->structure_bsp_index;
         long instance_index = instance_part->instance_index;
@@ -1848,13 +1848,13 @@ void render_structure_draw_instance_part(s_render_structure_instance_part_contex
             part, materials,
             instance_part, instance);
         unsigned long *selection = 0;
-        rasterizer_set_shadow_stencil_ref(instance_part->lod, 0, 0, 0);
+        rasterizer_set_shadow_stencil_ref(instance_part->alpha_byte, 0, 0, 0);
         unsigned char set_index = materials[part->render_method_index].breakable_surface_index;
         if (set_index != 255 && (instance->flags & 2) == 0)
         {
             s_breakable_surface_set *sets = breakable_surface_get_first_set(instance_part->structure_bsp_index, instance_part->instance_index);
             s_breakable_surface_set *set = sets ? &sets[set_index] : 0;
-            selection = set ? set->surface_flags.get_writeable_bits_direct() : 0;
+            selection = set ? set->extant_flags.get_writeable_bits_direct() : 0;
             if ((long)c_render_globals::get_frame_index() != g_breakable_surface_frame_index)
             {
                 g_breakable_surface_frame_index = c_render_globals::get_frame_index();
@@ -1916,7 +1916,7 @@ void c_structure_renderer::submit_visibility(bool render_transparents)
                 for (long part_index = 0; part_index < mesh->parts.count; part_index++)
                 {
                     const s_render_part *part = (const s_render_part *)tag_block_get_element_with_size(&mesh->parts, part_index, sizeof(s_render_part));
-                    if (cluster->visible_parts && (cluster->visible_parts[part_index >> 5] & (1 << (part_index & 31))) == 0)
+                    if (cluster->part_bitvector && (cluster->part_bitvector[part_index >> 5] & (1 << (part_index & 31))) == 0)
                         continue;
                     ASSERT(part->render_method_index >= 0 &&
                         part->render_method_index < get_structure_bsp_for_rendering(structure_bsp_index)->materials.count);
@@ -1945,7 +1945,7 @@ void c_structure_renderer::submit_visibility(bool render_transparents)
                                     sorting_index = (short)(sorting_index - 0x8000);
                                 ASSERT(part->transparent_sorting_index & 0x8000);
                                 const s_transparent_sorting_node *node = (const s_transparent_sorting_node *)tag_block_get_element_with_size(
-                                    &render_geometry->part_sorting_position, sorting_index, sizeof(s_transparent_sorting_node));
+                                    &render_geometry->positioning, sorting_index, sizeof(s_transparent_sorting_node));
                                 point = node->position;
                                 radius = node->radius;
                                 plane = node->plane;
@@ -1996,7 +1996,7 @@ void c_structure_renderer::submit_visibility(bool render_transparents)
                     for (long instance_iterator = first_instance; instance_iterator < last_instance; instance_iterator++)
                     {
                         s_visible_instances *instance = &render_structure_get_global_items().instances[instance_iterator];
-                        if (instance->visible_parts && (instance->visible_parts[part_index >> 5] & (1 << (part_index & 31))) == 0)
+                        if (instance->part_bitvector && (instance->part_bitvector[part_index >> 5] & (1 << (part_index & 31))) == 0)
                             continue;
                         if (((instance->flags & (1 << 3)) || (instance->flags & (1 << 2))) && (unsigned long)g_render_structure_globals.current_b <= 1535)
                         {
@@ -2007,7 +2007,7 @@ void c_structure_renderer::submit_visibility(bool render_transparents)
                             instance_part->pass = pass;
                             instance_part->structure_bsp_index = instance->bsp_index;
                             instance_part->mesh_index = list->mesh_index;
-                            instance_part->lod = instance->lod;
+                            instance_part->alpha_byte = instance->lod;
                             instance_part->instance_index = instance->instance_index;
                             if (render_transparents && is_transparent)
                             {
@@ -2023,7 +2023,7 @@ void c_structure_renderer::submit_visibility(bool render_transparents)
                                 {
                                     const s_transparent_sorting_node *node =
                                         (const s_transparent_sorting_node *)tag_block_get_element_with_size(
-                                            &render_geometry->part_sorting_position, part->transparent_sorting_index,
+                                            &render_geometry->positioning, part->transparent_sorting_index,
                                             sizeof(s_transparent_sorting_node));
                                     point = node->position;
                                     radius = node->radius;
@@ -2175,7 +2175,7 @@ void c_structure_renderer::render_cluster_mesh_part(long mesh_part, e_entry_poin
             {
                 s_breakable_surface_set *sets = breakable_surface_get_first_set(bsp_index, -1);
                 s_breakable_surface_set *set = sets ? &sets[material->breakable_surface_index] : 0;
-                selection = set ? set->surface_flags.get_writeable_bits_direct() : 0;
+                selection = set ? set->extant_flags.get_writeable_bits_direct() : 0;
             }
             if (entry_point == 3 && (render_structure_get_lightmap_bsp_data(bsp_index) == 0 || (unsigned long)material->render_method.group_tag == 'rmfl'))
             {
@@ -2202,10 +2202,10 @@ void c_structure_renderer::render_cluster_mesh_part(long mesh_part, e_entry_poin
 void decorator_set_wind(const s_wind_definition *wind)
 {
     c_rasterizer_texture_ref texture;
-    if (wind != 0 && wind->gust_noise_bitmap.index != -1)
+    if (wind != 0 && wind->decorator_gust_bitmap.index != -1)
     {
         const bitmap_data *bitmap;
-        bitmap_group_get_xenon_hardware_format(wind->gust_noise_bitmap.index, 0, &texture, &bitmap, 0);
+        bitmap_group_get_xenon_hardware_format(wind->decorator_gust_bitmap.index, 0, &texture, &bitmap, 0);
     }
     else
     {
@@ -2258,7 +2258,7 @@ void c_structure_renderer::render_decorators()
     c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_normal);
     D3DDevice_SetRenderState_ColorWriteEnable(device, 0xF);
     decorator_set_wind(wind);
-    c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_stipple_write);
+    c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_decorators);
 
     const c_visibility_collection collection(g_visibility_globals.collection_input);
     const s_visibility_region *region = collection.get_region();

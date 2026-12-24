@@ -58,7 +58,7 @@ struct s_player_comparison
 
 static __forceinline c_game_statborg *game_engine_get_statborg()
 {
-    return game_engine_get() ? &tls_game_engine_globals()->statborg : 0;
+    return game_engine_get() ? &tls_game_engine_globals()->stats : 0;
 }
 
 long game_engine_scoring_get_player_compound_rank(long player_index, long team)
@@ -245,7 +245,7 @@ long game_engine_scoring_compare_players_by_key(long first, long second, char ke
 {
     c_game_statborg *statborg = 0;
     if (game_engine_get())
-        statborg = &tls_game_engine_globals()->statborg;
+        statborg = &tls_game_engine_globals()->stats;
     player_datum *first_player = datum_get_typed<player_datum>(tls_player_data(), first);
     player_datum *second_player = datum_get_typed<player_datum>(tls_player_data(), second);
     long result = 0;
@@ -321,7 +321,7 @@ long game_engine_scoring_compare_teams_by_key(e_game_team a, e_game_team b, char
     e_game_team second = b;
     c_game_statborg *statborg = 0;
     if (game_engine_get())
-        statborg = &tls_game_engine_globals()->statborg;
+        statborg = &tls_game_engine_globals()->stats;
     long result = 0;
     if (first >= 0 && first < 8 && second >= 0 && second < 8 && game_engine_has_teams() && first != second)
     {
@@ -514,12 +514,12 @@ static __forceinline void game_engine_scoring_initialize_event(long type, long e
     event_data->type = type;
     event_data->event = event;
     event_data->identifier = -1;
-    event_data->flags = -1;
+    event_data->audience_player_index = -1;
     event_data->cause_player_index = -1;
     event_data->cause_team_index = -1;
     event_data->effect_player_index = -1;
     event_data->effect_team_index = -1;
-    event_data->data = 0;
+    event_data->event_quantity = 0;
     event_data->data_word = -1;
 }
 

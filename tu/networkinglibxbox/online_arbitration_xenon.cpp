@@ -19,7 +19,7 @@ const char *c_arbitration_overlapped_task::get_context_string() const
 // @address 0x41e960 ?start@c_arbitration_overlapped_task@@UAAKPAX@Z
 unsigned long c_arbitration_overlapped_task::start(void *overlapped)
 {
-    unsigned long results_buffer_size = sizeof(m_results_buffer);
+    unsigned long results_buffer_size = sizeof(m_registration_result);
     unsigned long result = E_FAIL;
     if (online_local_xuid_is_online_enabled())
     {
@@ -27,7 +27,7 @@ unsigned long c_arbitration_overlapped_task::start(void *overlapped)
         if (managed_session_is_valid_handle(session))
         {
             result = XSessionArbitrationRegister(session, 0, m_session_nonce,
-                &results_buffer_size, (XSESSION_REGISTRATION_RESULTS *)m_results_buffer, (XOVERLAPPED *)overlapped);
+                &results_buffer_size, (XSESSION_REGISTRATION_RESULTS *)m_registration_result, (XOVERLAPPED *)overlapped);
         }
     }
     return result;
@@ -37,8 +37,8 @@ unsigned long c_arbitration_overlapped_task::start(void *overlapped)
 unsigned char online_arbitration_registration_get_result(s_online_arbitration_result *result)
 {
     memset(result, 0, sizeof(*result));
-    c_arbitration_overlapped_task *registration_task = g_online_arbitration_globals.registration;
-    XSESSION_REGISTRATION_RESULTS *registration_results = (XSESSION_REGISTRATION_RESULTS *)registration_task->m_results_buffer;
+    c_arbitration_overlapped_task *registration_task = g_online_arbitration_globals.arbitration_overlapped_task;
+    XSESSION_REGISTRATION_RESULTS *registration_results = (XSESSION_REGISTRATION_RESULTS *)registration_task->m_registration_result;
     result->registrant_count = 0;
     for (unsigned long machine_index = 0; machine_index < registration_results->wNumRegistrants; machine_index++)
     {

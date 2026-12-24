@@ -12,9 +12,9 @@ class c_teleporter_area : public c_area
     friend unsigned char teleporter_teleport_object(c_teleporter_area *area, c_teleporter_area *receiver, long object_index);
     friend unsigned char teleporter_area_is_blocked(c_teleporter_area *area, long unused);
 public:
-    long update_countdown;
-    long refresh_countdown;
-    unsigned char active;
+    long recharge_timer;
+    long blocked_message_delay;
+    unsigned char cant_send;
     __forceinline const s_multiplayer_object_properties *get_multiplayer_properties() const;
     __forceinline bool can_teleport_players() const
     {

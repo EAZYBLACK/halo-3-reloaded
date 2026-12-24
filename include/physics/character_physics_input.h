@@ -16,8 +16,8 @@ struct s_character_physics_update_input_datum {
     bool sub_initialized;
     const s_character_physics_definition *definition;
     unsigned long flags;
-    long local_physics;
-    long accepted_physics;
+    long early_mover_object_index;
+    long accepted_early_mover_object_index;
     long havok_component_index;
     const c_animation_manager *animation_manager;
     union {
@@ -56,7 +56,7 @@ struct s_character_physics_update_input_datum {
         } melee;
     };
     float movement_magnitude;
-    real_vector3d movement;
+    real_vector3d throttle;
     union {
         real_point3d current_position;
         real_point3d origin;
@@ -72,21 +72,21 @@ struct s_character_physics_update_input_datum {
     };
     union {
         real_vector3d early_velocity;
-        real_vector3d reference_velocity;
+        real_vector3d early_mover_localized_velocity;
     };
-    float movement_scale;
-    float acceleration_scale;
+    float gravity;
+    float boost_power;
     union {
         struct {
             real_vector3d acceleration;
-            float maximum_velocity;
+            float acceleration_maximum;
         };
         struct {
             real_vector3d throttle;
             float acceleration;
         } flying;
     };
-    float maximum_slope;
+    float airborne_acceleration_maximum;
     const phys_shape *shape;
 };
 

@@ -48,7 +48,7 @@ void *c_runtime_state_allocation::allocate(unsigned int size, const char *name)
 // @address 0x1ac7a8 ?runtime_state_initialize_for_new_map@@YAXXZ
 void runtime_state_initialize_for_new_map(void)
 {
-    g_runtime_state_globals.valid = true;
+    g_runtime_state_globals.locked = true;
 }
 
 // @address 0x233de8 ?runtime_state_initialize@@YAXXZ

@@ -6,7 +6,7 @@
 
 enum e_life_cycle_matchmaking_progress_type
 {
-    _life_cycle_matchmaking_progress_preparing_map = 4,
+    _life_cycle_matchmaking_progress_configuring_match = 4,
 };
 
 

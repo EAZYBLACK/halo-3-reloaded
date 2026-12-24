@@ -61,63 +61,63 @@ creature_datum *swarm_creature_iterator_next(swarm_creature_iterator *iterator);
 struct swarm_datum {
     long identifier;
     long actor_index;
-    real_point3d position;
-    short creature_count;
-    short initial_member_count;
-    long first_object_index;                      // the first creature; swarm_creature_state::next_swarm_creature_index links the rest
+    real_point3d swarm_center;
+    short member_count;
+    short original_member_count;
+    long first_swarm_creature_index;                      // the first creature; swarm_creature_state::next_swarm_creature_index links the rest
     short death_count;                            // compared with character_swarm_properties::scatter_killed_count
-    long last_death_time;
+    long last_kill_time;
     real_point3d anchor_position;
     char anchor_valid;
-    bool spawning;
+    bool connected_to_spawner;
 };
 
 // A swarm creature's object header block (creature_datum::creature.creature_reference); March swarm_creature_update_timers.
 struct swarm_creature_state {
     short flags;
-    long swarm_index;
+    long actor_index;
     long member_swarm_index;
     long next_swarm_creature_index;
     long prop_index;
     real_point3d position;
-    long target_object_index;
-    short movement_mode;
-    short tick_count;
-    s_atom_control command_script_control;             // cs_helper, +0x28
+    long surface_index;
+    short last_action;
+    short action_ticks;
+    s_atom_control obey;             // cs_helper, +0x28
     short delay_ticks;
-    long prop_ref_index;                          // the prop being infected (infect_get_impulse), NONE when free
-    short resurrect_type;                         // actor_resurrect's resurrect_type when the infection completes
-    bool returning_to_anchor;
-    bool jump_requested;                          // creature_move_update_jumping consumes it (swarm_creature_aim_jump)
+    long infection_target_pref_index;                          // the prop being infected (infect_get_impulse), NONE when free
+    short infection_target_type;                         // actor_resurrect's resurrect_type when the infection completes
+    bool centering;
+    bool jump_targeted;                          // creature_move_update_jumping consumes it (swarm_creature_aim_jump)
     real_vector3d jump_velocity;                  // the velocity a requested jump launches with
-    s_perlin_state movement_noise;
+    s_perlin_state perlin;
     real_vector3d desired_forward;
     real_vector3d desired_up;
-    real_vector3d movement;
-    bool new_action;
+    real_vector3d throttle;
+    bool animation_request;
     char action_alignment[3];
     long animation;
-    long action;
+    long animation_mode_name;
     short stuck_ticks;
     real_point3d stuck_position;
 };
 
-typedef char swarm_creature_action_offset[(offsetof(swarm_creature_state, action) == 0xac) ? 1 : -1];
+typedef char swarm_creature_animation_mode_name_offset[(offsetof(swarm_creature_state, animation_mode_name) == 0xac) ? 1 : -1];
 typedef char swarm_creature_animation_offset[(offsetof(swarm_creature_state, animation) == 0xa8) ? 1 : -1];
 
 typedef char swarm_datum_size[(sizeof(swarm_datum) == 0x34) ? 1 : -1];
-typedef char swarm_creature_state_offset_prop_ref[(offsetof(swarm_creature_state, prop_ref_index) == 0x50) ? 1 : -1];
-typedef char swarm_creature_state_offset_movement_noise[(offsetof(swarm_creature_state, movement_noise) == 0x64) ? 1 : -1];
+typedef char swarm_creature_state_offset_prop_ref[(offsetof(swarm_creature_state, infection_target_pref_index) == 0x50) ? 1 : -1];
+typedef char swarm_creature_state_offset_perlin[(offsetof(swarm_creature_state, perlin) == 0x64) ? 1 : -1];
 
 typedef char swarm_creature_prop_offset[(offsetof(swarm_creature_state, prop_index) == 0x10) ? 1 : -1];
-typedef char swarm_creature_control_offset[(offsetof(swarm_creature_state, command_script_control) == 0x28) ? 1 : -1];
+typedef char swarm_creature_control_offset[(offsetof(swarm_creature_state, obey) == 0x28) ? 1 : -1];
 
 typedef char swarm_creature_state_size[(sizeof(swarm_creature_state) == 0xc0) ? 1 : -1];
-typedef char swarm_initial_member_count_offset[(offsetof(swarm_datum, initial_member_count) == 0x16) ? 1 : -1];
+typedef char swarm_original_member_count_offset[(offsetof(swarm_datum, original_member_count) == 0x16) ? 1 : -1];
 typedef char swarm_anchor_position_offset[(offsetof(swarm_datum, anchor_position) == 0x24) ? 1 : -1];
 typedef char swarm_anchor_valid_offset[(offsetof(swarm_datum, anchor_valid) == 0x30) ? 1 : -1];
 typedef char swarm_member_swarm_offset[(offsetof(swarm_creature_state, member_swarm_index) == 8) ? 1 : -1];
-typedef char swarm_returning_offset[(offsetof(swarm_creature_state, returning_to_anchor) == 0x56) ? 1 : -1];
+typedef char swarm_returning_offset[(offsetof(swarm_creature_state, centering) == 0x56) ? 1 : -1];
 
 #include "memory/data.h"
 #include "ai/ai_tls_data.h"
@@ -128,7 +128,7 @@ static __forceinline void swarm_creature_iterator_new(long swarm_index, swarm_cr
 {
     swarm_datum *swarm = datum_get<swarm_datum>(g_swarm_data, swarm_index);
     iterator->current_object_index = -1;
-    iterator->next_object_index = swarm->first_object_index;
+    iterator->next_creature_index = swarm->first_swarm_creature_index;
 }
 
 #endif // AI_SWARMS_H

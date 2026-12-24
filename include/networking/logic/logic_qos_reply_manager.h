@@ -66,7 +66,7 @@ class c_live_service_qos_manager
 {
 public:
     void update();
-    s_transport_qos_result result;
+    s_transport_qos_result live_service_qos;
     s_live_service_qos_flags flags;
     long qos_index;
     unsigned long last_attempt;

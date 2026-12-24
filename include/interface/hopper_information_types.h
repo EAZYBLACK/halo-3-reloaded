@@ -9,19 +9,19 @@
 struct s_hopper_information
 {
     unsigned short name[32];
-    unsigned short id;
-    long value;
-    unsigned char kind;
-    long number;
+    unsigned short hopper_identifier;
+    long category_identifier;
+    unsigned char presence_hopper_identifier;
+    long image_index;
     bool visible;
-    bool enabled;
+    bool is_playable;
     bool ranked;
-    unsigned char b3;
+    unsigned char has_xp_penalty;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
 typedef char hopper_information_size[(sizeof(s_hopper_information) == 0x54) ? 1 : -1];
-typedef char hopper_information_number_offset[(offsetof(s_hopper_information, number) == 0x4c) ? 1 : -1];
+typedef char hopper_information_image_index_offset[(offsetof(s_hopper_information, image_index) == 0x4c) ? 1 : -1];
 typedef char hopper_information_ranked_offset[(offsetof(s_hopper_information, ranked) == 0x52) ? 1 : -1];
 #endif
 

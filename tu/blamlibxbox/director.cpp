@@ -182,7 +182,7 @@ int director_get_effective_perspective(c_director *object)
         active = true;
     if (active) {
         result = ((c_camera *)&object->m_camera)->get_perspective();
-        if (result == 0 && object->blend > k_real_zero_storage)
+        if (result == 0 && object->m_change_camera_pause > k_real_zero_storage)
             result = 1;
         if (game_globals->options.game_mode == 3)
             result = 3;
@@ -241,33 +241,33 @@ void camera_globals_initialize_from_tags(void)
     DIRCAM_DEFAULT(dead_camera_transition_time)
     DIRCAM_DEFAULT(falling_death_transition_time)
     DIRCAM_DEFAULT(dead_camera_initial_focus_distance)
-    DIRCAM_DEFAULT(dead_camera_focus_distance)
-    DIRCAM_DEFAULT(dead_camera_height)
-    DIRCAM_DEFAULT(dead_camera_maximum_pitch_down)
-    DIRCAM_DEFAULT(dead_camera_minimum_transition_time)
-    DIRCAM_DEFAULT(director_idle_time)
-    DIRCAM_DEFAULT(director_idle_speed)
-    DIRCAM_DEFAULT(boost_scale)
+    DIRCAM_DEFAULT(dead_camera_final_distance)
+    DIRCAM_DEFAULT(dead_camera_z_offset)
+    DIRCAM_DEFAULT(dead_camera_maximum_elevation)
+    DIRCAM_DEFAULT(dead_camera_movement_delay)
+    DIRCAM_DEFAULT(dead_camera_time_in_seconds)
+    DIRCAM_DEFAULT(dead_camera_minimum_falling_velocity)
+    DIRCAM_DEFAULT(flying_camera_maximum_boost_speed)
     DIRCAM_DEFAULT(boost_time)
     DIRCAM_DEFAULT(boost_function)
     DIRCAM_DEFAULT(flying_camera_field_of_view)
     DIRCAM_DEFAULT(flying_camera_look_scale)
-    DIRCAM_DEFAULT(collision_radius)
-    DIRCAM_DEFAULT(flying_camera_transition_time)
-    DIRCAM_DEFAULT(flying_camera_parameter_time)
-    DIRCAM_DEFAULT(vertical_boost_time)
+    DIRCAM_DEFAULT(flying_camera_bounding_sphere_radius)
+    DIRCAM_DEFAULT(flying_camera_movement_delay)
+    DIRCAM_DEFAULT(flying_camera_zoom_transition_time)
+    DIRCAM_DEFAULT(flying_camera_vertical_time_to_max_speed)
     DIRCAM_DEFAULT(boost_function)
     DIRCAM_DEFAULT(orbiting_camera_minimum_distance)
     DIRCAM_DEFAULT(orbiting_camera_maximum_distance)
-    DIRCAM_DEFAULT(orbiting_camera_transition_time)
-    DIRCAM_DEFAULT(orbiting_camera_height)
-    DIRCAM_DEFAULT(orbiting_camera_maximum_pitch)
-    DIRCAM_DEFAULT(orbiting_camera_minimum_pitch)
-    DIRCAM_DEFAULT(saved_film_maximum_playback_speed)
-    DIRCAM_DEFAULT(saved_film_revert_transition_time)
-    DIRCAM_DEFAULT(saved_film_secondary_playback_speed)
-    DIRCAM_DEFAULT(following_camera_transition_time)
-    DIRCAM_DEFAULT(orbiting_camera_switch_transition_time)
+    DIRCAM_DEFAULT(orbiting_camera_movement_delay)
+    DIRCAM_DEFAULT(orbiting_camera_z_offset)
+    DIRCAM_DEFAULT(orbiting_camera_minimum_elevation)
+    DIRCAM_DEFAULT(orbiting_camera_maximum_elevation)
+    DIRCAM_DEFAULT(saved_film_director_max_playback_speed)
+    DIRCAM_DEFAULT(saved_film_rewind_fade_in_time)
+    DIRCAM_DEFAULT(saved_film_rewind_fade_out_time)
+    DIRCAM_DEFAULT(game_director_enter_vehicle_transition_time)
+    DIRCAM_DEFAULT(game_director_exit_vehicle_transition_time)
     saved = *options;
 }
 
@@ -441,7 +441,7 @@ extern "C" {
 #endif
 // Rebuilds the camera in place over its saved fields; the sub-camera restarts untargeted.
 __forceinline c_authored_camera::c_authored_camera() :
-    m_sub_camera_active(false)
+    m_last_update_first_person(false)
 {
     m_camera.m_field_of_view = k_real_zero_storage;
     m_camera.m_target = -1;
@@ -450,9 +450,9 @@ __forceinline c_authored_camera::c_authored_camera() :
     s_director_zero_facing zero;
     zero.facing.yaw = k_real_zero_storage;
     zero.facing.pitch = k_real_zero_storage;
-    m_camera.m_facing = zero.facing;
-    m_camera.m_orientation_enabled = false;
-    m_sub_camera_following = false;
+    m_camera.m_orientation_offset = zero.facing;
+    m_camera.m_allow_controled_facing = false;
+    m_last_zoomed = false;
 }
 
 // @address 0x211580 director_reset_from_saved_slots
@@ -564,8 +564,8 @@ __forceinline c_authored_camera::c_authored_camera(long user_index)
     s_player_globals *observer_globals = g_observer_globals;
     m_position = observer_globals->blocks[user_index].camera_result.position;
     m_forward = observer_globals->blocks[user_index].camera_result.forward;
-    m_sub_camera_active = false;
-    m_sub_camera_following = false;
+    m_last_update_first_person = false;
+    m_last_zoomed = false;
 }
 
 bool c_director::set_camera_mode(e_camera_mode camera_mode, float blend, unsigned char force)
@@ -632,7 +632,7 @@ bool c_director::set_camera_mode(e_camera_mode camera_mode, float blend, unsigne
             // match: 0x211dd8: unreachable hint omits dead branch check
             __assume(0);
         }
-        this->blend = blend;
+        this->m_change_camera_pause = blend;
     }
     int screen = director_get_effective_perspective(this);
     if (g_director_globals->slots[this->m_user_index].perspective != screen
@@ -988,7 +988,7 @@ void c_saved_film_director::find_any_player()
         director_set_watched_player(this, player_index);
         get_camera()->set_target(unit_index);
     }
-    if (m_follow_any_player && get_camera()->get_target() == -1)
+    if (m_ever_had_target && get_camera()->get_target() == -1)
         c_observer_director::find_any_player();
 }
 
@@ -1135,32 +1135,32 @@ void c_director::update(float dt)
         director_set_watched_player(this, player_index);
     }
     if ((command.flags & 1) != 0) {
-        if (blend > 0.0f) {
-            if (camera->get_type() == _camera_mode_first_person && blend < 0.2f) {
-                blend = 0.0f;
+        if (m_change_camera_pause > 0.0f) {
+            if (camera->get_type() == _camera_mode_first_person && m_change_camera_pause < 0.2f) {
+                m_change_camera_pause = 0.0f;
                 command.parameter_timers[0] = 0.0f;
                 command.parameter_timers[3] = 0.0f;
                 command.parameter_flags[0] = 3;
                 command.parameter_flags[3] = 3;
             } else {
-                if (!(command.timer > blend - dt))
-                    command.timer = blend - dt;
+                if (!(command.timer > m_change_camera_pause - dt))
+                    command.timer = m_change_camera_pause - dt;
                 if (camera->get_type() == _camera_mode_first_person)
                     command.flags |= 0x40;
             }
-            float new_blend = blend - dt;
+            float new_blend = m_change_camera_pause - dt;
             if (new_blend < 0.0f)
                 new_blend = 0.0f;
-            blend = new_blend;
+            m_change_camera_pause = new_blend;
         }
         if (game_is_playback()) {
-            director_update_scale_vector3d(&command.velocity, director_update_cooperative_scale(), &command.velocity);
+            director_update_scale_vector3d(&command.focus_velocity, director_update_cooperative_scale(), &command.focus_velocity);
         }
-        memcpy(&stored_command, &command, sizeof(command));
+        memcpy(&m_last_observer_command, &command, sizeof(command));
     } else {
-        stored_command.flags &= ~1UL;
+        m_last_observer_command.flags &= ~1UL;
     }
-    director_update_observer_set_camera(m_user_index, &stored_command);
+    director_update_observer_set_camera(m_user_index, &m_last_observer_command);
 }
 
 static __forceinline float director_camera_debug_add_revolution(float yaw) { return yaw + 6.2831855f; }
@@ -1209,8 +1209,8 @@ extern "C" void director_draw_fade_and_camera_debug(void)
         }
     }
     unsigned char show_camera_debug = (unsigned char)(player_control_can_use_debug_controls()
-        && ((s_player_control_globals *)player_control_globals)->thread_active != 0
-        && ((s_player_control_globals *)player_control_globals)->thread_unknown58a != 0);
+        && ((s_player_control_globals *)player_control_globals)->machinima_camera_enabled != 0
+        && ((s_player_control_globals *)player_control_globals)->machinima_camera_debug != 0);
     if (show_camera_debug == 0)
         return;
     long found_user = -1;
@@ -1250,7 +1250,7 @@ extern "C" void director_draw_fade_and_camera_debug(void)
         bounds.y0 += 80;
         draw_string.m_font_id = _large_body_font;
         draw_string.m_font_header = font_get_header(_large_body_font);
-        draw_string.m_style = _text_style_none;
+        draw_string.m_style = _text_style_plain;
         draw_string.m_justification = _text_justification_left;
         ((c_draw_string *)&draw_string)->set_bounds(&bounds);
         ((c_draw_string *)&draw_string)->set_color_deprecated(objects_get_default_argb_white(), true);

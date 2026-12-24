@@ -39,14 +39,14 @@ enum e_main_pregame_frame
 // March main_render.cpp: render camera and PVS iteration interfaces.
 class c_player_render_camera_iterator {
 public:
-    long m_camera_count;
+    long m_window_count;
     long m_window_arrangement;
-    long m_current_camera_index;
+    long m_next_window_index;
     long m_current_user_index;
     const s_observer_result *m_current_observer_result;
 public:
     bool next();
-    __forceinline long get_window_count() const { return m_camera_count; }
+    __forceinline long get_window_count() const { return m_window_count; }
     __forceinline long get_window_arrangement() const { return m_window_arrangement; }
     __forceinline long get_user_index() const { return m_current_user_index; }
     __forceinline const s_observer_result *get_observer_result() const { return m_current_observer_result; }

@@ -106,12 +106,12 @@ static __forceinline bool network_search_broadcast_search_begin(long controller,
 #else
   s_network_broadcast_search_globals &g = network_search_globals.search;
 #endif
-  if (!g.searching)
+  if (!g.search_active)
   {
     if (network_search_physical_link_available())
     {
-      g.searching = true;
-      g.changed = false;
+      g.search_active = true;
+      g.sessions_updated = false;
       g.last_search_time = 0;
       g.search_nonce = transport_secure_nonce_generate();
       g.session_count = maximum;
@@ -119,7 +119,7 @@ static __forceinline bool network_search_broadcast_search_begin(long controller,
       memset(g.sessions, 0, sizeof(session) * g.session_count);
     }
   }
-  return g.searching;
+  return g.search_active;
 }
 
 static __forceinline bool network_search_recruiting_search_begin(long controller,long flags,long maximum,session *storage)

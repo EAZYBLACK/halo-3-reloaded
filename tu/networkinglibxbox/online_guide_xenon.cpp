@@ -418,8 +418,8 @@ static __forceinline bool online_guide_xenon_global_string_get(long string_id, c
     bool found = false;
     text->string[0] = 0;
     const s_user_interface_shared_globals *table = ::user_interface_shared_tag_globals_try_and_get();
-    if (table && table->global_strings.index != -1)
-        found = reinterpret_cast<bool (*)(long, long, c_static_wchar_string_1024 *)>(text_group_get_string)(table->global_strings.index, string_id, text);
+    if (table && table->ui_string_list.index != -1)
+        found = reinterpret_cast<bool (*)(long, long, c_static_wchar_string_1024 *)>(text_group_get_string)(table->ui_string_list.index, string_id, text);
     return found;
 }
 
@@ -722,13 +722,13 @@ extern "C" void service_record_identity_initialize_from_player(s_service_record_
     }
     identity->name[15] = 0;
     identity->appearance = configuration->client.appearance;
-    identity->color_index = configuration->client.bungienet_user_role;
+    identity->campaign_progress = configuration->client.campaign_difficulty_completed;
     identity->highest_skill = configuration->client.global_statistics.highest_skill;
     identity->experience = configuration->host.calculated_statistics.experience > 0 ? configuration->host.calculated_statistics.experience : 0;
-    identity->hopper_weight = configuration->client.global_statistics.experience_base > 0 ? configuration->client.global_statistics.experience_base : 0;
+    identity->experience_base = configuration->client.global_statistics.experience_base > 0 ? configuration->client.global_statistics.experience_base : 0;
     identity->rank = (e_experience_rank)configuration->host.calculated_statistics.experience_rank;
     identity->grade = (e_experience_grade)configuration->host.calculated_statistics.experience_grade;
-    identity->games_played = configuration->client.displayed_statistics.unranked_completed + configuration->client.displayed_statistics.ranked_completed;
+    identity->games_completed = configuration->client.displayed_statistics.unranked_completed + configuration->client.displayed_statistics.ranked_completed;
 }
 
 

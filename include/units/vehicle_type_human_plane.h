@@ -7,13 +7,13 @@
 
 struct s_vehicle_human_plane_definition {
     physics_variable_speed forward_speed;
-    physics_variable_speed left_speed;
-    physics_variable_speed vertical_speed;
-    float angular_acceleration;
-    float drag;
-    float velocity_scale;
+    physics_variable_speed slide;
+    physics_variable_speed rise;
+    float torque_scale;
+    float air_friction_deceleration_scale;
+    float thrust_scale;
     float boosted_turn_scale;
-    float maximum_bank_angle;
+    float maximum_roll;
     s_vehicle_steering_animation_definition steering_animation;
 };
 
@@ -27,16 +27,16 @@ public:
     bool compute_function_value(long vehicle_index, long function, float *value, bool *active);
     void update_physics(long vehicle_index, s_havok_vehicle_physics_instance *instance);
     float m_forward_speed;
-    float m_left_speed;
-    float m_vertical_speed;
-    float m_control;
-    float m_smoothed_control;
+    float m_slide;
+    float m_rise;
+    float m_steering;
+    float m_turn_animation_position;
     c_animation_id m_animation;
 };
 
 typedef char human_plane_animation_offset[(offsetof(c_vehicle_type_human_plane, m_animation) == 0x14) ? 1 : -1];
 
-typedef char human_plane_vertical_speed_offset[(offsetof(s_vehicle_human_plane_definition, vertical_speed) == 0x20) ? 1 : -1];
+typedef char human_plane_rise_offset[(offsetof(s_vehicle_human_plane_definition, rise) == 0x20) ? 1 : -1];
 typedef char human_plane_steering_animation_offset[(offsetof(s_vehicle_human_plane_definition, steering_animation) == 0x44) ? 1 : -1];
 
 // Functions defined in tu/objectslibxbox/vehicle_type_human_plane.cpp that other units call.

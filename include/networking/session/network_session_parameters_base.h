@@ -82,8 +82,8 @@ enum e_parameter_update_priority
 enum e_parameter_change_request_access
 {
     _parameter_change_request_access_default,
-    _parameter_change_request_access_peer,
     _parameter_change_request_access_leader,
+    _parameter_change_request_access_peer,
 };
 
 struct s_network_session_parameter_update
@@ -181,7 +181,7 @@ protected:
     virtual void notify_transition_state_to_become_host() = 0;
 
     long m_type;                                    // e_network_session_parameter_type
-    const char *m_name;
+    const char *m_parameter_type_description;
     c_network_session *m_session;
     long m_update_priority;                         // e_parameter_update_priority
     long m_change_request_access;                   // e_parameter_change_request_access

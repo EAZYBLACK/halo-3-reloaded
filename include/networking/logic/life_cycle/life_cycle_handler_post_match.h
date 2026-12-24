@@ -31,11 +31,11 @@ private:
     void update_leader_idle_controllers();
     __forceinline long get_player_rematch_team_index(long player_index);
     unsigned short m_flags;
-    long m_2c;
-    long m_30;
-    long m_start_time;
-    long m_settle_start_time;
-    long m_3c;
+    long m_countdown_seconds_timer;
+    long m_rematch_squad_host_update_timer;
+    long m_ready_for_next_match_timer;
+    long m_waiting_for_stats_replication_timer;
+    long m_pre_rematch_squad_peer_count;
     private:
     void get_state_from_progress(struct s_replicated_life_cycle_progress_post_match *progress);
 

@@ -20,12 +20,12 @@ typedef char task_area_index_offset[(offsetof(squads_area_zone_set_entry, area_i
 struct s_task
 {
     union { unsigned short flags; short signed_flags; };
-    short vehicle_inhibit_flags;
+    short inhibitions;
     short inhibit_difficulty;
     short movement;
     union { unsigned short type; short follow_mode; short signed_type; };
-    short follow_area_index;
-    float distance;
+    short follow_squad_index;
+    float follow_radius;
     char entry_script[32];
     char command_script[32];
     char exhaustion_script[32];
@@ -39,16 +39,16 @@ struct s_task
     long name;
     short priority;
     short first_child_index;
-    short next_sibling_index;
+    short next_task_index;
     short parent_index;
     s_tag_block activation_script;
     short activation_script_index;
-    short maximum_body_count;
+    short lifetime_count;
     short filter_flags;
     short filter;
     short minimum_squad_count;
     short capacity;
-    short maximum_squad_count;
+    short max_body_count;
     short style_index;
     float minimum_strength;
     s_tag_block areas;
@@ -63,7 +63,7 @@ struct s_objective
     s_tag_block tasks;
 };
 
-typedef char task_follow_area_index_offset[(offsetof(s_task, follow_area_index) == 0xa) ? 1 : -1];
+typedef char task_follow_squad_index_offset[(offsetof(s_task, follow_squad_index) == 0xa) ? 1 : -1];
 typedef char objective_definition_size[(sizeof(s_objective) == 20) ? 1 : -1];
 typedef char task_definition_size[(sizeof(s_task) == 204) ? 1 : -1];
 typedef char task_definition_command_script_offset[(offsetof(s_task, command_script_index) == 0x72) ? 1 : -1];

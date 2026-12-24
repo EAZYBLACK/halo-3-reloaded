@@ -10,9 +10,9 @@
 struct path_input
 {
     float radius;
-    long unit_index;
-    long destination_object_index;
-    c_ai_point3d start;
+    long ignore_source_object_index;
+    long ignore_target_object_index;
+    c_ai_point3d start_point;
     c_sector_ref start_sector_ref;
     real_point3d attractor;
     long attractor_object_index;
@@ -20,13 +20,13 @@ struct path_input
     union { float attractor_strength; long attractor_type; }; // Attractor strength stored as a float.
     float attractor_weight;
     float maximum_distance;
-    float hint_cost;
-    bool start_set;
+    float hint_link_penalty;
+    bool start_valid;
     union { unsigned char allow_broken_sectors; unsigned char pathfinding_type; };
     bool bounded_search;
-    char pad47;
-    bool use_attractor;
-    bool allow_narrow_links;
+    char obstacle_avoid_attractor;
+    bool attractor_valid;
+    bool giant;
     bool allow_vehicle_hints;
     char : 8;
 };
@@ -35,12 +35,12 @@ struct path_step_source
 {
     short type;
     unsigned short structure_bsp_index;
-    long index;
+    long sector_link_index;
 };
 
 struct path_error_info
 {
-    short a, b;
+    short error_stage, num_thresholds;
     union
     {
         long data[6];
@@ -70,15 +70,15 @@ struct path_link
     }; path_step_source source; };
     c_ai_point3d point;
     real_vector3d vector;
-    bool narrow;
-    bool allow_narrow;
+    bool threshold;
+    bool non_blocking_threshold;
     short : 16;
 };
 
 typedef char path_link_size[(sizeof(path_link) == 0x30) ? 1 : -1];
 typedef char path_input_size[(sizeof(path_input) == 0x4c) ? 1 : -1];
-typedef char path_input_unit_offset[(offsetof(path_input, unit_index) == 4) ? 1 : -1];
-typedef char path_input_destination_object_offset[(offsetof(path_input, destination_object_index) == 8) ? 1 : -1];
+typedef char path_input_unit_offset[(offsetof(path_input, ignore_source_object_index) == 4) ? 1 : -1];
+typedef char path_input_destination_object_offset[(offsetof(path_input, ignore_target_object_index) == 8) ? 1 : -1];
 typedef char path_input_attractor_object_offset[(offsetof(path_input, attractor_object_index) == 0x2c) ? 1 : -1];
 typedef char path_step_source_size[(sizeof(path_step_source) == 8) ? 1 : -1];
 typedef char path_error_info_size[(sizeof(path_error_info) == 0x1c) ? 1 : -1];

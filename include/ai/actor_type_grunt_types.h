@@ -26,16 +26,16 @@ typedef char pursuit_position_size[(sizeof(s_pursuit_position) == 0x18) ? 1 : -1
 typedef char pursuit_position_sector_offset[(offsetof(s_pursuit_position, sector) == 4) ? 1 : -1];
 typedef char pursuit_position_point_offset[(offsetof(s_pursuit_position, aim_point) == 8) ? 1 : -1];
 
-struct joint_invitation_iterator { long actor_index; short index; short type; bool done; };
+struct joint_invitation_iterator { long actor_index; short index; short behavior_index; bool checking_clump; };
 
 struct joint_member { long actor_index; unsigned short status; short desire; float weight; };
 
 struct joint_vehicle_flip_data {
     long vehicle_index;
     short ready_count;
-    short actor_count;
+    short num_required;
     real_vector3d direction;
-    short position_count;
+    short current_position_index;
 };
 
 typedef char joint_vehicle_flip_size[(sizeof(joint_vehicle_flip_data) == 0x18) ? 1 : -1];
@@ -55,7 +55,7 @@ struct joint_state_datum {
             signed char status;
             long joint_type;
             long clump_index;
-            short invitation_timer;
+            short pending_timer;
         };
     };
     union {
@@ -106,23 +106,23 @@ class c_flee_state_data : public c_behavior_state
 {
 public:
     firing_position_ref firing_position;
-    long target;
-    short elapsed_ticks;
-    short scream_ticks;
-    short position_exposure_ticks;
-    unsigned char search_mode;
-    bool needs_position;
-    bool firing_position_locked;
+    long flee_actor_index;
+    short flee_ticks;
+    short vocalization_ticks;
+    short forced_flee_ticks;
+    unsigned char flee_from_last_visible_location;
+    bool find_new_flee_position;
+    bool flee_firing_position_found_randomly;
     bool unable_to_flee;
     bool done_fleeing;
-    bool target_resolved;
+    bool initialized;
 };
 
 typedef char flee_state_size[(sizeof(c_flee_state_data) == 0x38) ? 1 : -1];
 typedef char flee_state_position_offset[(offsetof(c_flee_state_data, firing_position) == 0x24) ? 1 : -1];
-typedef char flee_state_target_offset[(offsetof(c_flee_state_data, target) == 0x28) ? 1 : -1];
-typedef char flee_state_exposure_offset[(offsetof(c_flee_state_data, position_exposure_ticks) == 0x30) ? 1 : -1];
-typedef char flee_state_resolved_offset[(offsetof(c_flee_state_data, target_resolved) == 0x37) ? 1 : -1];
+typedef char flee_state_flee_actor_index_offset[(offsetof(c_flee_state_data, flee_actor_index) == 0x28) ? 1 : -1];
+typedef char flee_state_exposure_offset[(offsetof(c_flee_state_data, forced_flee_ticks) == 0x30) ? 1 : -1];
+typedef char flee_state_resolved_offset[(offsetof(c_flee_state_data, initialized) == 0x37) ? 1 : -1];
 
 typedef char joint_state_timer_offset[(offsetof(joint_state_datum, timer) == 0x9c) ? 1 : -1];
 typedef char joint_state_position_offset[(offsetof(joint_state_datum, position) == 0xa4) ? 1 : -1];
@@ -136,10 +136,10 @@ typedef char joint_member_weight_offset[(offsetof(joint_member, weight) == 0x8) 
 typedef char joint_state_behavior_offset[(offsetof(joint_state_datum, behavior_index) == 0x7c) ? 1 : -1];
 typedef char joint_state_joint_type_offset[(offsetof(joint_state_datum, joint_type) == 0x84) ? 1 : -1];
 typedef char joint_state_clump_offset[(offsetof(joint_state_datum, clump_index) == 0x88) ? 1 : -1];
-typedef char joint_state_invitation_timer_offset[(offsetof(joint_state_datum, invitation_timer) == 0x8c) ? 1 : -1];
+typedef char joint_state_pending_timer_offset[(offsetof(joint_state_datum, pending_timer) == 0x8c) ? 1 : -1];
 typedef char joint_state_object_offset[(offsetof(joint_state_datum, object_index) == 0x90) ? 1 : -1];
 typedef char joint_vehicle_flip_payload_offset[(offsetof(joint_state_datum, vehicle_flip) == 0x90) ? 1 : -1];
 typedef char joint_vehicle_flip_direction_offset[(offsetof(joint_state_datum, vehicle_flip.direction) == 0x98) ? 1 : -1];
-typedef char joint_vehicle_flip_position_count_offset[(offsetof(joint_state_datum, vehicle_flip.position_count) == 0xa4) ? 1 : -1];
+typedef char joint_vehicle_flip_current_position_index_offset[(offsetof(joint_state_datum, vehicle_flip.current_position_index) == 0xa4) ? 1 : -1];
 
 #endif

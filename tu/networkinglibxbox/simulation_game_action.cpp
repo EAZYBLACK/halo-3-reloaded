@@ -615,7 +615,7 @@ void simulation_action_game_engine_globals_create(void)
     if (simulation_game_action_not_idle(mode) && simulation_game_action_in_range(mode))
     {
         long gamestate_index = simulation_gamestate_entity_create();
-        game_engine_globals->gamestate_index = gamestate_index;
+        game_engine_globals->game_engine_gamestate_index = gamestate_index;
         simulation_game_action_set_object_index(gamestate_index, -1);
         if (!game_is_playback())
         {
@@ -675,7 +675,7 @@ void simulation_action_game_engine_globals_delete(void)
                 }
                 ::datum_delete(g_simulation_gamestate_entity_data, gamestate_index);
             }
-            game_engine_globals->gamestate_index = -1;
+            game_engine_globals->game_engine_gamestate_index = -1;
         }
     }
 }
@@ -752,7 +752,7 @@ void simulation_action_game_statborg_delete(void)
 extern "C" void simulation_action_sandbox_group_create(long group_index)
 {
     long gamestate_index = simulation_gamestate_entity_create();
-    game_engine_globals->map_info.m_simulation_indices[group_index] = gamestate_index;
+    game_engine_globals->runtime_map_variant.m_simulation_indices[group_index] = gamestate_index;
     simulation_game_action_set_object_index(gamestate_index, group_index);
     if (!game_is_playback())
     {
@@ -776,7 +776,7 @@ extern "C" void simulation_action_sandbox_group_update(long surface_index, unsig
             {
                 long group_index = surface_index / 8;
                 long group_surface_index = surface_index % 8;
-                long gamestate_index = game_engine_globals->map_info.m_simulation_indices[group_index];
+                long gamestate_index = game_engine_globals->runtime_map_variant.m_simulation_indices[group_index];
                 if (gamestate_index != -1)
                 {
                     long entity_index =
@@ -804,7 +804,7 @@ extern "C" void simulation_action_sandbox_groups_delete(void)
         {
             for (long group_index = 0; group_index < 80; group_index++)
             {
-                long gamestate_index = game_engine_globals->map_info.m_simulation_indices[group_index];
+                long gamestate_index = game_engine_globals->runtime_map_variant.m_simulation_indices[group_index];
                 if (gamestate_index != -1)
                 {
                     if (!game_is_playback())
@@ -817,7 +817,7 @@ extern "C" void simulation_action_sandbox_groups_delete(void)
                     }
                     ::datum_delete(g_simulation_gamestate_entity_data, gamestate_index);
                 }
-                game_engine_globals->map_info.m_simulation_indices[group_index] = -1;
+                game_engine_globals->runtime_map_variant.m_simulation_indices[group_index] = -1;
             }
         }
     }
@@ -1135,9 +1135,9 @@ void simulation_action_projectile_detonate(long projectile_index, unsigned long 
             {
                 event_data.material_index = simulation_game_action_material_index(hit_material_type);
                 event_data.material_normal = *hit_normal;
-                event_data.has_material_effect = hit->type != -1;
-                if (event_data.has_material_effect)
-                    event_data.material_effect_index = hit->index;
+                event_data.location_valid = hit->type != -1;
+                if (event_data.location_valid)
+                    event_data.cluster_index = hit->index;
             }
             c_simulation_world *world = simulation_game_action_get_world();
             if (simulation_game_action_world_is_distributed(world))
@@ -1222,22 +1222,22 @@ void simulation_action_damage_aftermath(long object_index, const s_damage_afterm
             // match: 0x105f60: pointer __restrict qualifier prevents alias reload
             const s_damage_aftermath_result_data * __restrict epicenter_source = result;
             simulation_game_action_vector_from_points(&origin, &epicenter_source->epicenter, &event_data.epicenter_direction);
-            event_data.epicenter_distance = normalize3d(&event_data.epicenter_direction);
-            if ((float)fabs(event_data.epicenter_distance - 0.0f) >= 0.0001f)
+            event_data.epicenter_magnitude = normalize3d(&event_data.epicenter_direction);
+            if ((float)fabs(event_data.epicenter_magnitude - 0.0f) >= 0.0001f)
             {
-                event_data.epicenter_distance = F6098_PIN(event_data.epicenter_distance, 0.0f, 25.0f);
+                event_data.epicenter_magnitude = F6098_PIN(event_data.epicenter_magnitude, 0.0f, 25.0f);
                 event_data.epicenter_valid = true;
             }
             event_data.scale = F6098_PIN(result->scale, 0.0f, 2.0f);
             event_data.shake_scale = F6098_PIN(result->shake_scale, 0.0f, 2.0f);
-            event_data.flags = result->flags;
+            event_data.result_flags = result->flags;
             event_data.ping_type = result->ping_type;
             event_data.body_damage = F6098_PIN(result->body_damage, 0.0f, 16.0f);
             event_data.shield_damage = F6098_PIN(result->shield_damage, 0.0f, 3.0f);
             event_data.body_part = (short)result->body_part;
             event_data.node_index = result->node_index;
             event_data.damage_reporting_info = result->reporting_info;
-            event_data.special_death_type = result->response_metadata;
+            event_data.special_death_type = result->special_death_type;
             simulation_event_generate(_simulation_event_type_damage_aftermath, 2, object_indices, -1, sizeof(event_data), &event_data,
                 g_network_configuration.event_relevance[_simulation_event_type_damage_aftermath].delay_msec);
             }
@@ -1514,8 +1514,8 @@ void simulation_action_multiplayer_event(const s_game_engine_event_data *source)
     if (simulation_game_action_in_range(mode) && simulation_game_action_not_idle(mode) && !game_is_playback())
     {
         s_game_engine_event_data event = *source;
-        if (event.flags != -1)
-            event.flags = (unsigned short)event.flags;
+        if (event.audience_player_index != -1)
+            event.audience_player_index = (unsigned short)event.audience_player_index;
         if (event.cause_player_index != -1)
             event.cause_player_index = (unsigned short)event.cause_player_index;
         if (event.effect_player_index != -1)
@@ -1931,12 +1931,12 @@ extern "C" void simulation_action_unit_melee_damage(long unit_index,
         references[1] = -1;
         s_simulation_unit_melee_damage_event_data event_data;
         memset(&event_data, 0, sizeof(event_data));
-        s_simulation_unit_melee_damage_event_data *event = (s_simulation_unit_melee_damage_event_data *)object_get_origin(unit_index, &event_data.position);
+        s_simulation_unit_melee_damage_event_data *event = (s_simulation_unit_melee_damage_event_data *)object_get_origin(unit_index, &event_data.impact_point);
         // match: 0x3c2940: value range assumption guides branch lowering
         __assume(event == &event_data);
-        event->direction.i = -unit->unit.aiming_vector.i;
-        event->direction.j = -unit->unit.aiming_vector.j;
-        event->direction.k = -unit->unit.aiming_vector.k;
+        event->impact_normal.i = -unit->unit.aiming_vector.i;
+        event->impact_normal.j = -unit->unit.aiming_vector.j;
+        event->impact_normal.k = -unit->unit.aiming_vector.k;
         event->damage_definition_index = damage_definition_index;
         event->clang_damage_definition_index = clang_damage_definition_index;
         event->breakable_surface_index = -1;
@@ -1944,17 +1944,17 @@ extern "C" void simulation_action_unit_melee_damage(long unit_index,
         event->instanced_geometry_instance_index = -1;
         event->surface_index = -1;
         event->material_index = -1;
-        event->global_material_index = -1;
+        event->object_material_index = -1;
         event->damage_reporting_info = 12;
         if (damage_target)
         {
-            event_data.position = damage_target->position;
-            event_data.direction = damage_target->direction;
+            event_data.impact_point = damage_target->position;
+            event_data.impact_normal = damage_target->direction;
             event_data.material_index = damage_target->global_material_index;
             event_data.scale = damage_target->damage_scale;
             event_data.damage_reporting_info = damage_target->hit_material_flags;
             if (damage_target->model_region_index != -1 && damage_target->model_region_index >= 0 && damage_target->model_region_index < 32)
-                event_data.global_material_index = damage_target->model_region_index;
+                event_data.object_material_index = damage_target->model_region_index;
             if (damage_target->object_index != -1)
             {
                 long object_index = damage_target->object_index;
@@ -1993,8 +1993,8 @@ void simulation_request_player_editor(long player_index, enum e_player_editor_re
     s_player_editor_request_event_data event_data;
     event_data.event_type = 1;
     event_data.request_player_index = (short)player_index;
-    event_data.flags = true;
-    event_data.variant_index = target_index;
+    event_data.player_in_edit_mode = true;
+    event_data.edit_object_id = target_index;
     if (simulation_game_action_world_is_distributed(simulation_game_action_get_world()))
     {
         c_simulation_world *world = simulation_game_action_get_world();
@@ -2161,7 +2161,7 @@ extern "C" void simulation_action_weapon_fire(long weapon_index, long barrel_ind
                 event_data.primary_trigger_byte = fire_mode;
                 event_data.predicted_aim_assist.primary_autoaim_level = 0.0f;
                 event_data.predicted_aim_assist.secondary_autoaim_level = 0.0f;
-                event_data.predicted_aim_assist.target = NONE;
+                event_data.predicted_aim_assist.entity_index = NONE;
                 event_data.predicted_aim_assist.model_target = NONE;
                 event_data.aiming_vector = k_real_math_identity_matrix_storage.forward;
                 if (aim_owner_index != NONE)
@@ -2298,7 +2298,7 @@ extern "C" void simulation_action_projectile_impact(bool impact, long projectile
                 event_data.material_index = (long)(short)collision->global_material.m_index;
                 event_data.node_index = (long)(short)collision->node_index;
                 event_data.extra = from_impact;
-                event_data.effect = impact;
+                event_data.detonation_timer_started = impact;
                 event_data.position_encoding_type = simulation_get_node_space_encoding_type(collision->object_index);
                 long node_count = 0;
                 real_matrix4x3 *node_matrices = object_get_node_matrices(object_index, &node_count);
@@ -2317,15 +2317,15 @@ extern "C" void simulation_action_projectile_impact(bool impact, long projectile
             else
             {
                 s_simulation_projectile_impact_effect_event_data event_data;
-                memset(&event_data.scale, 0, sizeof(event_data) - sizeof(event_data.definition_index));
+                memset(&event_data.material_effect_scale, 0, sizeof(event_data) - sizeof(event_data.definition_index));
                 event_data.definition_index = projectile->definition_index;
-                event_data.scale = fraction;
+                event_data.material_effect_scale = fraction;
                 event_data.error = velocity;
-                event_data.direction = *direction;
+                event_data.impact_direction_normal = *direction;
                 event_data.normal = collision->plane.n;
-                event_data.position = collision->point;
+                event_data.collision_point = collision->point;
                 event_data.material_index = (long)(short)collision->global_material.m_index;
-                event_data.extra = from_impact;
+                event_data.generated_from_impact = from_impact;
                 if (simulation_game_action_world_is_distributed(simulation_game_action_get_world()))
                 {
                     // match: 0x3c1868: pointer __restrict qualifier prevents alias reload

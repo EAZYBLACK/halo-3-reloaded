@@ -398,12 +398,12 @@ c_network_session_parameter_type_collection *g_network_session_parameter_message
 __forceinline c_network_session_parameter_base::c_network_session_parameter_base()
 {
     m_update_priority = -1; m_change_request_access = -1; m_type = -1;
-    m_name = NULL; m_session = NULL; m_peers_updated.set_all(false); m_flags = 0;
+    m_parameter_type_description = NULL; m_session = NULL; m_peers_updated.set_all(false); m_flags = 0;
 }
 __forceinline void c_network_session_parameter_base::initialize(e_network_session_parameter_type type, const char *name,
     e_parameter_update_priority update_priority, e_parameter_change_request_access change_request_access, c_network_session *session)
 {
-    m_type = type; m_name = name; m_update_priority = update_priority;
+    m_type = type; m_parameter_type_description = name; m_update_priority = update_priority;
     m_change_request_access = change_request_access; m_session = session;
 }
 __forceinline void c_network_session_parameter_base::clear()
@@ -766,7 +766,7 @@ bool c_network_session_parameters::handle_change_request(e_parameter_change_requ
         {
             if ((unsigned long)parameter_index >= 47)
                 break;
-            if (((1i64 << parameter_index) & request->parameter_flags) != 0)
+            if (((1i64 << parameter_index) & request->change_request_parameters) != 0)
             {
                 c_network_session_parameter_base *parameter = m_parameter_interfaces[parameter_index];
                 long size = parameter->get_change_request_size();
@@ -811,12 +811,12 @@ void c_network_session_parameters::check_to_send_change_requests()
             if (total_size + size > sizeof(request.data))
                 break;
             parameter->build_change_request(host_peer_index, data, size);
-            request.parameter_flags |= 1i64 << parameter_index;
+            request.change_request_parameters |= 1i64 << parameter_index;
             data += size;
             total_size += size;
         }
     }
-    if (request.parameter_flags == 0)
+    if (request.change_request_parameters == 0)
         return;
     if (!m_observer->observer_channel_connected(m_session->observer_owner(), channel_index))
         return;
@@ -830,7 +830,7 @@ void c_network_session_parameters::check_to_send_change_requests()
             _network_message_type_parameters_request, sizeof(request), &request);
         for (long parameter_index = 0; parameter_index < sizeof(m_parameter_interfaces) / sizeof(m_parameter_interfaces[0]); parameter_index++)
         {
-            if (request.parameter_flags & (1i64 << parameter_index))
+            if (request.change_request_parameters & (1i64 << parameter_index))
                 m_parameter_interfaces[parameter_index]->notify_change_request_sent();
         }
     }
@@ -841,19 +841,19 @@ void c_network_session_parameters::register_parameters()
 {
     m_parameter_interfaces[_network_session_parameter_type_session_size] = &m_parameters.session_size;
     m_parameter_interfaces[_network_session_parameter_type_session_size]->initialize(_network_session_parameter_type_session_size, "session-size",
-        _parameter_update_priority_high, _parameter_change_request_access_peer, m_session);
+        _parameter_update_priority_high, _parameter_change_request_access_leader, m_session);
     m_parameter_interfaces[_network_session_parameter_type_session_mode] = &m_parameters.session_mode;
     m_parameter_interfaces[_network_session_parameter_type_session_mode]->initialize(_network_session_parameter_type_session_mode, "session-mode",
-        _parameter_update_priority_high, _parameter_change_request_access_peer, m_session);
+        _parameter_update_priority_high, _parameter_change_request_access_leader, m_session);
     m_parameter_interfaces[_network_session_parameter_type_privacy_mode] = &m_parameters.privacy_mode;
     m_parameter_interfaces[_network_session_parameter_type_privacy_mode]->initialize(_network_session_parameter_type_privacy_mode, "privacy-mode",
-        _parameter_update_priority_high, _parameter_change_request_access_peer, m_session);
+        _parameter_update_priority_high, _parameter_change_request_access_leader, m_session);
     m_parameter_interfaces[_network_session_parameter_type_ui_game_mode] = &m_parameters.ui_game_mode;
     m_parameter_interfaces[_network_session_parameter_type_ui_game_mode]->initialize(_network_session_parameter_type_ui_game_mode, "ui-game-mode",
-        _parameter_update_priority_high, _parameter_change_request_access_peer, m_session);
+        _parameter_update_priority_high, _parameter_change_request_access_leader, m_session);
     m_parameter_interfaces[_network_session_parameter_type_map] = &m_parameters.map;
     m_parameter_interfaces[_network_session_parameter_type_map]->initialize(
-        _network_session_parameter_type_map, "map", _parameter_update_priority_default, _parameter_change_request_access_peer, m_session);
+        _network_session_parameter_type_map, "map", _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
     m_parameter_interfaces[_network_session_parameter_type_initial_participants] = &m_parameters.initial_participants;
     m_parameter_interfaces[_network_session_parameter_type_initial_participants]->initialize(_network_session_parameter_type_initial_participants,
         "initial-participants", _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
@@ -871,44 +871,44 @@ void c_network_session_parameters::register_parameters()
         "determinism-version", _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
     m_parameter_interfaces[_network_session_parameter_type_simulation_protocol] = &m_parameters.simulation_protocol;
     m_parameter_interfaces[_network_session_parameter_type_simulation_protocol]->initialize(_network_session_parameter_type_simulation_protocol,
-        "simulation-protocol", _parameter_update_priority_default, _parameter_change_request_access_peer, m_session);
+        "simulation-protocol", _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
     m_parameter_interfaces[_network_session_parameter_type_campaign_difficulty] = &m_parameters.campaign_difficulty;
     m_parameter_interfaces[_network_session_parameter_type_campaign_difficulty]->initialize(_network_session_parameter_type_campaign_difficulty,
-        "campaign-difficulty", _parameter_update_priority_default, _parameter_change_request_access_peer, m_session);
+        "campaign-difficulty", _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
     m_parameter_interfaces[_network_session_parameter_type_campaign_active_primary_skulls] = &m_parameters.campaign_active_primary_skulls;
     m_parameter_interfaces[_network_session_parameter_type_campaign_active_primary_skulls]->initialize(
         _network_session_parameter_type_campaign_active_primary_skulls, "campaign-active-primary-skulls",
-        _parameter_update_priority_default, _parameter_change_request_access_peer, m_session);
+        _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
     m_parameter_interfaces[_network_session_parameter_type_campaign_active_secondary_skulls] = &m_parameters.campaign_active_secondary_skulls;
     m_parameter_interfaces[_network_session_parameter_type_campaign_active_secondary_skulls]->initialize(
         _network_session_parameter_type_campaign_active_secondary_skulls, "campaign-active-secondary-skulls",
-        _parameter_update_priority_default, _parameter_change_request_access_peer, m_session);
+        _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
     m_parameter_interfaces[_network_session_parameter_type_campaign_metagame_scoring] = &m_parameters.campaign_metagame_scoring;
     m_parameter_interfaces[_network_session_parameter_type_campaign_metagame_scoring]->initialize(
         _network_session_parameter_type_campaign_metagame_scoring, "campaign-metagame-scoring", _parameter_update_priority_default,
-        _parameter_change_request_access_peer, m_session);
+        _parameter_change_request_access_leader, m_session);
     m_parameter_interfaces[_network_session_parameter_type_campaign_insertion_point] = &m_parameters.campaign_insertion_point;
     m_parameter_interfaces[_network_session_parameter_type_campaign_insertion_point]->initialize(
         _network_session_parameter_type_campaign_insertion_point, "campaign-insertion_point", _parameter_update_priority_default,
-        _parameter_change_request_access_peer, m_session);
+        _parameter_change_request_access_leader, m_session);
     m_parameter_interfaces[_network_session_parameter_type_ui_state] = &m_parameters.ui_state;
     m_parameter_interfaces[_network_session_parameter_type_ui_state]->initialize(_network_session_parameter_type_ui_state, "ui-state",
-        _parameter_update_priority_default, _parameter_change_request_access_peer, m_session);
+        _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
     m_parameter_interfaces[_network_session_parameter_type_end_game] = &m_parameters.end_game;
     m_parameter_interfaces[_network_session_parameter_type_end_game]->initialize(_network_session_parameter_type_end_game, "end-game",
-        _parameter_update_priority_default, _parameter_change_request_access_peer, m_session);
+        _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
     m_parameter_interfaces[_network_session_parameter_type_start_mode] = &m_parameters.start_mode;
     m_parameter_interfaces[_network_session_parameter_type_start_mode]->initialize(_network_session_parameter_type_start_mode, "start-mode",
-        _parameter_update_priority_default, _parameter_change_request_access_peer, m_session);
+        _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
     m_parameter_interfaces[_network_session_parameter_type_game_variant] = &m_parameters.game_variant;
     m_parameter_interfaces[_network_session_parameter_type_game_variant]->initialize(_network_session_parameter_type_game_variant, "game-variant",
-        _parameter_update_priority_default, _parameter_change_request_access_peer, m_session);
+        _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
     m_parameter_interfaces[_network_session_parameter_type_map_variant] = &m_parameters.map_variant;
     m_parameter_interfaces[_network_session_parameter_type_map_variant]->initialize(_network_session_parameter_type_map_variant, "map-variant",
-        _parameter_update_priority_default, _parameter_change_request_access_peer, m_session);
+        _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
     m_parameter_interfaces[_network_session_parameter_type_saved_film] = &m_parameters.saved_film;
     m_parameter_interfaces[_network_session_parameter_type_saved_film]->initialize(_network_session_parameter_type_saved_film, "saved-film",
-        _parameter_update_priority_default, _parameter_change_request_access_peer, m_session);
+        _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
     m_parameter_interfaces[_network_session_parameter_type_saved_film_game_options] = &m_parameters.saved_film_game_options;
     m_parameter_interfaces[_network_session_parameter_type_saved_film_game_options]->initialize(_network_session_parameter_type_saved_film_game_options,
         "saved-film-game-options", _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
@@ -917,14 +917,14 @@ void c_network_session_parameters::register_parameters()
         "game-start-status", _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
     m_parameter_interfaces[_network_session_parameter_type_countdown_timer] = &m_parameters.countdown_timer;
     m_parameter_interfaces[_network_session_parameter_type_countdown_timer]->initialize(_network_session_parameter_type_countdown_timer,
-        "countdown-timer", _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
+        "countdown-timer", _parameter_update_priority_default, _parameter_change_request_access_peer, m_session);
     m_parameter_interfaces[_network_session_parameter_type_voice_repeater] = &m_parameters.voice_repeater;
     m_parameter_interfaces[_network_session_parameter_type_voice_repeater]->initialize(_network_session_parameter_type_voice_repeater, "voice-repeater",
         _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
     m_parameter_interfaces[_network_session_parameter_type_requested_remote_join_data] = &m_parameters.requested_remote_join_data;
     m_parameter_interfaces[_network_session_parameter_type_requested_remote_join_data]->initialize(
         _network_session_parameter_type_requested_remote_join_data, "requested-remote-join-data", _parameter_update_priority_default,
-        _parameter_change_request_access_peer, m_session);
+        _parameter_change_request_access_leader, m_session);
     m_parameter_interfaces[_network_session_parameter_type_remote_join_data] = &m_parameters.remote_join_data;
     m_parameter_interfaces[_network_session_parameter_type_remote_join_data]->initialize(_network_session_parameter_type_remote_join_data,
         "remote-join-data", _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
@@ -941,18 +941,18 @@ void c_network_session_parameters::register_parameters()
     m_parameter_interfaces[_network_session_parameter_type_matchmaking_requested_hopper] = &m_parameters.matchmaking_requested_hopper;
     m_parameter_interfaces[_network_session_parameter_type_matchmaking_requested_hopper]->initialize(
         _network_session_parameter_type_matchmaking_requested_hopper, "matchmaking-requested-hopper", _parameter_update_priority_default,
-        _parameter_change_request_access_peer, m_session);
+        _parameter_change_request_access_leader, m_session);
     m_parameter_interfaces[_network_session_parameter_type_matchmaking_hopper] = &m_parameters.matchmaking_hopper;
     m_parameter_interfaces[_network_session_parameter_type_matchmaking_hopper]->initialize(_network_session_parameter_type_matchmaking_hopper,
         "matchmaking-hopper", _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
     m_parameter_interfaces[_network_session_parameter_type_matchmaking_abort_requested] = &m_parameters.matchmaking_abort_requested;
     m_parameter_interfaces[_network_session_parameter_type_matchmaking_abort_requested]->initialize(
         _network_session_parameter_type_matchmaking_abort_requested, "matchmaking-abort-requested", _parameter_update_priority_default,
-        _parameter_change_request_access_peer, m_session);
+        _parameter_change_request_access_leader, m_session);
     m_parameter_interfaces[_network_session_parameter_type_matchmaking_search_preference] = &m_parameters.matchmaking_search_preference;
     m_parameter_interfaces[_network_session_parameter_type_matchmaking_search_preference]->initialize(
         _network_session_parameter_type_matchmaking_search_preference, "matchmaking-search-preference", _parameter_update_priority_default,
-        _parameter_change_request_access_peer, m_session);
+        _parameter_change_request_access_leader, m_session);
     m_parameter_interfaces[_network_session_parameter_type_matchmaking_progress] = &m_parameters.matchmaking_progress;
     m_parameter_interfaces[_network_session_parameter_type_matchmaking_progress]->initialize(_network_session_parameter_type_matchmaking_progress,
         "matchmaking-progress", _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
@@ -967,7 +967,7 @@ void c_network_session_parameters::register_parameters()
     m_parameter_interfaces[_network_session_parameter_type_matchmaking_rematch_data] = &m_parameters.matchmaking_rematch_data;
     m_parameter_interfaces[_network_session_parameter_type_matchmaking_rematch_data]->initialize(
         _network_session_parameter_type_matchmaking_rematch_data, "matchmaking-rematch-data", _parameter_update_priority_default,
-        _parameter_change_request_access_leader, m_session);
+        _parameter_change_request_access_peer, m_session);
     m_parameter_interfaces[_network_session_parameter_type_matchmaking_hopper_statistics] = &m_parameters.matchmaking_hopper_statistics;
     m_parameter_interfaces[_network_session_parameter_type_matchmaking_hopper_statistics]->initialize(
         _network_session_parameter_type_matchmaking_hopper_statistics, "matchmaking-hopper-statistics", _parameter_update_priority_default,
@@ -981,7 +981,7 @@ void c_network_session_parameters::register_parameters()
         _parameter_change_request_access_default, m_session);
     m_parameter_interfaces[_network_session_parameter_type_synchronous_out_of_sync] = &m_parameters.synchronous_out_of_sync;
     m_parameter_interfaces[_network_session_parameter_type_synchronous_out_of_sync]->initialize(_network_session_parameter_type_synchronous_out_of_sync,
-        "synchronous-out-of-sync", _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
+        "synchronous-out-of-sync", _parameter_update_priority_default, _parameter_change_request_access_peer, m_session);
     m_parameter_interfaces[_network_session_parameter_type_matchmaking_messaging] = &m_parameters.matchmaking_messaging;
     m_parameter_interfaces[_network_session_parameter_type_matchmaking_messaging]->initialize(_network_session_parameter_type_matchmaking_messaging,
         "matchmaking-messaging", _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
@@ -990,10 +990,10 @@ void c_network_session_parameters::register_parameters()
         "host-frame-quality", _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
     m_parameter_interfaces[_network_session_parameter_type_request_campaign_quit] = &m_parameters.request_campaign_quit;
     m_parameter_interfaces[_network_session_parameter_type_request_campaign_quit]->initialize(_network_session_parameter_type_request_campaign_quit,
-        "request-campaign-quit", _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
+        "request-campaign-quit", _parameter_update_priority_default, _parameter_change_request_access_peer, m_session);
     m_parameter_interfaces[_network_session_parameter_type_leader_properties] = &m_parameters.leader_properties;
     m_parameter_interfaces[_network_session_parameter_type_leader_properties]->initialize(_network_session_parameter_type_leader_properties,
-        "leader-properties", _parameter_update_priority_default, _parameter_change_request_access_peer, m_session);
+        "leader-properties", _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
 }
 
 // 0x3f79c8
@@ -2632,7 +2632,7 @@ template<> long c_generic_network_session_parameter_data<s_network_session_param
 static __forceinline void network_session_parameters_configuration_clear(s_player_configuration_from_host *configuration)
 {
     memset(configuration, 0, sizeof(*configuration));
-    configuration->user_team_index = -1;
+    configuration->assigned_team_index = -1;
     configuration->team_index = -1;
 }
 static __forceinline void network_session_parameters_entry_clear(game_player_options *entry)
@@ -3136,11 +3136,11 @@ c_network_session_parameters::s_network_session_parameters_internal::s_network_s
 extern "C" bool network_session_parameters_decode_change_request_message(c_bitstream *stream,s_network_message_parameters_request *request){
  bool success=true;
  stream->read_raw_data("session-id", &request->session_id,64);
- stream->read_raw_data("change-request-parameters", &request->parameter_flags,64);
+ stream->read_raw_data("change-request-parameters", &request->change_request_parameters,64);
  unsigned char *payload=request->payload;
  long storage_size=0;
  for(long type=0;type<47;++type){
- if(request->parameter_flags & (1ui64<<type)){
+ if(request->change_request_parameters & (1ui64<<type)){
  long size=g_network_session_parameter_message_types->get_change_request_size(type);
  success=success && g_network_session_parameter_message_types->decode_change_request(type,stream,payload,size);
  if(success){payload+=size;storage_size+=size;}else{break;}

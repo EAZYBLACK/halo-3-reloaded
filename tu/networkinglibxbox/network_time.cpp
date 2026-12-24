@@ -25,11 +25,11 @@ long network_time_since(c_simulation_view *view)
 {
     c_simulation_view *v = view;
     v->m_catchup_finish_time = g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
-    if (v->m_catchup_attempt != -1) {
-        v->m_catchup_attempt = -1;
-        v->m_catchup_data = 0;
+    if (v->m_synchronous_catchup_buffer_offset != -1) {
+        v->m_synchronous_catchup_buffer_offset = -1;
+        v->m_synchronous_catchup_stage = 0;
         v->m_catchup_start = -1;
-        v->m_catchup_end = -1;
+        v->m_synchronous_catchup_time_of_last_activity = -1;
     }
     return v->m_catchup_finish_time;
 }

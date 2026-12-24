@@ -16,14 +16,14 @@ struct c_load_file_share_item_selected_screen_message : c_load_screen_message
         : c_load_screen_message(0x1008c, controller, window, layered_position)
     {
         m_owner_xuid = owner_xuid;
-        m_player_xuid = player_xuid;
+        m_share_xuid = player_xuid;
         m_slot_index = slot_index;
         memcpy(&m_slot, slot, sizeof(m_slot));
         m_identity = *identity;
     }
 
     unsigned __int64 m_owner_xuid;
-    unsigned __int64 m_player_xuid;
+    unsigned __int64 m_share_xuid;
     long m_slot_index;
     __declspec(align(8)) s_file_share_slot m_slot;
     s_service_record_identity m_identity;
@@ -36,15 +36,15 @@ struct c_load_file_share_choose_category_screen_message : c_load_screen_message
         unsigned __int64 owner_xuid, unsigned __int64 player_xuid, long slot_index, long quota_used, long quota_total)
         : c_load_screen_message(0x1008a, controller, window, layered_position)
     {
-        m_owner_xuid = owner_xuid;
-        m_player_xuid = player_xuid;
+        m_user_xuid = owner_xuid;
+        m_share_xuid = player_xuid;
         m_slot_index = slot_index;
         m_quota_used = quota_used;
         m_quota_total = quota_total;
     }
 
-    unsigned __int64 m_owner_xuid;
-    unsigned __int64 m_player_xuid;
+    unsigned __int64 m_user_xuid;
+    unsigned __int64 m_share_xuid;
     long m_slot_index;
     long m_quota_used;
     long m_quota_total;
@@ -58,16 +58,16 @@ struct c_load_file_share_choose_item_screen_message : c_load_screen_message
         e_saved_game_file_type file_type)
         : c_load_screen_message(0x1008b, controller, window, layered_position)
     {
-        m_owner_xuid = owner_xuid;
-        m_player_xuid = player_xuid;
+        m_user_xuid = owner_xuid;
+        m_share_xuid = player_xuid;
         m_slot_index = slot_index;
         m_quota_used = quota_used;
         m_quota_total = quota_total;
         m_file_type = file_type;
     }
 
-    unsigned __int64 m_owner_xuid;
-    unsigned __int64 m_player_xuid;
+    unsigned __int64 m_user_xuid;
+    unsigned __int64 m_share_xuid;
     long m_slot_index;
     long m_quota_used;
     long m_quota_total;

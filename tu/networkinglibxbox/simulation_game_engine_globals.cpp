@@ -56,7 +56,7 @@ struct s_game_engine_request_boot_player_event_data { long booted,booting; };
 
 
 struct s_game_engine_state_data;
-static __forceinline void game_engine_globals_set_gamestate_index(long index) { tls_game_engine_globals()->gamestate_index=index; }
+static __forceinline void game_engine_globals_set_gamestate_index(long index) { tls_game_engine_globals()->game_engine_gamestate_index=index; }
 
 
 
@@ -143,7 +143,7 @@ bool c_simulation_game_engine_globals_definition::gameworld_attachment_valid(lon
     long type = game_engine_globals_get_simulation_entity_type();
     long current_index = -1;
     if (current_game_engine())
-        current_index = tls_game_engine_globals()->gamestate_index;
+        current_index = tls_game_engine_globals()->game_engine_gamestate_index;
     if (current_index == gamestate_index)
         result = true;
     return result;
@@ -489,8 +489,8 @@ long c_simulation_game_engine_event_definition::minimum_required_bits(
     const s_game_engine_event_data *event_data = (const s_game_engine_event_data *)event->get_payload_data();
 
     long count_bits;
-    if (event_data->data != 0)
-        count_bits = (event_data->data != 1 ? 32 : 0) + 1;
+    if (event_data->event_quantity != 0)
+        count_bits = (event_data->event_quantity != 1 ? 32 : 0) + 1;
     else
         count_bits = 0;
 
@@ -565,11 +565,11 @@ void c_simulation_game_engine_event_definition::event_payload_encode(long event_
   if (event_payload->effect_team_index != -1) {
     ((c_bitstream *)output_packet)->write_integer(0,event_payload->effect_team_index,5);
   }
-  ((c_bitstream *)output_packet)->write_bool(0,event_payload->data == 0);
-  if (event_payload->data != 0) {
-    ((c_bitstream *)output_packet)->write_bool(0,event_payload->data == 1);
-    if (event_payload->data != 1) {
-      ((c_bitstream *)output_packet)->write_integer(0,event_payload->data,0x20);
+  ((c_bitstream *)output_packet)->write_bool(0,event_payload->event_quantity == 0);
+  if (event_payload->event_quantity != 0) {
+    ((c_bitstream *)output_packet)->write_bool(0,event_payload->event_quantity == 1);
+    if (event_payload->event_quantity != 1) {
+      ((c_bitstream *)output_packet)->write_integer(0,event_payload->event_quantity,0x20);
     }
   }
   if (event_payload->type == 9) {
@@ -599,12 +599,12 @@ bool c_simulation_game_engine_event_definition::event_payload_decode(long payloa
     event->effect_team_index = -1;
     if (!packet->read_bool("effect-team-none"))
         event->effect_team_index = packet->read_integer("effect-team", 5);
-    event->data = 0;
+    event->event_quantity = 0;
     if (!packet->read_bool("value-zero"))
     {
-        event->data = 1;
+        event->event_quantity = 1;
         if (!packet->read_bool("value-one"))
-            event->data = packet->read_integer("event-data", 32);
+            event->event_quantity = packet->read_integer("event-data", 32);
     }
     if (event->type == 9)
         event->data_word = (short)(packet->read_integer("extra", 4) - 1);

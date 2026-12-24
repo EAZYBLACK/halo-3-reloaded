@@ -36,22 +36,22 @@ struct character_search_properties;
 struct character_swarm_properties
 {
     short scatter_killed_count;
-    float scatter_distance;
+    float scatter_radius;
     float scatter_time;
     float hound_distance_minimum;
     float hound_distance_maximum;
     float infection_time_minimum;
     float infection_time_maximum;
-    float acceleration;
-    float noise_period_minimum;
-    float noise_period_maximum;
-    float noise_threshold_idle;
-    float noise_threshold_active;
+    float perlin_offset_scale;
+    float perlin_offset_period_min;
+    float perlin_offset_period_max;
+    float perlin_idle_movement_threshold;
+    float perlin_combat_movement_threshold;
     float stuck_time;
     float stuck_distance;
 };
 typedef char character_swarm_scatter_distance_offset[
-    (offsetof(character_swarm_properties, scatter_distance) == 0x4) ? 1 : -1];
+    (offsetof(character_swarm_properties, scatter_radius) == 0x4) ? 1 : -1];
 typedef char character_swarm_properties_size[(sizeof(character_swarm_properties) == 0x38) ? 1 : -1];
 
 // Vehicle steering, throttle, charging and cover settings.
@@ -71,74 +71,74 @@ struct character_vehicle_properties
     s_tag_reference style;
     unsigned long flags;
     float pathfinding_radius;
-    float steering_distance;
+    float ai_destination_radius;
     float deceleration_distance;
     float turning_radius;
-    float minimum_turn_distance;
+    float ai_inner_turning_radius;
     float turn_radius;
-    float banshee_steering_maximum_angle;
-    float maximum_steering_angle;
-    float maximum_steering_delta;
+    float ai_steering_max_angle;
+    float ai_max_steering_trigger_angle;
+    float ai_max_angle_delta;
     float steering_angle_scale;
     real_bounds oversteering_bounds;
     float side_slip_distance;
-    float obstacle_avoidance_distance;
+    float ai_avoidance_distance;
     float minimum_urgency;
-    float destination_behind_angle;
-    float velocity_lookahead;
-    float throttle_maximum;
-    float goal_attenuation;
-    float turn_attenuation;
+    float ai_behind_angle;
+    float ai_skid_scale;
+    float ai_max_throttle;
+    float ai_min_throttle_scale_goal;
+    float ai_min_throttle_scale_turn;
     float direction_attenuation;
-    float throttle_delta;
+    float ai_acceleration_scale;
     float throttle_blend;
     float theoretical_maximum_speed;
     float error_scale;
-    float maximum_aiming_deviation;
-    float charge_distance;
+    float ai_aim_deviation_yaw;
+    float ai_charge_tight_angle_distance;
     float charge_tight_angle;
-    float charge_delay;
-    float approach_scale;
+    float ai_charge_repeat_time;
+    float ai_charge_look_ahead_time;
     float charge_minimum_distance;
-    float charge_maximum_distance;
-    float ram_time;
+    float charge_abort_distance;
+    float ram_timeout;
     float ram_paralysis_time;
     float cover_damage_threshold;
-    float target_lost_time;
+    float ai_cover_min_distance;
     float cover_time;
-    float cover_distance;
-    float turtle_speed;
+    float ai_cover_min_boost_distance;
+    float turtling_recent_damage_threshold;
     float turtle_minimum_time;
-    float turtle_maximum_time;
-    unsigned short obstacle_ignore_size;
+    float turtling_timeout;
+    unsigned short object_ignore_size;
     unsigned short : 16; // Padding in the vehicle properties tag block.
-    short charge_limit;
-    short charge_minimum;
+    short max_vehicle_charge;
+    short min_vehicle_charge;
 };
 
 typedef char character_vehicle_unit_offset[(offsetof(character_vehicle_properties, unit) == 0) ? 1 : -1];
 typedef char character_vehicle_banshee_steering_offset[
-    (offsetof(character_vehicle_properties, banshee_steering_maximum_angle) == 0x3c) ? 1 : -1];
+    (offsetof(character_vehicle_properties, ai_steering_max_angle) == 0x3c) ? 1 : -1];
 typedef char character_vehicle_oversteering_offset[
     (offsetof(character_vehicle_properties, oversteering_bounds) == 0x4c) ? 1 : -1];
 typedef char character_vehicle_charge_angle_offset[
     (offsetof(character_vehicle_properties, charge_tight_angle) == 0x90) ? 1 : -1];
 typedef char character_vehicle_charge_limit_offset[
-    (offsetof(character_vehicle_properties, charge_limit) == 0xcc) ? 1 : -1];
+    (offsetof(character_vehicle_properties, max_vehicle_charge) == 0xcc) ? 1 : -1];
 typedef char character_vehicle_charge_minimum_offset[
-    (offsetof(character_vehicle_properties, charge_minimum) == 0xce) ? 1 : -1];
+    (offsetof(character_vehicle_properties, min_vehicle_charge) == 0xce) ? 1 : -1];
 
-typedef char character_vehicle_obstacle_ignore_offset[(offsetof(character_vehicle_properties, obstacle_ignore_size) == 0xc8) ? 1 : -1];
+typedef char character_vehicle_obstacle_ignore_offset[(offsetof(character_vehicle_properties, object_ignore_size) == 0xc8) ? 1 : -1];
 typedef char character_vehicle_properties_size[(sizeof(character_vehicle_properties) == 0xd0) ? 1 : -1];
 typedef char character_vehicle_key_offset[(offsetof(character_vehicle_properties, key) == 0xc) ? 1 : -1];
 typedef char character_vehicle_flags_offset[(offsetof(character_vehicle_properties, flags) == 0x20) ? 1 : -1];
 typedef char character_vehicle_pathfinding_radius_offset[(offsetof(character_vehicle_properties, pathfinding_radius) == 0x24) ? 1 : -1];
-typedef char character_vehicle_steering_distance_offset[(offsetof(character_vehicle_properties, steering_distance) == 0x28) ? 1 : -1];
+typedef char character_vehicle_ai_destination_radius_offset[(offsetof(character_vehicle_properties, ai_destination_radius) == 0x28) ? 1 : -1];
 typedef char character_vehicle_deceleration_distance_offset[(offsetof(character_vehicle_properties, deceleration_distance) == 0x2c) ? 1 : -1];
 typedef char character_vehicle_side_slip_distance_offset[(offsetof(character_vehicle_properties, side_slip_distance) == 0x54) ? 1 : -1];
-typedef char character_vehicle_throttle_maximum_offset[(offsetof(character_vehicle_properties, throttle_maximum) == 0x68) ? 1 : -1];
-typedef char character_vehicle_aiming_deviation_offset[(offsetof(character_vehicle_properties, maximum_aiming_deviation) == 0x88) ? 1 : -1];
-typedef char character_vehicle_charge_limit_offset[(offsetof(character_vehicle_properties, charge_limit) == 0xcc) ? 1 : -1];
+typedef char character_vehicle_ai_max_throttle_offset[(offsetof(character_vehicle_properties, ai_max_throttle) == 0x68) ? 1 : -1];
+typedef char character_vehicle_aiming_deviation_offset[(offsetof(character_vehicle_properties, ai_aim_deviation_yaw) == 0x88) ? 1 : -1];
+typedef char character_vehicle_max_vehicle_charge_offset[(offsetof(character_vehicle_properties, max_vehicle_charge) == 0xcc) ? 1 : -1];
 struct character_vitality_properties;
 struct character_weapon_properties;
 
@@ -184,14 +184,14 @@ typedef char character_equipment_properties_size[(sizeof(character_equipment_pro
 typedef char character_equipment_conditions_offset[(offsetof(character_equipment_properties, condition_count) == 0x18) ? 1 : -1];
 
 // The character tag ('char'). Every unit that reads it walks the parent chain the same way: take the first
-// non-empty properties block of the character or of its parent_character, so parent_character.index is the
+// non-empty properties block of the character or of its parent_reference, so parent_reference.index is the
 // tag index of the parent (-1 for none). The block offsets are attested by the units that read them
 // (character_definitions.cpp, cl_engine.cpp, squads.cpp, actor_type_scarab.cpp, actor_type_guardian.cpp,
 // actor_moving.cpp); the tag continues past morph_properties with blocks no unit reads.
 struct character_definition
 {
     unsigned long flags;
-    s_tag_reference parent_character;
+    s_tag_reference parent_reference;
     s_tag_reference unit;
     s_tag_reference creature;
     s_tag_reference style;
@@ -227,12 +227,12 @@ struct character_definition
     s_tag_block morph_properties;
     s_tag_block equipment_properties;             // actor_place: first nonempty block in the parent chain
     s_tag_block campaign_metagame;
-    s_tag_block postures;                         // behavior_posture_find: count +0x1c8, address +0x1cc
+    s_tag_block activities_objects;                         // behavior_posture_find: count +0x1c8, address +0x1cc
 };
 typedef char character_definition_metagame_offset[(offsetof(character_definition, campaign_metagame) == 0x1bc) ? 1 : -1];
-typedef char character_definition_postures_offset[(offsetof(character_definition, postures) == 0x1c8) ? 1 : -1];
+typedef char character_definition_activities_objects_offset[(offsetof(character_definition, activities_objects) == 0x1c8) ? 1 : -1];
 typedef char character_definition_equipment_offset[(offsetof(character_definition, equipment_properties) == 0x1b0) ? 1 : -1];
-typedef char character_definition_parent_offset[(offsetof(character_definition, parent_character.index) == 0x10) ? 1 : -1];
+typedef char character_definition_parent_offset[(offsetof(character_definition, parent_reference.index) == 0x10) ? 1 : -1];
 typedef char character_definition_voice_offset[(offsetof(character_definition, voice_properties) == 0x60) ? 1 : -1];
 typedef char character_definition_placement_offset[(offsetof(character_definition, placement_properties) == 0x84) ? 1 : -1];
 typedef char character_definition_movement_offset[(offsetof(character_definition, movement_properties) == 0xa8) ? 1 : -1];
@@ -269,6 +269,6 @@ extern "C" s_character_charge_entry *character_definition_charge_entry_get(long 
 
 typedef char character_vehicle_style_offset[(offsetof(character_vehicle_properties, style) == 0x10) ? 1 : -1];
 
-typedef char character_vehicle_approach_offset[(offsetof(character_vehicle_properties, approach_scale) == 0x98) ? 1 : -1];
+typedef char character_vehicle_approach_offset[(offsetof(character_vehicle_properties, ai_charge_look_ahead_time) == 0x98) ? 1 : -1];
 
 #endif // AI_CHARACTER_DEFINITIONS_H

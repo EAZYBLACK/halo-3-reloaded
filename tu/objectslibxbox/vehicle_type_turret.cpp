@@ -157,7 +157,7 @@ void c_vehicle_type_turret::track_auto_target(long vehicle_index)
                 vector_from_points3d(&aim_position, &target_position, &aim_vector);
                 normalize3d(&aim_vector);
             }
-            vehicle->vehicle.forward = aim_vector;
+            vehicle->vehicle.auto_aiming_vector = aim_vector;
             ::simulation_action_object_update(vehicle_index, 0x8000);
             float dot = dot_product3d(&aim_vector, &vehicle->unit.aiming_vector);
             if (dot < (float)cos(k_turret_track_angle)) {
@@ -195,7 +195,7 @@ bool c_vehicle_type_turret::auto_control(long vehicle_index)
         unsigned short flags = vehicle->vehicle.flags;
         SET_BIT(vehicle->unit.control_flags, 18, bit_test(flags, 8));
         SET_BIT(vehicle->unit.control_flags, 19, bit_test(flags, 9));
-        unit_set_facing(vehicle_index, &vehicle->vehicle.forward, &vehicle->vehicle.forward);
+        unit_set_facing(vehicle_index, &vehicle->vehicle.auto_aiming_vector, &vehicle->vehicle.auto_aiming_vector);
         result = true;
     } while (0);
     return result;

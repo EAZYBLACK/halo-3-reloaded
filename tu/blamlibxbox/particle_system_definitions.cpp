@@ -48,7 +48,7 @@ template<> float c_editable_property_base::evaluate<c_particle_state_list>(const
 
 static __forceinline const real_point2d *effect_get_impact_size(long effect_index)
 {
-    return &((const effect_datum *)effect_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(effect_index)].impact_coordinates;
+    return &((const effect_datum *)effect_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(effect_index)].impact_size;
 }
 
 __forceinline void c_particle_system::initialize_particle(const c_particle_state_list *state_list, c_particle *particle) const
@@ -75,7 +75,7 @@ void c_particle_emitter_definition::initialize_particle(const c_particle_state_l
 {
     particle_emitter->get_property_values()->particle_lifespan = m_particle_lifespan.evaluate(state_list);
     particle->m_inverse_lifespan = 1.0f / MAX(particle_emitter->get_property_values()->particle_lifespan, 0.01f);
-    particle->m_random_offset = 0.0f;
+    particle->m_physical_rotation = 0.0f;
     particle_system->initialize_particle(state_list, particle);
 
     particle_emitter->get_property_values()->emission_angle = m_emission_angle.evaluate(state_list);
@@ -251,9 +251,9 @@ void c_particle_emitter_definition::initialize_particle(const c_particle_state_l
         case _particle_axis_random_cone:
         {
             float angle = particle_system->real_internal_random_range(0.0f, 6.28318531f);
-            particle_emitter->get_property_values()->emission_axis_angle = m_emission_axis_angle.evaluate(state_list);
+            particle_emitter->get_property_values()->particle_axis_angle = m_particle_axis_angle.evaluate(state_list);
             float theta = particle_system->real_internal_random_range(
-                0.0f, particle_emitter->get_property_values()->emission_axis_angle *k_degrees_to_radians);
+                0.0f, particle_emitter->get_property_values()->particle_axis_angle *k_degrees_to_radians);
             float sin_theta = sine(theta);
             particle->m_axis.i = cosine(theta);
             particle->m_axis.j = sine(angle) * sin_theta;
@@ -297,11 +297,11 @@ void c_particle_emitter_definition::initialize_particle(const c_particle_state_l
     }
 
     normalize3d(&particle->m_velocity);
-    particle_emitter->get_property_values()->particle_velocity = m_particle_velocity.evaluate(state_list);
-    particle_emitter->get_property_values()->particle_angular_velocity = m_particle_angular_velocity.evaluate(state_list);
-    if (particle_emitter->get_property_values()->particle_velocity == 0.0f)
-        particle_emitter->get_property_values()->particle_velocity = 0.001f;
-    scale_vector3d(&particle->m_velocity, particle_emitter->get_property_values()->particle_velocity, &particle->m_velocity);
+    particle_emitter->get_property_values()->particle_speed = m_particle_velocity.evaluate(state_list);
+    particle_emitter->get_property_values()->particle_angular_velocity = m_particle_rotation_rate.evaluate(state_list);
+    if (particle_emitter->get_property_values()->particle_speed == 0.0f)
+        particle_emitter->get_property_values()->particle_speed = 0.001f;
+    scale_vector3d(&particle->m_velocity, particle_emitter->get_property_values()->particle_speed, &particle->m_velocity);
     particle->m_rotational_velocity = particle_emitter->get_property_values()->particle_angular_velocity;
 }
 

@@ -154,7 +154,7 @@ extern "C" void font_cache_file_load(s_font_cache_file *file, long font_index, c
     strncpy(file->name, name, sizeof(file->name));
     file->name[sizeof(file->name) - 1] = '\0';
     file->font_index = -1;
-    if (g_font_globals.use_cached_fonts)
+    if (g_font_globals.cached_to_hard_drive)
         file_reference_create_from_path(&file->reference, "cache0:\\maps\\cached_fonts\\", true);
     else
         file_reference_create_from_path(&file->reference, "d:\\maps\\fonts\\", true);
@@ -182,7 +182,7 @@ extern "C" bool font_header_is_valid(const s_font_header *header)
     valid &= font_group_in_range(header->ascending_height, 0, 64);
     valid &= font_group_in_range(header->descending_height, 0, 64);
     valid &= font_group_in_range(header->leading_height, 0, 64);
-    valid &= font_group_in_range(header->maximum_kerning, 0, 256);
+    valid &= font_group_in_range(header->leading_width, 0, 256);
     valid &= (header->kerning_pairs_offset >= sizeof(s_font_header)) &
         (header->ascending_height + header->descending_height > 0);
     valid &= font_group_in_range(header->kerning_pair_count, 0, 255);
@@ -194,20 +194,20 @@ extern "C" bool font_header_is_valid(const s_font_header *header)
         valid &= kerning_index >= previous_index;
         previous_index = kerning_index;
     }
-    valid &= header->character_data_offset >= header->kerning_pairs_offset + 2 * header->kerning_pair_count;
-    valid &= font_group_in_range(header->character_count, 0, 65536);
-    valid &= header->character_data_count > 0 && header->character_data_count <= 65536 &&
-        header->character_data_count <= header->character_count;
-    if (valid && header->fallback_character != 0xFFFFFFFF)
+    valid &= header->location_table_offset >= header->kerning_pairs_offset + 2 * header->kerning_pair_count;
+    valid &= font_group_in_range(header->location_table_count, 0, 65536);
+    valid &= header->character_count > 0 && header->character_count <= 65536 &&
+        header->character_count <= header->location_table_count;
+    if (valid && header->no_such_character_data_location != 0xFFFFFFFF)
     {
-        long count = header->fallback_character >> 21;
-        long first = header->fallback_character & 0x1FFFFF;
+        long count = header->no_such_character_data_location >> 21;
+        long first = header->no_such_character_data_location & 0x1FFFFF;
         valid &= count >= 1 && count <= 1026;
-        valid &= first >= 0 && first + count <= header->packed_data_size / 8;
+        valid &= first >= 0 && first + count <= header->character_data_size_bytes / 8;
     }
-    valid &= header->maximum_character_width > 0 && header->maximum_character_width <= 8192;
-    valid &= header->maximum_character_height > 0 && (unsigned long)header->maximum_character_height <= 32768;
-    valid &= header->maximum_character_data_size > 0 && header->maximum_character_data_size <= 0x8000000;
+    valid &= header->maximum_packed_pixel_size_bytes > 0 && header->maximum_packed_pixel_size_bytes <= 8192;
+    valid &= header->maximum_unpacked_pixel_size_bytes > 0 && (unsigned long)header->maximum_unpacked_pixel_size_bytes <= 32768;
+    valid &= header->total_packed_pixel_size_bytes > 0 && header->total_packed_pixel_size_bytes <= 0x8000000;
     return valid;
 }
 
@@ -561,7 +561,7 @@ class c_interlocked_long;
 void cache_files_copy_fonts()
 {
     s_font_globals *font_globals = &g_font_globals;
-    font_globals->use_cached_fonts = 0;
+    font_globals->cached_to_hard_drive = 0;
     if (!g_utility_drive_mounted)
         return;
     s_file_reference source_directory, destination_directory;
@@ -638,7 +638,7 @@ void cache_files_copy_fonts()
             preferences->dirty = true;
         }
     }
-    font_globals->use_cached_fonts = 1;
+    font_globals->cached_to_hard_drive = 1;
 }
 
 s_font_globals g_font_globals;

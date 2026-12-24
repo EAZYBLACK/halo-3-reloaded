@@ -226,7 +226,7 @@ extern "C" void cinematic_initialize(void)
     g_cinematic_light_globals = static_cast<s_cinematic_light_globals *>(
         g_cinematic_light_globals_allocator.reserve_memory("cinematic light globals", 0, sizeof(s_cinematic_light_globals), 0));
     memset(g_cinematic_light_globals, 0, sizeof(s_cinematic_light_globals));
-    cinematic_new_globals->current_scene = -1;
+    cinematic_new_globals->cinematic_tag_index = -1;
     cinematic_new_globals->scene_tag_index = -1;
 }
 
@@ -246,7 +246,7 @@ void cinematic_initialize_for_new_map()
     for (long i = 0; i < 6; ++i) {
         ((long *)globals->titles)[i] = -1;
     }
-    new_globals->current_scene = -1;
+    new_globals->cinematic_tag_index = -1;
     new_globals->scene_tag_index = -1;
 }
 
@@ -254,14 +254,14 @@ void cinematic_initialize_for_new_map()
 void cinematic_dispose_from_old_map()
 {
     cinematic_globals->in_progress = false;
-    cinematic_globals->old_map_active = false;
+    cinematic_globals->cinematic_is_outro = false;
 }
 
 // @address 0x2500a0 cinematic_update_activation
 extern "C" void cinematic_update_activation(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
     c_scenario_resource_registry *pending_zone_registry)
 {
-    long cinematic_tag_index = cinematic_new_globals->current_scene;
+    long cinematic_tag_index = cinematic_new_globals->cinematic_tag_index;
     if (cinematic_tag_index != -1) {
         bool active = false;
         long cinematic_index = 0;
@@ -332,7 +332,7 @@ extern "C" void cinematic_start(void)
     cinematics1_player_input_enable(false);
     cinematics1_ai_globals_dialogue_enable(false);
     cinematic_globals->in_progress = true;
-    cinematic_globals->skip = false;
+    cinematic_globals->cinematic_fade_out_in_progress = false;
     cinematics1_projectiles_delete_all();
     cinematics1_game_pvs_enable_scripted_camera_pvs();
     cinematics1_hs_disable_cinematic_lightmap_shadow();
@@ -360,13 +360,13 @@ extern "C" void cinematic_stop(void)
         scripted_player_effect_screen_fade_out(0.0f, 0.0f, 0.0f, 0);
     }
     cinematic->in_progress = false;
-    cinematic->skip = false;
+    cinematic->cinematic_fade_out_in_progress = false;
     s_camera_script_globals *director = g_camera_script_globals;
     memset(&director->field_of_view_time, 0, 4 * sizeof(float));
     director->mode = 1;
     director->animation_changed = true;
-    g_render_texture_camera_globals->enabled = false;
-    g_render_texture_camera_globals->dynamic_lights = false;
+    g_render_texture_camera_globals->active = false;
+    g_render_texture_camera_globals->bink_is_active = false;
     cinematic_destroy();
     g_cinematic_lightmap_shadow_enabled = 0;
     user_interface_set_player_count_mode();
@@ -420,8 +420,8 @@ static __forceinline s_object_marker_globals *cinematics_get_object_marker_globa
 static __forceinline void cinematics_object_marker_begin()
 {
     s_object_marker_globals *globals = cinematics_get_object_marker_globals();
-    globals->mark = globals->mark + 1;
-    globals->active = true;
+    globals->marker_magic_number = globals->marker_magic_number + 1;
+    globals->object_marker_initialized = true;
 }
 static __forceinline bool cinematics_object_mark(long object_index)
 {
@@ -429,13 +429,13 @@ static __forceinline bool cinematics_object_mark(long object_index)
     long absolute_index = (unsigned short)object_index;
     long *slot = &globals->marks[absolute_index];
     long previous_mark = *slot;
-    long mark = globals->mark;
+    long mark = globals->marker_magic_number;
     *slot = mark;
     return previous_mark != mark;
 }
 static __forceinline void cinematics_object_marker_end()
 {
-    cinematics_get_object_marker_globals()->active = false;
+    cinematics_get_object_marker_globals()->object_marker_initialized = false;
 }
 
 // 0x23fe10
@@ -509,7 +509,7 @@ bool cinematic_can_skip(void)
     }
     if (in_progress) {
         if (cinematic_new_globals) {
-            long scene_index = cinematic_new_globals->current_scene;
+            long scene_index = cinematic_new_globals->cinematic_tag_index;
             if (scene_index != -1) {
                 result = ((s_cinematic_scene *)tag_get('cisc', scene_index))->type != 2;
             }
@@ -585,7 +585,7 @@ void cinematic_object_create_from_cinematic_scene(const char *name)
 long cinematic_object_get(const char *name)
 {
     long result = -1;
-    for (long index = 0; index < cinematic_new_globals->count; ++index) {
+    for (long index = 0; index < cinematic_new_globals->object_count; ++index) {
         if (result != -1) {
             break;
         }
@@ -621,7 +621,7 @@ extern "C" long cinematic_object_get_from_scene(long handle)
 long cinematic_object_get_unit(const char *name)
 {
     long result = -1;
-    for (long index = 0; index < cinematic_new_globals->count; ++index) {
+    for (long index = 0; index < cinematic_new_globals->object_count; ++index) {
         if (result != -1) {
             break;
         }
@@ -639,7 +639,7 @@ long cinematic_object_get_unit(const char *name)
 long cinematic_object_get_scenery(const char *name)
 {
     long result = -1;
-    for (long index = 0; index < cinematic_new_globals->count; ++index) {
+    for (long index = 0; index < cinematic_new_globals->object_count; ++index) {
         if (result != -1) {
             break;
         }
@@ -676,11 +676,11 @@ void cinematic_object_destroy_internal(long index)
 void cinematic_destroy()
 {
     lights_reset_cinematic_lighting();
-    for (long index = 0; index < cinematic_new_globals->count; ++index) {
+    for (long index = 0; index < cinematic_new_globals->object_count; ++index) {
         ::cinematic_object_destroy_internal(index);
     }
-    cinematic_new_globals->count = 0;
-    cinematic_new_globals->current_scene = -1;
+    cinematic_new_globals->object_count = 0;
+    cinematic_new_globals->cinematic_tag_index = -1;
     cinematic_new_globals->scene_tag_index = -1;
     cinematic_new_globals->current_shot = 0;
 }
@@ -688,7 +688,7 @@ void cinematic_destroy()
 // @address 0x251d98 cinematic_reset_groups
 extern "C" void cinematic_reset_groups(void)
 {
-    cinematic_new_globals->group_count = 0;
+    cinematic_new_globals->clip_count = 0;
     for (long group_index = 0; group_index < 32; ++group_index) {
         cinematic_new_globals->groups[group_index].count = 0;
         for (long slot = 0; slot < 24; ++slot) {
@@ -711,7 +711,7 @@ extern "C" void cinematic_reset_groups(void)
 // @address 0x252028 cinematic_iterate_shots
 extern "C" void cinematic_iterate_shots(long ticks, cinematics_shot_proc_t shot_proc, void *user_data)
 {
-    long cinematic_tag_index = cinematic_new_globals->current_scene;
+    long cinematic_tag_index = cinematic_new_globals->cinematic_tag_index;
     if (cinematic_tag_index == -1) {
         return;
     }
@@ -966,7 +966,7 @@ extern "C" float cinematic_compute_letterbox_coverage(void)
         aspect.fraction = 0.0f;
     }
     float scaled = aspect.fraction * 0.5f;
-    return scaled * cinematic_globals->letterbox_fraction;
+    return scaled * cinematic_globals->letter_box_amount;
 }
 
 
@@ -1296,7 +1296,7 @@ extern "C" bool main_loading_get_action(void)
 {
     s_cinematic_globals_definition *cinematic = cinematic_globals;
     bool result = cinematic->skip_in_progress;
-    if (result && cinematic->old_map_active) {
+    if (result && cinematic->cinematic_is_outro) {
         bool other_users = false;
         bool simulation_active = false;
         if ((unsigned long)((signed char)game_globals->options.game_simulation - 2) <= 3) {
@@ -1419,7 +1419,7 @@ extern "C" void cinematic_setup_scene_groups(long scene_index)
             }
         }
     }
-    new_globals->group_count = scene->group_count;
+    new_globals->clip_count = scene->group_count;
 }
 
 
@@ -1443,29 +1443,29 @@ extern "C" void cinematic_update(void)
     if (cinematic_globals) {
         // match: 0x129720: pointer __restrict qualifier prevents alias reload
         struct scenario *__restrict scenario = global_scenario;
-        if (cinematic_globals->letterbox_closing || cinematic_globals->letterbox_fraction > 0.0f) {
+        if (cinematic_globals->letter_box || cinematic_globals->letter_box_amount > 0.0f) {
             float fraction;
-            if (cinematic_globals->letterbox_closing) {
-                fraction = cinematic_globals->letterbox_fraction + game_time_globals->tick_length;
-                cinematic_globals->letterbox_fraction = fraction;
+            if (cinematic_globals->letter_box) {
+                fraction = cinematic_globals->letter_box_amount + game_time_globals->tick_length;
+                cinematic_globals->letter_box_amount = fraction;
                 if (fraction > 1.0f) {
                     fraction = 1.0f;
                 }
             } else {
-                fraction = cinematic_globals->letterbox_fraction - game_time_globals->tick_length;
-                cinematic_globals->letterbox_fraction = fraction;
+                fraction = cinematic_globals->letter_box_amount - game_time_globals->tick_length;
+                cinematic_globals->letter_box_amount = fraction;
                 if (!(fraction > 0.0f)) {
                     fraction = 0.0f;
                 }
             }
-            cinematic_globals->letterbox_fraction = fraction;
+            cinematic_globals->letter_box_amount = fraction;
         }
         for (long index = 0; index < 4; ++index) {
             s_cinematic_title *title = &cinematic_globals->titles[index];
             if (title->index >= 0 && title->index < scenario->cutscene_titles.count) {
                 title->elapsed_ticks = (short)(title->elapsed_ticks + 1);
                 s_scenario_cutscene_title *definition = &((s_scenario_cutscene_title *)scenario->cutscene_titles.address)[title->index];
-                if (!(game_time_globals->tick_length * (float)(__int64)title->elapsed_ticks < definition->duration + definition->start_time)) {
+                if (!(game_time_globals->tick_length * (float)(__int64)title->elapsed_ticks < definition->fade_out_time + definition->up_time)) {
                     title->index = -1;
                     title->elapsed_ticks = -1;
                 }
@@ -1476,7 +1476,7 @@ extern "C" void cinematic_update(void)
     if (cinematic_globals) {
         in_progress = cinematic_globals->in_progress;
     }
-    if (in_progress && cinematic_new_globals->current_scene != -1) {
+    if (in_progress && cinematic_new_globals->cinematic_tag_index != -1) {
         long scene_tag_index = cinematic_new_globals->scene_tag_index;
         if (scene_tag_index != -1) {
             long shot_index = cinematic_new_globals->current_shot;
@@ -1495,8 +1495,8 @@ extern "C" void cinematic_update(void)
             }
         }
     }
-    if (cinematic_globals->skip) {
-        if (game_time_globals->time > cinematic_globals->skip_end_time) {
+    if (cinematic_globals->cinematic_fade_out_in_progress) {
+        if (game_time_globals->time > cinematic_globals->cinematic_fade_out_stop_time) {
             volatile unsigned char &secondary_flag = main_globals.secondary_flag;
             secondary_flag = 0;
             main_globals.reset_requested = 0;
@@ -1980,7 +1980,7 @@ extern "C" void cinematic_render(bool unused, bool render_titles)
 {
     if (cinematic_globals)
     {
-        if (cinematic_globals->letterbox_fraction > 0.0f)
+        if (cinematic_globals->letter_box_amount > 0.0f)
         {
             rectangle2d bounds, top_bar, bottom_bar;
             cinematic_compute_letterbox_bars(&bounds, &top_bar, &bottom_bar);
@@ -2045,12 +2045,12 @@ extern "C" void cinematic_render(bool unused, bool render_titles)
                             float alpha = 1.0f;
                             if (seconds < definition->fade_in_time)
                                 alpha = seconds / definition->fade_in_time;
-                            else if (seconds > definition->start_time)
-                                alpha = 1.0f - (seconds - definition->start_time) / definition->duration;
+                            else if (seconds > definition->up_time)
+                                alpha = 1.0f - (seconds - definition->up_time) / definition->fade_out_time;
                             alpha = PIN(alpha, 0.0f, 1.0f);
 
                             real_argb_color color;
-                            cinematics_pixel32_to_real_rgb_color(definition->text_color, &color.rgb);
+                            cinematics_pixel32_to_real_rgb_color(definition->foreground_color, &color.rgb);
                             if (fabsf(color.red - 1.0f) < k_cinematic_title_color_epsilon &&
                                 fabsf(color.green - 1.0f) < k_cinematic_title_color_epsilon &&
                                 fabsf(color.blue - 1.0f) < k_cinematic_title_color_epsilon)
@@ -2092,7 +2092,7 @@ extern "C" void cinematic_render(bool unused, bool render_titles)
             }
         }
     }
-    if (cinematic_globals->skip)
+    if (cinematic_globals->cinematic_fade_out_in_progress)
     {
         float fade = cinematic_get_skip_fade();
         rectangle2d bounds;
@@ -2111,12 +2111,12 @@ long cinematic_object_create(const char *name, long variant_name, long definitio
     {
         s_cinematic_new_globals_definition *globals = cinematic_new_globals;
         index = 0;
-        while (globals->entries[index].object_index != -1 && index < globals->count)
+        while (globals->entries[index].object_index != -1 && index < globals->object_count)
             ++index;
-        if (index >= globals->count)
+        if (index >= globals->object_count)
         {
-            globals->count = index + 1;
-            if (globals->count > 100)
+            globals->object_count = index + 1;
+            if (globals->object_count > 100)
                 index = -1;
         }
         if (index != -1)

@@ -31,14 +31,14 @@ bool allocate_list_contiguous(c_allocation_base *allocator, c_wrapped_array<s_al
     unsigned long total_size = 0;
     s_allocation_description *end = list.end();
     for (s_allocation_description *it = list.begin(); it != end; ++it) {
-        total_size += it->size;
+        total_size += it->unaligned_size;
     }
     void *buffer = allocator->allocate(total_size, 0);
     if (buffer) {
         void *address = buffer;
         for (long index = 0; index < list.count(); index++) {
             void *aligned = align_pointer(address, list[index].alignment_bits);
-            address = offset_pointer(aligned, list[index].element_size * list[index].element_count);
+            address = offset_pointer(aligned, list[index].count * list[index].element_size);
             *list[index].destination = aligned;
         }
         *out_buffer = buffer;
@@ -88,7 +88,7 @@ unsigned long c_wrapped_flags_allocation_description::get_unaligned_size() const
 void c_wrapped_flags_allocation_description::assign_storage(c_raw_storage_buffer_iterator &iterator) const
 {
     unsigned long *bits = iterator.get_array_elements<unsigned long>((m_bit_count + 31) >> 5);
-    m_flags->set_bits(bits, m_bit_count);
+    m_destination->set_bits(bits, m_bit_count);
 }
 
 unsigned long c_data_array_allocation_description::get_unaligned_size() const

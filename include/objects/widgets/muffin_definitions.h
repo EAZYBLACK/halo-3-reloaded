@@ -42,7 +42,7 @@ struct s_muffin_definition
 {
     s_tag_reference render_model;
     char spare_before_entries[0x20 - 0x10];
-    s_tag_block entries;
+    s_tag_block muffin_markers;
     long piece_count;
     TAG_POINTER(s_muffin_definition_piece) pieces;
     TAG_POINTER(void) pieces_definition;
@@ -52,7 +52,7 @@ struct s_muffin_definition
 typedef char muffin_definition_piece_size[(sizeof(s_muffin_definition_piece) == 0x70) ? 1 : -1];
 typedef char muffin_definition_piece_curve_offset[(offsetof(s_muffin_definition_piece, curve_duration) == 0x28) ? 1 : -1];
 typedef char muffin_definition_piece_immortality_offset[(offsetof(s_muffin_definition_piece, immortality) == 0x5c) ? 1 : -1];
-typedef char muffin_definition_entries_offset[(offsetof(s_muffin_definition, entries) == 0x20) ? 1 : -1];
+typedef char muffin_definition_muffin_markers_offset[(offsetof(s_muffin_definition, muffin_markers) == 0x20) ? 1 : -1];
 #endif
 
 #endif // OBJECTS_WIDGETS_MUFFIN_DEFINITIONS_H

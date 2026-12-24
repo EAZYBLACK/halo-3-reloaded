@@ -7,7 +7,7 @@
 #include "items/hit_evidence.h"
 
 constexpr long NONE=-1;
-struct s_player_shot_info { unsigned short identifier; unsigned char flags; long time; };
+struct s_player_shot_info { unsigned short identifier; unsigned char damage_reporting_info; long time; };
 struct player_datum {
     int player_identifier, unit_index, flags;
     struct { struct { int team_index; } host; } configuration;

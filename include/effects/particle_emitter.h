@@ -34,9 +34,9 @@ public:
         real_vector3d emitter_direction;
         float emission_radius;
         float emission_angle;
-        float emission_axis_angle;
+        float particle_axis_angle;
         float particle_lifespan;
-        float particle_velocity;
+        float particle_speed;
         float particle_angular_velocity;
         float emission_rate;
         float starting_count;
@@ -60,16 +60,16 @@ public:
     }
 
     short m_identifier;
-    unsigned short m_count;
+    unsigned short m_particle_cpu_count;
     unsigned short m_flags;
     unsigned short m_header;
-    long m_particle_index;
-    long m_next_emitter;
+    long m_particle_list_head;
+    long m_next_sibling_index;
     long m_gpu_index;
     long m_location_index;
     long m_definition_index;
     s_property_values m_property_values;
-    float m_accumulated_count;
+    float m_particle_accumulator;
     real_matrix4x3 m_matrix;
 
 private:

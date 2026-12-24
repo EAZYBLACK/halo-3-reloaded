@@ -10,14 +10,14 @@ public:
         marker = NONE;
         attach_to_marker = NONE;
         index = NONE;
-        mode = 0;
+        pass = 0;
         mode_name = NONE;
         weapon_class_name = NONE;
     }
     long marker;
     long attach_to_marker;
     short index;
-    short mode;
+    short pass;
     long mode_name;
     long weapon_class_name;
 };

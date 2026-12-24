@@ -45,13 +45,13 @@ void network_matchmaking_build_allowed_skill_range(const s_matchmaking_session_p
     long *minimum_skill_level_out, long *maximum_skill_level_out)
 {
     long minimum_allowed_skill_level = PIN(
-        session_properties->minimum_skill_level - multiplayer_game_hopper_compute_skill_match_delta(session_properties->minimum_skill_level),
+        session_properties->maximum_skill_level - multiplayer_game_hopper_compute_skill_match_delta(session_properties->maximum_skill_level),
         logic_matchmaking_desirability_skill_level_bounds[0], logic_matchmaking_desirability_skill_level_bounds[1]);
     long maximum_allowed_skill_level = PIN(
-        session_properties->maximum_skill_level + multiplayer_game_hopper_compute_skill_match_delta(session_properties->maximum_skill_level),
+        session_properties->minimum_adjusted_skill_level + multiplayer_game_hopper_compute_skill_match_delta(session_properties->minimum_adjusted_skill_level),
         logic_matchmaking_desirability_skill_level_bounds[0], logic_matchmaking_desirability_skill_level_bounds[1]);
-    *maximum_skill_level_out = PIN(session_properties->minimum_skill_level + skill_range, minimum_allowed_skill_level, maximum_allowed_skill_level);
-    *minimum_skill_level_out = PIN(session_properties->maximum_skill_level - skill_range, minimum_allowed_skill_level, maximum_allowed_skill_level);
+    *maximum_skill_level_out = PIN(session_properties->maximum_skill_level + skill_range, minimum_allowed_skill_level, maximum_allowed_skill_level);
+    *minimum_skill_level_out = PIN(session_properties->minimum_adjusted_skill_level - skill_range, minimum_allowed_skill_level, maximum_allowed_skill_level);
 }
 
 
@@ -63,11 +63,11 @@ extern "C" void network_matchmaking_build_gather_party_properties(
     properties->gather_seconds = 0;
     memcpy(&properties->session_properties, composition, sizeof(properties->session_properties));
     properties->gather_seconds = (seconds > 0 ? seconds : 0) < 0x1fff ? (seconds > 0 ? seconds : 0) : 0x1fff;
-    properties->preferences.type = preference;
+    properties->preferences.preference = preference;
     if (preference == 1)
     {
         network_matchmaking_build_allowed_skill_range(composition, g_network_configuration.strict_skill_range_end,
-            (long *)&properties->preferences.minimum, (long *)&properties->preferences.maximum);
+            (long *)&properties->preferences.minimum_skill_level, (long *)&properties->preferences.maximum_skill_level);
     }
 }
 
@@ -80,11 +80,11 @@ extern "C" void network_matchmaking_build_search_party_properties(
     properties->latency = 1000;
     memcpy(&properties->session_properties, composition, sizeof(properties->session_properties));
     properties->seconds = (seconds > 0 ? seconds : 0) < 0x3ff ? (seconds > 0 ? seconds : 0) : 0x3ff;
-    properties->preferences.type = preference;
+    properties->preferences.preference = preference;
     if (preference == 1)
     {
         network_matchmaking_build_allowed_skill_range(composition, g_network_configuration.strict_skill_range_end,
-            (long *)&properties->preferences.minimum, (long *)&properties->preferences.maximum);
+            (long *)&properties->preferences.minimum_skill_level, (long *)&properties->preferences.maximum_skill_level);
     }
 }
 
@@ -105,9 +105,9 @@ bool network_matchmaking_session_properties_valid(const s_matchmaking_session_pr
         valid = false;
     if (session_properties->average_skill_level < 1 || session_properties->average_skill_level > 50)
         valid = false;
-    if (session_properties->minimum_skill_level < 1 || session_properties->minimum_skill_level > 50)
-        valid = false;
     if (session_properties->maximum_skill_level < 1 || session_properties->maximum_skill_level > 50)
+        valid = false;
+    if (session_properties->minimum_adjusted_skill_level < 1 || session_properties->minimum_adjusted_skill_level > 50)
         valid = false;
     if (session_properties->average_experience < 0 || session_properties->average_experience >= 14)
         valid = false;
@@ -117,11 +117,11 @@ bool network_matchmaking_session_properties_valid(const s_matchmaking_session_pr
 bool network_matchmaking_session_preferences_valid(const s_matchmaking_search_party_preferences *preferences)
 {
     bool valid = true;
-    valid = valid && preferences->type >= 0 && preferences->type < 4;
-    if (valid && preferences->type == 1) {
-        valid = valid && preferences->minimum >= 1 && preferences->minimum <= 50;
-        valid = valid && preferences->maximum >= 1 && preferences->maximum <= 50;
-        valid = valid && preferences->minimum <= preferences->maximum;
+    valid = valid && preferences->preference >= 0 && preferences->preference < 4;
+    if (valid && preferences->preference == 1) {
+        valid = valid && preferences->minimum_skill_level >= 1 && preferences->minimum_skill_level <= 50;
+        valid = valid && preferences->maximum_skill_level >= 1 && preferences->maximum_skill_level <= 50;
+        valid = valid && preferences->minimum_skill_level <= preferences->maximum_skill_level;
     }
     return valid;
 }
@@ -129,11 +129,11 @@ bool network_matchmaking_session_preferences_valid(const s_matchmaking_search_pa
 // @address 0x43a6d0 network_matchmaking_search_party_preferences_decode
 bool network_matchmaking_search_party_preferences_decode(c_bitstream *packet, s_matchmaking_search_party_preferences *preferences)
 {
-    preferences->type = packet->read_integer("skill-preference", 2);
-    if (preferences->type == 1)
+    preferences->preference = packet->read_integer("skill-preference", 2);
+    if (preferences->preference == 1)
     {
-        preferences->minimum = packet->read_integer("skill-minimum", 6);
-        preferences->maximum = packet->read_integer("skill-maximum", 6);
+        preferences->minimum_skill_level = packet->read_integer("skill-minimum", 6);
+        preferences->maximum_skill_level = packet->read_integer("skill-maximum", 6);
     }
     bool success = true;
     success = success && !packet->error_occurred();
@@ -160,17 +160,17 @@ void network_matchmaking_session_properties_encode(c_bitstream *packet, const s_
         player++;
     } while (player_index < 16);
     packet->write_integer("avg-skill", properties->average_skill_level, 6);
-    packet->write_integer("min-skill", properties->minimum_skill_level, 6);
-    packet->write_integer("max-skill", properties->maximum_skill_level, 6);
+    packet->write_integer("min-skill", properties->maximum_skill_level, 6);
+    packet->write_integer("max-skill", properties->minimum_adjusted_skill_level, 6);
     packet->write_raw_data("avg-mu", &properties->average_mu, 32);
     packet->write_integer("avg-rank", properties->average_experience, 4);
     packet->write_integer("party-needed", properties->preferred_party_size_mask, 16);
     packet->write_integer("party-join", properties->acceptable_party_size_mask, 16);
-    packet->write_integer("good-host-count", properties->guest_count, 5);
-    packet->write_integer("party-nat-type", properties->nat_type, 2);
-    packet->write_integer("gamer-zone", properties->language, 3);
-    packet->write_integer("gamer-region", properties->country, 7);
-    packet->write_integer("language", properties->region, 4);
+    packet->write_integer("good-host-count", properties->good_host_count, 5);
+    packet->write_integer("party-nat-type", properties->most_restrictive_nat_type, 2);
+    packet->write_integer("gamer-zone", properties->gamer_zone, 3);
+    packet->write_integer("gamer-region", properties->gamer_region, 7);
+    packet->write_integer("language", properties->language, 4);
     packet->write_integer("nat-type", properties->worst_nat_type, 2);
     packet->write_integer("flags", properties->composition_flags, 4);
 }
@@ -225,31 +225,31 @@ bool network_matchmaking_session_properties_decode(c_bitstream *packet, s_matchm
         }
     }
     properties->average_skill_level = packet->read_integer("avg-skill", 6);
-    properties->minimum_skill_level = packet->read_integer("min-skill", 6);
-    properties->maximum_skill_level = packet->read_integer("max-skill", 6);
+    properties->maximum_skill_level = packet->read_integer("min-skill", 6);
+    properties->minimum_adjusted_skill_level = packet->read_integer("max-skill", 6);
     logic_matchmaking_desirability_read_raw_data(packet, "avg-mu", &properties->average_mu, 32);
     properties->average_experience = packet->read_integer("avg-rank", 4);
     properties->preferred_party_size_mask = packet->read_integer("party-needed", 16);
     properties->acceptable_party_size_mask = packet->read_integer("party-join", 16);
-    properties->guest_count = packet->read_integer("good-host-count", 5);
-    properties->nat_type = packet->read_integer("party-nat-type", 2);
-    properties->language = packet->read_integer("gamer-zone", 3);
-    properties->country = packet->read_integer("gamer-region", 7);
-    properties->region = packet->read_integer("language", 4);
+    properties->good_host_count = packet->read_integer("good-host-count", 5);
+    properties->most_restrictive_nat_type = packet->read_integer("party-nat-type", 2);
+    properties->gamer_zone = packet->read_integer("gamer-zone", 3);
+    properties->gamer_region = packet->read_integer("gamer-region", 7);
+    properties->language = packet->read_integer("language", 4);
     properties->worst_nat_type = packet->read_integer("nat-type", 2);
     properties->composition_flags = (unsigned char)packet->read_integer("flags", 4);
     valid = valid && !packet->error_occurred();
     valid = valid && properties->player_count >= 1 && properties->player_count <= 16;
     valid = valid && properties->average_skill_level >= 1 && properties->average_skill_level <= 50;
-    valid = valid && properties->minimum_skill_level >= 1 && properties->minimum_skill_level <= 50;
     valid = valid && properties->maximum_skill_level >= 1 && properties->maximum_skill_level <= 50;
+    valid = valid && properties->minimum_adjusted_skill_level >= 1 && properties->minimum_adjusted_skill_level <= 50;
     valid = valid && properties->average_experience >= 0 && properties->average_experience < 14;
-    valid = valid && properties->guest_count >= 0 && properties->guest_count < 16;
-    valid = valid && properties->nat_type >= 0 && properties->nat_type < 4;
+    valid = valid && properties->good_host_count >= 0 && properties->good_host_count < 16;
+    valid = valid && properties->most_restrictive_nat_type >= 0 && properties->most_restrictive_nat_type < 4;
     valid = valid && properties->worst_nat_type >= 0 && properties->worst_nat_type < 4;
-    valid = valid && properties->language >= 0 && properties->language < 5;
-    valid = valid && properties->country >= 0 && properties->country < 108;
-    valid = valid && properties->region >= 0 && properties->region < 12;
+    valid = valid && properties->gamer_zone >= 0 && properties->gamer_zone < 5;
+    valid = valid && properties->gamer_region >= 0 && properties->gamer_region < 108;
+    valid = valid && properties->language >= 0 && properties->language < 12;
     return valid;
 }
 
@@ -398,33 +398,33 @@ e_matchmaking_desirability_result network_matchmaking_compute_session_desirabili
     const c_hopper_configuration *hopper;
     long total_count;
     if (!(gather->session_properties.acceptable_party_size_mask & (1 << (search_count - 1))))
-        result = _matchmaking_desirability_unavailable;
+        result = _matchmaking_desirability_temporarily_undesirable;
 
     if (result == _matchmaking_desirability_desirable) {
-        if (gather->preferences.type == 1 &&
-            (search->session_properties.maximum_skill_level < gather->preferences.minimum ||
-             search->session_properties.minimum_skill_level > gather->preferences.maximum))
-            result = _matchmaking_desirability_incompatible;
-        if (search->preferences.type == 1 &&
-            (gather->session_properties.maximum_skill_level < search->preferences.minimum ||
-             gather->session_properties.minimum_skill_level > search->preferences.maximum))
-            result = _matchmaking_desirability_incompatible;
+        if (gather->preferences.preference == 1 &&
+            (search->session_properties.minimum_adjusted_skill_level < gather->preferences.minimum_skill_level ||
+             search->session_properties.maximum_skill_level > gather->preferences.maximum_skill_level))
+            result = _matchmaking_desirability_undesirable;
+        if (search->preferences.preference == 1 &&
+            (gather->session_properties.minimum_adjusted_skill_level < search->preferences.minimum_skill_level ||
+             gather->session_properties.maximum_skill_level > search->preferences.maximum_skill_level))
+            result = _matchmaking_desirability_undesirable;
         // TU2: unless the configuration says either party's latency preference counts (the TU0 rule), a searcher
         // that asked for low latency is turned away by a gatherer that did not, and only the gatherer's preference
         // applies the latency limit.
         bool latency_check;
         if (g_network_configuration.matchmaking_latency_preference_from_either_party) {
-            latency_check = gather->preferences.type == 2 || search->preferences.type == 2;
+            latency_check = gather->preferences.preference == 2 || search->preferences.preference == 2;
         } else {
-            if (search->preferences.type == 2 && gather->preferences.type != 2)
-                result = _matchmaking_desirability_incompatible;
-            latency_check = gather->preferences.type == 2;
+            if (search->preferences.preference == 2 && gather->preferences.preference != 2)
+                result = _matchmaking_desirability_undesirable;
+            latency_check = gather->preferences.preference == 2;
         }
         if (latency_check && search->latency > g_network_configuration.maximum_latency)
-            result = _matchmaking_desirability_incompatible;
-        if ((gather->preferences.type == 3 || search->preferences.type == 3) &&
-            gather->session_properties.region != search->session_properties.region)
-            result = _matchmaking_desirability_incompatible;
+            result = _matchmaking_desirability_undesirable;
+        if ((gather->preferences.preference == 3 || search->preferences.preference == 3) &&
+            gather->session_properties.language != search->session_properties.language)
+            result = _matchmaking_desirability_undesirable;
     }
     if (result == _matchmaking_desirability_desirable) {
         hopper = (*(c_hopper_configuration * *)&g_multiplayer_game_hopper_globals);
@@ -433,7 +433,7 @@ e_matchmaking_desirability_result network_matchmaking_compute_session_desirabili
         total_count = gather_count + search_count;
         long maximum_count = hopper->get_maximum_player_count();
         if (total_count > maximum_count)
-            result = _matchmaking_desirability_unavailable;
+            result = _matchmaking_desirability_temporarily_undesirable;
         else {
             score = g_network_configuration.matchmaking_desirability.base_desirability +
                 g_network_configuration.matchmaking_desirability.desirability_per_player * total_count;
@@ -442,23 +442,23 @@ e_matchmaking_desirability_result network_matchmaking_compute_session_desirabili
         }
     }
     if (result == _matchmaking_desirability_desirable) {
-        long high = (gather->session_properties.maximum_skill_level > search->session_properties.maximum_skill_level ?
-            search->session_properties.maximum_skill_level : gather->session_properties.maximum_skill_level);
-        long low = (gather->session_properties.minimum_skill_level > search->session_properties.minimum_skill_level ?
-            gather->session_properties.minimum_skill_level : search->session_properties.minimum_skill_level);
+        long high = (gather->session_properties.minimum_adjusted_skill_level > search->session_properties.minimum_adjusted_skill_level ?
+            search->session_properties.minimum_adjusted_skill_level : gather->session_properties.minimum_adjusted_skill_level);
+        long low = (gather->session_properties.maximum_skill_level > search->session_properties.maximum_skill_level ?
+            gather->session_properties.maximum_skill_level : search->session_properties.maximum_skill_level);
         long allowed_low = PIN(low - multiplayer_game_hopper_compute_skill_match_delta(low),
             logic_matchmaking_desirability_skill_level_bounds[0], logic_matchmaking_desirability_skill_level_bounds[1]);
         long allowed_high = PIN(high + multiplayer_game_hopper_compute_skill_match_delta(high),
             logic_matchmaking_desirability_skill_level_bounds[0], logic_matchmaking_desirability_skill_level_bounds[1]);
         if (high < allowed_low || low > allowed_high)
-            result = _matchmaking_desirability_incompatible;
+            result = _matchmaking_desirability_undesirable;
     }
     if (result == _matchmaking_desirability_desirable && logic_matchmaking_desirability_hopper_big_squad_restrictions(hopper) &&
         ((gather->session_properties.composition_flags & (1 << 2)) != 0) != ((search->session_properties.composition_flags & (1 << 2)) != 0))
-        result = _matchmaking_desirability_unavailable;
+        result = _matchmaking_desirability_temporarily_undesirable;
     if (result == _matchmaking_desirability_desirable && gather->session_properties.worst_nat_type >
-        logic_matchmaking_desirability_maximum_compatible_nat_type(search->session_properties.nat_type))
-        result = _matchmaking_desirability_incompatible;
+        logic_matchmaking_desirability_maximum_compatible_nat_type(search->session_properties.most_restrictive_nat_type))
+        result = _matchmaking_desirability_undesirable;
 
     if (result == _matchmaking_desirability_desirable && logic_matchmaking_desirability_hopper_is_team_based(hopper)) {
         s_network_team_picker_player players[16];
@@ -488,7 +488,7 @@ e_matchmaking_desirability_result network_matchmaking_compute_session_desirabili
         if (!network_team_picker_pick_teams(logic_matchmaking_desirability_hopper_team_count(hopper), 0,
             logic_matchmaking_desirability_hopper_maximum_team_size(hopper), logic_matchmaking_desirability_hopper_maximum_team_imbalance(hopper),
             !logic_matchmaking_desirability_hopper_is_unranked(hopper), false, false, false, total_count, players, NULL, NULL))
-            result = _matchmaking_desirability_unavailable;
+            result = _matchmaking_desirability_temporarily_undesirable;
     }
     if (result == _matchmaking_desirability_desirable) {
         if (gather->session_properties.preferred_party_size_mask & (1 << (search->session_properties.player_count - 1)))
@@ -515,12 +515,12 @@ e_matchmaking_desirability_result network_matchmaking_compute_session_desirabili
         if (rank_difference <= g_network_configuration.matchmaking_desirability.rank_difference_maximum)
             score += (g_network_configuration.matchmaking_desirability.rank_difference_maximum - rank_difference) *
                 g_network_configuration.matchmaking_desirability.rank_difference_desirability;
-        if (gather->session_properties.guest_count + search->session_properties.guest_count == 1)
+        if (gather->session_properties.good_host_count + search->session_properties.good_host_count == 1)
             score += g_network_configuration.matchmaking_desirability.single_guest_desirability;
-        if (gather->session_properties.region == search->session_properties.region)
+        if (gather->session_properties.language == search->session_properties.language)
             score += g_network_configuration.matchmaking_desirability.region_desirability;
         score += g_network_configuration.matchmaking_desirability.country_desirability;
-        if (!logic_matchmaking_desirability_hopper_is_ranked(hopper) && gather->session_properties.language == search->session_properties.language)
+        if (!logic_matchmaking_desirability_hopper_is_ranked(hopper) && gather->session_properties.gamer_zone == search->session_properties.gamer_zone)
             score += g_network_configuration.matchmaking_desirability.language_desirability;
         if (!logic_matchmaking_desirability_hopper_is_ranked(hopper) &&
             ((gather->session_properties.composition_flags & (1 << 0)) != 0) ==

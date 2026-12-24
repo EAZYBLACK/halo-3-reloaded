@@ -17,12 +17,12 @@ public:
     __forceinline c_patchy_fog();
     static void frame_advance_all(float dt) { ms_dt = dt; }
     s_patchy_fog_data m_data;
-    float m_rotation;
-    float m_near_distance;
+    float m_roll;
+    float m_closest_fog_z;
     float m_sheet_distance;
     long m_sheet_index;
-    float m_sheet_u[100];
-    float m_sheet_v[100];
+    float m_lateral_offsets[100];
+    float m_vertical_offsets[100];
     void render_patchy_fog(const real_point3d *point, const real_vector3d *forward,
         const real_vector3d *up, const rectangle2d *viewport, const rectangle2d *surface,
         const real_matrix4x3 *view, float near_distance, const float (*const projection)[4]);

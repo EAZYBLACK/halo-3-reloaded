@@ -18,7 +18,7 @@ struct group { short identifier; short count; long first; real_point3d center; }
 
 struct object_recycling_group_entry { unsigned long score; long index; real_rectangle3d bounds; };
 
-struct s_recycling_workspace { bool initialized; long count; object_recycling_group_entry groups[128]; };
+struct s_recycling_workspace { bool membership_updated; long count; object_recycling_group_entry groups[128]; };
 
 struct object_recycling_method {
     const char *name;

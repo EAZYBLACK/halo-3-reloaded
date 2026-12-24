@@ -50,9 +50,9 @@ struct s_equipment_type_invincibility
     long material_name;
     c_global_material_type material_type;
 
-    float duration;
-    s_tag_reference start_effect;
-    s_tag_reference looping_effect;
+    float shield_recharge_time;
+    s_tag_reference activation_effect;
+    s_tag_reference ongoing_effect;
     s_tag_reference end_effect;
 };
 
@@ -67,11 +67,11 @@ struct s_equipment_proximity_mine_definition
 };
 
 typedef char equipment_invincibility_material_offset[(offsetof(s_equipment_type_invincibility, material_type) == 4) ? 1 : -1];
-typedef char equipment_invincibility_duration_offset[(offsetof(s_equipment_type_invincibility, duration) == 8) ? 1 : -1];
+typedef char equipment_invincibility_shield_recharge_time_offset[(offsetof(s_equipment_type_invincibility, shield_recharge_time) == 8) ? 1 : -1];
 typedef char equipment_invincibility_size[(sizeof(s_equipment_type_invincibility) == 0x3c) ? 1 : -1];
 
-typedef char equipment_layout_start_effect[(offsetof(s_equipment_type_invincibility, start_effect) == 0xc) ? 1 : -1];
-typedef char equipment_layout_looping_effect[(offsetof(s_equipment_type_invincibility, looping_effect) == 0x1c) ? 1 : -1];
+typedef char equipment_layout_activation_effect[(offsetof(s_equipment_type_invincibility, activation_effect) == 0xc) ? 1 : -1];
+typedef char equipment_layout_ongoing_effect[(offsetof(s_equipment_type_invincibility, ongoing_effect) == 0x1c) ? 1 : -1];
 typedef char equipment_layout_end_effect[(offsetof(s_equipment_type_invincibility, end_effect) == 0x2c) ? 1 : -1];
 typedef char equipment_layout_mine_size[(sizeof(s_equipment_proximity_mine_definition) == 0x30) ? 1 : -1];
 

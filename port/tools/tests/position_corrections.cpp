@@ -66,7 +66,7 @@ static bool havok_world_shape_collides(phys_capsule_shape *, long, real_matrix4x
 int main()
 {
     constexpr auto remote = _simulation_game_position_update_context_authority;
-    constexpr auto local = _simulation_game_position_update_context_predicted;
+    constexpr auto local = _position_update_context_correction;
     constexpr auto upstream = _simulation_game_position_update_context_client_prediction;
     constexpr auto none = _simulation_game_position_update_result_none;
     constexpr auto warp = _simulation_game_position_update_result_warp;

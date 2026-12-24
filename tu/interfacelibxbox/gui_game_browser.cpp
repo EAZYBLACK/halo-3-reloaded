@@ -57,7 +57,7 @@ struct s_game_list_data {
 };
 class c_games_datasource : public c_gui_ordered_data {
 public:
-    __forceinline c_games_datasource() : m_browser_game_count(0), m_game_count(0) {}
+    __forceinline c_games_datasource() : m_sort(0), m_game_count(0) {}
     virtual void update();
     virtual bool get_integer_value(long index, long column, long *value);
     virtual bool get_string_id_value(long index, long column, long *value);
@@ -74,7 +74,7 @@ protected:
     static int game_sort_proc(const s_game_list_data *a, const s_game_list_data *b);
     static int map_sort_proc(const s_game_list_data *a, const s_game_list_data *b);
     s_game_list_data m_game_indices[25];
-    long m_browser_game_count;
+    long m_sort;
     long m_game_count;
 };
 
@@ -530,8 +530,8 @@ static __forceinline void gui_game_browser_global_string_get(long string_id, c_s
 {
     string->m_string[0] = 0;
     const s_user_interface_shared_globals *globals = ((const s_user_interface_shared_globals *)::user_interface_shared_tag_globals_try_and_get());
-    if (globals && globals->global_strings.index != -1)
-        text_group_get_string(globals->global_strings.index, string_id, string);
+    if (globals && globals->ui_string_list.index != -1)
+        text_group_get_string(globals->ui_string_list.index, string_id, string);
 }
 
 // @address 0x4ea0f0 ?get_text_value@c_games_datasource@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
@@ -719,7 +719,7 @@ void c_games_datasource::update()
     if (m_game_count > 0)
     {
         int (*sort_proc)(const void *, const void *);
-        switch ((e_browser_list_sort_column)m_browser_game_count)
+        switch ((e_browser_list_sort_column)m_sort)
         {
         case _browser_list_sort_column_name:
             sort_proc = (int (*)(const void *, const void *))name_sort_proc;

@@ -22,7 +22,7 @@
 
 void cluster_partition_make_valid(cluster_partition *partition)
 {
-    memset(partition->cluster_heads, -1, sizeof(long) * 16 * 256);
+    memset(partition->cluster_first_data_references, -1, sizeof(long) * 16 * 256);
     data_make_valid(partition->references);
     data_make_valid(partition->data);
 }
@@ -31,7 +31,7 @@ long cluster_partition_get_first_datum_and_payload(
     const cluster_partition *partition, long *iterator, s_cluster_reference cluster, long payload_size, const void **payload)
 {
     s_data_array *array = partition->data;
-    long handle = partition->cluster_heads[cluster.bsp_index * 256 + cluster.cluster_index];
+    long handle = partition->cluster_first_data_references[cluster.bsp_index * 256 + cluster.cluster_index];
     *iterator = handle;
     if (handle != -1) {
         int datum_size = array->size;
@@ -61,7 +61,7 @@ static __forceinline s_cluster_reference cluster_partitions_cluster_reference_fr
 }
 static __forceinline long *cluster_partitions_get_structure_heads(cluster_partition *partition, long bsp_index)
 {
-    return &partition->cluster_heads[bsp_index * 256];
+    return &partition->cluster_first_data_references[bsp_index * 256];
 }
 static __forceinline long *cluster_partitions_get_cluster_head(cluster_partition *partition, s_cluster_reference cluster)
 {
@@ -97,7 +97,7 @@ void cluster_partition_disconnect(cluster_partition *partition, long key, long *
             s_cluster_reference reference = cluster_partitions_cluster_reference_from_datum_index(reference_value);
             ::datum_delete(partition->references, datum);
             long reference_index = reference.bsp_index * 256 + reference.cluster_index;
-            ::reference_list_remove(partition->data, (long *)(&partition->cluster_heads[reference_index]), key);
+            ::reference_list_remove(partition->data, (long *)(&partition->cluster_first_data_references[reference_index]), key);
             datum = next;
         } while (datum != -1);
     }

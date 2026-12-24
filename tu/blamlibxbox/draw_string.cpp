@@ -68,11 +68,11 @@ enum
 {
     _utf32_font_change_character = 0xE300,
     _utf32_color_change_character = 0xE301,
-    _utf32_style_none_character = 0xE400,
-    _utf32_style_bold_character = 0xE401,
-    _utf32_style_plain_character = 0xE402,
-    _utf32_style_italic_character = 0xE403,
-    _utf32_style_condense_character = 0xE404,
+    _utf32_style_plain_character = 0xE400,
+    _utf32_style_italic_character = 0xE401,
+    _utf32_style_bold_character = 0xE402,
+    _utf32_style_condense_character = 0xE403,
+    _utf32_style_underline_character = 0xE404,
     _utf32_justification_left_character = 0xE405,
     _utf32_justification_right_character = 0xE406,
     _utf32_justification_center_character = 0xE407,
@@ -196,9 +196,9 @@ bool c_draw_string::draw(c_font_cache *font_cache, const char *string)
         }
         else
         {
-            m_flags.set(_text_flag_draw_more, true);
+            m_flags.set(_draw_text_use_saved_parse_state_bit, true);
             result = draw(font_cache, utf32_string);
-            m_flags.set(_text_flag_draw_more, false);
+            m_flags.set(_draw_text_use_saved_parse_state_bit, false);
         }
         if (!result)
             break;
@@ -218,9 +218,9 @@ bool c_draw_string::draw_more(c_font_cache *font_cache, const char *string)
         long characters_consumed;
 
         ascii_string_to_utf32_string(string + offset, k_unicode_escape_table, utf32_string, 256, &characters_consumed);
-        m_flags.set(_text_flag_draw_more, true);
+        m_flags.set(_draw_text_use_saved_parse_state_bit, true);
         result = draw(font_cache, utf32_string);
-        m_flags.set(_text_flag_draw_more, false);
+        m_flags.set(_draw_text_use_saved_parse_state_bit, false);
         if (!result)
             break;
         offset += characters_consumed;
@@ -390,14 +390,14 @@ static __forceinline float draw_string_get_glyph_scaling_for_display_settings()
 {
     long aspect_ratio = ::interface_get_closest_authored_ui_aspect_ratio();
     float scale = 1.0f;
-    if (aspect_ratio != _authored_ui_aspect_ratio_four_by_three)
+    if (aspect_ratio != _authored_ui_aspect_ratio_16x9)
     {
         const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
         if (globals)
         {
-            scale = globals->authoring_aspect_conversion_scaling[aspect_ratio].i > globals->authoring_aspect_conversion_scaling[aspect_ratio].j
-                ? globals->authoring_aspect_conversion_scaling[aspect_ratio].j
-                : globals->authoring_aspect_conversion_scaling[aspect_ratio].i;
+            scale = globals->aspect_ratio_content_scale_factor[aspect_ratio].i > globals->aspect_ratio_content_scale_factor[aspect_ratio].j
+                ? globals->aspect_ratio_content_scale_factor[aspect_ratio].j
+                : globals->aspect_ratio_content_scale_factor[aspect_ratio].i;
         }
         else
         {
@@ -424,7 +424,7 @@ c_draw_string::c_draw_string() :
     m_flags(),
     m_font_id(_terminal_font),
     m_font_header(font_get_header(_terminal_font)),
-    m_style(_text_style_none),
+    m_style(_text_style_plain),
     m_justification(_text_justification_left),
     m_initial_line(1),
     m_color(*draw_string_global_real_argb_white),
@@ -519,7 +519,7 @@ bool c_draw_string::parse_string_new(e_font_id font, const utf32 *string, s_pars
     parse_state->string = string;
     parse_state->font = font;
     parse_state->previous_font = parse_state->font;
-    get_color(&parse_state->initial_color);
+    get_color(&parse_state->base_color);
     parse_state->color = *draw_string_global_real_argb_white;
     parse_state->justification = get_justification();
     parse_state->previous_justification = parse_state->justification;
@@ -572,14 +572,6 @@ void c_draw_string::parse_string(s_parse_string_state *parse_state)
         parse_state->string_index++;
         switch (character.character)
         {
-        case _utf32_style_none_character:
-            set_style(_text_style_none);
-            token = _parse_token_style;
-            break;
-        case _utf32_style_bold_character:
-            set_style(_text_style_bold);
-            token = _parse_token_style;
-            break;
         case _utf32_style_plain_character:
             set_style(_text_style_plain);
             token = _parse_token_style;
@@ -588,8 +580,16 @@ void c_draw_string::parse_string(s_parse_string_state *parse_state)
             set_style(_text_style_italic);
             token = _parse_token_style;
             break;
+        case _utf32_style_bold_character:
+            set_style(_text_style_bold);
+            token = _parse_token_style;
+            break;
         case _utf32_style_condense_character:
             set_style(_text_style_condense);
+            token = _parse_token_style;
+            break;
+        case _utf32_style_underline_character:
+            set_style(_text_style_underline);
             token = _parse_token_style;
             break;
         case _utf32_justification_left_character:
@@ -674,7 +674,7 @@ void c_draw_string::parse_string(s_parse_string_state *parse_state)
         }
     } while (token == _parse_token_none);
 
-    switch (parse_state->previous_token)
+    switch (parse_state->previous_result)
     {
     case _parse_token_character:
         parse_state->previous_character = parse_state->character;
@@ -683,7 +683,7 @@ void c_draw_string::parse_string(s_parse_string_state *parse_state)
         parse_state->previous_character.character = 0;
         break;
     }
-    parse_state->previous_token = parse_state->token;
+    parse_state->previous_result = parse_state->token;
     parse_state->token = token;
     parse_state->character = character;
 }
@@ -723,16 +723,16 @@ c_draw_string::s_line_results c_draw_string::build_one_line_of_text_to_draw(
                     parse_state->character.character, &hd);
                 float kerning = scale * (native ? hd.kerning : font_get_kerning_pair_offset(
                     m_font_header, parse_state->previous_character.character, parse_state->character.character));
-                float bearing = scale * character->bearing;
-                float advance = native ? scale * hd.advance - bearing : scale * character->advance;
+                float bearing = scale * character->initial_offset;
+                float advance = native ? scale * hd.advance - bearing : scale * character->character_width;
                 float width = advance;
 #else
                 float kerning = scale *
                     font_get_kerning_pair_offset(
                         m_font_header, parse_state->previous_character.character, parse_state->character.character);
-                float bearing = scale * character->bearing;
-                float advance = scale * character->advance;
-                float width = scale * character->advance;
+                float bearing = scale * character->initial_offset;
+                float advance = scale * character->character_width;
+                float width = scale * character->character_width;
 #endif
                 if (parse_state->can_break_line)
                 {
@@ -769,7 +769,7 @@ c_draw_string::s_line_results c_draw_string::build_one_line_of_text_to_draw(
     }
     s_line_results result;
     result.width = line_width;
-    result.index = line_index;
+    result.length = line_index;
     return result;
 }
 
@@ -812,9 +812,9 @@ bool c_draw_string::draw(c_font_cache *font_cache, const wchar_t *string)
         }
         else
         {
-            m_flags.set(_text_flag_draw_more, true);
+            m_flags.set(_draw_text_use_saved_parse_state_bit, true);
             result = draw(font_cache, utf32_string);
-            m_flags.set(_text_flag_draw_more, false);
+            m_flags.set(_draw_text_use_saved_parse_state_bit, false);
         }
         if (!result)
             break;
@@ -938,16 +938,16 @@ void c_draw_string::draw_partial(c_font_cache *font_cache, s_parse_string_state 
                         glyph_code, &hd);
                     float kerning = get_scale_internal() * (native ? hd.kerning : (float)font_get_kerning_pair_offset(
                         m_font_header, parse_state->previous_character.character, glyph_code));
-                    float bearing = get_scale_internal() * (float)font_character->bearing;
+                    float bearing = get_scale_internal() * (float)font_character->initial_offset;
                     float pen_advance = native ? get_scale_internal() * hd.advance
-                        : get_scale_internal() * (float)font_character->advance + bearing;
+                        : get_scale_internal() * (float)font_character->character_width + bearing;
 #else
                     float kerning = get_scale_internal() *
                         (float)font_get_kerning_pair_offset(m_font_header, parse_state->previous_character.character, glyph_code);
-                    float bearing = get_scale_internal() * (float)font_character->bearing;
+                    float bearing = get_scale_internal() * (float)font_character->initial_offset;
 #endif
                     float x = m_cursor.x + bearing + kerning;
-                    float y = m_cursor.y - get_scale_internal() * (float)font_character->top;
+                    float y = m_cursor.y - get_scale_internal() * (float)font_character->bitmap_origin_y;
 #if !defined(_XBOX) || defined(__clang__)
                     // HUD anchors use full font cells, including the last row below the
                     // descent. Keep the tighter outline rectangle for the actual draw.
@@ -982,7 +982,7 @@ void c_draw_string::draw_partial(c_font_cache *font_cache, s_parse_string_state 
                         else
                         {
                             real_argb_color color;
-                            draw_string_real_argb_colors_multiply(&parse_state->initial_color, &parse_state->color, &color);
+                            draw_string_real_argb_colors_multiply(&parse_state->base_color, &parse_state->color, &color);
                             unsigned long pixel = real_argb_color_to_pixel32(&color);
                             unsigned long shadow_pixel = real_argb_color_to_pixel32(&m_shadow_color);
                             if (draw_string_utf32_ismonochrome(parse_state->character))
@@ -994,7 +994,7 @@ void c_draw_string::draw_partial(c_font_cache *font_cache, s_parse_string_state 
 #if !defined(_XBOX) || defined(__clang__)
                     m_cursor.x += pen_advance + kerning;
 #else
-                    m_cursor.x += get_scale_internal() * (float)font_character->advance + bearing + kerning;
+                    m_cursor.x += get_scale_internal() * (float)font_character->character_width + bearing + kerning;
 #endif
                 }
             }
@@ -1021,7 +1021,7 @@ bool c_draw_string::draw_internal(c_font_cache *font_cache, const utf32 *string)
     bool ready;
 
 
-    if (m_flags.test(_text_flag_draw_more))
+    if (m_flags.test(_draw_text_use_saved_parse_state_bit))
     {
         memcpy(&parse_state, &m_saved_parse_state, sizeof(parse_state));
         float cursor_x = m_cursor.x;
@@ -1090,7 +1090,7 @@ bool c_draw_string::draw_internal(c_font_cache *font_cache, const utf32 *string)
             memcpy(&line_start_state, &parse_state, sizeof(parse_state));
             s_line_results line_results;
             line_results = build_one_line_of_text_to_draw(font_cache, &parse_state, &line_bounds, get_scale_internal());
-            parse_state.string_index = line_results.index;
+            parse_state.string_index = line_results.length;
 
             switch (justification)
             {
@@ -1106,7 +1106,7 @@ bool c_draw_string::draw_internal(c_font_cache *font_cache, const utf32 *string)
             {
                 real_rectangle2d saved_bounds = m_bounds;
                 m_bounds = line_bounds;
-                draw_partial(font_cache, &line_start_state, line_results.index);
+                draw_partial(font_cache, &line_start_state, line_results.length);
                 m_bounds = saved_bounds;
             }
 

@@ -54,7 +54,7 @@ int main() {
                 shoot(hz,id,x,y,z,true);
                 patch(distance,target,0,0,0,.1f);
                 first_sweep();
-                bool recorded=p.flags.test(_projectile_collided_bit) && p.flags.test(_projectile_collision_recorded_bit);
+                bool recorded=p.flags.test(_projectile_collided_once_anywhere_bit) && p.flags.test(_projectile_collided_with_simulation_object_bit);
                 assert(recorded==(distance<180.f/hz) && !scene.hits);
                 if(recorded) assert(p.collision_object==target && p.collision_node==2);
                 float hit_y=recorded ? p.collision_position.y : y*distance/x;

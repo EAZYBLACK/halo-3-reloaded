@@ -66,8 +66,8 @@ void object_scripting_clear_all_function_variables(long object_index)
         object_datum *object = object_scripting_get_and_verify_type(object_index, ~0UL);
         if ((bool)((object->physics_flags >> 11) & 1)) {
             for (unsigned long variable_index = 0; variable_index < 32; variable_index++) {
-                if (g_object_scripting_state->variable_object_indices[variable_index] == object_index)
-                    g_object_scripting_state->variable_object_indices[variable_index] = -1;
+                if (g_object_scripting_state->variable_owner_indexes[variable_index] == object_index)
+                    g_object_scripting_state->variable_owner_indexes[variable_index] = -1;
             }
             object->m_physics_flags.set(static_cast<e_object_physics_flags>(11), false);
         }
@@ -112,7 +112,7 @@ void object_scripting_dispose(void)
 void object_scripting_initialize_for_new_map(void)
 {
     for (unsigned long variable_index = 0; variable_index < 32; variable_index++) {
-        g_object_scripting_state->variable_object_indices[variable_index] = -1;
+        g_object_scripting_state->variable_owner_indexes[variable_index] = -1;
     }
     g_object_scripting_state->map_initialized = true;
 }
@@ -132,7 +132,7 @@ bool object_scripting_get_function_variable(long object_index, long function_var
     if (object_index != -1) {
         s_object_scripting_state *state = g_object_scripting_state;
         for (unsigned long variable_index = 0; variable_index < 32; variable_index++) {
-            if (state->variable_object_indices[variable_index] == object_index &&
+            if (state->variable_owner_indexes[variable_index] == object_index &&
                 state->function_variables[variable_index].variable_index == function_variable_index)
             {
                 float start_value = state->function_variables[variable_index].start_value;
@@ -168,7 +168,7 @@ void object_scripting_set_function_variable(long object_index, long function_nam
             long oldest_time = 0x7fffffff;
             long oldest_index = -1;
             for (unsigned long variable_index = 0; variable_index < 32; variable_index++) {
-                if (g_object_scripting_state->variable_object_indices[variable_index] == -1) {
+                if (g_object_scripting_state->variable_owner_indexes[variable_index] == -1) {
                     working_variable_index = variable_index;
                     break;
                 } else if (g_object_scripting_state->function_variables[variable_index].start_time < oldest_time) {
@@ -179,7 +179,7 @@ void object_scripting_set_function_variable(long object_index, long function_nam
             if (working_variable_index == -1) working_variable_index = oldest_index;
         }
         object_datum *object = object_scripting_get_and_verify_type(object_index, ~0UL);
-        g_object_scripting_state->variable_object_indices[working_variable_index] = object_index;
+        g_object_scripting_state->variable_owner_indexes[working_variable_index] = object_index;
         g_object_scripting_state->function_variables[working_variable_index].variable_index = function_name;
         g_object_scripting_state->function_variables[working_variable_index].start_value = start_value;
         g_object_scripting_state->function_variables[working_variable_index].end_value = value;
@@ -248,7 +248,7 @@ long object_at_marker(long object_index, long marker_name)
         while (child_index != -1) {
             object_datum *child = object_scripting_get_and_verify_type(child_index, ~0UL);
             if (child->parent_node_index == marker.node_index &&
-                distance3d(&marker.node_to_marker.position, &child->position) < 1.0f) {
+                distance3d(&marker.node_matrix.position, &child->position) < 1.0f) {
                 return child_index;
             }
             child_index = child->next_object_index;

@@ -9,15 +9,15 @@ struct effect_acceleration_definition {
     short environment;
     short disposition;
     short location_index;
-    float magnitude;
-    float minimum;
-    float maximum;
+    float acceleration;
+    float inner_cone_angle;
+    float outer_cone_angle;
 };
 
 struct effect_event_definition {
     long name;
     unsigned long flags;
-    unsigned char limit_type;
+    unsigned char priority;
     float skip_fraction;
     real_bounds delay_bounds;
     real_bounds duration_bounds;
@@ -29,7 +29,7 @@ struct effect_event_definition {
 struct effect_location_definition {
     long marker_name;
     unsigned long flags;
-    unsigned char limit_type;
+    unsigned char priority;
 };
 
 struct effect_part_definition {
@@ -38,18 +38,18 @@ struct effect_part_definition {
     short location_index;
     short secondary_location_index;
     unsigned short flags;
-    unsigned char limit_type;
-    unsigned char render_type;
-    unsigned long type;
-    s_tag_reference definition;
+    unsigned char priority;
+    unsigned char camera_mode;
+    unsigned long runtime_tag_reference_base_class_tag;
+    s_tag_reference reference;
     float minimum_velocity;
     float maximum_velocity;
-    real_euler_angles2d velocity_orientation;
+    real_euler_angles2d velocity_euler_angles;
     float velocity_angle;
     float minimum_angular_velocity;
     float maximum_angular_velocity;
-    float minimum_radius;
-    float maximum_radius;
+    float radius_modifier_lower_bound;
+    float radius_modifier_upper_bound;
     real_point3d relative_offset;
     struct { float yaw, pitch; } relative_orientation;
     unsigned long scale_a_mask;
@@ -60,6 +60,6 @@ typedef char effect_acceleration_size[(sizeof(effect_acceleration_definition) ==
 typedef char effect_event_parts_offset[(offsetof(effect_event_definition, parts) == 0x20) ? 1 : -1];
 typedef char effect_location_size[(sizeof(effect_location_definition) == 0xc) ? 1 : -1];
 typedef char effect_location_flags_offset[(offsetof(effect_location_definition, flags) == 4) ? 1 : -1];
-typedef char effect_part_tag_offset[(offsetof(effect_part_definition, definition) + offsetof(s_tag_reference, index) == 0x1c) ? 1 : -1];
+typedef char effect_part_tag_offset[(offsetof(effect_part_definition, reference) + offsetof(s_tag_reference, index) == 0x1c) ? 1 : -1];
 
 #endif

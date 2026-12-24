@@ -14,13 +14,13 @@ public:
         : c_load_screen_message(0x10090, controller, window, screen_name)
     {
         m_status = *transfer_status;
-        m_enabled = first;
+        m_item_is_first_in_queue = first;
         strncpy(m_name, name, 17);
     }
     virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
     char m_name[17];
     s_queued_work_item_status m_status;
-    bool m_enabled;
+    bool m_item_is_first_in_queue;
 };
 
 class c_gui_transfers_selected_item_datasource : public c_gui_ordered_data
@@ -31,16 +31,16 @@ public:
         const s_queued_work_item_status *transfer_status, bool enabled)
     {
         status = *transfer_status;
-        has_secondary_item = enabled;
+        item_is_first_in_queue = enabled;
         item_count = 0;
-        strncpy(filename, name, sizeof(filename));
+        strncpy(transfer_name, name, sizeof(transfer_name));
     }
     virtual bool initialize(long parameter);
     virtual void get_column_names(long *const column_names, long *column_count);
     virtual bool get_string_id_value(long, long, long *);
-    char filename[17];
+    char transfer_name[17];
     s_queued_work_item_status status;
-    volatile unsigned char has_secondary_item;
+    volatile unsigned char item_is_first_in_queue;
     volatile long item_ids[8];
     volatile long item_count;
 protected:

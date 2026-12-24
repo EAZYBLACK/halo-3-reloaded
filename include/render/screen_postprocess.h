@@ -26,20 +26,20 @@ public:
     struct s_settings
     {
         union { bool resolve_hdr; bool enabled; };
-        long final_surface_mode;
-        long composite_mask;
-        long final_flags;
-        long primary;
+        long display_alpha;
+        long accum;
+        long bloom_source;
+        long accum_filter;
         long bloom_mode;
         long bling;
         bool persist;
         long display;
-        float final_scale;
+        float postprocess_exposure;
         bool debug;
-        bool distortion;
-        float exposure;
-        unsigned char exposure_adapt_instantly;
-        long final_blend;
+        bool tone_curve;
+        float tone_curve_white_point;
+        unsigned char auto_exposure_lock;
+        long debug_mode;
     };
 
     static s_settings x_editable_settings;

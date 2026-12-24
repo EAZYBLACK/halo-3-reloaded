@@ -21,10 +21,10 @@ struct s_vehicle_human_jeep_definition
     s_vehicle_turning_control_definition turning_control;
     s_vehicle_engine_definition engine;
     float wheel_circumference;
-    float gravity_adjust;
+    float off_axis_gravity_scale;
 };
 
-typedef char vehicle_human_jeep_gravity_offset[(offsetof(s_vehicle_human_jeep_definition, gravity_adjust) == 0x3c) ? 1 : -1];
+typedef char vehicle_human_jeep_gravity_offset[(offsetof(s_vehicle_human_jeep_definition, off_axis_gravity_scale) == 0x3c) ? 1 : -1];
 
 typedef char vehicle_human_jeep_definition_engine_offset[(offsetof(s_vehicle_human_jeep_definition, engine) == 20) ? 1 : -1];
 
@@ -38,9 +38,9 @@ public:
         void (*callback)(long, const render_model_definition *, c_animation_channel *, float, float, float, void *),
         void *context, c_animation_channel *channel, bool refresh);
  s_vehicle_engine engine;
- c_animation_id steering, velocity, turning;
+ c_animation_id ground_speed_animation_id, ground_rear_animation_id, turn_animation_id;
  real_vector3d up;
- float steering_value, velocity_value, turning_value;
+ float wheel, rear_wheel, turn;
  c_vehicle_stop_counter stop_counter;
  c_vehicle_braking_counter braking_counter;
  bool e_braking;

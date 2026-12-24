@@ -51,7 +51,7 @@
 #include "interface/c_gui_text_widget.h"
 #include "interface/gui_screens/player_select/player_select_screen_message.h"
 typedef char postgame_roster_party_indicators_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_gui_roster_list_widget, m_show_party_indicators) == 0x143))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_gui_roster_list_widget, m_show_party_bar_internal) == 0x143))) ? 1 : -1];
 
 class c_message;
 
@@ -112,7 +112,7 @@ void c_gui_screen_postgame_lobby::post_initialize()
 // @address 0x4f2878 ?create_list_widget@c_gui_screen_postgame_lobby@@UAAPAVc_gui_list_widget@@PBUs_list_widget_block@@@Z
 c_gui_list_widget *c_gui_screen_postgame_lobby::create_list_widget(const s_list_widget_block *definition)
 {
-    if (definition->definition.core.name == _postgame_lobby_string_roster) {
+    if (definition->definition.core.widget_identifier == _postgame_lobby_string_roster) {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_roster_list_widget), 0, 0);
         if (memory)
             return new (memory) c_gui_roster_list_widget(true, false);
@@ -151,7 +151,7 @@ void c_gui_screen_postgame_lobby::update(unsigned long current_milliseconds)
 {
  c_gui_widget *party_list = this->get_child_widget(_gui_list_widget, _postgame_lobby_string_roster);
  if (party_list)
-  ((c_gui_roster_list_widget *)party_list)->m_show_party_indicators = true;
+  ((c_gui_roster_list_widget *)party_list)->m_show_party_bar_internal = true;
 
  unsigned short hopper_identifier = network_squad_session_get_hopper();
  s_hopper_information hopper_information;
@@ -540,6 +540,6 @@ bool c_gui_screen_postgame_lobby::handle_controller_input_message(const c_contro
  return handled;
 }
 
-typedef char gui_postgame_hopper_number_offset[(offsetof(s_hopper_information, number) == 0x4c) ? 1 : -1];
+typedef char gui_postgame_hopper_image_index_offset[(offsetof(s_hopper_information, image_index) == 0x4c) ? 1 : -1];
 typedef char gui_postgame_progress_seconds_offset[(offsetof(s_life_cycle_matchmaking_progress, countdown_timer) == 0x54) ? 1 : -1];
 typedef char gui_postgame_hopper_statistics_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_postgame_lobby, m_hopper_statistics) == 0x2bc8) )) ? 1 : -1];

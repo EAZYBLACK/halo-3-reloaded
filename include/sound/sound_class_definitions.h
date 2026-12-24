@@ -36,20 +36,20 @@ struct sound_class_definition
         struct { real_decibel alternate_gain_db; float reserved24; float alternate_direct_lpf; float alternate_reverb_lpf; };
         float alternate[4];
     };
-    real_decibel distance_offset;
+    real_decibel speaker_gain_db;
     float silence_distance;
     float attack_distance;
     float minimum_distance;
     float maximum_distance;
-    real_decibel scale_gain_lower;
-    real_decibel scale_gain_upper;
+    real_decibel gain_lower_bound_db;
+    real_decibel gain_upper_bound_db;
     sound_class_ducker duckers[3];
-    float environment_floor;
+    float cortana_gravemind_occlusion_factor;
     float doppler;
     signed char stereo_playback_type;
-    union { float transmission_multiplier; float exponent; };
-    float direct_rate;
-    float reverb_rate;
+    float transmission_multiplier;
+    float obstruction_maximum_bend;
+    float occlusion_maximum_bend;
     float reserved94;
 
     __forceinline bool loop_fade_out_linear() const { return (flags & (1 << 10)) != 0; }
@@ -61,9 +61,9 @@ struct sound_class_definition
     }
 };
 
-typedef char sound_class_scale_gain_offset[(offsetof(sound_class_definition, scale_gain_lower) == 0x44) ? 1 : -1];
-typedef char sound_class_environment_floor_offset[(offsetof(sound_class_definition, environment_floor) == 0x7c) ? 1 : -1];
-typedef char sound_class_reverb_rate_offset[(offsetof(sound_class_definition, reverb_rate) == 0x90) ? 1 : -1];
+typedef char sound_class_scale_gain_offset[(offsetof(sound_class_definition, gain_lower_bound_db) == 0x44) ? 1 : -1];
+typedef char sound_class_cortana_gravemind_occlusion_factor_offset[(offsetof(sound_class_definition, cortana_gravemind_occlusion_factor) == 0x7c) ? 1 : -1];
+typedef char sound_class_occlusion_maximum_bend_offset[(offsetof(sound_class_definition, occlusion_maximum_bend) == 0x90) ? 1 : -1];
 typedef char sound_class_silence_offset[(offsetof(sound_class_definition, silence_distance) == 0x34) ? 1 : -1];
 typedef char sound_class_minimum_offset[(offsetof(sound_class_definition, minimum_distance) == 0x3c) ? 1 : -1];
 typedef char sound_class_maximum_offset[(offsetof(sound_class_definition, maximum_distance) == 0x40) ? 1 : -1];

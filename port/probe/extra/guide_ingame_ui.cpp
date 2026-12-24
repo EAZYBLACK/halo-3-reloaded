@@ -447,7 +447,7 @@ static void text(const s_frame *frame, const wchar_t *string, long font, float x
     static s_gui_text_widget_extra_large_render_data data; // 2 KB of text: not on the presenting thread's stack
     memset(&data, 0, sizeof(data));
     data.font = font;
-    data.style = _text_style_none;
+    data.style = _text_style_plain;
     data.justification = justification;
     data.shadow_style = 1; // a drop shadow
     data.color = faded(frame, color);
@@ -1355,8 +1355,8 @@ static void draw_guide(s_frame *frame, const guide_view *view, bool interactive,
         blur_data.bitmap_definition_index = NONE;
         const unsigned long blur_a = (unsigned long)(frame->alpha * 255.0f + 0.5f);
         blur_data.tint = ((blur_a > 255u ? 255u : blur_a) << 24) | 0x00ffffffu;
-        blur_data.blend_method = c_rasterizer::_alpha_blend_alpha_blend;
-        blur_data.shader_definition_index = NONE;
+        blur_data.frame_buffer_blend_function = c_rasterizer::_alpha_blend_alpha_blend;
+        blur_data.explicit_shader_index = NONE;
         rectangle2d window;
         window.x0 = 0;
         window.y0 = 0;
@@ -1832,7 +1832,7 @@ static bool tag_resources_render_ready()
     if (thread < 0 || thread >= access.m_access_cache_count || access.m_per_thread_access_cache == NULL)
         return false;
     const c_tag_resource_cache_file_access_cache *cache = access.m_per_thread_access_cache[thread];
-    return cache != NULL && cache->m_resource_handles.begin() != NULL && cache->m_resource_values.begin() != NULL;
+    return cache != NULL && cache->m_resource_handles.begin() != NULL && cache->m_cached_resources.begin() != NULL;
 }
 
 } // namespace

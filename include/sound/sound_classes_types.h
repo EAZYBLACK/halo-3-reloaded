@@ -14,13 +14,13 @@ struct sound_class_datum
 {
     real_decibel gain_db[5];
     real_decibel target_gain_db[5];
-    float time[5];
+    float seconds[5];
     unsigned short flags;
-    long state;
+    long ui_suppression_state;
 };
 
 typedef char sound_class_flags_offset[(offsetof(sound_class_datum, flags) == 0x3c) ? 1 : -1];
-typedef char sound_class_state_offset[(offsetof(sound_class_datum, state) == 0x40) ? 1 : -1];
+typedef char sound_class_ui_suppression_state_offset[(offsetof(sound_class_datum, ui_suppression_state) == 0x40) ? 1 : -1];
 typedef char sound_class_datum_size[(sizeof(sound_class_datum) == 0x44) ? 1 : -1];
 
 #include "sound/sound_class_tls.h"

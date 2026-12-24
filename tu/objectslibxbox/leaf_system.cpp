@@ -74,8 +74,8 @@ struct s_leaf {
     unsigned char type;
     unsigned long direction;
     unsigned long axis;
-    c_short_quaternion rotation;
-    float speed;
+    c_short_quaternion render_orientation;
+    float velocity_scale;
     unsigned long velocity_direction;
     unsigned short age;
     unsigned short rotation_age;
@@ -289,9 +289,9 @@ void leaf_system_sample_lighting(long leaf_system_index)
         {
             s_visibility_cached_object_render_state *state =
                 datum_get<s_visibility_cached_object_render_state>((s_data_array *)g_cached_object_render_states, render_state_index);
-            datum->lighting.i = state->shader_info.lightprobe_sample.red[0] * 0.282095f;
-            datum->lighting.j = state->shader_info.lightprobe_sample.green[0] * 0.282095f;
-            datum->lighting.k = state->shader_info.lightprobe_sample.blue[0] * 0.282095f;
+            datum->lighting.i = state->shader_info.lightprobe_sample.light_probe_r[0] * 0.282095f;
+            datum->lighting.j = state->shader_info.lightprobe_sample.light_probe_g[0] * 0.282095f;
+            datum->lighting.k = state->shader_info.lightprobe_sample.light_probe_b[0] * 0.282095f;
             datum->lighting_sampled = 1;
         }
         else
@@ -310,9 +310,9 @@ void leaf_system_sample_lighting(long leaf_system_index)
         s_geometry_sample samples;
         if (geometry_sampling_sample_point_lighting(datum->position, direction, true, -1, true, false, samples) == 0)
         {
-            datum->lighting.i = samples.red[0] * 0.282095f;
-            datum->lighting.j = samples.green[0] * 0.282095f;
-            datum->lighting.k = samples.blue[0] * 0.282095f;
+            datum->lighting.i = samples.light_probe_r[0] * 0.282095f;
+            datum->lighting.j = samples.light_probe_g[0] * 0.282095f;
+            datum->lighting.k = samples.light_probe_b[0] * 0.282095f;
             datum->lighting_sampled = 1;
         }
         else
@@ -518,7 +518,7 @@ void leaf_system_emit(long leaf_system_index, float delta)
                     leaf->direction = rasterizer_pack_vector_dhenn3(&direction.i);
                     real_quaternion rotation;
                     leaf_system_quaternion_from_half_angle_and_vector(&rotation, 0.0f, &direction);
-                    leaf->rotation.set_real_quaternion(&rotation);
+                    leaf->render_orientation.set_real_quaternion(&rotation);
                 }
                 leaf->type = 0;
                 leaf->age = 0;
@@ -530,7 +530,7 @@ void leaf_system_emit(long leaf_system_index, float delta)
                     if (weight < type->lifetime)
                     {
                         leaf->type = (unsigned char)type_index;
-                        leaf->speed = type->initial_speed;
+                        leaf->velocity_scale = type->initial_speed;
                         break;
                     }
                     weight -= type->lifetime;
@@ -577,13 +577,13 @@ __forceinline float s_leaf::get_age_in_seconds() const
 __forceinline void s_leaf::get_velocity(real_vector3d *velocity) const
 {
     ((const c_dword_unit_vector *)&velocity_direction)->get_real_vector3d(velocity);
-    scale_vector3d(velocity, speed, velocity);
+    scale_vector3d(velocity, velocity_scale, velocity);
 }
 
 __forceinline void s_leaf::set_velocity(const real_vector3d *velocity)
 {
     real_vector3d direction = *velocity;
-    speed = normalize3d(&direction);
+    velocity_scale = normalize3d(&direction);
     velocity_direction = rasterizer_pack_vector_dhenn3(&direction.i);
 }
 
@@ -626,7 +626,7 @@ void leaf_system_update_physics(long leaf_system_index, float delta)
                 real_vector3d direction;
                 ((const c_dword_unit_vector *)&leaf->direction)->get_real_vector3d(&direction);
                 real_matrix4x3 matrix;
-                leaf->rotation.get_real_matrix4x3(&matrix);
+                leaf->render_orientation.get_real_matrix4x3(&matrix);
                 leaf->position.get_real_point3d(&datum->bounds, &matrix.position);
                 real_vector3d velocity;
                 leaf->get_velocity(&velocity);
@@ -655,7 +655,7 @@ void leaf_system_update_physics(long leaf_system_index, float delta)
                     const float k_tumble_scale = 5.0f;
                     const float k_tumble_range = 1.0f - k_tumble_minimum;
                     float tumble = MAX(PIN(wind_factor - k_tumble_minimum, 0.0f, k_tumble_range) / k_tumble_range, k_tumble_floor);
-                    float tumble_angle = type->tumble_scale * k_tumble_scale * tumble * delta * PIN(leaf->speed, 0.0f, 1.0f);
+                    float tumble_angle = type->tumble_scale * k_tumble_scale * tumble * delta * PIN(leaf->velocity_scale, 0.0f, 1.0f);
 
                     if (swing_angle != 0.0f)
                     {
@@ -721,7 +721,7 @@ void leaf_system_update_physics(long leaf_system_index, float delta)
                         rotate_vector_about_axis(&matrix.left, &matrix.forward, (float)sin(spin_angle), (float)cos(spin_angle));
                         rotate_vector_about_axis(&matrix.up, &matrix.forward, (float)sin(spin_angle), (float)cos(spin_angle));
                     }
-                    leaf->rotation.set_real_matrix4x3(&matrix);
+                    leaf->render_orientation.set_real_matrix4x3(&matrix);
                     velocity.k -= type->velocity_bias * delta;
                 }
                 add_vectors3d(&velocity, &wind, &velocity);
@@ -819,7 +819,7 @@ void leaf_system_render_opaque(long leaf_system_index, long entry_point)
                 unsigned long seed = leaf_index * 0x240b4b;
                 float scale = 0.02f;
                 real_matrix4x3 matrix;
-                leaf->rotation.get_real_matrix4x3(&matrix);
+                leaf->render_orientation.get_real_matrix4x3(&matrix);
                 leaf->position.get_real_point3d(&datum->bounds, &matrix.position);
                 if (setup_shader)
                 {

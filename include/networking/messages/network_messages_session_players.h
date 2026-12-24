@@ -34,7 +34,7 @@ struct s_network_message_player_add
     s_player_identifier player_identifier;
     unsigned long player_update_number;
     long controller_index;
-    s_player_configuration_from_client configuration;
+    s_player_configuration_from_client player_data_from_client;
     unsigned long voice;
 };
 
@@ -44,7 +44,7 @@ struct s_network_message_player_properties
     long user_index;
     unsigned long update_number;
     long controller_index;
-    s_player_configuration_from_client configuration;
+    s_player_configuration_from_client player_data_from_client;
     unsigned long voice;
 };
 

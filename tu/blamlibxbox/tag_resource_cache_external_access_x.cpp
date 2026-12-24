@@ -27,7 +27,7 @@ static __forceinline void *tag_resource_cache_external_access_get_permanent_reso
 {
     int hi = handle >> 16;
     bool optional = ((unsigned short)(handle >> 16) & 0x8000) != 0;
-    c_tag_resource_cache_file_datum_handler *handler = controller->m_file_datum_handler;
+    c_tag_resource_cache_file_datum_handler *handler = controller->m_resource_datum_handler;
     unsigned short salt = (unsigned short)~hi;
     long external = (0x80000000 | ((salt << 16) & 0x7fff0000)) | ((((unsigned long)handle >> 1)) & 0x7fff);
     return handler->get_permanent_resource_root_address(external, optional);

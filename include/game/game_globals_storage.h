@@ -9,10 +9,7 @@
 struct s_game_globals;
 
 struct game_globals_storage {
-    union {
-        bool initializing;
-        bool initialized;
-    };
+    bool initializing;
     union {
         bool map_active;
         bool map_initialized;
@@ -31,15 +28,15 @@ struct game_globals_storage {
         bool lost;
         unsigned char game_lost_state;
     };
-    long revert_ticks;
+    long game_loss_timer;
     union {
         bool game_finished;
         // game_engine readers explicitly normalize the stored byte.
         unsigned char game_finished_state;
         bool finished;
     };
-    bool finish_immediate;
-    long finish_ticks;
+    bool game_finished_sound_disabled;
+    long game_finished_timer;
     long ragdoll_count;
     unsigned char : 8;
     bool game_had_an_update_tick_this_frame;
@@ -47,7 +44,7 @@ struct game_globals_storage {
     unsigned long cluster_pvs_local[16][8];
     unsigned long cluster_activation[16][8];
     bool scripted_camera_pvs;
-    short scripted_type;
+    short pvs_activation_type;
     union {
         long scripted_object;
         s_cluster_reference scripted_cluster;

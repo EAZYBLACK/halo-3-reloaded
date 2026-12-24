@@ -4,7 +4,7 @@
 struct s_main_status_value
 {
     char status_type[256];
-    char status_value[512];
+    char status_data[512];
 };
 
 typedef char main_status_value_size[(sizeof(s_main_status_value) == 768) ? 1 : -1];

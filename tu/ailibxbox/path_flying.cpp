@@ -185,7 +185,7 @@ bool firing_position_path_3d_available(const real_point3d *point,long unit_index
 {
  bool result=false;
  short i=0;
- unsigned short zone_index=(unsigned short)reference.block;
+ unsigned short zone_index=(unsigned short)reference.source_index;
  if((zone_index&0x8000)==0 && !fp_ref_equals(reference,FP_REF_CURRENT))
  {
   firing_position_definition *definition=(firing_position_definition *)firing_position_ref_get_definition(reference);
@@ -221,7 +221,7 @@ bool path_3d_available(const real_point3d *point,const c_ai_point3d *ai_point,lo
  real_point3d position;
  ai_point_get_position(ai_point,&position);
  bool blocked=!flight_test_points(point,&position,unit_index,-1);
- if (blocked && cache != 0 && !fp_ref_equals(reference, FP_REF_NONE) && !(reference.block & 0x8000) &&
+ if (blocked && cache != 0 && !fp_ref_equals(reference, FP_REF_NONE) && !(reference.source_index & 0x8000) &&
      !fp_ref_equals(reference, FP_REF_CURRENT))
      blocked = !firing_position_path_3d_available(point, unit_index, reference, cache);
  if(!blocked) result=true;
@@ -243,7 +243,7 @@ bool flight_hint_build_3d_path(const real_point3d *start, long unit_index, firin
   short best_end_point_index = -1;
   bool success = false;
   scenario *scenario = global_scenario;
-  unsigned short zone_index = (unsigned short)reference.block;
+  unsigned short zone_index = (unsigned short)reference.source_index;
   if ((zone_index & 0x8000) == 0 && !fp_ref_equals(reference, FP_REF_CURRENT) &&
     (short)zone_index >= 0 && (short)zone_index < scenario->zones.count)
   {
@@ -380,10 +380,10 @@ bool flight_hint_build_3d_path(const real_point3d *start, long unit_index, firin
             point->sector.clear();
             point->type = 0;
             count++;
-            result->final_point = true;
+            result->steps_finish_path = true;
           }
           else
-            result->final_point = false;
+            result->steps_finish_path = false;
           result->count = (char)count;
           success = true;
         }
@@ -431,20 +431,20 @@ bool path_3d_build_path(long actor_index, c_destination_orders *destination_orde
     ultimate_parent_index = -1;
   }
   memset(result, 0, sizeof(*result));
-  if (destination_orders->action.type == 3)
+  if (destination_orders->action.ai_action == 3)
   {
     ai_point = path_destination->point;
     real_vector3d direction;
-    if (destination_orders->action.direction.get(actor_index, _ai_direction_mode_vector, 0, &direction, 0, 0))
+    if (destination_orders->action.direction.get(actor_index, _ai_direction_mode_alignment, 0, &direction, 0, 0))
     {
       ai_point2 = ai_point;
       ai_point2.point.x = ai_point2.point.x + direction.i * 1.5f;
       ai_point2.point.y = ai_point2.point.y + direction.j * 1.5f;
       ai_point2.point.z = ai_point2.point.z + direction.k * 1.5f;
-      if (destination_orders->flags.test(_destination_flag_4))
+      if (destination_orders->flags.test(_destination_hit_waypoint_bit))
       {
-        destination_orders->flags.set(_destination_flag_1, true);
-        destination_orders->m_destination_facing = path_destination->vector;
+        destination_orders->flags.set(_destination_desired_facing_valid_bit, true);
+        destination_orders->m_destination_facing = path_destination->alignment;
       }
       else
       {
@@ -462,8 +462,8 @@ bool path_3d_build_path(long actor_index, c_destination_orders *destination_orde
     real_point3d position;
     ai_point_get_position(&ai_point, &position);
     result->start_point.set(point);
-    result->destination.set(&ai_point, &g_sector_none, 0.0f);
-    result->x3f = 0;
+    result->endpoint.set(&ai_point, &g_sector_none, 0.0f);
+    result->step_index = 0;
     if (flight_test_points(point, &position, ultimate_parent_index, second_ignore_object_index))
     {
       result->points[0].flags = -1;
@@ -471,12 +471,12 @@ bool path_3d_build_path(long actor_index, c_destination_orders *destination_orde
       result->points[0].sector.clear();
       result->points[0].hint.clear();
       result->count = 1;
-      result->final_point = true;
+      result->steps_finish_path = true;
       path_available = true;
     }
     else if (!fp_ref_equals(reference, FP_REF_NONE))
     {
-      unsigned short zone_index = (unsigned short)reference.block;
+      unsigned short zone_index = (unsigned short)reference.source_index;
       if ((zone_index & 0x8000) == 0 && !fp_ref_equals(reference, FP_REF_CURRENT))
       {
         flight_evaluation_cache local_cache;
@@ -488,7 +488,7 @@ bool path_3d_build_path(long actor_index, c_destination_orders *destination_orde
           flight_evaluation_cache_add_area(cache, zone_index, definition->area);
         }
         path_available = flight_hint_build_3d_path(point, ultimate_parent_index, reference, cache, result);
-        if (path_available && result->final_point && result->count > 0)
+        if (path_available && result->steps_finish_path && result->count > 0)
         {
           result->points[result->count - 1].flags = -1;
           result->points[result->count - 1].point = ai_point;
@@ -506,7 +506,7 @@ bool path_3d_build_path(long actor_index, c_destination_orders *destination_orde
       path_available = false;
     }
   }
-  if (path_available && result->final_point && append_facing_point)
+  if (path_available && result->steps_finish_path && append_facing_point)
   {
     char count = result->count;
     short index = (short)(count - 1);
@@ -517,7 +517,7 @@ bool path_3d_build_path(long actor_index, c_destination_orders *destination_orde
     }
     else
     {
-      result->final_point = false;
+      result->steps_finish_path = false;
     }
     path_point *entry = &result->points[index];
     entry->flags = -1;

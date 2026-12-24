@@ -142,11 +142,11 @@ bool c_gui_hopper_subitem_selectable_item_datasource::initialize(long name, e_ho
             if (!information.visible) continue;
             unsigned short description[256];
             const wchar_t *text = L" ";
-            if (gui_selected_items_hopper_get_hopper_description(information.id, description))
+            if (gui_selected_items_hopper_get_hopper_description(information.hopper_identifier, description))
                 text = (const wchar_t *)description;
             c_gui_hopper_selected_item item((const wchar_t *)information.name, text, &information);
             m_selected_items[m_item_count] = item;
-            m_selected_items[m_item_count].set_enabled(information.visible && information.enabled);
+            m_selected_items[m_item_count].set_enabled(information.visible && information.is_playable);
             m_item_count = m_item_count + 1;
         }
     }
@@ -164,7 +164,7 @@ bool c_gui_hopper_subitem_selectable_item_datasource::get_integer_value(long ele
     *value = -1;
     if (element_handle >= 0 && element_handle < m_item_count && value_name == _hopper_string_image_index)
     {
-        *value = m_selected_items[element_handle].m_information.number;
+        *value = m_selected_items[element_handle].m_information.image_index;
         result = true;
     }
     return result;
@@ -252,7 +252,7 @@ bool c_gui_hopper_subitem_selectable_item_datasource::get_text_value(long elemen
             {
                 const s_hopper_information *info = m_selected_items[element_handle].get_hopper_information();
                 long population = -1;
-                if (info && user_interface_matchmaking_get_cached_hopper_population(info->id, &population) && population >= 0)
+                if (info && user_interface_matchmaking_get_cached_hopper_population(info->hopper_identifier, &population) && population >= 0)
                 {
                     wchar_t pop_text[32];
                     if (format_compact_hopper_population(population, pop_text, (long)(sizeof(pop_text) / sizeof(pop_text[0]))))
@@ -267,7 +267,7 @@ bool c_gui_hopper_subitem_selectable_item_datasource::get_text_value(long elemen
             break;
         case _hopper_string_description:
             unsigned short description[256];
-            if (gui_selected_items_hopper_get_hopper_description(m_selected_items[element_handle].get_hopper_information()->id, description))
+            if (gui_selected_items_hopper_get_hopper_description(m_selected_items[element_handle].get_hopper_information()->hopper_identifier, description))
             {
                 value->set((const wchar_t *)description);
             }

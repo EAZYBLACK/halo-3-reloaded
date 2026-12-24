@@ -39,10 +39,10 @@ typedef char runtime_cache_user_size[(sizeof(void *) != 4 || ((sizeof(s_user_blo
 typedef char runtime_cache_users_offset[(sizeof(void *) != 4 || ((offsetof(s_collision_bsp_cache, users) == 0x44))) ? 1 : -1];
 typedef char runtime_instance_geometry_offset[
     (sizeof(void *) != 4 || ((offsetof(havok_runtime_pool_instance_collision, geometry_shape) +
-        offsetof(c_collision_geometry_shape, m_geometry_index) == 0x40))) ? 1 : -1];
+        offsetof(c_collision_geometry_shape, m_model_definition_index) == 0x40))) ? 1 : -1];
 typedef char runtime_instance_scale_offset[
     (sizeof(void *) != 4 || ((offsetof(havok_runtime_pool_instance_collision, geometry_shape) +
-        offsetof(c_collision_geometry_shape, m_radius) == 0x4c))) ? 1 : -1];
+        offsetof(c_collision_geometry_shape, m_scale) == 0x4c))) ? 1 : -1];
 typedef char runtime_instance_shape_offset[(sizeof(void *) != 4 || ((offsetof(havok_runtime_pool_instance_collision, shape) == 0x50))) ? 1 : -1];
 typedef char runtime_pool_cache_shapes_offset[(offsetof(s_havok_runtime_pool_cache, shapes) == 0x3800) ? 1 : -1];
 

@@ -5,9 +5,9 @@
 
 struct vector_avoidance_ray
 {
-    float weight;
+    float length;
     real_vector3d offset;
-    real_vector3d direction;
+    real_vector3d divergence;
 };
 
 extern float sense_elevation_scale;

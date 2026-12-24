@@ -7,7 +7,7 @@
 struct s_structure_seam_cluster_mapping
 {
     long cluster_index;
-    real_point3d position;
+    real_point3d cluster_center;
 };
 
 struct s_structure_seam

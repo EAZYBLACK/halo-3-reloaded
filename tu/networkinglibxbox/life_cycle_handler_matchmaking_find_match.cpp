@@ -113,7 +113,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_find_m
             break;
         }
         case 7:
-            transition = _life_cycle_state_transition_continue;
+            transition = _life_cycle_state_transition_unchanged;
             break;
         case 9:
             manager->request_state_change(_life_cycle_state_matchmaking_assemble_match, 0, 0);
@@ -129,7 +129,7 @@ void c_life_cycle_state_handler_matchmaking_find_match::update_leaving()
     if (m_update_flags.m_storage & 1) {
         if (m_seeker.get_session_search_stage() == 3 && (m_update_flags.m_storage & 4) == 0) {
             m_value = network_time_get();
-            m_update_flags.set(_matchmaking_find_match_search_complete_bit, true);
+            m_update_flags.set(_matchmaking_find_match_search_in_desperation_bit, true);
         }
         if ((m_update_flags.m_storage & 4) != 0 && (m_update_flags.m_storage & 2) == 0) {
             long elapsed_seconds = network_time_since(m_value) / 1000;
@@ -230,7 +230,7 @@ static __forceinline void life_cycle_handler_matchmaking_find_match_notify_join_
     c_matchmaking_seeker *seeker, const s_transport_session_description *description, long reason)
 {
     ++seeker->m_session_searches[seeker->m_current_session_search_index].join_failures[reason];
-    network_session_tracker_mark_session_unsuitable(description, _session_unsuitable_matchmaking_rejected);
+    network_session_tracker_mark_session_unsuitable(description, _session_unsuitable_join_failed);
 }
 static __forceinline s_networking_join_data *life_cycle_handler_matchmaking_find_match_join_data()
 {

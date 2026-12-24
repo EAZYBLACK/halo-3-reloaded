@@ -22,14 +22,14 @@ struct c_bitstream {
 };
 struct c_replication_outgoing_event {
     unsigned long m_outgoing_mask=1,m_pending_acknowledgement_mask=0;
-    long m_creation_time=0,m_cancel_timer=1500,m_type=1,m_payload_size=1;
+    long m_timestamp=0,m_cancel_timer=1500,m_type=1,m_payload_size=1;
     void *m_payload_data=nullptr;
     c_replication_outgoing_event *m_next=nullptr;
     long get_entity_reference(int i) { return i ? -1 : 101; }
 };
 struct s_replication_outgoing_request {
     c_replication_outgoing_event *event;
-    long request_type,size_in_bits,client_index,priority;
+    long request_type,minimum_bits_required,client_index,priority;
 };
 struct c_simulation_event_handler {
     int retired=0;
@@ -54,10 +54,10 @@ struct { long event_timeout; } g_network_configuration{};
 struct c_replication_event_manager_view {
     struct c_event_record { c_replication_outgoing_event *m_event; c_event_record *m_next; };
     struct c_packet_record { long m_sequence_number; c_packet_record *m_next; c_event_record *m_events; };
-    c_packet_record *m_packet_records=nullptr;
+    c_packet_record *m_packet_list=nullptr;
     c_replication_event_manager *m_manager;
-    long m_view_index=0,m_client_index=0,m_events_pending=1,m_events_in_transit=0,m_events_delivered=0,m_packet_count=0;
-    bool m_client_disabled=false;
+    long m_view_index=0,m_client_index=0,m_events_pending=1,m_events_in_transit=0,m_events_delivered=0,m_packet_list_length=0;
+    bool m_fatal_error=false;
     long build_outgoing_requests(const void *,long,s_replication_outgoing_request *);
     void write_to_packet(LONG_PTR,long,const void *,long,c_bitstream *,long);
     void mark_packet_delivered(long,bool);
@@ -85,8 +85,8 @@ struct c_network_connection {
         return &history[n-101];
     }
     void notify_packet_received(long);
-    bool m_incoming_window_closed=false;
-    long m_last_retired_incoming_sequence_number=100;
+    bool m_incoming_window_fully_retired=false;
+    long m_highest_incoming_known_retired_sequence_number=100;
     e_network_read_result handle_sequence_number(bool,long,long,long *);
 };
 auto connection_incoming_packet(c_network_connection *c,long n) { return c->get_incoming_packet(n); }
@@ -127,7 +127,7 @@ int main() {
             } else assert(!request(1500));
         } else v.notify_packet_acknowledged(10);
         v.notify_packet_retired(10,true);
-        assert(!v.m_events_pending && !v.m_events_in_transit && !v.m_packet_count);
+        assert(!v.m_events_pending && !v.m_events_in_transit && !v.m_packet_list_length);
         assert(v.m_events_delivered==(lost!=2) && client.retired==1 && !m.m_outgoing_events);
     }
     c_network_connection c;

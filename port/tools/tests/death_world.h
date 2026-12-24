@@ -116,11 +116,11 @@ struct c_game_statborg {
 #endif
 };
 struct s_game_engine_globals {
-    c_game_statborg statborg;
+    c_game_statborg stats;
     long ever_active_teams;
     long game_engine_index,flags,round_start_time,active_teams,shared_team_lives[8];
 } globals,*game_engine_globals=&globals;
-auto &tracker=globals.statborg;
+auto &tracker=globals.stats;
 s_game_engine_score_cache g_game_engine_score_cache[2];
 auto tls_game_globals() { return &game; }
 auto tls_game_allegiance_globals() { return &allegiance; }

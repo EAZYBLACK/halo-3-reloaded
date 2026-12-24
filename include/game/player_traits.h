@@ -21,7 +21,7 @@ enum e_damage_resistance_percentage_setting
     _damage_resistance_500_percent = 9,
     _damage_resistance_1000_percent = 10,
     _damage_resistance_2000_percent = 11,
-    _damage_resistance_100000_percent = 12
+    _damage_resistance_invulnerable = 12
 };
 enum e_shield_recharge_rate_percentage_setting
 {
@@ -71,7 +71,7 @@ enum e_damage_modifier_percentage_setting
     _damage_modifier_150_percent = 9,
     _damage_modifier_200_percent = 10,
     _damage_modifier_300_percent = 11,
-    _damage_modifier_100000_percent = 12
+    _damage_modifier_fatality = 12
 };
 enum e_recharging_grenades_setting
 {

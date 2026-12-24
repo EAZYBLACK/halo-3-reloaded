@@ -140,7 +140,7 @@ struct bsp3d;
 static __forceinline bool error_occurred(const c_bitstream *stream)
 {
     bool result = stream->m_current.current_stream_bit_position > (stream->m_data_size_bytes << 3);
-    if (stream->m_error_occurred)
+    if (stream->m_data_error_detected)
         result = true;
     return result;
 }
@@ -191,7 +191,7 @@ static __forceinline s_simulation_queue_element *simulation_encoding_queue_get_f
 {
     s_simulation_queue_element *result = 0;
     if (queue->initialized && queue->count > 0)
-        result = queue->first;
+        result = queue->head;
     return result;
 }
 static __forceinline s_simulation_queue_element *simulation_encoding_queue_get_next_element(
@@ -206,7 +206,7 @@ static __forceinline s_simulation_queue_element *simulation_encoding_queue_get_n
 extern "C" void simulation_queue_encode(const c_simulation_queue *queue, c_bitstream *stream)
 {
     stream->write_integer("count", queue->count, 12);
-    stream->write_integer("size", queue->bytes, 17);
+    stream->write_integer("size", queue->size, 17);
     for (s_simulation_queue_element *element = simulation_encoding_queue_get_first_element(queue); element;
         element = simulation_encoding_queue_get_next_element(queue, element))
     {
@@ -579,12 +579,12 @@ extern "C" void simulation_machine_update_entry_encode(c_bitstream *stream, cons
     stream->write_integer("type", update->type, 2);
     if (update->type != 0)
     {
-        stream->write_integer("machine-index", update->machine_index + 1, 5);
+        stream->write_integer("machine-index", update->target_absolute_player_index + 1, 5);
         if (update->type == 2)
         {
             simulation_write_quantized_position(stream, &update->position, 16, true, 0);
             stream->write_raw_data("identifier", update->identifier, 96);
-            stream->write_bool("valid", update->valid);
+            stream->write_bool("valid", update->zoomed);
         }
     }
 }
@@ -595,14 +595,14 @@ bool simulation_camera_update_decode(c_bitstream *stream, s_simulation_camera_up
     bool success = true;
     update->type = stream->read_integer("type", 2);
     if (update->type != 0) {
-        update->machine_index = stream->read_integer("machine-index", 5) - 1;
+        update->target_absolute_player_index = stream->read_integer("machine-index", 5) - 1;
         if (update->type == 2) {
             ::simulation_read_quantized_position(
                 stream, &update->position, 16, 0);
             stream->read_raw_data("data", (void *)(update->identifier), 96);
-            update->valid = stream->read_bool("valid");
+            update->zoomed = stream->read_bool("valid");
         }
-        success = success && (update->machine_index == NONE || VALID_INDEX(update->machine_index, 16));
+        success = success && (update->target_absolute_player_index == NONE || VALID_INDEX(update->target_absolute_player_index, 16));
     }
     success = success && !error_occurred(stream);
     success = success && VALID_INDEX(update->type, 3);
@@ -612,7 +612,7 @@ bool simulation_camera_update_decode(c_bitstream *stream, s_simulation_camera_up
 bool unit_control_encode(c_bitstream *bitstream, const unit_control_data *control)
 {
     bitstream->write_integer("animation-seat", control->animation_seat, 32);
-    bitstream->write_integer("animation-speed", control->animation_speed, 32);
+    bitstream->write_integer("animation-speed", control->aiming_speed, 32);
     bitstream->write_integer("weapon-set-id", control->weapon_set_id, 32);
     bitstream->write_raw_data("weapon-set-indices", control->weapon_set_indices, 16);
     bitstream->write_integer("grenade-index", control->grenade_index, 32);
@@ -626,7 +626,7 @@ bool unit_control_encode(c_bitstream *bitstream, const unit_control_data *contro
     simulation_encoding_write_unit_vector(bitstream, &control->facing);
     simulation_encoding_write_unit_vector(bitstream, &control->aiming);
     simulation_encoding_write_unit_vector(bitstream, &control->looking);
-    simulation_write_quantized_position(bitstream, &control->position, 16, false, 0);
+    simulation_write_quantized_position(bitstream, &control->gaze_position, 16, false, 0);
     bitstream->write_raw_data("aim-assist-data", control->aim_assist_data, 288);
     return !bitstream->error_occurred();
 }
@@ -634,7 +634,7 @@ bool unit_control_encode(c_bitstream *bitstream, const unit_control_data *contro
 bool unit_control_decode(c_bitstream *bitstream, unit_control_data *control)
 {
     control->animation_seat = bitstream->read_integer("animation-seat", 32);
-    control->animation_speed = (short)bitstream->read_integer("animation-speed", 32);
+    control->aiming_speed = (short)bitstream->read_integer("animation-speed", 32);
     control->weapon_set_id = (short)bitstream->read_integer("weapon-set-id", 32);
     simulation_encoding_read_bits(bitstream, control->weapon_set_indices, 16);
     control->grenade_index = (short)bitstream->read_integer("grenade-index", 32);
@@ -648,7 +648,7 @@ bool unit_control_decode(c_bitstream *bitstream, unit_control_data *control)
     simulation_encoding_read_unit_vector(bitstream, &control->facing);
     simulation_encoding_read_unit_vector(bitstream, &control->aiming);
     simulation_encoding_read_unit_vector(bitstream, &control->looking);
-    ::simulation_read_quantized_position(bitstream, &control->position, 16, 0);
+    ::simulation_read_quantized_position(bitstream, &control->gaze_position, 16, 0);
     bitstream->read_raw_data("aim-assist-data", control->aim_assist_data, 288);
     return !bitstream->error_occurred();
 }
@@ -783,8 +783,8 @@ void simulation_update_encode(c_bitstream *packet, const simulation_update *upda
             unit_control_encode(packet, &update->actor_controls[index]);
         }
     }
-    packet->write_bool("machine-update-exists", update->machine_update_exists);
-    if (update->machine_update_exists)
+    packet->write_bool("machine-update-exists", update->machine_update_valid);
+    if (update->machine_update_valid)
         simulation_encoding_machine_update_encode(packet, &update->machine_update);
     packet->write_integer("valid-player-prediction-mask", update->prediction_mask, 16);
     for (long index = 0; index < 16; ++index)
@@ -838,8 +838,8 @@ bool simulation_update_decode(c_bitstream *packet, simulation_update *update)
             success = (success && unit_control_decode(packet, &update->actor_controls[index])) ? 1 : 0;
         }
     }
-    update->machine_update_exists = packet->read_bool("machine-update-exists");
-    if (update->machine_update_exists)
+    update->machine_update_valid = packet->read_bool("machine-update-exists");
+    if (update->machine_update_valid)
         success = (success && simulation_machine_update_decode(packet, &update->machine_update)) ? 1 : 0;
     update->prediction_mask = packet->read_integer("valid-player-prediction-mask", 16);
     for (long index = 0; index < 16; ++index)
@@ -873,12 +873,12 @@ bool simulation_update_decode(c_bitstream *packet, simulation_update *update)
 bool c_simulation_queue::decode(c_bitstream *stream)
 {
     bool success = true;
-    allocated_elements = 0;
+    m_allocated_count = 0;
     allocated_bytes = 0;
     count = 0;
-    bytes = 0;
-    first = 0;
-    last = 0;
+    size = 0;
+    head = 0;
+    tail = 0;
     initialized = true;
     long queued_count = stream->read_integer("queued-count", 12);
     long queued_size = stream->read_integer("queued-size", 17);
@@ -919,7 +919,7 @@ bool c_simulation_queue::decode(c_bitstream *stream)
         }
         if (queued_count != count)
             success = false;
-        if (queued_size != bytes)
+        if (queued_size != size)
             success = false;
     }
     else

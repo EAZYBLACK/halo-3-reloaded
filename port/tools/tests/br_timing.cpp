@@ -17,7 +17,7 @@ int main() {
         if(edge>0) patch(4,NONE,0,edge+.5f,0,.5f);
         first_sweep();
         if(client) {
-            assert(p.flags.test(_projectile_collision_recorded_bit) && p.collision_object==target);
+            assert(p.flags.test(_projectile_collided_with_simulation_object_bit) && p.collision_object==target);
             assert(p.collision_node==2 && !scene.hits && near_value(p.collision_position.x,5));
             std::cout<<p.collision_position.y<<' '<<p.collision_position.z<<'\n';
         } else if(scene.hits) {
@@ -96,7 +96,7 @@ void replay(int last_insert,int sixth_snapshot) {
         while(inserted<3 && at[inserted]<snapshot) {
             auto &marker=markers[inserted++];
             marker.type=capacity::_simulation_queue_element_type_event;
-            ++pending.allocated_elements;
+            ++pending.m_allocated_count;
             pending.allocated_bytes+=sizeof(marker);
             pending.enqueue(&marker);
         }

@@ -28,7 +28,7 @@ struct cs_point_set
 {
     char name[32];
     s_tag_block points;                           // cs_point
-    short structure_bsp_index;
+    short manual_bsp_index;
     short manual_reference_frame;
     long flags;
 };

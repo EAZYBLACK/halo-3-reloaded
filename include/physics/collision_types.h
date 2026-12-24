@@ -22,7 +22,7 @@ struct collision_result {
     const collision_bsp *bsp;
     c_global_material_type global_material;
     real_plane3d plane;
-    long geometry_index;
+    long fog_plane_index;
     long instance_index;
     long object_index;
     short region_index;
@@ -33,9 +33,9 @@ struct collision_result {
     long surface_index;
     unsigned long plane_index;
     unsigned char flags;
-    unsigned char breakable_surface_bit;
+    unsigned char breakable_surface_index;
     unsigned short material_index;
-    unsigned char breakable_surface;
+    unsigned char breakable_surface_set_index;
 
     // Copies another collision result.
     collision_result &operator=(const collision_result &other);

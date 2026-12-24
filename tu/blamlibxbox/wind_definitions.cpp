@@ -22,16 +22,16 @@ const float k_wind_speed_to_feet_per_second = 0.14666666f;
 void s_wind_definition::update(s_wind_values *values) const
 {
     s_wind_values *state = &g_wind_values;
-    float elapsed = tls_game_tick_time_samples()->total;
+    float elapsed = tls_game_tick_time_samples()->game_dt;
     float advance = elapsed * 65536.0f;
-    state->fractional_seconds = (long)((float)state->fractional_seconds + advance);
-    if (state->fractional_seconds > 65536)
+    state->fractional_wind_time = (long)((float)state->fractional_wind_time + advance);
+    if (state->fractional_wind_time > 65536)
     {
-        long carry = state->fractional_seconds / 65536;
-        state->fractional_seconds %= 65536;
+        long carry = state->fractional_wind_time / 65536;
+        state->fractional_wind_time %= 65536;
         state->seconds += carry;
     }
-    float fraction = (float)state->fractional_seconds * (1.0f / 65536.0f);
+    float fraction = (float)state->fractional_wind_time * (1.0f / 65536.0f);
     float time = (float)state->seconds + fraction;
     const c_function_definition *direction_function = &direction;
     float direction_degrees = 0.0f;
@@ -54,21 +54,21 @@ void s_wind_definition::update(s_wind_values *values) const
     float turbulence_value = 0.0f;
     if (turbulence_function->m_data.address != 0 && turbulence_function->m_data.size > 0)
         turbulence_value = turbulence_function->map_to_output_range_legacy(turbulence_function->evaluate_legacy(input, 0.5f));
-    const c_function_definition *texture_function = &texture_speed;
+    const c_function_definition *texture_function = &decorator_frequency;
     float texture_value = 0.0f;
     if (texture_function->m_data.address != 0 && texture_function->m_data.size > 0)
         texture_value = texture_function->map_to_output_range_legacy(texture_function->evaluate_legacy(input, 0.5f));
     float scroll_x = (texture_value * sine) * elapsed;
     float scroll_y = (texture_value * cosine) * elapsed;
-    state->offset_x = (long)((float)state->offset_x + scroll_x * k_wind_texture_offset_scale);
-    state->offset_y = (long)((float)state->offset_y + scroll_y * k_wind_texture_offset_scale);
-    state->offset_x &= 0xFFFFF;
-    state->offset_y &= 0xFFFFF;
-    float texture_x = (float)state->offset_x * (1.0f / 1048576.0f);
-    float texture_y = (float)state->offset_y * (1.0f / 1048576.0f);
+    state->wind_x = (long)((float)state->wind_x + scroll_x * k_wind_texture_offset_scale);
+    state->wind_y = (long)((float)state->wind_y + scroll_y * k_wind_texture_offset_scale);
+    state->wind_x &= 0xFFFFF;
+    state->wind_y &= 0xFFFFF;
+    float texture_x = (float)state->wind_x * (1.0f / 1048576.0f);
+    float texture_y = (float)state->wind_y * (1.0f / 1048576.0f);
     state->texture_x = texture_x;
     state->texture_y = texture_y;
-    float inverse_frequency = 1.0f / frequency;
+    float inverse_frequency = 1.0f / decorator_gust_size;
     state->frequency = inverse_frequency;
     float zero = 0.0f;
     state->zero = zero;

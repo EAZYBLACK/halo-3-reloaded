@@ -8,8 +8,8 @@ struct s_network_broadcast_search_globals {
     bool initialized;
     c_network_link *link;
     c_network_message_gateway *message_gateway;
-    bool searching;
-    bool changed;
+    bool search_active;
+    bool sessions_updated;
     unsigned long last_search_time;
     unsigned __int64 search_nonce;
     long session_count;

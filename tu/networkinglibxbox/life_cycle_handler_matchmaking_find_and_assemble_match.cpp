@@ -63,7 +63,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_find_a
     if (squad->is_host()) {
         switch (squad->get_session_parameters()->m_parameters.session_mode.get()) {
         case 7:
-            result = _life_cycle_state_transition_continue;
+            result = _life_cycle_state_transition_unchanged;
             break;
         case 6:
             {
@@ -77,7 +77,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_find_a
             result = _life_cycle_state_transition_change;
             break;
         }
-        if (result == _life_cycle_state_transition_continue && group->is_host() && group->get_session_parameters()->m_parameters.session_mode.get() == 10) {
+        if (result == _life_cycle_state_transition_unchanged && group->is_host() && group->get_session_parameters()->m_parameters.session_mode.get() == 10) {
             squad->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_matchmaking_start);
             m_manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_matchmaking_start_entry_data);
             result = _life_cycle_state_transition_change;
@@ -105,7 +105,7 @@ static __forceinline void find_assemble_seeker_search_end(s_find_assemble_matchm
     if (seeker->m_flags.test(_matchmaking_seeker_online_search_in_progress_bit))
         seeker->m_flags.set(_matchmaking_seeker_online_search_in_progress_bit, false);
     ((c_session_tracker *)&session_tracker_globals)->release_storage();
-    seeker->m_flags.set(_matchmaking_seeker_flag_0, false);
+    seeker->m_flags.set(_matchmaking_seeker_search_in_progress_bit, false);
 }
 // @address 0x3fe5e0 ?enter@c_life_cycle_state_handler_matchmaking_find_and_assemble_match@@UAAXPAVc_life_cycle_state_handler@@JPAX@Z
 void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::enter(c_life_cycle_state_handler *previous_handler, long entry_data_size, void *entry_data)
@@ -254,7 +254,7 @@ static __forceinline void life_cycle_handler_matchmaking_find_and_assemble_match
     c_matchmaking_seeker *seeker, const s_transport_session_description *description, long reason)
 {
     ++seeker->m_session_searches[seeker->m_current_session_search_index].join_failures[reason];
-    network_session_tracker_mark_session_unsuitable(description, _session_unsuitable_matchmaking_rejected);
+    network_session_tracker_mark_session_unsuitable(description, _session_unsuitable_join_failed);
 }
 static __forceinline void life_cycle_handler_matchmaking_find_and_assemble_match_begin_join(const s_transport_secure_identifier *secure_identifier,
     const s_transport_secure_address *host_address, const s_transport_secure_key *key, const s_matchmaking_search_party_properties *properties)
@@ -288,7 +288,7 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::update_join
         parameters.force_desperation = find_and_assemble_data.force_desperation;
         parameters.initial_desperation_session_search_count = find_and_assemble_data.initial_session_search_count;
         parameters.initial_desperation_sessions_found_count = find_and_assemble_data.initial_sessions_found_count;
-        parameters.flag_2_enabled = true;
+        parameters.expect_local_machine_in_search_results = true;
         seeker.search_begin(&parameters, &composition.session_properties, state_manager->get_matchmaking_quality());
         flags.set(2, true);
     }

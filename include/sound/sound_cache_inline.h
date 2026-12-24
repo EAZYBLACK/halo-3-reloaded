@@ -16,7 +16,7 @@ struct s_cache_sound_datum
     unsigned char software_reference_count;
     unsigned char hardware_reference_count;
     c_asynchronous_io_marker io_marker;
-    long tag_index;
+    long data_offset;
     s_sound_permutation_chunk *sound;
 };
 
@@ -66,8 +66,8 @@ static __forceinline void *sound_cache_sound_hardware_lock(s_sound_permutation_c
 
 struct s_xma2_packet_info
 {
-    unsigned long first_sample;
-    unsigned long last_sample;
+    unsigned long block_sample_start;
+    unsigned long block_sample_end;
 };
 
 // The source completion and failure paths release one hardware reference.
@@ -86,8 +86,8 @@ static __forceinline bool sound_cache_sound_uses_xma2(s_sound_permutation_chunk 
 
 static __forceinline void sound_cache_sound_get_xma2_info(s_sound_permutation_chunk *permutation, s_xma2_packet_info *info)
 {
-    info->first_sample = permutation->test_flag(3) ? permutation->first_sample : 0;
-    info->last_sample = permutation->test_flag(4) ? permutation->last_sample : 0;
+    info->block_sample_start = permutation->test_flag(3) ? permutation->xma2_source_buffer_sample_start : 0;
+    info->block_sample_end = permutation->test_flag(4) ? permutation->xma2_source_buffer_sample_end : 0;
 }
 
 #if defined(_M_PPCBE) || defined(_XBOX)

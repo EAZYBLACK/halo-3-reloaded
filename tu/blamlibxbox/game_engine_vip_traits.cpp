@@ -27,11 +27,11 @@ struct s_game_engine_territories_variant_definition
 {
     s_game_engine_base_variant_definition base;
     unsigned long flags;
-    short selection;
-    short movement;
-    short order;
+    short respawn_on_capture;
+    short capture_time;
+    short sudden_death_time;
     long traits_a;
-    long traits_b;
+    long attacker_traits;
 };
 
 // @address 0x27c920 ?encode@c_game_engine_vip_variant@@UBAXPAVc_bitstream@@@Z
@@ -173,15 +173,15 @@ void c_game_engine_territories_variant::set(const s_game_engine_territories_vari
     m_miscellaneous_options.m_flags.m_storage = m_miscellaneous_options.m_flags.m_storage | 1;
     set_one_sided((definition->flags & 1) != 0);
     set_lock_after_first_capture(((definition->flags >> 1) & 1) != 0);
-    long respawn_on_capture = definition->selection;
+    long respawn_on_capture = definition->respawn_on_capture;
     if ((unsigned long)respawn_on_capture <= _territories_respawn_on_capture_all)
         m_respawn_on_capture = (e_territories_respawn_on_capture_settings)respawn_on_capture;
     else
         m_respawn_on_capture = _territories_respawn_on_capture_disabled;
-    game_engine_vip_traits_set_movement(&m_capture_time, (short)game_engine_vip_traits_get_movement(definition->movement));
-    game_engine_vip_traits_set_order(&sudden_death_time, (short)game_engine_vip_traits_get_order(definition->order));
+    game_engine_vip_traits_set_movement(&m_capture_time, (short)game_engine_vip_traits_get_movement(definition->capture_time));
+    game_engine_vip_traits_set_order(&sudden_death_time, (short)game_engine_vip_traits_get_order(definition->sudden_death_time));
     m_defender_traits.set(game_engine_settings_player_traits_get_by_name(definition->traits_a), true);
-    m_attacker_traits.set(game_engine_settings_player_traits_get_by_name(definition->traits_b), true);
+    m_attacker_traits.set(game_engine_settings_player_traits_get_by_name(definition->attacker_traits), true);
 }
 
 static __forceinline void game_engine_vip_traits_initialize_shield_vitality(c_player_trait_shield_vitality *traits)

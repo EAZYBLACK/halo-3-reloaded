@@ -233,14 +233,14 @@ void c_tag_resource_page_table_control_interface::pin_page(long handle) { m_tabl
 extern "C" void tag_resource_paging_controller_reset(
     c_tag_resource_cache_controller *controller, c_tag_resource_page_table_control_interface *control_interface)
 {
-    if (controller->m_can_predict_optional)
+    if (controller->m_optional_caching_enabled)
     {
-        controller->m_busy = 1;
-        controller->m_prediction_generation = (controller->m_prediction_generation + 1) & 0x7fffffff;
+        controller->m_prediction_can_occur = 1;
+        controller->m_usage_frame_index = (controller->m_usage_frame_index + 1) & 0x7fffffff;
         controller->m_predicted.clear();
         control_interface->m_table->m_pinned_pages.clear();
-        controller->m_prediction_pending = 1;
-        controller->m_prediction_state = 0;
+        controller->m_any_deferred_demands_pending = 1;
+        controller->m_update_since_demand_frame_counter = 0;
         lruv_idle(controller->m_page_table->m_table->m_lruv_cache.m_cache);
     }
 }
@@ -432,7 +432,7 @@ __forceinline unsigned long c_tag_resource_page_datum::get_page_size() const
 {
     s_tag_resource_page_location location;
     unsigned long size = 0;
-    if (m_datum_handler->get_page_location(m_handle, &location))
+    if (m_resource_location_handler->get_page_location(m_handle, &location))
         size = location.size;
     return size;
 }
@@ -456,7 +456,7 @@ extern "C" void tag_resource_page_table_dispose_minimum_size(c_tag_resource_page
             {
                 tag_resource_page_table_dispose_page(table, handle);
                 long size = allocator->get_page_size(handle);
-                unsigned long alignment_bits = table->m_lruv_cache.m_alignment_bits;
+                unsigned long alignment_bits = table->m_lruv_cache.m_allocation_alignment;
                 total_size += ((1 << alignment_bits) + size - 1) & (-1 << alignment_bits);
             }
         } while (total_size < minimum_size);
@@ -541,7 +541,7 @@ static __forceinline void resource_lruv_resize_non_destructive(s_lruv_cache *cac
     // match: 0x2c26e0 (+0x2aceb0, +0x2aacf8 inlined): the long-typed null check emits cmpwi; comparing the pointer emits cmplwi
     if (cache->maximum_page_count != 0 && (intptr_t)cache->header.block_data != 0)
         pages_per_block_ratio = (cache->maximum_page_count / ((s_data_array *)cache->header.block_data)->maximum_count) << 3;
-    cache->pages_per_block_ratio = pages_per_block_ratio;
+    cache->fragmentation_threshold = pages_per_block_ratio;
 }
 }
 
@@ -551,12 +551,12 @@ bool c_tag_resource_page_table::c_tag_resource_lruv_cache::resize(
 {
     bool result = false;
     unsigned long size = minimum_size + extra_size;
-    unsigned long aligned_size = resource_align_up(size, m_alignment_bits);
+    unsigned long aligned_size = resource_align_up(size, m_allocation_alignment);
     if (aligned_size >= resource_lruv_get_used_size(m_cache) &&
         m_allocator->resize(&m_buffer, minimum_size, aligned_size, flags) &&
         (allow_partial || m_buffer.m_size >= aligned_size))
     {
-        resource_lruv_resize_non_destructive(m_cache, m_buffer.m_size >> m_alignment_bits);
+        resource_lruv_resize_non_destructive(m_cache, m_buffer.m_size >> m_allocation_alignment);
         result = true;
     }
     if (out_full_size)
@@ -596,9 +596,9 @@ static __forceinline bool tag_resource_cache_paging_verify_hash(
 extern "C" bool tag_resource_page_is_hash_valid(c_tag_resource_page_datum *query)
 {
     s_tag_resource_page_hash_pair expected;
-    bool has_hash = query->m_datum_handler->get_page_hash(query->m_handle, &expected);
+    bool has_hash = query->m_resource_location_handler->get_page_hash(query->m_handle, &expected);
     c_basic_buffer<void> buffer = query->m_page->buffer;
-    unsigned long size = query->m_datum_handler->get_page_size(query->m_handle);
+    unsigned long size = query->m_resource_location_handler->get_page_size(query->m_handle);
     bool result = false;
     if (has_hash)
         result = tag_resource_cache_paging_verify_hash(buffer, size, expected);
@@ -823,9 +823,9 @@ void c_tag_resource_address_cache::dispose_resource_address(long handle, void *a
     long external_handle = tag_resource_cache_paging_handle_get_external_handle(handle);
     long index = (unsigned short)external_handle;
     if (tag_resource_cache_paging_handle_is_optional(handle))
-        { s_cached_resource_state *s = m_states.begin() + index; s->optional_address = 0; }
+        { s_cached_resource_state *s = m_cached_access_datums.begin() + index; s->optional_address = 0; }
     else
-        { s_cached_resource_state *s = m_states.begin() + index; s->required_address = 0; }
+        { s_cached_resource_state *s = m_cached_access_datums.begin() + index; s->required_address = 0; }
     long bit = handle & 0xffff;
     m_required_resources.m_flags[bit >> 5] &= ~(1 << (bit & 31));
 }
@@ -1000,7 +1000,7 @@ __forceinline void c_tag_resource_page_table::c_tag_resource_lruv_cache::initial
     void (*move_proc)(void *, long, unsigned long, unsigned long), c_allocation_base *allocator)
 {
     m_allocator = range_allocator;
-    m_alignment_bits = page_size_bits;
+    m_allocation_alignment = page_size_bits;
     m_cache = lruv_new("tag resource cache", 0, page_size_bits, maximum_block_count, client_data, delete_proc, locked_proc, 0, allocator, -1);
     tag_resource_cache_paging_lruv_set_function_pointers(m_cache, delete_proc, locked_proc, move_proc);
 }
@@ -1038,7 +1038,7 @@ void c_tag_resource_page_table::initialize_for_new_map(unsigned long maximum_pag
 // 0x2aba70
 static __forceinline unsigned long tag_resource_cache_paging_align_to_page_size(c_tag_resource_page_table *table, unsigned long size)
 {
-    return ((1 << table->m_lruv_cache.m_alignment_bits) + size - 1) & (-1 << table->m_lruv_cache.m_alignment_bits);
+    return ((1 << table->m_lruv_cache.m_allocation_alignment) + size - 1) & (-1 << table->m_lruv_cache.m_allocation_alignment);
 }
 extern "C" void tag_resource_page_table_compute_resize_sizes(
     c_tag_resource_page_table *table, unsigned long *out_necessary_size, unsigned long *out_reading_size)
@@ -1051,11 +1051,11 @@ extern "C" void tag_resource_page_table_compute_resize_sizes(
     {
         c_tag_resource_page_datum page = table->get_resource_page_from_handle(iterator.get_index());
         if (page.is_unreferenced())
-            reading_size += tag_resource_cache_paging_align_to_page_size(table, page.m_datum_handler->get_page_size(page.m_handle));
+            reading_size += tag_resource_cache_paging_align_to_page_size(table, page.m_resource_location_handler->get_page_size(page.m_handle));
         else if (tag_resource_page_datum_is_unavailable(&page))
-            necessary_size += tag_resource_cache_paging_align_to_page_size(table, page.m_datum_handler->get_page_size(page.m_handle));
+            necessary_size += tag_resource_cache_paging_align_to_page_size(table, page.m_resource_location_handler->get_page_size(page.m_handle));
         else if (page_is_reading(page.m_page) && page.get_reservation() == 1)
-            reading_size += tag_resource_cache_paging_align_to_page_size(table, page.m_datum_handler->get_page_size(page.m_handle));
+            reading_size += tag_resource_cache_paging_align_to_page_size(table, page.m_resource_location_handler->get_page_size(page.m_handle));
     }
     *out_necessary_size = necessary_size;
     *out_reading_size = reading_size;
@@ -1094,7 +1094,7 @@ static void trace_resource_page(const char *event, c_tag_resource_page_datum *pa
     }
     char text[192];
     csnzprintf(text, sizeof(text), "tags:resources:cache:%s page=%08x bytes=%u resource=%08x\n",
-        event, (unsigned)page->m_handle, (unsigned)page->m_datum_handler->get_page_size(page->m_handle), failed);
+        event, (unsigned)page->m_handle, (unsigned)page->m_resource_location_handler->get_page_size(page->m_handle), failed);
     port_write_error(text);
 }
 
@@ -1276,8 +1276,8 @@ void c_tag_resource_page_table_control_interface::set_page_reservation(long hand
 // 0x2acdf8
 extern "C" void tag_resource_lruv_cache_allocate_buffer(c_tag_resource_page_table::c_tag_resource_lruv_cache *cache, unsigned long size)
 {
-    cache->m_allocator->allocate(&cache->m_buffer, resource_align_up(size, cache->m_alignment_bits));
-    resource_lruv_resize_non_destructive(cache->m_cache, cache->m_buffer.m_size >> cache->m_alignment_bits);
+    cache->m_allocator->allocate(&cache->m_buffer, resource_align_up(size, cache->m_allocation_alignment));
+    resource_lruv_resize_non_destructive(cache->m_cache, cache->m_buffer.m_size >> cache->m_allocation_alignment);
 }
 
 // @address 0x2c50b0 ?compress@s_saved_film_stream_compressor@@UAA_N_JPAX@Z
@@ -1670,7 +1670,7 @@ extern "C" bool tag_resource_page_table_allocate_page(c_tag_resource_page_table 
     c_tag_resource_page_datum page = table->get_resource_page_from_handle(handle);
     if (page.get_state() == 0)
     {
-        c_tag_resource_page_allocator *allocator = page.m_datum_handler;
+        c_tag_resource_page_allocator *allocator = page.m_resource_location_handler;
         if ((unsigned long)allocator->get_page_size(handle) != 0)
         {
             unsigned long size;
@@ -3252,7 +3252,7 @@ extern "C" void tag_resource_cache_paging_decoder_decode_stored_window(tag_resou
 static __forceinline long tag_resource_cache_paging_lruv_new_block(
     c_tag_resource_page_table::c_tag_resource_lruv_cache *lruv, long handle, c_basic_buffer<void> buffer)
 {
-    long page_index = (unsigned long)((char *)buffer.m_address - (char *)lruv->m_buffer.m_address) >> lruv->m_alignment_bits;
+    long page_index = (unsigned long)((char *)buffer.m_address - (char *)lruv->m_buffer.m_address) >> lruv->m_allocation_alignment;
     return lruv_block_new_at_page(lruv->m_cache, handle, page_index, buffer.m_size);
 }
 
@@ -3270,10 +3270,10 @@ static e_relocated_page_result tag_resource_page_relocated_to_disc_order(c_tag_r
 {
     const s_cache_file_header *header = &g_cache_file_globals.header;
     const void *tag_buffer = g_cache_file_globals.tag_cache_base_address;
-    unsigned long size = page->m_datum_handler->get_page_size(page->m_handle);
+    unsigned long size = page->m_resource_location_handler->get_page_size(page->m_handle);
     const bool known_host = port_resource_page_is_host_order(page->m_page->buffer.m_address, size);
     s_tag_resource_page_hash_pair expected;
-    if (!known_host && (!page->m_datum_handler->get_page_hash(page->m_handle, &expected) ||
+    if (!known_host && (!page->m_resource_location_handler->get_page_hash(page->m_handle, &expected) ||
         tag_resource_cache_paging_verify_hash(page->m_page->buffer, size, expected)))
     {
         trace_resource_page("restore:disc", page);
@@ -3305,7 +3305,7 @@ extern "C" bool tag_resource_page_table_read_pages(
     bool result = lruv_cache->m_allocator->set_window(window, &lruv_cache->m_buffer);
     if (result)
     {
-        resource_lruv_resize_non_destructive(lruv_cache->m_cache, lruv_cache->m_buffer.m_size >> lruv_cache->m_alignment_bits);
+        resource_lruv_resize_non_destructive(lruv_cache->m_cache, lruv_cache->m_buffer.m_size >> lruv_cache->m_allocation_alignment);
     }
     if (result)
     {

@@ -56,7 +56,7 @@ static void WaitForSingleObjectEx(void *, unsigned long, int)
 
 // ---- what the loop uses of the game ----
 struct s_main_time_globals {
-    bool custom_time, throttled;
+    bool temporary_throttle_control, temporary_throttle;
     __int64 game_time, milliseconds, vblank_index, target_vblank_index, initial_vblank_index;
 };
 static s_main_time_globals time_globals, *g_main_time_globals = &time_globals;

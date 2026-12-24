@@ -10,29 +10,29 @@ class c_path_destination
 {
 public:
     c_ai_point3d point;
-    real_vector3d vector;
+    real_vector3d alignment;
     c_sector_ref sector;
-    float distance;
+    float target_radius;
     void set(const c_ai_point3d *new_point, const c_sector_ref *new_sector, float distance)
     {
         point = *new_point;
         sector = *new_sector;
-        vector = *global_zero_vector3d;
-        this->distance = distance;
+        alignment = *global_zero_vector3d;
+        this->target_radius = distance;
     }
 };
 struct path_result
 {
     bool success;
-    bool final_point;
-    bool x2;
+    bool steps_finish_path;
+    bool obstacle_on_goal;
     char pad3;
     c_ai_point3d start_point;
-    c_path_destination destination;
+    c_path_destination endpoint;
     long ignorable_object_index;
-    short x3c;
+    short ignorable_object_flags;
     char count;
-    char x3f;
+    char step_index;
     path_point points[4];
     union { path_error_info error; struct { short xB0_stage; short xB2_count; long xB4_data[6]; }; };
 };

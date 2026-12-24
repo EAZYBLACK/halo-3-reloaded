@@ -25,7 +25,7 @@ void c_network_time_statistics::initialize(long period_duration_msec)
 {
     m_period_duration_msec = period_duration_msec;
     m_interval_duration_msec = m_period_duration_msec / 20;
-    m_period_reciprocal = 1000.0f / (float)m_period_duration_msec;
+    m_period_inverse_seconds = 1000.0f / (float)m_period_duration_msec;
     reset();
 }
 

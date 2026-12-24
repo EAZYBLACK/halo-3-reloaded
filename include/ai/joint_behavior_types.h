@@ -6,9 +6,9 @@
 // Actor invitation entry. The type field uses 0xffff for none.
 struct invitation_data
 {
-    short type;
+    short behavior_index;
     short slot;
-    long mode;
+    long joint_type;
     long handle;
     long time;
 };

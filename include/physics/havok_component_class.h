@@ -34,15 +34,15 @@ public:
     /* one pending rigid body of the build loop (76 bytes): handed to add_rigid_body */
     struct s_rigid_body_construction_template {
         phys_rigid_body *rigid_body;
-        char physics_model_rigid_body_indices[64];
+        char rigid_body_indexes[64];
         long physics_model_rigid_body_index_count;
-        bool flag_a, flag_b, flag_c;                        /* add_rigid_body's three bools */
+        bool plays_impact_effects, has_infinite_inertia_tensor, does_not_collide_with_environment;                        /* add_rigid_body's three bools */
         char pad4b;
     };
     struct s_body_in_phantom {                              /* 12 bytes */
         signed char material_index;
         signed char rigid_body_index;
-        signed char physics_model_material_index;
+        signed char self_rigid_body_index;
         char pad3;
         long object_index;
         long reference_count;
@@ -51,7 +51,7 @@ public:
     class c_rigid_body {                 /* 72 bytes */
     public:
         // Raw storage: March 82b802d8 returns the buffer address as a contact point.
-        struct s_contact_point_buffer { unsigned char data[68]; };
+        struct s_contact_point_buffer { unsigned char buffer[68]; };
         phys_array<s_contact_point_buffer> m_contact_points;
         phys_inline_array<char, 4> m_physics_model_rigid_body_indices;
         real_point3d m_pre_simulation_position;

@@ -118,7 +118,7 @@ bool mover_new(long mover_index, object_placement_data *placement, bool *out_of_
     c_mover_definition_data *data = definition->mover_definition_data;
     bool success = true;
     success = success && ::object_header_block_allocate(mover_index, offsetof(mover_datum, motor_tasks), (short)(data->task_count * sizeof(c_motor_task)), 2);
-    success = success && ::object_header_block_allocate(mover_index, offsetof(mover_datum, motor_program), data->program_size, data->program_alignment);
+    success = success && ::object_header_block_allocate(mover_index, offsetof(mover_datum, motor_program), data->allocation_size, data->alignment_bits);
     success = success && ::object_header_block_allocate(mover_index, offsetof(mover_datum, action), sizeof(mover_state), 2);
     if (success) {
         c_motor_program_state *program = (c_motor_program_state *)object_header_block_get(mover, &mover->motor_program);
@@ -182,7 +182,7 @@ static __forceinline c_motor_task *mover_update_task_get(long object_index, long
 }
 static __forceinline bool mover_channel_valid(const c_animation_channel *channel)
 {
-    return channel->m_enabled != 0 && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
+    return channel->m_initialized != 0 && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
 }
 static __forceinline mover_datum *mover_update_object_get(long object_index)
 {
@@ -226,7 +226,7 @@ bool mover_update(long object_index)
     bool changed = result;
     {
         c_motor_task *task0 = mover_update_task_get(object_index, 0);
-        c_animation_channel *channel0 = motor_animation_resource_get_channel(object_index, _motor_resource_0);
+        c_animation_channel *channel0 = motor_animation_resource_get_channel(object_index, _motor_resource_state);
         if (mover_channel_valid(channel0)) {
             if (task0 != 0 && task0->valid()) {
                 unsigned short event_flags = channel0->m_event_flags;
@@ -243,7 +243,7 @@ bool mover_update(long object_index)
     }
     if (!manager->paused()) {
         c_motor_task *task1 = mover_update_task_get(object_index, 1);
-        c_animation_channel *channel1 = motor_animation_resource_get_channel(object_index, _motor_resource_1);
+        c_animation_channel *channel1 = motor_animation_resource_get_channel(object_index, _motor_resource_overlay);
         if (channel1 != 0) {
             if (mover_channel_valid(channel1)) {
                 if ((channel1->m_state_flags & 2) != 0) {
@@ -264,10 +264,10 @@ bool mover_update(long object_index)
     }
     if (!manager->paused()) {
         c_motor_task *task2 = mover_update_task_get(object_index, 2);
-        c_animation_channel *channel2 = motor_animation_resource_get_channel(object_index, _motor_resource_2);
+        c_animation_channel *channel2 = motor_animation_resource_get_channel(object_index, _motor_resource_primary_impulse);
         if (channel2 != 0) {
             if (mover_channel_valid(channel2)) {
-                long saved_definition = channel2->m_definition_index;
+                long saved_definition = channel2->m_impulse_name;
                 if (task2 != 0 && task2->valid()) {
                     unsigned short event_flags = channel2->m_event_flags;
                     if (event_flags != 0)
@@ -276,7 +276,7 @@ bool mover_update(long object_index)
                 if ((channel2->m_state_flags & 2) != 0) {
                     if (task2 != 0 && task2->valid())
                         motor_system_finished(object_index, task2, channel2);
-                    if (channel2->m_definition_index == saved_definition && !motor_animation_action_loops(object_index, _motor_resource_2)) {
+                    if (channel2->m_impulse_name == saved_definition && !motor_animation_action_loops(object_index, _motor_resource_primary_impulse)) {
                         channel2->reset();
                         if (mover->object.object_type != _object_type_vehicle)
                             object_start_interpolation(object_index, 0.26666668f);
@@ -291,7 +291,7 @@ bool mover_update(long object_index)
         c_motor_task *task3 = mover_update_task_get(object_index, 3);
         c_animation_channel *channel3 = mover_update_channel3_get(object_index);
         if (channel3 != 0 && mover_channel_valid(channel3)) {
-            long saved_definition = channel3->m_definition_index;
+            long saved_definition = channel3->m_impulse_name;
             if (task3 != 0 && task3->valid()) {
                 unsigned short event_flags = channel3->m_event_flags;
                 if (event_flags != 0)
@@ -300,7 +300,7 @@ bool mover_update(long object_index)
             if ((channel3->m_state_flags & 2) != 0) {
                 if (task3 != 0 && task3->valid())
                     motor_system_finished(object_index, task3, channel3);
-                if (channel3->m_definition_index == saved_definition && !motor_animation_action_loops(object_index, _motor_resource_3)) {
+                if (channel3->m_impulse_name == saved_definition && !motor_animation_action_loops(object_index, _motor_resource_secondary_impulse)) {
                     channel3->reset();
                     if (mover->object.object_type != _object_type_vehicle)
                         object_start_interpolation(object_index, 0.13333334f);

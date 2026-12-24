@@ -194,11 +194,11 @@ void game_engine_register_object(long object_index)
 namespace {
 static __forceinline c_map_variant *candy_runtime_map_variant()
 {
-    return &((s_game_engine_globals *)tls_game_engine_globals())->map_info;
+    return &((s_game_engine_globals *)tls_game_engine_globals())->runtime_map_variant;
 }
 static __forceinline const s_variant_quota *candy_runtime_object_quota(long quota_index)
 {
-    return &((s_game_engine_globals *)tls_game_engine_globals())->map_info.quotas[quota_index];
+    return &((s_game_engine_globals *)tls_game_engine_globals())->runtime_map_variant.quotas[quota_index];
 }
 static __forceinline s_multiplayer_object_properties *candy_object_try_and_get_multiplayer(long object_index)
 {
@@ -219,8 +219,8 @@ void c_candy_spawner::initialize(long object_index)
     flags = 0;
     set_flag(0, true);
     set_flag(1, (properties->flags & 64) != 0);
-    set_flag(3, properties->spawn_timer_mode == 0);
-    set_flag(2, properties->spawn_timer_mode == 1);
+    set_flag(3, properties->spawn_timer_type == 0);
+    set_flag(2, properties->spawn_timer_type == 1);
     map_variant_index = object->map_variant_index;
     last_spawned_object_index = object_index;
     respawn_timer_seconds = 32767;
@@ -229,7 +229,7 @@ void c_candy_spawner::initialize(long object_index)
     c_map_variant *map_variant = candy_runtime_map_variant();
     map_variant->get_variant_object_datum(variant_object_index, &variant_object);
     if (!variant_object.flags.is_empty()) {
-        variant_object.flags.set(_variant_object_placement_preserve_helper_bit, true);
+        variant_object.flags.set(_map_variant_object_candy_monitored, true);
         map_variant->set_variant_object_datum(variant_object_index, &variant_object, false);
     }
 }
@@ -244,7 +244,7 @@ __forceinline void c_candy_spawner::respawn_timer_update()
         if (respawn_time == 0)
             initialize();
         if (monitoring_something())
-            candy_runtime_map_variant()->remove_object(map_variant_index, _object_removal_origin_1);
+            candy_runtime_map_variant()->remove_object(map_variant_index, _map_variant_object_removed_from_candy_monitor);
     }
     else
     {
@@ -308,7 +308,7 @@ bool c_candy_spawner::spawn_object(bool)
             if (object_placement_data_new_from_scenario_object(
                     object_type, scenario_index, scenario_object,
                     (s_tag_block *)((char *)scenario_data +
-                                    object_type_definitions[object_type]->scenario_palette_offset),
+                                    object_type_definitions[object_type]->palette_tag_block_offset),
                     true, false, &placement))
             {
                 definition_index = placement.definition_index;
@@ -322,7 +322,7 @@ bool c_candy_spawner::spawn_object(bool)
         }
         else
         {
-            const s_variant_quota *quota = candy_runtime_object_quota(variant_object.quota_index);
+            const s_variant_quota *quota = candy_runtime_object_quota(variant_object.definition_index);
             definition_index = quota->object_definition_index;
             object_placement_data_new(&placement, definition_index, -1, 0);
         }
@@ -373,7 +373,7 @@ bool c_candy_spawner::spawn_object(bool)
                                                                        (const s_scenario_weapon *)scenario_weapon);
                     }
                     flags = 1;
-                    switch ((signed char)multiplayer->spawn_timer_mode)
+                    switch ((signed char)multiplayer->spawn_timer_type)
                     {
                     case 0:
                         flags |= 8;
@@ -387,7 +387,7 @@ bool c_candy_spawner::spawn_object(bool)
                     candy_runtime_map_variant()->apply_multiplayer_properties(map_variant_index, object_index);
                     c_map_variant *map_variant = candy_runtime_map_variant();
                     map_variant->get_variant_object_datum(map_variant_index, &variant_object);
-                    variant_object.flags.set(_variant_object_placement_preserve_helper_bit, true);
+                    variant_object.flags.set(_map_variant_object_candy_monitored, true);
                     map_variant->set_variant_object_datum(map_variant_index, &variant_object, false);
                     game_engine_register_object(object_index);
                     object->flags_d6 |= 4;
@@ -504,8 +504,8 @@ long c_multiplayer_candy_monitor_manager::get_candy_monitor_object_definition_in
     long definition_index = -1;
     s_variant_object_datum variant_object;
     candy_runtime_map_variant()->get_variant_object_datum(object_index, &variant_object);
-    if (variant_object.quota_index != -1) {
-        const s_variant_quota *quota = candy_runtime_object_quota(variant_object.quota_index);
+    if (variant_object.definition_index != -1) {
+        const s_variant_quota *quota = candy_runtime_object_quota(variant_object.definition_index);
         definition_index = quota->object_definition_index;
     }
     return definition_index;
@@ -555,9 +555,9 @@ bool c_multiplayer_candy_monitor_manager::quotas_permit_spawn(short variant_inde
     *bypass_timer = false;
     if (map_variant->get_variant_object_datum(variant_index, &variant_object))
     {
-        if (variant_object.quota_index != -1)
+        if (variant_object.definition_index != -1)
         {
-        const s_variant_quota *quota = &map_variant->quotas[variant_object.quota_index];
+        const s_variant_quota *quota = &map_variant->quotas[variant_object.definition_index];
         count = game_engine_candy_monitor_count_quota_objects(this, variant_index, quota->object_definition_index);
         long maximum = quota->maximum_count;
         long minimum = quota->minimum_count;
@@ -575,8 +575,8 @@ bool c_multiplayer_candy_monitor_manager::quotas_permit_spawn(short variant_inde
                 if (properties)
                 {
                     use_scenario_counts = true;
-                    scenario_minimum = (signed char)properties->minimum_count;
-                    scenario_maximum = properties->maximum_count;
+                    scenario_minimum = (signed char)properties->quota_minimum;
+                    scenario_maximum = properties->quota_maximum;
                 }
                 else
                 {
@@ -714,7 +714,7 @@ extern "C" int game_engine_candy_monitor_count_scenario_objects(
                         if ((unsigned int)variant_index <= 639) {
                             const s_variant_object_datum *variant_object = &map_variant->objects[variant_index];
                             if (variant_object != 0) {
-                                long quota_index = variant_object->quota_index;
+                                long quota_index = variant_object->definition_index;
                                 if (quota_index != -1) {
                                     unsigned short storage = variant_object->flags.m_storage;
                                     unsigned short object_flags = storage >> 3;
@@ -755,7 +755,7 @@ long object_get_respawn_time_seconds(long variant_index)
     long definition_index = candy_monitor_manager_get()->get_candy_monitor_object_definition_index((short)variant_index);
     long seconds = game_engine_candy_monitor_definition_respawn_time(definition_index);
     if (!variant_object.flags.is_empty())
-        seconds = variant_object.properties.spawn_rate;
+        seconds = variant_object.properties.spawn_time_in_seconds;
     else if (scenario_time > 0)
         seconds = scenario_time;
     else if (seconds <= 0)
@@ -1044,28 +1044,28 @@ void c_candy_monitor::update()
     {
         long spawned_object_index = get_spawned_object_index();
         bool delete_object = false;
-        bool disturbed = state && !::game_engine_is_object_being_edited(spawned_object_index, (long *)(0)) &&
+        bool disturbed = m_disturbed_from_initial_placement && !::game_engine_is_object_being_edited(spawned_object_index, (long *)(0)) &&
             !game_engine_sandbox_is_object_tracked(spawned_object_index);
         if (!disturbed && game_engine_object_has_been_disturbed(spawned_object_index))
         {
             disturbed = true;
-            state = true;
+            m_disturbed_from_initial_placement = true;
         }
         bool abandoned = ((disturbed && ::game_engine_object_has_been_abandoned(spawned_object_index)) ||
                              game_engine_object_is_spent_weapon(spawned_object_index))
             ? true
             : false;
-        bool update_timer = (short)flags > 0 || abandoned;
+        bool update_timer = (short)abandoned_seconds > 0 || abandoned;
         if (update_timer)
-            flags = (short)flags == 0x7fff ? 0x7fff : (short)flags + 1;
+            abandoned_seconds = (short)abandoned_seconds == 0x7fff ? 0x7fff : (short)abandoned_seconds + 1;
         if (abandoned)
         {
-            if ((short)flags >= abandonment_time)
+            if ((short)abandoned_seconds >= abandonment_time)
                 delete_object = true;
         }
         else if (game_engine_candy_monitor_object_in_use(spawned_object_index))
         {
-            flags = 0;
+            abandoned_seconds = 0;
         }
         if (delete_object)
             object_delete(object_index);
@@ -1113,7 +1113,7 @@ extern "C" void game_engine_candy_monitor_attach_variant_object(long object_inde
         object_get_origin(object_index, &object_position);
         object_get_origin(attach, &attach_position);
         ::object_get_orientation(object_index, &forward, &up);
-        ((s_game_engine_globals *)tls_game_engine_globals())->map_info.get_variant_object_datum(object->map_variant_index, &entry);
+        ((s_game_engine_globals *)tls_game_engine_globals())->runtime_map_variant.get_variant_object_datum(object->map_variant_index, &entry);
         object_datum *parent = object_get(attach);
         offset.i = attach_position.x - object_position.x;
         offset.j = attach_position.y - object_position.y;
@@ -1124,7 +1124,7 @@ extern "C" void game_engine_candy_monitor_attach_variant_object(long object_inde
         matrix4x3_inverse_transform_vector(&matrix, &offset, &offset);
         matrix4x3_inverse_transform_vector(&matrix, &forward, &entry.forward);
         matrix4x3_inverse_transform_vector(&matrix, &up, &entry.up);
-        entry.parent_object_identifier = parent->object_identifier;
+        entry.spawn_attached_to = parent->object_identifier;
         unsigned short flags = entry.flags.m_storage | 0x100;
         entry.position.x = offset.i;
         entry.position.y = offset.j;
@@ -1139,7 +1139,7 @@ extern "C" void game_engine_candy_monitor_attach_variant_object(long object_inde
             *f4 |= 0x4000000;
             ::simulation_action_object_update(object_index, 0x800);
         }
-        ((s_game_engine_globals *)tls_game_engine_globals())->map_info.set_variant_object_datum(object->map_variant_index, &entry, true);
+        ((s_game_engine_globals *)tls_game_engine_globals())->runtime_map_variant.set_variant_object_datum(object->map_variant_index, &entry, true);
         simulation_action_sandbox_group_update(object->map_variant_index, 2, false);
     }
 }

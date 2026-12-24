@@ -62,14 +62,14 @@ long render_model_get_markers_by_group_index(long render_model_definition_index,
                         node_index = node_remapping_table[marker->node_index];
                     }
                     object_marker->node_index = (short)node_index;
-                    matrix4x3_from_point_and_quaternion(&object_marker->node_to_marker, &marker->translation, &marker->rotation);
+                    matrix4x3_from_point_and_quaternion(&object_marker->node_matrix, &marker->translation, &marker->rotation);
                     if (node_matrices) {
-                        matrix4x3_compute_product(&node_matrices[object_marker->node_index], &object_marker->node_to_marker, &object_marker->matrix);
+                        matrix4x3_compute_product(&node_matrices[object_marker->node_index], &object_marker->node_matrix, &object_marker->matrix);
                     } else {
                         real_matrix4x3 default_node_matrix;
                         render_model_node *node = (render_model_node *)tag_block_get_element_with_size(&model->nodes, node_index, sizeof(render_model_node));
                         matrix4x3_from_point_and_quaternion(&default_node_matrix, &node->default_translation, &node->default_rotation);
-                        matrix4x3_compute_product(&default_node_matrix, &object_marker->node_to_marker, &object_marker->matrix);
+                        matrix4x3_compute_product(&default_node_matrix, &object_marker->node_matrix, &object_marker->matrix);
                     }
                     object_marker->scale = marker->scale;
                     if (mirror) {

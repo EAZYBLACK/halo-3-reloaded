@@ -20,7 +20,7 @@ void c_area::set_selected(bool selected)
         s_multiplayer_object_properties *multiplayer = object_try_and_get_multiplayer(m_object_index);
         if (multiplayer)
         {
-            multiplayer->flags.set(_multiplayer_object_data_flag_selected, selected);
+            multiplayer->flags.set(_multiplayer_object_active_goal_area_bit, selected);
             simulation_action_object_update(m_object_index, 4096);
         }
     }
@@ -42,7 +42,7 @@ static __forceinline signed char game_engine_area_set_key_byte(const object_datu
 {
     const s_multiplayer_object_properties *multiplayer = (const s_multiplayer_object_properties *)
         object_header_block_get(object, &object->multiplayer_properties);
-    return multiplayer->spawn_sequence;
+    return multiplayer->spawn_order;
 }
 
 // @address 0x3148c8 ?c_area_set_compare_by_order_index@@YAHPBX0@Z

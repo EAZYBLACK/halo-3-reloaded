@@ -13,7 +13,7 @@ struct scenario_structure_bsp_reference
     short default_sky_index;
     short fade_start;
     short fade_end;
-    s_tag_reference decorator_model;
+    s_tag_reference cubemap_bitmap_group_reference;
     s_tag_reference wind;
     char spare_after_wind[108 - 0x68];
 };
@@ -22,7 +22,7 @@ typedef char scenario_structure_fade_start_offset[(offsetof(scenario_structure_b
 typedef char scenario_structure_fade_end_offset[(offsetof(scenario_structure_bsp_reference, fade_end) == 0x46) ? 1 : -1];
 
 typedef char scenario_structure_bsp_reference_size[(sizeof(scenario_structure_bsp_reference) == 108) ? 1 : -1];
-typedef char scenario_structure_bsp_reference_decorator_offset[(offsetof(scenario_structure_bsp_reference, decorator_model.index) == 0x54) ? 1 : -1];
+typedef char scenario_structure_bsp_reference_decorator_offset[(offsetof(scenario_structure_bsp_reference, cubemap_bitmap_group_reference.index) == 0x54) ? 1 : -1];
 typedef char scenario_structure_bsp_reference_wind_offset[(offsetof(scenario_structure_bsp_reference, wind.index) == 0x64) ? 1 : -1];
 typedef char scenario_structure_bsp_reference_tag_index_offset[(offsetof(scenario_structure_bsp_reference, structure_bsp.index) == 12) ? 1 : -1];
 // Water physics reads the structure design index and

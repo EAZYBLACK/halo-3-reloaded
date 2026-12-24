@@ -10,12 +10,12 @@ struct squad_area_iterator {
     short squad_index;
     short area_index;
     short next_index;
-    short zone_set_index;
+    short area_ref_index;
     short zone_index;
     short type_flags;
     short area_type;
-    long firing_position;
-    bool enabled_only;
+    long pureform_type;
+    bool goal_points_only;
     s_tag_block *zone_set;
 };
 

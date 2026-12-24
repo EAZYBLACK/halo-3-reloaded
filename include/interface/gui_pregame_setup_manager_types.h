@@ -21,7 +21,7 @@ public:
     c_gui_pregame_setup_manager()
     {
         for (long i = 0; i < 8; i++)
-            m_item_locked[i] = false;
+            m_selected_from_recent_list[i] = false;
     }
     __forceinline bool handle_dialog_result(const c_dialog_result_message *dialog_result_message);
     static bool get_selected_item_title(wchar_t *title, long title_length, e_gui_selected_item_type type);
@@ -32,16 +32,16 @@ public:
     __forceinline void set_pending_setup(const void *setup)
     {
         memcpy(&m_pending_setup, setup, sizeof(m_pending_setup));
-        m_pending_setup_valid = false;
+        m_start_countdown_when_ready = false;
     }
 private:
     void change_advertisement_mode(e_gui_network_session_advertisement_mode advertisement_mode, e_network_session_class session_class,
         e_network_session_class session_class2, long parent_screen_index);
     static void set_default_privacy(e_gui_game_mode game_mode, bool is_new_session);
-    unsigned char m_item_locked[8];
-    e_gui_network_session_advertisement_mode m_advertisement_mode;
+    unsigned char m_selected_from_recent_list[8];
+    e_gui_network_session_advertisement_mode m_network_mode_change_request;
     s_pregame_setup_params m_pending_setup;
-    bool m_pending_setup_valid;
+    bool m_start_countdown_when_ready;
 };
 extern c_gui_pregame_setup_manager g_pregame_setup_manager;
 #endif

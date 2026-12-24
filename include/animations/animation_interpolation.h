@@ -18,7 +18,7 @@ enum e_interpolation_type {
 class c_interpolator_control {
 public:
     // March 82bc1fa0 (inline)
-    __forceinline c_interpolator_control() : m_time(0.0f), m_duration(0.0f), m_interpolation_type(0), m_flags(0) {}
+    __forceinline c_interpolator_control() : m_seconds_elapsed(0.0f), m_seconds_total(0.0f), m_interpolation_type(0), m_flags(0) {}
 
     bool update();
     void set_status(bool on, float duration);
@@ -29,7 +29,7 @@ public:
         real_orientation *orientations, real_orientation *source_orientations) const;
 
     // Inlined everywhere; no out-of-line copy.
-    __forceinline bool enabled() const { return m_duration != 0.0f; }
+    __forceinline bool enabled() const { return m_seconds_total != 0.0f; }
     __forceinline bool finished() const { return (bool)((m_flags >> 1) & 1); }
     __forceinline bool interpolating_on() const { return enabled() && (m_flags & 1) != 0; }
     __forceinline bool interpolating_off() const { return enabled() && (m_flags & 1) == 0; }
@@ -37,14 +37,14 @@ public:
     {
         float result = 0.0f;
         if (enabled())
-            result = (m_flags & 1) ? m_duration - m_time : m_time;
+            result = (m_flags & 1) ? m_seconds_total - m_seconds_elapsed : m_seconds_elapsed;
         return result;
     }
-    __forceinline void disable() { m_time = 0.0f; m_duration = 0.0f; m_flags = 0; }
+    __forceinline void disable() { m_seconds_elapsed = 0.0f; m_seconds_total = 0.0f; m_flags = 0; }
     __forceinline void set_interpolation_type(e_interpolation_type interpolation_type) { m_interpolation_type = (unsigned short)interpolation_type; }
 
-    float m_time;
-    float m_duration;
+    float m_seconds_elapsed;
+    float m_seconds_total;
     unsigned short m_interpolation_type;                                         // set_interpolation_type
     unsigned short m_flags;                                                      // bit 0 on, bit 1 finished
 };

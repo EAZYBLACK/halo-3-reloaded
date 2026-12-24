@@ -106,8 +106,8 @@ public:
     long m_shield_update_time;
     float m_target_distance;
     float m_target_height;
-    long m_tail_indices[8];
-    unsigned short m_tail_flags;
+    long m_last_sound_handles[8];
+    unsigned short m_sound_flags;
 };
 
 typedef char chud_persistent_data_size[(sizeof(c_chud_persistent_user_data) == 0x2880) ? 1 : -1];

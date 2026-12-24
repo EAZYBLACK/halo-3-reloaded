@@ -127,7 +127,7 @@ extern "C" void game_sound_transmission_compute_source(
                     obstruction = PIN(obstruction, 0.0f, 1.0f);
                     if (obstruction > 0.0f)
                     {
-                        source->has_obstruction_points = true;
+                        source->use_interior_end_points = true;
                         point_from_line3d(&listener->position, &vector, collision.fraction, &source->obstruction_point);
                         source->obstruction_fraction = collision.fraction;
                         point_from_line3d(&source->position, &reverse_vector, reverse_collision.fraction, &source->reverse_obstruction_point);
@@ -142,7 +142,7 @@ extern "C" void game_sound_transmission_compute_source(
         }
         else
         {
-            if (!source->portals_ignored &&
+            if (!source->ignore_position &&
                 !game_sound_transmission_cluster_references_equal(
                     &listener->location.cluster_reference, &source->location.cluster_reference) &&
                 map)
@@ -165,7 +165,7 @@ extern "C" void game_sound_transmission_compute_source(
             if (game_sound_transmission_index_get(map, listener->location.cluster_reference) !=
                 game_sound_transmission_index_get(map, source->location.cluster_reference))
             {
-                if (source->portals_ignored)
+                if (source->ignore_position)
                 {
                     source->portal_obstruction = 0.0f;
                     source->water_depth = 0.0f;

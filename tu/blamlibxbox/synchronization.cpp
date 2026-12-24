@@ -121,7 +121,7 @@ static s_semaphore_definition g_semaphore_definitions[5] = {
 
 static __forceinline bool synchronization_semaphore_uses_single_thread_reference(long semaphore_id)
 {
-    return g_semaphore_definitions[semaphore_id].single_thread_reference != 0;
+    return g_semaphore_definitions[semaphore_id].universal_reference_count != 0;
 }
 long sempahore_get_max_signal_count(long semaphore_id)
 {

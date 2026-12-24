@@ -27,14 +27,14 @@ enum e_animation_state {
     _animation_state_transition_to_screen,
     _animation_state_transition_back_from_screen,
     _animation_state_transition_back_to_screen,
-    _animation_state_cycle_display_panes_previous,
-    _animation_state_cycle_display_panes_next,
+    _animation_state_cycle_in_previous_screen,
+    _animation_state_cycle_in_next_screen,
+    _animation_state_cycle_out_previous_screen,
+    _animation_state_cycle_out_next_screen,
     _animation_state_list_display_group_transition_in,
     _animation_state_list_display_group_transition_out,
-    _animation_state_previous_control_received_focus,
-    _animation_state_previous_control_lost_focus,
-    _animation_state_next_control_received_focus,
-    _animation_state_next_control_lost_focus,
+    _animation_state_control_received_focus,
+    _animation_state_control_lost_focus,
     _animation_state_indicator_ambient_additional_items,
     _animation_state_indicator_ambient_no_additional_items,
     _animation_state_indicator_activated_additional_items,
@@ -61,8 +61,8 @@ enum e_widget_anchoring {
 };
 
 enum e_authored_ui_aspect_ratio {
-    _authored_ui_aspect_ratio_four_by_three = 0,
-    _authored_ui_aspect_ratio_sixteen_by_nine = 1,
+    _authored_ui_aspect_ratio_16x9 = 0,
+    _authored_ui_aspect_ratio_4x3 = 1,
     k_authored_ui_aspect_ratio_count = 2
 };
 

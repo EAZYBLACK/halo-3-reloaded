@@ -95,18 +95,18 @@ void first_person_camera_for_unit_and_vector(long unit_index, const real_vector3
 {
     result->timer = 0.0f;
     result->flags = 0;
-    result->focus_position = *global_origin3d;
+    result->focus_offset = *global_origin3d;
     result->focus_distance = 0.0f;
     result->forward = *forward;
     result->field_of_view = g_observer_default_field_of_view;
-    result->position = *global_origin3d;
-    result->velocity = *global_zero_vector3d;
+    result->focus_position = *global_origin3d;
+    result->focus_velocity = *global_zero_vector3d;
     generate_up_vector3d(&result->forward, &result->up);
     if (unit_index != -1)
     {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
-        unit_get_camera_position(unit_index, &result->position);
-        object_get_velocities(unit_index, &result->velocity, 0);
+        unit_get_camera_position(unit_index, &result->focus_position);
+        object_get_velocities(unit_index, &result->focus_velocity, 0);
         long parent_index = unit->object.parent_object_index;
         if (parent_index != -1)
         {
@@ -121,7 +121,7 @@ void first_person_camera_for_unit_and_vector(long unit_index, const real_vector3
                     object_marker marker;
                     if (internal_object_get_markers_by_string_id(parent_index, 202, &marker, 1, false) != 0)
                     {
-                        result->position = marker.matrix.position;
+                        result->focus_position = marker.matrix.position;
                         result->forward = marker.matrix.forward;
                         result->up = marker.matrix.up;
                     }
@@ -159,7 +159,7 @@ void first_person_camera_for_unit_and_vector(long unit_index, const real_vector3
         }
         else if (((1 << unit->object.object_type) & 1) != 0)
         {
-            real_point3d camera_position = result->position;
+            real_point3d camera_position = result->focus_position;
             biped_compute_lean(unit_index, &camera_position, &result->forward, &result->up);
         }
         result->flags = 1;
@@ -216,29 +216,29 @@ void c_first_person_camera::update(long user_index, float elapsed_time, s_observ
     long target = first_person_camera_player_get_unit(user_index);
     if (m_target != target)
         set_target(target);
-    if (m_orientation_enabled) {
+    if (m_allow_controled_facing) {
         long controller_index = user_interface_controller_get_rumble_enabled(user_index);
         if (controller_index != -1 && !camera_responding_gate((e_controller_index)controller_index)) {
             const s_game_input_state *input;
             real_euler_angles2d angular_velocity;
             first_person_camera_input_state_get(controller_index, &input);
             first_person_camera_look_velocity_get(controller_index, &angular_velocity);
-            m_facing.yaw += input->look.i * angular_velocity.yaw * elapsed_time;
-            m_facing.pitch += input->look.j * angular_velocity.pitch * elapsed_time;
-            m_facing.pitch = PIN(m_facing.pitch, -1.4922565f, 1.4922565f);
+            m_orientation_offset.yaw += input->look.i * angular_velocity.yaw * elapsed_time;
+            m_orientation_offset.pitch += input->look.j * angular_velocity.pitch * elapsed_time;
+            m_orientation_offset.pitch = PIN(m_orientation_offset.pitch, -1.4922565f, 1.4922565f);
         }
     }
     if (m_target != -1) {
         real_vector3d forward;
-        if (m_orientation_enabled)
-            vector3d_from_euler_angles2d(&forward, &m_facing);
+        if (m_allow_controled_facing)
+            vector3d_from_euler_angles2d(&forward, &m_orientation_offset);
         else
             player_build_aiming_vector_from_facing(first_person_camera_player_index(user_index),
                 &player_control_globals->states[user_index].action.look, &forward);
         first_person_camera_for_unit_and_vector(m_target, &forward, command);
         real_point2d crosshair = global_game_globals->player_control[0].crosshair_location;
         // PC: the Crosshair Position setting (camera/camera_crosshair_setting.h); focus_offset.i stays 1.0 for CHUD perspective.
-        set_real_vector2d(&command->focus_offset, 1.0f, camera_crosshair_setting_vertical_offset(crosshair.y));
+        set_real_vector2d(&command->view_offset, 1.0f, camera_crosshair_setting_vertical_offset(crosshair.y));
         long object_index = m_target;
         unit_datum *unit = first_person_camera_unit_get_absolute(object_index);
         short zoom_level = unit->unit.zoom_level;
@@ -272,7 +272,7 @@ void c_first_person_camera::update(long user_index, float elapsed_time, s_observ
             biped_get_physics_pill_from_definition(object_index, &command->pill_base,
                 &command->pill_height, &command->pill_width);
         }
-        object_get_center_of_mass(first_person_camera_root_object(m_target), &command->parent_position);
+        object_get_center_of_mass(first_person_camera_root_object(m_target), &command->safe_position);
         command->flags |= 0xc01;
     }
     observer_validate_camera_command(command);

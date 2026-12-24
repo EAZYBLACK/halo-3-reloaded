@@ -284,7 +284,7 @@ unsigned char c_cache_file_tag_resource_runtime_manager_storage::submit_resource
             {
                 unsigned char alternate = false;
                 unsigned long result = 0xFFFFFFFF;
-                if (m_element_set.first->find_direct(entry->fixup_index, offset, size, &alternate, &result))
+                if (m_element_set.first->find_direct(entry->location_index, offset, size, &alternate, &result))
                 {
                     success = tag_resource_cache_get_page_data(&m_resource_cache.m_cache, index, alternate != 0, result, size, buffer);
                     if (success)
@@ -300,7 +300,7 @@ unsigned char c_cache_file_tag_resource_runtime_manager_storage::submit_resource
                     bit_vector_test(bits->streamed_resources.begin(), absolute_index);
                 if (!m_streaming_enabled || high_priority || loaded)
                 {
-                    long sel = entry->fixup_index;
+                    long sel = entry->location_index;
                     s_indirect_cache_file_read_request request;
                     request.buffer = buffer;
                     unsigned char alternate;
@@ -479,11 +479,11 @@ bool c_sound_cache_file_reader::read_complete(long request_index, unsigned long 
 e_async_completion cache_file_bulk_reader_handle_async_read(s_async_task *task, void *data, long data_size)
 {
     s_sound_cache_async_hash_request *request = static_cast<s_sound_cache_async_hash_request *>(data);
-    e_async_completion open_result = _async_completion_pending;
+    e_async_completion open_result = _async_completion_retry;
     c_sound_cache_hash_source *source = request->hash.source;
     if (!request->source_open) {
         if (source->open(request->source_position)) {
-            open_result = _async_completion_pending;
+            open_result = _async_completion_retry;
             request->source_open = true;
         } else {
             open_result = _async_completion_done;
@@ -509,7 +509,7 @@ e_async_completion cache_file_bulk_reader_handle_async_read(s_async_task *task, 
                 completion = _async_completion_done;
             } else {
                 cache_file_bulk_reader_update_hash_state(hash, &request->reader);
-                completion = _async_completion_pending;
+                completion = _async_completion_retry;
             }
         } else {
             bool success = false;

@@ -92,13 +92,13 @@ long c_gui_location_manager::get_pregame_lobby_name(e_gui_game_mode game_mode)
 void c_gui_location_manager::change_location(long screen_name)
 {
     bool can_change_location = false;
-    if (m_change_location_timer >= 30)
+    if (m_location_change_throttle_count >= 30)
         can_change_location = true;
     if (can_change_location)
     {
         long transition_type = 1;
         c_gui_screen_widget *location_screen = get_location_screen();
-        m_change_location_timer = 0;
+        m_location_change_throttle_count = 0;
         if (location_screen)
         {
             if (screen_name == _string_id_matchmaking_searching)
@@ -160,13 +160,13 @@ bool input_abstraction_input_frame_advanced();
 // @address 0x9bfb0 ?update@c_gui_location_manager@@QAAXXZ
 void c_gui_location_manager::update()
 {
-    if (!m_initialized)
+    if (!m_running)
         return;
     long network_location = user_interface_networking_get_current_location();
     unsigned long time = g_user_interface_globals.milliseconds.peek();
-    if (m_last_update_time != time)
+    if (m_location_change_throttle_time != time)
     {
-        long timer = m_change_location_timer;
+        long timer = m_location_change_throttle_count;
 #if !defined(_XBOX) || defined(__clang__)
         // tmp/probe (GAME-CHANGES "High-Hz UI location changes"): change_location waits 30 of the console's 60 Hz
         // frames (500 ms, 15 game ticks) between two location screens. Counted per pass, at 240 Hz it waited 125 ms
@@ -176,9 +176,9 @@ void c_gui_location_manager::update()
 #else
         if (timer < 30)
 #endif
-            m_change_location_timer = timer + 1;
+            m_location_change_throttle_count = timer + 1;
     }
-    m_last_update_time = time;
+    m_location_change_throttle_time = time;
     if (network_location == -1)
         return;
 #if defined(__clang__)
@@ -248,8 +248,8 @@ void c_gui_location_manager::update()
                     {
                         g_online_file_manager.m_active = true;
                         g_online_file_manager.m_refresh_queue = true;
-                        g_online_file_manager.m_active_transfer_tracker.m_status_dirty = true;
-                        ++g_online_file_manager.m_active_transfer_tracker.m_refresh_count;
+                        g_online_file_manager.m_active_transfer_tracker.m_need_refresh = true;
+                        ++g_online_file_manager.m_active_transfer_tracker.m_file_share_changed_dirty_token;
                     }
                     long screen_name = -1;
                     switch (network_location)

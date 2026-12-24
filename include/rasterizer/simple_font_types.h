@@ -31,7 +31,7 @@ struct s_font_data
 // first byte of g_simple_font_globals; render_text reads it back.
 struct s_simple_font_globals
 {
-    bool shadow_enabled;
+    bool render_drop_shadow;
 };
 }
 

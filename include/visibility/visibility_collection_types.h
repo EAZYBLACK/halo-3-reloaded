@@ -3,9 +3,9 @@
 
 enum e_collection_type
 {
-    _collection_type_0 = 0,
+    _visibility_collection_type_camera = 0,
     _collection_type_light = 1,
-    _collection_type_occlusion = 2,
+    _visibility_collection_type_lightmap_shadow = 2,
     _collection_type_1 = 256,
 };
 

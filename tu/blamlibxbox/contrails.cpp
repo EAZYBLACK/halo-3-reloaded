@@ -160,7 +160,7 @@ __forceinline long c_contrail_gpu::create(long owner)
     long index = datum_new((s_data_array *)g_contrail_gpu_data);
     c_contrail_gpu *gpu = &((c_contrail_gpu *)((s_data_array *)g_contrail_gpu_data)->data)[(unsigned short)index];
     gpu->contrail_index = owner;
-    gpu->first_row_index = -1;
+    gpu->row_head = -1;
     gpu->profile_count = 0;
     gpu->flags = 0;
     return index;
@@ -297,15 +297,15 @@ long c_contrail_system::create(unsigned char type, long definition_index, long o
         long index = datum_new(g_contrail_system_data);
         c_contrail_system *system = get(index);
         system->definition_index = definition_index;
-        system->type = type;
+        system->priority = type;
         system->owner = owner;
-        system->priority = priority;
-        system->location = (short)location;
+        system->event_block_index = priority;
+        system->event_counter = (short)location;
         system->first_location = -1;
         system->age = 0.0f;
         system->pulse_time = 0.0f;
         system->distance = 0.0f;
-        system->extra = extra;
+        system->camera_mode = extra;
         system->bsp_index = -1;
         system->lod = 0;
         system->set_flag(1, true);
@@ -339,7 +339,7 @@ static __forceinline void contrails_location_add_sibling(c_contrail_location *lo
 long c_contrail_system::add_contrail_location(const real_matrix4x3 *matrix, unsigned long seed)
 {
     long system_index = (this - (c_contrail_system *)g_contrail_system_data->data) | (identifier << 16);
-    long index = c_contrail_location::create(type, system_index, matrix, seed);
+    long index = c_contrail_location::create(priority, system_index, matrix, seed);
     if (index != -1) {
         if (first_location == -1) first_location = index;
         else {
@@ -356,7 +356,7 @@ void c_contrail_system::query_effect(float delta_time)
 {
     if (!(delta_time <= 0.0f))
         effect_update_contrail_system((s_effect_update_location *)this, delta_time);
-    unsigned long status = effect_get_event_status(owner, priority, location, &age);
+    unsigned long status = effect_get_event_status(owner, event_block_index, event_counter, &age);
     if (status >= 1) {
         if (status != 1)
             flags &= ~3;
@@ -390,7 +390,7 @@ long c_contrail_location::create(unsigned char type, long parent, const real_mat
         location->system_index = parent;
         location->contrail_index = -1;
         location->matrix = *matrix;
-        location->last_position = matrix->position;
+        location->origin = matrix->position;
         location->velocity = *global_zero_vector3d;
         const c_contrail_system *system = c_contrail_system::get(parent);
         const s_contrail_system_definition *definition =
@@ -458,7 +458,7 @@ extern "C" void contrail_location_pulse(c_contrail_location *location, float del
 {
     if (location != states->location) {
         states->location = location;
-        states->flags &= ~0x800u;
+        states->valid_states &= ~0x800u;
         states->update_states(0x800);
     }
     long index = location->contrail_index;
@@ -514,9 +514,9 @@ long c_contrail::create(unsigned char type, long parent, long definition_index, 
         contrail->random_seed = seed;
         for (long random_index = 0; random_index < 2; ++random_index)
             contrail->random[random_index] = contrail->real_internal_random_range(0.0f, 1.0f);
-        contrail->age = 0.0f;
-        contrail->distance = 0.0f;
-        contrail->position = *global_origin3d;
+        contrail->profile_accumulator = 0.0f;
+        contrail->length = 0.0f;
+        contrail->previous_profile_position = *global_origin3d;
         contrail->initial0 = (bool)((definition->flags >> 3) & 1) ? contrail->random[0] : 0.0f;
         contrail->initial1 = (bool)((definition->flags >> 4) & 1) ? contrail->random[1] : 0.0f;
         contrail->property0 = -1;
@@ -542,9 +542,9 @@ void c_contrail::destroy(long index)
     long gpu_index = contrail->gpu_index;
     if (gpu_index != -1) {
         c_contrail_gpu *gpu = c_contrail_gpu::get(gpu_index);
-        particle_block_delete_contrail_block(gpu->first_row_index, true);
+        particle_block_delete_contrail_block(gpu->row_head, true);
         gpu->profile_count = 0;
-        gpu->first_row_index = -1;
+        gpu->row_head = -1;
         gpu->flags = 0;
         ::datum_delete((s_data_array *)g_contrail_gpu_data, gpu_index);
     }
@@ -575,8 +575,8 @@ void c_contrail::create_profile(unsigned long queue_context, c_contrail_states *
         profile->set_temporary(temporary);
         if (!temporary) {
             flags |= 2;
-            position = profile->position;
-            distance = profile->cumulative_length;
+            previous_profile_position = profile->position;
+            length = profile->cumulative_length;
         }
         c_contrail_gpu *gpu = contrails_gpu_get(gpu_index);
         gpu->queue_profile(queue_context, (c_contrail_profile const *)profile, temporary);
@@ -604,12 +604,12 @@ void c_contrail::render() const
     states.set_contrail_system((const c_contrail_system *)(system_data + (unsigned short)location->system_index * sizeof(c_contrail_system)));
     if (c_contrail_location::get(location_index) != states.location) {
         states.location = c_contrail_location::get(location_index);
-        states.flags &= ~0x800u;
+        states.valid_states &= ~0x800u;
         states.update_states(0x800);
     }
     if (this != states.contrail) {
         states.contrail = this;
-        states.flags &= ~0x600u;
+        states.valid_states &= ~0x600u;
         states.update_states(0x600);
     }
     c_contrail_gpu::get(gpu_index)->render(&states);
@@ -902,8 +902,8 @@ static const float k_contrail_profile_epsilon = 0.0001f;
 extern "C" void contrail_create_profiles(c_contrail *contrail, unsigned long queue_context, c_contrail_states *states, bool temporary,
     const real_point3d *direction, float delta_distance)
 {
-    float end = contrail->distance + delta_distance;
-    float current = contrail->distance;
+    float end = contrail->length + delta_distance;
+    float current = contrail->length;
     const c_contrail_definition *definition = contrails_profile_definition_get(contrail);
     if ((bool)((contrail->flags >> 1) & 1) && (bool)((definition->flags >> 5) & 1)) {
         float first = definition->first_profile_distance;
@@ -936,11 +936,11 @@ void c_contrail::pulse(float delta_time, bool force, c_contrail_states *states)
         real_vector3d vector;
         real_point3d point;
     } direction;
-    direction.vector.i = location->matrix.position.x-position.x;
+    direction.vector.i = location->matrix.position.x-previous_profile_position.x;
     float location_z = location->matrix.position.z;
     float location_y = location->matrix.position.y;
-    direction.vector.j = location_y-position.y;
-    direction.vector.k = location_z-position.z;
+    direction.vector.j = location_y-previous_profile_position.y;
+    direction.vector.k = location_z-previous_profile_position.z;
     const c_contrail_system *system = (const c_contrail_system *)(system_data + (unsigned short)parent_system_index * sizeof(c_contrail_system));
     const s_contrail_system_definition *system_definition =
         (const s_contrail_system_definition *)((void *)tag_get(0, system->definition_index));
@@ -949,22 +949,22 @@ void c_contrail::pulse(float delta_time, bool force, c_contrail_states *states)
     if ((bool)((flags >> 1) & 1) && length <= k_contrail_profile_epsilon)
         return;
     float remaining_distance = length;
-    unsigned long type = c_contrail_system::get(contrails_profile_location_get(location_index)->system_index)->type;
+    unsigned long type = c_contrail_system::get(contrails_profile_location_get(location_index)->system_index)->priority;
     if (this != states->contrail) {
         states->contrail = this;
-        states->flags &= ~0x600u;
+        states->valid_states &= ~0x600u;
         states->update_states(0x600);
     }
     emission_rate = definition->emission_rate.evaluate(states);
-    age += emission_rate * delta_time;
+    profile_accumulator += emission_rate * delta_time;
     float one = 1.0f;
-    if (!(age < one)) {
-        float profile_distance = remaining_distance / age;
+    if (!(profile_accumulator < one)) {
+        float profile_distance = remaining_distance / profile_accumulator;
         do {
             contrail_create_profiles(this, type, states, false, &direction.point, profile_distance);
-            age -= one;
+            profile_accumulator -= one;
             remaining_distance -= profile_distance;
-        } while (age >= one);
+        } while (profile_accumulator >= one);
     }
     if ((bool)((flags >> 1) & 1) && remaining_distance <= k_contrail_profile_epsilon)
         return;
@@ -1005,7 +1005,7 @@ const real_argb_color k_contrail_profile_default_tint = { 0.0f, 1.0f, 1.0f, 1.0f
 // @address 0x2caf70 ?initialize_profile@c_contrail@@AAAXPAVc_contrail_profile@@PAVc_contrail_states@@PBTreal_point3d@@M@Z
 void c_contrail::initialize_profile(c_contrail_profile *profile, c_contrail_states *states, const real_point3d *direction, float distance)
 {
-    unsigned long state_flags = states->flags;
+    unsigned long state_flags = states->valid_states;
 
     const c_contrail_location *location = datum_get<c_contrail_location>(g_contrail_location_data, location_index);
     const c_contrail_system *system = datum_get<c_contrail_system>(g_contrail_system_data, location->system_index);
@@ -1014,7 +1014,7 @@ void c_contrail::initialize_profile(c_contrail_profile *profile, c_contrail_stat
     const c_contrail_definition *definition = &system_definition->contrails[definition_index];
 
     states->profile = profile;
-    states->flags = state_flags & 0xfffffffeu & 0xffffffc3u;
+    states->valid_states = state_flags & 0xfffffffeu & 0xffffffc3u;
     states->update_states(0x3d);
 
     float lifespan = definition->lifespan.evaluate(states);
@@ -1022,13 +1022,13 @@ void c_contrail::initialize_profile(c_contrail_profile *profile, c_contrail_stat
     profile->lifespan = lifespan;
 
     real_point3d offset;
-    offset.x = direction->x * distance + position.x;
-    offset.y = direction->y * distance + position.y;
-    offset.z = direction->z * distance + position.z;
+    offset.x = direction->x * distance + previous_profile_position.x;
+    offset.y = direction->y * distance + previous_profile_position.y;
+    offset.z = direction->z * distance + previous_profile_position.z;
     profile->position = offset;
 
     if ((bool)((flags >> 1) & 1))
-        profile->cumulative_length = this->distance + distance;
+        profile->cumulative_length = this->length + distance;
 
     real_argb_color sampled_tint;
     const real_argb_color *tint;
@@ -1042,9 +1042,9 @@ void c_contrail::initialize_profile(c_contrail_profile *profile, c_contrail_stat
     profile->color = *tint;
 
     if ((bool)((definition->flags >> 2) & 1))
-        profile->scale = system->pulse_time;
+        profile->initial_alpha = system->pulse_time;
     else
-        profile->scale = 1.0f;
+        profile->initial_alpha = 1.0f;
 
     profile->velocity = *global_zero_vector3d;
 }

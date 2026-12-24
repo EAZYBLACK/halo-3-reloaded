@@ -9,14 +9,14 @@
 #include "math/matrix_math_types.h"
 
 enum e_biped_flag {
-    _biped_flag_3 = 3,
-    _biped_kill_volume_damaged = 4,
+    _biped_pathfinding_ground_collision_valid_bit = 3,
+    _biped_falling_to_his_death_bit = 4,
     _biped_out_of_map = 5,
-    _biped_moving_turn_constraints = 6,
+    _biped_turn_on_pivot_point = 6,
     // Set by the climb program before a hard ping and by an interrupted custom animation; the dead program reads
     // them: 11 lets relaxation start without a relaxable contact, 12 resets the airborne state on activation.
-    _biped_dead_relax_without_contact = 11,
-    _biped_dead_reset_airborne_state = 12
+    _biped_request_immediate_ragdoll_bit = 11,
+    _biped_request_immediate_dead_airborne_bit = 12
 };
 
 struct _biped_datum {
@@ -32,15 +32,15 @@ struct _biped_datum {
     long pathfinding_instanced_geometry_index;              // (March biped_verify_surface_reference assert)
     long pathfinding_object_index;
     unsigned long pathfinding_bsp_reference;                // (same assert)
-    real_point3d position;
-    real_vector3d ground_normal;
+    real_point3d pathfinding_point;
+    real_vector3d pathfinding_ground_collision_normal;
     real_point3d ground_point;
-    long last_airborne_speech_time;
+    long last_falling_communication_time;
     long bump_object_index;
     signed char bump_ticks;
     signed char jump_control_ticks;
     unsigned char stun_ticks;
-    signed char footstep_volume;
+    signed char last_known_speed_scale;
     float lean_input;
     // Filler between the lean input and the camera offset; no in-tree reader uses these bytes.
     char camera_offset_padding[0x4b4 - 0x498];
@@ -51,13 +51,13 @@ struct _biped_datum {
     // Simulation interpolation storage.
     s_object_block_reference simulation_interpolation;
     real_point3d following_camera_offset;
-    real_vector3d previous_ground_normal;
-    float moving_turn_scale;
-    float moving_turn_remaining_angle;
-    real_point3d moving_turn_position;
-    real_vector2d velocity;
-    real_matrix4x3 camera_c;
-    real_matrix4x3 camera_d;
+    real_vector3d ground_fit_normal;
+    float pivot_on_foot_scale;
+    float pivot_on_foot_scale_boost;
+    real_point3d pivot_point;
+    real_vector2d pivot_fixup;
+    real_matrix4x3 left_foot_target;
+    real_matrix4x3 right_foot_target;
     union {
         struct {
             real_point3d leap_destination;                  // (leap_anticipation_submit)
@@ -76,13 +76,13 @@ struct _biped_datum {
         };
         real_matrix4x3 node_matrix_history[3];
     };
-    float landing_root_offset;
-    float aiming_vector_magnitude;
-    real_vector3d aiming_vector;
-    union { float scale; float gravity_scale; };
-    long swarm_actor_index;                                 // (hs_function swarm branch)
+    float landing_recovery_offset;
+    float pendulum_scale;
+    real_vector3d pendulum_vector;
+    float gravity_scale;
+    long character_definition_index;                                 // (hs_function swarm branch)
     short squad_index;
-    unsigned char falling_danger_cooldown;
+    unsigned char airborne_intentional_ticks;
     unsigned char combat_status;
 };
 
@@ -94,15 +94,15 @@ struct biped_datum {
 };
 
 typedef char biped_types_size[(sizeof(biped_datum) == 0x6b4) ? 1 : -1];
-typedef char biped_types_speech_time_offset[(offsetof(biped_datum, biped.last_airborne_speech_time) == 0x488) ? 1 : -1];
-typedef char biped_types_falling_cooldown_offset[(offsetof(biped_datum, biped.falling_danger_cooldown) == 0x6b2) ? 1 : -1];
+typedef char biped_types_speech_time_offset[(offsetof(biped_datum, biped.last_falling_communication_time) == 0x488) ? 1 : -1];
+typedef char biped_types_falling_cooldown_offset[(offsetof(biped_datum, biped.airborne_intentional_ticks) == 0x6b2) ? 1 : -1];
 typedef char biped_types_offset_unit[(offsetof(biped_datum, unit) == 0x160) ? 1 : -1];
 typedef char biped_types_offset_biped[(offsetof(biped_datum, biped) == 0x448) ? 1 : -1];
 typedef char biped_types_offset_physics[(offsetof(biped_datum, biped.physics) == 0x4c0) ? 1 : -1];
 typedef char biped_types_offset_camera[(offsetof(biped_datum, biped.following_camera_offset) == 0x544) ? 1 : -1];
 typedef char biped_types_offset_leap_destination[(offsetof(biped_datum, biped.leap_destination) == 0x5e0) ? 1 : -1];
 typedef char biped_types_offset_leap_velocity[(offsetof(biped_datum, biped.leap_velocity) == 0x5ec) ? 1 : -1];
-typedef char biped_types_offset_swarm_actor[(offsetof(biped_datum, biped.swarm_actor_index) == 0x6ac) ? 1 : -1];
+typedef char biped_types_offset_swarm_actor[(offsetof(biped_datum, biped.character_definition_index) == 0x6ac) ? 1 : -1];
 
 typedef char biped_types_offset_gravity_scale[(offsetof(biped_datum, biped.gravity_scale) == 0x6a8) ? 1 : -1];
 typedef char biped_types_offset_squad[(offsetof(biped_datum, biped.squad_index) == 0x6b0) ? 1 : -1];

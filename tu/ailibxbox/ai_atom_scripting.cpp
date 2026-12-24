@@ -132,7 +132,7 @@ static const long k_cs_custom_animation_impulses[21] = {
 
 static __forceinline void ai_atom_scripting_action_clear(c_ai_action *action)
 {
-    action->type = 0;
+    action->ai_action = 0;
     action->point_valid = false;
     action->b5 = false;
     action->ticks = 0;
@@ -143,7 +143,7 @@ static __forceinline void ai_atom_scripting_action_clear(c_ai_action *action)
 
 static __forceinline void ai_atom_scripting_action_setup_animation(c_ai_action *action, const c_ai_direction *direction, long animation)
 {
-    action->type = 5;
+    action->ai_action = 5;
     action->point_valid = false;
     if (direction)
         action->direction = *direction;
@@ -744,13 +744,13 @@ void cs_move_in_direction(long script_index, bool blocking, float angle, float p
     command->angle = angle;
     command->object_index = -1;
     if (!(fabs(direction) > 45.0f))
-        command->index = 0;
+        command->atom_modifier = 0;
     else if (direction > 0.0f && direction < 135.0f)
-        command->index = 1;
+        command->atom_modifier = 1;
     else if (direction < 0.0f && direction > -135.0f)
-        command->index = 2;
+        command->atom_modifier = 2;
     else if (fabs(direction) >= 135.0f)
-        command->index = 3;
+        command->atom_modifier = 3;
 }
 
 
@@ -767,21 +767,21 @@ void cs_start_custom_animation_internal(long actor_index, long script_index, boo
             ai_atom_scripting_action_request_clear(&request);
             request.action = 1;
             request.custom_animation.animation = animation;
-            request.custom_animation.variant = variant;
+            request.custom_animation.animation_name_id = variant;
             request.custom_animation.interpolate = interpolate;
-            request.custom_animation.target = -1;
-            request.custom_animation.no_command = no_command;
-            request.custom_animation.b30 = b30;
-            request.custom_animation.has_facing = false;
-            request.custom_animation.b0d = true;
+            request.custom_animation.relative_object_index = -1;
+            request.custom_animation.enable_looping = no_command;
+            request.custom_animation.animate_to_death = b30;
+            request.custom_animation.alignment_and_position_valid = false;
+            request.custom_animation.hold_last_frame = true;
             if (valid_point_ref(point_ref))
             {
                 cs_point *point = TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((unsigned short)(point_ref >> 16))->points, (unsigned short)point_ref, cs_point);
                 ai_point_get_position(&point->position, &request.custom_animation.position);
-                vector3d_from_euler_angles2d(&request.custom_animation.facing, &point->facing);
-                request.custom_animation.facing.k = 0.0f;
-                if (normalize3d(&request.custom_animation.facing) > 0.0f)
-                    request.custom_animation.has_facing = true;
+                vector3d_from_euler_angles2d(&request.custom_animation.alignment, &point->facing);
+                request.custom_animation.alignment.k = 0.0f;
+                if (normalize3d(&request.custom_animation.alignment) > 0.0f)
+                    request.custom_animation.alignment_and_position_valid = true;
             }
             if (action_submit(actor->unit_index, &request))
             {
@@ -846,11 +846,11 @@ void cs_posture_set(long actor_index, long script_index, long posture, bool ente
             {
                 action_request request;
                 ai_atom_scripting_action_request_clear(&request);
-                request.posture.has_position = false;
-                request.posture.posture = posture;
-                request.posture.a = enter;
+                request.posture.point_and_alignment_valid = false;
+                request.posture.mode_name = posture;
+                request.posture.immediate = enter;
                 request.action = 11;
-                request.posture.b = info->locked;
+                request.posture.use_posture_physics = info->locked;
                 if (action_submit(actor->unit_index, &request))
                 {
                     command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);

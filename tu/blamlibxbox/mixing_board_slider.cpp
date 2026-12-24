@@ -45,15 +45,15 @@ void c_mixing_board_slider::move_to_target(e_slider_target_positions target_posi
     movement_pattern = (e_slider_movement_pattern)PIN(movement_pattern, 0, 6);
     if (target_position == slider->m_target_position && movement_pattern == slider->m_movement_pattern)
     {
-        slider->m_initial_velocity = slider->m_initial_velocity > duration ? duration : slider->m_initial_velocity;
+        slider->m_seconds_remaining = slider->m_seconds_remaining > duration ? duration : slider->m_seconds_remaining;
     }
     else
     {
         slider->m_target_position = target_position;
         slider->m_movement_pattern = movement_pattern;
-        slider->m_velocity = duration;
-        slider->m_initial_velocity = duration;
-        slider->m_start_position = slider->m_position;
+        slider->m_total_seconds = duration;
+        slider->m_seconds_remaining = duration;
+        slider->m_starting_value = slider->m_value;
     }
 }
 
@@ -64,7 +64,7 @@ void c_mixing_board_slider::snap_to_position(float position)
 {
     freeze();
     position = clamp_to_unit_space(position);
-    m_position.import_real(position);
+    m_value.import_real(position);
 }
 
 // @address 0x7bd824 k_mixing_board_slider_targets
@@ -147,34 +147,34 @@ __forceinline bool c_mixing_board_slider::update()
     {
         const t_short_fixed<13> &target_entry = k_mixing_board_slider_targets[target_position];
         t_short_fixed<13> target = target_entry;
-        if (m_position.m_value != target.m_value)
+        if (m_value.m_value != target.m_value)
         {
-            if (m_velocity.m_value != 0)
+            if (m_total_seconds.m_value != 0)
             {
                 t_short_fixed<8> tick;
                 mixing_board_slider_import_duration(&tick, mixing_board_slider_seconds_per_tick());
-                if (m_initial_velocity > tick)
+                if (m_seconds_remaining > tick)
                 {
-                    float remaining = m_initial_velocity.export_real();
+                    float remaining = m_seconds_remaining.export_real();
                     remaining -= mixing_board_slider_seconds_per_tick();
-                    float start = m_start_position.export_real();
+                    float start = m_starting_value.export_real();
                     float distance = target.export_real() - start;
-                    float fraction = 1.0f - remaining / m_velocity.export_real();
+                    float fraction = 1.0f - remaining / m_total_seconds.export_real();
                     fraction = evaluate_slider_movement_pattern(fraction, m_movement_pattern);
-                    short old_position = m_position.m_value;
+                    short old_position = m_value.m_value;
                     float position = fraction * distance + start;
-                    m_position.import_real(position);
-                    short start_position = m_start_position.m_value;
+                    m_value.import_real(position);
+                    short start_position = m_starting_value.m_value;
                     short lower = start_position > target.m_value ? target.m_value : start_position;
                     short upper = start_position > target.m_value ? start_position : target.m_value;
-                    m_position.m_value = PIN(m_position.m_value, lower, upper);
-                    mixing_board_slider_import_duration(&m_initial_velocity, remaining);
-                    if (m_position.m_value == old_position)
+                    m_value.m_value = PIN(m_value.m_value, lower, upper);
+                    mixing_board_slider_import_duration(&m_seconds_remaining, remaining);
+                    if (m_value.m_value == old_position)
                     {
-                        if (m_position.m_value < target.m_value)
-                            m_position.m_value++;
-                        else if (m_position.m_value > target.m_value)
-                            m_position.m_value--;
+                        if (m_value.m_value < target.m_value)
+                            m_value.m_value++;
+                        else if (m_value.m_value > target.m_value)
+                            m_value.m_value--;
                         else
                             snap_to_target(m_target_position);
                     }

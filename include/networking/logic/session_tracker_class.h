@@ -48,7 +48,7 @@ private:
         if (!session->flags.test(_session_tracker_session_undesirable_bit)) {
             session->flags.set(_session_tracker_session_undesirable_bit, true);
             session->undesirable_reason = reason;
-            m_flags.set(_session_tracker_allocated_bit, true);
+            m_flags.set(_session_tracker_sort_required_bit, true);
         }
     }
     __forceinline void add_session_to_unsuitable_sessions(const s_transport_secure_identifier *session_id) {
@@ -64,7 +64,7 @@ private:
     __forceinline void clear_qos_attempt(long index) {
         s_session_tracker_qos_attempt *attempt = &m_qos_attempts[index];
         attempt->target_count = 0;
-        attempt->start_time = 0;
+        attempt->attempt_timestamp = 0;
         attempt->qos_index = -1;
         attempt->qos_type = -1;
     }
@@ -74,8 +74,8 @@ private:
     void update_sessions_for_refresh();
     __forceinline void release_qos_attempt(long index);
     __forceinline long get_maximum_qos_target_count(e_transport_qos_type qos_type);
-    long m_state;
     long m_sort_method;
+    long m_expected_qos_data_type;
 public:
     c_flags_no_init<e_session_tracker_flags,unsigned char,2> m_flags;
 private:
@@ -87,7 +87,7 @@ private:
     long m_unsuitable_session_maximum;
     long m_unsuitable_session_storage_size;
     s_transport_secure_identifier *m_unsuitable_sessions;
-    long m_maximum_qos_attempt_count;
+    long m_maximum_qos_tasks;
     c_static_array<s_session_tracker_qos_attempt,10> m_qos_attempts;
 };
 

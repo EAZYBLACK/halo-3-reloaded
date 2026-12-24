@@ -255,7 +255,7 @@ static __forceinline void weapon_object_build_creation_data(long object_index, s
     creation->definition_index = object->item.object.definition_index;
     creation->scenario_datum_index = object->item.object.scenario_datum_index;
     creation->map_variant_index = object->item.object.map_variant_index;
-    creation->allow_duplicate_scenario_objects = (object->item.object.flags_d6 >> 2) & 1;
+    creation->object_respawned = (object->item.object.flags_d6 >> 2) & 1;
     creation->child_variant_index = object->item.object.marker;
 }
 static __forceinline void weapon_item_build_creation_data(long object_index, long creation_data_size, void *creation_data)
@@ -706,7 +706,7 @@ void c_simulation_weapon_fire_event_definition::prepare_event_data_for_gameworld
     memset(aim_target, 0, sizeof(*aim_target));
     aim_target->object_index = -1;
     aim_target->model_index = -1;
-    aim_target->target_index = -1;
+    aim_target->player_index = -1;
     ::simulation_game_reconstruct_predicted_aim_assist(&fire->predicted_aim_assist,
         aim_target);
     for (long i = 0; i < fire->impact_target_count; ++i) {
@@ -729,9 +729,9 @@ void c_simulation_weapon_reload_event_definition::write_description_to_string(c_
 void c_simulation_weapon_reload_event_definition::event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool quantize)
 {
     s_simulation_weapon_reload_event_data const *data = (s_simulation_weapon_reload_event_data const *)payload;
-    packet->write_bool("reload-primary", data->primary);
-    packet->write_bool("reload-secondary", data->secondary);
-    packet->write_bool("reload-tertiary", data->tertiary);
+    packet->write_bool("reload-primary", data->interrupt);
+    packet->write_bool("reload-secondary", data->reload_primary);
+    packet->write_bool("reload-tertiary", data->reload_secondary);
 }
 
 // 0x439430
@@ -739,9 +739,9 @@ void c_simulation_weapon_reload_event_definition::event_payload_encode(long payl
 bool c_simulation_weapon_reload_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize)
 {
     s_simulation_weapon_reload_event_data *data = (s_simulation_weapon_reload_event_data *)payload;
-    data->primary = packet->read_bool("reload-primary");
-    data->secondary = packet->read_bool("reload-secondary");
-    data->tertiary = packet->read_bool("reload-tertiary");
+    data->interrupt = packet->read_bool("reload-primary");
+    data->reload_primary = packet->read_bool("reload-secondary");
+    data->reload_secondary = packet->read_bool("reload-tertiary");
     return true;
 }
 
@@ -782,16 +782,16 @@ bool c_simulation_weapon_reload_event_definition::apply_game_event(long event_in
                 bool disabled = (object->object.damage_flags >> 2) & 1;
                 if (!disabled)
                 {
-                    if (!data->primary)
+                    if (!data->interrupt)
                     {
                         simulation_game_weapons_interrupt_action(unit_index, 60);
                         simulation_game_weapons_interrupt_action(unit_index, 56);
                         simulation_game_weapons_interrupt_action(unit_index, 57);
                     }
-                    if (data->secondary)
+                    if (data->reload_primary)
                     {
                         long weapon_index = simulation_game_weapons_unit_weapon(unit_index, 0);
-                        if (data->primary)
+                        if (data->interrupt)
                         {
                             simulation_game_weapons_interrupt_action(unit_index, 61);
                             simulation_game_weapons_interrupt_action(unit_index, 62);
@@ -808,10 +808,10 @@ bool c_simulation_weapon_reload_event_definition::apply_game_event(long event_in
                             action_submit_event(unit_index, 61);
                         }
                     }
-                    if (data->tertiary)
+                    if (data->reload_secondary)
                     {
                         long weapon_index = simulation_game_weapons_unit_weapon(unit_index, 1);
-                        if (data->primary)
+                        if (data->interrupt)
                         {
                             simulation_game_weapons_interrupt_action(unit_index, 61);
                             simulation_game_weapons_interrupt_action(unit_index, 62);
@@ -828,14 +828,14 @@ bool c_simulation_weapon_reload_event_definition::apply_game_event(long event_in
                             action_submit_event(unit_index, 63);
                         }
                     }
-                    if (data->primary)
+                    if (data->interrupt)
                     {
-                        simulation_action_unit_reload_interrupt(unit_index, data->secondary, data->tertiary);
+                        simulation_action_unit_reload_interrupt(unit_index, data->reload_primary, data->reload_secondary);
                         applied = true;
                     }
                     else
                     {
-                        simulation_action_unit_reload(unit_index, data->secondary, data->tertiary);
+                        simulation_action_unit_reload(unit_index, data->reload_primary, data->reload_secondary);
                         applied = true;
                     }
                 }
@@ -1318,13 +1318,13 @@ bool c_simulation_weapon_effect_event_definition::apply_game_event(long event_in
             {
                 s_effect_vector vectors[5];
                 vectors[0].point = vectors[1].point = vectors[2].point = vectors[3].point = vectors[4].point = data->position;
-                vectors[0].vector = *global_up3d;
-                vectors[1].vector = *global_down3d;
-                vectors[2].vector = *global_up3d;
-                vectors[3].vector.i = -0.0f;
-                vectors[3].vector.j = -0.0f;
-                vectors[3].vector.k = -1.0f;
-                vectors[4].vector = *global_up3d;
+                vectors[0].forward = *global_up3d;
+                vectors[1].forward = *global_down3d;
+                vectors[2].forward = *global_up3d;
+                vectors[3].forward.i = -0.0f;
+                vectors[3].forward.j = -0.0f;
+                vectors[3].forward.k = -1.0f;
+                vectors[4].forward = *global_up3d;
                 vectors[0].marker_name = _string_id_forward;
                 vectors[1].marker_name = _string_id_gravity;
                 vectors[2].marker_name = _string_id_up;
@@ -1445,7 +1445,7 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
                             memcpy(&gunner_unit->unit.targeting, &weapon_fire_data->aim_assist, sizeof(gunner_unit->unit.targeting));
                         const s_weapon_barrel_definition *barrel_definition =
                             simulation_game_weapons_fire_barrel_definition_get(definition, weapon_fire_data->barrel_index);
-                        if (barrel_definition->barrel_flags.test(_weapon_barrel_tracks_target) && weapon_fire_data->tracked_data_valid)
+                        if (barrel_definition->barrel_flags.test(_weapon_barrel_fires_locked_projectiles_bit) && weapon_fire_data->tracked_data_valid)
                         {
                             object_index = simulation_gamestate_entity_get_object_index(weapon_fire_data->tracked_gamestate_index);
                             long tracked_object_index = object_index;

@@ -20,13 +20,13 @@ public:
         void *context, c_animation_channel *channel, bool refresh);
 public:
     s_vehicle_engine engine;
-    c_animation_id turn;
-    c_animation_id wheel;
+    c_animation_id ground_speed_animation_id;
+    c_animation_id turn_animation_id;
     char spare_before_turn_angle[0x28 - 0x1c];
-    float turn_angle;
+    float wheel;
     float wheel_speed;
-    float wheel_position;
-    float steering_fraction;
+    float turn;
+    float bank;
     c_vehicle_stop_counter stop_counter;
     c_vehicle_braking_counter braking_counter;
     bool e_braking;

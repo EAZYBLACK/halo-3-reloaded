@@ -175,18 +175,18 @@ static bool campaign_seek_seat(long user, long self, const unit_datum *me, const
         for (short i = 0; i < count; ++i) {
             const unit_seat_source &s = seats[i];
             const unit_datum *rider = bot_unit(unit_seat_get_occupant(s.unit_index, s.seat_index));
-            if (!rider || !s.definition)
+            if (!rider || !s.seat)
                 continue;
             if (bot_is_enemy_team(me->unit.team, rider->unit.team))
                 hostile = true;
-            if (s.definition->is_driver_seat())
+            if (s.seat->is_driver_seat())
                 driven = true;
         }
         if (hostile)
             continue;
         for (short i = 0; i < count; ++i) {
             const unit_seat_source &s = seats[i];
-            const unit_seat *def = s.definition;
+            const unit_seat *def = s.seat;
             if (!def || (def->flags & (1ul << 11)) || unit_seat_get_occupant(s.unit_index, s.seat_index) != NONE ||
                 campaign_reserved(user, s.unit_index, s.seat_index, now))
                 continue;

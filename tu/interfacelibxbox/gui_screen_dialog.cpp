@@ -52,7 +52,7 @@ long g_gui_last_dialog_name;
 
 __forceinline c_dialog_result_message::c_dialog_result_message(long screen_name,
     e_controller_index controller, e_window_index window, long dialog_name, e_gui_dialog_choice choice)
-    : c_message(_message_type_dialog_result, screen_name, controller, window), m_dialog_result(choice), m_dialog_name(dialog_name)
+    : c_message(_message_type_screen_custom, screen_name, controller, window), m_dialog_result(choice), m_dialog_name(dialog_name)
 {
 }
 
@@ -63,11 +63,11 @@ static __forceinline void update_placeable_object(c_gui_widget *child, long inde
     {
         s_game_engine_globals *g = tls_game_engine_globals();
         c_gui_placeable_object_datasource::s_sandbox_placeable_object definition = list->get_placeable_object(index);
-        c_map_variant *variant = &g->map_info;
+        c_map_variant *variant = &g->runtime_map_variant;
         long budget = map_variant_find_quota_index(variant, definition.object_definition_index);
         if (budget != -1)
         {
-            s_variant_quota *entry = &g->map_info.quotas[budget];
+            s_variant_quota *entry = &g->runtime_map_variant.quotas[budget];
             if (entry->placed_on_map >= entry->maximum_allowed ||
                 (variant->current_budget + entry->price > variant->maximum_budget &&
                     entry->maximum_count <= entry->placed_on_map))
@@ -87,7 +87,7 @@ bool c_dialog_screen_widget_dialog_items_datasource::get_string_id_value(long in
     bool found = false;
     if (index >= 0 && index < m_current_item_count && name == _string_id_name)
     {
-        *value = m_values[index];
+        *value = m_item_names[index];
         found = true;
     }
     return found;

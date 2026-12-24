@@ -27,16 +27,16 @@ struct s_character_physics_ground_definition
 // Flying parameters: bank angle and timing, pitch ratio, and angular limits.
 struct s_character_physics_flying_definition
 {
-    float bank_angle;
+    float flying_bank_amount;
     float bank_apply_time;
     float bank_decay_time;
-    float pitch_ratio;
-    float maximum_velocity;
-    float maximum_sidestep_velocity;
+    float flying_pitch_amount;
+    float flying_velocity;
+    float flying_sidestep_velocity;
     float acceleration;
     float deceleration;
-    float angular_velocity_maximum;
-    float angular_acceleration_maximum;
+    float flying_angular_velocity;
+    float flying_angular_acceleration;
     float crouch_velocity_modifier;
     long flags;
 };
@@ -51,7 +51,7 @@ struct s_character_physics_definition
     float height_crouching;
     float radius;
     float mass;
-    long living_material_name;
+    long collision_global_material_name;
     long dead_material_name;
     short living_global_material_index;
     short dead_global_material_index;

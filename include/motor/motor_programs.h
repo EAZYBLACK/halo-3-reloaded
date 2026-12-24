@@ -11,12 +11,12 @@ class c_motor_task;
 // Shared task table describing each motor task's callbacks.
 // March's named task records have a 0x20-byte stride. The 0x0c slot is not read by these users.
 struct s_motor_task_definition {
-    e_motor_task task;
+    e_motor_task type;
     const char *name;
     e_motor_result (*submit)(long object_index, const c_motor_request *request);
     unsigned long : 32;
-    bool (*can_interrupt)(long object_index, c_motor_task *task);
-    void (*animation_event)(long object_index, c_motor_task *task, long event);
+    bool (*update)(long object_index, c_motor_task *task);
+    void (*motor_event)(long object_index, c_motor_task *task, long event);
     void (*interrupted)(long object_index, c_motor_task *task);
     bool (*finished)(long object_index, c_motor_task *task);
 };

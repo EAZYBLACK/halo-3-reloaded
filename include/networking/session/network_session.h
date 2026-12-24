@@ -117,9 +117,9 @@ class c_network_session : public c_network_channel_owner
 public:
     enum e_session_message_transmission_type
     {
-        _session_message_transmission_type_direct = 0,
-        _session_message_transmission_type_direct_only = 1,
-        _session_message_transmission_type_all = 2,
+        _session_message_reliable = 0,
+        _session_message_out_of_band = 1,
+        _session_message_fastest = 2,
     };
 
     c_network_session();

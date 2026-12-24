@@ -555,7 +555,7 @@ extern "C" void network_update(void)
         for (unsigned long session_index = 0; session_index < 8; ++session_index)
         {
             unsigned long flags = online_session_manager_globals.sessions[session_index].flags;
-            if ((flags & (1ul << _online_managed_session_created_bit)))
+            if ((flags & (1ul << _online_managed_session_allocated_bit)))
                 managed_session_process_pending_operations(session_index);
         }
         network_update_online_users();
@@ -568,7 +568,7 @@ extern "C" void network_update(void)
         network_session_update_team_indices();
         if (network_arbitration_globals.status == 1)
         {
-            switch (g_online_arbitration_globals.registration->get_task_state())
+            switch (g_online_arbitration_globals.arbitration_overlapped_task->get_task_state())
             {
             case 0:
             case 5:
@@ -709,10 +709,10 @@ static __forceinline void network_globals_register_message(c_network_message_typ
 static __forceinline bool network_globals_initialize_link(c_network_link *link)
 {
     c_network_link *storage = link;
-    storage->m_game_sent_statistics.initialize(2000);
-    storage->m_game_received_statistics.initialize(2000);
-    storage->m_wire_sent_statistics.initialize(2000);
-    storage->m_wire_received_statistics.initialize(2000);
+    storage->m_packets_transmitted.initialize(2000);
+    storage->m_packets_received.initialize(2000);
+    storage->m_upstream_bandwidth.initialize(2000);
+    storage->m_downstream_bandwidth.initialize(2000);
     if (transport_available(network_globals_online_storage().transport))
         link->create_endpoints();
     storage->m_initialized = true;
@@ -965,7 +965,7 @@ void network_initialize()
             {
                 memset(&g_online_arbitration_globals, 0, sizeof(g_online_arbitration_globals));
                 transport_register_transition_functions(network_startup_transport, network_shutdown_transport, 0, 0);
-                g_online_arbitration_globals.registration
+                g_online_arbitration_globals.arbitration_overlapped_task
                     = new (0, 0, _overlapped_allocation_marker) c_arbitration_overlapped_task(0, 0);
                 g_online_arbitration_globals.initialized = true;
                 online_statistics_initialize();
@@ -985,7 +985,7 @@ void network_initialize()
                 c_network_storage_manifest *storage_manifest = network_storage_manifest_get();
                 if (storage_manifest)
                 {
-                    storage_manifest->m_expiration_time = 0;
+                    storage_manifest->m_next_refresh_time_milliseconds = 0;
                     storage_manifest->m_manifest = 0;
                     storage_manifest->m_downloader.c_http_blf_simple_downloader<s_online_file_manifest>::c_http_blf_simple_downloader();
                     storage_manifest->m_downloader.set_automatic_retries_enabled(true);
@@ -1041,7 +1041,7 @@ void network_dispose()
         overlapped_track_delete(g_online_lsp_globals.search_task);
         g_online_lsp_globals.search_task = 0;
         memset(&g_online_url_name_globals, 0, sizeof(g_online_url_name_globals));
-        overlapped_track_delete(static_cast<c_overlapped_task *>(g_online_arbitration_globals.registration));
+        overlapped_track_delete(static_cast<c_overlapped_task *>(g_online_arbitration_globals.arbitration_overlapped_task));
         memset(&g_online_arbitration_globals, 0, sizeof(g_online_arbitration_globals));
         online_statistics_dispose();
         overlapped_track_delete(online_session_search_globals.search_task);

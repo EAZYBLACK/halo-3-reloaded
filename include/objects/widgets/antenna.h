@@ -35,13 +35,13 @@ struct antenna_vertex {
 struct antenna_datum {
     long header;
     bool active;
-    bool initialized;
+    bool first_update;
     long tag_index;
     long object_index;
-    real_point3d position;
+    real_point3d last_attachment_location;
     antenna_vertex vertices[2];
-    long last_update_time;
-    real_vector3d acceleration;
+    long last_update_index;
+    real_vector3d attachment_vector;
 };
 
 typedef char antenna_vertex_size[(sizeof(antenna_vertex) == 0x1c) ? 1 : -1];

@@ -271,8 +271,8 @@ extern const char k_juggernaut_player_component_name[], k_juggernaut_timer_compo
 struct s_king_engine_state_data
 {
     s_game_engine_state_data globals;
-    short first;
-    unsigned short second;
+    short hill_timer;
+    unsigned short players_in_hill;
 };
 
 extern "C" {
@@ -300,7 +300,7 @@ struct s_oddball_engine_state_data
     c_static_array<long, 5> spawn_timers;
     c_static_array<real_point3d, 5> spawn_positions;
     c_static_array<short, 5> reset_timers;
-    c_static_array<short, 5> owner_player_indices;
+    c_static_array<short, 5> ball_owner_player_absolute_index;
     c_static_array<char, 5> ball_seconds;
 };
 

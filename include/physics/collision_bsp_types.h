@@ -22,8 +22,8 @@ struct collision_surface
     short plane;
     unsigned short first_edge;
     short material;
-    short breakable_surface_bit;
-    short breakable_surface;
+    short breakable_surface_index;
+    short breakable_surface_set_index;
     unsigned char flags;
     unsigned char best_plane_calculation_vertex_index;
 };
@@ -49,8 +49,8 @@ typedef char collision_bsp_edges_offset[(offsetof(collision_bsp, edges) == 0x48)
 typedef char collision_bsp_vertices_offset[(offsetof(collision_bsp, vertices) == 0x54) ? 1 : -1];
 #endif
 typedef char collision_surface_size[(sizeof(collision_surface) == 12) ? 1 : -1];
-typedef char collision_surface_breakable_bit_offset[(offsetof(collision_surface, breakable_surface_bit) == 6) ? 1 : -1];
-typedef char collision_surface_breakable_offset[(offsetof(collision_surface, breakable_surface) == 8) ? 1 : -1];
+typedef char collision_surface_breakable_bit_offset[(offsetof(collision_surface, breakable_surface_index) == 6) ? 1 : -1];
+typedef char collision_surface_breakable_offset[(offsetof(collision_surface, breakable_surface_set_index) == 8) ? 1 : -1];
 typedef char collision_surface_flags_offset[(offsetof(collision_surface, flags) == 10) ? 1 : -1];
 typedef char collision_surface_best_vertex_offset[(offsetof(collision_surface, best_plane_calculation_vertex_index) == 11) ? 1 : -1];
 typedef char collision_edge_size[(sizeof(collision_edge) == 12) ? 1 : -1];

@@ -458,9 +458,9 @@ void c_game_director::update(float dt)
                 changed = true;
             }
             if (perspective == 0)
-                set_camera_mode(_camera_mode_first_person, changed ? 0.0f : g_camera_globals.orbiting_camera_switch_transition_time, 0);
+                set_camera_mode(_camera_mode_first_person, changed ? 0.0f : g_camera_globals.game_director_exit_vehicle_transition_time, 0);
             else
-                set_camera_mode(_camera_mode_following, changed ? 0.0f : g_camera_globals.following_camera_transition_time, 0);
+                set_camera_mode(_camera_mode_following, changed ? 0.0f : g_camera_globals.game_director_enter_vehicle_transition_time, 0);
             director_dispose_controller_screen(this);
         }
 

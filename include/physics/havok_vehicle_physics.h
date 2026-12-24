@@ -27,12 +27,12 @@ struct s_havok_vehicle_anti_gravity_point_definition
 
 enum e_friction_point_definition_flags
 {
-    _friction_point_definition_flag0,
-    _friction_point_definition_flag1,
-    _friction_point_definition_flag2,
-    _friction_point_definition_flag3,
-    _friction_point_definition_flag4,
-    _friction_point_definition_flag5
+    _friction_point_definition_gets_damage_from_region_bit,
+    _friction_point_powered_bit,
+    _friction_point_front_turning_bit,
+    _friction_point_rear_turning_bit,
+    _friction_point_attached_to_e_brake_bit,
+    _friction_point_can_be_destroyed_bit
 };
 
 struct s_havok_vehicle_friction_point_definition
@@ -123,39 +123,39 @@ struct s_friction_vehicle_physics_point_datum
     long object_index;
     bool grounded;
     bool sliding;
-    bool destroyed;
+    bool emergency_braking;
     bool braking;
-    float compression;
+    float ground_depth;
     float current_radius;
-    float normal_force;
-    float forward_velocity;
-    float lateral_speed;
-    real_vector3d spring_force;
+    float normal_force_magnitude;
+    float ground_friction_velocity;
+    float ground_tire_relative_velocity;
+    real_vector3d normal_force;
     real_vector3d normal;
-    real_point3d position;
-    long surface_index;
+    real_point3d ground_position;
+    long plane_object_index;
     c_global_material_type material;
     char padc6[1];
-    bool use_surface_material;
+    bool disabled;
     char padc8[0xec - 0xc8];
 };
 
 struct s_havok_vehicle_physics_instance
 {
-    long object_index;
-    s_havok_vehicle_physics_definition *definition;
+    long vehicle_index;
+    s_havok_vehicle_physics_definition *physics;
     real_matrix4x3 world_matrix;
     real_matrix3x3 inertia_tensor;
     real_point3d center_of_mass;
     float mass;
-    float load_torque;
+    float wheel_total_frictional_torque;
     real_vector3d throttle;
     float steering;
-    bool destroyed;
-    bool upside_down;
-    unsigned char update_flag;
-    long previous_active_anti_gravity_point_count;
-    long previous_grounded_friction_point_count;
+    bool is_e_braking;
+    bool antigravity_disabled;
+    unsigned char cache_invalid;
+    long anti_gravity_points_on_slip_surface_count;
+    long friction_points_on_slip_surface_count;
     s_havok_vehicle_anti_gravity_point anti_gravity_points[16];
     s_friction_vehicle_physics_point_datum friction_points[16];
 };
@@ -183,7 +183,7 @@ typedef char havok_vehicle_physics_center_of_mass_offset[
 typedef char havok_vehicle_physics_mass_offset[
     (sizeof(void *) != 4 || offsetof(s_havok_vehicle_physics_instance, mass) == 0x6c) ? 1 : -1];
 typedef char havok_vehicle_physics_load_torque_offset[
-    (sizeof(void *) != 4 || offsetof(s_havok_vehicle_physics_instance, load_torque) == 0x70) ? 1 : -1];
+    (sizeof(void *) != 4 || offsetof(s_havok_vehicle_physics_instance, wheel_total_frictional_torque) == 0x70) ? 1 : -1];
 typedef char havok_vehicle_physics_throttle_offset[
     (sizeof(void *) != 4 || offsetof(s_havok_vehicle_physics_instance, throttle) == 0x74) ? 1 : -1];
 typedef char havok_vehicle_physics_anti_gravity_offset[
@@ -193,7 +193,7 @@ typedef char havok_vehicle_physics_friction_offset[
 typedef char havok_vehicle_friction_material_offset[
     (offsetof(s_friction_vehicle_physics_point_datum, material) == 0xc4) ? 1 : -1];
 typedef char havok_vehicle_friction_surface_material_offset[
-    (offsetof(s_friction_vehicle_physics_point_datum, use_surface_material) == 0xc7) ? 1 : -1];
+    (offsetof(s_friction_vehicle_physics_point_datum, disabled) == 0xc7) ? 1 : -1];
 typedef char havok_vehicle_friction_reserved_tail_offset[
     (offsetof(s_friction_vehicle_physics_point_datum, padc8) == 0xc8) ? 1 : -1];
 typedef char havok_vehicle_anti_gravity_local_physics_object_offset[
@@ -203,7 +203,7 @@ typedef char havok_vehicle_anti_gravity_node_position_offset[
 typedef char havok_vehicle_friction_contact_velocity_offset[
     (offsetof(s_friction_vehicle_physics_point_datum, contact_velocity) == 0x74) ? 1 : -1];
 typedef char havok_vehicle_physics_previous_active_count_offset[
-    (sizeof(void *) != 4 || offsetof(s_havok_vehicle_physics_instance, previous_active_anti_gravity_point_count) == 0x88)
+    (sizeof(void *) != 4 || offsetof(s_havok_vehicle_physics_instance, anti_gravity_points_on_slip_surface_count) == 0x88)
         ? 1 : -1];
 
 bool havok_vehicle_physics_instance_new(

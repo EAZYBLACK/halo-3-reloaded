@@ -462,7 +462,7 @@ void hs_damage_object_effect(long damage_effect, long object_index)
         s_damage_data damage;
         damage_data_new(&damage, damage_effect);
         object_get_origin(object_index, &damage.origin);
-        damage.position = damage.origin;
+        damage.epicenter = damage.origin;
         scenario_location_from_point(&damage.location, &damage.origin);
         object_cause_damage(&damage, object_index, -1, -1, -1, 0);
     }
@@ -493,8 +493,8 @@ void hs_damage_object(long object_index, long region_name, float damage_amount)
                     s_damage_data damage;
                     damage_data_new(&damage, globals->script_damage.index);
                     object_get_origin(object_index, &damage.origin);
-                    damage.position = damage.origin;
-                    damage.scale[2] = damage_amount;
+                    damage.epicenter = damage.origin;
+                    damage.scales[2] = damage_amount;
                     scenario_location_from_point(&damage.location, &damage.origin);
                     object_cause_damage(&damage, object_index, -1, -1, (short)region_index, 0);
                 }
@@ -533,7 +533,7 @@ void hs_damage_players(long damage_effect)
                 s_damage_data damage;
                 damage_data_new(&damage, damage_effect);
                 object_get_origin(player->unit_index, &damage.origin);
-                damage.position = damage.origin;
+                damage.epicenter = damage.origin;
                 scenario_location_from_point(&damage.location, &damage.origin);
                 object_cause_damage(&damage, player->unit_index, -1, -1, -1, 0);
             }
@@ -788,7 +788,7 @@ void hs_damage_new(long p0, short p1)
         scenario_cutscene_flag *flag = &global_scenario->cutscene_flags[(short)p1];
         s_damage_data damage;
         damage_data_new(&damage, p0);
-        damage.position = flag->position;
+        damage.epicenter = flag->position;
         damage.origin = flag->position;
         scenario_location_from_point(&damage.location, &flag->position);
         area_of_effect_cause_damage(&damage, -1, -1);
@@ -811,12 +811,12 @@ void hs_effect_new(long effect_index, short flag_index)
             s_damage_data damage;
             damage_data_new(&damage, effect_index);
             damage.owner = *damage_owner_unknown();
-            damage.scale[0] = 1.0f;
+            damage.scales[0] = 1.0f;
             scenario_location_from_point(&damage.location, &flag->position);
-            damage.position = flag->position;
-            damage.origin = damage.position;
+            damage.epicenter = flag->position;
+            damage.origin = damage.epicenter;
             damage.direction = forward;
-            damage.cone_direction = forward;
+            damage.area_of_effect_forward = forward;
             area_of_effect_cause_damage(&damage, -1, -1);
         }
     }
@@ -842,12 +842,12 @@ void hs_effect_new_at_ai_point(long effect_index, long point_reference)
             s_damage_data damage;
             damage_data_new(&damage, effect_index);
             damage.owner = *damage_owner_unknown();
-            damage.scale[0] = 1.0f;
+            damage.scales[0] = 1.0f;
             scenario_location_from_point(&damage.location, &position);
-            damage.position = position;
-            damage.origin = damage.position;
+            damage.epicenter = position;
+            damage.origin = damage.epicenter;
             damage.direction = forward;
-            damage.cone_direction = forward;
+            damage.area_of_effect_forward = forward;
             area_of_effect_cause_damage(&damage, -1, -1);
         }
     }

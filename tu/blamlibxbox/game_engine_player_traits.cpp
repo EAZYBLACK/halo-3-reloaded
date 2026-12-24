@@ -179,7 +179,7 @@ float c_player_trait_shield_vitality::get_damage_resistance_percentage() const
     case _damage_resistance_500_percent: return 5.0f;
     case _damage_resistance_1000_percent: return 10.0f;
     case _damage_resistance_2000_percent: return 20.0f;
-    case _damage_resistance_100000_percent: return k_damage_resistance_maximum_percentage;
+    case _damage_resistance_invulnerable: return k_damage_resistance_maximum_percentage;
     }
     return k_damage_resistance_default_percentage;
 }
@@ -278,7 +278,7 @@ float c_player_trait_weapons::get_damage_modifier_percentage() const
     case _damage_modifier_150_percent - 1: return k_real_constant_pool_three[2156];
     case _damage_modifier_200_percent - 1: return k_real_constant_pool_three[1];
     case _damage_modifier_300_percent - 1: return k_real_constant_pool_three[0];
-    case _damage_modifier_100000_percent - 1: return 1000.0f;
+    case _damage_modifier_fatality - 1: return 1000.0f;
     default: return k_real_constant_pool_three[-2102];
 #else
     case _damage_modifier_zero - 1: return 0.0f;
@@ -291,7 +291,7 @@ float c_player_trait_weapons::get_damage_modifier_percentage() const
     case _damage_modifier_150_percent - 1: return 1.5f;
     case _damage_modifier_200_percent - 1: return 2.0f;
     case _damage_modifier_300_percent - 1: return 3.0f;
-    case _damage_modifier_100000_percent - 1: return 1000.0f;
+    case _damage_modifier_fatality - 1: return 1000.0f;
     default: return 1.0f;
 #endif
     }
@@ -449,8 +449,8 @@ void c_player_traits::set(const c_player_traits *source, bool force)
 // 0x266b48
 void c_player_traits::set(const s_game_engine_player_traits *value, bool force)
 {
-    if (value && value->shield_vitality.count == 1) {
-        const s_player_traits_shield_source *source = (const s_player_traits_shield_source *)value->shield_vitality.address;
+    if (value && value->shield_traits.count == 1) {
+        const s_player_traits_shield_source *source = (const s_player_traits_shield_source *)value->shield_traits.address;
         c_player_trait_shield_vitality scratch;
         scratch.set_damage_resistance_percentage_setting(source->damage_resistance, true);
         scratch.set_shield_recharge_rate_percentage_setting(source->shield_recharge_rate, true);
@@ -563,7 +563,7 @@ void c_player_traits::decode(c_bitstream *packet)
 static __forceinline c_game_variant *game_engine_player_traits_current_game_variant_deref()
 {
     game_options *options = &tls_game_globals()->options;
-    return options->game_mode == 2 ? &options->game_variant : 0;
+    return options->game_mode == 2 ? &options->multiplayer_variant : 0;
 }
 static __forceinline long game_engine_player_traits_get_recently_spawned_grace_period_seconds()
 {

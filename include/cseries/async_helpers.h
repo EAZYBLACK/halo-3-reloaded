@@ -38,17 +38,17 @@ struct s_font_loading_task
 };
 
 struct s_work_item_transfer_task {
-    s_file_reference *file_reference;
+    s_file_reference *queued_file;
     s_file_reference *source_file;
     s_file_reference *destination_file;
-    char flag_c;
-    char flag_d;
-    long first;
-    long second;
+    char source_file_open;
+    char destination_file_open;
+    long controler_index;
+    long content_item_index;
     long *succeeded;
     long *cancelled;
-    bool *error_forced;
-    char *area;
+    bool *failure_was_fatal;
+    char *transfer_tracker;
     void get_base_filename(c_static_string<17> *filename);
 };
 

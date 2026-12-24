@@ -11,11 +11,11 @@ struct damage_definition
     unsigned short side_effect;
     short category;
     unsigned long flags;
-    float aoe_core_radius;
-    float damage_lower_bound;
+    float area_of_effect_core_radius;
+    float damage_minimum;
     real_bounds damage_upper_bound;
-    float dmg_inner_cone_angle;
-    float dmg_outer_cone_angle;
+    float area_of_effect_inner_cone_angle;
+    float area_of_effect_outer_cone_angle;
     float active_camouflage_damage;
     float stun;
     float maximum_stun;

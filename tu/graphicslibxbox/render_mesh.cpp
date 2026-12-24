@@ -147,7 +147,7 @@ extern "C" void render_mesh_part(const s_render_geometry *geometry,
     const c_tag_resource_cache_file_access_cache *cache =
         g_geometry_globals.manager->m_resource_cache.m_geometry_storage.m_per_thread_access_cache[get_current_thread_index()];
     const s_geometry_block *block = static_cast<const s_geometry_block *>(
-        cache->m_resource_values[datum_index_to_absolute_index(geometry->api_resource_handle)]);
+        cache->m_cached_resources[datum_index_to_absolute_index(geometry->api_resource_handle)]);
     const c_rasterizer_index_buffer *buffer = block->entries[(unsigned short)mesh->index_buffer_indices[0]].index_buffer;
     const c_rasterizer_vertex_buffer *resource = block->vertex_entries[(unsigned short)mesh->vertex_buffer_indices[0]].vertex_buffer;
     c_rasterizer::set_vertex_stream(resource);
@@ -161,7 +161,7 @@ extern "C" void render_mesh_part(const s_render_geometry *geometry,
         const c_rasterizer_vertex_buffer *extra = block->vertex_entries[(unsigned short)mesh->vertex_buffer_indices[3]].vertex_buffer;
         c_rasterizer::set_vertex_stream(extra);
     }
-    int kind = mesh->prt_type;
+    int kind = mesh->transfer_vector_vertex_type;
     if (mode == _entry_point_static_prt_quadratic) {
         if (mesh->flags & 1) {
             mode = _entry_point_static_per_vertex_color;

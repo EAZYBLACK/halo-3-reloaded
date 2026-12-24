@@ -135,12 +135,12 @@ extern "C" bool havok_runtime_pool_is_surface_enabled(long structure_bsp_index, 
         {
             if (surface->seam_link_index != -1)
             {
-                short seam_index = ((s_structure_bsp_seam_link *)bsp->surface_seam_links.address)[surface->seam_link_index].seam_index;
+                short seam_index = ((s_structure_bsp_seam_link *)bsp->collision_materials.address)[surface->seam_link_index].seam_index;
                 if (seam_index != -1)
                 {
                     s_seam_mapping &mapping = g_structure_seam_globals->mappings[seam_index];
-                    bool above = mapping.structure_indices[1] == structure_bsp_index;
-                    if (mapping.structure_indices[above] == structure_bsp_index && mapping.structure_indices[!above] != -1)
+                    bool above = mapping.bsp_indices[1] == structure_bsp_index;
+                    if (mapping.bsp_indices[above] == structure_bsp_index && mapping.bsp_indices[!above] != -1)
                         enabled = false;
                 }
             }
@@ -260,7 +260,7 @@ const phys_shape *c_environment_surface_shape::get_child_shape(unsigned int key,
                 ->instanced_geometry_instances.address)[index];
             havok_runtime_pool_instance_collision *collision = instance->collision;
             result = new (storage) c_collision_surface_shape(key, collision->geometry_shape.m_structure_bsp_index, collision->geometry_shape.m_bsp,
-                collision->geometry_shape.m_radius, true, !enabled, collision->geometry_shape.m_geometry_index, surface_index, &instance->transform,
+                collision->geometry_shape.m_scale, true, !enabled, collision->geometry_shape.m_model_definition_index, surface_index, &instance->transform,
                 _soft_surface_sink_class_default, 0.0f);
         }
     }

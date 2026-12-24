@@ -50,7 +50,7 @@ class c_animation_data;
 struct render_model_definition;
 #include "animations/animation_node_orientations.h"
 #include "animations/animation_search_path_iterator.h"
-struct s_animation_blend_screen { long name; animation_aiming_screen_bounds aiming_screen; };
+struct s_animation_blend_screen { long name; animation_aiming_screen_bounds bounds; };
 struct s_foot_tracking_member {
     long foot_marker;
     real_bounds foot_ik_range;
@@ -145,7 +145,7 @@ __forceinline const c_model_animation *c_model_animation_graph::get_local_animat
 __forceinline const animation_aiming_screen_bounds *c_model_animation_graph::get_local_blend_screen_bounds(long index) const
 {
     const s_animation_blend_screen *screen = TAG_BLOCK_GET_ELEMENT(&m_blend_screens, index, s_animation_blend_screen);
-    return &screen->aiming_screen;
+    return &screen->bounds;
 }
 static __forceinline const s_animation_resource_data *animation_resource_get(long handle) {
     s_geometry_storage_member *member = &g_geometry_globals.manager->m_resource_cache.m_geometry_storage;
@@ -154,11 +154,11 @@ static __forceinline const s_animation_resource_data *animation_resource_get(lon
 #if !defined(_XBOX) || defined(__clang__)
     // A rejected page can be awaiting a fresh read when the pose is requested.
     const long index = datum_index_to_absolute_index(handle);
-    if (handle == -1 || !cache || index < 0 || index >= cache->m_resource_values.count() ||
+    if (handle == -1 || !cache || index < 0 || index >= cache->m_cached_resources.count() ||
         index >= cache->m_resource_handles.count() || cache->m_resource_handles[index] == -1)
         return 0;
 #endif
-    return static_cast<const s_animation_resource_data *>(cache->m_resource_values[datum_index_to_absolute_index(handle)]);
+    return static_cast<const s_animation_resource_data *>(cache->m_cached_resources[datum_index_to_absolute_index(handle)]);
 }
 
 void c_model_animation_graph::get_graph_and_animation(
@@ -353,7 +353,7 @@ bool c_model_animation_graph::get_local_animation_data(const c_model_animation *
             return false;
 #endif
         out_data->setup((const unsigned char *)member->animation_data.address, animation->node_count,
-            (signed char)animation->movement_type, (short)animation->frame_count,
+            (signed char)animation->frame_info_type, (short)animation->frame_count,
             member ? &member->data_sizes : 0);
         result = out_data->valid();
     }
@@ -428,13 +428,13 @@ extern "C" void animation_definitions_compute_blend_and_playback(const c_model_a
     {
         const c_model_animation *first = graph->get_animation(first_id);
         const c_model_animation *second = graph->get_animation(second_id);
-        if (first->movement_type && second->movement_type)
+        if (first->frame_info_type && second->frame_info_type)
         {
-            float slow_speed = second->motion_distance * 30.0f;
-            float fast_speed = first->motion_distance * 30.0f;
+            float slow_speed = second->average_translation_magnitude * 30.0f;
+            float fast_speed = first->average_translation_magnitude * 30.0f;
             if (slow_speed > 0.0001f && fast_speed > slow_speed + 0.0001f)
             {
-                float speed = (float)fabs(dot_product3d(velocity, &first->motion_direction));
+                float speed = (float)fabs(dot_product3d(velocity, &first->movement_heading));
                 if (limited)
                     speed = PIN(speed, slow_speed * 0.15f, slow_speed);
                 else
@@ -568,13 +568,13 @@ bool c_model_animation_graph::find_next_mode_ik_point(ik_point_iterator *iterato
     bool done = false;
     while (!done) {
         const c_animation_mode *mode = 0;
-        while (iterator->mode < 2 && !mode) {
-            switch (iterator->mode) {
+        while (iterator->pass < 2 && !mode) {
+            switch (iterator->pass) {
             case 0: mode = find_mode(iterator->mode_name); break;
             case 1: mode = find_mode(200); break;
             }
             if (!mode) {
-                ++iterator->mode;
+                ++iterator->pass;
                 next_index = 0;
             }
         }
@@ -586,7 +586,7 @@ bool c_model_animation_graph::find_next_mode_ik_point(ik_point_iterator *iterato
                 iterator->index = (short)next_index;
                 return true;
             } else {
-                ++iterator->mode;
+                ++iterator->pass;
             }
         } else {
             done = true;
@@ -603,8 +603,8 @@ bool c_model_animation_graph::find_next_weapon_ik_point(ik_point_iterator *itera
     bool done = false;
     while (!done) {
         const c_weapon_class *weapon_class = 0;
-        while (iterator->mode < 4 && !weapon_class) {
-            switch (iterator->mode) {
+        while (iterator->pass < 4 && !weapon_class) {
+            switch (iterator->pass) {
             case 0:
             {
                 const c_weapon_class *found_class = 0;
@@ -635,7 +635,7 @@ bool c_model_animation_graph::find_next_weapon_ik_point(ik_point_iterator *itera
             case 3: weapon_class = find_weapon_class(200, 200); break;
             }
             if (!weapon_class) {
-                ++iterator->mode;
+                ++iterator->pass;
                 next_index = 0;
             }
         }
@@ -647,7 +647,7 @@ bool c_model_animation_graph::find_next_weapon_ik_point(ik_point_iterator *itera
                 iterator->index = (short)next_index;
                 return true;
             } else {
-                ++iterator->mode;
+                ++iterator->pass;
             }
         } else {
             done = true;
@@ -902,7 +902,7 @@ extern "C" void animation_definitions_compute_movement_totals(
         const float *movement = (const float *)(data.m_data + sizes->m_default_data_size + sizes->m_animated_node_flags_data_size +
             sizes->m_compressed_data_size + sizes->m_static_node_flags_data_size);
         long key_frame = animation_definitions_get_key_frame(animation);
-        switch ((signed char)animation->movement_type)
+        switch ((signed char)animation->frame_info_type)
         {
         case 1:
             if (component < 2)

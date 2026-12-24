@@ -20,24 +20,24 @@ struct vehicle_datum {
         float throttle_scale;
         int driver_object_index, control_flags;
     } unit;
-    struct { int grounded; } vehicle;
+    struct { int slipping_wheels_bit_vector; } vehicle;
 } car;
 void set_input(float x, float y) { car.unit.throttle = {{x,y},x}; }
 struct s_havok_vehicle_friction_point_definition { unsigned flags; } points[4];
 struct s_havok_vehicle_physics_definition { s_tag_block friction_points, anti_gravity_points; };
 struct vehicle_definition { s_havok_vehicle_physics_definition havok_vehicle_physics; } definition;
 struct s_friction_vehicle_physics_point_datum {
-    float forward_velocity;
+    float ground_friction_velocity;
     bool grounded, sliding, braking;
     real_matrix4x3 matrix;
-    real_point3d position;
+    real_point3d ground_position;
 };
 struct s_havok_vehicle_physics_instance {
-    s_havok_vehicle_physics_definition *definition;
+    s_havok_vehicle_physics_definition *physics;
     s_friction_vehicle_physics_point_datum friction_points[4];
     struct { float strength; } anti_gravity_points[1];
-    int previous_grounded_friction_point_count, previous_active_anti_gravity_point_count;
-    float mass, load_torque;
+    int friction_points_on_slip_surface_count, anti_gravity_points_on_slip_surface_count;
+    float mass, wheel_total_frictional_torque;
     real_matrix4x3 world_matrix;
 } world;
 struct s_vehicle_human_jeep_definition {
@@ -47,14 +47,14 @@ struct s_vehicle_human_jeep_definition {
 struct s_vehicle_human_tank_definition {
     s_vehicle_engine_definition engine;
     float wheel_circumference;
-    struct { float positive_limit; } forward_differential, reverse_differential;
+    struct { float maximum_forward_speed; } forward_differential, reverse_differential;
 } tank_def;
 #include "units/vehicle_counters.h"
 struct c_vehicle_type_human_jeep {
     s_vehicle_engine engine;
     c_vehicle_stop_counter stop_counter;
     c_vehicle_braking_counter braking_counter;
-    float turning_value, steering_value, velocity_value;
+    float turn, wheel, rear_wheel;
     bool e_braking;
     real_vector3d up;
     void update_physics(long,s_havok_vehicle_physics_instance *);

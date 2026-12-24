@@ -38,13 +38,13 @@ struct action_request {
                 } grenade;
             };
         };
-        struct { short squad_index, spawn_index, location_index; } emit_ai;
+        struct { short squad_index, fire_team_index, location_index; } emit_ai;
         struct { short direction, flags; long target; long player_target; } melee;
-        struct { short melee_type; bool has_vector; real_vector2d vector; } melee_ai;
-        struct { short type, weapon_slot; unsigned char flag, mode; long target; } melee_player;
+        struct { short melee_direction; bool align_facing; real_vector2d alignment_vector; } melee_ai;
+        struct { short type, melee_prediction_type; unsigned char ignore_melee_suppression_timer, target_unit_override; long target; } melee_player;
         struct {
             union { short first; short ticks; };
-            union { short second; short type; };
+            short type;
         } resurrect;
         struct { long value; short index; char mode; bool flag; } update;
         struct { unsigned char a, b; } bytes;
@@ -91,8 +91,8 @@ struct action_request {
         struct { real_point3d position; real_vector3d velocity; unsigned short value; } vectors;
         struct { real_point3d point; real_vector2d vector; bool flag; } attach;
         struct { signed char mode; bool has_vector; long animation; real_point3d vector; bool extra; } animation;
-        struct { signed char has_vector; real_point3d vector; float value; } surge;
-        struct { real_point3d position; real_vector3d forward; bool has_position; long posture; bool a, b; } posture;
+        struct { signed char phase_destination_valid; real_point3d phase_destination; float time; } surge;
+        struct { real_point3d position; real_vector3d alignment; bool point_and_alignment_valid; long mode_name; bool immediate, use_posture_physics; } posture;
         struct {
             long graph;
             long animation;
@@ -109,17 +109,17 @@ struct action_request {
         } play;
         struct {
             long animation;
-            long variant;
+            long animation_name_id;
             bool interpolate;
-            bool b0d;
+            bool hold_last_frame;
 
-            long target;
-            bool no_command;
-            bool has_facing;
+            long relative_object_index;
+            bool enable_looping;
+            bool alignment_and_position_valid;
 
             real_point3d position;
-            real_vector3d facing;
-            bool b30;
+            real_vector3d alignment;
+            bool animate_to_death;
         } custom_animation;
         struct {
             real_point3d point;
@@ -136,11 +136,11 @@ struct action_request {
             };
         };
         struct { bool has_position; union { real_point2d position_yz; real_vector2d direction; }; } jump;
-        struct { real_vector3d velocity; real_vector3d normal; } leap_recovery;
+        struct { real_vector3d arrival_velocity; real_vector3d normal; } leap_recovery;
         struct { real_point3d destination; real_vector3d velocity; } leap_anticipation;
-        struct { signed char type, region; real_vector3d direction; bool has_direction; } ping;
+        struct { signed char type, damage_part; real_vector3d direction; bool has_direction; } ping;
         struct { real_point3d position; real_vector3d alignment; s_action_hoist_reference reference; } hoist;
-        struct { real_point3d destination; float duration; } phase;
+        struct { real_point3d destination; float time; } phase;
         struct { real_point3d point; float value; } surge_finished;
         struct { short a, b; unsigned char c, d; long e; } command;
     };
@@ -167,18 +167,18 @@ typedef char action_request_vehicle_offset[(offsetof(action_request, enter_vehic
 typedef char action_request_animation_mode_offset[(offsetof(action_request, initial_animation.animation_mode) == 0xe) ? 1 : -1];
 
 typedef char action_request_deploy_forward_layout[(offsetof(action_request, deploy.forward) == 0x8) ? 1 : -1];
-typedef char action_request_melee_ai_vector_layout[(offsetof(action_request, melee_ai.vector) == 0x8) ? 1 : -1];
+typedef char action_request_melee_ai_alignment_vector_layout[(offsetof(action_request, melee_ai.alignment_vector) == 0x8) ? 1 : -1];
 typedef char action_request_melee_player_target_layout[(offsetof(action_request, melee_player.target) == 0xc) ? 1 : -1];
 typedef char action_request_grenade_initiate_position_layout[(offsetof(action_request, grenade_initiate.position) == 0x8) ? 1 : -1];
 typedef char action_request_throw_item_position_layout[(offsetof(action_request, throw_item.position) == 0xc) ? 1 : -1];
 typedef char action_request_motor_vector_layout[(offsetof(action_request, motor.vector) == 0x8) ? 1 : -1];
 typedef char action_request_motion_position_layout[(offsetof(action_request, motion.position) == 0x8) ? 1 : -1];
 typedef char action_request_animation_vector_layout[(offsetof(action_request, animation.vector) == 0xc) ? 1 : -1];
-typedef char action_request_surge_vector_layout[(offsetof(action_request, surge.vector) == 0x8) ? 1 : -1];
-typedef char action_request_posture_posture_layout[(offsetof(action_request, posture.posture) == 0x20) ? 1 : -1];
+typedef char action_request_surge_phase_destination_layout[(offsetof(action_request, surge.phase_destination) == 0x8) ? 1 : -1];
+typedef char action_request_mode_name_mode_name_layout[(offsetof(action_request, posture.mode_name) == 0x20) ? 1 : -1];
 typedef char action_request_play_object_index_layout[(offsetof(action_request, play.object_index) == 0x10) ? 1 : -1];
 typedef char action_request_play_position_layout[(offsetof(action_request, play.position) == 0x18) ? 1 : -1];
-typedef char action_request_custom_animation_target_layout[(offsetof(action_request, custom_animation.target) == 0x10) ? 1 : -1];
+typedef char action_request_custom_animation_relative_object_index_layout[(offsetof(action_request, custom_animation.relative_object_index) == 0x10) ? 1 : -1];
 typedef char action_request_custom_animation_position_layout[(offsetof(action_request, custom_animation.position) == 0x18) ? 1 : -1];
 typedef char action_request_jump_position_yz_layout[(offsetof(action_request, jump.position_yz) == 0x8) ? 1 : -1];
 typedef char action_request_ping_direction_layout[(offsetof(action_request, ping.direction) == 0x8) ? 1 : -1];

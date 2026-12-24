@@ -35,7 +35,7 @@ struct c_bitstream {
 using c_client_packet_bitstream=c_bitstream;
 struct real_vector3d {};
 struct s_player_predicted_aim_assist {
-    long target=-1,model_target=-1;
+    long entity_index=-1,model_target=-1;
     float primary_autoaim_level=0,secondary_autoaim_level=0;
     bool only_lead_vector_valid=false,lead_vector_valid=false;
     real_vector3d lead_vector;
@@ -68,7 +68,7 @@ long bitstream_encode_unit_vector(const real_vector3d *) { return 0; }
 void aim_assist_targeting_encode(...) { std::abort(); }
 struct s_simulation_view_telemetry_data {};
 struct c_replication_outgoing_event {
-    long m_creation_time=0,m_cancel_timer=1500,m_type=1,m_payload_size=sizeof(s_simulation_weapon_fire_event_data);
+    long m_timestamp=0,m_cancel_timer=1500,m_type=1,m_payload_size=sizeof(s_simulation_weapon_fire_event_data);
     unsigned long m_outgoing_mask=1,m_pending_acknowledgement_mask=0;
     c_replication_outgoing_event *m_next=nullptr;
     void *m_payload_data=nullptr;
@@ -114,19 +114,19 @@ struct c_replication_scheduler_client {
 struct c_replication_event_manager_view : c_replication_scheduler_client {
     struct c_event_record { c_replication_outgoing_event *m_event; c_event_record *m_next; };
     struct c_packet_record { long m_sequence_number; c_packet_record *m_next; c_event_record *m_events; };
-    c_packet_record *m_packet_records=nullptr;
+    c_packet_record *m_packet_list=nullptr;
     c_replication_event_manager *m_manager=nullptr;
-    long m_view_index=0,m_events_pending=1,m_events_in_transit=0,m_packet_count=0;
-    bool m_client_disabled=false;
+    long m_view_index=0,m_events_pending=1,m_events_in_transit=0,m_packet_list_length=0;
+    bool m_fatal_error=false;
     bool has_data_to_transmit() override;
     long terminator_required_bits() const override;
     long build_outgoing_requests(const void *,long,s_replication_outgoing_request *) override;
     void write_to_packet(LONG_PTR,long,const void *,long,c_bitstream *,long) override;
     void write_terminator_to_packet(long,c_bitstream *) override;
     ~c_replication_event_manager_view() {
-        while(m_packet_records) {
-            auto *record=m_packet_records;
-            m_packet_records=record->m_next;
+        while(m_packet_list) {
+            auto *record=m_packet_list;
+            m_packet_list=record->m_next;
             std::free(record->m_events); // At most one event per test packet.
             std::free(record);
         }
@@ -155,7 +155,7 @@ struct Other : c_replication_scheduler_client {
     long build_outgoing_requests(const void *,long n,s_replication_outgoing_request *r) override {
         assert(n>0);
         r->priority=priority;
-        r->size_in_bits=bits;
+        r->minimum_bits_required=bits;
         r->identifier=0;
         r->client_index=short(m_client_index);
         r->request_type=-1;
@@ -181,7 +181,7 @@ int probe(int launch_tick,int fps,bool stream,bool hint,bool aim,int leave=-1,bo
     s_simulation_weapon_fire_event_data data{};
     data.impact_target_count=data.projectile_count=hint;
     data.projectiles[0].impact_valid=hint;
-    if(aim) data.predicted_aim_assist.target=101;
+    if(aim) data.predicted_aim_assist.entity_index=101;
     c_replication_outgoing_event event;
     event.m_payload_data=&data;
     c_simulation_event_handler handler;
@@ -203,7 +203,7 @@ int probe(int launch_tick,int fps,bool stream,bool hint,bool aim,int leave=-1,bo
         now=10000+t/ms;
         bool due=t>=launch_tick*tick;
         if(t%tick==0) control.bits=196;
-        if(t==launch_tick*tick) event.m_creation_time=long(now);
+        if(t==launch_tick*tick) event.m_timestamp=long(now);
         bool urgent=false,sequenced,fill;
         bool pending=due ? scheduler.has_data_to_transmit(&urgent) : control.has_data_to_transmit();
         long game,voice;
@@ -225,7 +225,7 @@ int probe(int launch_tick,int fps,bool stream,bool hint,bool aim,int leave=-1,bo
                 assert(game==224 && budget-control.bits==1495);
             s_replication_outgoing_request request{};
             assert(view.build_outgoing_requests(nullptr,1,&request)==1);
-            assert(request.size_in_bits==(hint ? 113 : 68));
+            assert(request.minimum_bits_required==(hint ? 113 : 68));
             if(leave>=0) {
                 competing.bits=budget-control.bits-leave;
                 assert(competing.bits>0);
@@ -243,8 +243,8 @@ int probe(int launch_tick,int fps,bool stream,bool hint,bool aim,int leave=-1,bo
             continue;
         }
         assert(written==committed_bits && event.m_pending_acknowledgement_mask==1);
-        assert(view.m_events_in_transit==1 && view.m_packet_records->m_sequence_number==sequence);
-        assert(view.m_packet_records->m_events->m_event==&event);
+        assert(view.m_events_in_transit==1 && view.m_packet_list->m_sequence_number==sequence);
+        assert(view.m_packet_list->m_events->m_event==&event);
         if(lower) assert(overflow && competing.bits>0);
         int wait=t-launch_tick*tick;
         if(leave>=0)

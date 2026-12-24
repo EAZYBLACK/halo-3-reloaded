@@ -11,14 +11,14 @@
 enum e_task_record_flags
 {
     _task_record_active_latched = 0,
-    _task_record_exhausted = 1,
+    _task_record_latched_off_bit = 1,
     _task_record_broken = 2,
-    _task_record_script_executed = 3,
-    _task_record_script_pending = 4,
+    _task_record_script_has_run_bit = 3,
+    _task_record_script_needs_to_run_bit = 4,
     _task_record_activated = 5,
     _task_record_occupied = 6,
-    _task_record_dialogue_spoken = 7,
-    _task_record_dialogue_pending = 8,
+    _task_record_dialogue_has_played_bit = 7,
+    _task_record_dialogue_needs_to_play_bit = 8,
     _task_record_search_allowed = 9,
     _task_record_search_requested = 10,
     _task_record_engage_allowed = 11
@@ -42,18 +42,18 @@ struct s_objective_record
 struct s_task_record
 {
     long leader;
-    short deaths;
+    short body_count;
     short lowest_rank;
     short highest_rank;
     c_flags_no_init<e_task_record_flags, short, 12> flags;
-    long break_time;
-    long last_search_time; // behavior search cooldown.
+    long broken_time;
+    long tracker_time; // behavior search cooldown.
     long engage_time;
     long grenade_time;
-    short count;
-    short body_count;
+    short current_count;
+    short lifetime_count;
     long position_time;
-    real_point3d position;
+    real_point3d mean_position;
     s_task_group group;
 };
 

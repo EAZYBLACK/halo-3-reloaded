@@ -21,7 +21,7 @@ class c_first_person_view : public c_view
 public:
     __forceinline c_first_person_view();
     using c_view::rasterizer_camera;
-    render_camera *original_camera;
+    render_camera *default_rasterizer_camera;
 
     static float m_fov_scale;
 };

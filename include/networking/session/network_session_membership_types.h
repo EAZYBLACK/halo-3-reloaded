@@ -7,12 +7,12 @@
 // Membership player shared by the session, memory pool, and simulation watcher.
 struct s_network_session_player
 {
-    long desired_configuration_version;            // March set_player_properties' second argument
+    long player_update_number;            // March set_player_properties' second argument
     s_player_identifier identifier;                // March get_player_identifier
     long peer_index;                               // March is_player_established
     long peer_user_index;
     long player_sequence_number;
-    bool left_game;
+    bool player_occupies_a_public_slot;
     long controller_index;                         // March set_player_properties
     s_player_configuration configuration;          // March get_player_data
     unsigned long voice_settings;                  // March set_player_properties' last argument

@@ -17,7 +17,7 @@ struct s_instantaneous_damage_response {
     long flags;
     float threshold;
     s_tag_reference effect;
-    s_tag_reference secondary_effect;
+    s_tag_reference transition_effect_specific;
     s_tag_reference damage_effect;
     union {
         damage_region_state region_states[2];
@@ -31,8 +31,8 @@ struct s_instantaneous_damage_response {
         };
     };
     short destroy_instance_group;
-    short condition;
-    long condition_argument;
+    short custom_response_behavior;
+    long custom_response_label;
     long effect_marker;
     long damage_effect_marker;
     float delay;
@@ -41,7 +41,7 @@ struct s_instantaneous_damage_response {
     long eject_seat;
     float skip_fraction;
     long destroyed_child_object_marker_name;
-    float vitality;
+    float total_damage_threshold;
 };
 struct s_damage_section {
     long name;
@@ -75,19 +75,19 @@ struct s_model_damage_info {
     char pad3c[124 - 60];
     float maximum_shield_vitality;
     long shield_material_name;
-    float shield_damage_threshold;
+    float minimum_shield_stun_damage;
     float shield_stun_time;
     float shield_recharge_time;
-    float shield_warning_threshold;
-    s_tag_reference shield_warning_effect;
+    float shield_damaged_effect_threshold;
+    s_tag_reference shield_damaged_effect;
     s_tag_reference shield_depletion_effect;
     s_tag_reference shield_recharge_effect;
     s_tag_block sections;
     s_tag_block nodes;
     c_global_material_type shield_material_type;
     c_global_material_type indirect_material_type;
-    float shield_recharge_rate;
-    float body_recharge_rate;
+    float runtime_shield_recharge_velocity;
+    float runtime_body_recharge_velocity;
     s_tag_block seats;
     s_tag_block constraints;
 };

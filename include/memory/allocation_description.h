@@ -38,11 +38,11 @@ class c_wrapped_flags_allocation_description : public c_allocation_description
 {
 public:
     __forceinline c_wrapped_flags_allocation_description(c_wrapped_flags &flags, unsigned long count)
-        : m_flags(&flags), m_bit_count(count) {}
+        : m_destination(&flags), m_bit_count(count) {}
     virtual unsigned long get_unaligned_size() const;
     virtual void assign_storage(c_raw_storage_buffer_iterator &iterator) const;
 private:
-    c_wrapped_flags *m_flags;
+    c_wrapped_flags *m_destination;
     unsigned long m_bit_count;
 };
 

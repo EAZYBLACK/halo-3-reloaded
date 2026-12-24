@@ -619,7 +619,7 @@ bool parse_xml_hopper_maximum_party_size(void *screen, wchar_t *buffer, long buf
 // @address 0x4dffd8 ?create_bitmap_widget@c_gui_screen_pregame_selection@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 c_gui_bitmap_widget *c_gui_screen_pregame_selection::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name == _string_id_map_image) {
+    if (definition->widget_identifier == _string_id_map_image) {
         return new(0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     }
     return new(0, 0, _ui_allocation_marker_dummy) c_gui_bitmap_widget();
@@ -654,8 +654,8 @@ struct s_item;
 __forceinline c_gui_map_category_datasource::c_gui_map_category_datasource(const wchar_t *title, const wchar_t *description,
     const wchar_t *default_title, const wchar_t *default_description) :
     c_gui_ordered_data(),
-    m_first_name(title), m_first_description(description),
-    m_second_name(default_title), m_second_description(default_description)
+    m_recent_item_name(title), m_recent_item_description(description),
+    m_file_share_name(default_title), m_file_share_description(default_description)
 {
     m_item_count = 0;
 }
@@ -663,8 +663,8 @@ __forceinline c_gui_map_category_datasource::c_gui_map_category_datasource(const
 __forceinline c_gui_game_variant_category_datasource::c_gui_game_variant_category_datasource(
     const wchar_t *title, const wchar_t *description, const wchar_t *default_title, const wchar_t *default_description) :
     c_gui_ordered_data(),
-    m_title(title), m_description(description),
-    m_default_title(default_title), m_default_description(default_description)
+    m_recent_item_name(title), m_description(description),
+    m_file_share_name(default_title), m_file_share_description(default_description)
 {
     m_item_count = 0;
 }

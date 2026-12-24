@@ -17,25 +17,25 @@ enum
 
 struct s_simulation_entity_update_configuration
 {
-    float base_priority;
-    float relevance_radius;
+    float constant_priority;
+    float zero_relevance_distance;
     real_bounds relevance;
     long minimum_period;
     long maximum_period;
-    float initial_minimum_priority;
-    float initial_maximum_priority;
-    long maximum_delay;
-    float late_minimum_priority;
-    float late_maximum_priority;
+    float normal_minimum_priority;
+    float normal_maximum_priority;
+    long delayed_time_threshold;
+    float delayed_minimum_priority;
+    float delayed_maximum_priority;
     float maximum_priority;
-    float special_priority;
-    float flagged_priority;
-    float occupied_vehicle_bonus;
+    float player_priority;
+    float dead_priority;
+    float in_motion_by_unit;
 };
 struct s_simulation_entity_creation_configuration
 {
-    float base_priority;
-    float relevance_radius;
+    float constant_priority;
+    float creation_zero_relevance_distance;
     float minimum_priority;
     float maximum_priority;
 };
@@ -513,11 +513,11 @@ typedef char network_configuration_simulation_join_total_timeout_offset[
 typedef char network_configuration_simulation_join_active_fraction_offset[
     (offsetof(s_network_configuration, simulation_join_active_fraction) == 0x454) ? 1 : -1];
 typedef char network_configuration_observer_undesired_connection_drained_timeout_offset[
-    (offsetof(s_network_configuration, observer.undesired_connection_drained_timeout) == 0xf08) ? 1 : -1];
+    (offsetof(s_network_configuration, observer.minimum_undesired_connection_timeout_msec) == 0xf08) ? 1 : -1];
 typedef char network_configuration_observer_undesired_connection_timeout_offset[
     (offsetof(s_network_configuration, observer.undesired_connection_timeout) == 0xf0c) ? 1 : -1];
 typedef char network_configuration_observer_simulation_packet_rate_offset[
-    (offsetof(s_network_configuration, observer.simulation_packet_rate) == 0xf70) ? 1 : -1];
+    (offsetof(s_network_configuration, observer.voice_maximum_packet_rate) == 0xf70) ? 1 : -1];
 typedef char network_configuration_voice_receive_fast_acknowledge_time_offset[
     (offsetof(s_network_configuration, observer.voice_receive_fast_acknowledge_time) == 0xf74) ? 1 : -1];
 typedef char network_configuration_flood_max_aperture_msec_offset[(offsetof(s_network_configuration, observer.flood_max_aperture_msec) == 0xf80) ? 1 : -1];
@@ -592,7 +592,7 @@ typedef char network_configuration_stream_cautious_expansion_instability_timeout
     (offsetof(s_network_configuration, observer.stream_cautious_expansion_instability_timeout_msec) == 0x10a4) ? 1 : -1];
 typedef char network_configuration_bandwidth_monitor_constriction_threshold_bps_offset[
     (offsetof(s_network_configuration, observer.bandwidth_monitor_constriction_threshold_bps) == 0x10b4) ? 1 : -1];
-typedef char network_configuration_observer_time_offset[(offsetof(s_network_configuration, observer.time) == 0x10b8) ? 1 : -1];
+typedef char network_configuration_observer_client_badness_rating_threshold_offset[(offsetof(s_network_configuration, observer.client_badness_rating_threshold) == 0x10b8) ? 1 : -1];
 typedef char network_configuration_bad_bandwidth_throughput_threshold_offset[
     (offsetof(s_network_configuration, observer.bad_bandwidth_throughput_threshold) == 0x10bc) ? 1 : -1];
 typedef char network_configuration_observer_disable_disconnection_badness_offset[

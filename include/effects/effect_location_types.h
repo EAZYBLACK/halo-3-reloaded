@@ -9,7 +9,7 @@ struct effect_location_datum
 {
     short identifier;
     unsigned short node_index;
-    long first_render_location_index;
+    long intermediate_location_index;
     long next_location_index;
     union {
         real_matrix4x3 matrix;

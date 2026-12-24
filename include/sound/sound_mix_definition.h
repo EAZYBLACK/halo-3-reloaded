@@ -16,17 +16,17 @@ struct s_sound_center_mix_definition {
 
 struct s_sound_global_mix_configuration {
     real_decibel mono_attenuation;
-    real_decibel spatial_attenuation;
-    real_decibel front_attenuation;
+    real_decibel stereo_to_3d_attenuation_db;
+    real_decibel surround_to_stereo_attenuation_db;
     s_sound_center_mix_definition center[2];
     real_decibel stereo_attenuation;
-    float solo_player_fade_out_delay;
-    float solo_player_fade_out_time;
-    float solo_player_fade_in_time;
-    float default_looping_fade_time;
+    float game_fade_delay;
+    float game_fade_out_time;
+    float game_fade_in_time;
+    float game_music_fade_out_time;
     float global_mix_values[4];
-    float blend;
-    float gain;
+    float left_right_bleed;
+    float remote_voice_headset_boost;
 };
 
 struct sound_manager_mix_definition {
@@ -38,6 +38,6 @@ struct sound_manager_mix_definition {
 };
 
 typedef char sound_global_mix_configuration_size[(sizeof(s_sound_global_mix_configuration) == 0x48) ? 1 : -1];
-typedef char sound_mix_default_looping_fade_offset[(offsetof(sound_manager_mix_definition, global.default_looping_fade_time) == 0x54) ? 1 : -1];
+typedef char sound_mix_default_looping_fade_offset[(offsetof(sound_manager_mix_definition, global.game_music_fade_out_time) == 0x54) ? 1 : -1];
 
 #endif

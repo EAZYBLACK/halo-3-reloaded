@@ -325,7 +325,7 @@ struct s_saved_film_screenshot_camera_chunk
     long data_size;
     char camera_data[0x158];
     long game_time;
-    long film_storage_used; // guessed name: g_saved_film_timer_globals.film.m_storage_used
+    long film_storage_used;
 };
 
 struct s_saved_film_screenshot_header
@@ -796,7 +796,7 @@ __forceinline void c_saved_film::write_game_state()
         game_state_dispose_compressed_buffer(&game_state_globals.compressed);
     }
     if (!success)
-        m_error_occurred = true;
+        m_fatal_error_encountered_during_write = true;
 }
 
 
@@ -1199,7 +1199,7 @@ extern "C" int saved_film_initialize_upload(
                         strncpy(content_type, "application/x-halo3sharedfile", 32);
                         content_type[31] = 0;
                         memcpy(&downloader->m_post_source, playback, sizeof(downloader->m_post_source));
-                        downloader->m_has_extra_headers = true;
+                        downloader->m_http_post_source_set = true;
                         // TU2: the upload names the title first
                         headers.append_print("title: \"%s\"\r\n", online_url_get_title_id());
                         __int64 xuid = 0;
@@ -1275,23 +1275,23 @@ s_blf_saved_film::s_blf_saved_film()
 bool saved_film_update_storage_bytes(c_saved_film *film, const void *data, long size)
 {
     bool result = false;
-    if (film->m_fatal_error_occurred || film->m_storage_position + size <= 0x6400000) {
+    if (film->m_finalizing_film || film->m_current_film_offset + size <= 0x6400000) {
 #ifdef HALO3_64BIT
         // Both the initial and final header use this path. Keep the full-size
         // preflight above, and account for partial writes on each span.
-        if (data == &film->m_blf_saved_film && size == k_saved_film_snapshot_header_size) {
-            return variant_layout::write_film_header(data, size, film->get_options()->game_variant,
+        if (data == &film->m_film_header && size == k_saved_film_snapshot_header_size) {
+            return variant_layout::write_film_header(data, size, film->get_options()->multiplayer_variant,
                 [film](const void *bytes, long count) {
                     long written = 0;
                     film->m_async_buffer.write(bytes, count, &written);
-                    film->m_storage_position += written;
+                    film->m_current_film_offset += written;
                     return written == count;
                 });
         }
 #endif
         long written = 0;
         film->m_async_buffer.write(data, size, &written);
-        film->m_storage_position += written;
+        film->m_current_film_offset += written;
         if (written == size)
             result = true;
     }
@@ -1300,16 +1300,16 @@ bool saved_film_update_storage_bytes(c_saved_film *film, const void *data, long 
 
 void c_saved_film::initialize()
 {
-    m_mode = -1;
-    memset(&m_blf_saved_film, 0, sizeof(m_blf_saved_film));
-    m_storage_size = 0;
-    m_storage_position = 0;
-    m_storage_used = 0;
+    m_film_state = -1;
+    memset(&m_film_header, 0, sizeof(m_film_header));
+    m_start_of_film_data_offset = 0;
+    m_current_film_offset = 0;
+    m_current_tick = 0;
     m_async_buffer.initialize_internal();
     memset(&m_file_reference, 0, sizeof(m_file_reference));
     m_cached_controller_index = -1;
-    m_error_occurred = false;
-    m_fatal_error_occurred = false;
+    m_fatal_error_encountered_during_write = false;
+    m_finalizing_film = false;
 }
 
 
@@ -1335,7 +1335,7 @@ extern "C" bool saved_film_encode_game_state(long zone_set_index, const void *da
             game_state_dispose_compressed_buffer(&game_state_globals.compressed);
         }
         if (!written)
-            g_saved_film_recording_globals.film.m_error_occurred = true;
+            g_saved_film_recording_globals.film.m_fatal_error_encountered_during_write = true;
         if (written)
         {
             g_saved_film_recording_globals.state = 2;
@@ -1358,10 +1358,10 @@ bool c_saved_film::write_game_state_internal(long zone_set_index, void *buffer, 
         && saved_film_update_storage_bytes(this, &header, sizeof(header))
         && saved_film_update_storage_bytes(this, buffer, size)) {
         success = true;
-        m_blf_saved_film.m_header.contains_gamestate = true;
+        m_film_header.m_header.contains_gamestate = true;
     }
     if (!success)
-        m_error_occurred = true;
+        m_fatal_error_encountered_during_write = true;
     return success;
 }
 
@@ -1381,7 +1381,7 @@ bool c_saved_film::restore_variant_vtable()
 {
     // Accept both older address-bearing headers and new blank slots.
     // Only the current process can supply the dispatch pointer.
-    c_game_variant &variant = m_blf_saved_film.m_header.options.game_variant;
+    c_game_variant &variant = m_film_header.m_header.options.multiplayer_variant;
     long engine_type = variant.get_game_engine_index();
     if ((unsigned long)engine_type >= k_game_engine_type_count)
         return false;
@@ -1411,16 +1411,16 @@ bool saved_film_initialize_from_file(c_saved_film *film, const char *file_path, 
     if (!failed) {
         success = film->m_async_buffer.open_file(file_path, _async_buffer_file_access_read, _async_buffer_disposition_open);
         if (success) {
-            film->m_mode = 0;
-            success = film->read_data(&film->m_blf_saved_film, sizeof(film->m_blf_saved_film));
+            film->m_film_state = 0;
+            success = film->read_data(&film->m_film_header, sizeof(film->m_film_header));
 #ifdef HALO3_64BIT
             if (success)
                 success = film->restore_variant_vtable();
 #endif
             if (success) {
-                success = film->header_valid(&film->m_blf_saved_film, ignore_version);
+                success = film->header_valid(&film->m_film_header, ignore_version);
                 if (success)
-                    film->m_storage_position = sizeof(film->m_blf_saved_film);
+                    film->m_current_film_offset = sizeof(film->m_film_header);
             }
         }
     }
@@ -1434,12 +1434,12 @@ bool c_saved_film::close()
 {
     bool success = false;
     bool rename_file = false;
-    switch ((unsigned long)m_mode) {
+    switch ((unsigned long)m_film_state) {
     case 0:
         success = true;
         break;
     case 1:
-        if (write_finish() && !m_error_occurred) {
+        if (write_finish() && !m_fatal_error_encountered_during_write) {
             rename_file = true;
             success = true;
         }
@@ -1481,13 +1481,13 @@ bool c_saved_film::close()
 bool c_saved_film::write_finish()
 {
     bool success = false;
-    m_fatal_error_occurred = true;
+    m_finalizing_film = true;
     if (mode_is_not_1()) {
         s_blf_chunk_end_of_file footer;
-        long current_offset = m_storage_position;
+        long current_offset = m_current_film_offset;
         footer.total_file_size = m_async_buffer.get_position();
         success = saved_film_update_storage_bytes(this, &footer, sizeof(footer));
-        m_storage_position = current_offset;
+        m_current_film_offset = current_offset;
         long file_size = m_async_buffer.get_position();
         if (success) {
             unsigned long padding = ((file_size + 4095) & ~4095) - file_size;
@@ -1506,9 +1506,9 @@ bool c_saved_film::write_finish()
                     break;
             }
         }
-        if (success && !m_error_occurred) {
-            s_blf_saved_film *film = &m_blf_saved_film;
-            long ticks = m_storage_used;
+        if (success && !m_fatal_error_encountered_during_write) {
+            s_blf_saved_film *film = &m_film_header;
+            long ticks = m_current_tick;
             film->m_header.length_in_ticks = ticks;
             float seconds;
             if (game_time_initialized())
@@ -1517,10 +1517,10 @@ bool c_saved_film::write_finish()
                 seconds = (float)ticks * (1.0f / 30.0f);
             film->m_start.m_content_header.metadata.length_seconds = (long)seconds;
             film->m_start.m_content_header.metadata.map_id = film->m_header.options.map_id;
-            film->m_start.m_content_header.metadata.game_engine_type = film->m_header.options.game_variant.get_game_engine_index();
+            film->m_start.m_content_header.metadata.game_engine_type = film->m_header.options.multiplayer_variant.get_game_engine_index();
             film->m_start.m_content_header.metadata.size_in_bytes = file_size;
             film->m_start.m_content_header.metadata.file_type = (film->m_header.is_snippet != 0) + 11;
-            film->m_data.header.chunk_size = current_offset - m_storage_size + 12;
+            film->m_data.header.chunk_size = current_offset - m_start_of_film_data_offset + 12;
             success = header_valid(film, false);
             if (success) {
                 success = m_async_buffer.set_position(0);
@@ -1529,7 +1529,7 @@ bool c_saved_film::write_finish()
             }
         }
     }
-    m_fatal_error_occurred = false;
+    m_finalizing_film = false;
     return success;
 }
 
@@ -2272,17 +2272,17 @@ bool saved_film_update_storage(c_saved_film *film, const simulation_update *upda
         {
             long clamped = data_size < 0x40000000 ? data_size : 0x40000000;
             long header_size = clamped;
-            if ((unsigned long)(film->m_storage_position + data_size + 0x10004) >= 0x6400000)
+            if ((unsigned long)(film->m_current_film_offset + data_size + 0x10004) >= 0x6400000)
                 full = true;
             else if (saved_film_update_storage_bytes(film, &header_size, 4) && saved_film_update_storage_bytes(film, buffer, data_size))
             {
                 success = true;
-                film->m_storage_used++;
+                film->m_current_tick++;
             }
         }
     }
     if (!success && !full)
-        film->m_error_occurred = true;
+        film->m_fatal_error_encountered_during_write = true;
     return success;
 }
 
@@ -2296,7 +2296,7 @@ void saved_film_update_recording(const simulation_update *update)
         {
             wrote = saved_film_update_storage(&g_saved_film_timer_globals.film, update);
             if (wrote)
-                g_saved_film_playback_tick.set(g_saved_film_timer_globals.film.m_storage_used);
+                g_saved_film_playback_tick.set(g_saved_film_timer_globals.film.m_current_tick);
         }
         if (!wrote && simulation_globals_get()->recording_film)
         {
@@ -2329,7 +2329,7 @@ bool c_saved_film::read_simulation_update(const s_saved_film_update *update_head
     {
         if (read_data(buffer, size) && saved_film_simulation_update_read_from_buffer(update, update_header->size, buffer))
         {
-            m_storage_used++;
+            m_current_tick++;
             result = true;
         }
     }
@@ -2430,11 +2430,11 @@ extern "C" void saved_film_encode_screenshot_header(char *p0, long p1, e_control
     memcpy(header.camera.camera_data, camera_data, sizeof(header.camera.camera_data));
     header.camera.data_size = p1;
     header.camera.game_time = game_time_get();
-    header.camera.film_storage_used = g_saved_film_timer_globals.film.m_storage_used;
+    header.camera.film_storage_used = g_saved_film_timer_globals.film.m_current_tick;
     header.screenshot.chunk_size = p1 + 16;
-    strncpy(header.file.m_start_of_file.name, "halo 3 saved screenshot", 32);
+    strncpy(header.file.m_start_of_file.file_type, "halo 3 saved screenshot", 32);
     int tr31 = p1 + (int)sizeof(s_saved_film_screenshot_header);
-    header.file.m_start_of_file.name[31] = 0;
+    header.file.m_start_of_file.file_type[31] = 0;
     chunk.eof_offset = tr31;
     new (&header.file.m_content_header) s_blf_chunk_content_header();
     saved_game_files_initialize_metadata_from_game(
@@ -2482,7 +2482,7 @@ extern "C" void saved_film_get_default_description(long controller_index, c_stat
     wchar_t scenario_name[128];
     wchar_t text[128];
     if (!saved_game_files_get_film_description(controller_index, saved_game_files_compute_film_type(metadata),
-            saved_film_get_map_display_name(scenario_name, 128), options->game_variant.m_name, metadata->campaign_difficulty, text, 128))
+            saved_film_get_map_display_name(scenario_name, 128), options->multiplayer_variant.m_name, metadata->campaign_difficulty, text, 128))
         ::utf8_string_to_wchar_string((utf8 const *)(const unsigned char *)metadata->description,
             (wchar_t *)((unsigned short *)out_description), 128, (long *)(0));
     else
@@ -2632,8 +2632,8 @@ extern "C" bool saved_film_new_recording(c_saved_film *film, const char *file_pa
     bool success = film->m_async_buffer.open_file(file_path, _async_buffer_file_access_read_write, _async_buffer_disposition_create);
     if (success)
     {
-        s_blf_saved_film *header = &film->m_blf_saved_film;
-        const wchar_t *scenario_path = options->game_variant.m_name;
+        s_blf_saved_film *header = &film->m_film_header;
+        const wchar_t *scenario_path = options->multiplayer_variant.m_name;
         file_reference_create_from_path(&film->m_file_reference, file_path, false);
         s_saved_game_item_metadata_packed metadata;
         saved_game_files_initialize_metadata_from_game((s_saved_game_item_metadata_record *)(&metadata), controller_index, 11, L"", L"", 0);
@@ -2669,7 +2669,7 @@ extern "C" bool saved_film_new_recording(c_saved_film *film, const char *file_pa
         saved_game_files_initialize_metadata_from_game(
             (s_saved_game_item_metadata_record *)(&content_header->metadata), controller_index, 11,
             name, description, 0);
-        saved_film_copy_header_string(header->m_start.m_start_of_file.name, "halo 3 saved film", 32);
+        saved_film_copy_header_string(header->m_start.m_start_of_file.file_type, "halo 3 saved film", 32);
         saved_film_copy_header_string(header->m_author.build_name, "", 16);
         header->m_author.build_identifier = 0x100002e4fui64;
         saved_film_copy_header_string(header->m_author.build_string, "12070.08.09.05.2031.halo3_ship", 28);
@@ -2712,12 +2712,12 @@ extern "C" bool saved_film_new_recording(c_saved_film *film, const char *file_pa
             session_id = g_netdebug_globals.session_id;
         saved_film_copy_header_string(header->m_header.session_id, session_id, 128);
         memcpy(&header->m_header.options, options, sizeof(header->m_header.options));
-        film->m_mode = 1;
+        film->m_film_state = 1;
         success = saved_film_update_storage_bytes(film, header, 0x10000);
         if (success)
         {
-            film->m_storage_position = 0x10000;
-            film->m_storage_size = 0x10000;
+            film->m_current_film_offset = 0x10000;
+            film->m_start_of_film_data_offset = 0x10000;
         }
     }
     if (!success)
@@ -2757,7 +2757,7 @@ extern "C" void saved_film_handle_game_state_load()
                 {
                     long tick = game_state_tick[0];
                     c_simulation_world *world = simulation_globals_get()->world;
-                    world->m_gamestate_loaded_from_saved_film = loaded;
+                    world->m_gamestate_modified_initial_state = loaded;
                     world->time_start(tick, true);
                 }
             }
@@ -2787,13 +2787,13 @@ extern "C" unsigned char saved_film_update_save_flow()
             c_static_wchar_string_1024 title;
             title.string[0] = 0;
             const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
-            if (globals && globals->global_strings.index != -1)
-                text_group_get_string(globals->global_strings.index, 0x10573, &title);
+            if (globals && globals->ui_string_list.index != -1)
+                text_group_get_string(globals->ui_string_list.index, 0x10573, &title);
             c_static_wchar_string_1024 description;
             description.string[0] = 0;
             globals = ::user_interface_shared_tag_globals_try_and_get();
-            if (globals && globals->global_strings.index != -1)
-                text_group_get_string(globals->global_strings.index, 0x10574, &description);
+            if (globals && globals->ui_string_list.index != -1)
+                text_group_get_string(globals->ui_string_list.index, 0x10574, &description);
             saved_film_get_unique_name(g_saved_film_recording_globals.slot_index_a, &name);
             g_saved_film_recording_globals.overlapped_task->reset();
             ((c_virtual_keyboard_task *)g_saved_film_recording_globals.overlapped_task)->m_controller_index =
@@ -2856,13 +2856,13 @@ extern "C" unsigned char saved_film_update_save_flow()
             c_static_wchar_string_1024 title;
             title.string[0] = 0;
             const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
-            if (globals && globals->global_strings.index != -1)
-                text_group_get_string(globals->global_strings.index, 0x10575, &title);
+            if (globals && globals->ui_string_list.index != -1)
+                text_group_get_string(globals->ui_string_list.index, 0x10575, &title);
             c_static_wchar_string_1024 message;
             message.string[0] = 0;
             globals = ::user_interface_shared_tag_globals_try_and_get();
-            if (globals && globals->global_strings.index != -1)
-                text_group_get_string(globals->global_strings.index, 0x10576, &message);
+            if (globals && globals->ui_string_list.index != -1)
+                text_group_get_string(globals->ui_string_list.index, 0x10576, &message);
             saved_film_get_default_description(g_saved_film_recording_globals.slot_index_a, &description);
             ((c_virtual_keyboard_task *)g_saved_film_recording_globals.overlapped_task)->m_controller_index =
                 (e_controller_index)g_saved_film_recording_globals.slot_index_a;
@@ -3146,7 +3146,7 @@ extern "C" bool saved_film_load_game_state(long index)
         bool position_set = g_saved_film_timer_globals.film.m_async_buffer.set_position(film_offset);
         if (position_set)
         {
-            g_saved_film_timer_globals.film.m_storage_used = storage_used;
+            g_saved_film_timer_globals.film.m_current_tick = storage_used;
             film_positioned = true;
         }
     }
@@ -3168,7 +3168,7 @@ extern "C" bool saved_film_load_game_state(long index)
         {
             game_changed = false;
             bool valid = false;
-            game_engine_variant_validate(&header->game_options.game_variant);
+            game_engine_variant_validate(&header->game_options.multiplayer_variant);
             c_map_variant *map_variant = &header->game_options.map_variant;
             if (!map_variant_is_valid((const s_map_variant_validation *)map_variant))
                 map_variant->create_default((e_map_id)map_variant->map_id);
@@ -3226,9 +3226,9 @@ extern "C" bool saved_film_load_game_state(long index)
                 {
                     long maximum_updates = 0;
                     long updates_read = 0;
-                    if (g_saved_film_timer_globals.film.m_mode == 0)
-                        maximum_updates = g_saved_film_timer_globals.film.m_blf_saved_film.m_header.length_in_ticks -
-                                          g_saved_film_timer_globals.film.m_storage_used;
+                    if (g_saved_film_timer_globals.film.m_film_state == 0)
+                        maximum_updates = g_saved_film_timer_globals.film.m_film_header.m_header.length_in_ticks -
+                                          g_saved_film_timer_globals.film.m_current_tick;
                     if (simulation_film_read_updates(maximum_updates, &updates_read))
                         success = true;
                 }

@@ -74,7 +74,7 @@ bool creature_flying_update(long object_index, s_animation_control_data *animati
 		if (!object_dead)
 		{
 			unsigned short flags = object->creature.control.flags;
-			control.mode = object->creature.control.action;
+			control.mode = object->creature.control.animation_mode;
 			control.state = object->creature.control.animation;
 			if (flags & 1)
 			{
@@ -91,8 +91,8 @@ bool creature_flying_update(long object_index, s_animation_control_data *animati
 		result = control_valid;
 		if (creature->object.parent_object_index == NONE && !dead)
 		{
-			character_physics_flying_update_turning(object_index, &definition->physics.flying, &creature->creature.control.facing,
-				&creature->creature.control.movement, 0.9f, &creature->creature.turning_amount);
+			character_physics_flying_update_turning(object_index, &definition->physics.flying, &creature->creature.control.forward,
+				&creature->creature.control.throttle, 0.9f, &creature->creature.turning_amount);
 		}
 		s_character_physics_update_input_datum input;
 		s_character_physics_update_output_datum output;
@@ -128,9 +128,9 @@ bool creature_flying_update(long object_index, s_animation_control_data *animati
 		settings.flags.clear();
 		requested.goals.clear();
 		requested.transition.clear();
-		requested.primary.clear();
+		requested.state_flags.clear();
 		motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
-		result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.moved)) | result;
+		result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | result;
 	}
 	return result;
 }

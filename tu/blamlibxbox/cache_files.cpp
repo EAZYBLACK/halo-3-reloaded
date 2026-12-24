@@ -96,7 +96,7 @@ struct s_cache_file_security_globals {
     long section_sizes[3];
     void *section_bases[3];
     s_network_http_request_hash section_hashes[3];
-    unsigned char hash_state[0x400];
+    unsigned char hash_working_memory[0x400];
     s_network_http_request_hash hash;
     unsigned char signature[256];
 };
@@ -449,10 +449,10 @@ float cache_file_map_progress_helper(e_scenario_type type, const char *path, e_c
     {
         switch (progress_type)
         {
-        case _cache_file_progress_fraction:
+        case _cache_file_progress_completed:
             completed = completed / total;
             break;
-        case _cache_file_progress_remaining:
+        case _cache_file_megabytes_remaining:
             completed = total - completed;
             break;
         default:
@@ -464,7 +464,7 @@ float cache_file_map_progress_helper(e_scenario_type type, const char *path, e_c
     {
         completed = 1.0f;
     }
-    if (progress_type == _cache_file_progress_fraction)
+    if (progress_type == _cache_file_progress_completed)
         completed = ((completed > 0.0f ? completed : 0.0f) < 1.0f) ? (completed > 0.0f ? completed : 0.0f) : 1.0f;
     if (status == 4)
         completed = 0.0f;
@@ -476,7 +476,7 @@ class c_tag_resource_page_table;
 // @address 0x2009a0 cache_file_get_load_progress
 extern "C" float cache_file_get_load_progress(int scenario_type, short map_index, const char *path)
 {
-    float map_progress = cache_file_map_progress_helper((e_scenario_type)scenario_type, path, _cache_file_progress_fraction);
+    float map_progress = cache_file_map_progress_helper((e_scenario_type)scenario_type, path, _cache_file_progress_completed);
     float result = 0.0f;
     long status = loading_get_map_load_state(-1, path);
     if ((unsigned long)status >= 2)
@@ -823,8 +823,8 @@ static void scenario_tags_apply_sound_fixes(long game_globals_index, long scenar
         sound_class_definition *sound_class = &classes[k_gain_9_classes[i]];
         if (sound_class)
         {
-            sound_class->scale_gain_lower.value = -9.0f;
-            sound_class->scale_gain_upper.value = -9.0f;
+            sound_class->gain_lower_bound_db.value = -9.0f;
+            sound_class->gain_upper_bound_db.value = -9.0f;
         }
     }
     for (long i = 0; i < NUMBEROF(k_gain_10_classes); i++)
@@ -832,8 +832,8 @@ static void scenario_tags_apply_sound_fixes(long game_globals_index, long scenar
         sound_class_definition *sound_class = &classes[k_gain_10_classes[i]];
         if (sound_class)
         {
-            sound_class->scale_gain_lower.value = -10.0f;
-            sound_class->scale_gain_upper.value = -10.0f;
+            sound_class->gain_lower_bound_db.value = -10.0f;
+            sound_class->gain_upper_bound_db.value = -10.0f;
         }
     }
     if (scenario_index == -1 || ((scenario *)tag_get('scnr', scenario_index))->type != _scenario_type_multiplayer)
@@ -929,7 +929,7 @@ bool scenario_tags_load(const char *scenario_path)
                     security->section_bases[0] = security;
                     security->section_bases[1] = g_cache_file_globals.tag_cache_base_address;
                     security->section_bases[2] = (char *)g_cache_file_globals.tag_cache_base_address + security->section_sizes[1];
-                    XHASH_STATE *hash_state = (XHASH_STATE *)security->hash_state;
+                    XHASH_STATE *hash_state = (XHASH_STATE *)security->hash_working_memory;
 #if !defined(_XBOX) || defined(__clang__)
                     bool sections_hashed = true;
 #endif

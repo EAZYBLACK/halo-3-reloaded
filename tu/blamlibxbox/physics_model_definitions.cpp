@@ -707,9 +707,9 @@ static void physics_model_unpack_shapes_64(s_physics_model_definition *physics_m
             tag_block_mark_unpacked_64(block);
         }
     }
-    // 8. list_children: 0x10 -> sizeof(phys_list_shape::child_shape_entry) (0x20)
+    // 8. list_shapes: 0x10 -> sizeof(phys_list_shape::child_shape_entry) (0x20)
     {
-        s_tag_block *block = &physics_model->list_children;
+        s_tag_block *block = &physics_model->list_shapes;
         if (block->count > 0 && block->address && !tag_block_is_unpacked_64(block))
         {
             const unsigned char *src_base = (const unsigned char *)block->address;
@@ -844,7 +844,7 @@ void physics_model_fixup(long physics_model_index, bool vtables_only)
     for (long list_index = 0; list_index < physics_model->lists.s_tag_block::count; list_index++)
     {
         c_list_shape *list = TAG_BLOCK_GET_ELEMENT(&physics_model->lists, list_index, c_list_shape);
-        phys_list_shape::child_shape_entry *child_info = TAG_BLOCK_GET_ELEMENT(&physics_model->list_children, shapes_index, phys_list_shape::child_shape_entry);
+        phys_list_shape::child_shape_entry *child_info = TAG_BLOCK_GET_ELEMENT(&physics_model->list_shapes, shapes_index, phys_list_shape::child_shape_entry);
         new (list) c_list_shape(phys_fixup_tag(), 0, child_info);
         for (long child_index = 0; child_index < list->get_child_shape_count(); child_index++)
         {

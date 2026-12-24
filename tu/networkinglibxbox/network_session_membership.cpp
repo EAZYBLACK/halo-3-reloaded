@@ -451,7 +451,7 @@ extern "C" bool network_session_membership_is_synchronized(const c_network_sessi
         peer_index = (membership)->get_next_peer(peer_index))
     {
         const s_network_session_peer *peer = &membership->m_current_membership.peers[peer_index];
-        if ((valid_peer_mask & ~peer->properties.connectivity.peer_probe_mask) != 0 || peer->properties.downstream_bandwidth == 0) {
+        if ((valid_peer_mask & ~peer->properties.connectivity.peer_probe_mask) != 0 || peer->properties.peer_estimated_upstream_bandwidth_bps == 0) {
             result = false;
             break;
         }
@@ -506,13 +506,13 @@ long c_network_session_membership::find_or_add_player(long peer_index, long user
 
         s_network_session_player *player = get_player(player_index);
         player->configuration.client.xuid = player_xuid;
-        player->configuration.client.online = is_online;
-        player->configuration.client.silver = is_silver;
-        player->configuration.client.guest = is_guest;
-        player->configuration.client.bot = is_bot;
-        player->configuration.client.desired_team_index = -1;
+        player->configuration.client.is_silver_or_gold_live = is_online;
+        player->configuration.client.is_online_enabled = is_silver;
+        player->configuration.client.is_user_created_content_allowed = is_guest;
+        player->configuration.client.is_friend_created_content_allowed = is_bot;
+        player->configuration.client.user_selected_team_index = -1;
         player->configuration.host.team_index = -1;
-        player->configuration.host.user_team_index = -1;
+        player->configuration.host.assigned_team_index = -1;
 
         if (get_session()->established())
             get_session()->get_session_parameters()->m_parameters.countdown_timer.set(false, 0, _network_game_countdown_delayed_reason_none, 0);
@@ -560,7 +560,7 @@ s_network_session_player *c_network_session_membership::add_player_internal(long
         campaign_bot_members[peer_user_index] = campaign_bot_user(peer_user_index) ? player : 0;
 #endif
     player->player_sequence_number = sequence_number;
-    player->left_game = left_game;
+    player->player_occupies_a_public_slot = left_game;
     player->controller_index = -1;
     if (peer_index != -1 && peer_user_index != -1) {
         s_network_session_peer *player_peer = get_peer(peer_index);
@@ -568,7 +568,7 @@ s_network_session_player *c_network_session_membership::add_player_internal(long
         ++player_peer->player_count;
     }
     player->configuration.host.team_index = -1;
-    player->configuration.host.user_team_index = -1;
+    player->configuration.host.assigned_team_index = -1;
     return player;
 }
 
@@ -596,9 +596,9 @@ void c_network_session_membership::set_player_properties(long player_index, long
     s_network_session_player *player = &m_current_membership.players[player_index];
     bool changed = false;
 
-    if (player->desired_configuration_version != desired_configuration_version) {
+    if (player->player_update_number != desired_configuration_version) {
         changed = true;
-        player->desired_configuration_version = desired_configuration_version;
+        player->player_update_number = desired_configuration_version;
     }
     if (player->controller_index != controller_index) {
         changed = true;
@@ -680,7 +680,7 @@ bool c_network_session_membership::peer_property_flag_test(e_peer_property_flag_
             case _peer_property_flag_test_host:
                 if (host_peer_index() != peer_index) test = false;
                 break;
-            case _peer_property_flag_test_non_host:
+            case _peer_property_flag_test_all_peers_but_host:
                 if (host_peer_index() == peer_index) test = false;
                 break;
             default:
@@ -741,10 +741,10 @@ bool c_network_session_membership::add_player_to_player_add_queue(const s_player
         memcpy(entry->player_identifier.data, player_identifier->data, sizeof(entry->player_identifier.data));
         entry->peer_index = peer_index;
         entry->peer_user_index = peer_user_index;
-        entry->local_user_index = local_user_index;
+        entry->player_update_number = local_user_index;
         entry->controller_index = controller_index;
         memcpy(&entry->player_data, player_data_from_client, sizeof(entry->player_data));
-        entry->flags = flags;
+        entry->player_voice_settings = flags;
     }
     return index != -1;
 }
@@ -778,17 +778,17 @@ void c_network_session_membership::commit_player_from_player_add_queue(const s_p
     for (unsigned long user_index = 0; user_index < 4; ++user_index) {
         long peer_player_index = peer->user_player_indices[user_index];
         if (peer_player_index != -1) {
-            if (get_player(peer_player_index)->left_game) {
+            if (get_player(peer_player_index)->player_occupies_a_public_slot) {
                 left_game = true;
                 break;
             }
         }
     }
     long player_index = find_or_add_player(entry->peer_index, entry->peer_user_index, &entry->player_identifier,
-        entry->player_data.xuid, entry->player_data.online, entry->player_data.silver, entry->player_data.guest,
-        entry->player_data.bot, left_game);
-    set_player_properties(player_index, entry->local_user_index, (e_controller_index)entry->controller_index,
-        (const s_player_configuration_from_client *)&entry->player_data, entry->flags);
+        entry->player_data.xuid, entry->player_data.is_silver_or_gold_live, entry->player_data.is_online_enabled, entry->player_data.is_user_created_content_allowed,
+        entry->player_data.is_friend_created_content_allowed, left_game);
+    set_player_properties(player_index, entry->player_update_number, (e_controller_index)entry->controller_index,
+        (const s_player_configuration_from_client *)&entry->player_data, entry->player_voice_settings);
     m_player_add_queue_first = (m_player_add_queue_first + 1) % 4;
 }
 
@@ -913,31 +913,31 @@ void c_network_session_membership::apply_peer_properties_update(
         memset(properties->session_name, 0, sizeof(properties->session_name));
         ustrnzcpy_inline(properties->session_name, (const wchar_t *)update->session_name, 32);
     }
-    properties->has_gamestate_bonus = update->has_hard_drive;
+    properties->has_hard_drive = update->has_hard_drive;
     properties->hopper_identifier = update->ready_hopper_id;
-    properties->hopper_error = update->game_start_error;
-    if (update->unknown_updated)
-        properties->map_id = update->unknown_value;
+    properties->game_start_error = update->game_start_error;
+    if (update->peer_map_id_updated)
+        properties->map_id = update->peer_map_id;
     if (update->map_updated) {
         properties->map_status = update->map_status;
         properties->map_progress = update->map_progress_percentage;
     }
-    if (update->bandwidth_updated)
-        properties->map_content_mask = update->bandwidth_value;
-    if (update->connection_updated)
-        properties->id = update->bandwidth;
-    if (update->addresses_updated) {
-        properties->upstream_bandwidth = update->address.s_addr;
-        properties->downstream_bandwidth = update->online_address.s_addr;
-        properties->is_peer_flagged = update->address_flag;
+    if (update->available_multiplayer_map_mask_updated)
+        properties->available_multiplayer_map_mask = update->available_multiplayer_map_mask;
+    if (update->peer_game_instance_updated)
+        properties->peer_game_instance = update->peer_game_instance;
+    if (update->peer_properties_connection_updated) {
+        properties->peer_estimated_downstream_bandwidth_bps = update->address.s_addr;
+        properties->peer_estimated_upstream_bandwidth_bps = update->online_address.s_addr;
+        properties->peer_upstream_estimate_is_reliable = update->peer_upstream_estimate_is_reliable;
         properties->nat_type = update->nat_type;
-        properties->connection_quality = update->connectivity_badness_rating;
-        properties->connectivity_badness = update->host_badness_rating;
-        properties->host_badness = update->client_badness_rating;
+        properties->connectivity_badness_rating = update->connectivity_badness_rating;
+        properties->host_badness_rating = update->host_badness_rating;
+        properties->client_badness_rating = update->client_badness_rating;
         memcpy(&properties->connectivity, &update->connectivity_mask, sizeof(properties->connectivity));
         properties->language = update->language;
     }
-    if (update->values_updated) {
+    if (update->peer_properties_version_updated) {
         properties->determinism_version = update->determinism_version;
         properties->determinism_compatible_version = update->determinism_compatible_version;
     }
@@ -954,47 +954,47 @@ void c_network_session_membership::build_peer_properties_update(const s_network_
         ustrnzcpy_inline((wchar_t *)update->name, properties->name, 16);
         ustrnzcpy_inline((wchar_t *)update->session_name, properties->session_name, 32);
     }
-    update->has_hard_drive = properties->has_gamestate_bonus;
+    update->has_hard_drive = properties->has_hard_drive;
     update->ready_hopper_id = (unsigned short)properties->hopper_identifier;
-    update->game_start_error = properties->hopper_error;
+    update->game_start_error = properties->game_start_error;
     if (previous == 0 || properties->map_id != previous->map_id) {
-        update->unknown_updated = true;
-        update->unknown_value = properties->map_id;
+        update->peer_map_id_updated = true;
+        update->peer_map_id = properties->map_id;
     }
     if (previous == 0 || properties->map_status != previous->map_status || properties->map_progress != previous->map_progress) {
         update->map_updated = true;
         update->map_status = properties->map_status;
         update->map_progress_percentage = properties->map_progress;
     }
-    if (previous == 0 || (unsigned long)properties->map_content_mask != (unsigned long)previous->map_content_mask) {
-        update->bandwidth_updated = true;
-        update->bandwidth_value = properties->map_content_mask;
+    if (previous == 0 || (unsigned long)properties->available_multiplayer_map_mask != (unsigned long)previous->available_multiplayer_map_mask) {
+        update->available_multiplayer_map_mask_updated = true;
+        update->available_multiplayer_map_mask = properties->available_multiplayer_map_mask;
     }
-    if (previous == 0 || (unsigned __int64)properties->id != (unsigned __int64)previous->id) {
-        update->connection_updated = true;
-        update->bandwidth = properties->id;
+    if (previous == 0 || (unsigned __int64)properties->peer_game_instance != (unsigned __int64)previous->peer_game_instance) {
+        update->peer_game_instance_updated = true;
+        update->peer_game_instance = properties->peer_game_instance;
     }
-    if (previous == 0 || properties->upstream_bandwidth != previous->upstream_bandwidth || properties->downstream_bandwidth != previous->downstream_bandwidth ||
-        properties->is_peer_flagged != previous->is_peer_flagged || properties->nat_type != previous->nat_type ||
-        (long)properties->connection_quality != (long)previous->connection_quality || properties->connectivity_badness != previous->connectivity_badness ||
-        properties->host_badness != previous->host_badness
+    if (previous == 0 || properties->peer_estimated_downstream_bandwidth_bps != previous->peer_estimated_downstream_bandwidth_bps || properties->peer_estimated_upstream_bandwidth_bps != previous->peer_estimated_upstream_bandwidth_bps ||
+        properties->peer_upstream_estimate_is_reliable != previous->peer_upstream_estimate_is_reliable || properties->nat_type != previous->nat_type ||
+        (long)properties->connectivity_badness_rating != (long)previous->connectivity_badness_rating || properties->host_badness_rating != previous->host_badness_rating ||
+        properties->client_badness_rating != previous->client_badness_rating
         || memcmp(&properties->connectivity, &previous->connectivity, sizeof(properties->connectivity)) != 0
         || properties->language != previous->language)
     {
-        update->addresses_updated = true;
-        update->address.s_addr = properties->upstream_bandwidth;
-        update->online_address.s_addr = properties->downstream_bandwidth;
-        update->address_flag = properties->is_peer_flagged;
+        update->peer_properties_connection_updated = true;
+        update->address.s_addr = properties->peer_estimated_downstream_bandwidth_bps;
+        update->online_address.s_addr = properties->peer_estimated_upstream_bandwidth_bps;
+        update->peer_upstream_estimate_is_reliable = properties->peer_upstream_estimate_is_reliable;
         update->nat_type = properties->nat_type;
-        update->connectivity_badness_rating = properties->connection_quality;
-        update->host_badness_rating = properties->connectivity_badness;
-        update->client_badness_rating = properties->host_badness;
+        update->connectivity_badness_rating = properties->connectivity_badness_rating;
+        update->host_badness_rating = properties->host_badness_rating;
+        update->client_badness_rating = properties->client_badness_rating;
         memcpy(&update->connectivity_mask, &properties->connectivity, sizeof(properties->connectivity));
         update->language = properties->language;
     }
     if (previous == 0 || properties->determinism_version != previous->determinism_version
         || properties->determinism_compatible_version != previous->determinism_compatible_version) {
-        update->values_updated = true;
+        update->peer_properties_version_updated = true;
         update->determinism_version = properties->determinism_version;
         update->determinism_compatible_version = properties->determinism_compatible_version;
     }
@@ -1143,25 +1143,25 @@ void c_network_session_membership::build_membership_update(const s_network_sessi
             player->peer_index != previous_player->peer_index ||
             player->peer_user_index != previous_player->peer_user_index ||
             player->player_sequence_number != previous_player->player_sequence_number ||
-            player->left_game != previous_player->left_game;
+            player->player_occupies_a_public_slot != previous_player->player_occupies_a_public_slot;
         player_update->location_updated = location_updated;
         if (location_updated) {
             player_update->identifier = player->identifier;
             player_update->peer_index = (short)player->peer_index;
             player_update->peer_user_index = (short)player->peer_user_index;
             player_update->player_addition_number = player->player_sequence_number;
-            player_update->occupies_a_public_slot = player->left_game;
+            player_update->occupies_a_public_slot = player->player_occupies_a_public_slot;
         }
         bool properties_updated = location_updated ||
-            player->desired_configuration_version != previous_player->desired_configuration_version ||
+            player->player_update_number != previous_player->player_update_number ||
             player->controller_index != previous_player->controller_index ||
             memcmp(&player->configuration, &previous_player->configuration, sizeof(player->configuration)) != 0 ||
             (unsigned long)player->voice_settings != (unsigned long)previous_player->voice_settings;
         player_update->properties_updated = properties_updated;
         if (properties_updated) {
-            player_update->player_update_number = player->desired_configuration_version;
+            player_update->player_update_number = player->player_update_number;
             player_update->controller_index = player->controller_index;
-            player_update->configuration = player->configuration;
+            player_update->player_data = player->configuration;
             player_update->voice = (unsigned long)player->voice_settings;
         }
     }
@@ -1279,7 +1279,7 @@ bool c_network_session_membership::handle_membership_update(const s_network_mess
                             network_session->m_observer->observer_channel_set_quality_statistics_ignored(
                                 observer_channel, network_owner_entry_is_pending(this, peer_index_value));
                         network_session->m_observer->observer_channel_set_peer_properties(observer_channel,
-                            session_peer->properties.upstream_bandwidth, session_peer->properties.downstream_bandwidth);
+                            session_peer->properties.peer_estimated_downstream_bandwidth_bps, session_peer->properties.peer_estimated_upstream_bandwidth_bps);
                     }
                 }
             }
@@ -1297,9 +1297,9 @@ bool c_network_session_membership::handle_membership_update(const s_network_mess
                     (short)player->peer_index, (short)player->peer_user_index, player->player_addition_number, player->occupies_a_public_slot);
             if (player->properties_updated) {
                 set_player_properties(player_index_value, player->player_update_number, (e_controller_index)player->controller_index,
-                    &player->configuration.client, player->voice);
+                    &player->player_data.client, player->voice);
                 memcpy(&m_current_membership.players[player_index_value].configuration.host,
-                    player->configuration.host.data, sizeof(player->configuration.host.data));
+                    player->player_data.host.data, sizeof(player->player_data.host.data));
                 increment_update();
             }
         }

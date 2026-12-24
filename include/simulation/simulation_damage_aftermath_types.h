@@ -12,10 +12,10 @@ struct s_simulation_damage_aftermath_event_data
     real_vector3d direction;
     bool epicenter_valid;
     real_vector3d epicenter_direction;
-    float epicenter_distance;
+    float epicenter_magnitude;
     float scale;
     float shake_scale;
-    unsigned long flags;
+    unsigned long result_flags;
     float shield_damage;
     float body_damage;
     short body_part;

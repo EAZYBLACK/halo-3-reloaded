@@ -153,9 +153,9 @@ long c_geometry_sampler::find_render_method_index_from_collision(long bsp_index,
         const s_render_geometry *geometry = geometry_sampling_geometry_get(bsp_index);
         structure_instanced_geometry_instance *instance = &((structure_instanced_geometry_instance *)bsp->instanced_geometry_instances.address)[instance_index];
         structure_instanced_geometry_definition *definition = &geometry_sampling_definitions_get(bsp_index)[instance->definition_index];
-        if (definition->surface_planes.count > 0)
+        if (definition->structure_surfaces.count > 0)
         {
-            s_sampling_surface *surface = TAG_BLOCK_GET_ELEMENT(&definition->surface_planes, surface_index, s_sampling_surface);
+            s_sampling_surface *surface = TAG_BLOCK_GET_ELEMENT(&definition->structure_surfaces, surface_index, s_sampling_surface);
             for (long i = 0; result == -1 && i < surface->count; ++i)
             {
                 s_sampling_surface_reference *reference = TAG_BLOCK_GET_ELEMENT(&definition->surface_to_triangle_mapping,
@@ -201,7 +201,7 @@ c_rasterizer_vertex_buffer *render_geometry_get_vertex_buffer(const s_render_geo
     s_geometry_storage_member *member = &g_geometry_globals.manager->m_resource_cache.m_geometry_storage;
     s_geometry_second_base *base = member;
     const c_tag_resource_cache_file_access_cache *cache = base->m_per_thread_access_cache[get_current_thread_index()];
-    const s_geometry_block *block = static_cast<const s_geometry_block *>(cache->m_resource_values[datum_index_to_absolute_index(resource_index)]);
+    const s_geometry_block *block = static_cast<const s_geometry_block *>(cache->m_cached_resources[datum_index_to_absolute_index(resource_index)]);
     return block->vertex_entries[vertex_buffer_index].vertex_buffer;
 }
 
@@ -632,7 +632,7 @@ extern "C" void geometry_sampling_sample_lightprobe_bitmaps(long bsp_index, cons
     const s_geometry_sampling_lightprobe_entity *entity, const real_point2d *point, float *red, float *green, float *blue,
     real_vector3d *direction, real_rgb_color *color, float *intensity)
 {
-    long linear_sh_index = bsp->coefficients_bitmap.index;
+    long linear_sh_index = bsp->lightprobe_textures_bitmap_group_reference.index;
     long dominant_intensity_index = bsp->dominant_light_bitmap.index;
     if (entity->bitmap_index != -1 && linear_sh_index != -1 && dominant_intensity_index != -1)
     {
@@ -757,25 +757,25 @@ extern "C" void geometry_sampling_compute_triangle_sample(const real_point3d *po
     if (lightmap_texcoords)
     {
         const s_geometry_sampling_lightmap_texcoord *texcoords = (const s_geometry_sampling_lightmap_texcoord *)lightmap_texcoords;
-        result.triangle_lightmap_texcoords[0].x = geometry_sampling_uncompress_lightmap_word(texcoords[triangle->indices[0]].u);
-        result.triangle_lightmap_texcoords[0].y = geometry_sampling_uncompress_lightmap_word(texcoords[triangle->indices[0]].v);
-        result.triangle_lightmap_texcoords[1].x = geometry_sampling_uncompress_lightmap_word(texcoords[triangle->indices[1]].u);
-        result.triangle_lightmap_texcoords[1].y = geometry_sampling_uncompress_lightmap_word(texcoords[triangle->indices[1]].v);
-        result.triangle_lightmap_texcoords[2].x = geometry_sampling_uncompress_lightmap_word(texcoords[triangle->indices[2]].u);
-        result.triangle_lightmap_texcoords[2].y = geometry_sampling_uncompress_lightmap_word(texcoords[triangle->indices[2]].v);
+        result.triangle_lightmap_uvs[0].x = geometry_sampling_uncompress_lightmap_word(texcoords[triangle->indices[0]].u);
+        result.triangle_lightmap_uvs[0].y = geometry_sampling_uncompress_lightmap_word(texcoords[triangle->indices[0]].v);
+        result.triangle_lightmap_uvs[1].x = geometry_sampling_uncompress_lightmap_word(texcoords[triangle->indices[1]].u);
+        result.triangle_lightmap_uvs[1].y = geometry_sampling_uncompress_lightmap_word(texcoords[triangle->indices[1]].v);
+        result.triangle_lightmap_uvs[2].x = geometry_sampling_uncompress_lightmap_word(texcoords[triangle->indices[2]].u);
+        result.triangle_lightmap_uvs[2].y = geometry_sampling_uncompress_lightmap_word(texcoords[triangle->indices[2]].v);
         __lwsync();
         __dcbf(0, lightmap_texcoords);
         // match: 0x16f198: zero-bit rotate preserves 32-bit GPR value
         const unsigned long &texcoord_size = _rotl(_rotl(_rotl(_rotl(sizeof(s_geometry_sampling_lightmap_texcoord), 0), 0), 0), 0);
         __dcbf(texcoord_size, lightmap_texcoords);
-        result.lightmap_texcoord.x = shade_scalar(result.triangle_lightmap_texcoords[0].x, result.triangle_lightmap_texcoords[1].x,
-            result.triangle_lightmap_texcoords[2].x, u, v);
-        result.lightmap_texcoord.y = shade_scalar(result.triangle_lightmap_texcoords[0].y, result.triangle_lightmap_texcoords[1].y,
-            result.triangle_lightmap_texcoords[2].y, u, v);
+        result.lightmap_texcoord.x = shade_scalar(result.triangle_lightmap_uvs[0].x, result.triangle_lightmap_uvs[1].x,
+            result.triangle_lightmap_uvs[2].x, u, v);
+        result.lightmap_texcoord.y = shade_scalar(result.triangle_lightmap_uvs[0].y, result.triangle_lightmap_uvs[1].y,
+            result.triangle_lightmap_uvs[2].y, u, v);
     }
-    result.position.x = shade_scalar(triangle->positions[0].x, triangle->positions[1].x, triangle->positions[2].x, u, v);
-    result.position.y = shade_scalar(triangle->positions[0].y, triangle->positions[1].y, triangle->positions[2].y, u, v);
-    result.position.z = shade_scalar(triangle->positions[0].z, triangle->positions[1].z, triangle->positions[2].z, u, v);
+    result.surface_point.x = shade_scalar(triangle->positions[0].x, triangle->positions[1].x, triangle->positions[2].x, u, v);
+    result.surface_point.y = shade_scalar(triangle->positions[0].y, triangle->positions[1].y, triangle->positions[2].y, u, v);
+    result.surface_point.z = shade_scalar(triangle->positions[0].z, triangle->positions[1].z, triangle->positions[2].z, u, v);
     result.texcoord.x = shade_scalar(triangle->texcoords[0].x, triangle->texcoords[1].x, triangle->texcoords[2].x, u, v);
     result.texcoord.y = shade_scalar(triangle->texcoords[0].y, triangle->texcoords[1].y, triangle->texcoords[2].y, u, v);
     result.normal.i = shade_scalar(triangle->normals[0].i, triangle->normals[1].i, triangle->normals[2].i, u, v);
@@ -811,14 +811,14 @@ extern "C" void geometry_sampling_compute_triangle_sample(const real_point3d *po
         } while (++i < 4);
     }
     if (lightmap_bsp && lightprobe_index != -1)
-        real_rgb_lightprobe_from_half(&((const s_lightmap_half_rgb_probe *)lightmap_bsp->instanced_geometry_light_probes.address)[lightprobe_index],
+        real_rgb_lightprobe_from_half(&((const s_lightmap_half_rgb_probe *)lightmap_bsp->single_probes.address)[lightprobe_index],
             &result.lightprobe);
-    result.triangle_positions[0] = triangle->positions[0];
-    result.triangle_positions[1] = triangle->positions[1];
-    result.triangle_positions[2] = triangle->positions[2];
-    result.triangle_texcoords[0] = triangle->texcoords[0];
-    result.triangle_texcoords[1] = triangle->texcoords[1];
-    result.triangle_texcoords[2] = triangle->texcoords[2];
+    result.triangle_vertices[0] = triangle->positions[0];
+    result.triangle_vertices[1] = triangle->positions[1];
+    result.triangle_vertices[2] = triangle->positions[2];
+    result.triangle_uvs[0] = triangle->texcoords[0];
+    result.triangle_uvs[1] = triangle->texcoords[1];
+    result.triangle_uvs[2] = triangle->texcoords[2];
     result.u = u;
     result.v = v;
 }
@@ -827,7 +827,7 @@ extern "C" void geometry_sampling_compute_triangle_sample(const real_point3d *po
 void sample_diffuse_textures(const s_geometry_test_result *geometry, real_vector3d *diffuse)
 {
     const structure_bsp *bsp = (const structure_bsp *)geometry_sampling_bsp_get(geometry->bsp_index);
-    long render_method_index = ((geometry_material *)bsp->materials.address)[geometry->material_index].render_method.index;
+    long render_method_index = ((geometry_material *)bsp->materials.address)[geometry->render_method_index].render_method.index;
     if (render_method_index != -1)
     {
         const c_render_method *method =
@@ -975,7 +975,7 @@ static __forceinline long mesh_get_vertex_buffer_index_safe(const s_mesh *mesh, 
 static __forceinline c_rasterizer_vertex_buffer *scenario_lightmap_bsp_get_runtime_vertex_buffer(
     const s_scenario_lightmap_bsp_data *lightmap_bsp, long index)
 {
-    return render_geometry_get_vertex_buffer(&lightmap_bsp->render_geometry, index);
+    return render_geometry_get_vertex_buffer(&lightmap_bsp->imported_geometry, index);
 }
 static __forceinline const unsigned short *geometry_sampling_index_buffer_read_lock(c_rasterizer_index_buffer *buffer)
 {
@@ -1000,10 +1000,10 @@ static __forceinline bool instance_has_lighting_samples(long structure_bsp_index
     if (lightmap_bsp)
     {
         const s_structure_lighting_cluster *reference =
-            &((const s_structure_lighting_cluster *)lightmap_bsp->instanced_geometry_lighting.address)[instance_index];
+            &((const s_structure_lighting_cluster *)lightmap_bsp->instances.address)[instance_index];
         if (reference->bucket_index != -1)
         {
-            const s_lighting_cluster *bucket = &((const s_lighting_cluster *)lightmap_bsp->static_per_vertex_lighting.address)[reference->bucket_index];
+            const s_lighting_cluster *bucket = &((const s_lighting_cluster *)lightmap_bsp->bsp_pervertex_blocks.address)[reference->bucket_index];
             if (bucket->vertex_buffer_index != -1 &&
                 scenario_lightmap_bsp_get_runtime_vertex_buffer(lightmap_bsp, bucket->vertex_buffer_index)->get_d3d_buffer())
                 result = true;
@@ -1023,7 +1023,7 @@ e_geometry_test_vector_result c_geometry_sampler::geometry_test_vector(const rea
 {
     e_geometry_test_vector_result test_result = _geometry_test_vector_result_none;
     result.has_vertex_lightprobes = false;
-    result.has_lightmap_texcoords = false;
+    result.has_per_pixel_lightmaps = false;
     result.has_lightprobe = false;
     s_collision_test_flags flags;
     flags.collision_flags = 0x4811;
@@ -1050,7 +1050,7 @@ e_geometry_test_vector_result c_geometry_sampler::geometry_test_vector(const rea
         if ((unsigned short)object->map_variant_index != 0xffff)
         {
             s_variant_object_datum variant_object;
-            game_engine_globals->map_info.get_variant_object_datum(object->map_variant_index, &variant_object);
+            game_engine_globals->runtime_map_variant.get_variant_object_datum(object->map_variant_index, &variant_object);
             if (variant_object.helper_object_index != -1)
                 second_ignore_object_index = variant_object.helper_object_index;
         }
@@ -1104,7 +1104,7 @@ bool c_geometry_sampler::geometry_test_collision_result(long structure_bsp_index
         const s_render_geometry *render_geometry = geometry_sampling_geometry_get(structure_bsp_index);
         if (render_geometry && (ignore_lighting || lightmap_bsp))
         {
-            result.material_index = find_material ? find_render_method_index_from_collision(structure_bsp_index, instance_index, surface_index) : -1;
+            result.render_method_index = find_material ? find_render_method_index_from_collision(structure_bsp_index, instance_index, surface_index) : -1;
             result.bsp_index = structure_bsp_index;
             if (instance_index != -1)
             {
@@ -1144,7 +1144,7 @@ bool c_geometry_sampler::geometry_test_collision_result(long structure_bsp_index
                                     {
                                         lightmap_texcoord_buffer = render_geometry_get_vertex_buffer(render_geometry, texcoords->vertex_buffer_index);
                                         lightmap_texcoords = c_rasterizer_vertex_buffer_factory_interface::read_lock(lightmap_texcoord_buffer, true);
-                                        result.has_lightmap_texcoords = true;
+                                        result.has_per_pixel_lightmaps = true;
                                         success = true;
                                     }
                                 }
@@ -1152,13 +1152,13 @@ bool c_geometry_sampler::geometry_test_collision_result(long structure_bsp_index
                             case _sampling_instance_lightmap_policy_per_vertex:
                             {
                                 const s_structure_lighting_cluster *reference =
-                                    &((const s_structure_lighting_cluster *)lightmap_bsp->instanced_geometry_lighting.address)[instance_index];
+                                    &((const s_structure_lighting_cluster *)lightmap_bsp->instances.address)[instance_index];
                                 if (reference->bucket_index != -1)
                                 {
                                     lightprobe_buffer = scenario_lightmap_bsp_get_runtime_vertex_buffer(
                                         lightmap_bsp,
                                             ((const s_lighting_cluster *)
-                                                lightmap_bsp->static_per_vertex_lighting.address)[reference->bucket_index].vertex_buffer_index);
+                                                lightmap_bsp->bsp_pervertex_blocks.address)[reference->bucket_index].vertex_buffer_index);
                                     vertex_lightprobes = c_rasterizer_vertex_buffer_factory_interface::read_lock(lightprobe_buffer, true);
                                     lightprobe_vertex_count = lightprobe_buffer->get_vertex_count();
                                     lightprobe_vertex_stride = lightprobe_buffer->get_vertex_stride();
@@ -1170,7 +1170,7 @@ bool c_geometry_sampler::geometry_test_collision_result(long structure_bsp_index
                             case _sampling_instance_lightmap_policy_single_probe:
                             {
                                 const s_structure_lighting_cluster *reference =
-                                    &((const s_structure_lighting_cluster *)lightmap_bsp->instanced_geometry_lighting.address)[instance_index];
+                                    &((const s_structure_lighting_cluster *)lightmap_bsp->instances.address)[instance_index];
                                 if (reference->lightprobe_index != -1)
                                 {
                                     lightprobe_index = reference->lightprobe_index;
@@ -1193,9 +1193,9 @@ bool c_geometry_sampler::geometry_test_collision_result(long structure_bsp_index
                             real_point3d instance_point;
                             matrix4x3_inverse_transform_point(&instance->transform, point, &instance_point);
                             bool found = false;
-                            if (definition->surface_planes.count > 0)
+                            if (definition->structure_surfaces.count > 0)
                             {
-                                const s_sampling_surface *surface = TAG_BLOCK_GET_ELEMENT(&definition->surface_planes,
+                                const s_sampling_surface *surface = TAG_BLOCK_GET_ELEMENT(&definition->structure_surfaces,
                                     surface_index, const s_sampling_surface);
                                 float best_match = -3.402823466e+38f;
                                 long best_index = -1;
@@ -1315,7 +1315,7 @@ bool c_geometry_sampler::geometry_test_collision_result(long structure_bsp_index
                             if (lightmap_texcoord_buffer)
                             {
                                 lightmap_texcoords = c_rasterizer_vertex_buffer_factory_interface::read_lock(lightmap_texcoord_buffer, true);
-                                result.has_lightmap_texcoords = true;
+                                result.has_per_pixel_lightmaps = true;
                             }
                         }
                         c_rasterizer_index_buffer *index_buffer = render_geometry_get_index_buffer(render_geometry,
@@ -1406,7 +1406,7 @@ extern "C" e_geometry_sample_result geometry_sampling_sample_point_lighting(cons
     long ignore_object_index, bool sample_lightprobe, bool sample_diffuse, s_geometry_sample &sample)
 {
     e_geometry_sample_result result;
-    sample.valid = true;
+    sample.needs_interpolation = true;
     if (global_scenario->lightmap.index != -1)
     {
         s_geometry_test_result geometry;
@@ -1425,7 +1425,7 @@ extern "C" e_geometry_sample_result geometry_sampling_sample_point_lighting(cons
                     ultimate_parent_walker = ((object_datum *)object_get(ultimate_parent_walker))->parent_object_index;
                 }
                 long cached_render_state_index = object_get_cached_render_state(parent_index);
-                sample.position = geometry.collision_point;
+                sample.sample_point = geometry.collision_point;
                 if (cached_render_state_index != -1)
                 {
                     const s_visibility_cached_object_render_state *render_state = geometry_sampling_cached_render_state_get(cached_render_state_index);
@@ -1453,16 +1453,16 @@ extern "C" e_geometry_sample_result geometry_sampling_sample_point_lighting(cons
                                         cached_render_state_index);
                                     float scale = MAX(model_result.coefficients[0] * 3.545f, 0.1f);
                                     scale = MIN(scale, 1.0f);
-                                    sh_scale(sample.red, 3, lightprobe->shader_info.lightprobe_sample.red, scale);
-                                    sh_scale(sample.green, 3, lightprobe->shader_info.lightprobe_sample.green, scale);
-                                    sh_scale(sample.blue, 3, lightprobe->shader_info.lightprobe_sample.blue, scale);
-                                    calculate_dominant_light_from_lightprobe(sample.red, sample.green, sample.blue,
-                                        &sample.dominant_light_direction, &sample.dominant_light_color, &sample.dominant_light_intensity);
+                                    sh_scale(sample.light_probe_r, 3, lightprobe->shader_info.lightprobe_sample.light_probe_r, scale);
+                                    sh_scale(sample.light_probe_g, 3, lightprobe->shader_info.lightprobe_sample.light_probe_g, scale);
+                                    sh_scale(sample.light_probe_b, 3, lightprobe->shader_info.lightprobe_sample.light_probe_b, scale);
+                                    calculate_dominant_light_from_lightprobe(sample.light_probe_r, sample.light_probe_g, sample.light_probe_b,
+                                        &sample.dominant_light_direction, &sample.dominant_light_intensity, &sample.dominant_light_contrast);
                                     sample.diffuse.i = 0.5f;
                                     sample.diffuse.j = 0.5f;
                                     sample.diffuse.k = 0.5f;
                                     sample.normal = k_real_math_identity_matrix_storage.up;
-                                    sample.valid = true;
+                                    sample.needs_interpolation = true;
                                     result = _geometry_sample_result_sampled;
                                 }
                             }
@@ -1471,13 +1471,13 @@ extern "C" e_geometry_sample_result geometry_sampling_sample_point_lighting(cons
                     else if (render_state->valid == 1)
                     {
                         const s_visibility_cached_object_render_state *lightprobe = (const s_visibility_cached_object_render_state *)render_state;
-                        memcpy(sample.red, lightprobe->shader_info.lightprobe_sample.red, sizeof(float) * 9);
-                        memcpy(sample.green, lightprobe->shader_info.lightprobe_sample.green, sizeof(float) * 9);
-                        memcpy(sample.blue, lightprobe->shader_info.lightprobe_sample.blue, sizeof(float) * 9);
+                        memcpy(sample.light_probe_r, lightprobe->shader_info.lightprobe_sample.light_probe_r, sizeof(float) * 9);
+                        memcpy(sample.light_probe_g, lightprobe->shader_info.lightprobe_sample.light_probe_g, sizeof(float) * 9);
+                        memcpy(sample.light_probe_b, lightprobe->shader_info.lightprobe_sample.light_probe_b, sizeof(float) * 9);
                         sample.dominant_light_direction = lightprobe->shader_info.lightprobe_sample.dominant_light_direction;
+                        sample.dominant_light_contrast = lightprobe->shader_info.lightprobe_sample.dominant_light_contrast;
                         sample.dominant_light_intensity = lightprobe->shader_info.lightprobe_sample.dominant_light_intensity;
-                        sample.dominant_light_color = lightprobe->shader_info.lightprobe_sample.dominant_light_color;
-                        sample.valid = true;
+                        sample.needs_interpolation = true;
                         result = _geometry_sample_result_sampled;
                     }
                     else
@@ -1493,7 +1493,7 @@ extern "C" e_geometry_sample_result geometry_sampling_sample_point_lighting(cons
                 if (lightmap_bsp && scenario_structure_bsp_has_valid_lightmap_geometry(global_scenario_index, structure_bsp_index))
                 {
                     memset(&sample, 0, sizeof(sample));
-                    sample.valid = true;
+                    sample.needs_interpolation = true;
                     if (geometry.instance_index == -1 && geometry.cluster_index == -1)
                     {
                         sample = c_geometry_sampler::m_default_lightprobe_sample;
@@ -1506,7 +1506,7 @@ extern "C" e_geometry_sample_result geometry_sampling_sample_point_lighting(cons
                         {
                             entity =
                                 (const s_geometry_sampling_lightprobe_entity *)
-                                    &((const s_structure_lighting_cluster *)lightmap_bsp->instanced_geometry_lighting.address)[geometry.instance_index];
+                                    &((const s_structure_lighting_cluster *)lightmap_bsp->instances.address)[geometry.instance_index];
                             const structure_instanced_geometry_instance *instance =
                                 &((structure_instanced_geometry_instance *)
                                     geometry_sampling_bsp_get(structure_bsp_index)->instanced_geometry_instances.address)[geometry.instance_index];
@@ -1522,7 +1522,7 @@ extern "C" e_geometry_sample_result geometry_sampling_sample_point_lighting(cons
                         {
                             real_vector3d *diffuse = &sample.diffuse;
                             diffuse->i = diffuse->j = diffuse->k = 0.0f;
-                            if (geometry.material_index != -1)
+                            if (geometry.render_method_index != -1)
                                 sample_diffuse_textures(&geometry, diffuse);
                         }
                         if (sample_lightprobe)
@@ -1531,37 +1531,37 @@ extern "C" e_geometry_sample_result geometry_sampling_sample_point_lighting(cons
                             {
                                 for (long i = 0; i < 4; i++)
                                 {
-                                    sample.red[i] = geometry.linear_sh[0][i];
-                                    sample.green[i] = geometry.linear_sh[1][i];
-                                    sample.blue[i] = geometry.linear_sh[2][i];
+                                    sample.light_probe_r[i] = geometry.linear_sh[0][i];
+                                    sample.light_probe_g[i] = geometry.linear_sh[1][i];
+                                    sample.light_probe_b[i] = geometry.linear_sh[2][i];
                                 }
-                                sample.dominant_light_color = geometry.dominant_light_color;
-                                find_dominant_light_direction(sample.red, sample.green, sample.blue, &sample.dominant_light_direction);
-                                reconstruct_quadratic_lightprobe_from_linear_and_intensity(sample.red, sample.green, sample.blue,
-                                    &sample.dominant_light_color, &sample.dominant_light_direction, &sample.dominant_light_intensity);
+                                sample.dominant_light_intensity = geometry.dominant_light_color;
+                                find_dominant_light_direction(sample.light_probe_r, sample.light_probe_g, sample.light_probe_b, &sample.dominant_light_direction);
+                                reconstruct_quadratic_lightprobe_from_linear_and_intensity(sample.light_probe_r, sample.light_probe_g, sample.light_probe_b,
+                                    &sample.dominant_light_intensity, &sample.dominant_light_direction, &sample.dominant_light_contrast);
                             }
-                            else if (geometry.has_lightmap_texcoords)
+                            else if (geometry.has_per_pixel_lightmaps)
                             {
                                 geometry_sampling_sample_lightprobe_bitmaps(structure_bsp_index, lightmap_bsp, entity, &geometry.lightmap_texcoord,
-                                    sample.red, sample.green, sample.blue,
-                                    &sample.dominant_light_direction, &sample.dominant_light_color, &sample.dominant_light_intensity);
+                                    sample.light_probe_r, sample.light_probe_g, sample.light_probe_b,
+                                    &sample.dominant_light_direction, &sample.dominant_light_intensity, &sample.dominant_light_contrast);
                             }
                             else if (geometry.has_lightprobe)
                             {
                                 for (long i = 0; i < 9; i++)
                                 {
-                                    sample.red[i] = geometry.lightprobe.coefficients[i];
-                                    sample.green[i] = geometry.lightprobe.coefficients[9 + i];
-                                    sample.blue[i] = geometry.lightprobe.coefficients[18 + i];
+                                    sample.light_probe_r[i] = geometry.lightprobe.coefficients[i];
+                                    sample.light_probe_g[i] = geometry.lightprobe.coefficients[9 + i];
+                                    sample.light_probe_b[i] = geometry.lightprobe.coefficients[18 + i];
                                 }
-                                calculate_dominant_light_from_lightprobe(sample.red, sample.green, sample.blue,
-                                    &sample.dominant_light_direction, &sample.dominant_light_color, &sample.dominant_light_intensity);
+                                calculate_dominant_light_from_lightprobe(sample.light_probe_r, sample.light_probe_g, sample.light_probe_b,
+                                    &sample.dominant_light_direction, &sample.dominant_light_intensity, &sample.dominant_light_contrast);
                             }
                             else
                             {
-                                sample.red[0] = 1.0f;
-                                sample.green[0] = 1.0f;
-                                sample.blue[0] = 1.0f;
+                                sample.light_probe_r[0] = 1.0f;
+                                sample.light_probe_g[0] = 1.0f;
+                                sample.light_probe_b[0] = 1.0f;
                             }
                             if (sample.diffuse.i > 0.0f || sample.diffuse.j > 0.0f || sample.diffuse.k > 0.0f)
                             {
@@ -1569,17 +1569,17 @@ extern "C" e_geometry_sample_result geometry_sampling_sample_point_lighting(cons
                                 direction.i = -geometry.normal.i;
                                 direction.j = -geometry.normal.j;
                                 direction.k = -geometry.normal.k;
-                                float red_scale = sh_reconstruct_order_3(&geometry.normal, sample.red);
-                                float green_scale = sh_reconstruct_order_3(&geometry.normal, sample.green);
-                                float blue_scale = sh_reconstruct_order_3(&geometry.normal, sample.blue);
+                                float red_scale = sh_reconstruct_order_3(&geometry.normal, sample.light_probe_r);
+                                float green_scale = sh_reconstruct_order_3(&geometry.normal, sample.light_probe_g);
+                                float blue_scale = sh_reconstruct_order_3(&geometry.normal, sample.light_probe_b);
                                 red_scale = MAX(red_scale, 0.0f);
                                 green_scale = MAX(green_scale, 0.0f);
                                 blue_scale = MAX(blue_scale, 0.0f);
                                 if (g_geometry_sampling_use_sky_lighting)
                                 {
-                                    memset(sample.red, 0, sizeof(sample.red));
-                                    memset(sample.green, 0, sizeof(sample.green));
-                                    memset(sample.blue, 0, sizeof(sample.blue));
+                                    memset(sample.light_probe_r, 0, sizeof(sample.light_probe_r));
+                                    memset(sample.light_probe_g, 0, sizeof(sample.light_probe_g));
+                                    memset(sample.light_probe_b, 0, sizeof(sample.light_probe_b));
                                 }
                                 float red_sh[9];
                                 float green_sh[9];
@@ -1588,9 +1588,9 @@ extern "C" e_geometry_sample_result geometry_sampling_sample_point_lighting(cons
                                     sample.diffuse.j * green_scale * g_geometry_sampling_diffuse_scale,
                                         sample.diffuse.k * blue_scale * g_geometry_sampling_diffuse_scale,
                                     red_sh, green_sh, blue_sh);
-                                sh_add(sample.red, 3, sample.red, red_sh);
-                                sh_add(sample.green, 3, sample.green, green_sh);
-                                sh_add(sample.blue, 3, sample.blue, blue_sh);
+                                sh_add(sample.light_probe_r, 3, sample.light_probe_r, red_sh);
+                                sh_add(sample.light_probe_g, 3, sample.light_probe_g, green_sh);
+                                sh_add(sample.light_probe_b, 3, sample.light_probe_b, blue_sh);
                             }
                         }
                         result = _geometry_sample_result_sampled;
@@ -1599,9 +1599,9 @@ extern "C" e_geometry_sample_result geometry_sampling_sample_point_lighting(cons
                 else
                 {
                     lighting_interface_get_visible_sky_lighting(
-                        sample.red, sample.green, sample.blue, &sample.dominant_light_direction, &sample.dominant_light_color);
+                        sample.light_probe_r, sample.light_probe_g, sample.light_probe_b, &sample.dominant_light_direction, &sample.dominant_light_intensity);
                     sample.normal = k_real_math_identity_matrix_storage.up;
-                    sample.dominant_light_intensity = 10.0f;
+                    sample.dominant_light_contrast = 10.0f;
                     sample.diffuse.i = 1.0f;
                     sample.diffuse.j = 1.0f;
                     sample.diffuse.k = 1.0f;
@@ -1617,7 +1617,7 @@ extern "C" e_geometry_sample_result geometry_sampling_sample_point_lighting(cons
     else
     {
         sample = c_geometry_sampler::m_default_lightprobe_sample;
-        sample.valid = false;
+        sample.needs_interpolation = false;
         result = _geometry_sample_result_no_lightprobes;
     }
     return result;

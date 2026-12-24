@@ -37,12 +37,12 @@ extern "C" void game_engine_queue_multiplayer_sound(long sound_index, long sound
     long index = 0;
     for (; index < 4; index++)
     {
-        if (recent->listeners[index] == sound_index)
+        if (recent->sound_indices[index] == sound_index)
             break;
-        if (recent->listeners[index] == -1)
+        if (recent->sound_indices[index] == -1)
         {
             inserted = true;
-            recent->listeners[index] = sound_index;
+            recent->sound_indices[index] = sound_index;
             break;
         }
     }
@@ -108,7 +108,7 @@ extern "C" void game_engine_initialize_multiplayer_sounds()
     g_game_engine_multiplayer_sound_queue.entries[0].queued_sound_delay_ticks = (short)(long)((float)game_tick_rate() * 2.0f + 0.5f);
     g_game_engine_multiplayer_sound_queue.entries[0].queued_sound_time = game_time_get();
     for (long slot_index = 0; slot_index < 4; slot_index++)
-        g_game_engine_multiplayer_sound_queue.slots[slot_index].timer = -1000;
+        g_game_engine_multiplayer_sound_queue.slots[slot_index].event_time = -1000;
 }
 
 void game_engine_on_announcer_sound_stop_proc(long sound_index, long sound_event_index, e_sound_event_stop_reason reason)
@@ -140,23 +140,23 @@ s_recent_sound_event *get_sound_event(const s_game_engine_event_data *event)
     bool new_event = true;
     for (long index = 0; index < 4; ++index) {
         if (g_game_engine_multiplayer_sound_queue.slots[index].event_hash == hash &&
-            current_time - g_game_engine_multiplayer_sound_queue.slots[index].timer < lifetime) {
+            current_time - g_game_engine_multiplayer_sound_queue.slots[index].event_time < lifetime) {
             event_index = index;
             new_event = false;
             break;
         } else {
-            long elapsed_time = current_time - g_game_engine_multiplayer_sound_queue.slots[index].timer;
+            long elapsed_time = current_time - g_game_engine_multiplayer_sound_queue.slots[index].event_time;
             if (elapsed_time > oldest_elapsed_time) {
                 oldest_elapsed_time = elapsed_time;
                 event_index = index;
             }
         }
     }
-    g_game_engine_multiplayer_sound_queue.slots[event_index].timer = current_time;
+    g_game_engine_multiplayer_sound_queue.slots[event_index].event_time = current_time;
     if (new_event) {
         g_game_engine_multiplayer_sound_queue.slots[event_index].event_hash = hash;
-        memset(g_game_engine_multiplayer_sound_queue.slots[event_index].listeners, -1,
-            sizeof(g_game_engine_multiplayer_sound_queue.slots[event_index].listeners));
+        memset(g_game_engine_multiplayer_sound_queue.slots[event_index].sound_indices, -1,
+            sizeof(g_game_engine_multiplayer_sound_queue.slots[event_index].sound_indices));
     }
     return &g_game_engine_multiplayer_sound_queue.slots[event_index];
 }
@@ -166,16 +166,16 @@ s_recent_sound_event *get_sound_event(const s_game_engine_event_data *event)
 static __forceinline long game_engine_multiplayer_sound_impulse_new(long sound_index, float scale, const s_sound_tracker *tracking)
 {
     s_game_sound_impulse_internal_parameters parameters;
-    parameters.additional_override_flags = 0;
+    parameters.valid_overrides = 0;
     parameters.source.volume_type = 0;
     parameters.source.flags = 0;
     parameters.source.spatialization = 0;
-    parameters.source.volume = scale;
+    parameters.source.scale = scale;
     parameters.source.name = 0;
     parameters.object_index = -1;
-    parameters.playback_label = -1;
+    parameters.playback_designator = -1;
     parameters.tracking_data = 0;
-    parameters.tracking = tracking;
+    parameters.tracker = tracking;
     parameters.permutation = 0;
     return game_sound_impulse_new_internal(sound_index, &parameters);
 }

@@ -26,12 +26,12 @@ extern "C"
 
 struct runtime_link_iterator
 {
-    unsigned short current;
-    unsigned short start;
+    unsigned short link_index;
+    unsigned short first_link_index;
     unsigned short next;
-    long sector;
-    long link_index;
-    unsigned char flag;
+    long sector_index;
+    long vertex_index;
+    unsigned char reversed;
     pathfinding_data *data;
     short count;
 };
@@ -41,11 +41,11 @@ c_sector_ref g_sector_none = {-1, 0xffff};
 namespace {
 static __forceinline void runtime_link_iterator_new(runtime_link_iterator *iterator, const pathfinding_data *data, long sector_index, long link_index)
 {
-    iterator->sector = sector_index;
-    iterator->current = -1;
+    iterator->sector_index = sector_index;
     iterator->link_index = -1;
+    iterator->vertex_index = -1;
     iterator->next = (unsigned short)link_index;
-    iterator->start = (unsigned short)link_index;
+    iterator->first_link_index = (unsigned short)link_index;
     iterator->data = (pathfinding_data *)data;
     iterator->count = 0;
 }
@@ -70,9 +70,9 @@ unsigned short runtime_cw_link(const pathfinding_data *data, long link_index, lo
     runtime_link_iterator_new(&iterator, data, sector_index, link_index);
     runtime_link_iterator_next(&iterator);
     while (runtime_link_iterator_next(&iterator)) {
-        if (iterator.current == link_index)
+        if (iterator.link_index == link_index)
             break;
-        result = iterator.current;
+        result = iterator.link_index;
     }
     return (unsigned short)result;
 }
@@ -89,23 +89,23 @@ sector_link *runtime_link_iterator_next(runtime_link_iterator *__restrict iterat
     {
         if (current_link_index != 0xffff)
         {
-            iterator->current = next_link_index;
+            iterator->link_index = next_link_index;
             link = &((sector_link *)iterator->data->links.address)[current_link_index];
             unsigned short following_link_index;
-            if (link->right_sector == iterator->sector)
+            if (link->right_sector == iterator->sector_index)
             {
                 following_link_index = link->reverse_link;
-                iterator->link_index = link->start_vertex;
-                iterator->flag = 1;
-                if (following_link_index == iterator->start)
+                iterator->vertex_index = link->start_vertex;
+                iterator->reversed = 1;
+                if (following_link_index == iterator->first_link_index)
                     following_link_index = -1;
             }
             else
             {
                 following_link_index = link->forward_link;
-                iterator->link_index = link->end_vertex;
-                iterator->flag = 0;
-                if (following_link_index == iterator->start)
+                iterator->vertex_index = link->end_vertex;
+                iterator->reversed = 0;
+                if (following_link_index == iterator->first_link_index)
                     following_link_index = -1;
             }
             iterator->next = following_link_index;
@@ -134,7 +134,7 @@ bool sector_broken(short structure_bsp_index, pathfinding_data *data, pathfindin
             collision_bsp *bsp = resources->collision_bsp;
             collision_surface *surface = &((collision_surface *)bsp->surfaces.address)[node->surface_index];
             if (surface->flags & 8)
-                result = !breakable_surface_extant(structure_bsp_index, node->variant, surface->breakable_surface, surface->breakable_surface_bit);
+                result = !breakable_surface_extant(structure_bsp_index, node->variant, surface->breakable_surface_set_index, surface->breakable_surface_index);
             break;
         }
         node_index = node->next_hint_index;

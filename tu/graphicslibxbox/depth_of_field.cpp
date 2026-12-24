@@ -61,26 +61,26 @@ extern "C" void depth_of_field_set_globals(void *address)
 static __forceinline void depth_of_field_set_default_values(s_depth_of_field *dof)
 {
   dof->enabled = false;
-  dof->amount = 0.95f;
+  dof->speed = 0.95f;
   dof->near_distance = 2.0f;
   dof->far_distance = 2.0f;
-  dof->transition = 0.7f;
-  dof->focus_a = 10.124f;
-  dof->focus_b = 10.124f;
-  dof->a = 0;
-  dof->b = 0;
-  dof->unknown = false;
-  dof->c = 0;
-  dof->d = 0;
-  dof->e = 0.0f;
-  dof->focus_distance = 0.0f;
-  dof->g = -5.0f;
-  dof->h = -5.0f;
-  dof->i = 8.0f;
-  dof->focus_distance = 0.0f;
-  dof->g = -5.0f;
-  dof->h = -5.0f;
-  dof->i = 8.0f;
+  dof->aperture = 0.7f;
+  dof->blur_start = 10.124f;
+  dof->blur_target = 10.124f;
+  dof->blur_start_time = 0;
+  dof->blur_end_time = 0;
+  dof->animate = false;
+  dof->animation_start_time = 0;
+  dof->animation_end_time = 0;
+  dof->animation_last_alpha = 0.0f;
+  dof->actual_blur = 0.0f;
+  dof->actual_focus_distance_near = -5.0f;
+  dof->actual_focus_distance_far = -5.0f;
+  dof->actual_aperture = 8.0f;
+  dof->actual_blur = 0.0f;
+  dof->actual_focus_distance_near = -5.0f;
+  dof->actual_focus_distance_far = -5.0f;
+  dof->actual_aperture = 8.0f;
 }
 
 
@@ -111,7 +111,7 @@ void s_depth_of_field::dispose_from_old_map(void)
 // @address 0x4615a0 depth_of_field_compute_blur_sigma
 extern "C" float depth_of_field_compute_blur_sigma(s_depth_of_field_focus *focus)
 {
-    float distance = g_depth_of_field_game_globals->focus_distance;
+    float distance = g_depth_of_field_game_globals->actual_blur;
     if (focus != 0 && (focus->flags & 1) != 0) distance = focus->scale * 10.124f;
     float square = distance * distance;
     if (sqrtf(distance * distance - 2.5f) <= 0.004f) return 0.004f;
@@ -187,58 +187,58 @@ void s_depth_of_field::update_internal(void)
     if (!enabled) return;
 
     long time = tls_game_time_globals()->time;
-    if (time < a)
+    if (time < blur_start_time)
     {
-        focus_distance = focus_b;
-        b = time - 1;
-        a = b;
+        actual_blur = blur_target;
+        blur_end_time = time - 1;
+        blur_start_time = blur_end_time;
     }
 
     float focus;
-    if (time < b)
+    if (time < blur_end_time)
     {
-        float fraction = depth_of_field_smooth_fraction(a, b, time).value;
-        focus = focus_b * fraction + focus_a * (1.0f - fraction);
+        float fraction = depth_of_field_smooth_fraction(blur_start_time, blur_end_time, time).value;
+        focus = blur_target * fraction + blur_start * (1.0f - fraction);
     }
     else
     {
-        focus = focus_b;
+        focus = blur_target;
     }
 
     float blend = 0.0f;
-    focus_distance = focus;
-    if (unknown)
+    actual_blur = focus;
+    if (animate)
     {
-        if (time < c)
+        if (time < animation_start_time)
         {
-            unknown = false;
+            animate = false;
             enabled = false;
-            d = time - 1;
-            c = d;
-            e = 0.0f;
+            animation_end_time = time - 1;
+            animation_start_time = animation_end_time;
+            animation_last_alpha = 0.0f;
         }
 
         float alpha = 1.0f;
-        if (time < d)
+        if (time < animation_end_time)
         {
-            alpha = depth_of_field_smooth_fraction(c, d, time).value;
-            if (alpha < 1.0f && e < 1.0f) blend = (1.0f - alpha) / (1.0f - e);
-            e = alpha;
+            alpha = depth_of_field_smooth_fraction(animation_start_time, animation_end_time, time).value;
+            if (alpha < 1.0f && animation_last_alpha < 1.0f) blend = (1.0f - alpha) / (1.0f - animation_last_alpha);
+            animation_last_alpha = alpha;
         }
         else
         {
-            unknown = false;
+            animate = false;
         }
     }
     else
     {
-        blend = DEPTH_OF_FIELD_PIN(amount, blend, 1.0f);
+        blend = DEPTH_OF_FIELD_PIN(speed, blend, 1.0f);
     }
 
     float inverse = 1.0f - blend;
-    g = g * blend + near_distance * inverse;
-    h = h * blend + far_distance * inverse;
-    i = i * blend + transition * inverse;
+    actual_focus_distance_near = actual_focus_distance_near * blend + near_distance * inverse;
+    actual_focus_distance_far = actual_focus_distance_far * blend + far_distance * inverse;
+    actual_aperture = actual_aperture * blend + aperture * inverse;
 }
 
 depth_of_field_allocation_manager g_depth_of_field_game_globals_allocator;

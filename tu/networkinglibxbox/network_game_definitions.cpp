@@ -214,10 +214,10 @@ void player_configuration_host_encode(c_bitstream *packet, const s_player_config
     }
     if (encoding_type == _player_configuration_encoding_full)
     {
-        packet->write_bool("player-user-team-valid", player_configuration_from_host->user_team_index + 1 != 0);
-        if (player_configuration_from_host->user_team_index != -1)
+        packet->write_bool("player-user-team-valid", player_configuration_from_host->assigned_team_index + 1 != 0);
+        if (player_configuration_from_host->assigned_team_index != -1)
         {
-            packet->write_integer("player-user-team", player_configuration_from_host->user_team_index, 5);
+            packet->write_integer("player-user-team", player_configuration_from_host->assigned_team_index, 5);
         }
     }
     packet->write_bool("stats-global-valid", player_configuration_from_host->global_stats_valid);
@@ -254,11 +254,11 @@ bool player_configuration_host_decode(c_bitstream *packet, s_player_configuratio
     }
     if (encoding_type == _player_configuration_encoding_full && packet->read_bool("player-user-team-valid"))
     {
-        from_host->user_team_index = packet->read_integer("player-user-team", 5);
+        from_host->assigned_team_index = packet->read_integer("player-user-team", 5);
     }
     else
     {
-        from_host->user_team_index = -1;
+        from_host->assigned_team_index = -1;
     }
     from_host->global_stats_valid = packet->read_bool("stats-global-valid");
     if (from_host->global_stats_valid)
@@ -279,7 +279,7 @@ bool player_configuration_host_decode(c_bitstream *packet, s_player_configuratio
     }
 
     success = success && (from_host->team_index == -1 || (from_host->team_index >= 0 && from_host->team_index < 16));
-    success = success && (from_host->user_team_index == -1 || (from_host->user_team_index >= 0 && from_host->user_team_index < 16));
+    success = success && (from_host->assigned_team_index == -1 || (from_host->assigned_team_index >= 0 && from_host->assigned_team_index < 16));
     if (from_host->global_stats_valid)
     {
         success = success && from_host->global_rank >= 0 && from_host->global_rank < 14;
@@ -307,8 +307,8 @@ void matchmaking_calculate_best_possible_host(
 {
  const c_network_session_membership *m = membership_pointer;
  long best_host=m->host_peer_index();
-     long best_bandwidth=m->get_host_peer()->properties.upstream_bandwidth;
-     long best_capacity=m->get_host_peer()->properties.downstream_bandwidth;
+     long best_bandwidth=m->get_host_peer()->properties.peer_estimated_downstream_bandwidth_bps;
+     long best_capacity=m->get_host_peer()->properties.peer_estimated_upstream_bandwidth_bps;
      long max=0;
      long good_count=0;
  for (long i = (membership_pointer)->get_first_peer(); i != -1;
@@ -318,18 +318,18 @@ void matchmaking_calculate_best_possible_host(
      bool skip = g_network_configuration.matchmaking_disallow_restricted_nat_hosts;
      if (skip && p->properties.nat_type == 3)
          continue;
- if (p->properties.upstream_bandwidth >= g_network_configuration.matchmaking_host_minimum_upstream_bandwidth &&
-     p->properties.downstream_bandwidth >= g_network_configuration.matchmaking_host_minimum_downstream_bandwidth
+ if (p->properties.peer_estimated_downstream_bandwidth_bps >= g_network_configuration.matchmaking_host_minimum_upstream_bandwidth &&
+     p->properties.peer_estimated_upstream_bandwidth_bps >= g_network_configuration.matchmaking_host_minimum_downstream_bandwidth
      && p->properties.connectivity.peer_connectivity_mask == m->get_peer_valid_mask())
  {
-     if (p->properties.upstream_bandwidth >= g_network_configuration.matchmaking_good_host_upstream_bandwidth &&
-         p->properties.downstream_bandwidth >= g_network_configuration.matchmaking_good_host_downstream_bandwidth)
+     if (p->properties.peer_estimated_downstream_bandwidth_bps >= g_network_configuration.matchmaking_good_host_upstream_bandwidth &&
+         p->properties.peer_estimated_upstream_bandwidth_bps >= g_network_configuration.matchmaking_good_host_downstream_bandwidth)
          good_count++;
-     if (p->properties.downstream_bandwidth >= best_capacity + g_network_configuration.matchmaking_host_downstream_bandwidth_improvement)
+     if (p->properties.peer_estimated_upstream_bandwidth_bps >= best_capacity + g_network_configuration.matchmaking_host_downstream_bandwidth_improvement)
      {
          best_host = i;
-         best_bandwidth = p->properties.upstream_bandwidth;
-         best_capacity = p->properties.downstream_bandwidth;
+         best_bandwidth = p->properties.peer_estimated_downstream_bandwidth_bps;
+         best_capacity = p->properties.peer_estimated_upstream_bandwidth_bps;
      }
  }
  }
@@ -519,31 +519,31 @@ bool player_configuration_client_decode(
         packet->read_string_wchar_remapped("player-name", (unsigned short *)from_client->name, 16);
     bool appearance_valid = player_appearance_decode(packet, &from_client->appearance, encoding_type);
     packet->read_raw_data("player-xuid", &from_client->xuid, 64);
-    from_client->online = packet->read_bool("is-silver-or-gold-live");
-    from_client->silver = packet->read_bool("is-online-enabled");
-    from_client->is_content_creator = packet->read_bool("is-content-creator");
+    from_client->is_silver_or_gold_live = packet->read_bool("is-silver-or-gold-live");
+    from_client->is_online_enabled = packet->read_bool("is-online-enabled");
+    from_client->is_controler_attached = packet->read_bool("is-content-creator");
     if (packet->read_bool("player-last-team-valid"))
-        from_client->desired_team_index = (signed char)packet->read_integer("player-last-team", 5);
+        from_client->user_selected_team_index = (signed char)packet->read_integer("player-last-team", 5);
     else
-        from_client->desired_team_index = -1;
+        from_client->user_selected_team_index = -1;
     if (encoding_type == _player_configuration_encoding_full)
     {
-        from_client->ready = packet->read_bool("desires-veto");
+        from_client->desires_veto = packet->read_bool("desires-veto");
         from_client->desires_rematch = packet->read_bool("desires-rematch");
         from_client->hopper_access_flags = (unsigned char)packet->read_integer("hopper-access-flags", 8);
         from_client->is_free_live_gold_account = packet->read_bool("is-free-live-gold-account");
-        from_client->guest = packet->read_bool("has-beta-permissions");
-        from_client->bot = packet->read_bool("has-external-storage");
+        from_client->is_user_created_content_allowed = packet->read_bool("has-beta-permissions");
+        from_client->is_friend_created_content_allowed = packet->read_bool("has-external-storage");
         from_client->is_griefer = packet->read_bool("player-is-griefer") != 0;
         from_client->bungienet_user = packet->read_integer("bungienet-user", 32);
         from_client->cheat_flags = packet->read_integer("cheat-flags", 1);
-        from_client->player_flags = packet->read_integer("ban-flags", 10);
+        from_client->ban_flags = packet->read_integer("ban-flags", 10);
         from_client->gamer_region = packet->read_integer("gamer-region", 7);
         from_client->gamer_zone = packet->read_integer("gamer-zone", 3);
         from_client->repeated_play_coefficient = packet->read_integer("repeated-play-coefficient", 7) - 1;
         from_client->experience_growth_banned = packet->read_bool("experience-growth-banned");
     }
-    from_client->bungienet_user_role = (signed char)packet->read_integer("bungienet-user-role", 4);
+    from_client->campaign_difficulty_completed = (signed char)packet->read_integer("bungienet-user-role", 4);
     success = success && player_configuration_client_global_stats_decode(packet, &from_client->global_statistics, encoding_type);
     if (encoding_type == _player_configuration_encoding_full)
     {
@@ -568,8 +568,8 @@ bool player_configuration_client_decode(
                 : true);
     success = success && wcslen(from_client->name) < 16;
     success = success && appearance_valid;
-    success = success && (from_client->desired_team_index == -1 || (from_client->desired_team_index >= 0 && from_client->desired_team_index < 16));
-    success = success && from_client->bungienet_user_role >= 0 && from_client->bungienet_user_role < 9;
+    success = success && (from_client->user_selected_team_index == -1 || (from_client->user_selected_team_index >= 0 && from_client->user_selected_team_index < 16));
+    success = success && from_client->campaign_difficulty_completed >= 0 && from_client->campaign_difficulty_completed < 9;
     if (encoding_type == _player_configuration_encoding_full)
         success = success &&
             (from_client->repeated_play_coefficient == -1 ||
@@ -615,32 +615,32 @@ void player_configuration_client_encode_packet(c_bitstream *packet,
     }
     player_appearance_encode(packet, &player_configuration_from_client->appearance, encoding_type);
     packet->write_raw_data("player-xuid", &player_configuration_from_client->xuid, 64);
-    packet->write_bool("is-silver-or-gold-live", player_configuration_from_client->online);
-    packet->write_bool("is-online-enabled", player_configuration_from_client->silver);
-    packet->write_bool("unknown-4a", player_configuration_from_client->is_content_creator);
-    packet->write_bool("player-last-team-valid", player_configuration_from_client->desired_team_index + 1 != 0);
-    if (player_configuration_from_client->desired_team_index != -1)
+    packet->write_bool("is-silver-or-gold-live", player_configuration_from_client->is_silver_or_gold_live);
+    packet->write_bool("is-online-enabled", player_configuration_from_client->is_online_enabled);
+    packet->write_bool("unknown-4a", player_configuration_from_client->is_controler_attached);
+    packet->write_bool("player-last-team-valid", player_configuration_from_client->user_selected_team_index + 1 != 0);
+    if (player_configuration_from_client->user_selected_team_index != -1)
     {
-        packet->write_integer("player-last-team", player_configuration_from_client->desired_team_index, 5);
+        packet->write_integer("player-last-team", player_configuration_from_client->user_selected_team_index, 5);
     }
     if (encoding_type == _player_configuration_encoding_full)
     {
-        packet->write_bool("desires-veto", player_configuration_from_client->ready);
+        packet->write_bool("desires-veto", player_configuration_from_client->desires_veto);
         packet->write_bool("desires-rematch", player_configuration_from_client->desires_rematch);
         packet->write_integer("hopper-access-flags", player_configuration_from_client->hopper_access_flags, 8);
         packet->write_bool("is-free-live-gold-account", player_configuration_from_client->is_free_live_gold_account);
-        packet->write_bool("has-beta-permissions", player_configuration_from_client->guest);
-        packet->write_bool("unknown-51", player_configuration_from_client->bot);
+        packet->write_bool("has-beta-permissions", player_configuration_from_client->is_user_created_content_allowed);
+        packet->write_bool("unknown-51", player_configuration_from_client->is_friend_created_content_allowed);
         packet->write_bool("player-is-griefer", (signed char)player_configuration_from_client->is_griefer > 0);
         packet->write_integer("unknown-54", player_configuration_from_client->bungienet_user, 32);
         packet->write_integer("cheat-flags", player_configuration_from_client->cheat_flags, 1);
-        packet->write_integer("ban-flags", player_configuration_from_client->player_flags, 10);
+        packet->write_integer("ban-flags", player_configuration_from_client->ban_flags, 10);
         packet->write_integer("gamer-region", player_configuration_from_client->gamer_region, 7);
         packet->write_integer("gamer-zone", player_configuration_from_client->gamer_zone, 3);
         packet->write_integer("repeated_play_coefficient", player_configuration_from_client->repeated_play_coefficient + 1, 7);
         packet->write_bool("experience_growth_banned", player_configuration_from_client->experience_growth_banned);
     }
-    packet->write_integer("bungienet-user-role", player_configuration_from_client->bungienet_user_role, 4);
+    packet->write_integer("bungienet-user-role", player_configuration_from_client->campaign_difficulty_completed, 4);
     player_configuration_client_global_stats_encode(packet, &player_configuration_from_client->global_statistics, encoding_type);
     if (encoding_type == _player_configuration_encoding_full)
     {
@@ -680,32 +680,32 @@ static __forceinline void network_game_definitions_player_configuration_client_e
     }
     player_appearance_encode(packet, &player_configuration_from_client->appearance, encoding_type);
     packet->write_raw_data("player-xuid", xuid_ptr, 64);
-    packet->write_bool("is-silver-or-gold-live", player_configuration_from_client->online);
-    packet->write_bool("is-online-enabled", player_configuration_from_client->silver);
-    packet->write_bool("unknown-4a", player_configuration_from_client->is_content_creator);
-    packet->write_bool("player-last-team-valid", player_configuration_from_client->desired_team_index + 1 != 0);
-    if (player_configuration_from_client->desired_team_index != -1)
+    packet->write_bool("is-silver-or-gold-live", player_configuration_from_client->is_silver_or_gold_live);
+    packet->write_bool("is-online-enabled", player_configuration_from_client->is_online_enabled);
+    packet->write_bool("unknown-4a", player_configuration_from_client->is_controler_attached);
+    packet->write_bool("player-last-team-valid", player_configuration_from_client->user_selected_team_index + 1 != 0);
+    if (player_configuration_from_client->user_selected_team_index != -1)
     {
-        packet->write_integer("player-last-team", player_configuration_from_client->desired_team_index, 5);
+        packet->write_integer("player-last-team", player_configuration_from_client->user_selected_team_index, 5);
     }
     if (encoding_type == _player_configuration_encoding_full)
     {
-        packet->write_bool("desires-veto", player_configuration_from_client->ready);
+        packet->write_bool("desires-veto", player_configuration_from_client->desires_veto);
         packet->write_bool("desires-rematch", player_configuration_from_client->desires_rematch);
         packet->write_integer("hopper-access-flags", player_configuration_from_client->hopper_access_flags, 8);
         packet->write_bool("is-free-live-gold-account", player_configuration_from_client->is_free_live_gold_account);
-        packet->write_bool("has-beta-permissions", player_configuration_from_client->guest);
-        packet->write_bool("unknown-51", player_configuration_from_client->bot);
+        packet->write_bool("has-beta-permissions", player_configuration_from_client->is_user_created_content_allowed);
+        packet->write_bool("unknown-51", player_configuration_from_client->is_friend_created_content_allowed);
         packet->write_bool("player-is-griefer", (signed char)player_configuration_from_client->is_griefer > 0);
         packet->write_integer("unknown-54", player_configuration_from_client->bungienet_user, 32);
         packet->write_integer("cheat-flags", player_configuration_from_client->cheat_flags, 1);
-        packet->write_integer("ban-flags", player_configuration_from_client->player_flags, 10);
+        packet->write_integer("ban-flags", player_configuration_from_client->ban_flags, 10);
         packet->write_integer("gamer-region", player_configuration_from_client->gamer_region, 7);
         packet->write_integer("gamer-zone", player_configuration_from_client->gamer_zone, 3);
         packet->write_integer("repeated_play_coefficient", player_configuration_from_client->repeated_play_coefficient + 1, 7);
         packet->write_bool("experience_growth_banned", player_configuration_from_client->experience_growth_banned);
     }
-    packet->write_integer("bungienet-user-role", player_configuration_from_client->bungienet_user_role, 4);
+    packet->write_integer("bungienet-user-role", player_configuration_from_client->campaign_difficulty_completed, 4);
     packet->write_bool("global-stats-valid", player_configuration_from_client->global_statistics.valid);
     if (player_configuration_from_client->global_statistics.valid)
     {
@@ -837,11 +837,11 @@ __assume(packet != 0);
     else if (status_data->state == 2)
     {
         const s_matchmaking_gather_party_properties *gather_party = &status_data->details.gather_party_properties;
-        packet->write_integer("skill-preference", gather_party->preferences.type, 2);
-        if (gather_party->preferences.type == 1)
+        packet->write_integer("skill-preference", gather_party->preferences.preference, 2);
+        if (gather_party->preferences.preference == 1)
         {
-            packet->write_integer("skill-minimum", gather_party->preferences.minimum, 6);
-            packet->write_integer("skill-maximum", gather_party->preferences.maximum, 6);
+            packet->write_integer("skill-minimum", gather_party->preferences.minimum_skill_level, 6);
+            packet->write_integer("skill-maximum", gather_party->preferences.maximum_skill_level, 6);
         }
         network_matchmaking_session_properties_encode(packet, &gather_party->session_properties);
         packet->write_integer("gather-seconds", gather_party->gather_seconds, 13);

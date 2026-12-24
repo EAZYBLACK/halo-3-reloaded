@@ -8,34 +8,34 @@ public:
 struct s_real_parameter {
     unsigned short flags;
     unsigned short reserved;
-    float value;
-    float max_change;
-    float interpolation;
+    float target;
+    float blend_limit;
+    float blend_speed;
 
     void set(float v, float m, float i, unsigned short f)
     {
-        value = v;
-        max_change = m;
-        interpolation = i;
+        target = v;
+        blend_limit = m;
+        blend_speed = i;
         flags = f;
     }
 
     float calculate_new_value(float current_value, float target_value) const;
 };
 struct s_real_exposure_parameter : s_real_parameter {
-    float minimum;
-    float maximum;
-    float adjustment;
-    float history_seconds;
+    float target_min;
+    float target_max;
+    float auto_exposure_target_brightness;
+    float auto_exposure_delay;
     void calculate_new_value(c_exposure &exposure, unsigned long flags, float target, float adjustment, float minimum, float maximum) const;
 };
 struct s_real_instant_parameter {
     unsigned short flags;
     unsigned short reserved;
-    float value;
+    float target;
     void set(float v, unsigned short f)
     {
-        value = v;
+        target = v;
         flags = f;
     }
 };
@@ -57,10 +57,10 @@ struct s_color_parameter {
 };
 struct s_word_parameter {
     unsigned short flags;
-    unsigned short value;
+    unsigned short target;
     void set(unsigned short v, unsigned short f)
     {
-        value = v;
+        target = v;
         flags = f;
     }
 };

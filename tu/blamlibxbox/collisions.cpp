@@ -124,7 +124,7 @@ typedef char collisions_materials_offset[(offsetof(structure_bsp, collision_mate
 typedef char collisions_breakable_surfaces_offset[(offsetof(structure_bsp, breakable_surfaces) == 0xe4) ? 1 : -1];
 
 typedef char collisions_bounds_offset[(offsetof(structure_bsp, structure_physics) + offsetof(s_structure_physics,
-    mopp_bounds_min) == 0x298) ? 1 : -1];
+    structure_bounds_min) == 0x298) ? 1 : -1];
 
 typedef char collisions_meshes_offset[(offsetof(structure_bsp, render_geometry) + offsetof(s_render_geometry, meshes) == 0x2e4) ? 1 : -1];
 
@@ -501,7 +501,7 @@ bool instanced_geometry_test_vector_internal(const s_collision_bsp_test_context 
                       const s_collision_material)->global_material
                 : &k_global_material_type_invalid;
             result->global_material = *material;
-            result->geometry_index = -1;
+            result->fog_plane_index = -1;
             result->instance_index = instance_index;
             result->object_index = -1;
             result->structure_bsp_index = context->structure_bsp_index;
@@ -529,8 +529,8 @@ inline void build_collision_result_from_bsp_result(collision_result *result, con
     result->surface_index = bsp->surface_index;
     result->plane_index = bsp->plane_index;
     result->flags = bsp->flags;
-    result->breakable_surface = bsp->breakable_surface;
-    result->breakable_surface_bit = bsp->breakable_surface_bit;
+    result->breakable_surface_set_index = bsp->breakable_surface_set_index;
+    result->breakable_surface_index = bsp->breakable_surface_index;
     result->material_index = bsp->material;
 }
 
@@ -1281,12 +1281,12 @@ short collision_move_point(const real_point3d *old_position, const real_vector3d
         collision_plane *collision = &collisions[collision_count++];
         collision->t = collisions[clips[clip_count - 1]].t;
         collision->point = collisions[clips[clip_count - 1]].point;
-        collision->user0 = -1;
-        collision->user2 = -1;
-        collision->user1 = -1;
-        collision->user4 = 0;
-        collision->user5 = 0;
-        collision->user6 = -1;
+        collision->object_index = -1;
+        collision->surface_index = -1;
+        collision->bsp_reference = -1;
+        collision->flags = 0;
+        collision->breakable_surface_index = 0;
+        collision->material_index = -1;
 
         float lowest_k = 0.0f;
         short lowest_clip_index = -1;
@@ -1424,7 +1424,7 @@ static __forceinline void collisions_instanced_geometry_marker_begin()
     s_structure_globals *globals = &thread_structure_globals[current_thread - 1];
     globals->instanced_geometry_marker_sequence++;
     globals->instanced_geometry_marker_initialized = true;
-    globals->marker.clear();
+    globals->instance_geometry_magic_numbers.clear();
 }
 
 static __forceinline void collisions_instanced_geometry_marker_end()
@@ -1479,8 +1479,8 @@ static __forceinline void collisions_structure_bsp_bounds_get(long structure_bsp
 {
     const s_structure_physics *structure_bounds = &global_structure_bsp_get(structure_bsp_index)->structure_physics;
     *bounds = empty_bounds;
-    real_rectangle3d_enclose_point(bounds, &structure_bounds->mopp_bounds_min);
-    real_rectangle3d_enclose_point(bounds, &structure_bounds->mopp_bounds_max);
+    real_rectangle3d_enclose_point(bounds, &structure_bounds->structure_bounds_min);
+    real_rectangle3d_enclose_point(bounds, &structure_bounds->structure_bounds_max);
 }
 
 
@@ -1491,14 +1491,14 @@ static __forceinline void collisions_initialize_vector_result(collision_result *
     collision->bsp = 0;
     location_invalidate(&collision->start_location);
     location_invalidate(&collision->location);
-    collision->geometry_index = -1;
+    collision->fog_plane_index = -1;
     collision->instance_index = -1;
     collision->object_index = -1;
     collision->bsp_reference = -1;
     collision->surface_index = -1;
     collision->leaf_index = -1;
     collision->structure_bsp_index = -1;
-    collision->breakable_surface = 255;
+    collision->breakable_surface_set_index = 255;
 }
 
 // @address 0x29c0e8 collision_test_instanced_geometry_instance
@@ -1786,19 +1786,19 @@ static __forceinline s_object_marker_globals *collisions_object_marker_globals_g
 static __forceinline void collisions_object_marker_begin()
 {
     s_object_marker_globals *markers = collisions_object_marker_globals_get();
-    markers->mark++;
-    markers->active = true;
+    markers->marker_magic_number++;
+    markers->object_marker_initialized = true;
 }
 
 static __forceinline void collisions_object_marker_end()
 {
-    collisions_object_marker_globals_get()->active = false;
+    collisions_object_marker_globals_get()->object_marker_initialized = false;
 }
 
 static __forceinline bool collisions_object_mark(long object_index)
 {
     s_object_marker_globals *markers = collisions_object_marker_globals_get();
-    long mark = markers->mark;
+    long mark = markers->marker_magic_number;
     long previous = markers->marks[datum_index_to_absolute_index(object_index)];
     markers->marks[datum_index_to_absolute_index(object_index)] = mark;
     return previous != mark;
@@ -1827,7 +1827,7 @@ static __forceinline long collisions_cluster_partition_get_next_datum(const clus
 static __forceinline long collisions_cluster_get_first_collideable_object(long *iterator, s_cluster_reference cluster)
 {
     const cluster_partition *partition = &tls_collideable_object_cluster_partition();
-    *iterator = partition->cluster_heads[cluster.bsp_index * 256 + cluster.cluster_index];
+    *iterator = partition->cluster_first_data_references[cluster.bsp_index * 256 + cluster.cluster_index];
     return collisions_cluster_partition_get_next_datum(partition, iterator);
 }
 
@@ -1991,7 +1991,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ex
                               (short)bsp_results[structure_bsp_index].material, const s_collision_material)->global_material
                         : &k_global_material_type_invalid;
                     collision->global_material = *material;
-                    collision->geometry_index = -1;
+                    collision->fog_plane_index = -1;
                     collision->instance_index = -1;
                     collision->object_index = -1;
                     collision->structure_bsp_index = structure_bsp_index;
@@ -2136,7 +2136,7 @@ static bool projectile_player_contact(const s_collision_test_flags &flags, const
             k_collision_test_all_objects.object_flags | hit_registration::continuing_round) ||
         flags.collision_flags != k_projectiles_collision_test_flags.collision_flags ||
         header->object_type != 0 || object->parent_object_index != NONE ||
-        object->m_damage_flags.test(_object_damage_body_depleted_bit) ||
+        object->m_damage_flags.test(_object_dead_bit) ||
         ((const unit_datum *)object)->unit.player_index == NONE)
         return false;
 
@@ -2202,7 +2202,7 @@ bool object_test_vector_internal(long object_index, bool test_children, s_collis
             collision->type = 4;
             collision->bsp = collisions_model_bsp_get(&instance, model_result.bsp_reference);
             collision->global_material = object_get_material(instance.object_index, (short)model_result.bsp_result.material);
-            collision->geometry_index = -1;
+            collision->fog_plane_index = -1;
             collision->instance_index = -1;
             collision->object_index = object_index;
             collision->region_index = model_result.region_index;

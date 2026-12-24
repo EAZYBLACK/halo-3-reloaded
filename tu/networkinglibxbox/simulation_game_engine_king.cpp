@@ -123,10 +123,10 @@ bool c_simulation_king_engine_globals_definition::entity_update_encode(bool init
             component_count, king_update_mask))
         {
             if (helper.write_component_header(6, k_king_players_in_hill_component_name))
-                packet->write_integer("players-in-hill", state->second, 16);
+                packet->write_integer("players-in-hill", state->players_in_hill, 16);
             helper.finish_component();
             if (helper.write_component_header(7, k_king_hill_timer_component_name))
-                packet->write_integer("hill-timer", state->first, 16);
+                packet->write_integer("hill-timer", state->hill_timer, 16);
             helper.finish_component();
             helper.finish_update(updated_mask);
             result = true;
@@ -148,7 +148,7 @@ bool c_simulation_king_engine_globals_definition::entity_update_decode(bool init
 
     if (packet->read_bool("second-exists"))
     {
-        state->second = (unsigned short)packet->read_integer("second", 16);
+        state->players_in_hill = (unsigned short)packet->read_integer("second", 16);
         mask = decoded_mask | 64;
     }
     else
@@ -158,7 +158,7 @@ bool c_simulation_king_engine_globals_definition::entity_update_decode(bool init
 
     if (packet->read_bool("first-exists"))
     {
-        state->first = (unsigned short)packet->read_integer("first", 16);
+        state->hill_timer = (unsigned short)packet->read_integer("first", 16);
         mask |= 128;
     }
 

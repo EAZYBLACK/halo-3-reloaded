@@ -244,11 +244,11 @@ unsigned long c_simulation_vehicle_entity_definition::handle_object_update(
  }
  if ((update_mask & 0x8000) != 0)
  {
-  if (fabsf(state->auto_aiming_vector.i - object->vehicle.forward.i) >= k_real_math_epsilon_storage ||
-      fabsf(state->auto_aiming_vector.j - object->vehicle.forward.j) >= k_real_math_epsilon_storage ||
-      fabsf(state->auto_aiming_vector.k - object->vehicle.forward.k) >= k_real_math_epsilon_storage)
+  if (fabsf(state->auto_aiming_vector.i - object->vehicle.auto_aiming_vector.i) >= k_real_math_epsilon_storage ||
+      fabsf(state->auto_aiming_vector.j - object->vehicle.auto_aiming_vector.j) >= k_real_math_epsilon_storage ||
+      fabsf(state->auto_aiming_vector.k - object->vehicle.auto_aiming_vector.k) >= k_real_math_epsilon_storage)
   {
-   state->auto_aiming_vector = object->vehicle.forward;
+   state->auto_aiming_vector = object->vehicle.auto_aiming_vector;
    result |= 0x8000;
   }
  }
@@ -295,7 +295,7 @@ void c_simulation_vehicle_entity_definition::apply_object_update(long object_ind
      auto_control->m_min_range = zero;
      auto_control->m_max_range = zero;
      auto_control->m_lost_seconds = zero;
-     object2->vehicle.forward = object2->object.forward;
+     object2->vehicle.auto_aiming_vector = object2->object.forward;
     }
    }
   }
@@ -314,7 +314,7 @@ void c_simulation_vehicle_entity_definition::apply_object_update(long object_ind
  }
  if ((update_mask & 0x8000) != 0)
  {
-  object->vehicle.forward = state->auto_aiming_vector;
+  object->vehicle.auto_aiming_vector = state->auto_aiming_vector;
  }
  if ((update_mask & 0x10000) != 0)
  {

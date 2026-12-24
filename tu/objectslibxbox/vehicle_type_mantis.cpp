@@ -35,7 +35,7 @@ void c_vehicle_type_mantis::calculate_throttle(long vehicle_index, real_vector3d
   vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
   real_vector2d planar_throttle;
   set_real_vector2d(&planar_throttle, vehicle->unit.throttle.i, vehicle->unit.throttle.j);
-  rotate_vector2d(&planar_throttle, sine(m_facing_angle), cosine(m_facing_angle), &planar_throttle);
+  rotate_vector2d(&planar_throttle, sine(m_steering), cosine(m_steering), &planar_throttle);
   set_real_vector3d(throttle, planar_throttle.i, planar_throttle.j, vehicle->unit.throttle.k);
 }
 
@@ -55,19 +55,19 @@ void c_vehicle_type_mantis::update_control(long vehicle_index)
 {
     s_vehicle_mantis_definition *definition = get_type_definition(vehicle_index);
     real_matrix4x3 matrix;
-    if (!c_walker_physics::calculate_foot_group_center_matrix(&definition->walker_physics, vehicle_index, m_foot_group, &matrix))
+    if (!c_walker_physics::calculate_foot_group_center_matrix(&definition->walker_physics, vehicle_index, m_planted_leg_group, &matrix))
         object_get_world_matrix(vehicle_index, &matrix);
     real_vector3d throttle;
     calculate_throttle(vehicle_index, &throttle);
-    m_facing_angle = vehicle_update_control_classic(vehicle_index, &matrix.forward, &matrix.up, throttle.i, throttle.j,
-        &definition->steering_control, NULL, &definition->forward_speed, &definition->lateral_speed,
-        false, false, NULL, &m_forward_throttle, &m_lateral_throttle);
+    m_steering = vehicle_update_control_classic(vehicle_index, &matrix.forward, &matrix.up, throttle.i, throttle.j,
+        &definition->steering_control, NULL, &definition->forward_speed, &definition->slide,
+        false, false, NULL, &m_speed, &m_slide);
     if (definition->walker_physics.maximum_turn > 0.001f)
     {
-        float facing_angle = m_facing_angle;
+        float facing_angle = m_steering;
         long direction = mantis_sign(facing_angle);
         facing_angle -= (float)fmod(fabs(facing_angle), definition->walker_physics.maximum_turn) * direction;
-        physics_variable_position_update_seek(&m_turn_position, &definition->turning_control.turn_bounds, false,
+        physics_variable_position_update_seek(&m_turn_control, &definition->turning_control.turn_bounds, false,
             facing_angle, definition->turning_control.turn_rate, mantis_tick_length());
     }
 }
@@ -81,14 +81,14 @@ void c_vehicle_type_mantis::update_movement_leg_turn_and_displacment(long vehicl
     float tick_length = mantis_tick_length();
     unsigned char forward_overtravel = (!(m_forward_position < zero) ? m_forward_position : -m_forward_position) > definition->walker_physics.overtravel + 1.0f;
     unsigned char lateral_overtravel = (!(m_lateral_position < zero) ? m_lateral_position : -m_lateral_position) > definition->walker_physics.overtravel + 1.0f;
-    unsigned char turn_overtravel = (!(m_turn_position < zero) ? m_turn_position : -m_turn_position) >
+    unsigned char turn_overtravel = (!(m_turn_control < zero) ? m_turn_control : -m_turn_control) >
         (definition->walker_physics.overtravel + 1.0f) * definition->walker_physics.maximum_turn;
     if (forward_overtravel || lateral_overtravel || turn_overtravel)
     {
-        m_foot_group = m_foot_group != 1;
+        m_planted_leg_group = m_planted_leg_group != 1;
         m_forward_position = PIN(m_forward_position, -1.0f, 1.0f) * -1.0f;
         m_lateral_position = PIN(m_lateral_position, -1.0f, 1.0f) * -1.0f;
-        m_turn_position = PIN(m_turn_position, -definition->walker_physics.maximum_turn, definition->walker_physics.maximum_turn) * -1.0f;
+        m_turn_control = PIN(m_turn_control, -definition->walker_physics.maximum_turn, definition->walker_physics.maximum_turn) * -1.0f;
     }
     real_vector3d throttle;
     calculate_throttle(vehicle_index, &throttle);
@@ -96,15 +96,15 @@ void c_vehicle_type_mantis::update_movement_leg_turn_and_displacment(long vehicl
         m_forward_position *= 0.9f;
     if ((!(throttle.j < 0.0f) ? throttle.j : -throttle.j) < 0.25f)
         m_lateral_position *= 0.9f;
-    if (m_forward_throttle > 0.0f && definition->forward_speed.positive_limit > 0.001f)
-    { m_forward_position += m_forward_throttle * tick_length / (definition->walker_physics.forward_stride * 0.5f); }
-    else if (m_forward_throttle < 0.0f && definition->forward_speed.negative_limit > 0.001f)
-    { m_forward_position += m_forward_throttle * tick_length / (definition->walker_physics.forward_stride * 0.5f); }
-    if (m_lateral_throttle > 0.0f && definition->lateral_speed.positive_limit > 0.001f)
-    { m_lateral_position += m_lateral_throttle * tick_length / (definition->walker_physics.lateral_stride * 0.5f); }
-    else if (m_lateral_throttle < 0.0f && definition->lateral_speed.negative_limit > 0.001f)
-    { m_lateral_position += m_lateral_throttle * tick_length / (definition->walker_physics.lateral_stride * 0.5f); }
-    float turn = PIN(m_turn_position, -definition->walker_physics.maximum_turn, definition->walker_physics.maximum_turn);
+    if (m_speed > 0.0f && definition->forward_speed.maximum_forward_speed > 0.001f)
+    { m_forward_position += m_speed * tick_length / (definition->walker_physics.forward_stride * 0.5f); }
+    else if (m_speed < 0.0f && definition->forward_speed.maximum_reverse_speed > 0.001f)
+    { m_forward_position += m_speed * tick_length / (definition->walker_physics.forward_stride * 0.5f); }
+    if (m_slide > 0.0f && definition->slide.maximum_forward_speed > 0.001f)
+    { m_lateral_position += m_slide * tick_length / (definition->walker_physics.lateral_stride * 0.5f); }
+    else if (m_slide < 0.0f && definition->slide.maximum_reverse_speed > 0.001f)
+    { m_lateral_position += m_slide * tick_length / (definition->walker_physics.lateral_stride * 0.5f); }
+    float turn = PIN(m_turn_control, -definition->walker_physics.maximum_turn, definition->walker_physics.maximum_turn);
     float normalized_turn = definition->walker_physics.maximum_turn > 0.001f ? turn / definition->walker_physics.maximum_turn : 0.0f;
     real_vector2d leg_displacement;
     set_real_vector2d(&leg_displacement, PIN(m_forward_position, -1.0f, 1.0f), PIN(m_lateral_position, -1.0f, 1.0f));
@@ -141,8 +141,8 @@ void c_vehicle_type_mantis::update_leg_turn_and_displacment(long vehicle_index, 
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     s_vehicle_mantis_definition *definition = get_type_definition(vehicle_index);
     bool jump_requested = ((vehicle->unit.control_flags & 1) != 0) || vehicle->unit.seat_acceleration_fractions[0] == 0.0f;
-    const long crouch_ticks = mantis_seconds_to_ticks_round(definition->jump_crouch_time);
-    const long crouch_interpolate_ticks = mantis_seconds_to_ticks_round(definition->jump_crouch_time * definition->jump_crouch_interpolate_fraction);
+    const long crouch_ticks = mantis_seconds_to_ticks_round(definition->jump_set_time);
+    const long crouch_interpolate_ticks = mantis_seconds_to_ticks_round(definition->jump_set_time * definition->jump_set_interpolation_fraction);
     const long leap_ticks = mantis_seconds_to_ticks_round(definition->jump_leap_time);
     const long recovery_ticks = mantis_seconds_to_ticks_round(definition->jump_recovery_time);
     const long recovery_interpolate_ticks = mantis_seconds_to_ticks_round(definition->jump_recovery_time * definition->jump_recovery_interpolate_fraction);
@@ -173,15 +173,15 @@ void c_vehicle_type_mantis::update_leg_turn_and_displacment(long vehicle_index, 
             {
                 success = true;
                 float fraction = (frame - (float)crouch_interpolate_ticks) / (float)(crouch_ticks - crouch_interpolate_ticks);
-                point_from_line3d(global_zero_vector3d, global_up3d, fraction * definition->jump_crouch_depth, &offset);
+                point_from_line3d(global_zero_vector3d, global_up3d, fraction * definition->jump_set_leg_distance, &offset);
             }
         }
         else if (frame >= (float)crouch_ticks && frame <= (float)(crouch_ticks + leap_ticks - 1))
         {
             success = true;
             float fraction = (frame - (float)crouch_ticks) / (float)leap_ticks;
-            scale_vector3d(global_up3d, definition->jump_crouch_depth, &offset);
-            point_from_line3d(&offset, global_down3d, fraction * (definition->jump_crouch_depth + definition->jump_leap_height), &offset);
+            scale_vector3d(global_up3d, definition->jump_set_leg_distance, &offset);
+            point_from_line3d(&offset, global_down3d, fraction * (definition->jump_set_leg_distance + definition->jump_leg_distance), &offset);
         }
         else if (frame >= (float)(crouch_ticks + leap_ticks) && frame <= (float)(crouch_ticks + leap_ticks + recovery_ticks - 1))
         {
@@ -189,7 +189,7 @@ void c_vehicle_type_mantis::update_leg_turn_and_displacment(long vehicle_index, 
             {
                 success = true;
                 float fraction = (frame - (float)(crouch_ticks + leap_ticks)) / (float)(recovery_ticks - recovery_interpolate_ticks);
-                point_from_line3d(global_zero_vector3d, global_down3d, (1.0f - fraction) * definition->jump_leap_height, &offset);
+                point_from_line3d(global_zero_vector3d, global_down3d, (1.0f - fraction) * definition->jump_leg_distance, &offset);
             }
             else
             {
@@ -224,10 +224,10 @@ void c_vehicle_type_mantis::update_physics(long vehicle_index, s_havok_vehicle_p
     bool jumping;
     update_leg_turn_and_displacment(vehicle_index, &turn, &displacement, &jump_displacement, &jumping);
     real_matrix4x3 foot_matrix;
-    if (!c_walker_physics::calculate_foot_group_center_matrix(&definition->walker_physics, vehicle_index, m_foot_group, &foot_matrix))
+    if (!c_walker_physics::calculate_foot_group_center_matrix(&definition->walker_physics, vehicle_index, m_planted_leg_group, &foot_matrix))
         return;
-    long support_group = m_foot_group == 0;
-    m_foot_up = foot_matrix.up;
+    long support_group = m_planted_leg_group == 0;
+    m_last_up_vector = foot_matrix.up;
     float support_turn = turn * 0.5f;
     float stepping_turn = turn * -0.5f;
     real_vector3d support_displacement;
@@ -237,18 +237,18 @@ void c_vehicle_type_mantis::update_physics(long vehicle_index, s_havok_vehicle_p
     if (!jumping)
         stepping_displacement.k = 0.0f;
     long support_stuck_legs = c_walker_physics::change_leg_group_stuck_state(&definition->walker_physics, vehicle_index, support_group, false);
-    long stepping_stuck_legs = c_walker_physics::change_leg_group_stuck_state(&definition->walker_physics, vehicle_index, m_foot_group, true);
+    long stepping_stuck_legs = c_walker_physics::change_leg_group_stuck_state(&definition->walker_physics, vehicle_index, m_planted_leg_group, true);
     add_vectors3d(&support_displacement, &jump_displacement, &support_displacement);
     add_vectors3d(&stepping_displacement, &jump_displacement, &stepping_displacement);
-    c_walker_physics::keyframe_leg_group(&definition->walker_physics, &foot_matrix.rotation, vehicle_index, support_group, m_foot_group,
+    c_walker_physics::keyframe_leg_group(&definition->walker_physics, &foot_matrix.rotation, vehicle_index, support_group, m_planted_leg_group,
         &support_stuck_legs, &support_displacement, support_turn);
-    c_walker_physics::keyframe_leg_group(&definition->walker_physics, &foot_matrix.rotation, vehicle_index, m_foot_group, m_foot_group,
+    c_walker_physics::keyframe_leg_group(&definition->walker_physics, &foot_matrix.rotation, vehicle_index, m_planted_leg_group, m_planted_leg_group,
         &stepping_stuck_legs, &stepping_displacement, stepping_turn);
-    signed char stabilization_ticks = (signed char)mantis_game_seconds_to_ticks_round(definition->stabilization_time);
-    m_stabilization_ticks = count_bits<unsigned long>(stepping_stuck_legs) >= definition->minimum_stuck_leg_count
+    signed char stabilization_ticks = (signed char)mantis_game_seconds_to_ticks_round(definition->time_with_out_plant_buffer);
+    m_legs_planted_ticks = count_bits<unsigned long>(stepping_stuck_legs) >= definition->stable_planted_legs_count
         ? stabilization_ticks
-        : MAX(m_stabilization_ticks - 1, 0);
-    if (rigid_body_index == -1 || m_stabilization_ticks <= 0)
+        : MAX(m_legs_planted_ticks - 1, 0);
+    if (rigid_body_index == -1 || m_legs_planted_ticks <= 0)
         return;
     float tick_length = mantis_tick_length();
     c_havok_component *havok_component = (c_havok_component *)havok;
@@ -261,21 +261,21 @@ void c_vehicle_type_mantis::update_physics(long vehicle_index, s_havok_vehicle_p
     real_vector3d local_angular_velocity;
     matrix4x3_inverse_transform_vector(&foot_matrix, &angular_velocity, &local_angular_velocity);
     real_vector3d desired_linear_velocity;
-    set_real_vector3d(&desired_linear_velocity, m_forward_throttle * definition->forward_correction_scale,
-        m_lateral_throttle * definition->lateral_correction_scale, 0.0f);
+    set_real_vector3d(&desired_linear_velocity, m_speed * definition->speed_velocity_match_scale,
+        m_slide * definition->slide_velocity_match_scale, 0.0f);
     real_vector3d desired_angular_velocity;
-    scale_vector3d(global_up3d, m_facing_angle, &desired_angular_velocity);
+    scale_vector3d(global_up3d, m_steering, &desired_angular_velocity);
     real_vector3d linear_correction;
     subtract_vectors3d(&desired_linear_velocity, &local_linear_velocity, &linear_correction);
     scale_vector3d(&linear_correction, 1.0f / tick_length, &linear_correction);
     real_vector3d angular_correction;
     subtract_vectors3d(&desired_angular_velocity, &local_angular_velocity, &angular_correction);
     scale_vector3d(&angular_correction, 1.0f / tick_length, &angular_correction);
-    linear_correction.i = PIN(linear_correction.i, -definition->maximum_forward_correction, definition->maximum_forward_correction);
-    linear_correction.j = PIN(linear_correction.j, -definition->maximum_lateral_correction, definition->maximum_lateral_correction);
+    linear_correction.i = PIN(linear_correction.i, -definition->speed_acceleration_limit, definition->speed_acceleration_limit);
+    linear_correction.j = PIN(linear_correction.j, -definition->slide_acceleration_limit, definition->slide_acceleration_limit);
     linear_correction.k = 0.0f;
-    scale_vector3d(&angular_correction, definition->angular_correction_scale, &angular_correction);
-    limit3d(&angular_correction, definition->maximum_angular_correction);
+    scale_vector3d(&angular_correction, definition->turn_velocity_match_scale, &angular_correction);
+    limit3d(&angular_correction, definition->turn_acceleration_limit);
     matrix4x3_transform_vector(&foot_matrix, &linear_correction, &linear_correction);
     matrix4x3_transform_vector(&foot_matrix, &angular_correction, &angular_correction);
     point_from_line3d(&linear_velocity, &linear_correction, tick_length, &linear_velocity);

@@ -108,7 +108,7 @@ struct s_player_configuration;
 class c_gui_game_results_data : public c_gui_ordered_data
 {
 public:
-    c_gui_game_results_data() : player_count(0), players_sorted(false) {}
+    c_gui_game_results_data() : player_count(0), mvp_sorted(false) {}
     virtual void update();
     virtual void get_column_names(long *const column_names, long *column_count);
     virtual bool get_integer_value(long element_index, long value_name, long *value);
@@ -119,7 +119,7 @@ public:
     long player_indices[16];
     long player_count;
     long sorted_player_indices[16];
-    bool players_sorted;
+    bool mvp_sorted;
 
 protected:
     virtual long get_current_item_count_internal();
@@ -134,7 +134,7 @@ public:
     virtual bool get_integer_value(long element_index, long value_name, long *value);
     virtual bool get_text_value(long element_index, long value_name, c_static_wchar_string<1024> *value);
 
-    long team_indices[16];
+    long element_handle_to_game_results_team_index_mapping[16];
     long team_count;
 
 protected:

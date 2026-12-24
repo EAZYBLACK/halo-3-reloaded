@@ -59,27 +59,27 @@ struct s_chud_globals_definition
     TAG_POINTER(chud_shader_pair) shaders;
     long shader_definition;
     s_tag_block suck_profiles;
-    s_tag_block cortana_definitions;
+    s_tag_block cortana_configs;
     s_tag_block training_data;
-    s_tag_reference emblem_bitmap;
-    s_tag_reference medal_bitmap;
+    s_tag_reference metagame_emblems;
+    s_tag_reference metagame_medals;
     s_tag_reference medal_animation;
     float medal_width;
     float medal_height;
-    float medal_offset_x;
-    float medal_offset_y;
-    float scoreboard_top_y;
-    float scoreboard_spacing;
-    s_tag_reference curvature_bitmap;
-    float curvature_scale;
+    float metagame_medal_horizontal_offset;
+    float metagame_medal_vertical_offset;
+    float metagame_sb_primary_height;
+    float metagame_sb_other_height;
+    s_tag_reference directional_damage_microtexture;
+    float directional_damage_microtexture_scale;
     float blip_radius[6];
     s_tag_reference blip_shape;
-    s_tag_reference death_effect;
+    s_tag_reference grunt_birthday_party_effect;
     s_tag_reference cinematic_strip_resource;
     s_tag_reference cinematic_strip_bitmap;
 };
-typedef char chud_globals_cortana_offset[(offsetof(s_chud_globals_definition, cortana_definitions) == 0x24) ? 1 : -1];
-typedef char chud_globals_death_effect_offset[(offsetof(s_chud_globals_definition, death_effect) + offsetof(s_tag_reference, index) == 0xcc) ? 1 : -1];
+typedef char chud_globals_cortana_offset[(offsetof(s_chud_globals_definition, cortana_configs) == 0x24) ? 1 : -1];
+typedef char chud_globals_death_effect_offset[(offsetof(s_chud_globals_definition, grunt_birthday_party_effect) + offsetof(s_tag_reference, index) == 0xcc) ? 1 : -1];
 typedef char chud_globals_strip_bitmap_offset[
     (offsetof(s_chud_globals_definition, cinematic_strip_bitmap) + offsetof(s_tag_reference, index) == 0xec) ? 1 : -1];
 
@@ -92,7 +92,7 @@ typedef char chud_navpoint_maximum_scale_offset[(offsetof(chud_table_row, navpoi
 typedef char chud_table_row_size[(sizeof(chud_table_row) == 0x208) ? 1 : -1];
 typedef char chud_globals_definition_size[(sizeof(s_chud_globals_definition) == 0xf0) ? 1 : -1];
 
-typedef char chud_globals_emblem_offset[(offsetof(s_chud_globals_definition, emblem_bitmap) + offsetof(s_tag_reference, index) == 0x48) ? 1 : -1];
+typedef char chud_globals_emblem_offset[(offsetof(s_chud_globals_definition, metagame_emblems) + offsetof(s_tag_reference, index) == 0x48) ? 1 : -1];
 typedef char chud_globals_blip_radius_offset[(offsetof(s_chud_globals_definition, blip_radius) == 0x98) ? 1 : -1];
 typedef char chud_globals_blip_shape_offset[(offsetof(s_chud_globals_definition, blip_shape) + offsetof(s_tag_reference, index) == 0xbc) ? 1 : -1];
 typedef char chud_row_navpoint_arrow_offset[(offsetof(chud_table_row, navpoint_arrow_bitmap) + offsetof(s_tag_reference, index) == 0x108) ? 1 : -1];

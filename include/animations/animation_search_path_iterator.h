@@ -86,7 +86,7 @@ public:
   s_tag_block m_inheritence_list;
   s_tag_block m_weapon_type_remaps;
   c_static_flags<255> node_masks[2];
-  s_tag_data m_last_import_results;
+  s_tag_data m_error_report;
   s_tag_block m_additional_node_data;
   s_tag_block m_resource_groups;
 };
@@ -102,7 +102,7 @@ typedef char animation_graph_inheritence_offset[(offsetof(c_model_animation_grap
 typedef char animation_graph_node_masks_offset[(offsetof(c_model_animation_graph, node_masks) == 0x98) ? 1 : -1];
 typedef char animation_graph_additional_node_data_offset[(offsetof(c_model_animation_graph, m_additional_node_data) == 0xec) ? 1 : -1];
 typedef char animation_graph_resource_groups_offset[(offsetof(c_model_animation_graph, m_resource_groups) == 0xf8) ? 1 : -1];
-typedef char model_animation_flags_offset[(offsetof(c_model_animation, animation_flags) == 0xa) ? 1 : -1];
+typedef char model_playback_flags_offset[(offsetof(c_model_animation, playback_flags) == 0xa) ? 1 : -1];
 typedef char animation_search_path_iterator_size[(sizeof(void *) != 4 || (sizeof(c_animation_search_path_iterator) == 28)) ? 1 : -1];
 #endif
 

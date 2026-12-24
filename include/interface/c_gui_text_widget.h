@@ -20,9 +20,9 @@ public:
     struct s_text_source_data
     {
         long type;
-        long source_id;
-        long string_id;
-        __forceinline s_text_source_data() : type(-1), source_id(-1), string_id(-1) {}
+        long name;
+        long element_handle;
+        __forceinline s_text_source_data() : type(-1), name(-1), element_handle(-1) {}
     };
 
     c_gui_text_widget();

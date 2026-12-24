@@ -161,7 +161,7 @@ void light_volume_gpu_set_effect_constants(s_handle *handle, s_pass_state *state
             constants.parameters[i].x = parameters->values[i];
     }
     ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)state)
-        ->set_constants(&((s_gpu_constant_table_base *)state)->descs[1], (void const *)(&constants));
+        ->set_constants(&((s_gpu_constant_table_base *)state)->constants[1], (void const *)(&constants));
 }
 
 struct s_data_array;
@@ -280,8 +280,8 @@ void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static
 void c_light_volume_gpu::destroy(long volume_index) {
     if (volume_index != -1) {
         c_light_volume_gpu *volume = get(volume_index);
-        s_row::destroy(volume->m_first_row_index, true);
-        volume->m_first_row_index = -1;
+        s_row::destroy(volume->m_row_head, true);
+        volume->m_row_head = -1;
         volume->m_row_count = 0;
         ::datum_delete((s_data_array *)g_light_volume_gpu_data, volume_index);
     }
@@ -372,7 +372,7 @@ long c_light_volume_gpu::create(unsigned char platform, long light_volume_index)
     volume->m_effect_index = light_volume_index;
     const c_light_volume *light_volume = c_light_volume::get(volume->m_effect_index);
     const s_light_volume_definition *definition = light_volume->get_definition();
-    volume->m_first_row_index = -1;
+    volume->m_row_head = -1;
     volume->m_row_count = 0;
     unsigned long max_profiles = light_volume_gpu_definition_max(definition);
     unsigned long profile = 0;
@@ -381,10 +381,10 @@ long c_light_volume_gpu::create(unsigned char platform, long light_volume_index)
         const s_particle_system_limits_owner *limits = g_effect_budget_limits;
         do
         {
-            long row_index = light_volume_gpu_create_row(platform, volume->m_first_row_index, limits);
+            long row_index = light_volume_gpu_create_row(platform, volume->m_row_head, limits);
             if (row_index != -1)
             {
-                volume->m_first_row_index = row_index;
+                volume->m_row_head = row_index;
             }
             else
             {
@@ -392,8 +392,8 @@ long c_light_volume_gpu::create(unsigned char platform, long light_volume_index)
                 if (index != -1)
                 {
                     c_light_volume_gpu *destroy_volume = c_light_volume_gpu::get(index);
-                    c_light_volume_gpu::s_row::destroy(destroy_volume->m_first_row_index, true);
-                    destroy_volume->m_first_row_index = -1;
+                    c_light_volume_gpu::s_row::destroy(destroy_volume->m_row_head, true);
+                    destroy_volume->m_row_head = -1;
                     destroy_volume->m_row_count = 0;
                     ::datum_delete((s_data_array *)g_light_volume_gpu_data, index);
                 }
@@ -474,7 +474,7 @@ void c_light_volume_gpu::set_shader_state<c_light_volume_gpu::s_update_vertex_sh
             overall.states[index].value = states->get_state_value(index);
     }
     ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
-        ->set_constants(&table->descs[2], (void const *)(&overall));
+        ->set_constants(&table->constants[2], (void const *)(&overall));
 }
 
 // @address 0x47c910 ??$set_shader_functions@Us_update_vertex_shader_constant_list@c_light_volume_gpu@@@c_light_volume_gpu@@ABAXPBU?$s_gpu_constant_table@Us_update_vertex_shader_constant_list@c_light_volume_gpu@@@@@Z
@@ -499,17 +499,17 @@ void c_light_volume_gpu::set_shader_strip<c_light_volume_gpu::s_update_vertex_sh
     long row_count = 0;
     s_contrail_chain_link *row;
     long row_index;
-    for (row_index = m_first_row_index;
+    for (row_index = m_row_head;
         (row = light_volume_gpu_row_link_try_get((s_data_array *)g_light_volume_gpu_row_data, row_index)) != 0 && row_count < 8; row_index = row->next)
         row_count++;
     long row_number = 0;
-    for (row_index = m_first_row_index; (row = light_volume_gpu_row_link_try_get((s_data_array *)g_light_volume_gpu_row_data,
+    for (row_index = m_row_head; (row = light_volume_gpu_row_link_try_get((s_data_array *)g_light_volume_gpu_row_data,
         row_index)) != 0; row_index = row->next) {
         strip.rows[row_count - row_number - 1].value = (float)row->index;
         row_number++;
     }
     ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
-        ->set_constants(&table->descs[1], (void const *)(&strip));
+        ->set_constants(&table->constants[1], (void const *)(&strip));
 }
 
 // @address 0x47cea0 ??$set_shader_state@Us_render_vertex_shader_constant_list@c_light_volume_gpu@@@c_light_volume_gpu@@ABAXPBU?$s_gpu_constant_table@Us_render_vertex_shader_constant_list@c_light_volume_gpu@@@@PBVc_light_volume_states@@J@Z
@@ -545,7 +545,7 @@ void c_light_volume_gpu::set_shader_state<c_light_volume_gpu::s_render_vertex_sh
             overall.states[index].value = states->get_state_value(index);
     }
     ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
-        ->set_constants(&table->descs[1], (void const *)(&overall));
+        ->set_constants(&table->constants[1], (void const *)(&overall));
 }
 
 // @address 0x47d1a0 ??$set_shader_strip@Us_render_vertex_shader_constant_list@c_light_volume_gpu@@@c_light_volume_gpu@@ABAXPBU?$s_gpu_constant_table@Us_render_vertex_shader_constant_list@c_light_volume_gpu@@@@@Z
@@ -558,17 +558,17 @@ void c_light_volume_gpu::set_shader_strip<c_light_volume_gpu::s_render_vertex_sh
     long row_count = 0;
     s_contrail_chain_link *row;
     long row_index;
-    for (row_index = m_first_row_index;
+    for (row_index = m_row_head;
         (row = light_volume_gpu_row_link_try_get((s_data_array *)g_light_volume_gpu_row_data, row_index)) != 0 && row_count < 8; row_index = row->next)
         row_count++;
     long row_number = 0;
-    for (row_index = m_first_row_index; (row = light_volume_gpu_row_link_try_get((s_data_array *)g_light_volume_gpu_row_data,
+    for (row_index = m_row_head; (row = light_volume_gpu_row_link_try_get((s_data_array *)g_light_volume_gpu_row_data,
         row_index)) != 0; row_index = row->next) {
         strip.rows[row_count - row_number - 1].value = (float)row->index;
         row_number++;
     }
     ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
-        ->set_constants(&table->descs[0], (void const *)(&strip));
+        ->set_constants(&table->constants[0], (void const *)(&strip));
 }
 
 // @address 0x47b8e8 ?initialize_shaders@c_light_volume_gpu@@CAXXZ
@@ -670,7 +670,7 @@ void c_light_volume_gpu::frame_advance_all(float elapsed_time)
         s_gpu_constant_table_base *constant_table = (s_gpu_constant_table_base *)&g_light_volume_gpu_update_shader.vertex_shader.constants;
         ((c_rasterizer_constant_table_ref const *)constant_table)
             ->set_constants(
-                constant_table->descs, (void const *)((s_gpu_target_table<4> *)g_light_volume_gpu_target_table)->bounds);
+                constant_table->constants, (void const *)((s_gpu_target_table<4> *)g_light_volume_gpu_target_table)->bounds);
 #if defined(_XBOX) && !defined(__clang__)
         // match: 0x47b998: the volatile zero load uses r10 after the argument setup. A literal moves the load earlier and uses r11.
         float zero = k_light_volume_gpu_zero;
@@ -683,7 +683,7 @@ void c_light_volume_gpu::frame_advance_all(float elapsed_time)
         while (iterator.next())
         {
             c_light_volume_gpu *datum = iterator.get_datum();
-            if (datum->m_first_row_index != -1)
+            if (datum->m_row_head != -1)
                 datum->frame_advance(&states);
         }
         D3DDevice_EndExport(c_rasterizer::get_device(), 0, g_light_volume_gpu_buffer.get_d3d_buffer(), 0);
@@ -837,15 +837,15 @@ template<>
 void s_gpu_global_shader<c_light_volume_gpu::s_render_vertex_shader_constant_list>::initialize(c_rasterizer_constant_table_ref table_ref)
 {
     s_entry_table *table = table_ref.table;
-    this->shader = table;
+    this->table = table;
     const int *key = c_light_volume_gpu::s_render_vertex_shader_constant_list::x_keys;
     for (int slot_index = 0; slot_index < 2; slot_index++)
     {
-        int entry_index = gpu_constant_table_find_entry(this->shader, *key);
+        int entry_index = gpu_constant_table_find_entry(this->table, *key);
         if (entry_index != -1)
-            static_cast<s_constant_entry &>(slots[slot_index]) = this->shader->entries[entry_index];
+            static_cast<s_constant_entry &>(slots[slot_index]) = this->table->entries[entry_index];
         slots[slot_index].owned = c_light_volume_gpu::s_render_vertex_shader_constant_list::x_in_place[slot_index];
-        valid = valid || slots[slot_index].owned;
+        any_in_place = any_in_place || slots[slot_index].owned;
         key++;
     }
 }
@@ -853,15 +853,15 @@ void s_gpu_global_shader<c_light_volume_gpu::s_render_vertex_shader_constant_lis
 // @address 0x47ae10 light_volume_gpu_shader_initialize
 extern "C" void light_volume_gpu_shader_initialize(s_gpu_global_shader<c_light_volume_gpu::s_render_vertex_shader_constant_list> *shader, s_entry_table *table)
 {
-    shader->shader = table;
+    shader->table = table;
     const int *key = k_light_volume_render_keys;
     for (int slot_index = 0; slot_index < 2; slot_index++)
     {
-        int entry_index = gpu_constant_table_find_entry(shader->shader, *key);
+        int entry_index = gpu_constant_table_find_entry(shader->table, *key);
         if (entry_index != -1)
-            static_cast<s_constant_entry &>(shader->slots[slot_index]) = shader->shader->entries[entry_index];
+            static_cast<s_constant_entry &>(shader->slots[slot_index]) = shader->table->entries[entry_index];
         shader->slots[slot_index].owned = k_light_volume_render_required[slot_index];
-        shader->valid = shader->valid || shader->slots[slot_index].owned;
+        shader->any_in_place = shader->any_in_place || shader->slots[slot_index].owned;
         key++;
     }
 }
@@ -878,7 +878,7 @@ extern "C" {
 // @address 0x192140 ?render@c_light_volume_gpu@@QBAXPBUs_effect_parameters@@@Z
 void c_light_volume_gpu::render(const s_effect_parameters *parameters) const
 {
-    if (m_first_row_index != -1)
+    if (m_row_head != -1)
     {
         s_particle_instance *instance = datum_get<s_particle_instance>(g_particle_instance_data, m_effect_index);
         s_effect_contrail_location *location = datum_get<s_effect_contrail_location>(g_particle_instance_location_data, instance->location_index);
@@ -1063,7 +1063,7 @@ void c_light_volume_gpu::frame_advance(c_light_volume_states *states)
     s_gpu_constant_table<s_update_vertex_shader_constant_list> *table =
         (s_gpu_constant_table<s_update_vertex_shader_constant_list> *)&g_light_volume_gpu_update_shader.vertex_shader.constants;
     ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
-        ->set_constants(&table->descs[6], (void const *)g_gpu_particle_default_constants);
+        ->set_constants(&table->constants[6], (void const *)g_gpu_particle_default_constants);
     set_shader_functions(table);
     set_shader_state(table, states, profile_count);
     set_shader_strip(table);
@@ -1075,7 +1075,7 @@ void c_light_volume_gpu::frame_advance(c_light_volume_states *states)
 // @address 0x47bd68 ?render@c_light_volume_gpu@@QBAXPBVc_light_volume_states@@@Z
 void c_light_volume_gpu::render(const c_light_volume_states *states) const
 {
-    if (m_first_row_index != -1)
+    if (m_row_head != -1)
     {
         const c_light_volume *volume = light_volume_gpu_shader_volume_get_for_render(m_effect_index);
         const s_light_volume_definition *definition = light_volume_gpu_render_definition(volume);

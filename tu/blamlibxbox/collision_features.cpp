@@ -34,13 +34,13 @@ void collision_features_from_point(const real_point3d *point, float height, floa
 {
     if (list->sphere_count >= 0 && list->sphere_count < 256) {
         collision_sphere *sphere = &list->spheres[list->sphere_count++];
-        sphere->user0 = user0;
-        sphere->user1 = user1;
-        sphere->user2 = user2;
-        sphere->user3 = user3;
-        sphere->user4 = user4;
-        sphere->user5 = user5;
-        sphere->user6 = user6;
+        sphere->object_index = user0;
+        sphere->bsp_reference = user1;
+        sphere->structure_bsp_index = user2;
+        sphere->surface_index = user3;
+        sphere->flags = user4;
+        sphere->breakable_surface_index = user5;
+        sphere->material_index = user6;
         sphere->center = *point;
         sphere->radius = radius;
     }
@@ -48,28 +48,28 @@ void collision_features_from_point(const real_point3d *point, float height, floa
         float bottom = point->z - height;
         if (list->sphere_count < 256) {
             collision_sphere *sphere = &list->spheres[list->sphere_count++];
-            sphere->user0 = user0;
-            sphere->user1 = user1;
-            sphere->user2 = user2;
-            sphere->user3 = user3;
-            sphere->user4 = user4;
-            sphere->user5 = user5;
-            sphere->user6 = user6;
+            sphere->object_index = user0;
+            sphere->bsp_reference = user1;
+            sphere->structure_bsp_index = user2;
+            sphere->surface_index = user3;
+            sphere->flags = user4;
+            sphere->breakable_surface_index = user5;
+            sphere->material_index = user6;
             set_real_point3d(&sphere->center, point->x, point->y, bottom);
             sphere->radius = radius;
         }
         if (list->cylinder_count >= 0 && list->cylinder_count < 256) {
             collision_cylinder *cylinder = &list->cylinders[list->cylinder_count++];
-            cylinder->user0 = user0;
-            cylinder->user1 = user1;
-            cylinder->user2 = user2;
-            cylinder->user3 = user3;
-            cylinder->user4 = user4;
-            cylinder->user5 = user5;
-            cylinder->user6 = user6;
+            cylinder->object_index = user0;
+            cylinder->bsp_reference = user1;
+            cylinder->structure_bsp_index = user2;
+            cylinder->surface_index = user3;
+            cylinder->flags = user4;
+            cylinder->breakable_surface_index = user5;
+            cylinder->material_index = user6;
             set_real_point3d(&cylinder->base, point->x, point->y, bottom);
             set_real_vector3d(&cylinder->height, 0.0f, 0.0f, height);
-            cylinder->radius = radius;
+            cylinder->width = radius;
         }
     }
 }
@@ -86,13 +86,13 @@ void collision_features_from_polygon(short point_count, const real_point3d *poin
 {
     if (list->prism_count < 256) {
         collision_prism *prism = &list->prisms[list->prism_count++];
-        prism->user0 = user0;
-        prism->user1 = user1;
-        prism->user2 = user2;
-        prism->user3 = user3;
-        prism->user4 = user4;
-        prism->user5 = user5;
-        prism->user6 = user6;
+        prism->object_index = user0;
+        prism->bsp_reference = user1;
+        prism->structure_bsp_index = user2;
+        prism->surface_index = user3;
+        prism->flags = user4;
+        prism->breakable_surface_index = user5;
+        prism->material_index = user6;
         prism->plane = *plane;
         prism->height = value;
         prism->projection = projection_from_vector3d(&prism->plane.normal);
@@ -114,10 +114,10 @@ void collision_features_from_polygon(short point_count, const real_point3d *poin
 static __forceinline long collision_features_structure_seams_connected_structure_bsp_get(long structure_bsp_index, long seam_index)
 {
     s_seam_mapping *mapping = &tls_structure_seam_globals()->mappings[seam_index];
-    bool above = structure_bsp_index - mapping->structure_indices[1] == 0;
+    bool above = structure_bsp_index - mapping->bsp_indices[1] == 0;
     long connected_structure_bsp_index = -1;
-    if (mapping->structure_indices[above] == structure_bsp_index)
-        connected_structure_bsp_index = mapping->structure_indices[!above];
+    if (mapping->bsp_indices[above] == structure_bsp_index)
+        connected_structure_bsp_index = mapping->bsp_indices[!above];
     return connected_structure_bsp_index;
 }
 
@@ -175,16 +175,16 @@ extern "C" void collision_features_from_line(const real_point3d *point, const re
     if (features->cylinder_count >= 0 && features->cylinder_count < 256)
     {
         collision_cylinder *cylinder = &features->cylinders[features->cylinder_count++];
-        cylinder->user0 = object_index;
-        cylinder->user1 = flags;
-        cylinder->user2 = instance_index;
-        cylinder->user3 = edge_left;
-        cylinder->user4 = breakable;
-        cylinder->user5 = left_flags;
-        cylinder->user6 = material;
+        cylinder->object_index = object_index;
+        cylinder->bsp_reference = flags;
+        cylinder->structure_bsp_index = instance_index;
+        cylinder->surface_index = edge_left;
+        cylinder->flags = breakable;
+        cylinder->breakable_surface_index = left_flags;
+        cylinder->material_index = material;
         cylinder->base = *point;
         cylinder->height = *vector;
-        cylinder->radius = height;
+        cylinder->width = height;
     }
 
     if (radius > 0.0f)
@@ -192,16 +192,16 @@ extern "C" void collision_features_from_line(const real_point3d *point, const re
         if (features->cylinder_count < 256)
         {
             collision_cylinder *cylinder = &features->cylinders[features->cylinder_count++];
-            cylinder->user0 = object_index;
-            cylinder->user1 = flags;
-            cylinder->user2 = instance_index;
-            cylinder->user3 = edge_left;
-            cylinder->user4 = breakable;
-            cylinder->user5 = left_flags;
-            cylinder->user6 = material;
+            cylinder->object_index = object_index;
+            cylinder->bsp_reference = flags;
+            cylinder->structure_bsp_index = instance_index;
+            cylinder->surface_index = edge_left;
+            cylinder->flags = breakable;
+            cylinder->breakable_surface_index = left_flags;
+            cylinder->material_index = material;
             set_real_point3d(&cylinder->base, point->x, point->y, point->z - radius);
             cylinder->height = *vector;
-            cylinder->radius = height;
+            cylinder->width = height;
         }
 
         real_vector2d perpendicular;
@@ -554,13 +554,13 @@ extern "C" void collision_features_from_line(const real_point3d *point, const re
             if (features->prism_count < 256)
             {
                 collision_prism *prism = &features->prisms[features->prism_count++];
-                prism->user0 = object_index;
-                prism->user1 = flags;
-                prism->user2 = instance_index;
-                prism->user3 = edge_left;
-                prism->user4 = breakable;
-                prism->user5 = left_flags;
-                prism->user6 = material;
+                prism->object_index = object_index;
+                prism->bsp_reference = flags;
+                prism->structure_bsp_index = instance_index;
+                prism->surface_index = edge_left;
+                prism->flags = breakable;
+                prism->breakable_surface_index = left_flags;
+                prism->material_index = material;
                 set_real_vector3d(&prism->plane.normal, perpendicular.i, perpendicular.j, 0.0f);
                 prism->plane.distance = distance;
                 prism->height = height;
@@ -578,13 +578,13 @@ extern "C" void collision_features_from_line(const real_point3d *point, const re
             if (features->prism_count < 256)
             {
                 collision_prism *prism = &features->prisms[features->prism_count++];
-                prism->user0 = object_index;
-                prism->user1 = flags;
-                prism->user2 = instance_index;
-                prism->user3 = edge_left;
-                prism->user4 = breakable;
-                prism->user5 = left_flags;
-                prism->user6 = material;
+                prism->object_index = object_index;
+                prism->bsp_reference = flags;
+                prism->structure_bsp_index = instance_index;
+                prism->surface_index = edge_left;
+                prism->flags = breakable;
+                prism->breakable_surface_index = left_flags;
+                prism->material_index = material;
                 set_real_vector3d(&prism->plane.normal, -perpendicular.i, -perpendicular.j, 0.0f);
                 prism->plane.distance = -distance;
                 prism->height = height;
@@ -623,7 +623,7 @@ extern "C" void collision_features_from_edge(const collision_bsp *bsp, long edge
             const real_vector3d *line = matrix ? matrix4x3_transform_vector(matrix, &direction, &direction) : &direction;
             const real_point3d *point = matrix ? matrix4x3_transform_point(matrix, start, &transformed_start) : start;
             collision_features_from_line(point, line, radius, height, object_index, flags, instance_index, edge->surfaces[0], left->flags,
-                (unsigned char)left->breakable_surface, left->material, features);
+                (unsigned char)left->breakable_surface_set_index, left->material, features);
         }
     }
 }
@@ -695,7 +695,7 @@ extern "C" void collision_features_from_surface(const collision_bsp *bsp, long s
         collision_features_transform_plane(matrix, &plane, &plane);
     }
     collision_features_from_polygon(count, points, &plane, radius, height, object_index, flags, instance_index, surface_index,
-        surface->flags, (unsigned char)surface->breakable_surface, surface->material, features);
+        surface->flags, (unsigned char)surface->breakable_surface_set_index, surface->material, features);
 }
 
 static __forceinline s_structure_bsp_resources *collision_features_structure_bsp_resources_get(structure_bsp *bsp)
@@ -713,7 +713,7 @@ bool structure_bsp_surface_is_active(long structure_bsp_index, long surface_inde
     bool active = true;
     short seam_link_index = ((s_collision_surface *)collision->surfaces.address)[surface_index].seam_link_index;
     if (seam_link_index != -1) {
-        short seam_index = ((s_structure_bsp_seam_link *)bsp->surface_seam_links.address)[seam_link_index].seam_index;
+        short seam_index = ((s_structure_bsp_seam_link *)bsp->collision_materials.address)[seam_link_index].seam_index;
         if (seam_index != -1 && collision_features_structure_seams_connected_structure_bsp_get(structure_bsp_index, seam_index) != -1)
             active = false;
     }
@@ -768,7 +768,7 @@ extern "C" bool collision_cylinder_test_vector(const collision_cylinder *cylinde
     float height_dot_relative = dot_product3d(&cylinder->height, &relative);
     float vector_dot_relative = dot_product3d(vector, &relative);
     float relative_squared = magnitude_squared3d(&relative);
-    float radius_squared = cylinder->radius * cylinder->radius;
+    float radius_squared = cylinder->width * cylinder->width;
     float b = height_dot_relative * height_dot_vector - height_squared * vector_dot_relative;
     float c = height_squared * (relative_squared - radius_squared) - height_dot_relative * height_dot_relative;
     float discriminant = b * b - a * c;
@@ -808,7 +808,7 @@ extern "C" bool collision_cylinder_test_vector(const collision_cylinder *cylinde
         -dot_product3d(&cylinder->height, &intersection) / height_squared, &plane->normal);
     if (normalize3d(&plane->normal) == 0.0f)
         set_real_vector3d(&plane->normal, 1.0f, 0.0f, 0.0f);
-    plane->distance = dot_product3d(&cylinder->base, &plane->normal) + cylinder->radius;
+    plane->distance = dot_product3d(&cylinder->base, &plane->normal) + cylinder->width;
     return true;
 }
 
@@ -821,7 +821,7 @@ static __forceinline void collision_features_from_vertex(const collision_bsp *bs
     real_point3d transformed_point;
     const real_point3d *point = matrix ? collision_features_transform_point(matrix, &vertex->point, &transformed_point) : &vertex->point;
     collision_features_from_point(point, radius, height, object_index, flags, instance_index, surface_index, surface->flags,
-        (unsigned char)surface->breakable_surface, surface->material, features);
+        (unsigned char)surface->breakable_surface_set_index, surface->material, features);
 }
 
 // @address 0x2aae80 ?collision_bsp_get_features_in_sphere@@YAXPBUcollision_bsp@@PBUcollision_bsp_test_sphere_result@@PBUreal_matrix4x3@@MMJKJJPAUcollision_feature_list@@@Z
@@ -964,12 +964,12 @@ extern "C" bool collision_prism_test_vector(
 
 template<class T> static __forceinline void collision_features_plane_set_user(collision_plane *result, const T *feature)
 {
-    result->user0 = feature->user0;
-    result->user1 = feature->user1;
-    result->user2 = feature->user3;
-    result->user4 = feature->user4;
-    result->user5 = feature->user5;
-    result->user6 = feature->user6;
+    result->object_index = feature->object_index;
+    result->bsp_reference = feature->bsp_reference;
+    result->surface_index = feature->surface_index;
+    result->flags = feature->flags;
+    result->breakable_surface_index = feature->breakable_surface_index;
+    result->material_index = feature->material_index;
 }
 
 // @address 0x2ab828 ?collision_features_test_vector@@YA_NPBUcollision_feature_list@@PBTreal_point3d@@PBTreal_vector3d@@PAUcollision_plane@@@Z

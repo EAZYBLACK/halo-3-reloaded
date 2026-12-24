@@ -79,9 +79,9 @@ struct s_collision_damage_definition {
 struct s_breakable_surface_damage_cache {
   s_damage_data damage_data;
   long structure_bsp_index;
-  long instance_index;
-  short breakable_surface_index;
+  long instanced_geometry_index;
   short breakable_surface_set_index;
+  short breakable_surface_index;
   long surface_index;
 };
 
@@ -386,8 +386,8 @@ bool havok_collision_damage_apply_breakable_surface_damage(long object_index, s_
     case 1:
     {
       collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&global_collision_bsp_get(structure_bsp_index)->surfaces, index, collision_surface);
-      breakable_surface_index = surface->breakable_surface;
-      breakable_surface_set_index = surface->breakable_surface_bit;
+      breakable_surface_index = surface->breakable_surface_set_index;
+      breakable_surface_set_index = surface->breakable_surface_index;
       surface_index = index;
       break;
     }
@@ -398,8 +398,8 @@ bool havok_collision_damage_apply_breakable_surface_damage(long object_index, s_
       structure_instanced_geometry_definition *definition = global_instanced_geometry_definition_get(structure_bsp_index, instance->definition_index);
       collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&definition->bsp.surfaces, sub_index, collision_surface);
       instance_index = index;
-      breakable_surface_index = surface->breakable_surface;
-      breakable_surface_set_index = surface->breakable_surface_bit;
+      breakable_surface_index = surface->breakable_surface_set_index;
+      breakable_surface_set_index = surface->breakable_surface_index;
       surface_index = sub_index;
       break;
     }
@@ -411,17 +411,17 @@ bool havok_collision_damage_apply_breakable_surface_damage(long object_index, s_
     {
       damage_data_new(&breakable_surface_damage_cache->damage_data, damage_effect_index);
       breakable_surface_damage_cache->structure_bsp_index = contact_point->get_structure_bsp_index();
-      breakable_surface_damage_cache->damage_data.position = *contact_point->get_position();
-      breakable_surface_damage_cache->damage_data.origin = breakable_surface_damage_cache->damage_data.position;
+      breakable_surface_damage_cache->damage_data.epicenter = *contact_point->get_position();
+      breakable_surface_damage_cache->damage_data.origin = breakable_surface_damage_cache->damage_data.epicenter;
       breakable_surface_damage_cache->damage_data.direction = *contact_point->get_normal();
       normalize3d_with_default(&breakable_surface_damage_cache->damage_data.direction, global_forward3d);
       breakable_surface_damage_cache->damage_data.reporting_info = damage_reporting_info_build(2, 0);
       breakable_surface_damage_cache->damage_data.material_type = contact_point->get_global_material_type_b();
       breakable_surface_damage_cache->damage_data.location = object->location;
       breakable_surface_damage_cache->damage_data.flags |= FLAG(8);
-      breakable_surface_damage_cache->instance_index = instance_index;
-      breakable_surface_damage_cache->breakable_surface_set_index = (short)breakable_surface_set_index;
-      breakable_surface_damage_cache->breakable_surface_index = (short)breakable_surface_index;
+      breakable_surface_damage_cache->instanced_geometry_index = instance_index;
+      breakable_surface_damage_cache->breakable_surface_index = (short)breakable_surface_set_index;
+      breakable_surface_damage_cache->breakable_surface_set_index = (short)breakable_surface_index;
       breakable_surface_damage_cache->surface_index = surface_index;
       result = true;
     }
@@ -506,13 +506,13 @@ bool havok_collision_damage_apply_absolute_damage(const s_collision_damage_defin
     s_damage_data damage;
     damage_data_new(&damage, damage_effect_index);
     damage.reporting_info = damage_reporting_info_build(2, 0);
-    damage.amount = (maximum_speed - collision_damage->v[6]) * damage_range / (collision_damage->v[7] - collision_damage->v[6]);
-    damage.amount = PIN(damage.amount + minimum_damage, minimum_damage, maximum_damage);
-    damage.position = *point;
-    damage.origin = damage.position;
+    damage.scale = (maximum_speed - collision_damage->v[6]) * damage_range / (collision_damage->v[7] - collision_damage->v[6]);
+    damage.scale = PIN(damage.scale + minimum_damage, minimum_damage, maximum_damage);
+    damage.epicenter = *point;
+    damage.origin = damage.epicenter;
     if (damage_owner_valid) {
       damage_compute_damage_owner_from_object_index(damage_owner_object_index, &damage.owner);
-      damage.damage_owner_object_index = damage_owner_object_index;
+      damage.collision_damage_object_index = damage_owner_object_index;
     } else {
       damage_compute_damage_owner_from_object_index(object_index, &damage.owner);
     }
@@ -520,7 +520,7 @@ bool havok_collision_damage_apply_absolute_damage(const s_collision_damage_defin
     damage.flags |= FLAG(8);
     damage.flags |= FLAG(16);
     bool full;
-    damage.multiplier = havok_collision_damage_compute_multiplier(damage.effect, object_index, damage.amount, &full);
+    damage.multiplier = havok_collision_damage_compute_multiplier(damage.definition_index, object_index, damage.scale, &full);
     if (!full)
       damage.flags |= FLAG(15);
     else
@@ -531,7 +531,7 @@ bool havok_collision_damage_apply_absolute_damage(const s_collision_damage_defin
       real_vector3d direction = object->linear_velocity;
       normalize3d_with_default(&direction, global_up3d);
       havok_collision_damage_material_effect_new(definition->material_effects.index, object_index, _effect_type_collision_damage, _sweetener_size_large,
-          material_type, true, point, &direction, &direction, &object->location, damage.amount);
+          material_type, true, point, &direction, &direction, &object->location, damage.scale);
     }
     result = true;
   }
@@ -674,15 +674,15 @@ extern "C" bool havok_collision_damage_apply_impact_damage(const s_collision_dam
                 damage.reporting_info = damage_reporting_info_build(damage_info->collision_damage_reporting_type, 3);
             }
           }
-          damage.amount = (impact_speed - collision_damage->v[2]) * damage_range / (collision_damage->v[3] - collision_damage->v[2]);
-          damage.amount = PIN(damage.amount + minimum_damage, minimum_damage, maximum_damage);
+          damage.scale = (impact_speed - collision_damage->v[2]) * damage_range / (collision_damage->v[3] - collision_damage->v[2]);
+          damage.scale = PIN(damage.scale + minimum_damage, minimum_damage, maximum_damage);
           damage_compute_damage_owner_from_object_index(other_havok_component->get_object_index(), &damage.owner);
-          damage.damage_owner_object_index = other_havok_component->get_object_index();
+          damage.collision_damage_object_index = other_havok_component->get_object_index();
           damage.flags |= FLAG(8);
           damage.flags |= FLAG(0);
           damage.flags |= FLAG(16);
           bool full;
-          damage.multiplier = havok_collision_damage_calculate_multiplier(damage.effect, object_index, damage.amount, &full);
+          damage.multiplier = havok_collision_damage_calculate_multiplier(damage.definition_index, object_index, damage.scale, &full);
           if (!full)
             damage.flags |= FLAG(15);
           else
@@ -692,7 +692,7 @@ extern "C" bool havok_collision_damage_apply_impact_damage(const s_collision_dam
             normalize3d_with_default(&direction, global_up3d);
             havok_collision_damage_material_effect_new(definition->material_effects.index, object_index, _effect_type_collision_damage,
                 (e_sweetener_size)PIN((unsigned char)other_definition->sweetener_size, 0, 2), material_type, true, point, &direction,
-                    &direction, &object->location, damage.amount);
+                    &direction, &object->location, damage.scale);
           }
           if (!game_simulation::game_is_predicted()) {
             object_cause_damage(&damage, object_index, NONE, NONE, NONE, NULL);
@@ -791,23 +791,23 @@ static __forceinline s_object_marker_globals *havok_collision_damage_get_object_
 static __forceinline void havok_collision_damage_object_marker_begin()
 {
   s_object_marker_globals *globals = havok_collision_damage_get_object_marker_globals();
-  globals->mark++;
-  globals->active = true;
+  globals->marker_magic_number++;
+  globals->object_marker_initialized = true;
 }
 static __forceinline void havok_collision_damage_object_marker_end()
 {
-  havok_collision_damage_get_object_marker_globals()->active = false;
+  havok_collision_damage_get_object_marker_globals()->object_marker_initialized = false;
 }
 static __forceinline bool havok_collision_damage_object_unmarked(long object_index)
 {
   s_object_marker_globals *globals = havok_collision_damage_get_object_marker_globals();
   long object_absolute_index = datum_index_to_absolute_index(object_index);
-  return globals->marks[object_absolute_index] != globals->mark;
+  return globals->marks[object_absolute_index] != globals->marker_magic_number;
 }
 static __forceinline void havok_collision_damage_object_mark(long object_index)
 {
   s_object_marker_globals *globals = havok_collision_damage_get_object_marker_globals();
-  globals->marks[(unsigned short)object_index] = globals->mark;
+  globals->marks[(unsigned short)object_index] = globals->marker_magic_number;
 }
 
 static __forceinline bool havok_collision_damage_test_definition_flag(unsigned short flags)
@@ -883,7 +883,7 @@ extern "C" void havok_collision_damage_update_object(long object_index, long hav
              (other_object_index != NONE && havok_collision_damage_object_unmarked(other_object_index)) ||
              TEST_BIT(contact_point->m_flags, 3)) &&
             (other_object_index == NONE || !havok_collision_damage_test_biped_state(other_object_index))) {
-          long other_component_index = contact_point->m_other_havok_component_index;
+          long other_component_index = contact_point->m_contact_havok_component_index;
           c_havok_component *havok_component_b = other_component_index != NONE ? havok_collision_damage_get_havok_component(other_component_index) : NULL;
           bool other_is_crate = havok_collision_damage_object_is_crate(other_object_index);
           bool fixed = havok_component_b == NULL;
@@ -997,7 +997,7 @@ extern "C" void havok_collision_damage_update_object(long object_index, long hav
         for (long i = 0; i < damage_data_breakable_surface_count; i++)
           breakable_surface_damage_area_of_effect(
               (const s_breakable_surfaces_event_material *)&breakable_surface_damage_cache_entries[i].damage_data.location,
-              &breakable_surface_damage_cache_entries[i].damage_data.position, 0.2f);
+              &breakable_surface_damage_cache_entries[i].damage_data.epicenter, 0.2f);
       }
       for (long i = 0; i < game_collision_damage_cache_count; i++) {
         s_havok_collision_damage_game_cache *entry = &collision_damage_cache_entries[i];

@@ -7,7 +7,7 @@ struct s_simulation_breakable_surface_damage_event_data {
     long instanced_geometry_instance_index;
     long seed_surface_index;
     unsigned char location[4];
-    real_point3d position;
+    real_point3d epicenter;
 };
 
 struct s_simulation_damage_section_response_event_data {

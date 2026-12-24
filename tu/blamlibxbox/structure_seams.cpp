@@ -60,8 +60,8 @@ bool structure_seams_connected_cluster_references_get(long scenario_tag, s_clust
         do {
         long seam_index = ((signed char *)cluster->seam_indices.address)[seam_index_index];
         s_seam_mapping &mapping = globals->mappings[seam_index];
-        bool above = mapping.structure_indices[1] == reference.bsp_index;
-        if (mapping.structure_indices[above] == reference.bsp_index && mapping.structure_indices[!above] != -1) {
+        bool above = mapping.bsp_indices[1] == reference.bsp_index;
+        if (mapping.bsp_indices[above] == reference.bsp_index && mapping.bsp_indices[!above] != -1) {
             bool unmatched = false;
             for (long i = 0; i < mapping.cluster_count; ++i) {
                 const s_seam_cluster_mapping &cm = mapping.clusters[i];
@@ -69,7 +69,7 @@ bool structure_seams_connected_cluster_references_get(long scenario_tag, s_clust
                     long other_cluster = cm.cluster_indices[!above];
                     if (other_cluster != -1) {
                         if (!out->full()) {
-                            long other_bsp = mapping.structure_indices[!above];
+                            long other_bsp = mapping.bsp_indices[!above];
                             bool unique = true;
                             for (long j = 0; j < out->m_count; ++j) {
                                 const s_cluster_reference &existing = out->m_elements[j];
@@ -96,7 +96,7 @@ bool structure_seams_connected_cluster_references_get(long scenario_tag, s_clust
                         if (!out->full()) {
                             out->push();
                             long other_cluster = mapping.clusters[i].cluster_indices[!above];
-                            long other_bsp = mapping.structure_indices[!above];
+                            long other_bsp = mapping.bsp_indices[!above];
                             s_cluster_reference *top = out->get_top();
                             top->bsp_index = (signed char)other_bsp;
                             top->cluster_index = (unsigned char)other_cluster;
@@ -126,8 +126,8 @@ void structure_seams_compute_bsp_flags(long scenario_tag, c_static_flags<512> *f
     structure_bsp *bsp =
         (structure_bsp *)tag_get(0, ((scenario_structure_bsp_reference *)scenario_data->structure_bsps.address)[bsp_index].structure_bsp.index);
     flags->clear();
-    for (long index = 0; index < bsp->surface_seam_links.count; ++index) {
-        short seam_index = ((s_structure_bsp_seam_link *)bsp->surface_seam_links.address)[index].seam_index;
+    for (long index = 0; index < bsp->collision_materials.count; ++index) {
+        short seam_index = ((s_structure_bsp_seam_link *)bsp->collision_materials.address)[index].seam_index;
         if (seam_index != -1 && (active_seam_flags[seam_index >> 5] & (1 << (seam_index & 31))) != 0)
             flags->set(index, false);
         else
@@ -148,10 +148,10 @@ void structure_seams_disconnect(long scenario_index, long structure_bsp_index)
         (scenario *)tag_get(0, global_scenario_index), structure_bsp_index);
     for (long seam_index = 0; seam_index < structure->seam_identifiers.count(); ++seam_index) {
         s_seam_mapping &seam_mapping = g_structure_seam_globals->mappings[seam_index];
-        if (seam_mapping.structure_indices[0] == structure_bsp_index ||
-            seam_mapping.structure_indices[1] == structure_bsp_index) {
-            bool side = seam_mapping.structure_indices[1] == structure_bsp_index;
-            seam_mapping.structure_indices[side] = -1;
+        if (seam_mapping.bsp_indices[0] == structure_bsp_index ||
+            seam_mapping.bsp_indices[1] == structure_bsp_index) {
+            bool side = seam_mapping.bsp_indices[1] == structure_bsp_index;
+            seam_mapping.bsp_indices[side] = -1;
             for (long cluster_mapping_index = 0; cluster_mapping_index < seam_mapping.cluster_count; ++cluster_mapping_index) {
                 seam_mapping.clusters[cluster_mapping_index].cluster_indices[side] = -1;
                 seam_mapping.clusters[cluster_mapping_index].cluster_mapping_indices[side] = -1;
@@ -177,7 +177,7 @@ c_static_flags<64> structure_seams_calculate_active_seams_mask()
     active_seams.clear();
     for (long seam_index = 0; seam_index < 64; ++seam_index) {
         s_seam_mapping &mapping = g_structure_seam_globals->mappings[seam_index];
-        active_seams.set(seam_index, (unsigned char)mapping.structure_indices[0] != 255 && (unsigned char)mapping.structure_indices[1] != 255);
+        active_seams.set(seam_index, (unsigned char)mapping.bsp_indices[0] != 255 && (unsigned char)mapping.bsp_indices[1] != 255);
     }
     return active_seams;
 }
@@ -264,8 +264,8 @@ extern "C" bool structure_seams_try_and_get_connected_edge(long bsp_index, long 
         short seam_index = edge_mapping->seam_index;
         if (seam_index != -1) {
             s_seam_mapping *mapping = &g_structure_seam_globals->mappings[seam_index];
-            long first_bsp = mapping->structure_indices[0];
-            long second_bsp = mapping->structure_indices[1];
+            long first_bsp = mapping->bsp_indices[0];
+            long second_bsp = mapping->bsp_indices[1];
             if (first_bsp != -1 && second_bsp != -1) {
                 long connected_bsp = structure_seams_other_bsp(first_bsp, second_bsp, bsp_index);
                 long seam_edge_index = edge_mapping->seam_edge_index;
@@ -324,27 +324,27 @@ void structure_seams_connect(long scenario_index, long structure_bsp_index)
             for (long cluster_index = 0; cluster_index < seam->clusters.count(); ++cluster_index) {
                 bool matched = false;
                 s_structure_seam_cluster_mapping *cluster = &seam->clusters[cluster_index];
-                if (mapping.structure_indices[0] != structure_bsp_index && mapping.structure_indices[1] != structure_bsp_index) {
-                    if (mapping.structure_indices[0] == -1)
-                        mapping.structure_indices[0] = (signed char)structure_bsp_index;
-                    else if (mapping.structure_indices[1] == -1)
-                        mapping.structure_indices[1] = (signed char)structure_bsp_index;
+                if (mapping.bsp_indices[0] != structure_bsp_index && mapping.bsp_indices[1] != structure_bsp_index) {
+                    if (mapping.bsp_indices[0] == -1)
+                        mapping.bsp_indices[0] = (signed char)structure_bsp_index;
+                    else if (mapping.bsp_indices[1] == -1)
+                        mapping.bsp_indices[1] = (signed char)structure_bsp_index;
                     else
                         break;
                 }
-                bool above = mapping.structure_indices[1] == structure_bsp_index;
-                long other_bsp_index = mapping.structure_indices[!above];
+                bool above = mapping.bsp_indices[1] == structure_bsp_index;
+                long other_bsp_index = mapping.bsp_indices[!above];
                 if (other_bsp_index != -1) {
                     structure_bsp *other = structure_seams_connect_bsp_get(
                         (scenario *)scenario_entry->definition, other_bsp_index);
                     if (seam_index < 0 || seam_index >= other->seam_identifiers.count() ||
                         !structure_seams_identifiers_are_equal(other->seam_identifiers[seam_index].identifier,
                             structure->seam_identifiers[seam_index].identifier)) {
-                        mapping.structure_indices[above] = -1;
+                        mapping.bsp_indices[above] = -1;
                         break;
                     }
                 }
-                if (mapping.structure_indices[!above] != -1) {
+                if (mapping.bsp_indices[!above] != -1) {
                         // match: 0x1c66a0: pointer __restrict qualifier prevents alias reload
                         s_structure_seam_cluster_mapping *__restrict matching_cluster = cluster;
                         long runtime_index = 0;
@@ -352,7 +352,7 @@ void structure_seams_connect(long scenario_index, long structure_bsp_index)
                         signed char *cluster_indices = &mapping.clusters[0].cluster_indices[above];
                         do {
                             if ((unsigned char)*cluster_indices == 255 &&
-                                !(structure_seams_distance_squared(&mapping.clusters[runtime_index].position, &matching_cluster->position) >= 0.040000003f)) {
+                                !(structure_seams_distance_squared(&mapping.clusters[runtime_index].position, &matching_cluster->cluster_center) >= 0.040000003f)) {
                                 long mapped_cluster_index = matching_cluster->cluster_index;
                                 matched = true;
                                 cluster_indices[2] = (signed char)cluster_index;
@@ -365,7 +365,7 @@ void structure_seams_connect(long scenario_index, long structure_bsp_index)
                 }
                 if (!matched && mapping.cluster_count != 32) {
                     s_seam_cluster_mapping &runtime = mapping.clusters[mapping.cluster_count];
-                    runtime.position = cluster->position;
+                    runtime.position = cluster->cluster_center;
                     mapping.clusters[mapping.cluster_count].cluster_indices[above] = (signed char)cluster->cluster_index;
                     mapping.clusters[mapping.cluster_count].cluster_mapping_indices[above] = (signed char)cluster_index;
                     ++mapping.cluster_count;

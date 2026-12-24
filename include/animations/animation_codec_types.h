@@ -93,10 +93,10 @@ public:
     animation_codec_decompress_translation_proc fast_decompress_rotation;
     animation_codec_decompress_translation_proc fast_decompress_translation;
     animation_codec_decompress_translation_proc fast_decompress_scale;
-    animation_codec_decompress_all_proc decompress_all;
-    animation_codec_decompress_all_proc decompress_all_interpolated;
-    animation_codec_compress_proc compress;
-    animation_codec_byteswap_proc byteswap;
+    animation_codec_decompress_all_proc runtime_whole_frame_orientation_solver;
+    animation_codec_decompress_all_proc runtime_sub_frame_orientation_solver;
+    animation_codec_compress_proc compressor;
+    animation_codec_byteswap_proc byteswapper;
 };
 
 typedef char animation_codec_header_size[(sizeof(s_animation_codec_header) == 12) ? 1 : -1];

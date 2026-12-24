@@ -1197,14 +1197,14 @@ bool record_and_blend_cameras(const s_tick_record *previous, s_tick_record *reco
         const s_camera_record *entry = &previous->cameras[user];
         if (!same_tick || !seen->valid) {
             const bool cin_active = (cinematic_globals != 0 && cinematic_globals->in_progress) &&
-                                    (cinematic_new_globals != 0 && cinematic_new_globals->current_scene != -1);
+                                    (cinematic_new_globals != 0 && cinematic_new_globals->cinematic_tag_index != -1);
             const s_camera_script_globals *script = g_camera_script_globals;
             seen->valid = true;
             seen->cinematic_active = cin_active;
             seen->is_cut = false;
             seen->is_cinematic_cut = false;
             seen->has_prev_step = false;
-            seen->cinematic_scene = cin_active ? cinematic_new_globals->current_scene : -1;
+            seen->cinematic_scene = cin_active ? cinematic_new_globals->cinematic_tag_index : -1;
             seen->cinematic_shot = cin_active ? cinematic_new_globals->current_shot : -1;
             seen->script_mode = script != 0 ? script->mode : 0;
             if (script != 0 && script->mode == 5) {
@@ -1512,7 +1512,7 @@ void record_lights(s_tick_record *record)
         entry->valid_point = light->valid_point;
         entry->bounding_sphere_center = light->bounding_sphere_center;
         entry->lod_bounding_sphere_center = light->lod_bounding_sphere_center;
-        entry->collision_sphere_center = light->collision_sphere_center;
+        entry->collision_sphere_center = light->origin;
         entry->forward = light->forward;
         entry->up = light->up;
     }
@@ -1543,8 +1543,8 @@ void blend_lights(const s_tick_record *previous, float t)
             point_lerp(&entry->bounding_sphere_center, &light->bounding_sphere_center, t, &light->bounding_sphere_center);
         if (!same_point3d(&entry->lod_bounding_sphere_center, &light->lod_bounding_sphere_center))
             point_lerp(&entry->lod_bounding_sphere_center, &light->lod_bounding_sphere_center, t, &light->lod_bounding_sphere_center);
-        if (!same_point3d(&entry->collision_sphere_center, &light->collision_sphere_center))
-            point_lerp(&entry->collision_sphere_center, &light->collision_sphere_center, t, &light->collision_sphere_center);
+        if (!same_point3d(&entry->collision_sphere_center, &light->origin))
+            point_lerp(&entry->collision_sphere_center, &light->origin, t, &light->origin);
         if (!same_vector3d(&entry->forward, &light->forward) || !same_vector3d(&entry->up, &light->up)) {
             real_vector3d forward, up;
             if (unit_vector_blend(&entry->forward, &light->forward, t, &forward) &&
@@ -1583,10 +1583,10 @@ void record_antennas(s_tick_record *record)
         s_antenna_record *entry = &record->antennas[absolute_index];
         entry->index = iterator.get_index();
         entry->object_index = antenna->object_index;
-        entry->position = antenna->position;
+        entry->position = antenna->last_attachment_location;
         entry->vertices[0] = antenna->vertices[0].position;
         entry->vertices[1] = antenna->vertices[1].position;
-        entry->acceleration = antenna->acceleration;
+        entry->acceleration = antenna->attachment_vector;
     }
 }
 
@@ -1606,12 +1606,12 @@ void blend_antennas(const s_tick_record *previous, float t)
         if (entry->index != iterator.get_index() || entry->object_index != antenna->object_index ||
             distance_squared(&entry->vertices[0], &antenna->vertices[0].position) > max_d2)
             continue; // a new antenna in this slot, or its object jumped: shown as it is
-        point_lerp(&entry->position, &antenna->position, t, &antenna->position);
+        point_lerp(&entry->position, &antenna->last_attachment_location, t, &antenna->last_attachment_location);
         point_lerp(&entry->vertices[0], &antenna->vertices[0].position, t, &antenna->vertices[0].position);
         point_lerp(&entry->vertices[1], &antenna->vertices[1].position, t, &antenna->vertices[1].position);
         real_vector3d acceleration;
-        if (unit_vector_blend(&entry->acceleration, &antenna->acceleration, t, &acceleration))
-            antenna->acceleration = acceleration;
+        if (unit_vector_blend(&entry->acceleration, &antenna->attachment_vector, t, &acceleration))
+            antenna->attachment_vector = acceleration;
     }
 }
 
@@ -1799,10 +1799,10 @@ void render_interpolation_apply()
         if (same_tick) {
             if (raw_leftover <= 0.0f || raw_leftover + 1e-4f < globals->last_raw_leftover) {
                 float wall_leftover = 0.0f;
-                if (globals->qpc_freq > 0 && time_globals->ticks_per_second > 0 && time_globals->rate_scale > 0.0f) {
+                if (globals->qpc_freq > 0 && time_globals->ticks_per_second > 0 && time_globals->speed > 0.0f) {
                     const double dt = (double)(qpc_now - globals->tick_qpc) / (double)globals->qpc_freq;
                     if (dt > 0.0)
-                        wall_leftover = (float)(dt * (double)time_globals->ticks_per_second * (double)time_globals->rate_scale);
+                        wall_leftover = (float)(dt * (double)time_globals->ticks_per_second * (double)time_globals->speed);
                 }
                 effective_leftover = PIN(wall_leftover, 0.0f, 1.0f);
             }

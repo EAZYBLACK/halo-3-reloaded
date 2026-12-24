@@ -390,12 +390,12 @@ void equipment_update(long equipment_index, long unit_index)
                     if (equipment->activation_time != -1)
                     {
                         long elapsed = game_time_get() - equipment->activation_time;
-                        long duration_ticks = (long)(invincibility->duration * (float)game_time_globals->ticks_per_second + half) - 1;
+                        long duration_ticks = (long)(invincibility->shield_recharge_time * (float)game_time_globals->ticks_per_second + half) - 1;
                         long end_ticks = (long)(definition->duration * (float)game_time_globals->ticks_per_second + half);
-                        if (elapsed == 0 && invincibility->start_effect.index != -1)
+                        if (elapsed == 0 && invincibility->activation_effect.index != -1)
                         {
                             long tag_storage;
-                            c_tag_index *tag = new (&tag_storage) c_tag_index(invincibility->start_effect.index);
+                            c_tag_index *tag = new (&tag_storage) c_tag_index(invincibility->activation_effect.index);
                             effect_new_from_object(*tag, 0, 0, unit_index, 0.0f, 0.0f, 0, 0, 1);
                         }
                         if (elapsed + 1 == end_ticks && invincibility->end_effect.index != -1)
@@ -404,16 +404,16 @@ void equipment_update(long equipment_index, long unit_index)
                             c_tag_index *tag = new (&tag_storage) c_tag_index(invincibility->end_effect.index);
                             effect_new_from_object(*tag, 0, 0, unit_index, 0.0f, 0.0f, 0, 0, 1);
                         }
-                        if (invincibility->looping_effect.index != -1)
+                        if (invincibility->ongoing_effect.index != -1)
                         {
                             if (equipment->looping_effect_index == -1)
                             {
                                 long tag_storage;
-                                c_tag_index *tag = new (&tag_storage) c_tag_index(invincibility->looping_effect.index);
+                                c_tag_index *tag = new (&tag_storage) c_tag_index(invincibility->ongoing_effect.index);
                                 equipment->looping_effect_index = effect_new_from_object(*tag, 0, 0, unit_index, 0.0f, 0.0f, 0, 0, 0);
                             }
                             else
-                                effect_ping(equipment->looping_effect_index, invincibility->looping_effect.index, 0.0f, 0.0f, false);
+                                effect_ping(equipment->looping_effect_index, invincibility->ongoing_effect.index, 0.0f, 0.0f, false);
                         }
                         if (elapsed >= 0 && elapsed <= duration_ticks && unit_index != -1)
                         {
@@ -510,7 +510,7 @@ bool equipment_update(long equipment_index)
     bool proximity_armed = false;
     bool phantoms_updated = false;
 
-    bool phantom_active = equipment->item.object.m_physics_flags.test(_object_physics_phantom_active_bit);
+    bool phantom_active = equipment->item.object.m_physics_flags.test(_object_has_havok_shape_phantoms_bit);
     if (phantom_active && equipment->item.object.havok_component_index != -1)
     {
         long duration_ticks = equipment_seconds_to_ticks_round(definition->phantom_duration);
@@ -525,7 +525,7 @@ bool equipment_update(long equipment_index)
         }
     }
 
-    if (!equipment->item.object.m_damage_flags.test(_object_damage_body_depleted_bit))
+    if (!equipment->item.object.m_damage_flags.test(_object_dead_bit))
     {
         long type_index = 0;
         float fraction = equipment_active_fraction(equipment_index);
@@ -620,9 +620,9 @@ bool equipment_update(long equipment_index)
                                 damage_data_new(&damage, mine->detonation_damage_effect.index);
                                 damage.location = equipment->item.object.location;
                                 object_get_center_of_mass(equipment_index, &damage.origin);
-                                damage.position = damage.origin;
+                                damage.epicenter = damage.origin;
                                 damage.direction = equipment->item.object.forward;
-                                damage.cone_direction = equipment->item.object.forward;
+                                damage.area_of_effect_forward = equipment->item.object.forward;
                                 damage.reporting_info = 236;
                                 damage.owner = equipment->creator_damage_owner;
                                 area_of_effect_cause_damage(&damage, -1, -1);
@@ -725,7 +725,7 @@ extern "C" void terminal_activate_camera(long object_index)
     director_script_camera(true);
     object->final_screen_state = false;
     players_globals->suppressed = true;
-    player_control_globals->input_flags &= ~0x4000000;
+    player_control_globals->action_test_flags &= ~0x4000000;
     s_camera_fx_globals *fx = camera_fx_globals;
     float exposure_scale = fx->current_b;
     float exposure = definition->exposure;
@@ -741,7 +741,7 @@ extern "C" void terminal_activate_camera(long object_index)
         real_euler_angles3d angles;
         euler_angles2d_from_vector3d((real_euler_angles2d *)&angles, &aiming_vector);
         angles.roll = 0.0f;
-        scripted_camera_set_internal(_scenario_camera_type_0, &position, &angles, 0.0f, -1, -1);
+        scripted_camera_set_internal(_scenario_camera_type_target_relative, &position, &angles, 0.0f, -1, -1);
     }
 
     real_euler_angles3d facing;
@@ -765,7 +765,7 @@ extern "C" void terminal_activate_camera(long object_index)
     position.x += offset.i;
     position.y += offset.j;
     position.z += offset.k;
-    scripted_camera_set_internal(_scenario_camera_type_0, &position, &facing, equipment_default_transition_time, -1, -1);
+    scripted_camera_set_internal(_scenario_camera_type_target_relative, &position, &facing, equipment_default_transition_time, -1, -1);
 
     camera_owner_clear_flag(&object->flags);
     s_terminal_datum *owner = camera_owner_get(object_index);

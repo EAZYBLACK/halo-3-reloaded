@@ -11,7 +11,7 @@ def run(tmp):
     # Keep the conditional PC signature and the retail wrapper together.
     start = state.index("static __forceinline unsigned char game_state_saved_file_valid(")
     end = state.index('extern "C" unsigned char game_state_prepare_game_from_header(', start)
-    change = state.index("    if (main_game_globals.game_change_in_progress) {",
+    change = state.index("    if (main_game_globals.map_change_pending) {",
                          state.index("void game_state_process_pending_changes()"))
     functions = [
         *definitions("game_state.cpp", """

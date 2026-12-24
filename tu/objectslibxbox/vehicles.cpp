@@ -229,7 +229,7 @@ void vehicle_impulse_process_animation(
     if (refresh)
         record->m_animation = manager->find_parallel_impulse_animation_id(226, 226, 124);
     if (record->m_animation.valid() && manager->setup_animation_channel_by_index(channel, record->m_animation, 0))
-        vehicle_impulse_channel_node_preprocess_callback(object_index, effect, channel, record->m_smoothed_control, 0.0f, 1.0f, user);
+        vehicle_impulse_channel_node_preprocess_callback(object_index, effect, channel, record->m_turn_animation_position, 0.0f, 1.0f, user);
 }
 
 
@@ -274,7 +274,7 @@ short vehicle_get_driver_seat(long object_index, long *driver_object_index)
     unit_get_all_seats_internal(object_index, sources, &seat_count, 64, false);
     for (short seat_index = 0; seat_index < seat_count; ++seat_index)
     {
-        const unit_seat *seat = sources[seat_index].definition;
+        const unit_seat *seat = sources[seat_index].seat;
         if (seat->test_flag(_unit_seat_driver_bit))
         {
             driver_seat_index = seat_index;
@@ -398,7 +398,7 @@ bool c_vehicle_type_turret::init_auto_turret(long object_index, long trigger, fl
         damage_compute_damage_owner_from_object_index(owner_index, &this->m_auto_control.damage_owner);
         this->m_auto_control.active = true;
     }
-    vehicle->vehicle.forward = vehicle->object.forward;
+    vehicle->vehicle.auto_aiming_vector = vehicle->object.forward;
     return true;
 }
 // @address 0x36a178 ?vehicle_set_auto_turret@@YAXJJMMMJ@Z
@@ -456,11 +456,11 @@ bool vehicle_new(long object_index, object_placement_data *placement, bool *out_
     {
         vehicle->vehicle.squad_index = -1;
         vehicle->vehicle.next_vehicle_index = -1;
-        vehicle->vehicle.friction_update_time = -1;
+        vehicle->vehicle.last_physics_cache_update_time = -1;
         vehicle->vehicle.starting_location_name = 0;
-        vehicle->vehicle.locked_seats[0] = 0;
-        vehicle->vehicle.locked_seats[1] = 0;
-        memset(&vehicle->vehicle.reservations, -1, sizeof(vehicle->vehicle.reservations));
+        vehicle->vehicle.disallowed_seats[0] = 0;
+        vehicle->vehicle.disallowed_seats[1] = 0;
+        memset(&vehicle->vehicle.reserved_seats, -1, sizeof(vehicle->vehicle.reserved_seats));
         vehicle_reset(object_index);
         c_motor_program_state *state = (c_motor_program_state *)((char *)vehicle + vehicle->unit.motor_offset);
         state->set_program(object_index, _motor_program_vehicle);
@@ -501,15 +501,15 @@ void vehicle_reset(long object_index)
     vehicle->vehicle.m_flags.clear();
     vehicle->vehicle.upside_down_ticks = 0;
     vehicle->vehicle.airborne_ticks = 0;
-    vehicle->vehicle.flip_direction = 0;
-    vehicle->vehicle.flip_time = 0;
-    vehicle->vehicle.braking_ticks = 0;
+    vehicle->vehicle.upending_type = 0;
+    vehicle->vehicle.upending_ticks = 0;
+    vehicle->vehicle.on_ground_ticks = 0;
     vehicle->unit.vehicle_steering = 0.0f;
     vehicle->unit.vehicle_throttle = 0.0f;
-    vehicle->vehicle.grounded = 0;
+    vehicle->vehicle.slipping_wheels_bit_vector = 0;
     vehicles_reset_clear_longs(reinterpret_cast<long *>(vehicle->vehicle.suspension_weights), sizeof(vehicle->vehicle.suspension_weights) / sizeof(long));
-    vehicles_reset_clear_longs(reinterpret_cast<long *>(vehicle->vehicle.suspension_samples), sizeof(vehicle->vehicle.suspension_samples) / sizeof(long));
-    vehicle->vehicle.counter = 0;
+    vehicles_reset_clear_longs(reinterpret_cast<long *>(vehicle->vehicle.suspension_last_measurement), sizeof(vehicle->vehicle.suspension_last_measurement) / sizeof(long));
+    vehicle->vehicle.bipeds_killed = 0;
     vehicle->vehicle.m_flags.set((e_vehicle_flags)_vehicle_scenario_placed_bit, true);
     object_get_center_of_mass(object_index, &vehicle->vehicle.pathfinding_point);
     vehicle->vehicle.pathfinding_time = NONE;
@@ -523,10 +523,10 @@ void vehicle_reset(long object_index)
     vehicle->vehicle.impulse_ids[1].clear();
     vehicle->vehicle.impulse_ids[2].clear();
     vehicle->vehicle.impulse_ids[3].clear();
-    for (long i = 0; i < NUMBEROF(vehicle->vehicle.screen_ids); ++i)
-        vehicle->vehicle.screen_ids[i].clear();
+    for (long i = 0; i < NUMBEROF(vehicle->vehicle.acceleration_animation_id); ++i)
+        vehicle->vehicle.acceleration_animation_id[i].clear();
     vehicle->vehicle.type_component.reset(object_index);
-    vehicle->vehicle.forward = *global_forward3d;
+    vehicle->vehicle.auto_aiming_vector = *global_forward3d;
     vehicle->vehicle.velocity = 0.0f;
     vehicle->vehicle.angular_velocity = 0.0f;
     real_point3d *position = &vehicle->vehicle.last_position;
@@ -777,7 +777,7 @@ void vehicle_process_animation_channels(long object_index, vehicles_animation_ca
             short id[2];
             const c_animation_id *found = (const c_animation_id *)animation_manager_find_acceleration_overlay_id(
                 id, manager, index);
-            vehicle->vehicle.screen_ids[index] = *found;
+            vehicle->vehicle.acceleration_animation_id[index] = *found;
         }
     }
     vehicle_process_type_animation_channels(&vehicle->vehicle.type_component, object_index, callback, data, &channel, refresh);
@@ -786,11 +786,11 @@ void vehicle_process_animation_channels(long object_index, vehicles_animation_ca
     float half = 0.5f;
     for (long index = 0; index < 3; ++index)
     {
-        if (vehicle->vehicle.screen_ids[index].valid())
+        if (vehicle->vehicle.acceleration_animation_id[index].valid())
         {
             float ratio = vehicles_animation_axis_ratio(vehicle->unit.seat_acceleration.n[index], half);
             ratio = PIN(ratio, 0.0f, 1.0f);
-            if (vehicles_setup_acceleration(manager, &channel, vehicle->vehicle.screen_ids[index], (c_animation_channel_settings *)settings_storage))
+            if (vehicles_setup_acceleration(manager, &channel, vehicle->vehicle.acceleration_animation_id[index], (c_animation_channel_settings *)settings_storage))
                 vehicle_impulse_channel_node_preprocess_callback(object_index, render_model, &channel, ratio, 0.0f, 1.0f, data);
         }
     }
@@ -831,7 +831,7 @@ bool vehicle_compute_function_value(long vehicle_index, long function_name, long
             break;
         }
         case _string_id_mean_antigrav:
-            result = vehicle->vehicle.function_value;
+            result = vehicle->vehicle.mean_antigrav_fraction;
             break;
         case _string_id_emitting:
             result = action_executing(vehicle_index, _action_emit_ai) ? 1.0f : 0.0f;

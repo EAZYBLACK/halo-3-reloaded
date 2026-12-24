@@ -93,21 +93,21 @@ static __forceinline void get_fullscreen_render_pixel_bounds(rectangle2d *bounds
 }
 // @address 0x1584d8 ?render_view_compute_fullscreen_bounds@@YAXPAUrender_camera@@@Z
 void render_view_compute_fullscreen_bounds(struct render_camera * camera) {
- get_fullscreen_render_pixel_bounds(&camera->fullscreen_pixel_bounds);
- ::c_rasterizer::get_fullscreen_render_title_safe_pixel_bounds(&camera->fullscreen_title_safe_pixel_bounds);
+ get_fullscreen_render_pixel_bounds(&camera->render_pixel_bounds);
+ ::c_rasterizer::get_fullscreen_render_title_safe_pixel_bounds(&camera->render_title_safe_pixel_bounds);
  ::c_rasterizer::get_display_pixel_bounds(&camera->display_pixel_bounds);
- camera->window_pixel_bounds = camera->fullscreen_pixel_bounds;
- camera->window_title_safe_pixel_bounds = camera->fullscreen_title_safe_pixel_bounds;
+ camera->window_pixel_bounds = camera->render_pixel_bounds;
+ camera->window_title_safe_pixel_bounds = camera->render_title_safe_pixel_bounds;
 }
 
-// match: 0x1589c0: __restrict on camera hoists the frustum_adjustment load above the frustum_bounds stores (sinks below + recolors r8->r11 without it)
+// match: 0x1589c0: __restrict on camera hoists the enlarge_view load above the frustum_bounds stores (sinks below + recolors r8->r11 without it)
 bool render_camera_build_viewport_frustum_bounds(const render_camera * __restrict camera, real_rectangle2d *frustum_bounds)
 {
     rectangle2d window_bounds = camera->window_pixel_bounds;
     rectangle2d title_safe_bounds = camera->window_title_safe_pixel_bounds;
     real_point2d scale;
-    scale.x = (float)camera->display_pixel_bounds.x1 / (float)camera->fullscreen_pixel_bounds.x1;
-    scale.y = (float)camera->display_pixel_bounds.y1 / (float)camera->fullscreen_pixel_bounds.y1;
+    scale.x = (float)camera->display_pixel_bounds.x1 / (float)camera->render_pixel_bounds.x1;
+    scale.y = (float)camera->display_pixel_bounds.y1 / (float)camera->render_pixel_bounds.y1;
     rectangle2d_scale_around_origin(&window_bounds, &scale);
     rectangle2d_scale_around_origin(&title_safe_bounds, &scale);
 
@@ -120,12 +120,12 @@ bool render_camera_build_viewport_frustum_bounds(const render_camera * __restric
     frustum_bounds->x1 = scale_x * ((float)window_bounds.x1 - center_x);
     frustum_bounds->y0 = scale_y * (center_y - (float)window_bounds.y1);
     frustum_bounds->y1 = scale_y * (center_y - (float)window_bounds.y0);
-    if (camera->frustum_adjustment)
+    if (camera->enlarge_view)
     {
         float width = camera->frustum_scale.x * (frustum_bounds->x1 - frustum_bounds->x0);
         float height = camera->frustum_scale.y * (frustum_bounds->y1 - frustum_bounds->y0);
-        float adjusted_center_x = frustum_bounds->x0 + (0.5f + 0.5f * camera->frustum_center.x) * (frustum_bounds->x1 - frustum_bounds->x0);
-        float adjusted_center_y = frustum_bounds->y0 + (0.5f + 0.5f * camera->frustum_center.y) * (frustum_bounds->y1 - frustum_bounds->y0);
+        float adjusted_center_x = frustum_bounds->x0 + (0.5f + 0.5f * camera->enlarge_center.x) * (frustum_bounds->x1 - frustum_bounds->x0);
+        float adjusted_center_y = frustum_bounds->y0 + (0.5f + 0.5f * camera->enlarge_center.y) * (frustum_bounds->y1 - frustum_bounds->y0);
         frustum_bounds->x0 = adjusted_center_x - 0.5f * width;
         frustum_bounds->x1 = adjusted_center_x + 0.5f * width;
         frustum_bounds->y0 = adjusted_center_y - 0.5f * height;
@@ -237,32 +237,32 @@ static __forceinline void render_cameras_normalize3d(real_vector3d *vector)
 c_curved_hud_test::c_curved_hud_test()
 {
     memset(this, 0, sizeof(*this));
-    m_horizontal_angle = 0.6981317f;
-    m_aspect_ratio = 1.5f;
-    m_distance = 0.5f;
+    m_source_fov_y = 0.6981317f;
+    m_source_aspect = 1.5f;
+    m_offset_z = 0.5f;
     if (g_chud_draw_globals.curvature_info)
     {
-        float amount = g_chud_draw_globals.curvature_amount;
-        m_horizontal_angle = (float)((1.0 - amount) * 0.017453292f + g_chud_draw_globals.curvature_info->field_of_view * amount);
-        m_aspect_ratio = g_chud_draw_globals.curvature_info->aspect_ratio;
-        m_distance = (float)(g_chud_draw_globals.curvature_info->depth_offset * amount - (1.0 - amount) * 0.9f);
+        float amount = g_chud_draw_globals.global_first_person_theta;
+        m_source_fov_y = (float)((1.0 - amount) * 0.017453292f + g_chud_draw_globals.curvature_info->source_fov_y * amount);
+        m_source_aspect = g_chud_draw_globals.curvature_info->source_aspect;
+        m_offset_z = (float)(g_chud_draw_globals.curvature_info->dest_offset_z * amount - (1.0 - amount) * 0.9f);
     }
-    m_corner_tangents.i = (float)tan(m_aspect_ratio * m_horizontal_angle);
-    m_corner_tangents.j = (float)tan(m_horizontal_angle);
-    set_real_vector3d(&m_shader_constants[0].xyz, -m_corner_tangents.i, m_corner_tangents.j, 1.0f);
-    set_real_vector3d(&m_shader_constants[1].xyz, m_corner_tangents.i, m_corner_tangents.j, 1.0f);
-    set_real_vector3d(&m_shader_constants[2].xyz, m_corner_tangents.i, -m_corner_tangents.j, 1.0f);
-    set_real_vector3d(&m_shader_constants[3].xyz, -m_corner_tangents.i, -m_corner_tangents.j, 1.0f);
+    m_corner_tangents.i = (float)tan(m_source_aspect * m_source_fov_y);
+    m_corner_tangents.j = (float)tan(m_source_fov_y);
+    set_real_vector3d(&m_basis[0].xyz, -m_corner_tangents.i, m_corner_tangents.j, 1.0f);
+    set_real_vector3d(&m_basis[1].xyz, m_corner_tangents.i, m_corner_tangents.j, 1.0f);
+    set_real_vector3d(&m_basis[2].xyz, m_corner_tangents.i, -m_corner_tangents.j, 1.0f);
+    set_real_vector3d(&m_basis[3].xyz, -m_corner_tangents.i, -m_corner_tangents.j, 1.0f);
     for (long i = 0; i < 4; i++)
-        render_cameras_normalize3d(&m_shader_constants[i].xyz);
-    m_projection_scale.i = (m_shader_constants[1].k + m_distance) / m_shader_constants[1].i;
-    m_projection_scale.j = (m_shader_constants[1].k + m_distance) / m_shader_constants[1].j;
+        render_cameras_normalize3d(&m_basis[i].xyz);
+    m_projection_scale.i = (m_basis[1].k + m_offset_z) / m_basis[1].i;
+    m_projection_scale.j = (m_basis[1].k + m_offset_z) / m_basis[1].j;
     c_player_view *view = c_player_view::get_current();
     m_origin.x = (float)(g_chud_draw_globals.pixel_bounds.x0 - view->rasterizer_camera.window_pixel_bounds.x0);
     m_origin.y = (float)(g_chud_draw_globals.pixel_bounds.y0 - view->rasterizer_camera.window_pixel_bounds.y0);
     m_half_size.i = (float)(g_chud_draw_globals.pixel_bounds.x1 - g_chud_draw_globals.pixel_bounds.x0) * 0.5f;
     m_half_size.j = (float)(g_chud_draw_globals.pixel_bounds.y1 - g_chud_draw_globals.pixel_bounds.y0) * 0.5f;
-    m_radians_per_pixel = angle_between_vectors3d(&m_shader_constants[0].xyz, &m_shader_constants[1].xyz) / g_chud_draw_globals.width;
+    m_z_value_scale = angle_between_vectors3d(&m_basis[0].xyz, &m_basis[1].xyz) / g_chud_draw_globals.width;
 }
 
 extern "C" {
@@ -314,8 +314,8 @@ const float k_render_camera_height_scale = 720.0f;
 extern "C" void render_camera_build_projection(const render_camera *camera, const real_rectangle2d *bounds,
     render_projection *projection, float depth)
 {
-    float near_clip = camera->near_clip;
-    float far_clip = camera->far_clip;
+    float near_clip = camera->z_near;
+    float far_clip = camera->z_far;
     render_camera_projection parameters;
     render_camera_compute_projection_parameters(camera, bounds, &parameters, depth);
     real_vector3d backward;
@@ -343,10 +343,10 @@ extern "C" void render_camera_build_projection(const render_camera *camera, cons
         height_scale = k_render_camera_height_scale / height;
     projection->world_to_screen_size.i = ((parameters.width * parameters.scale_x) * width_scale) * 0.5f;
     projection->world_to_screen_size.j = ((parameters.height * parameters.scale_y) * height_scale) * 0.5f;
-    projection->frustum = parameters.frustum;
+    projection->projection_bounds = parameters.frustum;
     real_plane3d plane;
     if (far_clip == 0.0f)
-        matrix4x3_transform_plane(&projection->world_to_view, &camera->clip_plane, &plane);
+        matrix4x3_transform_plane(&projection->world_to_view, &camera->mirror_plane, &plane);
     else {
         plane.n.i = 0.0f;
         plane.n.j = 0.0f;
@@ -383,8 +383,8 @@ extern "C" void render_camera_compute_projection_parameters(
     const render_camera *camera, const real_rectangle2d *bounds, render_camera_projection *__restrict projection, float aspect_override)
 {
     real_point2d scale;
-    scale.x = (float)camera->display_pixel_bounds.x1 / (float)camera->fullscreen_pixel_bounds.x1;
-    scale.y = (float)camera->display_pixel_bounds.y1 / (float)camera->fullscreen_pixel_bounds.y1;
+    scale.x = (float)camera->display_pixel_bounds.x1 / (float)camera->render_pixel_bounds.x1;
+    scale.y = (float)camera->display_pixel_bounds.y1 / (float)camera->render_pixel_bounds.y1;
     projection->width = (float)(camera->window_pixel_bounds.x1 - camera->window_pixel_bounds.x0) * scale.x;
     projection->height = (float)(camera->window_pixel_bounds.y1 - camera->window_pixel_bounds.y0) * scale.y;
     if (!bounds)

@@ -86,7 +86,7 @@ c_motor_task *motor_task = motor_task_set_mode_and_state(object_index, (e_motor_
     animation->animation_interpolator()->disable();
     object_wake(object_index);
     object_disconnect_from_physics(object_index);
-    long animation_object_index = motor_request->m_infect.target_object_index;
+    long animation_object_index = motor_request->m_infect.target_mover_index;
     if (animation_object_index != -1)
     {
       real_point3d origin;
@@ -98,9 +98,9 @@ c_motor_task *motor_task = motor_task_set_mode_and_state(object_index, (e_motor_
           &up, 0, false);
       object_set_velocities(object_index, global_zero_vector3d, global_zero_vector3d);
     }
-    motor_task->object_index = motor_request->m_infect.target_object_index;
+    motor_task->object_index = motor_request->m_infect.target_mover_index;
     motor_task->duration = motor_request->m_infect.ticks;
-    result = _motor_result_success;
+    result = _motor_persistent;
   }
   return result;
 }
@@ -170,9 +170,9 @@ bool infect_task_interrupted(long object_index, c_motor_task *motor_task)
   c_motor_request request;
   request.set_force(false);
   request.action = _action_none;
-  request.m_weapon_draw.alternate = true;
-  request.m_weapon_draw.instant = true;
-  request.m_valid = true;
+  request.m_weapon_draw.to_weapon_up = true;
+  request.m_weapon_draw.immediate = true;
+  request.m_initialized = true;
   request.m_task = _motor_task_weapon_draw;
   motor_system_submit(motor_task->object_index, &request);
   action_request submit;
@@ -235,9 +235,9 @@ static __forceinline bool creature_ground_motor_program_swarm_creature_aim_jump(
     state = (swarm_creature_state *)object_header_block_get(creature, &creature->creature.creature_reference);
   else
     state = 0;
-  if (state != 0 && state->jump_requested)
+  if (state != 0 && state->jump_targeted)
   {
-    state->jump_requested = false;
+    state->jump_targeted = false;
     result = true;
     *out = state->jump_velocity;
   }
@@ -431,7 +431,7 @@ static __forceinline bool creature_ground_update_control(long object_index, s_an
   bool dead = (creature->object.damage_flags >> 2) & 1;
   if (!dead)
   {
-    animation_control->mode = creature->creature.control.action;
+    animation_control->mode = creature->creature.control.animation_mode;
     animation_control->state = creature->creature.control.animation;
     if (creature->creature.control.control_flags & 1)
     {
@@ -472,7 +472,7 @@ bool creature_ground_update(long object_index, s_animation_control_data *animati
     s_animation_state_change_settings settings;
     s_state_changes_requested requested;
     motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
-    result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.moved)) | result;
+    result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | result;
   }
   return result;
 }

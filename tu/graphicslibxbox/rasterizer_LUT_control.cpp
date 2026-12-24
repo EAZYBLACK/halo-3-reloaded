@@ -64,7 +64,7 @@ float get_linear_buffer_value_from_7e3(long index, long maximum, float brightnes
 
 void c_rasterizer_LUT_control::compute_LUT(_D3DGAMMARAMP &ramp)
 {
-    m_setting = PIN(m_setting, 0, k_gamma_setting_count - 1);
+    m_display_brightness = PIN(m_display_brightness, 0, k_gamma_setting_count - 1);
     float (*get_linear_buffer_value)(long, long, float) = 0;
     switch (m_type)
     {
@@ -78,13 +78,13 @@ void c_rasterizer_LUT_control::compute_LUT(_D3DGAMMARAMP &ramp)
         get_linear_buffer_value = get_linear_buffer_value_from_7e3;
         break;
     }
-    float exponent = 1.0f / (k_gamma_setting_scales[m_setting] * m_gamma);
-    real_rgb_color black_point = {m_black.red + k_gamma_setting_black_offsets[m_setting],
-        m_black.green + k_gamma_setting_black_offsets[m_setting], m_black.blue + k_gamma_setting_black_offsets[m_setting]};
-    real_rgb_color range = { m_white.red - black_point.red, m_white.green - black_point.green, m_white.blue - black_point.blue };
+    float exponent = 1.0f / (k_gamma_setting_scales[m_display_brightness] * m_gamma);
+    real_rgb_color black_point = {m_black.red + k_gamma_setting_black_offsets[m_display_brightness],
+        m_black.green + k_gamma_setting_black_offsets[m_display_brightness], m_black.blue + k_gamma_setting_black_offsets[m_display_brightness]};
+    real_rgb_color range = { m_color_balance.red - black_point.red, m_color_balance.green - black_point.green, m_color_balance.blue - black_point.blue };
     for (long index = 0; index < 256; index++)
     {
-        float value = get_linear_buffer_value(index, 255, m_brightness);
+        float value = get_linear_buffer_value(index, 255, m_buffer_gamma);
         real_rgb_color color = { range.red * value, range.green * value, range.blue * value };
         color.red += black_point.red;
         color.green += black_point.green;
@@ -114,16 +114,16 @@ void c_rasterizer_LUT_control::compute_LUT(_D3DPWLGAMMA &ramp)
         get_linear_buffer_value = get_linear_buffer_value_from_7e3;
         break;
     }
-    float exponent = 1.0f / (k_gamma_setting_scales[m_setting] * m_gamma);
-    real_rgb_color black_point = {m_black.red + k_gamma_setting_black_offsets[m_setting],
-        m_black.green + k_gamma_setting_black_offsets[m_setting], m_black.blue + k_gamma_setting_black_offsets[m_setting]};
-    real_rgb_color range = { m_white.red - black_point.red, m_white.green - black_point.green, m_white.blue - black_point.blue };
+    float exponent = 1.0f / (k_gamma_setting_scales[m_display_brightness] * m_gamma);
+    real_rgb_color black_point = {m_black.red + k_gamma_setting_black_offsets[m_display_brightness],
+        m_black.green + k_gamma_setting_black_offsets[m_display_brightness], m_black.blue + k_gamma_setting_black_offsets[m_display_brightness]};
+    real_rgb_color range = { m_color_balance.red - black_point.red, m_color_balance.green - black_point.green, m_color_balance.blue - black_point.blue };
     ramp.blue[0].base = 0;
     ramp.green[0].base = 0;
     ramp.red[0].base = 0;
     for (long index = 0; index < 128; index++)
     {
-        float value = get_linear_buffer_value(index << 3, 1023, m_brightness);
+        float value = get_linear_buffer_value(index << 3, 1023, m_buffer_gamma);
         real_rgb_color color = { range.red * value, range.green * value, range.blue * value };
         color.red += black_point.red;
         color.green += black_point.green;

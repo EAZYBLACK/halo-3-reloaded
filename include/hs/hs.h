@@ -49,7 +49,7 @@ typedef char hs_global_definition_root_offset[(offsetof(s_hs_global_definition, 
 struct hs_syntax_node
 {
     unsigned short identifier;
-    short constant_type;
+    short script_index;
     unsigned short type;
     unsigned short flags;
     long next_node_index;

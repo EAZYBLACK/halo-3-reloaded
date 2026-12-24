@@ -153,8 +153,8 @@ static __forceinline scenario_structure_bsp_reference *surface_shape_bsp_get(lon
 c_global_material_type c_collision_surface_shape::get_global_material_type(void) const
 {
     c_global_material_type result = k_global_material_type_default;
-    if (m_instance_index != -1) {
-        s_model_definition *model = (s_model_definition *)tag_get('hlmt', m_instance_index);
+    if (m_model_definition_index != -1) {
+        s_model_definition *model = (s_model_definition *)tag_get('hlmt', m_model_definition_index);
         s_damage_model_material *material = &((s_damage_model_material *)model->materials.address)[m_material_index];
         result = material->material;
     } else if (m_material_index != -1) {
@@ -185,7 +185,7 @@ const phys_shape *c_collision_geometry_shape::get_child_shape(unsigned int key, 
         enabled = havok_runtime_pool_is_surface_enabled(m_structure_bsp_index, -1, 0, surface_key);
     }
     return new (buffer) c_collision_surface_shape(
-        -1, m_structure_bsp_index, m_bsp, m_radius, false, !enabled, m_geometry_index, key, 0, _soft_surface_sink_class_default, 0.0f);
+        -1, m_structure_bsp_index, m_bsp, m_scale, false, !enabled, m_model_definition_index, key, 0, _soft_surface_sink_class_default, 0.0f);
 }
 
 
@@ -319,17 +319,17 @@ c_environment_surface_shape::c_environment_surface_shape(long structure_bsp_inde
     phys_compound_shape(PHYS_SHAPE_COMPOUND)
 {
     m_structure_bsp_index = structure_bsp_index;
-    m_runtime_pool_index = -1;
+    m_structure_bsp_tag_index = -1;
     set_user_data(123456789);
     m_edge_weld_disabled = false;
 
     struct structure_bsp *structure_bsp = global_structure_bsp_get(m_structure_bsp_index);
     phys_vec4 lower;
     phys_vec4 upper;
-    lower.set(structure_bsp->structure_physics.mopp_bounds_min.x, structure_bsp->structure_physics.mopp_bounds_min.y,
-        structure_bsp->structure_physics.mopp_bounds_min.z, 0.0f);
-    upper.set(structure_bsp->structure_physics.mopp_bounds_max.x, structure_bsp->structure_physics.mopp_bounds_max.y,
-        structure_bsp->structure_physics.mopp_bounds_max.z, 0.0f);
+    lower.set(structure_bsp->structure_physics.structure_bounds_min.x, structure_bsp->structure_physics.structure_bounds_min.y,
+        structure_bsp->structure_physics.structure_bounds_min.z, 0.0f);
+    upper.set(structure_bsp->structure_physics.structure_bounds_max.x, structure_bsp->structure_physics.structure_bounds_max.y,
+        structure_bsp->structure_physics.structure_bounds_max.z, 0.0f);
     m_aabb_center.set_add4(lower, upper);
     m_aabb_center.mul4(phys_simd_scalar(0.5f));
     m_aabb_half_extents.set_sub4(upper, lower);
@@ -388,10 +388,10 @@ c_collision_geometry_shape::c_collision_geometry_shape(long, const collision_bsp
     phys_compound_shape(PHYS_SHAPE_COMPOUND)
 {
     typedef char aabb_center_offset[(sizeof(void *) != 4 || offsetof(c_collision_geometry_shape, m_aabb_center) == 0x20) ? 1 : -1];
-    typedef char geometry_index_offset[(sizeof(void *) != 4 || offsetof(c_collision_geometry_shape, m_geometry_index) == 0x40) ? 1 : -1];
-    typedef char radius_offset[(sizeof(void *) != 4 || offsetof(c_collision_geometry_shape, m_radius) == 0x4c) ? 1 : -1];
-    m_radius = radius;
-    m_geometry_index = geometry_index;
+    typedef char geometry_index_offset[(sizeof(void *) != 4 || offsetof(c_collision_geometry_shape, m_model_definition_index) == 0x40) ? 1 : -1];
+    typedef char radius_offset[(sizeof(void *) != 4 || offsetof(c_collision_geometry_shape, m_scale) == 0x4c) ? 1 : -1];
+    m_scale = radius;
+    m_model_definition_index = geometry_index;
     m_bsp = bsp;
     m_structure_bsp_index = -1;
     m_type = 1;
@@ -523,7 +523,7 @@ c_collision_surface_shape::c_collision_surface_shape(unsigned long user_data, lo
     m_structure_bsp_index = (short)structure_bsp_index;
     m_vertex_count = 0;
     m_flags.set_unsafe(collidable | (unpooled << 1));
-    m_instance_index = instance_index;
+    m_model_definition_index = instance_index;
     m_scale = matrix ? 0.0f : scale;
 
     const collision_surface *surface = &((collision_surface *)bsp->surfaces.address)[surface_index];

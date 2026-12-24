@@ -123,7 +123,7 @@ bool havok_proxy_aquire_internal(long object_index, bool create_record)
                 havok_proxy->body = component->construct_proxy_rigid_body(rigid_body_index);
                 havok_proxy->body->set_transform(transform);
                 object->m_physics_flags.set(_object_physics_has_havok_proxy_bit, true);
-                havok_world_add_entity(havok_proxy->body, object->m_physics_flags.test(_object_physics_bit9));
+                havok_world_add_entity(havok_proxy->body, object->m_physics_flags.test(_object_at_rest_bit));
                 result = true;
             }
         }
@@ -501,7 +501,7 @@ void havok_proxies_update()
         s_havok_proxy_datum *proxy = proxies.get_datum();
         object_datum *object = (object_datum *)object_get_and_verify_type(proxy->object_index, -1);
         if (object->havok_component_index != NONE && proxy->body &&
-            (proxy->body->is_body_active() || !object->m_physics_flags.test(_object_physics_bit9))) {
+            (proxy->body->is_body_active() || !object->m_physics_flags.test(_object_at_rest_bit))) {
             c_havok_component *component = havok_component_get(object->havok_component_index);
             long rigid_body_index = component->get_object_postion_controlling_rigid_body_index();
             phys_transform transform;

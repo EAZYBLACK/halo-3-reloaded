@@ -41,7 +41,7 @@ public:
     {
         m_parent_slider_index = -1;
         m_parent_slider_type = _mixing_board_parent_slider_none;
-        m_enabled = true;
+        m_initialized = true;
         clear();
     }
 
@@ -52,17 +52,17 @@ public:
         clear();
         memset(m_emotions, 0, sizeof(m_emotions));
         m_sound_index = -1;
-        m_lipsync_index = -1;
+        m_permutation_info_index = -1;
         m_frame = 0.0f;
-        m_gesture_frame = 0;
-        m_gesture_duration = 0;
-        m_lipsync_frames_remaining = 0;
+        m_blink_countdown = 0;
+        m_blink_countdown_limit = 0;
+        m_blink_weight = 0;
         m_state_flags.clear();
         m_settings_flags.clear();
         m_animation_ids[0].clear();
         m_animation_ids[1].clear();
-        m_blend = 0.0f;
-        m_scale = 1.0f;
+        m_speaking_scale = 0.0f;
+        m_cinematic_scale = 1.0f;
     }
 
     __forceinline bool call_setup_channel_base(const c_base_channel_settings *settings)
@@ -77,18 +77,18 @@ public:
     }
 
     bool facial_animation_in_progress() const;
-    bool lipsync_in_progress() const { return m_lipsync_frames_remaining.m_value > 0; }
+    bool lipsync_in_progress() const { return m_blink_weight.m_value > 0; }
 
     c_animation_id m_animation_ids[2];
     s_facial_emotion m_emotions[9];
     long m_sound_index;
-    long m_lipsync_index;
+    long m_permutation_info_index;
     float m_frame;
-    float m_blend;
-    float m_scale;
-    t_short_fixed<8> m_gesture_frame;
-    t_short_fixed<8> m_gesture_duration;
-    t_short_fixed<8> m_lipsync_frames_remaining;
+    float m_speaking_scale;
+    float m_cinematic_scale;
+    t_short_fixed<8> m_blink_countdown;
+    t_short_fixed<8> m_blink_countdown_limit;
+    t_short_fixed<8> m_blink_weight;
     c_flags_no_init<e_facial_animation_settings_flags, unsigned char, 3> m_settings_flags;
     c_flags_no_init<e_facial_animation_state_flags, unsigned char, k_facial_animation_state_flags> m_state_flags;
 

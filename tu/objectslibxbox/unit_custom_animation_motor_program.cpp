@@ -75,9 +75,9 @@ static __forceinline unsigned char unit_custom_animation_object_type_get(long in
 // @address 0x3a6e80 ?unit_custom_animation_play_animation_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
 e_motor_result unit_custom_animation_play_animation_submit(long object_index, const c_motor_request *request)
 {
- long animation_index = request->m_custom_animation.graph_tag_index;
+ long animation_index = request->m_custom_animation.animation_graph_index;
  long animation_name = request->m_custom_animation.animation_name;
- bool goal_flag = request->m_custom_animation.goal;
+ bool goal_flag = request->m_custom_animation.enable_looping;
  bool interpolate = request->m_custom_animation.interpolate;
  long land_index = request->m_custom_animation.object_index;
  e_motor_result result = _motor_result_failed;
@@ -87,16 +87,16 @@ e_motor_result unit_custom_animation_play_animation_submit(long object_index, co
   if (land_index != -1 && datum->unit.parent_seat_index != -1)
    motor_animation_exit_seat_reset_velocity(object_index, 0, 0, false, 0, 0);
   bool clear_custom;
-  if (request->m_custom_animation.clear_custom || tls_object_runtime_globals()->custom_animations_hold_on_last_frame)
+  if (request->m_custom_animation.hold_last_frame || tls_object_runtime_globals()->custom_animations_hold_on_last_frame)
    clear_custom = true;
   else
    clear_custom = false;
-  if (motor_task_start_custom_animation(object_index, _motor_task_custom_animation, request->action, animation_index,
+  if (motor_task_start_custom_animation(object_index, _motor_task_play_animation, request->action, animation_index,
       animation_name, goal_flag, clear_custom) != 0)
   {
    unit_custom_animation_state *motor_state = (unit_custom_animation_state *)((char *)datum + datum->unit.motor_program.offset);
    unit_custom_animation_flags_block *anim_task = (unit_custom_animation_flags_block *)((char *)datum + datum->unit.animation_storage.offset);
-   motor_state->blend_in = request->m_custom_animation.blend_in;
+   motor_state->blend_in = request->m_custom_animation.animate_to_death;
    motor_state->velocity = *global_zero_vector3d;
    object_set_always_active(object_index, true);
    if (interpolate != 0)
@@ -107,9 +107,9 @@ e_motor_result unit_custom_animation_play_animation_submit(long object_index, co
    {
     unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_all);
     c_animation_manager *manager = (c_animation_manager *)((char *)object + object->object.animation.offset);
-    manager->m_interpolator.m_time = 0.0f;
+    manager->m_interpolator.m_seconds_elapsed = 0.0f;
     manager->m_interpolator.m_flags = 0;
-    manager->m_interpolator.m_duration = 0.0f;
+    manager->m_interpolator.m_seconds_total = 0.0f;
     object_wake(object_index);
    }
    unsigned short flags = anim_task->flags;
@@ -137,7 +137,7 @@ e_motor_result unit_custom_animation_play_animation_submit(long object_index, co
    }
    object_set_at_rest(object_index, true);
    object_compute_node_matrices(object_index);
-   result = _motor_result_success;
+   result = _motor_persistent;
   }
  }
  return result;
@@ -191,8 +191,8 @@ extern "C" bool unit_custom_animation_play_animation_finished(long object_index,
    }
    unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_all);
    c_animation_manager *reset = (c_animation_manager *)((char *)object + object->object.animation.offset);
-   reset->m_interpolator.m_time = 0.0f;
-   reset->m_interpolator.m_duration = 0.0f;
+   reset->m_interpolator.m_seconds_elapsed = 0.0f;
+   reset->m_interpolator.m_seconds_total = 0.0f;
    reset->m_interpolator.m_flags = 0;
    object_wake(object_index);
   }
@@ -227,7 +227,7 @@ e_motor_result unit_custom_animation_stop_animation_submit(long object_index,con
  e_motor_result result=_motor_result_failed;
  if(program!=_motor_program_none) {
   unit_custom_animation_motor_program_mover_set_motor_program(object_index,program);
-  result=_motor_result_pending;
+  result=_motor_immediate;
  }
  return result;
 }
@@ -256,11 +256,11 @@ bool unit_custom_animation_activate(long object_index)
 {
  unit_datum *datum = OBJECT_GET(object_index, unit_datum, _object_mask_unit | _object_mask_creature);
  unit_custom_animation_state *state = (unit_custom_animation_state *)object_header_block_get(object_get(object_index), &datum->unit.motor_program);
- unsigned short flags = state->motor.state;
+ unsigned short flags = state->motor.generic_flags;
  state->blend_in = 0;
  state->interrupted = 0;
  state->interrupted_ticks = 0;
- state->motor.state = flags | 4;
+ state->motor.generic_flags = flags | 4;
  // match: 0x3a7460: value range assumption guides branch lowering
  __assume((flags | 4) != 0);
  ::havok_object_rebuild(object_index, 0);
@@ -404,7 +404,7 @@ void unit_custom_animation_deactivate(long object_index)
     const c_model_animation *state_animation = animation->get_state_animation();
     bool world_relative = state_animation != 0 && state_animation->animation_is_world_relative();
     motor_task_interrupt(object_index, 15, 0);
-    motor->motor.state &= 0xfffb;
+    motor->motor.generic_flags &= 0xfffb;
     havok_object_rebuild(object_index, 0);
     if (custom_animation->test_flag(4))
     {

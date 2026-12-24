@@ -57,18 +57,18 @@ struct s_player_control_state
     control action;
 };
 struct s_player_control_globals {
-    unsigned long input_flags;
-    unsigned long input_locked_flags;
-    unsigned long input_held_flags;
+    unsigned long action_test_flags;
+    unsigned long testing_for_action_flags;
+    unsigned long inhibit_button_flags;
     union { unsigned long input_released_flags; unsigned long input_disabled_flags; };
     s_player_control_user_state users[4];
     s_player_control_state states[4];
-    bool enabled;
-    float a, b, c, d, e;
-    bool thread_active;
-    bool thread_enabled;
-    bool thread_unknown58a;
-    bool flag;
+    bool player_input_scale_in_progress;
+    float current_input_scale, current_input_scale_target, current_input_scale_time_remaining, maximum_down_pitch_allowed, maximum_up_pitch_allowed;
+    bool machinima_camera_enabled;
+    bool machinima_camera_old_controls;
+    bool machinima_camera_debug;
+    bool initialized;
 };
 typedef char player_control_control_size[(sizeof(control) == 0x68) ? 1 : -1];
 typedef char player_control_user_state_size[(sizeof(s_player_control_user_state) == 0xec) ? 1 : -1];

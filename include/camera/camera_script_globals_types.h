@@ -13,10 +13,10 @@ struct s_camera_scripting_pan {
 };
 
 enum e_scenario_camera_type {
-  _scenario_camera_type_0,
-  _scenario_camera_type_1,
-  _scenario_camera_type_2,
-  _scenario_camera_type_3,
+  _scenario_camera_type_target_relative,
+  _scenario_camera_type_ignore_target_orientation,
+  _scenario_camera_type_dolly,
+  _scenario_camera_type_ignore_target_updates,
 };
 struct s_scripted_camera_target {
   real_point3d position;
@@ -33,7 +33,7 @@ struct s_scripted_camera_state {
     s_scripted_camera_target target;
   };
 };
-enum e_easing_type { _easing_type_0, _easing_type_1, _easing_type_2 };
+enum e_easing_type { _easing_type_off, _easing_type_in, _easing_type_out };
 
 enum e_camera_script_mode {
   _camera_script_mode_none,

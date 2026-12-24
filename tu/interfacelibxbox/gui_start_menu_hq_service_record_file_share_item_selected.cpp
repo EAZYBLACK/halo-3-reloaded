@@ -74,8 +74,8 @@ protected:
     virtual long get_current_item_count_internal();
 
     s_file_share_slot m_file_share_slot;
-    bool m_has_extra;
-    long m_string_ids[8];
+    bool m_user_is_slot_administrator;
+    long m_items[8];
     long m_item_count;
 };
 
@@ -119,7 +119,7 @@ __forceinline void c_gui_screen_download_widget::set_file_share_item(
 void c_load_screenshots_file_share_previewer_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
 {
     static_cast<c_gui_screen_download_widget *>(screen)->set_file_share_item(
-        m_owner_xuid, m_target_xuid, m_slot, m_filename, &m_description);
+        m_owner_xuid, m_share_xuid, m_slot, m_server_identifier, &m_description);
 }
 
 long c_gui_file_share_selected_item_datasource::get_current_item_count_internal()
@@ -139,19 +139,19 @@ bool c_gui_file_share_selected_item_datasource::initialize(long name)
     m_name = name;
     m_item_count = 0;
     if (m_file_share_slot.state == 2) {
-        if (m_has_extra) {
+        if (m_user_is_slot_administrator) {
             if (m_file_share_slot.description.metadata.file_type == 13) {
-                m_string_ids[m_item_count++] = _file_share_action_view_screenshot;
+                m_items[m_item_count++] = _file_share_action_view_screenshot;
             }
-            m_string_ids[m_item_count++] = _file_share_action_recommend;
-            m_string_ids[m_item_count++] = _file_share_action_download;
-            m_string_ids[m_item_count++] = _file_share_action_recommend_to_friend;
+            m_items[m_item_count++] = _file_share_action_recommend;
+            m_items[m_item_count++] = _file_share_action_download;
+            m_items[m_item_count++] = _file_share_action_recommend_to_friend;
         } else {
             if (m_file_share_slot.description.metadata.file_type == 13) {
-                m_string_ids[m_item_count++] = _file_share_action_view_screenshot;
+                m_items[m_item_count++] = _file_share_action_view_screenshot;
             }
-            m_string_ids[m_item_count++] = _file_share_action_download;
-            m_string_ids[m_item_count++] = _file_share_action_recommend;
+            m_items[m_item_count++] = _file_share_action_download;
+            m_items[m_item_count++] = _file_share_action_recommend;
         }
         result = true;
     }
@@ -163,7 +163,7 @@ bool c_gui_file_share_selected_item_datasource::get_string_id_value(
 {
     bool found = false;
     if (index >= 0 && index < m_item_count && string_id == _start_menu_string_name) {
-        *value = m_string_ids[index];
+        *value = m_items[index];
         found = true;
     }
     return found;
@@ -193,7 +193,7 @@ const wchar_t k_file_share_recommendation_title_format[8] = L"%s\r\n%s";
 __forceinline c_gui_file_share_selected_item_datasource::c_gui_file_share_selected_item_datasource(s_file_share_slot file_share_slot, bool is_owner)
 {
     m_file_share_slot = file_share_slot;
-    m_has_extra = is_owner;
+    m_user_is_slot_administrator = is_owner;
     m_item_count = 0;
 }
 
@@ -223,12 +223,12 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::dispose()
 {
     c_online_files_deleter *deleter = &m_deleter;
     if (deleter->m_request_cookie != 0) {
-        g_network_http_request_queues[_network_http_request_queue_files].cancel_request(deleter->m_request_cookie);
+        g_network_http_request_queues[_network_http_request_queue_type_optional].cancel_request(deleter->m_request_cookie);
         deleter->m_request_cookie = 0;
         deleter->m_xuid = 0;
-        deleter->m_owner_xuid = 0;
+        deleter->m_share_xuid = 0;
         deleter->m_slot_index = -1;
-        deleter->m_status = 3;
+        deleter->m_request_result = 3;
     }
     if (m_keyboard->busy()) {
         overlapped_task_terminate(m_keyboard);
@@ -258,12 +258,12 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_dialog_
             m_deleting = true;
             c_online_files_deleter *deleter = &m_deleter;
             deleter->m_slot_index = size;
-            deleter->m_owner_xuid = file;
+            deleter->m_share_xuid = file;
             deleter->m_xuid = owner;
             char *name = deleter->m_name;
             strncpy(name, m_file_share_slot.filename, 33);
             name[32] = 0;
-            deleter->m_status = 0;
+            deleter->m_request_result = 0;
         }
         handled = true;
         break;
@@ -289,7 +289,7 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_dialog_
         }
         case _gui_dialog_choice_second: {
             description = m_file_share_slot.description;
-            description.named = true;
+            description.overwrite_if_needed = true;
             wchar_t *destination = description.metadata.name;
             const wchar_t *source = m_new_name;
             for (long i = 0; i <= 16; i++) {
@@ -297,7 +297,7 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_dialog_
                     break;
                 source++;
             }
-            description.owner_xuid = m_owner_xuid;
+            description.task_owner = m_owner_xuid;
             c_online_file_manager::get()->enqueue_for_transfer(_queued_work_item_type_download, &description,
                 "", m_file_share_slot.filename,
                 m_owner_xuid, m_player_xuid, m_size, false);
@@ -660,9 +660,9 @@ extern "C" void file_share_selected_update_pending_action(c_gui_start_menu_hq_se
     case 4:
     {
         s_online_file_description description = screen->m_file_share_slot.description;
-        description.named = false;
+        description.overwrite_if_needed = false;
         file_share_item_selected_ustrncpy(description.metadata.name, screen->m_new_name, 16);
-        description.owner_xuid = screen->m_owner_xuid;
+        description.task_owner = screen->m_owner_xuid;
         void *memory = user_interface_malloc_tracked(sizeof(c_load_screenshots_file_share_previewer_screen_message), 0, 0);
         if (memory)
         {
@@ -700,12 +700,12 @@ extern "C" void file_share_selected_update_pending_action(c_gui_start_menu_hq_se
             return;
         }
         s_online_file_description description = screen->m_file_share_slot.description;
-        description.named = false;
+        description.overwrite_if_needed = false;
         file_share_item_selected_ustrncpy(description.metadata.name, screen->m_new_name, 16);
         unsigned __int64 requester;
         XNetRandom((unsigned char *)&requester, 8);
         description.metadata.unique_id = requester;
-        description.owner_xuid = screen->m_owner_xuid;
+        description.task_owner = screen->m_owner_xuid;
         c_online_file_manager::get()->enqueue_for_transfer(_queued_work_item_type_download, &description, "", screen->m_file_share_slot.filename,
             screen->m_owner_xuid, screen->m_player_xuid, screen->m_size, false);
         file_share_selected_screen_dismiss(screen);
@@ -750,8 +750,8 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
                 child->transition_out_with_transition_type(0, _screen_transition_normal);
             c_online_file_manager *manager = c_online_file_manager::get();
             manager->m_refresh_queue = false;
-            manager->m_active_transfer_tracker.m_status_dirty = true;
-            manager->m_active_transfer_tracker.m_refresh_count++;
+            manager->m_active_transfer_tracker.m_need_refresh = true;
+            manager->m_active_transfer_tracker.m_file_share_changed_dirty_token++;
             transition_out_with_transition_type(0, _screen_transition_normal);
             m_deleting = false;
         }

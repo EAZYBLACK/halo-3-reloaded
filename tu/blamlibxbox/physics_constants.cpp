@@ -96,7 +96,7 @@ void physics_constants_reset(void)
     g_physics_constants->gravity = k_default_gravity;
     g_physics_constants->water_density = 1.0f;
     g_physics_constants->air_density = k_default_air_density;
-    g_physics_constants->character_ground_adhesion_forces_disable_time = 0;
+    g_physics_constants->character_ground_adhesion_forces_enable_time = 0;
     g_physics_constants->velocity_frame = *global_zero_vector3d;
     g_physics_constants->slip_surface_maximum_k = (float)cos((double)g_default_slip_surface_maximum_angle);
 }

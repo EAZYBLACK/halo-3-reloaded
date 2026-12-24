@@ -131,25 +131,25 @@ bool actor_get_weapon_range(long actor_index, float *minimum, float *maximum, fl
 
 
 typedef char combat_range_size[(sizeof(c_combat_range) == 0x68) ? 1 : -1];
-typedef char combat_range_target_offset[(offsetof(c_combat_range, m_leader_position) == 0x18) ? 1 : -1];
-typedef char combat_range_actor_count_offset[(offsetof(c_combat_range, m_actor_count) == 0x3e) ? 1 : -1];
+typedef char combat_range_target_offset[(offsetof(c_combat_range, m_target_point) == 0x18) ? 1 : -1];
+typedef char combat_range_actor_count_offset[(offsetof(c_combat_range, m_follower_count) == 0x3e) ? 1 : -1];
 
 
 __forceinline bool c_combat_range::set_target_from_actor(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(combat_range_actor_data, actor_index);
-    m_leader_position_valid = false;
+    m_target_valid = false;
     if (actor->target_prop_index != -1) {
         prop_state *prop = (prop_state *)prop_state_get_by_index(actor->target_prop_index);
-        m_leader_position = prop->position;
-        m_leader_position_valid = true;
+        m_target_point = prop->position;
+        m_target_valid = true;
     }
-    return m_leader_position_valid;
+    return m_target_valid;
 }
 
 __forceinline bool c_combat_range::set_weapon_range_from_actor(long actor_index)
 {
-    m_weapon_range_valid = actor_get_weapon_range(actor_index, &m_weapon_minimum, &m_weapon_maximum, &m_weapon_distance);
+    m_weapon_range_valid = actor_get_weapon_range(actor_index, &m_weapon_range_min, &m_weapon_range_max, &m_firing_range_max);
     return m_weapon_range_valid;
 }
 
@@ -170,11 +170,11 @@ __forceinline void c_combat_range::get_constraints(short standing, float *minimu
     float constraint_maximum = k_real_max;
     float constraint_minimum = 0.0f;
     if (standing == 3 && m_leader_valid) {
-        constraint_minimum = m_leader_minimum;
-        constraint_maximum = m_leader_maximum;
-    } else if (m_target_valid) {
-        constraint_minimum = m_follower_minimum;
-        constraint_maximum = m_follower_maximum;
+        constraint_minimum = m_leader_constraints_min;
+        constraint_maximum = m_leader_constraints_max;
+    } else if (m_constraints_valid) {
+        constraint_minimum = m_constraints_min;
+        constraint_maximum = m_constraints_max;
     }
     *minimum = constraint_minimum;
     *maximum = constraint_maximum;
@@ -182,15 +182,15 @@ __forceinline void c_combat_range::get_constraints(short standing, float *minimu
 
 __forceinline void c_combat_range::set_constraints(float minimum, float maximum)
 {
-    m_follower_minimum = minimum;
-    m_follower_maximum = maximum;
-    m_target_valid = true;
+    m_constraints_min = minimum;
+    m_constraints_max = maximum;
+    m_constraints_valid = true;
 }
 
 __forceinline void c_combat_range::set_leader_constraints(float minimum, float maximum)
 {
-    m_leader_minimum = minimum;
-    m_leader_maximum = maximum;
+    m_leader_constraints_min = minimum;
+    m_leader_constraints_max = maximum;
     m_leader_valid = true;
 }
 
@@ -209,18 +209,18 @@ void c_combat_range::add_actor(long actor_index)
         float maximum = 4.0f;
         if (properties && properties->leader_distance > 0.0f)
             maximum = properties->leader_distance;
-        if (m_maximum > maximum)
-            maximum = m_maximum;
-        m_maximum = maximum;
+        if (m_max_leader_dist > maximum)
+            maximum = m_max_leader_dist;
+        m_max_leader_dist = maximum;
         float minimum = bounds[0];
-        if (!(m_minimum > minimum))
-            minimum = m_minimum;
-        m_minimum = minimum;
-        float distance = m_distance;
+        if (!(m_follower_min_range > minimum))
+            minimum = m_follower_min_range;
+        m_follower_min_range = minimum;
+        float distance = m_follower_max_range;
         if (!(distance > bounds[1]))
             distance = bounds[1];
-        m_distance = distance;
-        m_actor_count++;
+        m_follower_max_range = distance;
+        m_follower_count++;
     }
 }
 
@@ -228,9 +228,9 @@ void c_combat_range::add_actor(long actor_index)
 bool c_combat_range::place_actor(long actor_index)
 {
     bool result = false;
-    if ((m_leader_position_valid || set_target_from_actor(actor_index)) &&
+    if ((m_target_valid || set_target_from_actor(actor_index)) &&
         (m_weapon_range_valid || set_weapon_range_from_actor(actor_index))) {
-        if (!m_target_valid)
+        if (!m_constraints_valid)
             set_constraints_from_actor(actor_index);
 
         short standing = ::actor_get_standing(actor_index);
@@ -238,10 +238,10 @@ bool c_combat_range::place_actor(long actor_index)
         float ideal_scale = ideal_fraction;
         actor_datum *actor = datum_get<actor_datum>(combat_range_actor_data, actor_index);
         character_general_properties *properties = (character_general_properties *)character_definition_general_properties_get(actor->character_index);
-        float minimum = m_weapon_minimum;
-        float spread = m_weapon_maximum - minimum;
+        float minimum = m_weapon_range_min;
+        float spread = m_weapon_range_max - minimum;
         float range_scale = 1.0f;
-        if (m_actor_count > 0 && actor->root_vehicle_index == -1 && (!properties || !(properties->flags & 0x100))) {
+        if (m_follower_count > 0 && actor->root_vehicle_index == -1 && (!properties || !(properties->flags & 0x100))) {
             switch (standing) {
             case 0:
                 break;
@@ -256,7 +256,7 @@ bool c_combat_range::place_actor(long actor_index)
                     actor_get_weapon_range(m_leader_index, &leader_minimum, &leader_maximum, 0);
                     real_point3d destination;
                     actor_get_destination(m_leader_index, &destination);
-                    float value = distance2d(&destination.xy, &m_leader_position.xy) -
+                    float value = distance2d(&destination.xy, &m_target_point.xy) -
                         k_combat_range_spread_scale[0] * ((leader_maximum - leader_minimum) * k_combat_range_ideal_scale[0]) - weapon_range;
                     if (minimum <= value)
                         minimum = value;
@@ -266,7 +266,7 @@ bool c_combat_range::place_actor(long actor_index)
                 float follower_minimum;
                 float follower_maximum;
                 get_constraints(1, &follower_minimum, &follower_maximum);
-                minimum = m_maximum + MAX(m_minimum, follower_minimum);
+                minimum = m_max_leader_dist + MAX(m_follower_min_range, follower_minimum);
                 range_scale = k_combat_range_spread_scale[0];
                 ideal_scale = k_combat_range_ideal_scale[0];
                 break;
@@ -276,7 +276,7 @@ bool c_combat_range::place_actor(long actor_index)
         float leader_minimum;
         float leader_maximum;
         get_constraints(standing, &leader_minimum, &leader_maximum);
-        float weapon_minimum = m_weapon_minimum;
+        float weapon_minimum = m_weapon_range_min;
         minimum = MAX(leader_minimum, MAX(minimum, weapon_minimum));
         float maximum_range = range_scale * spread + minimum;
         if (standing != 3 && minimum < weapon_minimum)
@@ -292,15 +292,15 @@ bool c_combat_range::place_actor(long actor_index)
             range_scale = ratio;
         }
         minimum = MAX(range_scale * k_max_combat_range_scale, minimum);
-        m_range_center = minimum;
-        m_range_minimum = maximum_range;
-        m_range_spread = MAX(0.0f, minimum - (range_scale * k_max_combat_range_scale));
-        m_range_maximum = range_scale * spread * k_combat_range_maximum_fraction + minimum;
-        m_range_vertical = m_range_minimum - m_weapon_maximum + m_weapon_distance;
-        m_range_ideal = (m_range_maximum - m_range_center) * ideal_scale + m_range_center;
+        m_range_min_inner = minimum;
+        m_range_max_outer = maximum_range;
+        m_range_min_outer = MAX(0.0f, minimum - (range_scale * k_max_combat_range_scale));
+        m_range_max_inner = range_scale * spread * k_combat_range_maximum_fraction + minimum;
+        m_range_max_firing = m_range_max_outer - m_weapon_range_max + m_firing_range_max;
+        m_range_ideal = (m_range_max_inner - m_range_min_inner) * ideal_scale + m_range_min_inner;
         if (actor->root_vehicle_index != -1) {
-            float adjusted = (m_range_maximum - m_range_center) * k_combat_range_maximum_fraction + m_range_center;
-            float limit = (m_weapon_maximum - m_weapon_minimum) * ideal_fraction + m_weapon_minimum;
+            float adjusted = (m_range_max_inner - m_range_min_inner) * k_combat_range_maximum_fraction + m_range_min_inner;
+            float limit = (m_weapon_range_max - m_weapon_range_min) * ideal_fraction + m_weapon_range_min;
             if (adjusted <= limit)
                 limit = adjusted;
             if (limit <= m_range_ideal)
@@ -317,8 +317,8 @@ bool c_combat_range::place_actor(long actor_index)
 bool c_combat_range::set_constraints_from_task(short objective_index, short task_index)
 {
     float dy = 0.0f;
-    m_target_valid = false;
-    if (m_leader_position_valid) {
+    m_constraints_valid = false;
+    if (m_target_valid) {
         s_objective *objective = (s_objective *)global_scenario->objectives.address + objective_index;
         s_task *task = (s_task *)objective->tasks.address + task_index;
         bool leader_ready = false;
@@ -343,7 +343,7 @@ bool c_combat_range::set_constraints_from_task(short objective_index, short task
                 continue;
             zone_definition *zone = combat_range_zone_get(area->zone_index);
             area_definition *definition = combat_range_zone_area_get(zone, area->area_index);
-            short firing_position = definition->first_firing_position;
+            short firing_position = definition->starting_index;
             long end = firing_position + definition->firing_position_count;
             for (; firing_position < end; ++firing_position) {
                 if (firing_position >= 0 && firing_position < zone->firing_positions.count) {
@@ -351,8 +351,8 @@ bool c_combat_range::set_constraints_from_task(short objective_index, short task
                     ::ai_point_get_position(
                         (::c_ai_point3d const *)&((firing_position_definition *)zone->firing_positions.address)[firing_position],
                         &position);
-                    float dx = m_leader_position.x - position.x;
-                    dy = m_leader_position.y - position.y;
+                    float dx = m_target_point.x - position.x;
+                    dy = m_target_point.y - position.y;
                     float distance_squared = dy * dy + dx * dx;
                     if (minimum > distance_squared)
                         minimum = distance_squared;
@@ -375,5 +375,5 @@ bool c_combat_range::set_constraints_from_task(short objective_index, short task
                 set_leader_constraints(sqrtf(leader_minimum), sqrtf(leader_maximum));
         }
     }
-    return m_target_valid;
+    return m_constraints_valid;
 }

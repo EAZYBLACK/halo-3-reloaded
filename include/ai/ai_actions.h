@@ -10,7 +10,7 @@
 
 extern const real_point3d *global_origin3d;      // math/real_math.h
 
-enum e_ai_action_result { _ai_action_result_0, _ai_action_result_1, _ai_action_result_2 };
+enum e_ai_action_result { _ai_action_in_progress, _ai_action_finished, _ai_action_failed };
 
 // 0x30-byte pending unit action (actor_datum + 0x688, c_destination_orders + 0x38). Methods as in the March 2007
 // debug build (asserts name ai\ai_actions.cpp); execute and get_entry_point are out of line in ai_actions.cpp.
@@ -20,7 +20,7 @@ class c_ai_action
 public:
     __forceinline void clear()
     {
-        type = 0;
+        ai_action = 0;
         point_valid = false;
         b5 = false;
         ticks = 0;
@@ -29,10 +29,10 @@ public:
         point.set(global_origin3d, -1, -1);
         direction.clear();
     }
-    __forceinline bool valid() { return type != 0; }
+    __forceinline bool valid() { return ai_action != 0; }
     __forceinline bool setup_corner(const c_ai_point3d *corner_point, const c_ai_direction *corner_direction, short corner_type, bool corner_flag)
     {
-        type = 2;
+        ai_action = 2;
         point_valid = corner_point != 0;
         if (corner_point)
             point = *corner_point;
@@ -46,7 +46,7 @@ public:
     }
     __forceinline bool setup_posture(const c_ai_point3d *posture_point, const c_ai_direction *posture_direction, long posture_name)
     {
-        type = 1;
+        ai_action = 1;
         point_valid = posture_point != 0;
         if (posture_point)
             point = *posture_point;
@@ -62,7 +62,7 @@ public:
         bool result = false;
         if (perch_point && normal)
         {
-            type = 3;
+            ai_action = 3;
             point_valid = true;
             point = *perch_point;
             direction.to_vector(normal);
@@ -75,7 +75,7 @@ public:
         bool result = false;
         if (land_point)
         {
-            type = 4;
+            ai_action = 4;
             point_valid = true;
             point = *land_point;
             direction.clear();
@@ -85,7 +85,7 @@ public:
     }
     __forceinline bool setup_animation(const c_ai_direction *animation_direction, long impulse_index)
     {
-        type = 5;
+        ai_action = 5;
         point_valid = false;
         if (animation_direction)
             direction = *animation_direction;
@@ -98,7 +98,7 @@ public:
         c_ai_point3d *out_point, real_vector3d *out_vector, c_sector_ref *out_sector);
     e_ai_action_result execute(long actor_index);
 
-    long type;
+    long ai_action;
     bool point_valid;                             // setup_*: point given (posture, corner), always (perch, land), never (animation)
     bool b5;                                      // only ever cleared
     short ticks;                                  // type 9 counts it down (March: two cleared bytes)

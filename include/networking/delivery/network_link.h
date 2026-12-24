@@ -70,10 +70,10 @@ public: // network_globals.cpp initializes and disposes the link storage.
     bool m_endpoints_created;
     transport_endpoint *m_endpoints[2];
     c_network_out_of_band_consumer *m_out_of_band_consumer;
-    c_network_time_statistics m_game_sent_statistics;
-    c_network_time_statistics m_game_received_statistics;
-    c_network_time_statistics m_wire_sent_statistics;
-    c_network_time_statistics m_wire_received_statistics;
+    c_network_time_statistics m_packets_transmitted;
+    c_network_time_statistics m_packets_received;
+    c_network_time_statistics m_upstream_bandwidth;
+    c_network_time_statistics m_downstream_bandwidth;
 };
 
 typedef char network_link_initialized_offset[(offsetof(c_network_link, m_initialized) == 0) ? 1 : -1];

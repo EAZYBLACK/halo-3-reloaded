@@ -337,10 +337,10 @@ void c_life_cycle_state_handler_pre_game::host_update_countdown()
         }
         default: {
                 const s_saved_film_description *film = (const s_saved_film_description *)parameters->saved_film.get();
-                if (!saved_film_can_load(film->controller_index, film->file_path)) {
+                if (!saved_film_can_load(film->controller_index, film->film_path)) {
                     s_saved_film_description film_desc;
                     memset(&film_desc, 0, sizeof(film_desc));
-                    film_desc.film_type = 6;
+                    film_desc.category = 6;
                     film_desc.difficulty = _campaign_difficulty_level_normal;
                     film_desc.controller_index = -1;
                     network_squad_session_set_film(&film_desc);
@@ -451,7 +451,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_pre_game::update_f
             }
             else
             {
-                transition = _life_cycle_state_transition_continue;
+                transition = _life_cycle_state_transition_unchanged;
             }
         }
         if (disconnect)
@@ -459,12 +459,12 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_pre_game::update_f
         }
         else
         {
-            transition = _life_cycle_state_transition_continue;
+            transition = _life_cycle_state_transition_unchanged;
         }
         break;
     }
     case _network_session_mode_idle:
-        transition = _life_cycle_state_transition_continue;
+        transition = _life_cycle_state_transition_unchanged;
         break;
     case _network_session_mode_matchmaking_start:
     case _network_session_mode_matchmaking_searching:
@@ -527,7 +527,7 @@ static __forceinline unsigned short life_cycle_handler_pre_game_get_hopper_ident
     unsigned short result = 0xFFFF;
     if (hopper_index < g_multiplayer_game_hopper_globals.m_configuration.count)
     {
-        result = g_multiplayer_game_hopper_globals.m_configuration.entries[hopper_index].get_hopper_identifier();
+        result = g_multiplayer_game_hopper_globals.m_configuration.hopper_configurations[hopper_index].get_hopper_identifier();
         if (result == 0xFFFF)
             result = 0xFFFF;
     }
@@ -576,7 +576,7 @@ void c_life_cycle_state_handler_pre_game::matchmaking_host_update()
         const c_hopper_configuration *hopper = life_cycle_handler_pre_game_get_current_hopper_configuration();
         s_network_session_matchmaking_hopper hopper_data;
         memset(&hopper_data, 0, sizeof(hopper_data));
-        hopper_data.system_seconds = (unsigned long)_time64(NULL);
+        hopper_data.selection_time = (unsigned long)_time64(NULL);
         if (hopper != NULL)
         {
             hopper_data.hopper_identifier = hopper->get_hopper_identifier();
@@ -597,10 +597,10 @@ void c_life_cycle_state_handler_pre_game::matchmaking_host_update()
             hopper_data.repeated_opponents_experience_threshold = hopper->get_repeated_opponents_experience_threshold();
             hopper_data.repeated_opponents_skill_throttle_start = hopper->get_repeated_opponents_skill_throttle_start();
             hopper_data.repeated_opponents_skill_throttle_stop = hopper->get_repeated_opponents_skill_throttle_stop();
-            hopper_data.stats_write = hopper->m_configuration.runtime_stats_write;
-            hopper_data.language_filter = hopper->m_configuration.runtime_language_filter;
-            hopper_data.country_code_filter = hopper->m_configuration.runtime_country_code_filter;
-            hopper_data.gamerzone_filter = hopper->m_configuration.runtime_gamerzone_filter;
+            hopper_data.pre_match_voice_configuration = hopper->m_configuration.runtime_stats_write;
+            hopper_data.in_match_voice_configuration = hopper->m_configuration.runtime_language_filter;
+            hopper_data.post_match_voice_configuration = hopper->m_configuration.runtime_country_code_filter;
+            hopper_data.restrict_open_channel = hopper->m_configuration.runtime_gamerzone_filter;
         }
         else
         {
@@ -634,12 +634,12 @@ void c_life_cycle_state_handler_pre_game::matchmaking_host_update()
 
     if (session_hopper_list == NULL ||
         session_hopper_list->hopper_load_status != load_status ||
-        session_hopper_list->membership_update_number != membership->m_current_membership.update_number)
+        session_hopper_list->session_membership_version != membership->m_current_membership.update_number)
     {
         s_network_session_matchmaking_hopper_list hopper_list;
         memset(&hopper_list, 0, sizeof(hopper_list));
         hopper_list.hopper_load_status = load_status;
-        hopper_list.membership_update_number = membership->m_current_membership.update_number;
+        hopper_list.session_membership_version = membership->m_current_membership.update_number;
         if (load_status == 2)
         {
             s_network_session_matchmaking_hopper_description *hopper_entry = hopper_list.hoppers;
@@ -677,7 +677,7 @@ void c_life_cycle_state_handler_pre_game::matchmaking_host_update()
                 memcpy(hopper_entry->name, hopper_configuration->get_name(),
                     ((strlen(hopper_configuration->get_name()) + 1) > 32) ? 32 : (strlen(hopper_configuration->get_name()) + 1));
                 if (hopper_entry->is_visible)
-                    hopper_list.category_populated_mask |= FLAG(hopper_category);
+                    hopper_list.visible_category_mask |= FLAG(hopper_category);
                 hopper_entry++;
                 hopper_list.hopper_count++;
             }
@@ -723,13 +723,13 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
         if (!membership->is_player_valid(player_index))
             continue;
         const s_network_session_player *player = &membership->m_current_membership.players[player_index];
-        if (!network_join_is_any_join_in_progress() && !membership->m_current_membership.peers[player->peer_index].properties.has_gamestate_bonus)
+        if (!network_join_is_any_join_in_progress() && !membership->m_current_membership.peers[player->peer_index].properties.has_hard_drive)
             peer_mismatch_mask |= FLAG(player_index);
-        if (!network_join_is_any_join_in_progress() && !player->configuration.client.is_content_creator)
+        if (!network_join_is_any_join_in_progress() && !player->configuration.client.is_controler_attached)
             non_content_creator_mask |= FLAG(player_index);
         if (player->peer_index == host_peer_index && player->peer_index != leader_peer_index && !host_player_mask)
             host_player_mask = FLAG(player_index);
-        if (!player->configuration.client.guest)
+        if (!player->configuration.client.is_user_created_content_allowed)
             guest_mask |= FLAG(player_index);
     }
 
@@ -786,9 +786,9 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                 }
                 else
                 {
-                    if (film != NULL && film->film_type != 0)
+                    if (film != NULL && film->category != 0)
                     {
-                        if (film->film_type == 6 ||
+                        if (film->category == 6 ||
                             !user_interface_session_parameters_are_valid_for_ui_game_mode(squad_session->get_session_parameters()))
                             status.error = 14;
                     }
@@ -860,7 +860,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                                     membership->get_next_peer(peer_index))
                                 {
                                     const s_network_session_peer *peer = &membership->m_current_membership.peers[peer_index];
-                                    if (!peer->properties.has_gamestate_bonus)
+                                    if (!peer->properties.has_hard_drive)
                                     {
                                         status.error = 58;
                                         life_cycle_handler_pre_game_add_peer_players(peer, &status.player_error_mask);
@@ -872,12 +872,12 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                             {
                                 unsigned char host_property =
                                     membership->m_current_membership.peers[membership->m_current_membership.host_peer_index]
-                                        .properties.has_gamestate_bonus;
+                                        .properties.has_hard_drive;
                                 for (long peer_index = membership->get_first_peer(); peer_index != NONE; peer_index =
                                     membership->get_next_peer(peer_index))
                                 {
                                     const s_network_session_peer *peer = &membership->m_current_membership.peers[peer_index];
-                                    if (peer->properties.has_gamestate_bonus != host_property)
+                                    if (peer->properties.has_hard_drive != host_property)
                                     {
                                         status.error = 59;
                                         life_cycle_handler_pre_game_add_peer_players(peer, &status.player_error_mask);

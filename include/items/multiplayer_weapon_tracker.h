@@ -5,7 +5,7 @@
 
 struct s_multiplayer_weapon_tracker {
     long weapon_index;
-    short id;
+    short multiplayer_weapon_identifier;
     short pad6;
     long carrier_unit_index;
     long carrier_player_index;

@@ -114,8 +114,8 @@ bool c_network_session_parameter_matchmaking_hopper_list::set(const s_network_se
 void matchmaking_hopper_list_encode_function(c_bitstream *stream,const void *data,long size) {
  const s_network_session_matchmaking_hopper_list *list=(const s_network_session_matchmaking_hopper_list *)data;
  stream->write_integer("status",list->hopper_load_status,2);
- stream->write_integer("version",list->membership_update_number,32);
- stream->write_integer("mask",list->category_populated_mask,16);
+ stream->write_integer("version",list->session_membership_version,32);
+ stream->write_integer("mask",list->visible_category_mask,16);
  stream->write_integer("category-count",list->category_count,3);
  for(long index=0;index<list->category_count;index++) {
   stream->write_integer("category-identifier",list->categories[index].identifier,16);
@@ -143,8 +143,8 @@ bool matchmaking_hopper_list_decode_function(c_bitstream *stream, void *data, lo
     bool result = true;
     s_network_session_matchmaking_hopper_list *list = (s_network_session_matchmaking_hopper_list *)data;
     list->hopper_load_status = stream->read_integer("hopper_load_status", 2);
-    list->membership_update_number = stream->read_integer("membership_update_number", 32);
-    list->category_populated_mask = stream->read_integer("category_populated_mask", 16);
+    list->session_membership_version = stream->read_integer("membership_update_number", 32);
+    list->visible_category_mask = stream->read_integer("category_populated_mask", 16);
     list->category_count = stream->read_integer("category_count", 3);
     for (long category_index = 0; category_index < list->category_count; ++category_index) {
         list->categories[category_index].identifier = (unsigned short)stream->read_integer("peer-evict-mask", 16);
@@ -182,7 +182,7 @@ bool matchmaking_requested_hopper_decode_function(c_bitstream *stream, void *dat
   unsigned char overflow;
   *value = ((c_bitstream *)(stream))->read_integer("requested_hopper_identifier", 16);
   overflow = (stream->m_current.current_stream_bit_position > (stream->m_data_size_bytes << 3)) ? 1 : 0;
-  if (stream->m_error_occurred)
+  if (stream->m_data_error_detected)
     overflow = 1;
   return (!overflow && 1) ? 1 : 0;
 }
@@ -218,16 +218,16 @@ void matchmaking_hopper_encode_function(c_bitstream *stream, const void *data, l
     stream->write_integer("experience-base-increment", hopper->experience_base_increment, 30);
     stream->write_integer("experience-penalty-decrement", hopper->experience_penalty_decrement, 30);
     stream->write_bool("require-hosts-on-multiple-teams", hopper->require_hosts_on_multiple_teams);
-    stream->write_raw_data("system_seconds", &hopper->system_seconds, 0x20);
+    stream->write_raw_data("system_seconds", &hopper->selection_time, 0x20);
     stream->write_integer("max-party-size", (unsigned int)hopper->maximum_party_size - 1, 4);
     stream->write_integer("repeated_opponents_to_consider_for_penalty", hopper->repeated_opponents_to_consider_for_penalty, 7);
     stream->write_integer("repeated_opponents_experience_threshold", hopper->repeated_opponents_experience_threshold, 4);
     stream->write_integer("repeated_opponents_skill_throttle_start", hopper->repeated_opponents_skill_throttle_start, 4);
     stream->write_integer("repeated_opponents_skill_throttle_stop", hopper->repeated_opponents_skill_throttle_stop, 4);
-    stream->write_integer("stats_write", hopper->stats_write, 2);
-    stream->write_integer("language_filter", hopper->language_filter, 2);
-    stream->write_integer("country_code_filter", hopper->country_code_filter, 2);
-    stream->write_bool("gamerzone_filter", hopper->gamerzone_filter);
+    stream->write_integer("stats_write", hopper->pre_match_voice_configuration, 2);
+    stream->write_integer("language_filter", hopper->in_match_voice_configuration, 2);
+    stream->write_integer("country_code_filter", hopper->post_match_voice_configuration, 2);
+    stream->write_bool("gamerzone_filter", hopper->restrict_open_channel);
 }
 
 // @address 0x42ac98 matchmaking_hopper_decode
@@ -247,21 +247,21 @@ bool matchmaking_hopper_decode(c_bitstream *stream, void *data, long size)
     hopper->experience_base_increment = stream->read_integer("experience-base-increment", 30);
     hopper->experience_penalty_decrement = stream->read_integer("experience-penalty-decrement", 30);
     hopper->require_hosts_on_multiple_teams = stream->read_bool("require-hosts-on-multiple-teams");
-    read_bytes32(stream, (unsigned char *)&hopper->system_seconds);
+    read_bytes32(stream, (unsigned char *)&hopper->selection_time);
     hopper->maximum_party_size = stream->read_integer("max-party-size", 4) + 1;
     hopper->repeated_opponents_to_consider_for_penalty = stream->read_integer("repeated_opponents_to_consider_for_penalty", 7);
     hopper->repeated_opponents_experience_threshold = stream->read_integer("repeated_opponents_experience_threshold", 4);
     hopper->repeated_opponents_skill_throttle_start = stream->read_integer("repeated_opponents_skill_throttle_start", 4);
     hopper->repeated_opponents_skill_throttle_stop = stream->read_integer("repeated_opponents_skill_throttle_stop", 4);
-    hopper->stats_write = stream->read_integer("stats_write", 2);
-    hopper->language_filter = stream->read_integer("language_filter", 2);
-    hopper->country_code_filter = stream->read_integer("country_code_filter", 2);
-    hopper->gamerzone_filter = stream->read_bool("gamerzone_filter");
+    hopper->pre_match_voice_configuration = stream->read_integer("stats_write", 2);
+    hopper->in_match_voice_configuration = stream->read_integer("language_filter", 2);
+    hopper->post_match_voice_configuration = stream->read_integer("country_code_filter", 2);
+    hopper->restrict_open_channel = stream->read_bool("gamerzone_filter");
     bool success = true;
     success = success && !stream->error_occurred();
-    success = success && hopper->stats_write >= 0 && hopper->stats_write < 4;
-    success = success && hopper->language_filter >= 0 && hopper->language_filter < 4;
-    success = success && hopper->country_code_filter >= 0 && hopper->country_code_filter < 4;
+    success = success && hopper->pre_match_voice_configuration >= 0 && hopper->pre_match_voice_configuration < 4;
+    success = success && hopper->in_match_voice_configuration >= 0 && hopper->in_match_voice_configuration < 4;
+    success = success && hopper->post_match_voice_configuration >= 0 && hopper->post_match_voice_configuration < 4;
     return success;
 }
 
@@ -349,7 +349,7 @@ void matchmaking_progress_encode(c_bitstream *stream, const void *data, long siz
 static __forceinline bool network_session_parameters_matchmaking_progress_overflowed(c_bitstream *stream)
 {
     bool overflowed = stream->m_current.current_stream_bit_position > (stream->m_data_size_bytes << 3);
-    if (stream->m_error_occurred)
+    if (stream->m_data_error_detected)
         overflowed = true;
     return overflowed;
 }
@@ -554,7 +554,7 @@ void matchmaking_messaging_encode(c_bitstream *stream, const void *data, long si
     const s_network_session_parameter_matchmaking_messaging *values = (const s_network_session_parameter_matchmaking_messaging *)data;
     stream->write_integer("message_type", values->message_type, 3);
     stream->write_integer("display_cookie", values->display_cookie, 4);
-    stream->write_integer("message_data", values->message_data, 0x14);
+    stream->write_integer("message_data", values->player_sequence_number, 0x14);
 }
 
 // 0x4152e8
@@ -565,7 +565,7 @@ static __forceinline bool network_session_parameters_matchmaking_valid_type(cons
 static __forceinline bool network_session_parameters_matchmaking_stream_overflow(c_bitstream *stream)
 {
     bool overflow = stream->m_current.current_stream_bit_position > (stream->m_data_size_bytes << 3);
-    if (stream->m_error_occurred)
+    if (stream->m_data_error_detected)
         overflow = true;
     return overflow;
 }
@@ -576,6 +576,6 @@ bool matchmaking_messaging_decode(c_bitstream *stream, void *data, long size)
     values->message_type = stream->read_integer("message_type", 3);
     values->display_cookie = stream->read_integer("display_cookie", 4);
     unsigned int message_data = stream->read_integer("message_data", 20);
-    values->message_data = message_data;
+    values->player_sequence_number = message_data;
     return network_session_parameters_matchmaking_valid_type(&values->message_type) && !network_session_parameters_matchmaking_stream_overflow(stream);
 }

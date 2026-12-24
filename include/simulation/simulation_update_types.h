@@ -21,7 +21,7 @@ struct simulation_update
     unsigned long actor_valid_mask;
     long actor_unit_indices[16];
     unit_control_data actor_controls[16];
-    bool machine_update_exists;
+    bool machine_update_valid;
     simulation_machine_update machine_update;
     unsigned long prediction_mask;
     s_player_prediction predictions[16];

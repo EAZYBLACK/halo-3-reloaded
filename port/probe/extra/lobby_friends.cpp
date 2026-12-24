@@ -889,7 +889,7 @@ void lobby_friends_update()
     float last_plate[4];
     s_look own;
     bool own_found = false, found = false;
-    const rectangle2d viewport = g_window_manager.m_window_bounds[_console_window];
+    const rectangle2d viewport = g_window_manager.m_last_known_viewport_bounds[_console_window];
     if (c_gui_screen_widget *top = lobby_on_top()) {
         c_font_cache_scope_lock render_lock; // the window manager's render state is published under it
         found = read_roster(top, viewport, &templates, last_plate, &own, &own_found);

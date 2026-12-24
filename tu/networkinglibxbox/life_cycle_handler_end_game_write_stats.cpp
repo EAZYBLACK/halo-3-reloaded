@@ -60,7 +60,7 @@
 struct s_game_results;
 
 enum e_end_game_write_stats_flags {
-    _write_started_bit = 2, _write_completed_bit = 3, _write_blocked_bit = 4, _all_completed_bit = 13
+    _end_game_write_stats_write_initiated_bit = 2, _write_completed_bit = 3, _write_blocked_bit = 4, _all_completed_bit = 13
 };
 // @address 0xf84c08 g_network_session_interface_local_users
 namespace {
@@ -73,13 +73,13 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_end_game_write_sta
     e_life_cycle_state_transition_type result = _life_cycle_state_transition_none;
     bool completed = m_flags.test(_all_completed_bit);
     if (!completed) {
-        result = _life_cycle_state_transition_continue;
+        result = _life_cycle_state_transition_unchanged;
     } else {
         c_life_cycle_state_manager *manager = get_manager();
         c_network_session *session = manager->get_active_squad_session();
         e_network_session_mode mode = session->get_session_parameters()->m_parameters.session_mode.get();
         switch (mode) {
-        case _network_session_mode_end_game: result = _life_cycle_state_transition_continue; break;
+        case _network_session_mode_end_game: result = _life_cycle_state_transition_unchanged; break;
         default:
             manager->request_state_change(_life_cycle_state_pre_game, 0, 0);
             result = _life_cycle_state_transition_change;
@@ -104,7 +104,7 @@ void c_life_cycle_state_handler_end_game_write_stats::enter(c_life_cycle_state_h
 // 0x3e2ff8 (no dev name): the main menu launches only when no game change is in progress
 void c_life_cycle_state_handler_end_game_write_stats::exit(c_life_cycle_state_handler *to_handler)
 {
-    if (main_game_globals.game_change_in_progress) return;
+    if (main_game_globals.map_change_pending) return;
     main_menu_launch();
 }
 e_end_game_stats_write_desire c_life_cycle_state_handler_end_game_write_stats::game_get_stats_write_desire() {
@@ -113,7 +113,7 @@ e_end_game_stats_write_desire c_life_cycle_state_handler_end_game_write_stats::g
     if (session->session_class() != _network_session_class_xbox_live) {
         return _stats_write_desire_not_xbox_live;
     } else if (!game_is_active()) {
-        return _stats_write_desire_game_not_active;
+        return _end_game_stats_write_not_desired_game_options_not_valid;
     } else if (game_is_campaign()) {
         return _stats_write_desire_campaign;
     } else if (game_is_playback()) {
@@ -123,13 +123,13 @@ e_end_game_stats_write_desire c_life_cycle_state_handler_end_game_write_stats::g
     } else {
         const c_game_results *final_game_results = game_results_get_final_results();
         if (final_game_results == 0) {
-            return _stats_write_desire_no_results;
+            return _end_game_stats_write_not_desired_cant_get_final_stats;
         } else if (!final_game_results->initialized) {
-            return _stats_write_desire_results_invalid;
+            return _end_game_stats_write_not_desired_stats_uninitialized;
         } else if (final_game_results->aborted) {
-            return _stats_write_desire_aborted;
+            return _end_game_stats_write_not_desired_stats_unreliable;
         } else if (final_game_results->invalid) {
-            return _stats_write_desire_corrupt;
+            return _end_game_stats_write_not_desired_simulation_aborted;
         } else {
             long player_count = 0;
             for (unsigned long machine_index = 0; machine_index < 16; machine_index++) {
@@ -138,7 +138,7 @@ e_end_game_stats_write_desire c_life_cycle_state_handler_end_game_write_stats::g
                     player_count++;
                 }
             }
-            if (player_count <= 1) return _stats_write_desire_too_few_players;
+            if (player_count <= 1) return _end_game_stats_write_not_desired_insufficient_machines;
             else return _stats_write_desire_write;
         }
     }
@@ -146,7 +146,7 @@ e_end_game_stats_write_desire c_life_cycle_state_handler_end_game_write_stats::g
 void c_life_cycle_state_handler_end_game_write_stats::update_write_stats() {
     c_life_cycle_state_manager *manager = get_manager();
     c_network_session *session = manager->get_active_squad_session();
-    if (!m_flags.test(_write_started_bit)) {
+    if (!m_flags.test(_end_game_write_stats_write_initiated_bit)) {
         int status = network_leaderboard_get_write_status();
         if (status == 1) {
             if (!m_flags.test(_write_blocked_bit)) m_flags.set(_write_blocked_bit, true);
@@ -154,10 +154,10 @@ void c_life_cycle_state_handler_end_game_write_stats::update_write_stats() {
             const c_game_results *final_game_results = game_results_get_final_results();
             if (m_flags.test(_write_blocked_bit)) m_flags.set(_write_blocked_bit, false);
             network_leaderboard_write_stats(session->managed_session_index(), final_game_results);
-            m_flags.set(_write_started_bit, true);
+            m_flags.set(_end_game_write_stats_write_initiated_bit, true);
         }
     }
-    if (m_flags.test(_write_started_bit) && !m_flags.test(_write_completed_bit)) {
+    if (m_flags.test(_end_game_write_stats_write_initiated_bit) && !m_flags.test(_write_completed_bit)) {
         int status = network_leaderboard_get_write_status();
         switch (status) {
         case 1: break;
@@ -261,7 +261,7 @@ void c_life_cycle_state_handler_end_game_write_stats::update()
     }
     if (session->is_host() && life_cycle_is_session_peers_ready(this, session) && m_flags.test(13) &&
         session->get_session_membership_for_update()->peer_property_flag_test(_peer_property_flag_test_all,
-            _network_session_peer_properties_status_flags_none))
+            _network_session_peer_properties_status_game_stats_written_bit))
         session->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_idle);
 
     if (life_cycle_handler_end_game_write_stats_time_since(m_time) > g_network_configuration.end_game_write_stats_timeout_seconds * 1000)
@@ -276,7 +276,7 @@ void c_life_cycle_state_handler_end_game_write_stats::update()
             c_network_session_membership *membership = session->get_session_membership_for_update();
             if (!life_cycle_handler_end_game_write_stats_peer_complete(*membership->get_peer(membership->local_peer_index())))
             {
-                session->host_boot_machine(membership->local_peer_index(), _network_session_boot_reason_stats_write_failed);
+                session->host_boot_machine(membership->local_peer_index(), _network_session_boot_blocking_stats_write);
                 session->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_idle);
             }
             else
@@ -292,7 +292,7 @@ void c_life_cycle_state_handler_end_game_write_stats::update()
                     for (long peer = 0; peer < 16; ++peer)
                     {
                         if (failed_peers & (1 << peer))
-                            session->host_boot_machine(peer, _network_session_boot_reason_stats_write_failed);
+                            session->host_boot_machine(peer, _network_session_boot_blocking_stats_write);
                     }
                 }
             }
@@ -303,6 +303,6 @@ void c_life_cycle_state_handler_end_game_write_stats::update()
 // @address 0x3fbd50 ?exit@c_life_cycle_state_handler_leaving@@UAAXPAVc_life_cycle_state_handler@@@Z
 void c_life_cycle_state_handler_leaving::exit(c_life_cycle_state_handler *to_handler)
 {
-    if (main_game_globals.game_change_in_progress) return;
+    if (main_game_globals.map_change_pending) return;
     main_menu_launch();
 }

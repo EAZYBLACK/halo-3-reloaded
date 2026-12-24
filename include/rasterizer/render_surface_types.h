@@ -27,11 +27,11 @@ struct s_surface_description {
     int format;
     unsigned char texture_srgb;
     unsigned int exponent_bias;
-    unsigned int resolve_width;
-    unsigned int resolve_height;
+    unsigned int surface_width;
+    unsigned int surface_height;
     int resolve_format;
     unsigned char srgb;
-    unsigned int color_exponent_bias;
+    unsigned int surface_exp_bias;
     unsigned int resolve_exponent_bias;
     int multisample;
     int alias_surface;
@@ -74,27 +74,27 @@ typedef char render_surface_mask_offset[(sizeof(void *) != 4 || ((offsetof(c_ren
 struct s_surface_group_description {
     long flags;
     unsigned char depth_stencil;
-    float resolve_width;
-    float resolve_height;
+    float surface_width_param;
+    float surface_height_param;
     int resolve_format;
-    unsigned int color_exponent_bias;
+    unsigned int surface_exp_bias;
     unsigned char srgb;
-    int multisample;
+    int surface_msaa;
     float width;
     float height;
     int format;
     unsigned int exponent_bias;
     unsigned char texture_srgb;
     unsigned int resolve_exponent_bias;
-    unsigned int base;
-    unsigned int hierarchical_z;
+    unsigned int surface_EDRAM_offset;
+    unsigned int surface_HiZ_offset;
     int alias_surface;
-    long reserved;
+    long texture_alias_byte_offset;
 };
 
 typedef char surface_group_description_size[(sizeof(s_surface_group_description) == 0x48) ? 1 : -1];
-typedef char surface_group_resolve_width_offset[(offsetof(s_surface_group_description, resolve_width) == 0x8) ? 1 : -1];
-typedef char surface_group_multisample_offset[(offsetof(s_surface_group_description, multisample) == 0x1c) ? 1 : -1];
+typedef char surface_group_surface_width_param_offset[(offsetof(s_surface_group_description, surface_width_param) == 0x8) ? 1 : -1];
+typedef char surface_group_surface_msaa_offset[(offsetof(s_surface_group_description, surface_msaa) == 0x1c) ? 1 : -1];
 typedef char surface_group_resolve_exponent_bias_offset[(offsetof(s_surface_group_description, resolve_exponent_bias) == 0x34) ? 1 : -1];
 
 #endif

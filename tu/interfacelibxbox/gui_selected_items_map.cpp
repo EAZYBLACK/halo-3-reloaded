@@ -158,15 +158,15 @@ bool c_gui_map_category_datasource::initialize(long mode) __restrict
     this->m_item_count = 0;
     this->m_items[this->m_item_count].type = 0;
     this->m_items[this->m_item_count].id = -1;
-    this->m_items[this->m_item_count].name.set(this->m_first_name);
-    this->m_items[this->m_item_count].text.set(this->m_first_description);
+    this->m_items[this->m_item_count].name.set(this->m_recent_item_name);
+    this->m_items[this->m_item_count].text.set(this->m_recent_item_description);
     this->m_items[this->m_item_count].value = -2;
     this->m_item_count++;
     if (content_file_share_enabled()) {
         this->m_items[this->m_item_count].type = 1;
         this->m_items[this->m_item_count].id = -1;
-        this->m_items[this->m_item_count].name.set(this->m_second_name);
-        this->m_items[this->m_item_count].text.set(this->m_second_description);
+        this->m_items[this->m_item_count].name.set(this->m_file_share_name);
+        this->m_items[this->m_item_count].text.set(this->m_file_share_description);
         this->m_items[this->m_item_count].value = -1;
         this->m_item_count++;
     }

@@ -76,12 +76,12 @@ class c_network_session;
 
 // Bit 5 is set on the matchmaking states (start through prepare map): they leave on a lost connection.
 enum e_life_cycle_state_handler_flags {
-    _life_cycle_state_handler_flag_0,
-    _life_cycle_state_handler_flag_1,
-    _life_cycle_state_handler_flag_2,
-    _life_cycle_state_handler_flag_3,
-    _life_cycle_state_handler_flag_4,
-    _life_cycle_state_handler_flag_5,
+    _life_cycle_state_handler_requires_squad_session_bit,
+    _life_cycle_state_handler_requires_group_session_bit,
+    _life_cycle_state_handler_allows_group_session_bit,
+    _life_cycle_state_handler_group_session_disconnect_leaves_squad_bit,
+    _life_cycle_state_handler_group_session_disconnect_recreates_group_bit,
+    _life_cycle_state_handler_live_disconnection_returns_to_pre_game_bit,
     k_life_cycle_state_handler_flag_count
 };
 
@@ -550,7 +550,7 @@ extern "C" void network_life_cycle_handle_lost_connection(void)
         !state_manager->get_current_state_handler())
         return;
 #endif
-    if (state_manager->get_current_state_handler()->test_flag(_life_cycle_state_handler_flag_5)) {
+    if (state_manager->get_current_state_handler()->test_flag(_life_cycle_state_handler_live_disconnection_returns_to_pre_game_bit)) {
         bool entry_data = false;
         state_manager->set_current_state(_life_cycle_state_leaving, 1, &entry_data);
     }
@@ -588,8 +588,8 @@ bool network_life_cycle_create_local_squad(e_network_session_class session_class
     }
     if (session->current_local_state() == 0) {
         c_flags<e_session_creation_flags, unsigned char, 4> creation_flags;
-        creation_flags.set(_session_creation_flag_local, true);
-        creation_flags.set(_session_creation_flag_squad, session_class == _network_session_class_xbox_live);
+        creation_flags.set(_session_creation_master_bit, true);
+        creation_flags.set(_session_creation_uses_presence_bit, session_class == _network_session_class_xbox_live);
         s_online_context online_context[2];
         online_context[0].id = 0;
         online_context[0].value = 22;
@@ -762,7 +762,7 @@ extern "C" bool network_life_cycle_initialize(void *observer, void *session_mana
     s_life_cycle_globals::initialize_handler(globals,&globals->pre_game,1,1,0,0);
     s_life_cycle_globals::initialize_handler(globals,&globals->start_game,2,1,0,0);
     s_life_cycle_globals::initialize_handler(globals,&globals->in_game,3,1,0,0);
-    globals->in_game.m_match_start_time=~0ULL;
+    globals->in_game.m_game_instance=~0ULL;
     s_life_cycle_globals::initialize_handler(globals,&globals->end_game_write_stats,4,1,0,0);
     s_life_cycle_globals::initialize_handler(globals,&globals->leaving,5,0,0,0);
     s_life_cycle_globals::initialize_handler(globals,&globals->joining,6,4,0,0);
@@ -808,5 +808,5 @@ void c_life_cycle_state_handler_none::update()
 // @address 0x55a910 ?update_for_state_transition@c_life_cycle_state_handler_none@@UAA?AW4e_life_cycle_state_transition_type@@XZ
 e_life_cycle_state_transition_type c_life_cycle_state_handler_none::update_for_state_transition()
 {
-    return _life_cycle_state_transition_continue;
+    return _life_cycle_state_transition_unchanged;
 }

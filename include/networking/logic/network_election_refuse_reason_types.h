@@ -7,7 +7,7 @@
 enum e_network_election_refuse_reason
 {
     _network_election_refuse_none = 0,
-    _network_election_refuse_unknown_session = 1, // March entry 1 "no-session"; landed name kept
+    _network_election_refuse_reason_no_session = 1, // March entry 1 "no-session"; landed name kept
     _network_election_refuse_not_established = 2, // March entry 2 "not-established"
     _network_election_refuse_leaving = 3,         // March entry 3 "leaving"
     _network_election_refuse_still_connected = 4, // March entry 4 "still-connected"

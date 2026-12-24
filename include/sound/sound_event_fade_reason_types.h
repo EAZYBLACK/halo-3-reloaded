@@ -3,9 +3,9 @@
 
 enum sound_event_fade_reason
 {
-    _sound_event_fade_reason_none = 0,
-    _sound_event_fade_reason_fade_in = 1,
-    _sound_event_fade_reason_fade_out = 2
+    _sound_fade_in_audible_again = 0,
+    _sound_fade_in_loop_start = 1,
+    _sound_fade_in_loop_component = 2
 };
 
 #endif

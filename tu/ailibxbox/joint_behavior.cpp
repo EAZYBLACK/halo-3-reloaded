@@ -51,7 +51,7 @@ static __forceinline invitation_data *actor_get_invitation(long actor_index, sho
 }
 static __forceinline bool invitation_valid(const invitation_data *invitation)
 {
-  return invitation->type != -1 && invitation->handle != -1;
+  return invitation->behavior_index != -1 && invitation->handle != -1;
 }
 
 namespace {
@@ -61,11 +61,11 @@ static __forceinline joint_state_datum *joint_get(long index)
 }
 static __forceinline void invitation_clear(invitation_data *invitation)
 {
-    invitation->type = -1;
+    invitation->behavior_index = -1;
     invitation->time = 0;
     invitation->handle = -1;
     invitation->slot = -1;
-    invitation->mode = 0;
+    invitation->joint_type = 0;
 }
 }
 // @address 0xc5e48 ?actor_invitations_update@@YAXJ@Z
@@ -74,7 +74,7 @@ void actor_invitations_update(long actor_index)
     for (short index = 0; index < 4; index++) {
         invitation_data *invitation = actor_get_invitation(actor_index, index);
         if (invitation_valid(invitation) && invitation->time != -1 && invitation->time < game_time_get()) {
-            if (invitation->mode == 1)
+            if (invitation->joint_type == 1)
                 joint_decline(invitation);
             invitation_clear(invitation);
         }
@@ -86,7 +86,7 @@ bool actor_invited(long actor_index, short invitation_type)
     bool invited = false;
     for (short index = 0; index < 4; index++) {
         invitation_data *invitation = actor_get_invitation(actor_index, index);
-        if (invitation->type == invitation_type && invitation->time > game_time_get()) {
+        if (invitation->behavior_index == invitation_type && invitation->time > game_time_get()) {
             invited = true;
             break;
         }
@@ -97,13 +97,13 @@ bool actor_invited(long actor_index, short invitation_type)
 invitation_data *joint_invitation_iterator_next(joint_invitation_iterator *iterator)
 {
     invitation_data *result = 0;
-    if (!iterator->done) {
+    if (!iterator->checking_clump) {
         if (iterator->index < 4) {
             if (iterator->index == -1) iterator->index = 0;
             else iterator->index++;
             while (iterator->index < 4) {
                 invitation_data *invitation = actor_get_invitation(iterator->actor_index, iterator->index);
-                if (invitation_valid(invitation) && invitation->type == iterator->type) {
+                if (invitation_valid(invitation) && invitation->behavior_index == iterator->behavior_index) {
                     result = invitation;
                     break;
                 } else {
@@ -114,7 +114,7 @@ invitation_data *joint_invitation_iterator_next(joint_invitation_iterator *itera
         }
         if (result == 0) {
             iterator->index = -1;
-            iterator->done = true;
+            iterator->checking_clump = true;
             result = joint_invitation_iterator_next(iterator);
         }
     } else if (iterator->index < 10) {
@@ -125,7 +125,7 @@ invitation_data *joint_invitation_iterator_next(joint_invitation_iterator *itera
             else iterator->index++;
             while (iterator->index < 10) {
                 invitation_data *invitation = &clump->invitations[iterator->index];
-                if (invitation_valid(invitation) && invitation->type == iterator->type) {
+                if (invitation_valid(invitation) && invitation->behavior_index == iterator->behavior_index) {
                     result = invitation;
                     break;
                 } else {
@@ -142,9 +142,9 @@ invitation_data *joint_invitation_iterator_next(joint_invitation_iterator *itera
 static __forceinline void joint_behavior_invitation_iterator_new(long actor_index, short type, joint_invitation_iterator *iterator)
 {
     iterator->actor_index = actor_index;
-    iterator->type = type;
+    iterator->behavior_index = type;
     iterator->index = -1;
-    iterator->done = false;
+    iterator->checking_clump = false;
 }
 // 0xc4650
 // @address 0xd4470 ?behavior_surprise_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
@@ -176,7 +176,7 @@ short behavior_surprise_get_desire(long actor_index, const s_behavior_input *, c
                         break;
                     }
                 }
-                if (invitation->mode == 1)
+                if (invitation->joint_type == 1)
                     joint_decline(invitation);
             }
         } else if (actor->clump_index != -1 && target) {
@@ -191,8 +191,8 @@ short behavior_surprise_get_desire(long actor_index, const s_behavior_input *, c
         prop_view *view = prop_view_get(prop_ref);
         real_vector3d velocity;
         object_get_velocities(prop_ref->object_index, &velocity, 0);
-        if (!view || prop_ref->distance <= 1.6f || magnitude3d(&velocity) >= 1.0f || view->vitality >= 0.31f ||
-            actor->situation.best_prop_class >= 9 || prop_ref->distance > 15.0f || state->dead || pref_unreachable(actor->target_prop_index))
+        if (!view || prop_ref->distance <= 1.6f || magnitude3d(&velocity) >= 1.0f || view->awareness_of_me >= 0.31f ||
+            actor->situation.highest_prop_class >= 9 || prop_ref->distance > 15.0f || state->dead || pref_unreachable(actor->target_prop_index))
             desire = 0;
     } else {
         desire = 0;
@@ -223,7 +223,7 @@ short actor_find_empty_invitation_index(long actor_index, short invitation_type)
   }
   if (invitation_index == -1 && lowest_invitation_type < invitation_type && lowest_invitation_index != -1) {
     invitation_data *invitation = actor_get_invitation(actor_index, lowest_invitation_index);
-    if (invitation->mode == 1) joint_decline(invitation);
+    if (invitation->joint_type == 1) joint_decline(invitation);
     invitation_index = lowest_invitation_index;
   }
   return invitation_index;
@@ -294,8 +294,8 @@ void joint_state_update(long i)
     bool limits_success = joint_behavior_get_participant_limits(state->behavior_index, &minimum, &maximum);
     switch (state->status) {
     case 0:
-        --state->invitation_timer;
-        if (state->invitation_timer <= 0 || (state->joint_type == 1 && joint_behavior_num_undecided(state) == 0) || (state->joint_type == 2 &&
+        --state->pending_timer;
+        if (state->pending_timer <= 0 || (state->joint_type == 1 && joint_behavior_num_undecided(state) == 0) || (state->joint_type == 2 &&
             state->participant_count >= minimum)) {
             if (state->participant_count >= minimum) {
                 if (state->joint_type == 1 && state->participant_count >= maximum)
@@ -333,12 +333,12 @@ extern "C" bool joint_post_invitation(long actor_index, c_joint_behavior_data *d
     else duration = maximum<long>(game_seconds_to_ticks_round(seconds), 2);
     invitation_data invitation;
     invitation.handle = joint_index;
-    invitation.type = data->behavior_index;
+    invitation.behavior_index = data->behavior_index;
     invitation.time = infinite ? -1 : game_time_get() + duration;
     invitation.slot = 0;
-    invitation.mode = type;
+    invitation.joint_type = type;
     joint->joint_type = type;
-    joint->invitation_timer = (short)duration;
+    joint->pending_timer = (short)duration;
     switch (type) {
     case 1: {
         short participants = count(actor_index, joint_index, data);
@@ -377,7 +377,7 @@ static __forceinline long joint_new_internal(long actor_index, short behavior_in
         joint->participants[0].status = 3;
         joint->participant_count = 1;
         joint->clump_index = -1;
-        joint->invitation_timer = 0;
+        joint->pending_timer = 0;
     }
     return joint_index;
 }
@@ -400,7 +400,7 @@ long joint_accept(long actor_index, invitation_data *invitation, c_joint_behavio
     bool has_participant_limit = false;
     short participant_limit;
     joint_state_datum *element = datum_get<joint_state_datum>(joint_state_data(), invitation->handle);
-    Behavior_header *type_definition = global_behavior_info[element->behavior_index].header;
+    Behavior_header *type_definition = global_behavior_info[element->behavior_index].pointer;
     int kind = (short)type_definition->type;
     if (kind == 2 || kind == 1) {
         if (static_cast<Behavior *>(type_definition)->joint != 0) {
@@ -421,14 +421,14 @@ long joint_accept(long actor_index, invitation_data *invitation, c_joint_behavio
             joint_behavior->joint_index = invitation->handle;
             element->participant_count++;
             result = invitation->handle;
-            if (invitation->mode == 1) {
+            if (invitation->joint_type == 1) {
                 element->participants[invitation->slot].status = 3;
                 joint_behavior->slot = invitation->slot;
-                invitation->type = -1;
+                invitation->behavior_index = -1;
                 invitation->time = 0;
                 invitation->handle = -1;
                 invitation->slot = -1;
-                invitation->mode = 0;
+                invitation->joint_type = 0;
             } else {
                 joint_behavior->slot = -1;
             }
@@ -443,11 +443,11 @@ bool joint_decline(invitation_data *invitation)
     joint_state_datum *element = datum_get<joint_state_datum>(joint_state_data(), invitation->handle);
     element->participants[invitation->slot].actor_index = -1;
     element->participants[invitation->slot].status = 1;
-    invitation->type = -1;
+    invitation->behavior_index = -1;
     invitation->time = 0;
     invitation->handle = -1;
     invitation->slot = -1;
-    invitation->mode = 0;
+    invitation->joint_type = 0;
     return true;
 }
 
@@ -459,8 +459,8 @@ void joint_reject(long index, short slot_index)
     actor_datum *player = datum_get<actor_datum>(tls_actor_data(), participant->actor_index);
     for (short i = 0; i < 4; i++) {
       invitation_data *ref = &player->invitations[i];
-      if ((unsigned short)ref->type != 0xffff && ref->handle == index) {
-        if (ref->mode == 1) joint_decline(ref);
+      if ((unsigned short)ref->behavior_index != 0xffff && ref->handle == index) {
+        if (ref->joint_type == 1) joint_decline(ref);
         break;
       }
     }
@@ -513,7 +513,7 @@ static __forceinline short grow_find_invitation(long actor_index, long joint_ind
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     short result = -1;
     for (short index = 0; index < 4; ++index) {
-        if (actor->invitations[index].type != -1 && actor->invitations[index].handle == joint_index) {
+        if (actor->invitations[index].behavior_index != -1 && actor->invitations[index].handle == joint_index) {
             result = index;
             break;
         }
@@ -570,13 +570,13 @@ bool joint_primitive_behavior_activate(long a, c_behavior_state *state)
     bool result = true;
     long index = -1;
     Joint_primitive_behavior *definition =
-        (Joint_primitive_behavior *)global_behavior_info[thing->behavior_index].header;
+        (Joint_primitive_behavior *)global_behavior_info[thing->behavior_index].pointer;
     if (definition->activate)
         index = definition->activate(a, thing);
     if (index == -1) {
         result = false;
     } else if (thing->initiator) {
-        result = joint_post_invitation(a, thing, index, definition->joint_type, definition->minimum_participants, definition->weight, definition->count);
+        result = joint_post_invitation(a, thing, index, definition->joint_type, definition->minimum_participants, definition->wait_seconds, definition->select_actors);
         if (!result)
             joint_primitive_behavior_deactivate(a, thing);
     }
@@ -592,7 +592,7 @@ void joint_primitive_behavior_deactivate(long a, c_behavior_state *state)
     joint_state_datum *elem = datum_get<joint_state_datum>(joint_state_data(), thing->joint_index);
     if (elem) {
         void (*handler)(long, c_behavior_state *, joint_state_datum *) =
-            static_cast<Joint_primitive_behavior *>(global_behavior_info[thing->behavior_index].header)->deactivate;
+            static_cast<Joint_primitive_behavior *>(global_behavior_info[thing->behavior_index].pointer)->deactivate;
         if (handler)
             handler(a, thing, elem);
         joint_withdraw(a, thing);
@@ -604,7 +604,7 @@ void joint_primitive_behavior_control(long a, c_behavior_state *state)
 {
     c_joint_behavior_data *thing = static_cast<c_joint_behavior_data *>(state);
     void (*handler)(long, c_behavior_state *, joint_state_datum *) =
-            static_cast<Joint_primitive_behavior *>(global_behavior_info[thing->behavior_index].header)->update;
+            static_cast<Joint_primitive_behavior *>(global_behavior_info[thing->behavior_index].pointer)->joint_control;
     if (handler)
         handler(a, thing, joint_get(thing->joint_index));
 }
@@ -616,13 +616,13 @@ bool joint_mutex_group_activate(long a, c_behavior_state *state)
     bool result = true;
     long index = -1;
     Joint_mutex_group *definition =
-        (Joint_mutex_group *)global_behavior_info[thing->behavior_index].header;
+        (Joint_mutex_group *)global_behavior_info[thing->behavior_index].pointer;
     if (definition->activate)
         index = definition->activate(a, thing);
     if (index == -1) {
         result = false;
     } else if (thing->initiator) {
-        result = joint_post_invitation(a, thing, index, definition->joint_type, definition->minimum_participants, definition->weight, definition->count);
+        result = joint_post_invitation(a, thing, index, definition->joint_type, definition->minimum_participants, definition->wait_seconds, definition->select_actors);
         if (!result)
             joint_mutex_group_deactivate(a, thing);
     }
@@ -637,7 +637,7 @@ void joint_mutex_group_deactivate(long a, c_behavior_state *state)
     c_joint_behavior_data *thing = (c_joint_behavior_data *)state;
     joint_state_datum *elem = datum_get<joint_state_datum>(joint_state_data(), thing->joint_index);
     if (elem) {
-        void (*handler)(long, c_behavior_state *, joint_state_datum *) = ((Joint_mutex_group *)global_behavior_info[thing->behavior_index].header)->deactivate;
+        void (*handler)(long, c_behavior_state *, joint_state_datum *) = ((Joint_mutex_group *)global_behavior_info[thing->behavior_index].pointer)->deactivate;
         if (handler)
             handler(a, thing, elem);
         joint_withdraw(a, thing);
@@ -648,7 +648,7 @@ void joint_mutex_group_deactivate(long a, c_behavior_state *state)
 void joint_mutex_group_debug(long a, c_behavior_state *state)
 {
     c_joint_behavior_data *thing = static_cast<c_joint_behavior_data *>(state);
-    void (*handler)(long, c_behavior_state *, joint_state_datum *) = ((Joint_mutex_group *)global_behavior_info[thing->behavior_index].header)->deactivate;
+    void (*handler)(long, c_behavior_state *, joint_state_datum *) = ((Joint_mutex_group *)global_behavior_info[thing->behavior_index].pointer)->deactivate;
     if (handler)
         handler(a, thing, joint_get(thing->joint_index));
 }
@@ -656,7 +656,7 @@ void joint_mutex_group_debug(long a, c_behavior_state *state)
 // @address 0x573488 ?joint_behavior_get_participant_limits@@YA_NFPAF0@Z
 bool joint_behavior_get_participant_limits(short behavior_index, short *minimum_participants, short *maximum_participants)
 {
-    Behavior_header *definition = global_behavior_info[behavior_index].header;
+    Behavior_header *definition = global_behavior_info[behavior_index].pointer;
     bool success = false;
 
     if (((short)definition->type == 2 || (short)definition->type == 1) && static_cast<Behavior *>(definition)->joint)
@@ -691,7 +691,7 @@ bool joint_primitive_behavior_perform(long actor, c_behavior_state *state)
     joint_state_datum *j = joint_get(data->joint_index);
     bool result = false;
     Joint_primitive_behavior *definition =
-        (Joint_primitive_behavior *)global_behavior_info[data->behavior_index].header;
+        (Joint_primitive_behavior *)global_behavior_info[data->behavior_index].pointer;
     if (actor_joint_state_update(actor, data, data->joint_index, definition->minimum_participants, definition->maximum_participants)) {
         if (definition->perform) result = definition->perform(actor, state, j);
         else result = true;
@@ -711,7 +711,7 @@ short joint_mutex_group_decide(long index, short layer, c_behavior_state *state)
     short result = -1;
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), index);
     c_joint_behavior_data *data = grow_actor_behavior_state_get(actor, layer);
-    Joint_mutex_group *definition = (Joint_mutex_group *)global_behavior_info[data->behavior_index].header;
+    Joint_mutex_group *definition = (Joint_mutex_group *)global_behavior_info[data->behavior_index].pointer;
     if (actor_joint_state_update(index, data, data->joint_index, definition->minimum_participants, definition->maximum_participants)) {
         joint_state_datum *j = joint_get(data->joint_index);
         result = definition->decide(index, layer, state, j);
@@ -767,30 +767,30 @@ Joint_mutex_group::Joint_mutex_group(
     (void)update_fn;
     (void)debug_fn;
     Joint_mutex_group *definition = &presearch_behavior;
-    definition->weight = 5e+01f;
+    definition->wait_seconds = 5e+01f;
     definition->index = 46;
     definition->type = 1;
     definition->flags = 0x3ff01ffc;
-    definition->kind = -2;
+    definition->disallowed = -2;
     definition->get_desire = behavior_presearch_get_desire;
     definition->next = behavior_presearch_next;
     definition->Behavior::activate = joint_mutex_group_activate;
     definition->Behavior::deactivate = joint_mutex_group_deactivate;
-    definition->layer_behavior_index = -1;
+    definition->parent = -1;
     definition->clear_non_deterministic_state = 0;
-    definition->on_object_deleted = 0;
+    definition->flush_actor = 0;
     definition->flush_prop = behavior_presearch_flush_prop;
     definition->handle_deleted_object = 0;
     definition->flush_structure = 0;
     definition->flush_firing_position = 0;
     definition->debug = joint_mutex_group_debug;
     definition->Mutex_group::decide = joint_mutex_group_decide;
-    definition->child_count = 6;
+    definition->num_children = 6;
     definition->children = behavior_presearch_children;
     definition->activate = behavior_presearch_activate;
     definition->deactivate = behavior_presearch_deactivate;
     definition->decide = behavior_presearch_decide;
-    definition->count = 0;
+    definition->select_actors = 0;
     definition->minimum_participants = 1;
     definition->maximum_participants = 10;
     definition->joint = true;
@@ -823,7 +823,7 @@ joint_state_allocation_manager g_ai_joint_state_allocator;
 void joint_primitive_behavior_debug(long actor_index, c_behavior_state *state)
 {
     c_joint_behavior_data *data = static_cast<c_joint_behavior_data *>(state);
-    Joint_primitive_behavior *definition = static_cast<Joint_primitive_behavior *>(global_behavior_info[data->behavior_index].header);
+    Joint_primitive_behavior *definition = static_cast<Joint_primitive_behavior *>(global_behavior_info[data->behavior_index].pointer);
     if (definition->debug)
         definition->debug(actor_index, data, joint_get(data->joint_index));
 }

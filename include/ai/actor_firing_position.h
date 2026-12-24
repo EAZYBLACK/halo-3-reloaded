@@ -28,7 +28,7 @@ struct actor_firing_position_influence {
  real_point3d position;
 };
 struct firing_position_evaluation_context {
- short type;
+ short evaluation_mode;
  // The mode-specific evaluation data starts on a word boundary.
  __declspec(align(4)) bool panic;
  union {
@@ -40,49 +40,49 @@ struct firing_position_evaluation_context {
   float danger_maximum_distance;
   struct { bool danger; bool danger_maximum; };
  };
- bool debug;
- bool use_current_position;
- bool ignore_dynamic_firing_positions;
- bool ignore_unassailable_test;
- float panic_maximum_distance;
- float radius;
- bool target_override_valid;
- real_point3d target_override_position;
- c_ai_point3d target_override_point;
- c_sector_ref target_override_sector;
- s_cluster_reference target_override_cluster;
+ bool allow_rejected_positions;
+ bool allow_outside_range;
+ bool disallow_dynamic_positions;
+ bool ignore_combat_range_unassailable;
+ float maximum_allowable_range;
+ float maximum_search_range;
+ bool specific_target_enable;
+ real_point3d specific_target_point;
+ c_ai_point3d specific_target_pathfinding_point;
+ c_sector_ref specific_target_sector_ref;
+ s_cluster_reference specific_target_cluster_ref;
  bool attractor_valid;
  float attractor_weight;
  float attractor_radius;
- bool attractor_blocking;
- bool evaluate_danger_zone;
- signed char compute_path_direction;
- unsigned char flee_search_mode;       // Flee-position search mode.
- signed char compute_target_distance;
- bool has_firing_direction;
- bool has_second_direction;
- signed char ignore_area_path;
- bool allow_unreachable;
- bool prefer_special;
- bool use_weapon_estimate;
- bool require_special;
- bool allow_either;
- bool penalize_unconcealed;
- bool ignore_cover;
- bool prefer_concealed;
- bool combat_disabled;
- bool require_facing;
- float facing_weight;
+ bool attractor_no_avoid;
+ bool avoid_danger_zones;
+ signed char find_path_direction_from_actor;
+ unsigned char use_last_visible_target_position;       // Flee-position search mode.
+ signed char find_path_distance_to_target;
+ bool find_path_direction_from_target;
+ bool find_direction_from_target;
+ signed char use_straight_line_distance_to_fp;
+ bool flying;
+ bool allow_flying;
+ bool allow_crouching;
+ bool perch_only;
+ bool allow_perch;
+ bool prefer_perch;
+ bool disallow_perch;
+ bool allow_fly_to_perch;
+ bool directional_driving;
+ bool directional_driving_cannot_stop;
+ float directional_weight;
  char pad68[8];
  long influence_count;
  actor_firing_position_influence influences[32];
- short combat_test_count;
- short combat_position_count;
- short attack_test_count;
+ short attack_vector_count;
+ short friend_attack_vector_count;
+ short dangerous_enemy_attack_vector_count;
  actor_firing_position_combat_test combat_tests[32];
- bool has_estimate_direction;
- real_vector3d estimate_direction;
- real_point3d test_position;
+ bool has_gun_offset_stand;
+ real_vector3d gun_offset_stand;
+ real_point3d center_of_mass;
  union {
   bool evaluate_danger;
   bool vehicle_cover;
@@ -90,60 +90,60 @@ struct firing_position_evaluation_context {
   bool uncover;
   bool attack;
  };
- float hide_distance;
+ float target_current_distance;
  real_point3d target_position;
- real_point3d estimate_target_position;
+ real_point3d target_head_position;
  real_point3d line_of_sight_target;
- bool special;
+ bool target_line_of_sight_optional;
  long target_object_index;
  c_sector_ref target_sector;
  c_ai_point3d target_point;
  s_cluster_reference target_cluster;
  long target_prop_index;
- float leader_distance;
+ float target_danger_radius;
  bool hint;
- bool negative;
+ bool target_vector_avoid;
  union {
   real_vector3d target_hint_vector;      // (March asserts it is zero or unit length)
   real_point3d target_hint_position;     // Target point for stalking and charge recovery.
  };
- bool post_evaluation_result;
- float score;
- long minimum_distance;
- long maximum_distance;
- bool former_enabled;
+ bool post_evaluation_bounded;
+ float post_evaluation_bound;
+ long target_distance_min;
+ long target_distance_max;
+ bool former_position_valid;
  bool former_strongly;
  firing_position_ref former_position_index; // (March asserts evaluation_context->former_position_index)
  bool include_current_position;
  char pad793[0x7bc - 0x793];
- bool prefer_flags;
- short preferred_flags;
- bool guard;
- bool guard_negative;
- bool guard_valid;
- real_vector3d guard_plane;
- bool facing_check;
- float facing_threshold;
- bool enabled_areas_only;
+ bool flag_prefs_valid;
+ short flag_prefs;
+ bool direction_preference_valid;
+ bool direction_preference_maximize;
+ bool direction_preference_cover;
+ real_vector3d direction_preference_vector;
+ bool facing_preference_valid;
+ float facing_preference_dot;
+ bool goal_points_only;
  short area_flags;
  short standing;
  flight_evaluation_cache flight_cache;
- float attack_range_minimum;
- float attack_range_maximum;
- float attack_range_distance;
- bool attack_range_full;
- bool evaluate_cornering;
- bool dynamic_firing_positions_valid;
+ float manual_combat_range_min;
+ float manual_combat_range_max;
+ float manual_firing_range_max;
+ bool ignore_lower_bound;
+ bool allow_cornering;
+ bool dynamic_markers_valid;
  object_marker cornering_markers[32];
- short cornering_marker_types[32];
- bool allow_exposed;
+ short corner_types[32];
+ bool dont_reject_visible_points;
 };
 typedef char firing_context_hint_position_offset[(offsetof(firing_position_evaluation_context, target_hint_position) == 0x770) ? 1 : -1];
 #include "ai/firing_position_types.h"
 
 typedef char firing_position_evaluation_context_size_must_be_0x1724[(sizeof(firing_position_evaluation_context) == 0x1724) ? 1 : -1];
 typedef char firing_position_size_must_be_0x88[(sizeof(void *) != 4 || ((sizeof(firing_position) == 0x88) )) ? 1 : -1];
-typedef char firing_context_flee_mode_offset[((offsetof(firing_position_evaluation_context, flee_search_mode)) == 0x53) ? 1 : -1];
+typedef char firing_context_flee_mode_offset[((offsetof(firing_position_evaluation_context, use_last_visible_target_position)) == 0x53) ? 1 : -1];
 typedef char firing_context_influences_offset[((offsetof(firing_position_evaluation_context, influences)) == 0x74) ? 1 : -1];
 typedef char firing_influence_size[(sizeof(actor_firing_position_influence) == 20) ? 1 : -1];
 
@@ -217,33 +217,33 @@ typedef char firing_position_evaluation_context_mode_data_layout[
     (offsetof(firing_position_evaluation_context, panic) == 4 &&
      offsetof(firing_position_evaluation_context, panic_distance) == 8) ? 1 : -1];
 typedef char firing_position_evaluation_context_ignore_dynamic_firing_positions_layout[
-    (offsetof(firing_position_evaluation_context, ignore_dynamic_firing_positions) == 0x16) ? 1 : -1];
+    (offsetof(firing_position_evaluation_context, disallow_dynamic_positions) == 0x16) ? 1 : -1];
 typedef char firing_position_evaluation_context_target_override_position_layout[
-    (offsetof(firing_position_evaluation_context, target_override_position) == 0x24) ? 1 : -1];
+    (offsetof(firing_position_evaluation_context, specific_target_point) == 0x24) ? 1 : -1];
 typedef char firing_position_evaluation_context_attractor_weight_layout[
     (offsetof(firing_position_evaluation_context, attractor_weight) == 0x48) ? 1 : -1];
 typedef char firing_position_evaluation_context_facing_weight_layout[
-    (offsetof(firing_position_evaluation_context, facing_weight) == 0x64) ? 1 : -1];
+    (offsetof(firing_position_evaluation_context, directional_weight) == 0x64) ? 1 : -1];
 typedef char firing_position_evaluation_context_combat_tests_layout[
     (offsetof(firing_position_evaluation_context, combat_tests) == 0x2fc) ? 1 : -1];
 typedef char firing_position_evaluation_context_estimate_direction_layout[
-    (offsetof(firing_position_evaluation_context, estimate_direction) == 0x700) ? 1 : -1];
+    (offsetof(firing_position_evaluation_context, gun_offset_stand) == 0x700) ? 1 : -1];
 typedef char firing_position_evaluation_context_hide_distance_layout[
-    (offsetof(firing_position_evaluation_context, hide_distance) == 0x71c) ? 1 : -1];
+    (offsetof(firing_position_evaluation_context, target_current_distance) == 0x71c) ? 1 : -1];
 typedef char firing_position_evaluation_context_target_object_index_layout[
     (offsetof(firing_position_evaluation_context, target_object_index) == 0x748) ? 1 : -1];
 typedef char firing_position_evaluation_context_target_prop_index_layout[
     (offsetof(firing_position_evaluation_context, target_prop_index) == 0x764) ? 1 : -1];
 typedef char firing_position_evaluation_context_score_layout[
-    (offsetof(firing_position_evaluation_context, score) == 0x780) ? 1 : -1];
+    (offsetof(firing_position_evaluation_context, post_evaluation_bound) == 0x780) ? 1 : -1];
 typedef char firing_position_evaluation_context_include_current_position_layout[
     (offsetof(firing_position_evaluation_context, include_current_position) == 0x792) ? 1 : -1];
 typedef char firing_position_evaluation_context_preferred_flags_layout[
-    (offsetof(firing_position_evaluation_context, preferred_flags) == 0x7be) ? 1 : -1];
+    (offsetof(firing_position_evaluation_context, flag_prefs) == 0x7be) ? 1 : -1];
 typedef char firing_position_evaluation_context_guard_plane_layout[
-    (offsetof(firing_position_evaluation_context, guard_plane) == 0x7c4) ? 1 : -1];
+    (offsetof(firing_position_evaluation_context, direction_preference_vector) == 0x7c4) ? 1 : -1];
 typedef char firing_position_evaluation_context_facing_threshold_layout[
-    (offsetof(firing_position_evaluation_context, facing_threshold) == 0x7d4) ? 1 : -1];
+    (offsetof(firing_position_evaluation_context, facing_preference_dot) == 0x7d4) ? 1 : -1];
 typedef char firing_position_evaluation_context_area_flags_layout[
     (offsetof(firing_position_evaluation_context, area_flags) == 0x7da) ? 1 : -1];
 typedef char firing_position_evaluation_context_standing_layout[

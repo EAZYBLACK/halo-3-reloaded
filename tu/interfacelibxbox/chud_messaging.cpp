@@ -529,7 +529,7 @@ bool chud_weapon_state_is_depleted(const weapon_interface_state *weapon_state)
     {
         depleted = true;
     }
-    if (weapon_state->age == 0.0f)
+    if (weapon_state->battery == 0.0f)
     {
         depleted = true;
     }
@@ -542,7 +542,7 @@ extern "C" bool chud_messaging_clamp_index(s_chud_messaging_handle handle, long 
 {
     const s_chud_messaging_handle &handle_reference = handle;
     (void)handle_reference;
-    long tag_index = chud_globals->medal_bitmap.index;
+    long tag_index = chud_globals->metagame_medals.index;
     if (tag_index != -1)
     {
         *result = MIN(MAX(index, 0), TAG_GET('bitm', bitmap_group, tag_index)->sequences.count);
@@ -661,7 +661,7 @@ void chud_post_action_response(long user_index)
                 }
                 seat_string = seat->boarding_melee_string;
             }
-            enter_string = seat->detach_weapon_string;
+            enter_string = seat->in_seat_string_id;
         }
         if (marker_string != 0)
         {

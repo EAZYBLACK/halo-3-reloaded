@@ -61,8 +61,8 @@ extern bool g_default_playtest_mode;
 extern "C" const float k_game_time_july_seventh;
 enum e_game_create_mode
 {
-    _game_create_mode_lock,
-    _game_create_mode_dont_lock,
+    _game_create_from_main,
+    _game_create_inside_game_tick,
 
     k_game_create_mode_count
 };

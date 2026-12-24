@@ -23,7 +23,7 @@ public:
     __forceinline void dispose_from_old_map() { m_controller = 0; }
 };
 
-enum e_tag_resource_control_datum_state { _tag_resource_control_datum_state_active = 4 };
+enum e_tag_resource_control_datum_state { _tag_resource_control_state_valid = 4 };
 struct s_tag_resource_control_datum_data
 {
     s_datum_header header;
@@ -45,13 +45,13 @@ public:
     __forceinline c_tag_resource_control_datum(bool cache, long h, c_tag_resource_cache_control_datum_info *o,
         s_tag_resource_control_datum_data *d, c_resource_buffer_handler *f)
         : handle(h), external_handle(c_tag_resource_cache_internal_handle(h).external),
-          enabled(c_tag_resource_cache_internal_handle(h).optional), cache_enabled(cache), owner_info(o), data(d), handler(f) {}
+          is_optional(c_tag_resource_cache_internal_handle(h).optional), cache_enabled(cache), owner_info(o), resource_datum(d), handler(f) {}
     int handle;
     long external_handle;
-    bool enabled;
+    bool is_optional;
     unsigned char cache_enabled;
     c_tag_resource_cache_control_datum_info *owner_info;
-    s_tag_resource_control_datum_data *data;
+    s_tag_resource_control_datum_data *resource_datum;
     void set_state(e_tag_resource_control_datum_state state);
     bool always_required() const;
     __forceinline long get_absolute_internal_index() const { return handle & 0xffff; }
@@ -60,15 +60,15 @@ public:
     c_basic_buffer<void> get_cache_data();
     c_basic_buffer<void> try_to_get_optional_data();
     void *get_root_address();
-    __forceinline bool active() const { return ((data->flags >> 1) & 1) != 0 || (data->flags & 4) != 0; }
-    __forceinline bool not_required() const { return ((data->flags >> 1) & 1) == 0 && (data->flags & 8) != 0; }
-    __forceinline bool unneeded() const { return !enabled && ((data->flags >> 1) & 1) == 0 && (data->flags & 8) != 0; }
-    __forceinline bool test_flag_5() const { return (data->flags & 0x20) != 0; }
-    __forceinline bool test_flag(long bit) const { return data->test_flag(bit); }
+    __forceinline bool active() const { return ((resource_datum->flags >> 1) & 1) != 0 || (resource_datum->flags & 4) != 0; }
+    __forceinline bool not_required() const { return ((resource_datum->flags >> 1) & 1) == 0 && (resource_datum->flags & 8) != 0; }
+    __forceinline bool unneeded() const { return !is_optional && ((resource_datum->flags >> 1) & 1) == 0 && (resource_datum->flags & 8) != 0; }
+    __forceinline bool test_flag_5() const { return (resource_datum->flags & 0x20) != 0; }
+    __forceinline bool test_flag(long bit) const { return resource_datum->test_flag(bit); }
     bool deferred() const;
     __forceinline void set_flag(long bit, bool value)
     {
-        data->set_flag(bit, value);
+        resource_datum->set_flag(bit, value);
     }
     c_resource_buffer_handler *handler;
 };

@@ -5,7 +5,7 @@ enum e_network_game_countdown_delayed_reason
 {
     _network_game_countdown_delayed_reason_none = 0,
     _network_game_countdown_delayed_reason_player,
-    _network_game_countdown_delayed_reason_party_changed,
+    _network_game_countdown_delayed_reason_precache,
 
     k_network_game_countdown_delayed_reason_count
 };

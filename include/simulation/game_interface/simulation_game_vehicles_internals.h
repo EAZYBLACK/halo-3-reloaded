@@ -31,7 +31,7 @@ struct s_simulation_vehicle_state_data
 typedef char simulation_vehicle_state_size[(sizeof(void *) != 4 || (sizeof(s_simulation_vehicle_state_data) == 0xb4)) ? 1 : -1];
 typedef char simulation_vehicle_aiming_offset[(sizeof(void *) != 4 || (offsetof(s_simulation_vehicle_state_data, auto_aiming_vector) == 0xa4)) ? 1 : -1];
 typedef char simulation_vehicle_emp_offset[(sizeof(void *) != 4 || (offsetof(vehicle_datum, unit.stun_ticks) == 0x36a)) ? 1 : -1];
-typedef char simulation_vehicle_forward_offset[(sizeof(void *) != 4 || (offsetof(vehicle_datum, vehicle.forward) == 0x768)) ? 1 : -1];
+typedef char simulation_vehicle_auto_aiming_vector_offset[(sizeof(void *) != 4 || (offsetof(vehicle_datum, vehicle.auto_aiming_vector) == 0x768)) ? 1 : -1];
 
 class c_simulation_vehicle_entity_definition : public c_simulation_object_entity_definition
 {

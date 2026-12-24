@@ -67,7 +67,7 @@ class c_null_camera : public c_camera
 {
 public:
     virtual e_camera_mode get_type() const { return (e_camera_mode)NONE; }
-    virtual e_director_perspective get_perspective() const { return _director_perspective_authored; }
+    virtual e_director_perspective get_perspective() const { return _director_perspective_neutral; }
     virtual void update(long user_index, float elapsed_time, s_observer_command *command) {}
 };
 
@@ -161,17 +161,17 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
         if (m_flags.test(_orientation_enabled))
         {
 #if !defined(_XBOX) || defined(__clang__)
-            if (!input_abstraction_apply_camera_mouse(controller_index, &m_angles, m_flags.test(_zoomed) ? g_camera_globals.flying_camera_look_scale : 1.0f))
+            if (!input_abstraction_apply_camera_mouse(controller_index, &m_orientation, m_flags.test(_zoomed) ? g_camera_globals.flying_camera_look_scale : 1.0f))
 #endif
             {
-                m_angles.yaw = input_state->look.i * (m_flags.test(_zoomed) ? g_camera_globals.flying_camera_look_scale : k_flying_camera_one) *
+                m_orientation.yaw = input_state->look.i * (m_flags.test(_zoomed) ? g_camera_globals.flying_camera_look_scale : k_flying_camera_one) *
                         g_camera_globals.yaw_scale * angular_velocity.yaw * elapsed_time +
-                    m_angles.yaw;
-                m_angles.pitch = input_state->look.j * (m_flags.test(_zoomed) ? g_camera_globals.flying_camera_look_scale : k_flying_camera_one) *
+                    m_orientation.yaw;
+                m_orientation.pitch = input_state->look.j * (m_flags.test(_zoomed) ? g_camera_globals.flying_camera_look_scale : k_flying_camera_one) *
                         g_camera_globals.pitch_scale * angular_velocity.pitch * elapsed_time +
-                    m_angles.pitch;
+                    m_orientation.pitch;
             }
-            m_angles.pitch = PIN(m_angles.pitch, -1.4922565f, 1.4922565f);
+            m_orientation.pitch = PIN(m_orientation.pitch, -1.4922565f, 1.4922565f);
         }
 
         if (!use_old_controls)
@@ -180,7 +180,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
             if (amount != 0.0f)
             {
                 float &boost_time = m_velocity[0];
-                float boost = interpolate_linear(k_flying_camera_one, g_camera_globals.boost_scale, amount);
+                float boost = interpolate_linear(k_flying_camera_one, g_camera_globals.flying_camera_maximum_boost_speed, amount);
                 if (g_camera_globals.boost_time != 0.0f && boost > k_flying_camera_one)
                 {
                     float t = transition_function_evaluate(g_camera_globals.boost_function,
@@ -204,7 +204,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
 
         real_point3d position = m_position;
         real_vector3d forward;
-        vector3d_from_euler_angles2d(&forward, &m_angles);
+        vector3d_from_euler_angles2d(&forward, &m_orientation);
         real_vector3d left;
         flying_camera_cross_product3d(global_up3d, &forward, &left);
         normalize3d(&left);
@@ -249,10 +249,10 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
 
             if (!use_old_controls)
             {
-                if (vertical != 0.0f && g_camera_globals.vertical_boost_time > 0.0f)
+                if (vertical != 0.0f && g_camera_globals.flying_camera_vertical_time_to_max_speed > 0.0f)
                 {
-                    float t = transition_function_evaluate(g_camera_globals.vertical_boost_function,
-                        PIN(m_velocity[1] / g_camera_globals.vertical_boost_time, 0.0f, k_flying_camera_one));
+                    float t = transition_function_evaluate(g_camera_globals.flying_camera_vertical_transition_function,
+                        PIN(m_velocity[1] / g_camera_globals.flying_camera_vertical_time_to_max_speed, 0.0f, k_flying_camera_one));
                     float boost = interpolate_linear(k_flying_camera_one, g_camera_globals.up_scale, t);
                     long sign = vertical < 0.0f ? -1 : 1;
                     boost = MAX(boost, k_flying_camera_one);
@@ -263,7 +263,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
                 {
                     m_velocity[1] = 0.0f;
                 }
-                vector3d_from_euler_angles2d(&result->forward, &m_angles);
+                vector3d_from_euler_angles2d(&result->forward, &m_orientation);
                 generate_up_vector3d(&result->forward, &result->up);
                 float up_amount = vertical * movement_scale * elapsed_time;
                 point_from_line3d(&position, &result->up, up_amount, &position);
@@ -290,7 +290,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
         if (input_state->buttons[9].down_frames() == 1)
         {
             m_flags.toggle(_zoomed);
-            result->parameter_timers[4] = g_camera_globals.flying_camera_parameter_time;
+            result->parameter_timers[4] = g_camera_globals.flying_camera_zoom_transition_time;
             result->parameter_flags[4] = 1;
         }
 
@@ -330,7 +330,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
                 }
             }
             collision_plane planes[3];
-            collision_move_point_with_features(test_flags, &m_position, &delta, 0.0f, g_camera_globals.collision_radius,
+            collision_move_point_with_features(test_flags, &m_position, &delta, 0.0f, g_camera_globals.flying_camera_bounding_sphere_radius,
                 -1, -1, &position, &delta, 3, planes);
         }
 
@@ -338,7 +338,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
         {
             collision_result collision;
             real_vector3d ray;
-            vector3d_from_euler_angles2d(&ray, &m_angles);
+            vector3d_from_euler_angles2d(&ray, &m_orientation);
             scale_vector3d(&ray, 2000.0f, &ray);
             if (collision_test_vector(k_collision_test_camera, false, &position, &ray, -1, -1, -1, &collision) && valid_world_real_point3d(&collision.point))
             {
@@ -354,17 +354,17 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
         m_position = position;
     }
 
-    vector3d_from_euler_angles2d(&result->forward, &m_angles);
+    vector3d_from_euler_angles2d(&result->forward, &m_orientation);
     generate_up_vector3d(&result->forward, &result->up);
     flying_camera_rotate_vector_about_axis(&result->up, &result->forward, (float)sin(m_roll), (float)cos(m_roll));
 
-    if (use_old_controls && g_camera_globals.flying_camera_transition_time == 0.0f)
+    if (use_old_controls && g_camera_globals.flying_camera_movement_delay == 0.0f)
         result->timer = MAX(result->timer, 0.3f);
     else
-        result->timer = MAX(result->timer, g_camera_globals.flying_camera_transition_time);
+        result->timer = MAX(result->timer, g_camera_globals.flying_camera_movement_delay);
 
-    result->position = m_position;
-    result->focus_position = *global_origin3d;
+    result->focus_position = m_position;
+    result->focus_offset = *global_origin3d;
     result->focus_distance = 0.0f;
     float field_of_view = get_field_of_view();
     float field_of_view_scale = g_camera_globals.field_of_view_scale;
@@ -377,7 +377,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
 // @address 0x2a7e30 ?set_forward@c_flying_camera@@UAAXPBTreal_vector3d@@@Z
 void c_flying_camera::set_forward(const real_vector3d *forward)
 {
-    euler_angles2d_from_vector3d(&m_angles, forward);
+    euler_angles2d_from_vector3d(&m_orientation, forward);
 }
 
 // @address 0x2a7e38 ?set_roll@c_flying_camera@@UAAXM@Z
@@ -413,13 +413,13 @@ c_flying_camera::c_flying_camera(long user_index)
         m_position.z = 0.0f;
         m_position.y = 0.0f;
         m_position.x = 0.0f;
-        m_angles.pitch = 0.0f;
-        m_angles.yaw = 0.0f;
+        m_orientation.pitch = 0.0f;
+        m_orientation.yaw = 0.0f;
     }
     else
     {
         m_position = camera->position;
-        euler_angles2d_from_vector3d(&m_angles, &((const s_observer_camera_result *)camera)->forward);
+        euler_angles2d_from_vector3d(&m_orientation, &((const s_observer_camera_result *)camera)->forward);
     }
     m_roll = 0.0f;
     m_flags.clear();
@@ -441,14 +441,14 @@ void c_flying_camera::set_target(long target)
     {
         real_vector3d forward;
         following_camera_deterministic(target, &m_position, &forward);
-        euler_angles2d_from_vector3d(&m_angles, &forward);
+        euler_angles2d_from_vector3d(&m_orientation, &forward);
     }
 }
 
 // @address 0x55abc8 ?get_perspective@c_flying_camera@@UBA?AW4e_director_perspective@@XZ
 e_director_perspective c_flying_camera::get_perspective() const
 {
-    return _director_perspective_authored;
+    return _director_perspective_neutral;
 }
 
 // @address 0x3e2e4 ??_7c_null_camera@@6B@
@@ -461,9 +461,9 @@ e_director_perspective c_flying_camera::get_perspective() const
 // @address 0x211c08 ??0c_director@@QAA@J@Z
 c_director::c_director(long user_index)
 {
-    memset(&stored_command, 0, sizeof(stored_command));
+    memset(&m_last_observer_command, 0, sizeof(m_last_observer_command));
     m_user_index = user_index;
-    blend = 0.0f;
+    m_change_camera_pause = 0.0f;
     watched_player_index = -1;
     scoreboard_animation_started = false;
     new (get_camera()) c_null_camera();

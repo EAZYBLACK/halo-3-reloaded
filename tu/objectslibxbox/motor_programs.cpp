@@ -292,7 +292,7 @@ bool motor_program_return_true(long) { return true; }
 bool motor_program_state_change_true(long, s_animation_state_change_settings *) { return true; }
 e_motor_program motor_program_move_none(long, c_motor_request *) { return _motor_program_none; }
 
-e_motor_result motor_task_submit_pending(long, const c_motor_request *) { return _motor_result_pending; }
+e_motor_result motor_task_submit_pending(long, const c_motor_request *) { return _motor_immediate; }
 bool motor_task_return_true(long, c_motor_task *) { return true; }
 bool motor_task_return_false(long, c_motor_task *) { return false; }
 void motor_task_noop_interrupted(long, c_motor_task *) {}
@@ -935,7 +935,7 @@ s_motor_task_definition *c_motor_program_definition::find_task_definition(e_moto
     s_motor_task_definition *result = 0;
     for (short task_index = 0; task_index < task_count; task_index++) {
         s_motor_task_definition *definition = tasks[task_index];
-        if (definition->task == task) {
+        if (definition->type == task) {
             result = definition;
             break;
         }
@@ -1024,7 +1024,7 @@ e_motor_program mover_default_program(long object_index)
         break;
     case _object_type_giant:
     case _object_type_effect_scenery:
-        program = _motor_program_effect_scenery;
+        program = _motor_program_giant_scarab;
         break;
     default:
         // match: 0x383480: unreachable hint omits dead branch check

@@ -69,10 +69,10 @@ struct s_player_add_queue_entry
     s_player_identifier player_identifier;
     long peer_index;
     long peer_user_index;
-    long local_user_index;
+    long player_update_number;
     e_controller_index controller_index;
     s_player_configuration_from_client player_data;
-    unsigned long flags;
+    unsigned long player_voice_settings;
 };
 
 class c_network_session_membership
@@ -151,8 +151,8 @@ public:
     unsigned __int64 get_player_xuid(long player_index) const { return m_current_membership.players[player_index].configuration.client.xuid; }
     // March: the xuid only for a silver/gold player on another peer or a local player (body not written: unused)
     unsigned __int64 get_usable_player_xuid(long player_index) const;
-    bool is_player_silver_or_gold_live(long player_index) const { return m_current_membership.players[player_index].configuration.client.online; }
-    bool is_player_online_enabled(long player_index) const { return m_current_membership.players[player_index].configuration.client.silver; }
+    bool is_player_silver_or_gold_live(long player_index) const { return m_current_membership.players[player_index].configuration.client.is_silver_or_gold_live; }
+    bool is_player_online_enabled(long player_index) const { return m_current_membership.players[player_index].configuration.client.is_online_enabled; }
     const s_player_configuration *get_player_data(long player_index) const { return &m_current_membership.players[player_index].configuration; }
     s_network_session_player *get_player(long player_index) { return &m_current_membership.players[player_index]; }
     const s_network_session_player *get_player(long player_index) const { return &m_current_membership.players[player_index]; }

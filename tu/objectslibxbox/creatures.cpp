@@ -60,7 +60,7 @@ static __forceinline bool creatures_character_physics_flag_test(unsigned long fl
 
 void creature_control_clear(s_creature_control_data *data) {
  memset(data,0,sizeof(*data));
- data->action=138;
+ data->animation_mode=138;
  data->animation=12;
  data->forward=*global_forward3d;
  data->up=*global_up3d;
@@ -157,8 +157,8 @@ extern "C" void creature_update_attached_damage(long creature_index)
         s_damage_data damage_data;
         damage_data_new(&damage_data, damage_effect_index);
         damage_compute_damage_owner_from_object_index(creature_index, &damage_data.owner);
-        damage_data.position = creature->object.bounding_center;
-        damage_data.origin = damage_data.position;
+        damage_data.epicenter = creature->object.bounding_center;
+        damage_data.origin = damage_data.epicenter;
         object_cause_damage(&damage_data, creature->object.parent_object_index, -1, -1, -1, 0);
         const s_damage_effect_definition *damage_effect = TAG_GET('jpt!', const s_damage_effect_definition, damage_effect_index);
         if (damage_effect->sound.index != -1)
@@ -338,9 +338,9 @@ bool creature_try_to_impact(long creature_index)
     if (creature->creature.link_type == 0)
     {
       swarm_creature_state *state = (swarm_creature_state *)object_header_block_get(creature, &creature->creature.creature_reference);
-      if (state && state->swarm_index != -1)
+      if (state && state->actor_index != -1)
         object_count = actor_find_props_in_sphere(
-            state->swarm_index, &creature->object.bounding_center, creature->object.bounding_radius + 0.1f, object_indices, 16);
+            state->actor_index, &creature->object.bounding_center, creature->object.bounding_radius + 0.1f, object_indices, 16);
     }
     for (long object = 0; object < object_count; ++object)
     {
@@ -392,7 +392,7 @@ bool creature_try_to_impact(long creature_index)
       damage_compute_damage_owner_from_object_index(creature_index, &damage.owner);
       damage.location = impact_location;
       damage.origin = impact_point;
-      damage.position = creature->object.bounding_center;
+      damage.epicenter = creature->object.bounding_center;
       object_cause_damage(&damage, impact_object_index, impact_node_index, impact_region_index, impact_material_index, &impact_normal);
     }
     if (destroy)

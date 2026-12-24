@@ -2,7 +2,7 @@
 
 struct s_runtime_state_globals
 {
-    bool valid;
+    bool locked;
     void *buffer;
     long size;
     unsigned long checksum;

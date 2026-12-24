@@ -28,8 +28,8 @@ class c_exponent_function_compact
 public:
     float evaluate(float value) const;
 private:
-    float m_lower;
-    float m_upper;
+    float m_amplitude_min;
+    float m_amplitude_max;
     float m_exponent;
 };
 
@@ -90,10 +90,10 @@ public:
         powers.w = 1.0f;
         powers.y *= value;
         powers.x *= powers.y;
-        return dot_product4d(&m_coefficients, &powers);
+        return dot_product4d(&m_basis_elements, &powers);
     }
 private:
-    real_vector4d m_coefficients;
+    real_vector4d m_basis_elements;
 };
 
 class c_spline2_function_compact : public c_spline_function_compact
@@ -101,9 +101,9 @@ class c_spline2_function_compact : public c_spline_function_compact
 public:
     float evaluate(float value) const;
 private:
-    float m_offset;
-    float m_scale;
-    float m_exponent;
+    float m_left_x;
+    float m_width;
+    float m_bias;
 };
 
 class c_transition_function_compact
@@ -111,12 +111,12 @@ class c_transition_function_compact
 public:
     float evaluate(float value) const
     {
-        return transition_function_evaluate(m_type, value) * (m_upper - m_lower) + m_lower;
+        return transition_function_evaluate(m_function_index, value) * (m_amplitude_max - m_amplitude_min) + m_amplitude_min;
     }
 private:
-    unsigned char m_type;
-    float m_lower;
-    float m_upper;
+    unsigned char m_function_index;
+    float m_amplitude_min;
+    float m_amplitude_max;
 };
 
 class c_linear_function_compact

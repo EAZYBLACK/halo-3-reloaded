@@ -94,7 +94,7 @@ struct s_visible_instances
     short region_cluster_bitvector_start_index;
     // Collection writes fade alpha; render_structure consumes this byte as lod.
     union { unsigned char alpha; unsigned char lod; };
-    unsigned long *visible_parts;
+    unsigned long *part_bitvector;
 };
 struct s_visible_clusters
 {
@@ -103,7 +103,7 @@ struct s_visible_clusters
     short pad4;
     unsigned short region_cluster;
     unsigned short mesh_index;
-    unsigned long *visible_parts;
+    unsigned long *part_bitvector;
 };
 
 struct s_visible_items
@@ -133,9 +133,9 @@ typedef char visible_lights_offset[(sizeof(void *) != 4 || offsetof(s_visible_it
 typedef char visible_skies_offset[(sizeof(void *) != 4 || offsetof(s_visible_items, skies) == 0x1f2a0) ? 1 : -1];
 typedef char visible_instances_offset[(sizeof(void *) != 4 || offsetof(s_visible_items, instances) == 103436) ? 1 : -1];
 typedef char visible_instance_size[(sizeof(void *) != 4 || sizeof(s_visible_instances) == 0x10) ? 1 : -1];
-typedef char visible_instance_parts_offset[(sizeof(void *) != 4 || offsetof(s_visible_instances, visible_parts) == 0xc) ? 1 : -1];
+typedef char visible_instance_parts_offset[(sizeof(void *) != 4 || offsetof(s_visible_instances, part_bitvector) == 0xc) ? 1 : -1];
 typedef char visible_cluster_size[(sizeof(void *) != 4 || sizeof(s_visible_clusters) == 0x10) ? 1 : -1];
-typedef char visible_cluster_parts_offset[(sizeof(void *) != 4 || offsetof(s_visible_clusters, visible_parts) == 0xc) ? 1 : -1];
+typedef char visible_cluster_parts_offset[(sizeof(void *) != 4 || offsetof(s_visible_clusters, part_bitvector) == 0xc) ? 1 : -1];
 typedef char visible_region_bitvectors_offset[(sizeof(void *) != 4 || offsetof(s_visible_items, region_cluster_bitvectors) == 0x1fac0) ? 1 : -1];
 
 #endif // VISIBILITY_VISIBLE_ITEMS_TYPES_H

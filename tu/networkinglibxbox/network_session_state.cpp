@@ -665,7 +665,7 @@ void c_network_session::idle_election()
                                 XNetConnect(insecure);
                             break;
                         }
-                        case _transport_secure_connection_connected:
+                        case _transport_secure_connection_established:
                             m_message_gateway->send_message_directed(&address, _network_message_type_election, sizeof(message), &message);
                             break;
                         }
@@ -796,7 +796,7 @@ void c_network_session::idle_host_handoff()
             managed_session_get_id(m_managed_session_index, &message.session_id);
             message.peer_index = (unsigned short)peer_index;
             memcpy(&message.address, &m_session_membership.m_current_membership.peers[peer_index].secure_address, sizeof(message.address));
-            send_message_to_all_peers(_session_message_transmission_type_direct, _network_message_type_host_handoff, sizeof(message), &message);
+            send_message_to_all_peers(_session_message_reliable, _network_message_type_host_handoff, sizeof(message), &message);
             state->handoff_initiated = true;
             state->handoff_initiated_time = network_session_state_time_get();
             state->acknowledged_peer_mask = 1 << m_session_membership.m_local_peer_index;

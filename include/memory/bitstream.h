@@ -193,13 +193,13 @@ public:
         if (index >= maximum_length)
         {
             string[maximum_length - 1] = 0;
-            m_error_occurred = true;
+            m_data_error_detected = true;
         }
     }
     __forceinline void write_string(const char *name, const char *string, long maximum_length)
     {
         unsigned long length = bitstream_strnlen(string, maximum_length);
-        m_encoded_value_bits += ((length ? maximum_length - 1 : 0) + 1) * 8;
+        m_potential_bit_position += ((length ? maximum_length - 1 : 0) + 1) * 8;
         for (long index = 0; index < maximum_length; index++)
         {
             unsigned char character = (unsigned char)string[index];
@@ -219,14 +219,14 @@ public:
         unsigned long quantized = quantize_real(
             value, minimum, maximum, size_in_bits, exact_midpoint, exact_endpoints);
         write_value_internal(quantized, size_in_bits);
-        m_encoded_value_bits += size_in_bits;
+        m_potential_bit_position += size_in_bits;
     }
     __forceinline void write_point3d(const char *name, const long_point3d *point, long axis_encoding_size_in_bits)
     {
         for (long axis = 0; axis < 3; axis++)
         {
             write_value_internal((unsigned long)point->n[axis], axis_encoding_size_in_bits);
-            m_encoded_value_bits += axis_encoding_size_in_bits;
+            m_potential_bit_position += axis_encoding_size_in_bits;
         }
     }
     void reset(long state);
@@ -244,13 +244,13 @@ public:
         if (m_data_size_alignment != 1 && m_data_size_alignment != 2 && m_data_size_alignment != 4)
             m_data_size_alignment = 1;
         m_state = 1; m_current.current_stream_bit_position = 0; m_current.current_memory_bit_position = 0;
-        m_position_stack_depth = 0; m_error_occurred = false; m_current.next_data = m_data; m_encoded_value_bits = 0;
+        m_position_stack_depth = 0; m_data_error_detected = false; m_current.next_data = m_data; m_potential_bit_position = 0;
         m_current.window = 0; m_current.window_bits_used = 0; m_number_of_bits_rewound = 0; m_number_of_position_resets = 0;
     }
     bool reading() const { return m_state == 2 || m_state == 3; }
     bool read_only_for_consistency() const { return m_state == 4; }
     bool overflowed() const { return m_current.current_stream_bit_position > m_data_size_bytes * 8; }
-    bool error_occurred() const { bool result = overflowed(); if (m_error_occurred) result = true; return result; }
+    bool error_occurred() const { bool result = overflowed(); if (m_data_error_detected) result = true; return result; }
     bool would_overflow(long size_in_bits) const
     {
         return m_current.current_stream_bit_position + size_in_bits > m_data_size_bytes * 8;
@@ -263,7 +263,7 @@ public:
     void append(const c_bitstream *was_writing)
     {
         write_bits_internal(was_writing->m_data, was_writing->m_current.current_stream_bit_position);
-        m_encoded_value_bits += was_writing->m_current.current_stream_bit_position;
+        m_potential_bit_position += was_writing->m_current.current_stream_bit_position;
         m_number_of_bits_rewound += was_writing->m_number_of_bits_rewound;
         m_number_of_position_resets += was_writing->m_number_of_position_resets;
     }
@@ -295,10 +295,10 @@ public:
     long m_data_size_bytes;
     long m_data_size_alignment;
     long m_state;
-    bool m_error_occurred;
+    bool m_data_error_detected;
     s_bitstream_position m_current;
     // Sum of the declared sizes of the quantized, point, axis and string values written; integers and bools are not counted.
-    long m_encoded_value_bits;
+    long m_potential_bit_position;
     long m_position_stack_depth;
     s_bitstream_position m_position_stack[4];
     long m_number_of_bits_rewound;

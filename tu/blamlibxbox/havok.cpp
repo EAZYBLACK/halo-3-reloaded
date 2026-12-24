@@ -850,7 +850,7 @@ void havok_load_from_game_state(long flags)
     iterator.begin((s_data_array *)TLS_IMPACT_DATA);
     while (iterator.next()) {
         c_impact *impact = iterator.get_datum();
-        if (impact->type != c_impact::type3 && impact->type != c_impact::type0)
+        if (impact->type != c_impact::_type_water && impact->type != c_impact::_type_friction)
             impact->physics_reference_count = 0;
     }
     data_delete_all(TLS_IMPACT_ARRAY_DATA);
@@ -929,17 +929,17 @@ __forceinline c_havok_entity_iterator::c_havok_entity_iterator(phys_world *world
     }
 __forceinline void c_havok_entity_iterator::begin()
 {
-        m_first_collections_done = false;
-        m_collection_index = -1;
+        m_active_islands_processed = false;
+        m_island_index = -1;
         m_entity_index = -1;
         m_iterating = true;
         g_num_entity_iterators_in_use++;
     }
 __forceinline phys_entity *c_havok_entity_iterator::get_entity()
 {
-        if (!m_first_collections_done)
-            return (*(m_world->m_active_islands.m_data + m_collection_index))->m_island_entities.m_data[m_entity_index];
-        return (*(m_world->m_inactive_islands.m_data + m_collection_index))->m_island_entities.m_data[m_entity_index];
+        if (!m_active_islands_processed)
+            return (*(m_world->m_active_islands.m_data + m_island_index))->m_island_entities.m_data[m_entity_index];
+        return (*(m_world->m_inactive_islands.m_data + m_island_index))->m_island_entities.m_data[m_entity_index];
     }
 __forceinline void c_havok_entity_iterator::end()
 {
@@ -1308,7 +1308,7 @@ void havok_object_new(long object_index)
     havok_memory_garbage_collect_locked();
     if (object->havok_component_index == -1 && havok_object_needs_physics(object_index, object->definition_index))
     {
-        object->m_physics_flags.set(_object_physics_phantom_active_bit, false);
+        object->m_physics_flags.set(_object_has_havok_shape_phantoms_bit, false);
         if (g_havok_monitor_globals.initialized_for_new_map)
         {
             if (!havok_can_allocate_space_for_instance_of_object_definition(object->definition_index))
@@ -2249,8 +2249,8 @@ static __forceinline float havok_impact_unreferenced_seconds(const c_impact *imp
 }
 static __forceinline bool havok_impact_recently_played_impulse_effect(const c_impact *impact)
 {
-    return impact->queued_tick != -1 &&
-        game_time_globals->time - impact->queued_tick <= havok_impact_game_seconds_to_ticks_round(k_impact_impulse_effect_recent_seconds);
+    return impact->last_collision_effect_game_time != -1 &&
+        game_time_globals->time - impact->last_collision_effect_game_time <= havok_impact_game_seconds_to_ticks_round(k_impact_impulse_effect_recent_seconds);
 }
 static __forceinline void havok_impact_update_score(c_impact *impact)
 {

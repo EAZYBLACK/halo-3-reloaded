@@ -159,9 +159,9 @@ static void *runtime_state_malloc(const char *, const char *, long bytes)
 struct c_font_cache_scope_lock {};
 struct s_lruv_cache { long hole_algorithm; };
 static s_lruv_cache lru;
-static struct { bool disabled; } g_font_globals;
+static struct { bool emergency_mode; } g_font_globals;
 static struct { void set(long) {} } g_font_cache_initialized;
-static struct { s_lruv_cache *pixel_lru; char *pixels; } cache;
+static struct { s_lruv_cache *character_cache; char *character_base_address; } cache;
 static auto *g_font_cache_globals = &cache;
 static void character_data_initialize() {}
 static void lruv_delete(s_lruv_cache *p)
@@ -177,13 +177,13 @@ bool test_font_pixels()
 {
     heap_frees = lru_deletes = 0;
     font_cache_initialize_pixels();
-    if (cache.pixels != arena + 16 || cache.pixel_lru != &lru)
+    if (cache.character_base_address != arena + 16 || cache.character_cache != &lru)
         return false;
     font_cache_pixels_delete();
-    if (cache.pixels || cache.pixel_lru || lru_deletes != 1)
+    if (cache.character_base_address || cache.character_cache || lru_deletes != 1)
         return false;
     font_cache_pixels_delete();
-    bool ok = !cache.pixels && !cache.pixel_lru && lru_deletes == 1 && !heap_frees;
+    bool ok = !cache.character_base_address && !cache.character_cache && lru_deletes == 1 && !heap_frees;
     printf("font pixels: %d heap frees, %d LRU deletes, repeated cleanup %s\n",
         heap_frees, lru_deletes, ok ? "passed" : "FAILED");
     return ok;

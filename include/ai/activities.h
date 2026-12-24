@@ -7,8 +7,8 @@ struct behavior_posture_info;
 behavior_posture_info *activities_try_and_get_posture(int key);
 
 struct s_activity_info {
-    long name;
-    long posture;
+    long type;
+    long default_behavior;
     long data[2];
 };
 extern const s_activity_info g_activity_info[];

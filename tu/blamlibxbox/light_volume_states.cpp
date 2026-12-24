@@ -65,8 +65,8 @@ void c_light_volume_states::update_states(unsigned long mask)
         if ((pending & 96) != 0)
         {
             const c_light_volume *volume = m_light_volume;
-            m_values[5] = volume->m_random_values[0];
-            m_values[6] = volume->m_random_values[1];
+            m_values[5] = volume->m_random_seed[0];
+            m_values[6] = volume->m_random_seed[1];
             m_values[7] = volume->m_offset;
         }
 

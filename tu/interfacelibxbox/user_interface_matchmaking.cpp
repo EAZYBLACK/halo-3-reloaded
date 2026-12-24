@@ -77,7 +77,7 @@ long user_interface_matchmaking_get_category_ids(long *__restrict category_ids)
             const s_network_session_matchmaking_hopper_list *list = parameters->matchmaking_hopper_list.get();
             if (list) {
                 for (long i = 0; i < 12; i++) {
-                    if ((long)list->category_populated_mask & (1 << i)) category_ids[count++] = i;
+                    if ((long)list->visible_category_mask & (1 << i)) category_ids[count++] = i;
                 }
             }
         }
@@ -251,15 +251,15 @@ bool user_interface_matchmaking_get_hopper_information(unsigned short id, s_hopp
         if (entry->identifier == id) {
           utf8_string_to_wchar_string((const utf8 *)value->hoppers[i].name, (wchar_t *)out, 32, 0);
           result = true;
-          out->id = entry->identifier;
+          out->hopper_identifier = entry->identifier;
           // The hopper information value holds the sign-extended category identifier.
-          out->value = (short)entry->category_identifier;
-          out->kind = entry->rich_presence_context_id;
-          out->number = entry->image_index;
+          out->category_identifier = (short)entry->category_identifier;
+          out->presence_hopper_identifier = entry->rich_presence_context_id;
+          out->image_index = entry->image_index;
           out->visible = entry->is_visible;
-          out->enabled = entry->is_playable;
+          out->is_playable = entry->is_playable;
           out->ranked = entry->is_ranked;
-          out->b3 = entry->experience_penalty_enabled;
+          out->has_xp_penalty = entry->experience_penalty_enabled;
           break;
         }
       }

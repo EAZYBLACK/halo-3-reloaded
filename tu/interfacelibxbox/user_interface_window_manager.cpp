@@ -341,7 +341,7 @@ public:
 namespace {
 static __forceinline long screenCount(const c_window_manager *stacks, e_window_index window_index)
 {
-    return stacks->m_screen_count[window_index];
+    return stacks->m_current_channel_count[window_index];
 }
 static __forceinline bool window_manager_screen_has_parent(c_gui_screen_widget *screen)
 {
@@ -414,10 +414,10 @@ c_gui_screen_widget *c_window_manager::get_responding_screen_in_window(e_control
     c_window_manager *screen_stacks = this;
     c_gui_screen_widget *result = 0;
     for (long screen_index = screenCount(screen_stacks, window_index) - 1; screen_index >= 0; --screen_index) {
-        if (screen_stacks->m_screens[window_index][screen_index]->get_responds_to_controller_events() &&
-            !screen_stacks->m_screens[window_index][screen_index]->transitioning_out()) {
-            if (screen_stacks->m_screens[window_index][screen_index]->controller_can_drive(controller_index)) {
-                result = screen_stacks->m_screens[window_index][screen_index];
+        if (screen_stacks->m_channels[window_index][screen_index]->get_responds_to_controller_events() &&
+            !screen_stacks->m_channels[window_index][screen_index]->transitioning_out()) {
+            if (screen_stacks->m_channels[window_index][screen_index]->controller_can_drive(controller_index)) {
+                result = screen_stacks->m_channels[window_index][screen_index];
                 break;
             } else {
                 break;
@@ -451,11 +451,11 @@ c_gui_screen_widget *c_window_manager::get_screen_by_name(e_window_index window_
 {
     c_window_manager *screen_stacks = this;
     c_gui_screen_widget *result = 0;
-    long screen_count = screen_stacks->m_screen_count[window_index].value;
+    long screen_count = screen_stacks->m_current_channel_count[window_index].value;
     __lwsync();
     for (long screen_index = screen_count - 1; screen_index >= 0; screen_index--) {
-        if (screen_stacks->m_screens[window_index][screen_index]->m_name == name) {
-            result = screen_stacks->m_screens[window_index][screen_index];
+        if (screen_stacks->m_channels[window_index][screen_index]->m_name == name) {
+            result = screen_stacks->m_channels[window_index][screen_index];
             break;
         }
     }
@@ -620,7 +620,7 @@ void user_interface_controller_initialize()
     for (e_controller_index controller_index = _controller0; controller_index != _controller_index_none;
          controller_index = window_manager_controller_next_switch(controller_index))
         user_interface_controller_reset(controller_index);
-    controller_globals->inhibited = false;
+    controller_globals->suppressed = false;
     window_manager_critical_section_enter(21);
     for (e_controller_index catalogue_index = _controller0; catalogue_index != _controller_index_none;
          catalogue_index = window_manager_controller_next(catalogue_index)) {
@@ -733,9 +733,9 @@ extern "C" bool window_manager_is_controller_ui_active(c_window_manager *window_
             if (window_index >= k_number_of_windows)
                 break;
             for (long screen_index = 0;
-                 !found && screen_index < window_manager_read_count(&window_manager->m_screen_count[window_index].value);
+                 !found && screen_index < window_manager_read_count(&window_manager->m_current_channel_count[window_index].value);
                  ++screen_index) {
-                c_gui_screen_widget *screen = window_manager->m_screens[window_index][screen_index];
+                c_gui_screen_widget *screen = window_manager->m_channels[window_index][screen_index];
                 if (screen && screen->controller_can_drive(controller_index)) {
                     long name = screen->m_name;
                     if (name != _string_id_observer_camera_list_screen && name != _string_id_observer_camera_list_splitscreen &&
@@ -761,10 +761,10 @@ extern "C" void window_manager_update_sound_fade(c_window_manager *state, unsign
     if (time)
     {
         float duration = state->m_fade_in ? 1900.0f : -2000.0f;
-        float delta = (float)(time - state->m_last_update_time) / duration;
+        float delta = (float)(time - state->m_last_milliseconds) / duration;
         state->m_fade = PIN(state->m_fade + delta, 0.0f, 1.0f);
     }
-    if (state->m_fade_in && user_interface_squad_exists() && !state->m_fade_held && !user_interface_squad_in_or_after_countdown())
+    if (state->m_fade_in && user_interface_squad_exists() && !state->m_fade_out_and_quit_campaign && !user_interface_squad_in_or_after_countdown())
         state->m_fade_in = false;
     bool muted = window_manager_bink_playback_active() && window_game_is_ui_shell();
     if (!muted)
@@ -792,7 +792,7 @@ long c_window_manager::locate_screen_definition_tag_by_name(long identifier)
         for (long i = 0; i < definition->screen_widgets.count(); i++) {
             const s_tag_reference *reference = &definition->screen_widgets[i];
             if (reference->index != -1 &&
-                TAG_GET('scn3', const s_core_widget_definition, reference->index)->name == identifier)
+                TAG_GET('scn3', const s_core_widget_definition, reference->index)->widget_identifier == identifier)
             {
                 result = reference->index;
                 break;
@@ -893,11 +893,11 @@ void c_window_manager::dispose_screen(c_gui_screen_widget *screen)
     }
     for (long window_index = k_number_of_windows - 1; window_index >= 0 && !screen_found; --window_index) {
         for (long screen_position = 0; screen_position < screenCount(screen_stacks, (e_window_index)window_index); ++screen_position) {
-            if (screen_stacks->m_screens[window_index][screen_position] == screen) {
+            if (screen_stacks->m_channels[window_index][screen_position] == screen) {
                 for (long position = screen_position; position < screenCount(screen_stacks, (e_window_index)window_index) - 1; ++position)
-                    screen_stacks->m_screens[window_index][position] = screen_stacks->m_screens[window_index][position + 1];
+                    screen_stacks->m_channels[window_index][position] = screen_stacks->m_channels[window_index][position + 1];
                 __lwsync();
-                _InterlockedExchangeAdd(&screen_stacks->m_screen_count[window_index].value, -1);
+                _InterlockedExchangeAdd(&screen_stacks->m_current_channel_count[window_index].value, -1);
                 screen_found = true;
                 break;
             }
@@ -917,7 +917,7 @@ void c_window_manager::reset_screens()
     c_window_manager *screen_stacks = this;
     for (long window_index = 0; window_index < k_number_of_windows; window_index++) {
         while (screenCount(screen_stacks, (e_window_index)window_index) > 0)
-            dispose_screen(screen_stacks->m_screens[window_index][0]);
+            dispose_screen(screen_stacks->m_channels[window_index][0]);
     }
 }
 
@@ -942,18 +942,18 @@ c_gui_screen_widget *c_window_manager::get_screen_below(e_window_index window_in
     c_gui_screen_widget *result = 0;
     c_gui_screen_widget *previous_screen = 0;
     long screen_index = 0;
-    long screen_count = screen_stacks->m_screen_count[window_index].value;
+    long screen_count = screen_stacks->m_current_channel_count[window_index].value;
     __lwsync();
     if (screen_count > 0) {
         do {
-            c_gui_screen_widget *current_screen = screen_stacks->m_screens[window_index][screen_index];
+            c_gui_screen_widget *current_screen = screen_stacks->m_channels[window_index][screen_index];
             if (current_screen == screen) {
                 result = previous_screen;
                 break;
             }
             previous_screen = current_screen;
             screen_index++;
-            screen_count = screen_stacks->m_screen_count[window_index].value;
+            screen_count = screen_stacks->m_current_channel_count[window_index].value;
             __lwsync();
         } while (screen_index < screen_count);
     }
@@ -966,10 +966,10 @@ c_gui_screen_widget *c_window_manager::get_screen_above(e_window_index window_in
     c_window_manager *screen_stacks = this;
     c_gui_screen_widget *result = 0;
     c_gui_screen_widget *previous_screen = 0;
-    long screen_count = screen_stacks->m_screen_count[window_index].value;
+    long screen_count = screen_stacks->m_current_channel_count[window_index].value;
     __lwsync();
     for (long screen_index = screen_count - 1; screen_index >= 0; screen_index--) {
-        c_gui_screen_widget *current_screen = screen_stacks->m_screens[window_index][screen_index];
+        c_gui_screen_widget *current_screen = screen_stacks->m_channels[window_index][screen_index];
         if (current_screen == screen) {
             result = previous_screen;
             break;
@@ -981,11 +981,11 @@ c_gui_screen_widget *c_window_manager::get_screen_above(e_window_index window_in
 __forceinline bool c_gui_pregame_setup_manager::handle_dialog_result(const c_dialog_result_message *dialog_result_message)
     {
         if (dialog_result_message->get_dialog_result() == 0) {
-            user_interface_networking_set_session_advertisement(m_advertisement_mode);
-            if (m_advertisement_mode == _network_advertise_xbox_live_open ||
-                m_advertisement_mode == _network_advertise_xbox_live_friends_only ||
-                m_advertisement_mode == _network_advertise_xbox_live_invite_only) {
-                global_preferences_set_xbox_live_private_privacy_setting(m_advertisement_mode);
+            user_interface_networking_set_session_advertisement(m_network_mode_change_request);
+            if (m_network_mode_change_request == _network_advertise_xbox_live_open ||
+                m_network_mode_change_request == _network_advertise_xbox_live_friends_only ||
+                m_network_mode_change_request == _network_advertise_xbox_live_invite_only) {
+                global_preferences_set_xbox_live_private_privacy_setting(m_network_mode_change_request);
             }
             if (dialog_result_message->get_dispose_on_success_screen_index() != -1) {
                 c_gui_screen_widget *screen = g_window_manager.get_screen_by_screen_index(dialog_result_message->get_dispose_on_success_screen_index());
@@ -1029,7 +1029,7 @@ bool window_manager_handle_dialog_result_message(const c_dialog_result_message *
 }
 static __forceinline short window_manager_get_render_depth_bias(c_gui_widget *widget)
 {
-    return (short)widget->get_core_definition()->font;
+    return (short)widget->get_core_definition()->render_depth_bias;
 }
 // @address 0x499a90 window_manager_assemble_widget_render_data
 extern "C" void window_manager_assemble_widget_render_data(const rectangle2d *viewport_bounds, c_gui_widget *widget,
@@ -1097,9 +1097,9 @@ extern "C" void window_manager_render_window(
         s_font_cache_thread_state font_lock;
         font_cache_lock(&font_lock);
         window_manager_dispose_unused_bitmaps(&g_gui_custom_bitmap_storage_data.data);
-        memcpy(&stacks->m_window_bounds[window_index], window_bounds, sizeof(rectangle2d));
+        memcpy(&stacks->m_last_known_viewport_bounds[window_index], window_bounds, sizeof(rectangle2d));
         for (long screen_position = 0; screen_position < screenCount(stacks, window_index); screen_position++) {
-            c_gui_screen_widget *screen = stacks->m_screens[window_index][screen_position];
+            c_gui_screen_widget *screen = stacks->m_channels[window_index][screen_position];
             if (screen)
                 screen_indices[screen_count++] = screen->get_screen_index();
         }
@@ -1115,7 +1115,7 @@ extern "C" void window_manager_render_window(
             if (screen_handle && screen_handle->screen) {
                 screen_handle->screen->update_render();
                 s_window_manager_screen_render_data *render_state = window_manager_screen_get_render_state(screen_handle->screen);
-                if (render_state && memcmp(&render_state->render_bounds, window_bounds, sizeof(rectangle2d)) == 0) {
+                if (render_state && memcmp(&render_state->built_for_viewport_bounds, window_bounds, sizeof(rectangle2d)) == 0) {
                     memcpy(snapshot.render_data_buffer, render_state->render_data_buffer, render_state->current_buffer_offset);
                     snapshot.buffer_size = render_state->current_buffer_offset;
                     memcpy(snapshot.render_list, render_state->render_list, sizeof(snapshot.render_list));
@@ -1255,29 +1255,29 @@ void c_window_manager::insert_screen_after_named_screen(e_window_index window_in
     bool inserted = false;
     if (name == _string_id_bottom_most) {
         for (long screen_index = screenCount(screen_stacks, window_index); screen_index > 0; screen_index--)
-            screen_stacks->m_screens[window_index][screen_index] = screen_stacks->m_screens[window_index][screen_index - 1];
-        screen_stacks->m_screens[window_index][0] = screen;
+            screen_stacks->m_channels[window_index][screen_index] = screen_stacks->m_channels[window_index][screen_index - 1];
+        screen_stacks->m_channels[window_index][0] = screen;
         __lwsync();
-        _InterlockedExchangeAdd(&screen_stacks->m_screen_count[window_index].value, 1);
+        _InterlockedExchangeAdd(&screen_stacks->m_current_channel_count[window_index].value, 1);
         inserted = true;
     } else if (name != _string_id_top_most) {
         for (long screen_index = 0; screen_index < screenCount(screen_stacks, window_index); screen_index++) {
-            c_gui_screen_widget *current_screen = screen_stacks->m_screens[window_index][screen_index];
+            c_gui_screen_widget *current_screen = screen_stacks->m_channels[window_index][screen_index];
             if (current_screen->m_name == name && !current_screen->transitioning_out()) {
                 for (long shift_index = screenCount(screen_stacks, window_index); shift_index > screen_index + 1; shift_index--)
-                    screen_stacks->m_screens[window_index][shift_index] = screen_stacks->m_screens[window_index][shift_index - 1];
-                screen_stacks->m_screens[window_index][screen_index + 1] = screen;
+                    screen_stacks->m_channels[window_index][shift_index] = screen_stacks->m_channels[window_index][shift_index - 1];
+                screen_stacks->m_channels[window_index][screen_index + 1] = screen;
                 __lwsync();
-                _InterlockedExchangeAdd(&screen_stacks->m_screen_count[window_index].value, 1);
+                _InterlockedExchangeAdd(&screen_stacks->m_current_channel_count[window_index].value, 1);
                 inserted = true;
                 break;
             }
         }
     }
     if (!inserted) {
-        screen_stacks->m_screens[window_index][screenCount(screen_stacks, window_index)] = screen;
+        screen_stacks->m_channels[window_index][screenCount(screen_stacks, window_index)] = screen;
         __lwsync();
-        _InterlockedExchangeAdd(&screen_stacks->m_screen_count[window_index].value, 1);
+        _InterlockedExchangeAdd(&screen_stacks->m_current_channel_count[window_index].value, 1);
     }
 }
 
@@ -1739,7 +1739,7 @@ extern "C" bool window_manager_is_controller_input_suppressed(c_window_manager *
     c_gui_screen_widget *responding_screen = window_manager->get_responding_screen(controller_index, 0);
     c_gui_screen_widget *start_menu = window_manager->get_screen_by_name(_console_window, _start_menu_string_start_menu);
     c_window_manager *screen_stacks = window_manager;
-    bool result = true; result = result && screen_stacks->m_fade_held != 0;
+    bool result = true; result = result && screen_stacks->m_fade_out_and_quit_campaign != 0;
     if (responding_screen &&
         (responding_screen->m_name == _player_select_string_scoreboard ||
          responding_screen->m_name == _string_id_scoreboard_half))
@@ -1750,7 +1750,7 @@ extern "C" bool window_manager_is_controller_input_suppressed(c_window_manager *
     {
         result = result || responding_screen != 0;
         result = result || start_menu != 0;
-        result = result || screen_stacks->m_controller_screen_counts[controller_index] <= 1;
+        result = result || screen_stacks->m_had_ui_frames_ago[controller_index] <= 1;
     }
     return result;
 }
@@ -1759,7 +1759,7 @@ static __forceinline void window_manager_update_last_input_time()
 {
     long milliseconds = g_user_interface_globals.milliseconds.peek();
     __lwsync();
-    _InterlockedExchange(&g_user_interface_globals.last_input.value, milliseconds);
+    _InterlockedExchange(&g_user_interface_globals.last_event_handled_milliseconds.value, milliseconds);
 }
 static __forceinline void window_manager_accept_sign_in_dialog(e_controller_index controller)
 {
@@ -1788,7 +1788,7 @@ static __forceinline bool window_manager_screen_accepts_any_controller(long scre
 void c_window_manager::handle_global_controller_event(s_event_record *event)
 {
     c_window_manager *screen_stacks = this;
-    if (g_user_interface_globals.exit_start_time != -1 || screen_stacks->m_fade_held)
+    if (g_user_interface_globals.user_interface_shutdown_start_time != -1 || screen_stacks->m_fade_out_and_quit_campaign)
         return;
     e_window_index window_index;
     c_gui_screen_widget *screen = g_window_manager.get_responding_screen(event->controller, &window_index);
@@ -1897,11 +1897,11 @@ c_gui_screen_widget *c_window_manager::load_screen(
             font_cache_lock(&font_state);
             long found_count = 0;
             for (long screen_position = screenCount(screen_stacks, window_index) - 1; screen_position >= 0; screen_position--) {
-                c_gui_screen_widget *existing_screen = screen_stacks->m_screens[window_index][screen_position];
+                c_gui_screen_widget *existing_screen = screen_stacks->m_channels[window_index][screen_position];
                 if (existing_screen->m_name == message->get_screen_name()) {
                     if (found_count == 0) {
                         if (!existing_screen->transitioning_out())
-                            screen_stacks->m_screens[window_index][screen_position]->transition_out_with_transition_type(0, message->get_transition_type());
+                            screen_stacks->m_channels[window_index][screen_position]->transition_out_with_transition_type(0, message->get_transition_type());
                     }
                     else {
                         window_manager->dispose_screen(existing_screen);
@@ -2040,7 +2040,7 @@ void c_window_manager::process_unhandled_events(unsigned long current_millisecon
             g_window_manager.load_screen(controller, false, (const c_load_screen_message *)current, current->get_window());
             remove = true;
             break;
-        case _message_type_dialog_result:
+        case _message_type_screen_custom:
             remove = window_manager_handle_dialog_result_message((const c_dialog_result_message *)current);
             break;
         }
@@ -2127,7 +2127,7 @@ static void window_manager_rescale_widget_tree(c_gui_widget *widget)
         real_rectangle2d bounds;
         widget->get_current_bounds(&bounds);
         scale_and_position_rectangle_for_display_resolution(
-            widget->m_type, &bounds, (e_widget_anchoring)definition->unknown);
+            widget->m_type, &bounds, (e_widget_anchoring)definition->scaled_anchoring);
         definition->current_bounds = bounds;
     }
     for (c_gui_widget *child = widget->get_children(); child != 0; child = child->get_next())
@@ -2148,9 +2148,9 @@ void c_window_manager::update(unsigned long current_milliseconds)
         for (long controller_index = 0; controller_index < 4; controller_index++)
         {
             if (get_responding_screen((e_controller_index)controller_index, 0))
-                screen_stacks->m_controller_screen_counts[controller_index] = 0;
+                screen_stacks->m_had_ui_frames_ago[controller_index] = 0;
             else
-                screen_stacks->m_controller_screen_counts[controller_index]++;
+                screen_stacks->m_had_ui_frames_ago[controller_index]++;
         }
         for (long window_index = 0; window_index < k_number_of_windows; window_index++)
         {
@@ -2158,15 +2158,15 @@ void c_window_manager::update(unsigned long current_milliseconds)
             {
                 const c_message *message = 0;
                 bool more = user_interface_messaging_get_next_message(
-                    screen_stacks->m_screens[window_index][screen_index]->m_name,
+                    screen_stacks->m_channels[window_index][screen_index]->m_name,
                     k_any_controller, (e_window_index)window_index, &message);
                 while (more)
                 {
                     const c_message *next_message = message;
                     more = user_interface_messaging_get_next_message(
-                        screen_stacks->m_screens[window_index][screen_index]->m_name,
+                        screen_stacks->m_channels[window_index][screen_index]->m_name,
                         k_any_controller, (e_window_index)window_index, &next_message);
-                    if (screen_stacks->m_screens[window_index][screen_index]->process_message(message))
+                    if (screen_stacks->m_channels[window_index][screen_index]->process_message(message))
                     {
                         user_interface_messaging_pop(message);
                         message->~c_message();
@@ -2181,11 +2181,11 @@ void c_window_manager::update(unsigned long current_milliseconds)
         {
             for (long screen_index = 0; screen_index < screenCount(screen_stacks, (e_window_index)window_index); screen_index++)
             {
-                if (!screen_stacks->m_screens[window_index][screen_index]->transitioning_out())
+                if (!screen_stacks->m_channels[window_index][screen_index]->transitioning_out())
                 {
-                    gui_screen_widget_reload_and_update_datasources(screen_stacks->m_screens[window_index][screen_index]);
-                    screen_stacks->m_screens[window_index][screen_index]->update(current_milliseconds);
-                    screen_stacks->m_screens[window_index][screen_index]->swap_display_group_block();
+                    gui_screen_widget_reload_and_update_datasources(screen_stacks->m_channels[window_index][screen_index]);
+                    screen_stacks->m_channels[window_index][screen_index]->update(current_milliseconds);
+                    screen_stacks->m_channels[window_index][screen_index]->swap_display_group_block();
                 }
             }
         }
@@ -2203,7 +2203,7 @@ void c_window_manager::update(unsigned long current_milliseconds)
                 for (long window_index = 0; window_index < k_number_of_windows; window_index++)
                 {
                     for (long screen_index = 0; screen_index < screenCount(screen_stacks, (e_window_index)window_index); screen_index++)
-                        window_manager_rescale_widget_tree(screen_stacks->m_screens[window_index][screen_index]);
+                        window_manager_rescale_widget_tree(screen_stacks->m_channels[window_index][screen_index]);
                 }
             }
             s_last_ui_render_width = cur_ui_w;
@@ -2229,18 +2229,18 @@ void c_window_manager::update(unsigned long current_milliseconds)
 #else
                 window_manager_render_font_cache_lock font_lock;
 #endif
-                screen_stacks->m_screens[window_index][screen_index]->update_animation(current_milliseconds);
-                screen_stacks->m_screens[window_index][screen_index]->update_render_state(current_milliseconds);
-                c_gui_screen_widget *screen = screen_stacks->m_screens[window_index][screen_index];
+                screen_stacks->m_channels[window_index][screen_index]->update_animation(current_milliseconds);
+                screen_stacks->m_channels[window_index][screen_index]->update_render_state(current_milliseconds);
+                c_gui_screen_widget *screen = screen_stacks->m_channels[window_index][screen_index];
                 s_window_manager_screen_render_data *render_state = window_manager_screen_get_render_state(screen);
                 if (render_state)
                 {
                     e_controller_index controller_index = screen->get_driving_controller();
                     render_state->current_buffer_offset = 0;
                     render_state->current_count = 0;
-                    memcpy(&render_state->render_bounds, &screen_stacks->m_window_bounds[window_index], sizeof(rectangle2d));
+                    memcpy(&render_state->built_for_viewport_bounds, &screen_stacks->m_last_known_viewport_bounds[window_index], sizeof(rectangle2d));
                     if (screen->should_render(0))
-                        window_manager_assemble_widget_render_data(&screen_stacks->m_window_bounds[window_index],
+                        window_manager_assemble_widget_render_data(&screen_stacks->m_last_known_viewport_bounds[window_index],
                             screen, render_state, controller_index);
                     long render_count = render_state->current_count;
                     if (render_count > 0)
@@ -2256,9 +2256,9 @@ void c_window_manager::update(unsigned long current_milliseconds)
             {
                 for (long screen_index = 0; screen_index < screenCount(screen_stacks, (e_window_index)window_index); screen_index++)
                 {
-                    if (screen_stacks->m_screens[window_index][screen_index]->can_all_children_be_disposed())
+                    if (screen_stacks->m_channels[window_index][screen_index]->can_all_children_be_disposed())
                     {
-                        dispose_screen(screen_stacks->m_screens[window_index][screen_index]);
+                        dispose_screen(screen_stacks->m_channels[window_index][screen_index]);
                         screen_disposed = true;
                         break;
                     }
@@ -2267,7 +2267,7 @@ void c_window_manager::update(unsigned long current_milliseconds)
         } while (screen_disposed);
         window_manager_update_sound_fade(fade_state, current_milliseconds);
     }
-    if (fade_state->m_fade_held)
+    if (fade_state->m_fade_out_and_quit_campaign)
     {
         float fade = fade_state->m_fade;
         if (fade == 1.0f)
@@ -2278,13 +2278,13 @@ void c_window_manager::update(unsigned long current_milliseconds)
         {
             const c_network_session_parameters *parameters = session->get_session_parameters();
             if (parameters->m_parameters.request_campaign_quit.get_allowed())
-                join_in_progress = parameters->m_parameters.request_campaign_quit.get()->quit_request_type != 0;
+                join_in_progress = parameters->m_parameters.request_campaign_quit.get()->quit_reason != 0;
         }
         if (!join_in_progress && !network_squad_session_get_matchmaking_tip(1, -1))
-            fade_state->m_fade_held = false;
+            fade_state->m_fade_out_and_quit_campaign = false;
         }
     }
-    fade_state->m_last_update_time = current_milliseconds;
+    fade_state->m_last_milliseconds = current_milliseconds;
 }
 
 static __forceinline unsigned long window_manager_get_ui_milliseconds()
@@ -2294,16 +2294,16 @@ static __forceinline unsigned long window_manager_get_ui_milliseconds()
 }
 
 __forceinline c_window_manager::c_window_manager() :
-    m_last_update_time(window_manager_get_ui_milliseconds()),
+    m_last_milliseconds(window_manager_get_ui_milliseconds()),
     m_script_thread_index(NONE),
     m_fade(0.0f),
     m_fade_in(false),
-    m_fade_held(false)
+    m_fade_out_and_quit_campaign(false)
 {
     for (long window_index = 0; window_index < k_number_of_windows; window_index++)
-        m_screen_count[window_index].set(0);
+        m_current_channel_count[window_index].set(0);
     for (long controller_index = 0; controller_index < 4; controller_index++)
-        m_controller_screen_counts[controller_index] = 0;
+        m_had_ui_frames_ago[controller_index] = 0;
 }
 
 c_window_manager g_window_manager;

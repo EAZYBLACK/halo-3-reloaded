@@ -394,10 +394,10 @@ extern "C" bool cloth_is_update_due(long index)
                     if (cloth_user_is_active(user)) {
                         const s_director_storage *director = &tls_director_globals()->directors[user];
                         real_point3d camera;
-                        float offset = -tls_director_globals()->directors[user].get_director()->stored_command.focus_distance;
-                        camera.x = director->get_director()->stored_command.position.x + offset * director->get_director()->stored_command.forward.i;
-                        camera.y = director->get_director()->stored_command.position.y + offset * director->get_director()->stored_command.forward.j;
-                        camera.z = director->get_director()->stored_command.position.z + offset * director->get_director()->stored_command.forward.k;
+                        float offset = -tls_director_globals()->directors[user].get_director()->m_last_observer_command.focus_distance;
+                        camera.x = director->get_director()->m_last_observer_command.focus_position.x + offset * director->get_director()->m_last_observer_command.forward.i;
+                        camera.y = director->get_director()->m_last_observer_command.focus_position.y + offset * director->get_director()->m_last_observer_command.forward.j;
+                        camera.z = director->get_director()->m_last_observer_command.focus_position.z + offset * director->get_director()->m_last_observer_command.forward.k;
                         float scale = observer_get_globals()->blocks[user].camera_result.field_of_view_scale;
                         if (cloth_distance(&cloth->sorting_position, &camera) * scale < distance)
                             distance = cloth_distance(&cloth->sorting_position, &camera) * scale;

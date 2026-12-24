@@ -17,16 +17,16 @@ extern "C" long render_transparents_compute_side_votes(unsigned short index_a, u
 // 2007 build).
 struct s_transparent_types
 {
-    bool has_plane;
-    float sort_key;
-    real_point3d position;
+    bool use_plane;
+    float z_sort;
+    real_point3d centroid;
     real_plane3d plane;
     long sort_layer;
-    real_point3d sample_points[9];
-    float radius;
+    real_point3d anchor_points[9];
+    float importance;
     void (*render_callback)(const void *, long);
     const void *render_data;
-    long user_data;
+    long user_context;
 };
 
 // The sorted element order (March c_sorter<s_transparent_types, 1024>: get_order_entry, set_count, clear), which
@@ -71,7 +71,7 @@ public:
 // One saved transparent count per push_marker (March k_max_number_of_transparency_markers is 6).
 struct s_transparency_marker
 {
-    unsigned short first_transparent_index;
+    unsigned short starting_transparent_index;
 };
 
 // c_transparency_renderer (render_transparents.obj in the March 2007 build, which also has add_element and sort;
@@ -92,12 +92,12 @@ public:
     static __forceinline void push_marker()
     {
         ++m_current_marker_index;
-        m_markers[m_current_marker_index].first_transparent_index = (unsigned short)m_total_transparent_count;
+        m_markers[m_current_marker_index].starting_transparent_index = (unsigned short)m_total_transparent_count;
         transparent_sorted_order.set_count((unsigned short)m_total_transparent_count);
     }
     static __forceinline void pop_marker()
     {
-        m_total_transparent_count = m_markers[m_current_marker_index].first_transparent_index;
+        m_total_transparent_count = m_markers[m_current_marker_index].starting_transparent_index;
         --m_current_marker_index;
         transparent_sorted_order.set_count((unsigned short)m_total_transparent_count);
     }

@@ -133,9 +133,9 @@ extern "C" long light_volume_system_new(unsigned char type, long effect_index, l
         system->m_priority = type;
         system->m_effect_index = handle;
         system->m_event_block_index = pad8;
-        system->m_part_block_index = pad_a;
+        system->m_event_counter = pad_a;
         system->m_first_location_index = -1;
-        system->first_person_type = pad_1a;
+        system->m_camera_mode = pad_1a;
         system->m_first_person_flags = -1;
         system->m_lod = 0;
         system->set_should_live(true);
@@ -225,15 +225,15 @@ long c_light_volume::create(unsigned char type, long location, long definition, 
         long index = ::datum_new((s_data_array *)g_light_volume_data);
         c_light_volume *volume = c_light_volume::get(index);
         volume->m_location_index = location;
-        volume->m_next_light_volume_index = -1;
+        volume->m_next_sibling_index = -1;
         volume->m_definition_index = definition;
         volume->m_flags = 0;
         light_volumes_set_uninitialized(&volume->m_length);
         light_volumes_set_uninitialized(&volume->m_density);
         light_volumes_set_uninitialized(&volume->m_profile_length);
-        volume->m_random_seed = seed;
+        volume->m_random_seed_starter = seed;
         for (long i = 0; i < 2; ++i)
-            volume->m_random_values[i] = _real_random_range(&volume->m_random_seed, 0.0f, 1.0f);
+            volume->m_random_seed[i] = _real_random_range(&volume->m_random_seed_starter, 0.0f, 1.0f);
         volume->m_gpu_light_volume_index = c_light_volume_gpu::create(type, index);
         if (volume->m_gpu_light_volume_index == -1)
         {
@@ -256,8 +256,8 @@ void c_light_volume::destroy(long light_volume_index)
     c_light_volume *light_volume = get(light_volume_index);
     if (light_volume->m_gpu_light_volume_index != -1)
         c_light_volume_gpu::destroy(light_volume->m_gpu_light_volume_index);
-    if (light_volume->m_next_light_volume_index != -1)
-        c_light_volume::destroy(light_volume->m_next_light_volume_index);
+    if (light_volume->m_next_sibling_index != -1)
+        c_light_volume::destroy(light_volume->m_next_sibling_index);
     ::datum_delete((s_data_array *)g_light_volume_data, light_volume_index);
 }
 
@@ -275,7 +275,7 @@ void c_light_volume_system::query_effect(float dt)
 {
     if (!(dt <= 0.0f))
         effect_update_light_volume_system(this, dt);
-    unsigned long status = effect_get_event_status(m_effect_index, m_event_block_index, m_part_block_index, &m_age);
+    unsigned long status = effect_get_event_status(m_effect_index, m_event_block_index, m_event_counter, &m_age);
     if (status >= 1) {
         if (status != 1)
             set_should_live(false);
@@ -299,7 +299,7 @@ void c_light_volume_system::frame_advance(float dt)
         {
             c_light_volume *volume = c_light_volume::get(volume_index);
             volume->frame_advance(dt, &states);
-            volume_index = volume->m_next_light_volume_index;
+            volume_index = volume->m_next_sibling_index;
         }
         location_index = location->m_sibling_index;
     }
@@ -310,7 +310,7 @@ void c_light_volume_system::frame_advance(float dt)
 extern "C" void light_volume_system_render(c_light_volume_system *system, long user_index, long pass)
 {
     bool visible = true;
-    long mode = system->first_person_type;
+    long mode = system->m_camera_mode;
     bool user_bit = (system->m_first_person_flags & (1 << user_index)) != 0;
     if ((mode == 1 && !user_bit) || (mode == 2 && user_bit))
         visible = false;
@@ -328,7 +328,7 @@ extern "C" void light_volume_system_render(c_light_volume_system *system, long u
                 {
                     c_light_volume *volume = c_light_volume::get(volume_index);
                     volume->submit();
-                    volume_index = volume->m_next_light_volume_index;
+                    volume_index = volume->m_next_sibling_index;
                 }
             }
             location_index = location->m_sibling_index;
@@ -399,7 +399,7 @@ extern "C" long light_volume_location_new(unsigned char type, unsigned long hand
             if (light_volume_index != -1)
             {
                 if (previous)
-                    previous->m_next_light_volume_index = light_volume_index;
+                    previous->m_next_sibling_index = light_volume_index;
                 else
                     location->m_light_volume_index = light_volume_index;
                 previous = c_light_volume::get(light_volume_index);

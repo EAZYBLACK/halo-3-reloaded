@@ -51,10 +51,10 @@ struct s_render_visibility_collection_globals;
 struct rasterizer_vertex_world;
 struct s_lens_flare_render_parameters
 {
-    float alpha;
+    float brightness;
     float rotation;
-    float size;
-    real_vector3d incident_direction;
+    float radius;
+    real_vector3d flare_to_eye;
     real_vector3d camera_forward;
     real_vector3d camera_up;
     real_vector3d camera_left;
@@ -509,8 +509,8 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long definition_index
     cross_product3d(&camera->up, &camera->forward, &parameters->camera_left);
     normalize3d(&parameters->camera_left);
 
-    negate_vector3d(&flare_offset, &parameters->incident_direction);
-    normalize3d(&parameters->incident_direction);
+    negate_vector3d(&flare_offset, &parameters->flare_to_eye);
+    normalize3d(&parameters->flare_to_eye);
 
     if (definition->far_fade_begin != definition->far_fade_end)
     {
@@ -526,7 +526,7 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long definition_index
 
     if (definition->falloff_angle != definition->cutoff_angle)
     {
-        float cos_angle = PIN(dot_product3d(&flare->direction, &parameters->incident_direction), -1.0f, 1.0f);
+        float cos_angle = PIN(dot_product3d(&flare->direction, &parameters->flare_to_eye), -1.0f, 1.0f);
         float angle = acosf(cos_angle);
         if (angle > definition->falloff_angle)
         {
@@ -537,7 +537,7 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long definition_index
     incident_intensity *= PIN(unknown_scale, 0.0f, 1.0f);
     incident_intensity *= occlusion_factor;
 
-    if (!TEST_BIT(definition->flags, 0))
+    if (!TEST_BIT(definition->animation_flags, 0))
     {
         dword seed = lens_flare_index;
         seed >>= 5;
@@ -663,12 +663,12 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long definition_index
 
             real_vector4d *out_color = &parameters->color;
             parameters->rotation = rotation;
-            parameters->size = size;
+            parameters->radius = size;
             out_color->i = reflection_color.red;
             out_color->j = reflection_color.green;
             out_color->k = reflection_color.blue;
             out_color->l = 1.0f;
-            parameters->alpha = alpha;
+            parameters->brightness = alpha;
             valid = true;
         }
     }
@@ -788,7 +788,7 @@ extern "C" void lens_flare_render(int user_index, int lens_flare_index, float oc
                 if ((unsigned char)screen_space)
                 {
                     if (reflection->flags & 4)
-                        parameters.size *= occlusion_factor;
+                        parameters.radius *= occlusion_factor;
                     real_vector4d position;
                     position.i = projected_point.i;
                     position.j = projected_point.j;
@@ -797,14 +797,14 @@ extern "C" void lens_flare_render(int user_index, int lens_flare_index, float oc
                     real_vector4d size;
                     size.i = projected_size.i;
                     size.j = projected_size.j;
-                    size.k = parameters.size;
+                    size.k = parameters.radius;
                     ((D3DDevice *)c_rasterizer::get_device())->SetVertexShaderConstantF(241, size.n, 1);
                     ((D3DDevice *)c_rasterizer::get_device())->SetPixelShaderConstantF(51, parameters.color.n, 1);
-                    float animation_speed = !(reflection->animation_speed > 0.0001f) ? 4.0f : reflection->animation_speed;
+                    float animation_speed = !(reflection->tint_power > 0.0001f) ? 4.0f : reflection->tint_power;
                     if (query != -1)
                         D3DDevice_BeginConditionalRendering((D3DDevice *)c_rasterizer::get_device(), query);
                     rasterizer_draw_screen_bitmap(k_screen_bitmap_quad_vertices, definition->bitmap.index, reflection->bitmap_index,
-                        parameters.alpha, reflection->tint_modulation_factor, animation_speed);
+                        parameters.brightness, reflection->tint_modulation_factor, animation_speed);
                     if (query != -1)
                         D3DDevice_EndConditionalRendering((D3DDevice *)c_rasterizer::get_device());
                 }
@@ -812,7 +812,7 @@ extern "C" void lens_flare_render(int user_index, int lens_flare_index, float oc
                 {
                     float cosine = (float)cos((double)parameters.rotation);
                     float sine = (float)sin((double)parameters.rotation);
-                    parameters.size /= pow(2.0f, (float)definition->exposure);
+                    parameters.radius /= pow(2.0f, (float)definition->occlusion_inner_radius_scale_enum);
                     if (!rasterizer_tiling_get_state()->enabled)
                     {
                         rectangle2d window = c_player_view::get_current()->render_camera_state.window_pixel_bounds;
@@ -824,8 +824,8 @@ extern "C" void lens_flare_render(int user_index, int lens_flare_index, float oc
                             render_lens_flares_normalized_to_pixel(1.0f - projected_point.j, window.y0, window_height));
                         real_vector2d size;
                         set_real_vector2d(&size,
-                            render_lens_flares_half_pixel_extent(window_width, projected_size.i) * parameters.size,
-                            render_lens_flares_half_pixel_extent(window_height, projected_size.j) * parameters.size);
+                            render_lens_flares_half_pixel_extent(window_width, projected_size.i) * parameters.radius,
+                            render_lens_flares_half_pixel_extent(window_height, projected_size.j) * parameters.radius);
                         rectangle2d bounds;
                         render_lens_flares_set_rectangle2d(&bounds,
                             (short)(center.x - size.i), (short)(center.y - size.j),
@@ -834,12 +834,12 @@ extern "C" void lens_flare_render(int user_index, int lens_flare_index, float oc
                         flare->age = MAX(area, 1);
                     }
                     real_vector3d up;
-                    safe_generate_orthogonal_vector_up(&parameters.incident_direction, &up, &parameters.camera_left);
+                    safe_generate_orthogonal_vector_up(&parameters.flare_to_eye, &up, &parameters.camera_left);
                     real_matrix4x3 matrix;
-                    matrix4x3_rotation_from_vectors(&matrix, &parameters.incident_direction, &up);
+                    matrix4x3_rotation_from_vectors(&matrix, &parameters.flare_to_eye, &up);
                     matrix.position = flare->position;
-                    float width = aspect_ratio.i * parameters.size;
-                    float height = aspect_ratio.j * parameters.size;
+                    float width = aspect_ratio.i * parameters.radius;
+                    float height = aspect_ratio.j * parameters.radius;
                     real_point3d points[4];
                     points[0].x = 0.0f; points[0].y = -width; points[0].z = -height;
                     points[1].x = 0.0f; points[1].y = -width; points[1].z = height;
@@ -852,7 +852,7 @@ extern "C" void lens_flare_render(int user_index, int lens_flare_index, float oc
                         matrix4x3_transform_point(&matrix, &points[index], &vertices[index].position);
                         if (definition->orientation != 2)
                         {
-                            real_vector3d direction = definition->orientation == 0 ? parameters.incident_direction : flare->direction;
+                            real_vector3d direction = definition->orientation == 0 ? parameters.flare_to_eye : flare->direction;
                             point_from_line3d(&vertices[index].position, &direction,
                                 definition->direction_offset, &vertices[index].position);
                         }

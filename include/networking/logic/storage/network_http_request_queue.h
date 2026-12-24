@@ -24,7 +24,7 @@ public:
 private:
     c_static_string<256> m_url;
     e_http_request_type m_request_type;
-    bool m_hash_valid;
+    bool m_has_file_hash;
     s_network_http_request_hash m_hash;
     c_static_string<1024> m_extra_headers;
     c_http_post_source m_post_source;
@@ -32,14 +32,14 @@ private:
 
 enum e_network_http_request_state {
     _network_http_request_state_none,
-    _network_http_request_state_started
+    _network_http_request_state_running
 };
 
 enum e_network_http_request_result {
     _network_http_request_result_pending,
     _network_http_request_result_succeeded,
     _network_http_request_result_failed,
-    _network_http_request_result_retry
+    _network_http_request_result_reset
 };
 
 namespace {
@@ -94,7 +94,7 @@ private:
 
 }
 
-enum e_network_http_request_queue_type { _network_http_request_queue_type_default, _network_http_request_queue_files };
+enum e_network_http_request_queue_type { _network_http_request_queue_type_default, _network_http_request_queue_type_optional };
 
 class c_network_http_request_item {
 public:
@@ -104,7 +104,7 @@ public:
         m_description(),
         m_fill_buffer_length(0),
         m_fill_buffer_progress(0),
-        m_retry_count(0)
+        m_retries_remaining(0)
     {
     }
     __forceinline long get_request_cookie() const { return m_cookie; }
@@ -113,7 +113,7 @@ public:
     __forceinline const nhrq_http_description *get_description() const { return &m_description; }
     __forceinline e_online_lsp_service_type get_service_type() const { return m_service_type; }
     __forceinline void failed(bool retry) {
-        m_retry_count = retry ? m_retry_count - 1 : 0;
+        m_retries_remaining = retry ? m_retries_remaining - 1 : 0;
     }
 private:
     long m_cookie;
@@ -125,7 +125,7 @@ private:
     char *m_fill_buffer;
     long m_fill_buffer_length;
     long m_fill_buffer_progress;
-    long m_retry_count;
+    long m_retries_remaining;
 };
 
 typedef char http_request_description_layout_check[(sizeof(void *) != 4 || (sizeof(nhrq_http_description) == 0x654)) ? 1 : -1];

@@ -9,10 +9,10 @@ struct s_results_machines { union { char data[352]; s_entry machine[16]; }; };
 struct s_game_results_incremental
 {
     bool finalized;
-    bool summary_valid;
-    long summary_value;
-    bool finish_valid;
-    long finish_value;
+    bool started;
+    long start_time;
+    bool finished;
+    long finish_time;
     s_results_players players;
     s_game_results_teams teams;
     s_results_statistics statistics;

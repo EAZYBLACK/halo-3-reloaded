@@ -232,7 +232,7 @@ bool c_simulation_breakable_surface_damage_event_definition::event_payload_decod
     event_data->instanced_geometry_instance_index = packet->read_integer("instanced-geometry-instance-index", 12) - 1;
     event_data->seed_surface_index = packet->read_integer("seed-surface-index", 17) - 1;
     damage_read_raw_data(packet, "location", event_data->location, 32);
-    ::simulation_read_quantized_position(packet, &event_data->position, 13, 0);
+    ::simulation_read_quantized_position(packet, &event_data->epicenter, 13, 0);
     return true;
 }
 
@@ -422,7 +422,7 @@ void c_simulation_breakable_surface_damage_event_definition::event_payload_encod
     packet->write_integer("instanced-geometry-instance-index", event_data->instanced_geometry_instance_index + 1, 12);
     packet->write_integer("seed-surface-index", event_data->seed_surface_index + 1, 17);
     packet->write_raw_data("location", event_data->location, 32);
-    simulation_write_quantized_position(packet, &event_data->position, 13, false, 0);
+    simulation_write_quantized_position(packet, &event_data->epicenter, 13, false, 0);
 }
 
 // @address 0x443ac8 ?apply_game_event@c_simulation_breakable_surface_damage_event_definition@@UAA_NJPBJJPBX@Z
@@ -431,7 +431,7 @@ bool c_simulation_breakable_surface_damage_event_definition::apply_game_event(lo
     const s_simulation_breakable_surface_damage_event_data *event_data = (const s_simulation_breakable_surface_damage_event_data *)payload;
     breakable_surface_break_from_record(31 - _CountLeadingZeros(-g_active_structure_bsp_mask & g_active_structure_bsp_mask),
         event_data->instanced_geometry_instance_index, event_data->seed_surface_index,
-        &event_data->position, (const s_breakable_surfaces_event_material *)event_data->location);
+        &event_data->epicenter, (const s_breakable_surfaces_event_material *)event_data->location);
     return false;
 }
 
@@ -532,7 +532,7 @@ bool c_simulation_damage_aftermath_event_definition::event_payload_decode(long p
         minimum = 0.0f;
 #endif
         simulation_game_damage_read_unit_vector(packet, "epicenter-direction", &event_data->epicenter_direction);
-        event_data->epicenter_distance = simulation_game_damage_read_quantized_real(packet, "epicenter-direction", minimum,
+        event_data->epicenter_magnitude = simulation_game_damage_read_quantized_real(packet, "epicenter-direction", minimum,
 #if defined(_XBOX) && !defined(__clang__)
             k_real_constant_pool_three[93],
 #else
@@ -553,16 +553,16 @@ bool c_simulation_damage_aftermath_event_definition::event_payload_decode(long p
 #endif
     event_data->scale = simulation_game_damage_read_quantized_real(packet, "scale", minimum, maximum_scale, 5, false);
     event_data->shake_scale = simulation_game_damage_read_quantized_real(packet, "shake-scale", minimum, maximum_scale, 5, false);
-    event_data->flags = 0;
-    if (packet->read_bool("shield-depleted-flag")) event_data->flags |= 2; else event_data->flags &= ~2;
-    if (packet->read_bool("area-of-effect-flag")) event_data->flags |= 4; else event_data->flags &= ~4;
-    if (packet->read_bool("any-damage-dealt-flag")) event_data->flags |= 8; else event_data->flags &= ~8;
-    if (packet->read_bool("damaged-by-friendly-flag")) event_data->flags |= 16; else event_data->flags &= ~16;
-    if (packet->read_bool("silent-flag")) event_data->flags |= 32; else event_data->flags &= ~32;
-    if (packet->read_bool("killed-instantly-flag")) event_data->flags |= 64; else event_data->flags &= ~64;
-    if (packet->read_bool("outside-aoe-dmg-range")) event_data->flags |= 256; else event_data->flags &= ~256;
-    if (packet->read_bool("primary-recipient-bit")) event_data->flags |= 128; else event_data->flags &= ~128;
-    if (packet->read_bool("unknown-flag")) event_data->flags |= 1024; else event_data->flags &= ~1024;
+    event_data->result_flags = 0;
+    if (packet->read_bool("shield-depleted-flag")) event_data->result_flags |= 2; else event_data->result_flags &= ~2;
+    if (packet->read_bool("area-of-effect-flag")) event_data->result_flags |= 4; else event_data->result_flags &= ~4;
+    if (packet->read_bool("any-damage-dealt-flag")) event_data->result_flags |= 8; else event_data->result_flags &= ~8;
+    if (packet->read_bool("damaged-by-friendly-flag")) event_data->result_flags |= 16; else event_data->result_flags &= ~16;
+    if (packet->read_bool("silent-flag")) event_data->result_flags |= 32; else event_data->result_flags &= ~32;
+    if (packet->read_bool("killed-instantly-flag")) event_data->result_flags |= 64; else event_data->result_flags &= ~64;
+    if (packet->read_bool("outside-aoe-dmg-range")) event_data->result_flags |= 256; else event_data->result_flags &= ~256;
+    if (packet->read_bool("primary-recipient-bit")) event_data->result_flags |= 128; else event_data->result_flags &= ~128;
+    if (packet->read_bool("unknown-flag")) event_data->result_flags |= 1024; else event_data->result_flags &= ~1024;
     event_data->special_death_type = packet->read_integer("special-death-type", 3);
     long special_death_type = (event_data->special_death_type > 0 ? event_data->special_death_type : 0) < 4
         ? (event_data->special_death_type > 0 ? event_data->special_death_type : 0)
@@ -602,7 +602,7 @@ void c_simulation_damage_aftermath_event_definition::event_payload_encode(long p
     {
         minimum = k_dmg_zero;
         packet->write_unit_vector("epicenter-direction", &event_data->epicenter_direction);
-        packet->write_quantized_real("epicenter-direction", event_data->epicenter_distance, minimum, k_dmg_25, 12, false, false);
+        packet->write_quantized_real("epicenter-direction", event_data->epicenter_magnitude, minimum, k_dmg_25, 12, false, false);
     }
     else
     {
@@ -611,20 +611,20 @@ void c_simulation_damage_aftermath_event_definition::event_payload_encode(long p
     float maximum_scale = k_dmg_2;
     packet->write_quantized_real("scale", event_data->scale, minimum, maximum_scale, 5, false, false);
     packet->write_quantized_real("shake-scale", event_data->shake_scale, minimum, maximum_scale, 5, false, false);
-    packet->write_bool("shield-depleted-flag", (event_data->flags >> 1) & 1);
-    packet->write_bool("area-of-effect-flag", (event_data->flags >> 2) & 1);
-    packet->write_bool("any-damage-dealt-flag", (event_data->flags >> 3) & 1);
-    packet->write_bool("damaged-by-friendly-flag", (event_data->flags >> 4) & 1);
-    packet->write_bool("silent-flag", (event_data->flags >> 5) & 1);
-    packet->write_bool("killed-instantly-flag", (event_data->flags >> 6) & 1);
-    packet->write_bool("outside-aoe-dmg-range", (event_data->flags >> 8) & 1);
-    packet->write_bool("primary-recipient-bit", (event_data->flags >> 7) & 1);
-    packet->write_bool("unknown-flag", (event_data->flags >> 10) & 1);
+    packet->write_bool("shield-depleted-flag", (event_data->result_flags >> 1) & 1);
+    packet->write_bool("area-of-effect-flag", (event_data->result_flags >> 2) & 1);
+    packet->write_bool("any-damage-dealt-flag", (event_data->result_flags >> 3) & 1);
+    packet->write_bool("damaged-by-friendly-flag", (event_data->result_flags >> 4) & 1);
+    packet->write_bool("silent-flag", (event_data->result_flags >> 5) & 1);
+    packet->write_bool("killed-instantly-flag", (event_data->result_flags >> 6) & 1);
+    packet->write_bool("outside-aoe-dmg-range", (event_data->result_flags >> 8) & 1);
+    packet->write_bool("primary-recipient-bit", (event_data->result_flags >> 7) & 1);
+    packet->write_bool("unknown-flag", (event_data->result_flags >> 10) & 1);
     packet->write_integer("special-death-type", event_data->special_death_type, 3);
     float maximum_body_damage = k_dmg_16;
     packet->write_integer("body-damage", quantize_real(event_data->body_damage, minimum, maximum_body_damage, 8, false, true), 8);
     float maximum_shield_damage = k_dmg_3;
-    packet->m_encoded_value_bits += 8;
+    packet->m_potential_bit_position += 8;
     packet->write_quantized_real("shield-damage", event_data->shield_damage, minimum, maximum_shield_damage, 6, false, true);
     packet->write_integer("body-part", event_data->body_part + 1, 4);
     packet->write_integer("node-index", event_data->node_index + 1, 8);
@@ -670,7 +670,7 @@ static __forceinline void simulation_game_damage_section_response_fire_from_simu
         {
             s_damage_response_data context;
             context.section_ref = 0;
-            memset(&context.definition, 0, sizeof(context) - sizeof(context.section_ref));
+            memset(&context.damage_info, 0, sizeof(context) - sizeof(context.section_ref));
             damage_handle_section_response(damage_info, object_index, &damage_owner, 0, damage_section_index, response_index, &context);
         }
     }
@@ -776,7 +776,7 @@ bool c_simulation_damage_aftermath_event_definition::apply_game_event(long refer
             result_data.damage_definition_index = event_data->damage_definition_index;
             if (event_data->direction_valid)
                 result_data.direction = event_data->direction;
-            result_data.flags = event_data->flags;
+            result_data.flags = event_data->result_flags;
             result_data.scale = event_data->scale;
             result_data.shake_scale = event_data->shake_scale;
             result_data.ping_type = event_data->ping_type;
@@ -791,7 +791,7 @@ bool c_simulation_damage_aftermath_event_definition::apply_game_event(long refer
             if (event_data->epicenter_valid)
             {
                 real_vector3d offset;
-                scale_vector3d(&event_data->epicenter_direction, event_data->epicenter_distance, &offset);
+                scale_vector3d(&event_data->epicenter_direction, event_data->epicenter_magnitude, &offset);
                 result_data.epicenter.x = offset.i + origin.x;
                 result_data.epicenter.y = offset.j + origin.y;
                 result_data.epicenter.z = offset.k + origin.z;
@@ -799,7 +799,7 @@ bool c_simulation_damage_aftermath_event_definition::apply_game_event(long refer
             else
                 result_data.epicenter = origin;
             float zero = 0.0f;
-            result_data.distance = zero;
+            result_data.area_of_effect_distance = zero;
             if (TEST_BIT((long)result_data.flags, 1))
                 object_set_shield_depleted(object_index, true, damage_owner_unknown());
             if (((1 << object_get_type(object_index)) & 0x1003) != 0 && (shield_damage > zero || body_damage > zero))

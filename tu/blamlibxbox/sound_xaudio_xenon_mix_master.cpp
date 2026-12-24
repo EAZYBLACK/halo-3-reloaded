@@ -125,19 +125,19 @@ void c_sound_xaudio_xenon_mix_master::source_update_properties(long source, cons
         g_source_sound_class[source] = properties->sound_class;
     state->flags = (unsigned short)properties->flags.get_unsafe();
     state->status = 0;
-    sound_xaudio_set_flag(&state->status, 1, (unsigned short)properties->hardware_voice_index != 0xffff);
+    sound_xaudio_set_flag(&state->status, 1, (unsigned short)properties->output_3d_channel_index != 0xffff);
     state->effect = properties->effect;
     state->volume = properties->gain_db;
-    state->speaker_gain = properties->reverb_gain;
-    state->reverb = properties->gain;
-    state->unspatialized_gain = properties->distance;
+    state->speaker_gain = properties->direct_path_gain_db;
+    state->reverb = properties->reverb_gain_db;
+    state->unspatialized_gain = properties->first_person_gain_db;
     state->spatialized_gain = properties->output_gain;
-    state->left_pan = properties->lower;
-    state->right_pan = properties->upper;
+    state->left_pan = properties->left_stereo_mix_db;
+    state->right_pan = properties->right_stereo_mix_db;
     state->samples_per_second = properties->samples_per_second;
     state->pitch = properties->pitch;
-    state->gain = properties->cone_attenuation;
-    state->transform = properties->transform;
+    state->gain = properties->cone_rolloff_factor;
+    state->transform = properties->transmission;
     state->outputs = properties->output_gains;
     if (submit_parameters->output != -1) {
         state->mask = 1 << submit_parameters->output;
@@ -316,7 +316,7 @@ void c_sound_xaudio_xenon_mix_master::update_source_hardware_output(
         else if (sound_xaudio_test_flag(state->status, 0) && !sound_xaudio_test_flag(state->flags, 7))
         {
             real_decibel attenuation = source_datum->get_sound_channel_count() == 2
-                ? g_xaudio_mix_master.global_mix.spatial_attenuation : k_mono_spatial_attenuation;
+                ? g_xaudio_mix_master.global_mix.stereo_to_3d_attenuation_db : k_mono_spatial_attenuation;
             spatialized_gain = sound_xaudio_xenon_mix_master_hardware_gain(state->spatialized_gain + attenuation);
             // match: 0x29a350: construct both temporary outputs only in the branch that fills them.
             s_xaudio_platform_output unspatialized_output;
@@ -338,7 +338,7 @@ void c_sound_xaudio_xenon_mix_master::update_source_hardware_output(
         else if (sound_xaudio_test_flag(state->flags, 13) && channel_count == 1)
         {
             real_decibel attenuation = source_datum->get_sound_channel_count() == 2
-                ? g_xaudio_mix_master.global_mix.spatial_attenuation : k_mono_spatial_attenuation;
+                ? g_xaudio_mix_master.global_mix.stereo_to_3d_attenuation_db : k_mono_spatial_attenuation;
             mono_spatialized_gain = sound_xaudio_xenon_mix_master_hardware_gain(attenuation);
             // match: 0x29a350: construct both temporary outputs only in the branch that fills them.
             s_xaudio_platform_output unspatialized_output;
@@ -509,7 +509,7 @@ void c_sound_xaudio_xenon_mix_master::source_get_output(long source, long channe
         if (master->surround_enabled) {
             mixer.attenuate_front_speakers(0.0f);
         } else {
-            mixer.attenuate_front_speakers(sound_xaudio_xenon_mix_master_gain(master->global_mix.front_attenuation));
+            mixer.attenuate_front_speakers(sound_xaudio_xenon_mix_master_gain(master->global_mix.surround_to_stereo_attenuation_db));
             mixer.attenuate_rear_speakers(0.0f);
         }
         break;

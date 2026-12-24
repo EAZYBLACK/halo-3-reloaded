@@ -68,7 +68,7 @@ extern "C" bool structure_bsp_get_actor_clusters(long index, unsigned long *bit_
 {
     bool result = false;
     memset(bit_vector, 0, ((count + 31) >> 5) * 4);
-    if (tls_actor_globals()->enabled) {
+    if (tls_actor_globals()->ai_initialized_for_map) {
         result = true;
         actor_iterator iterator;
         iterator.m_iterator.absolute_index = -1;

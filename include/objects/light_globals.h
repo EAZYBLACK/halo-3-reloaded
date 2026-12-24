@@ -6,8 +6,8 @@
 struct lights_game_globals_definition
 {
     bool can_use_flashlights;
-    long can_use_flashlights_time;
-    bool enabled;
+    long game_time_at_last_flashlight_change;
+    bool render_lights;
     unsigned long enabled_lights[13];
 };
 
@@ -21,10 +21,10 @@ struct s_nondeterministic_light_player_state
 
 struct s_nondeterministic_light_data
 {
-    long visibility_mark;
+    long magic_number;
     long light_index;
-    float intensity;
-    float specular_fade;
+    float priority;
+    float distance_fade;
     s_nondeterministic_light_player_state players[4];
 };
 

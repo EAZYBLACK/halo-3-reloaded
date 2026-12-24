@@ -5,7 +5,7 @@ enum e_tag_resource_page_reservation
 {
     _tag_resource_page_reservation_none = 0,
     _tag_resource_page_reservation_optional = 1,
-    _tag_resource_page_reservation_required = 2
+    _tag_resource_page_pending = 2
 };
 
 #endif

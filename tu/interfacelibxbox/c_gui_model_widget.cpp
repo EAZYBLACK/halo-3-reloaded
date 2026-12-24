@@ -68,9 +68,9 @@ void c_gui_model_widget::initialize(const s_model_widget_block *model_widget_blo
         }
         add_definition_fields(&model_widget_block->definition, require_nonzero_bounds);
     }
-    m_name = m_definition.name;
+    m_name = m_definition.widget_identifier;
     c_gui_widget::initialize();
-    g_render_texture_camera_globals->enabled = true;
+    g_render_texture_camera_globals->active = true;
 }
 
 s_runtime_core_widget_definition *c_gui_model_widget::get_core_definition()
@@ -233,10 +233,10 @@ extern "C" {
 // @address 0x501d38 ?set_player_appearance@c_gui_model_widget@@QAAXPBUs_player_appearance@@J@Z
 void c_gui_model_widget::set_player_appearance(const s_player_appearance *appearance, long appearance_index)
 {
-    if (memcmp(&m_player_appearance, appearance, sizeof(s_player_appearance)) != 0 || m_appearance_index != appearance_index)
+    if (memcmp(&m_player_appearance, appearance, sizeof(s_player_appearance)) != 0 || m_team_index != appearance_index)
     {
         memcpy(&m_player_appearance, appearance, sizeof(s_player_appearance));
-        m_appearance_index = appearance_index;
+        m_team_index = appearance_index;
         user_interface_update_main_menu_character_model(appearance);
     }
 }
@@ -353,7 +353,7 @@ void c_gui_model_widget::assemble_render_data(s_gui_widget_render_data *render_d
         model_render_data->tint = c_gui_model_widget_get_pixel_tint(this, &tint);
 
         if (is_ui_shell)
-            c_gui_model_widget_set_biped_change_colors(object_index, (e_game_team)m_appearance_index, &m_player_appearance);
+            c_gui_model_widget_set_biped_change_colors(object_index, (e_game_team)m_team_index, &m_player_appearance);
 
         render_texture_camera_set_position_and_direction(true, &model_render_data->camera_position, &model_render_data->camera_forward,
             &model_render_data->camera_up, model_render_data->field_of_view *k_model_radians_to_degrees);

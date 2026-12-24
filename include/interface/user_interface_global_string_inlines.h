@@ -17,8 +17,8 @@ static __forceinline int user_interface_global_string_get_unchecked(int id, wcha
     const s_user_interface_shared_globals *shared;
     buffer[0] = 0;
     shared = ::user_interface_shared_tag_globals_try_and_get();
-    if (shared && shared->global_strings.index != -1)
-        result = text_group_get_string(shared->global_strings.index, id, buffer);
+    if (shared && shared->ui_string_list.index != -1)
+        result = text_group_get_string(shared->ui_string_list.index, id, buffer);
     return result;
 }
 

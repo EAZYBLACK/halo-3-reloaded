@@ -24,11 +24,11 @@ enum e_looping_sound_playback_state
 {
     _looping_sound_playback_start,
     _looping_sound_playback_loop,
-    _looping_sound_playback_end,
-    _looping_sound_playback_alternate_start,
-    _looping_sound_playback_alternate_loop,
-    _looping_sound_playback_alternate_transition,
-    _looping_sound_playback_alternate_end
+    _looping_sound_playback_stop,
+    _looping_sound_playback_alt_in,
+    _looping_sound_playback_alt_loop,
+    _looping_sound_playback_alt_out,
+    _looping_sound_playback_alt_stop
 };
 struct looping_sound_track_datum
 {
@@ -37,8 +37,8 @@ struct looping_sound_track_datum
     unsigned long random_seed;
     c_enum<e_looping_sound_playback_state, char, 0, 7> test_kind;
     c_enum<e_looping_sound_playback_state, char, 0, 7> check_kind;
-    unsigned char pending_count;
-    signed char fading;
+    unsigned char playing_sound_count;
+    signed char applying_fixed_fade;
     float pitch;
     float gains[4];
 };
@@ -50,10 +50,10 @@ STATIC_ASSERT(offsetof(looping_sound_track_datum, check_kind) == 0xd, looping_so
 struct looping_sound_datum                    // 0x124 bytes
 {
     short salt;
-    unsigned short update_flags;
+    unsigned short playback_flags;
     long definition_index;
-    long sound_identifier;
-    long owner;
+    long loop_identifier;
+    long playback_designator;
     looping_sound_flags16 flags;
     unsigned char volume_type, location;
     float volume;
@@ -68,7 +68,7 @@ struct looping_sound_datum                    // 0x124 bytes
     real_decibel outer_cone_gain;
     looping_sound_flags8 state_flags;
     signed char components;
-    unsigned char state;
+    unsigned char last_refresh_state;
     unsigned char flip_flop;
     long controller;
     long detail_times[12];
@@ -84,7 +84,7 @@ public:
 
 
 
-STATIC_ASSERT(offsetof(looping_sound_datum, update_flags) == 2, looping_sound_update_flags_offset);
+STATIC_ASSERT(offsetof(looping_sound_datum, playback_flags) == 2, looping_sound_update_flags_offset);
 STATIC_ASSERT(offsetof(looping_sound_datum, length) == 0x48, looping_sound_length_offset);
 STATIC_ASSERT(sizeof(looping_sound_datum) == 0x124, looping_sound_runtime_datum_size);
 

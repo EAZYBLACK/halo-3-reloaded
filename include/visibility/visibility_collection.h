@@ -21,17 +21,17 @@ struct s_visible_clusters;
 struct s_visible_instances;
 enum e_collection_shape
 {
-    _collection_shape_0,
-    _collection_shape_1,
-    _collection_shape_2,
+    _visibility_collection_shape_projections,
+    _visibility_collection_shape_sphere,
+    _visibility_collection_shape_pvs,
 };
 class c_visibility_collection
 {
 public:
-    explicit c_visibility_collection(s_visibility_input *input) : m_region((s_visibility_region_build *)input) {}
+    explicit c_visibility_collection(s_visibility_input *input) : m_input((s_visibility_region_build *)input) {}
     ~c_visibility_collection() {}
-    s_visibility_input *get_input() { return (s_visibility_input *)m_region; }
-    __forceinline const s_visibility_region *get_region() const { return (const s_visibility_region *)m_region; }
+    s_visibility_input *get_input() { return (s_visibility_input *)m_input; }
+    __forceinline const s_visibility_region *get_region() const { return (const s_visibility_region *)m_input; }
     e_collection_type get_collection_type();
     static unsigned long *get_part_bitvector_space(long bit_count);
     static void postprocess_filter_unlight_non_visible_items();
@@ -48,7 +48,7 @@ protected:
     void collect_structure_elements_from_regions();
     void collect_objects_and_lights_from_regions();
     void setup_sphere_region();
-    s_visibility_region *get_sphere_region() { return (s_visibility_region *)m_region; }
+    s_visibility_region *get_sphere_region() { return (s_visibility_region *)m_input; }
     bool sphere_is_visible(const real_point3d *center, float radius, short cluster_index, bool unused, bool *fully_contained, bool *lit, bool *shadow_casting);
     void object_try_and_add_to_collection(long object_index, long cluster_index, const s_object_cluster_payload *payload);
     void region_cluster_bitvector_add_index(short region_index, short cluster_index);
@@ -60,7 +60,7 @@ protected:
     void generate_cluster_visible_parts(s_visible_clusters *visible);
     void generate_instance_visible_parts(s_visible_instances *visible);
 private:
-    s_visibility_region_build *m_region;
+    s_visibility_region_build *m_input;
 };
 
 struct s_visibility_input
@@ -77,7 +77,7 @@ struct s_visibility_input
             long option0;
             long option1;
             char region_options[0x2fc6c - 0x2fc4c];
-            long region_index;
+            long visible_items_marker_index;
             char region_tail[200304 - 0x2fc70];
         };
     };

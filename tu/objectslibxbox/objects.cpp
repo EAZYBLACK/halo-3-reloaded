@@ -450,7 +450,7 @@ static __forceinline int heap_used(s_memory_pool *heap)
     int *top = (int *)heap_pointer(heap, heap->last_block_handle);
     if (!heap->last_block_handle)
         return 0;
-    char *bottom = heap_pointer(heap, heap->data_offset);
+    char *bottom = heap_pointer(heap, heap->base_handle);
     return (int)((char *)top + *top - bottom);
 }
 
@@ -777,7 +777,7 @@ bool object_get_function_value(long object_index, long function_name, long funct
         s_object_definition *definition = (s_object_definition *)tag_get('obje', object->definition_index);
         for (long function_index = 0; function_index < definition->functions.count; function_index++) {
             s_object_function_definition *function = &((s_object_function_definition *)definition->functions.address)[function_index];
-            if (function->import_name == function_name) {
+            if (function->export_name == function_name) {
                 result = object_function_get_function_value(object_index, function, function_owner_definition_index, out_function_magnitude,
                     deterministic);
                 found = true;
@@ -992,7 +992,7 @@ short internal_object_get_markers_by_string_id(long object_index, long marker_na
     if (marker_count == 0) {
         object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
         markers->node_index = 0;
-        matrix4x3_identity(&markers->node_to_marker);
+        matrix4x3_identity(&markers->node_matrix);
         memcpy(&markers->matrix, objects_get_node_matrix(object_index, 0), sizeof(real_matrix4x3));
         markers->scale = 0.0f;
         if ((bool)((object->flags >> 10) & 1))
@@ -1173,7 +1173,7 @@ bool c_object_iterator_base::object_iterator_next_internal(void)
 void objects_handle_deleted_object(long object_index)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    unsigned long type_mask = object_type_definitions[object->identifier_type]->mask & g_object_types_deleted_object_mask;
+    unsigned long type_mask = object_type_definitions[object->identifier_type]->deleted_object_notification_mask & g_object_types_deleted_object_mask;
     if (type_mask) {
         c_object_iterator<object_datum> iterator;
         iterator.begin(type_mask, 0);
@@ -1234,7 +1234,7 @@ bool c_object_iterator_base::object_iterator_next_with_match_flags_internal()
                     result &= objects_multiplayer_object_type_equals(properties->object_type, _multiplayer_object_type_grenade) ||
                         objects_multiplayer_object_type_equals(properties->object_type, 3);
                 if (result && (match_flags & (1 << 18)))
-                    result &= properties->flags.test(_multiplayer_object_data_flag_selected);
+                    result &= properties->flags.test(_multiplayer_object_active_goal_area_bit);
             } else {
                 result = false;
             }
@@ -1613,7 +1613,7 @@ static __forceinline void objects_object_queue_render_thread_message(long object
     s_object_render_thread_message message;
     message.object_index = object_index;
     message.type = type;
-    message.unknown = unknown;
+    message.message_param = unknown;
     g_object_message_queue->add_message(&message);
 }
 void reset_object_cached_render_state(long object_index)
@@ -1647,7 +1647,7 @@ void object_delete(long object_index)
                 game_engine_globals->get_candy_monitor_manager()->detach_object(object_index);
                 current_game_engine()->handle_deleted_object(object_index);
             }
-            map_variant_detach_object(&game_engine_globals->map_info, object_index);
+            map_variant_detach_object(&game_engine_globals->runtime_map_variant, object_index);
         }
         header->flags |= 16;
         if ((bool)(_rotl(object->physics_flags, 15) & 1) && object->havok_component_index != -1) {
@@ -1692,7 +1692,7 @@ void set_memory_pool_address(void *address)
 
 void __tls_set_g_collideable_first_data_allocator(void *value)
 {
-    tls_collideable_object_cluster_partition().cluster_heads = (long *)value;
+    tls_collideable_object_cluster_partition().cluster_first_data_references = (long *)value;
 }
 
 void __tls_set_g_collideable_data_reference_allocator(void *object)
@@ -1707,7 +1707,7 @@ void __tls_set_g_collideable_cluster_reference_allocator(void *object)
 
 void __tls_set_g_noncollideable_first_data_allocator(void *value)
 {
-    tls_noncollideable_object_cluster_partition().cluster_heads = (long *)value;
+    tls_noncollideable_object_cluster_partition().cluster_first_data_references = (long *)value;
 }
 
 void __tls_set_g_noncollideable_data_reference_allocator(void *object)
@@ -2458,7 +2458,7 @@ void object_connect_lights_recursive(long object_index, bool disconnect, bool re
             iterator.begin((s_data_array *)light_data);
             while (iterator.next()) {
                 light_datum *light = (light_datum *)iterator.get_datum();
-                if (light->owner_object_index == object_index) {
+                if (light->unattached_object_index == object_index) {
                     if (disconnect)
                         light_disconnect_from_map(iterator.get_index());
                     if (reconnect)
@@ -2938,7 +2938,7 @@ template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)
 template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_collideable_first_data_allocator>::deallocate(void *address)
 {
-    tls_collideable_object_cluster_partition().cluster_heads = 0;
+    tls_collideable_object_cluster_partition().cluster_first_data_references = 0;
     restricted_region_free_member(3, m_member_index);
 }
 
@@ -2984,7 +2984,7 @@ template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)
 template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_noncollideable_first_data_allocator>::deallocate(void *address)
 {
-    tls_noncollideable_object_cluster_partition().cluster_heads = 0;
+    tls_noncollideable_object_cluster_partition().cluster_first_data_references = 0;
     restricted_region_free_member(3, m_member_index);
 }
 
@@ -3095,13 +3095,13 @@ static __forceinline s_object_marker_globals *objects_get_object_marker_globals(
 static __forceinline void objects_object_marker_begin()
 {
     s_object_marker_globals *globals = objects_get_object_marker_globals();
-    globals->mark++;
-    globals->active = true;
+    globals->marker_magic_number++;
+    globals->object_marker_initialized = true;
 }
 static __forceinline void objects_object_marker_end()
 {
     s_object_marker_globals *globals = objects_get_object_marker_globals();
-    globals->active = false;
+    globals->object_marker_initialized = false;
 }
 static __forceinline bool objects_object_mark(long object_index)
 {
@@ -3109,7 +3109,7 @@ static __forceinline bool objects_object_mark(long object_index)
     long absolute_index = (unsigned short)object_index;
     long *slot = &globals->marks[absolute_index];
     long previous_mark = *slot;
-    long mark = globals->mark;
+    long mark = globals->marker_magic_number;
     *slot = mark;
     return previous_mark != mark;
 }
@@ -3174,7 +3174,7 @@ static __forceinline long cluster_partition_begin_payload_iteration(
     const cluster_partition *partition, long *iterator, s_cluster_reference cluster, long payload_size, const void **payload)
 {
     s_data_array *array = partition->data;
-    long handle = partition->cluster_heads[cluster.bsp_index * 256 + cluster.cluster_index];
+    long handle = partition->cluster_first_data_references[cluster.bsp_index * 256 + cluster.cluster_index];
     *iterator = handle;
     long datum_index;
     if (handle != -1) {
@@ -3404,8 +3404,8 @@ static __forceinline void objects_object_types_dispose()
 }
 static __forceinline void objects_cluster_partition_delete(cluster_partition *partition)
 {
-    if (partition->cluster_heads)
-        partition->cluster_heads = NULL;
+    if (partition->cluster_first_data_references)
+        partition->cluster_first_data_references = NULL;
     if (partition->references)
         partition->references = NULL;
     if (partition->data)
@@ -3433,11 +3433,11 @@ static __forceinline void objects_lights_initialize_for_new_map()
 {
     lights_game_globals_definition *light_globals;
     data_make_valid((s_data_array *)light_data);
-    ((lights_game_globals_definition *)lights_game_globals)->enabled = true;
+    ((lights_game_globals_definition *)lights_game_globals)->render_lights = true;
     cluster_partition_make_valid((cluster_partition *)&light_cluster_partition);
     light_globals = (lights_game_globals_definition *)lights_game_globals;
     light_globals->can_use_flashlights = true;
-    light_globals->can_use_flashlights_time = 0;
+    light_globals->game_time_at_last_flashlight_change = 0;
     memset(light_globals->enabled_lights, 0, sizeof(light_globals->enabled_lights));
 }
 static __forceinline void objects_recycling_initialize_for_new_map()
@@ -3458,15 +3458,15 @@ void objects_initialize_for_new_map()
     memset(g_object_name_list, -1, sizeof(long) * 2048);
     cluster_partition_make_valid(&tls_collideable_object_cluster_partition());
     cluster_partition_make_valid(&tls_noncollideable_object_cluster_partition());
-    object_globals->objects_updating = false;
+    object_globals->garbage_collection_cannot_run = false;
     object_globals->first_garbage_object_index = -1;
-    object_globals->recyclable_garbage_object_count = 0;
     object_globals->active_garbage_object_count = 0;
+    object_globals->last_garbage_warn_time = 0;
     object_globals->last_garbage_fail_time = 0;
-    object_globals->last_loud_weapon_fire_time = 0;
+    object_globals->last_loud_noise_time = 0;
     object_globals->custom_animations_prevent_lipsync_head_movement = false;
     object_globals->custom_animations_hold_on_last_frame = false;
-    object_globals->object_identifier_counter = 0;
+    object_globals->object_identifier_salt = 0;
     object_globals->current_object_update_absolute_index = -1;
     long none = -1;
     long *object_indices = object_globals->object_indices;
@@ -3480,7 +3480,7 @@ void objects_initialize_for_new_map()
     long first_index = 0;
     for (long object_type = 0; object_type < 14; object_type++) {
         object_type_definition *definition = object_type_definitions[object_type];
-        if (definition->scenario_datums_offset != -1 && definition->scenario_palette_offset != -1) {
+        if (definition->scenario_datums_offset != -1 && definition->palette_tag_block_offset != -1) {
             long datum_size;
             s_tag_block *datums = scenario_get_object_type_scenario_datums(scenario, (e_object_type)object_type, &datum_size);
             object_globals->first_name_index[object_type] = first_index;
@@ -3751,7 +3751,7 @@ extern "C" void object_reset(long object_index)
     havok_component_release(object_index, false);
     object_type_definition *definition = object_type_definitions[object_get(object_index)->identifier_type];
     for (short part_index = 0; definition->parts[part_index] != 0; part_index++) {
-        void (*update_part)(long) = definition->parts[part_index]->update_part;
+        void (*update_part)(long) = definition->parts[part_index]->reset;
         if (update_part != 0)
             update_part(object_index);
     }
@@ -3896,10 +3896,10 @@ const real k_objects_function_value_two_pi = 6.2831855f;
 static __forceinline float objects_function_value_elapsed()
 {
     float result = k_objects_function_value_maximum;
-    if (object_globals->last_loud_weapon_fire_time != 0 && game_time_get() > object_globals->last_loud_weapon_fire_time) {
+    if (object_globals->last_loud_noise_time != 0 && game_time_get() > object_globals->last_loud_noise_time) {
         float delay = k_objects_function_value_elapsed_delay;
         float maximum = k_objects_function_value_maximum;
-        float elapsed = game_ticks_to_seconds((float)(game_time_get() - object_globals->last_loud_weapon_fire_time));
+        float elapsed = game_ticks_to_seconds((float)(game_time_get() - object_globals->last_loud_noise_time));
         if (elapsed > maximum) {
             result = 0.0f;
         } else {
@@ -3938,7 +3938,7 @@ static __forceinline float objects_function_value_second()
 static __forceinline float objects_game_flashlight_magnitude()
 {
     float time = game_ticks_to_seconds((float)(game_time_get() - ((lights_game_globals_definition
-        *)lights_game_globals)->can_use_flashlights_time));
+        *)lights_game_globals)->game_time_at_last_flashlight_change));
     float magnitude = transition_function_evaluate(5, time < k_objects_function_value_maximum ? time : k_objects_function_value_maximum);
     if (!((lights_game_globals_definition *)lights_game_globals)->can_use_flashlights)
         magnitude = k_objects_function_value_maximum - magnitude;
@@ -3965,7 +3965,7 @@ static __forceinline float game_engine_teleporter_recently_teleported(long objec
     c_teleporter_area *area = teleporter_try_and_get_from_object_index(object_index);
     float result = 0.0f;
     if (area != 0) {
-        long recharge_timer = area->update_countdown;
+        long recharge_timer = area->recharge_timer;
         if (recharge_timer > 0) {
             long recharge_time = ::get_teleporter_recharge_time_ticks();
             if (recharge_time > 0)
@@ -4099,16 +4099,16 @@ bool object_compute_function_value(long object_index, long function_name, long a
         *deterministic = false;
         break;
     case _string_id_scripted_object_function_a:
-        function_value = object_globals->shadowless_values[0];
+        function_value = object_globals->scripted_object_functions[0];
         break;
     case _string_id_scripted_object_function_b:
-        function_value = object_globals->shadowless_values[1];
+        function_value = object_globals->scripted_object_functions[1];
         break;
     case _string_id_scripted_object_function_c:
-        function_value = object_globals->shadowless_values[2];
+        function_value = object_globals->scripted_object_functions[2];
         break;
     case _string_id_scripted_object_function_d:
-        function_value = object_globals->shadowless_values[3];
+        function_value = object_globals->scripted_object_functions[3];
         break;
     case _string_id_oddball_effect:
     case _string_id_mp_goal_active:
@@ -4263,7 +4263,7 @@ void object_set_garbage(long object_index, bool garbage, long garbage_time)
             object_globals->first_garbage_object_index = object_index;
             objects_recycling_flags_set(&object->recycling_flags, 1, true);
             if ((header->flags & 1) && !(header->flags & 0x80) && !objects_recycling_flags_test(&object->recycling_flags, 2)) {
-                object_globals->recyclable_garbage_object_count++;
+                object_globals->active_garbage_object_count++;
                 objects_recycling_flags_set(&object->recycling_flags, 2, true);
             }
             object->parent_recycling_group = -1;
@@ -4278,7 +4278,7 @@ void object_set_garbage(long object_index, bool garbage, long garbage_time)
         *object_index_reference = object->next_garbage_object_index;
         object->next_garbage_object_index = -1;
         if (objects_recycling_flags_test(&object->recycling_flags, 2)) {
-            object_globals->recyclable_garbage_object_count--;
+            object_globals->active_garbage_object_count--;
             objects_recycling_flags_set(&object->recycling_flags, 2, false);
         }
         objects_recycling_flags_set(&object->recycling_flags, 1, false);
@@ -4399,8 +4399,8 @@ bool object_function_get_function_value(long object_index, s_object_function_def
         *deterministic = *deterministic && scale_deterministic;
         active = active && scale_active;
     }
-    if (active && function->min_value > 0.0f)
-        active = value > function->min_value;
+    if (active && function->lower_bound > 0.0f)
+        active = value > function->lower_bound;
     if (function->flags & 4)
         active = true;
     if (function->turn_off_with != 0 && active) {
@@ -4434,7 +4434,7 @@ void handle_object_render_message(s_object_render_thread_message *object_render_
             render_object_invalidate_render_state(object_index);
             break;
         case 2:
-            render_object_update_change_colors(object_index, object_render_thread_message->unknown != 0);
+            render_object_update_change_colors(object_index, object_render_thread_message->message_param != 0);
             break;
         }
     }
@@ -4585,7 +4585,7 @@ void objects_activation(const s_game_cluster_bit_vectors *active_clusters, const
                             if (!objects_activation_find_scenario_reference_in_currently_active_clusters(active_clusters, current_clusters, reference)) {
                                 object_type_definition *definition = object_type_definitions[object_type];
                                 long datums_offset = (short)definition->scenario_datums_offset;
-                                s_tag_block *palette = (s_tag_block *)((char *)current_scenario + (short)definition->scenario_palette_offset);
+                                s_tag_block *palette = (s_tag_block *)((char *)current_scenario + (short)definition->palette_tag_block_offset);
                                 s_scenario_object *scenario_object =
                                     (s_scenario_object *)((char *)((s_tag_block *)((char *)current_scenario + datums_offset))->address +
                                         (short)definition->scenario_datum_size * (short)reference->index);
@@ -4634,7 +4634,7 @@ void object_deactivate(long object_index, bool deactivate_children)
         if (!deactivate_children && havok_object_needs_physics(object_index, object->definition_index))
             object_notify_deactivated(object_index);
         if ((object->recycling_flags & 4) != 0) {
-            object_globals->recyclable_garbage_object_count--;
+            object_globals->active_garbage_object_count--;
             object->recycling_flags &= ~4;
         }
         if (placement != 0 && !deactivate_children && (_rotl(placement->placement_flags, 22) & 1) != 0)
@@ -4937,7 +4937,7 @@ void object_activate(long object_index)
         if (havok_object_needs_physics(object_index, object->definition_index))
             object_rebuild_havok(object_index);
         if ((object->recycling_flags & 2) != 0 && (object->recycling_flags & 4) == 0) {
-            object_globals->recyclable_garbage_object_count++;
+            object_globals->active_garbage_object_count++;
             object->recycling_flags |= 4;
         }
     }
@@ -5224,7 +5224,7 @@ extern "C" bool collision_test_sphere(
                     s_breakable_surface_set *breakable = ::breakable_surface_get_first_set(index, -1);
                     c_collision_bsp_test_sphere_flags flags;
                     flags.set(_collision_bsp_test_sphere_leaves_bit, true);
-                    flags.set(_collision_bsp_test_sphere_surfaces_bit, true);
+                    flags.set(_collision_bsp_test_sphere_test_geometry_bit, true);
                     bool tested = collision_bsp_test_sphere(bsp, flags, material, breakable, point, radius, &sphere);
                     if (!tested) {
                         valid = false;
@@ -5649,7 +5649,7 @@ extern "C" void objects_initialize_structure_widgets(unsigned long mask)
                             structure_marker *marker = &((structure_marker *)structure_bsp->markers.address)[reference->marker];
                             real_matrix4x3 matrix;
                             objects39_matrix4x3_rotation_from_quaternion(&matrix, &marker->rotation);
-                            matrix.position = marker->position;
+                            matrix.position = marker->translation;
                             long datum_index = ::datum_new(g_widget_data);
                             if (datum_index != -1) {
                                 s_widget_datum *widget = &((s_widget_datum *)g_widget_data->data)[(unsigned short)datum_index];
@@ -5789,19 +5789,19 @@ void object_reinitialize_from_placement(long object_index, object_placement_data
     object->bsp_placement_policy = placement->bsp_placement_policy;
     object_choose_variant(object_index, placement->model_variant_index);
     object_choose_initial_permutation(object_index, placement->region_permutation_flags,
-        (s_model_customization_region *)placement->region_permutations, placement->region_permutation_count);
-    object_set_initial_change_colors(object_index, placement->active_change_colors, placement->change_colors);
+        (s_model_customization_region *)placement->region_permutations, placement->model_customization_override_count);
+    object_set_initial_change_colors(object_index, placement->change_color_override_mask, placement->change_colors);
     if (object->parent_object_index != -1)
         object_detach(object_index);
-    long parent_index = placement->location_bsp_index;
+    long parent_index = placement->parent_object_index;
     if (parent_index != -1) {
         object_datum *parent = (object_datum *)object_try_and_get_and_verify_type(parent_index, -1);
         if (parent) {
             if (((1 << object->identifier_type) & 0x1003) && ((1 << parent->identifier_type) & 0x1003)
-                && unit_placement_try_to_put_unit_in_seat_using_marker_name(object_index, parent_index, placement->location_cluster_index))
+                && unit_placement_try_to_put_unit_in_seat_using_marker_name(object_index, parent_index, placement->parent_marker))
                 return;
-            object_attach_to_marker_with_type(placement->location_bsp_index, placement->location_cluster_index, object_index,
-                placement->location_leaf_index);
+            object_attach_to_marker_with_type(placement->parent_object_index, placement->parent_marker, object_index,
+                placement->child_marker);
         }
     }
 }
@@ -6224,7 +6224,7 @@ void object_attach_to_marker(long parent_index, long parent_marker_name, long ch
         real_point3d position;
         real_vector3d forward;
         real_vector3d up;
-        matrix4x3_inverse(&child_marker.node_to_marker, &inverse);
+        matrix4x3_inverse(&child_marker.node_matrix, &inverse);
         matrix4x3_transform_point(&inverse, &parent_marker.matrix.position, &position);
         transform_attachment_normal(&inverse, &parent_marker.matrix.forward, &forward);
         transform_attachment_normal(&inverse, &parent_marker.matrix.up, &up);
@@ -6280,14 +6280,14 @@ void object_placement_data_new(object_placement_data *data, long definition_inde
     data->forward = *global_forward3d;
     data->up = *global_up3d;
     data->scale = 1.0f;
-    data->active_change_colors = 0;
-    data->destroyed_constraints = -1;
+    data->change_color_override_mask = 0;
+    data->ai_state_type = -1;
     char *policy = &data->bsp_placement_policy;
     *policy = _object_bsp_placement_policy_default;
     object_datum *owner = (object_datum *)object_try_and_get_and_verify_type(owner_object_index, ~0UL);
     if (owner)
     {
-        data->owner_object_index = owner_object_index;
+        data->creator_object_index = owner_object_index;
         data->player_index = -1;
         data->team_index = -1;
         if (objects_physics_flags_test(owner, 2))
@@ -6302,7 +6302,7 @@ void object_placement_data_new(object_placement_data *data, long definition_inde
     }
     else
     {
-        data->owner_object_index = -1;
+        data->creator_object_index = -1;
         data->player_index = -1;
         data->team_index = -1;
     }
@@ -6312,30 +6312,30 @@ void object_placement_data_new(object_placement_data *data, long definition_inde
         data->damage_owner = objects_placement_owner.unknown;
     data->object_identifier.clear();
     data->scenario_datum_index = -1;
-    data->placed_by_script = false;
+    data->location_valid = false;
     if (owner_object_index != -1)
         data->multiplayer_cinematic_object = objects_lw_placement_is_multiplayer_cinematic_object(owner_object_index);
-    data->location_bsp_index = -1;
-    data->location_cluster_index = -1;
-    data->location_leaf_index = -1;
+    data->parent_object_index = -1;
+    data->parent_marker = -1;
+    data->child_marker = -1;
     for (unsigned long i = 0; i < sizeof(data->region_permutations) / sizeof(data->region_permutations[0]); ++i)
     {
         data->region_permutations[i].region_name = -1;
         data->region_permutations[i].permutation_name = -1;
     }
-    data->region_permutation_count = 0;
+    data->model_customization_override_count = 0;
 }
 
 
 // @address 0x1227e0 ?objects_garbage_collection@@YAXXZ
 void objects_garbage_collection(void)
 {
-    if (object_globals->garbage_collect_now)
-        objects_recycling_update((e_recycling_methods)((object_globals->garbage_collect_aggressive != 0) + 1));
+    if (object_globals->force_garbage_collection)
+        objects_recycling_update((e_recycling_methods)((object_globals->garbage_collection_unsafe != 0) + 1));
     else
         objects_recycling_update(_recycling_normal);
-    object_globals->garbage_collect_now = false;
-    object_globals->garbage_collect_aggressive = 0;
+    object_globals->force_garbage_collection = false;
+    object_globals->garbage_collection_unsafe = 0;
 }
 
 
@@ -6416,7 +6416,7 @@ void objects_move()
     s_owner_table *early_movers = g_object_early_movers_globals;
     const long *owners = early_movers->owners;
     long owner_count = early_movers->owner_count;
-    object_globals->objects_updating = true;
+    object_globals->garbage_collection_cannot_run = true;
     for (long owner_index = 0; owner_index < owner_count; owner_index++)
     {
         long object_index = owners[owner_index];
@@ -6435,7 +6435,7 @@ void objects_move()
             object_move(iterator.get_index());
     }
     weapons_fire_barrels();
-    object_globals->objects_updating = false;
+    object_globals->garbage_collection_cannot_run = false;
 }
 
 
@@ -6445,7 +6445,7 @@ void objects_update()
     s_owner_table *early_movers = g_object_early_movers_globals;
     const long *owners = early_movers->owners;
     long owner_count = early_movers->owner_count;
-    object_globals->objects_updating = true;
+    object_globals->garbage_collection_cannot_run = true;
     object_globals->current_object_update_absolute_index = 0;
     for (long owner_index = 0; owner_index < owner_count; owner_index++)
     {
@@ -6471,13 +6471,13 @@ void objects_update()
         }
     }
     object_globals->current_object_update_absolute_index = -1;
-    object_globals->objects_updating = false;
+    object_globals->garbage_collection_cannot_run = false;
 }
 
 // @address 0x120770 ?objects_post_update@@YAXXZ
 void objects_post_update()
 {
-    object_globals->objects_updating = true;
+    object_globals->garbage_collection_cannot_run = true;
     c_data_iterator<s_object_header> iterator;
     iterator.begin(object_header_data);
     while (iterator.next())
@@ -6496,7 +6496,7 @@ void objects_post_update()
     }
     weapons_fire_barrels();
     ::objects_purge_deleted_objects();
-    object_globals->objects_updating = false;
+    object_globals->garbage_collection_cannot_run = false;
     objects_garbage_collection();
 }
 
@@ -6671,11 +6671,11 @@ void object_animation_callback(const s_animation_event_data *event_data, long us
                 || internal_object_get_markers_by_string_id(user_param, marker_name, &marker, 1, false) == 0)
             {
                 marker.node_index = 0;
-                marker.node_to_marker.position = *global_origin3d;
-                marker.node_to_marker.forward = *global_forward3d;
+                marker.node_matrix.position = *global_origin3d;
+                marker.node_matrix.forward = *global_forward3d;
             }
             object_impulse_sound_new(user_param, event_data->definition_index, marker.node_index,
-                &marker.node_to_marker.position, &marker.node_to_marker.forward, 1.0f);
+                &marker.node_matrix.position, &marker.node_matrix.forward, 1.0f);
         }
     }
     else if (event_data->event_type == 2 && event_data->definition_index != -1)
@@ -6813,11 +6813,11 @@ extern "C" bool object_compute_animation_blend(long object_index, float inner_ra
 
 static __forceinline void objects_identifier_create_dynamic(c_object_identifier *identifier, e_object_type type)
 {
-    ++object_globals->object_identifier_counter;
+    ++object_globals->object_identifier_salt;
     identifier->m_type = (char)type;
     identifier->m_source = 2;
     identifier->m_origin_bsp_index = -1;
-    identifier->m_unique_id = object_globals->object_identifier_counter;
+    identifier->m_unique_id = object_globals->object_identifier_salt;
 }
 static __forceinline void objects_name_placement_info(long table_offset, long *offset, short *size)
 {
@@ -6841,7 +6841,7 @@ static __forceinline s_tag_block *objects_scenario_get_type_palette(scenario *cu
 {
     object_type_definition *definition = *(object_type_definition *const *)(
         (const char *)object_type_definitions + table_offset);
-    long offset = (short)definition->scenario_palette_offset;
+    long offset = (short)definition->palette_tag_block_offset;
     return (s_tag_block *)((char *)current_scenario + offset);
 }
 static __forceinline long objects_name_lookup_for_create(short name)
@@ -6913,16 +6913,16 @@ static __forceinline long light_new_attached(long definition_index, long object_
         light->scale = 1.0f;
         light->creation_time = -1;
         light->scenario_index = -1;
-        light->attachment_object_index = object_index;
+        light->attached_object_index = object_index;
         light->attachment_index = attachment_index;
-        light->attachment_flags = attachment_flags;
+        light->object_function_reference = attachment_flags;
         light->change_color = attachment_color;
-        light->owner_object_index = -1;
-        light->owner_node_index = -1;
+        light->unattached_object_index = -1;
+        light->object_node_index = -1;
         light->flags = 1;
         light->first_cluster_reference_index = -1;
         light_update_state(light_index);
-        light->reservede0 = -1;
+        light->precomputed_structure_visibility_block_index = -1;
     }
     return light_index;
 }
@@ -6993,9 +6993,9 @@ static __forceinline long objects_attachments_effect_new_looping(s_attachment_ef
     initialize_creation_data(&creation_data);
     creation_data.definition_index = parameters.definition_index;
     creation_data.structure_bsp_index = object_index;
-    creation_data.m_flags.set(_effect_creation_flag1, true);
+    creation_data.m_flags.set(_effect_creation_create_looping_bit, true);
     creation_data.m_flags.set(_effect_creation_deterministic_bit, true);
-    creation_data.m_flags.set(_effect_creation_node_bit, true);
+    creation_data.m_flags.set(_effect_creation_create_attached_bit, true);
     creation_data.parent_effect_index = parameters.marker_name;
     creation_data.lightprobe_slot_index = parameters.primary_scale;
     creation_data.user_mask = parameters.secondary_scale;
@@ -7059,11 +7059,11 @@ void attachments_update(long object_index)
 
 static __forceinline void objects_identifier_create_from_parent(c_object_identifier *identifier, long object_type)
 {
-    object_globals->object_identifier_counter++;
+    object_globals->object_identifier_salt++;
     identifier->m_type = (char)object_type;
     identifier->m_source = 5;
     identifier->m_origin_bsp_index = -1;
-    identifier->m_unique_id = object_globals->object_identifier_counter;
+    identifier->m_unique_id = object_globals->object_identifier_salt;
 }
 
 enum e_simulation_entity_type;
@@ -7083,9 +7083,9 @@ void object_create_children(long object_index)
         long child_index = 0;
         const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', definition->model.index);
         const s_model_variant *variant = &((s_model_variant *)model->variants.address)[object->variant_index];
-        if (variant->attachments.count > 0) {
-            for (; child_index < variant->attachments.count; child_index++) {
-                const s_model_variant_attachment *child = &((s_model_variant_attachment *)variant->attachments.address)[child_index];
+        if (variant->objects.count > 0) {
+            for (; child_index < variant->objects.count; child_index++) {
+                const s_model_variant_attachment *child = &((s_model_variant_attachment *)variant->objects.address)[child_index];
                 long child_definition_index = child->child_object.index;
                 if (child_definition_index != -1) {
                     bool create = true;
@@ -7374,8 +7374,8 @@ static __forceinline void objects_new_reset_interpolation(long object_index)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
     c_animation_manager *manager = (c_animation_manager *)objects_new_header_block_get(object_index, &object->animation);
-    manager->m_interpolator.m_time = 0.0f;
-    manager->m_interpolator.m_duration = 0.0f;
+    manager->m_interpolator.m_seconds_elapsed = 0.0f;
+    manager->m_interpolator.m_seconds_total = 0.0f;
     manager->m_interpolator.m_flags = 0;
     object_wake(object_index);
 }
@@ -7398,11 +7398,11 @@ static __forceinline void objects_new_simulation_flags_set(unsigned char *flags,
 
 static __forceinline void objects_new_identifier_create_dynamic(c_object_identifier *identifier, e_object_type type)
 {
-    object_globals->object_identifier_counter++;
+    object_globals->object_identifier_salt++;
     identifier->m_type = (char)type;
     identifier->m_source = 2;
     identifier->m_origin_bsp_index = -1;
-    identifier->m_unique_id = object_globals->object_identifier_counter;
+    identifier->m_unique_id = object_globals->object_identifier_salt;
 }
 
 // @address 0x32f3d8 ?object_new@@YAJPAUobject_placement_data@@@Z
@@ -7452,7 +7452,7 @@ long object_new(object_placement_data *data)
             object->position = data->position;
             object->forward = data->forward;
             object->up = data->up;
-            object->linear_velocity = data->linear_velocity;
+            object->linear_velocity = data->translational_velocity;
             object->angular_velocity = data->angular_velocity;
             object->scale = data->scale;
             if ((bool)(data->flags & 1))
@@ -7509,7 +7509,7 @@ long object_new(object_placement_data *data)
             object->flags_d6 = 0;
             object->marker = -1;
             object->physics_reconnect_time = -32768;
-            object->broken_constraints = data->broken_constraints;
+            object->broken_constraints = data->destroyed_constraints;
             object->loosened_constraints = data->loosened_constraints;
             if (data->multiplayer_cinematic_object)
                 objects_new_simulation_flags_set(&object->flags_d6, 1, true);
@@ -7578,7 +7578,7 @@ long object_new(object_placement_data *data)
                     s_multiplayer_object_properties *properties = (s_multiplayer_object_properties *)((char *)object +
                         object->multiplayer_properties.offset);
                     properties->initialize_from_object_definition_and_scenario_placement(data->definition_index,
-                        (const s_multiplayer_object_properties_definition *)definition->multiplayer_object.address, &data->multiplayer_properties);
+                        (const s_multiplayer_object_properties_definition *)definition->multiplayer_object.address, &data->multiplayer_placement_data);
                     if (properties->flags.test(_multiplayer_object_only_visible_in_editor_bit) && !game_engine_sandbox_is_active())
                         hide = true;
                 }
@@ -7593,8 +7593,8 @@ long object_new(object_placement_data *data)
                 created = true;
                 object = object_get(object_index);
             }
-            if (data->owner_object_index != -1)
-                object_in_early_mover_join(inl_object_get_ultimate_parent(data->owner_object_index), object_index);
+            if (data->creator_object_index != -1)
+                object_in_early_mover_join(inl_object_get_ultimate_parent(data->creator_object_index), object_index);
             if (success) {
                 bool temporary = (bool)((object->flags >> 17) & 1);
                 if ((data->flags & 2) || (data->flags & 4))
@@ -7603,8 +7603,8 @@ long object_new(object_placement_data *data)
                 objects_new_register_scenario_object(object_index);
                 object_choose_variant(object_index, data->model_variant_index);
                 object_choose_initial_permutation(object_index, data->region_permutation_flags,
-                    (s_model_customization_region *)data->region_permutations, data->region_permutation_count);
-                object_set_initial_change_colors(object_index, data->active_change_colors, data->change_colors);
+                    (s_model_customization_region *)data->region_permutations, data->model_customization_override_count);
+                object_set_initial_change_colors(object_index, data->change_color_override_mask, data->change_colors);
                 object_initialize_vitality(object_index, 0, 0);
                 object_compute_change_colors(object_index);
                 if (objects_new_has_animation_manager(object_index))
@@ -7614,9 +7614,9 @@ long object_new(object_placement_data *data)
                 if (!loaded)
                     object_compute_node_matrices(object_index);
                 if (objects_new_can_connect_to_map()) {
-                    if (!data->placed_by_script)
-                        data->placed_by_script = object_try_and_get_location(object_index, &data->location);
-                    object_reconnect_to_map(object_index, true, data->placed_by_script ? &data->location : 0);
+                    if (!data->location_valid)
+                        data->location_valid = object_try_and_get_location(object_index, &data->location);
+                    object_reconnect_to_map(object_index, true, data->location_valid ? &data->location : 0);
                 }
                 havok_component_aquire(object_index, false, false);
                 if (!loaded)

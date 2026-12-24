@@ -71,7 +71,7 @@ float k_actor_look_interest_divisor = 11.0f;
 }
 
 namespace {
-enum e_ai_direction { _ai_direction_none = 0, _ai_direction_object = 1, _ai_direction_point = 2, _ai_direction_vector = 5 };
+enum e_ai_direction { _ai_direction_movement = 0, _ai_direction_prop = 1, _ai_direction_target = 2, _ai_direction_vector = 5 };
 struct character_look_properties
 {
     float aiming_yaw_range;
@@ -100,7 +100,7 @@ static __forceinline character_look_properties *character_definition_look_proper
         }
         else
         {
-            character_index = definition->parent_character.index;
+            character_index = definition->parent_reference.index;
             continue;
         }
     }
@@ -127,7 +127,7 @@ static __forceinline actor_datum *actor_looking_affect_actor_get(long actor_inde
 void actor_look_affect_movement(long actor_index)
 {
     actor_datum *actor = datum_get_typed<actor_datum>(tls_actor_data(), actor_index);
-    if (actor->look_direction.type == _ai_direction_none && !actor->path.valid)
+    if (actor->look_direction.type == _ai_direction_movement && !actor->path.valid)
     {
         actor->look_mode = 3;
         actor->look_direction.to_vector(&actor->facing_vector);
@@ -154,7 +154,7 @@ static __forceinline short actor_looking_player_index_get(long player)
     ai_player_state *players = tls_ai_player_states();
     for (long index = 0; index < 4; ++index, ++players)
     {
-        if (players->id == player)
+        if (players->player_index == player)
         {
             result = (short)index;
             break;
@@ -251,7 +251,7 @@ bool actor_get_looking_bounds(long actor_index, float *__restrict looking_deviat
             unit_datum *vehicle = OBJECT_GET(actor->vehicle_index, unit_datum, _object_mask_vehicle);
             character_vehicle_properties *vehicle_properties = character_vehicle_properties_get(actor_index, vehicle->object.definition_index);
             if (vehicle_properties != 0)
-                *aiming_deviation = cosine(vehicle_properties->maximum_aiming_deviation);
+                *aiming_deviation = cosine(vehicle_properties->ai_aim_deviation_yaw);
         }
         else if (actor->passenger)
         {
@@ -261,8 +261,8 @@ bool actor_get_looking_bounds(long actor_index, float *__restrict looking_deviat
                 unit_datum *parent = OBJECT_GET(unit->object.parent_object_index, unit_datum, _object_mask_unit);
                 unit_definition *definition = (unit_definition *)tag_get('unit', parent->object.definition_index);
                 unit_seat *seat = &((unit_seat *)definition->seats.address)[unit->unit.parent_seat_index];
-                *aiming_deviation = cosine(-seat->left_aiming_angle > seat->right_aiming_angle ?
-                    -seat->left_aiming_angle : seat->right_aiming_angle);
+                *aiming_deviation = cosine(-seat->yaw_minimum > seat->yaw_maximum ?
+                    -seat->yaw_minimum : seat->yaw_maximum);
             }
         }
         *looking_deviation = look_properties->maximum_looking_deviation;
@@ -294,8 +294,8 @@ bool aiming_at_target(long actor_index)
     bool result = false;
     actor_datum *actor = aiming_actor_get(tls_actor_data(), actor_index);
     if ((actor->flags & 0x800) != 0 && actor->look_mode >= 2 &&
-        (actor->look_direction.type == _ai_direction_point ||
-         actor->look_direction.type == _ai_direction_object &&
+        (actor->look_direction.type == _ai_direction_target ||
+         actor->look_direction.type == _ai_direction_prop &&
          actor->look_direction.object_index == actor->target_prop_index))
     {
         result = true;
@@ -833,7 +833,7 @@ bool actor_find_idle_look_direction(long actor_index, const real_vector3d *refer
             {
                 direction = actor->forward8ec;
             }
-            else if (!actor->secondary_aim_direction.get(actor_index, _ai_direction_mode_object_point, 0, &direction, 0, 0))
+            else if (!actor->secondary_aim_direction.get(actor_index, _ai_direction_mode_look, 0, &direction, 0, 0))
             {
                 direction = actor->facing_vector;
             }
@@ -1079,7 +1079,7 @@ void actor_look_update(long actor_index)
             {
                 if (has_override && actor->attention_level >= 2)
                 {
-                    if (actor->attention_direction.get(actor_index, _ai_direction_mode_vector, 0, &reference, 0, 0))
+                    if (actor->attention_direction.get(actor_index, _ai_direction_mode_alignment, 0, &reference, 0, 0))
                     {
                         used_override = true;
                         got_facing = true;
@@ -1087,7 +1087,7 @@ void actor_look_update(long actor_index)
                 }
                 else if ((unsigned long)(actor->look_mode - 3) <= 1)
                 {
-                    if (actor->look_direction.get(actor_index, _ai_direction_mode_vector, 0, &reference, 0, 0))
+                    if (actor->look_direction.get(actor_index, _ai_direction_mode_alignment, 0, &reference, 0, 0))
                         got_facing = true;
                 }
             }
@@ -1199,7 +1199,7 @@ void actor_look_update(long actor_index)
             bool got_look = false;
             if (has_override && (actor->look_mode < 4 || actor->attention_level >= 2))
             {
-                if (actor->attention_direction.get(actor_index, _ai_direction_mode_object_point, 0, &direction,
+                if (actor->attention_direction.get(actor_index, _ai_direction_mode_look, 0, &direction,
                                                        &has_look_point, &look_point))
                 {
                     used_override = true;
@@ -1212,7 +1212,7 @@ void actor_look_update(long actor_index)
                 {
                 case 0:
                 case 1:
-                    if (actor->look_mode < 4 && actor->situation.best_prop_class < 5 &&
+                    if (actor->look_mode < 4 && actor->situation.highest_prop_class < 5 &&
                         !((short)actor->behavior_mode >= 4 && TEST_BIT(actor->flags, 0)) &&
                         allow_idle_looking(actor_index, false))
                     {
@@ -1229,7 +1229,7 @@ void actor_look_update(long actor_index)
                     }
                     break;
                 case 2:
-                    if (actor->aim_direction.get(actor_index, _ai_direction_mode_object_point, 0, &direction,
+                    if (actor->aim_direction.get(actor_index, _ai_direction_mode_look, 0, &direction,
                                                              &has_look_point, &look_point))
                         got_look = true;
                     break;

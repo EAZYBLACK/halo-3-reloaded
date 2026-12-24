@@ -61,12 +61,12 @@ public:
         c_sandbox_object_properties_screen_widget *screen)
     {
         m_base_datasource = base_datasource;
-        owner = screen;
+        this->screen = screen;
     }
     virtual void get_column_names(long *const column_names, long *column_count);
     virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
     virtual bool get_string_id_value(long element_handle, long value_name, long *value);
-    c_sandbox_object_properties_screen_widget *owner;
+    c_sandbox_object_properties_screen_widget *screen;
 };
 
 extern "C" long object_properties_find_category(s_tag_block *block, long definition_index);

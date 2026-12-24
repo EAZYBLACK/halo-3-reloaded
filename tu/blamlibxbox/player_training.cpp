@@ -62,8 +62,8 @@ enum e_game_team;
 
 enum e_training_data_save
 {
-    _training_data_save_saved_game = 0,
-    _training_data_save_old_map = 1
+    _training_data_save_to_profile_only = 0,
+    _training_data_save_to_profile_and_disk = 1
 };
 
 #include "cutscene/cinematic_globals_types.h"
@@ -122,23 +122,23 @@ __forceinline bool c_recent_actions::did_player_recently_perform_action(long act
 
 __forceinline void c_hold_watcher::check_action(long input_user_index, const player_action *action)
 {
-    if (action->action_context.interaction.type != m_action_type || action->action_context.interaction.object_index != m_object_index)
+    if (action->action_context.interaction.type != m_current_interaction_type || action->action_context.interaction.object_index != m_object_index)
     {
-        m_action_type = action->action_context.interaction.type;
+        m_current_interaction_type = action->action_context.interaction.type;
         m_object_index = action->action_context.interaction.object_index;
-        m_action_count = action->action_context.interaction.weapon_flags;
-        m_hold_ticks = 0;
-        m_secondary_hold_ticks = 0;
+        m_current_interaction_flags = action->action_context.interaction.weapon_flags;
+        m_primary_hold_fails = 0;
+        m_secondary_hold_fails = 0;
     }
-    if (m_action_type == 1 || m_action_type == 3 || m_action_type == 4 || m_action_type == 5 || m_action_type == 8)
+    if (m_current_interaction_type == 1 || m_current_interaction_type == 3 || m_current_interaction_type == 4 || m_current_interaction_type == 5 || m_current_interaction_type == 8)
     {
         if (action->action_flags & 0x8)
-            m_hold_ticks++;
+            m_primary_hold_fails++;
     }
-    if (m_action_type == 1)
+    if (m_current_interaction_type == 1)
     {
         if (action->action_flags & 0x80)
-            m_secondary_hold_ticks++;
+            m_secondary_hold_fails++;
     }
 }
 
@@ -198,13 +198,13 @@ void player_training_profile_data_set_completion_count(
     bool low_bit = (completion_count & 1) != 0;
     bool high_bit = (completion_count & 2) != 0;
     if (low_bit)
-        data->completion_count_low_bits[training_index >> 5] |= 1 << (training_index & 31);
+        data->training_blob_bitvector_low[training_index >> 5] |= 1 << (training_index & 31);
     else
-        data->completion_count_low_bits[training_index >> 5] &= ~(1 << (training_index & 31));
+        data->training_blob_bitvector_low[training_index >> 5] &= ~(1 << (training_index & 31));
     if (high_bit)
-        data->completion_count_high_bits[training_index >> 5] |= 1 << (training_index & 31);
+        data->training_blob_bitvector_high[training_index >> 5] |= 1 << (training_index & 31);
     else
-        data->completion_count_high_bits[training_index >> 5] &= ~(1 << (training_index & 31));
+        data->training_blob_bitvector_high[training_index >> 5] &= ~(1 << (training_index & 31));
 }
 
 // @address 0x234978 ?player_training_initialize@@YAXXZ
@@ -224,7 +224,7 @@ void player_training_initialize_for_new_map()
 {
     s_player_training_globals *globals = (s_player_training_globals *)player_training_globals;
     memset(globals, 0, sizeof(*globals));
-    globals->scripted_training_enabled = true;
+    globals->player_training_enabled = true;
     for (long user_index = 0; user_index < 4; ++user_index)
         globals->entries[user_index].unit_index = -1;
     globals->scripted_training_text = 0;
@@ -234,16 +234,16 @@ void player_training_initialize_for_new_map()
 // @address 0x234a38 ?player_training_dispose_from_old_map@@YAXXZ
 void player_training_dispose_from_old_map()
 {
-    player_training_save_changes_to_profiles(_training_data_save_old_map);
+    player_training_save_changes_to_profiles(_training_data_save_to_profile_and_disk);
     return;
-    player_training_save_changes_to_profiles(_training_data_save_saved_game);
+    player_training_save_changes_to_profiles(_training_data_save_to_profile_only);
     return;
 }
 
 // @address 0x234a40 ?player_training_handle_saved_game@@YAXJ@Z
 void player_training_handle_saved_game(long saved_game_index)
 {
-    player_training_save_changes_to_profiles(_training_data_save_saved_game);
+    player_training_save_changes_to_profiles(_training_data_save_to_profile_only);
     return;
 }
 
@@ -272,8 +272,8 @@ static __forceinline long player_training_seconds_to_ticks(long seconds)
 static __forceinline long player_training_profile_data_get_completion_count(const s_player_training_profile_data *data, long training_index)
 {
     long result = 0;
-    bool low = (data->completion_count_low_bits[training_index >> 5] & (1 << (training_index & 31))) != 0;
-    bool high = (data->completion_count_high_bits[training_index >> 5] & (1 << (training_index & 31))) != 0;
+    bool low = (data->training_blob_bitvector_low[training_index >> 5] & (1 << (training_index & 31))) != 0;
+    bool high = (data->training_blob_bitvector_high[training_index >> 5] & (1 << (training_index & 31))) != 0;
     result = low + (high ? 2 : 0);
     return result;
 }
@@ -283,13 +283,13 @@ static __forceinline void player_training_profile_data_set_finished(s_player_tra
     bool low = (value & 1) != 0;
     bool high = (value & 2) != 0;
     if (low)
-        data->completion_count_low_bits[training_index >> 5] |= 1 << (training_index & 31);
+        data->training_blob_bitvector_low[training_index >> 5] |= 1 << (training_index & 31);
     else
-        data->completion_count_low_bits[training_index >> 5] &= ~(1 << (training_index & 31));
+        data->training_blob_bitvector_low[training_index >> 5] &= ~(1 << (training_index & 31));
     if (high)
-        data->completion_count_high_bits[training_index >> 5] |= 1 << (training_index & 31);
+        data->training_blob_bitvector_high[training_index >> 5] |= 1 << (training_index & 31);
     else
-        data->completion_count_high_bits[training_index >> 5] &= ~(1 << (training_index & 31));
+        data->training_blob_bitvector_high[training_index >> 5] &= ~(1 << (training_index & 31));
 }
 
 struct s_chud_globals_definition;
@@ -1100,7 +1100,7 @@ bool training_is_completed(long user_index, long training_index)
     bool result = false;
     if (user_index != -1) {
         s_player_training_profile_data *bits = &((s_player_training_entry_data *)player_training_globals)[user_index].profile.completion;
-        long state = (bit_vector_test(bits->completion_count_high_bits, training_index) ? 2 : 0) + (bit_vector_test(bits->completion_count_low_bits,
+        long state = (bit_vector_test(bits->training_blob_bitvector_high, training_index) ? 2 : 0) + (bit_vector_test(bits->training_blob_bitvector_low,
             training_index) ? 1 : 0);
         result = state == 3;
     }
@@ -1180,7 +1180,7 @@ void player_training_save_changes_to_profiles(e_training_data_save training_data
                 training->loaded = true;
             }
         }
-        if (training_data_save == _training_data_save_saved_game) {
+        if (training_data_save == _training_data_save_to_profile_only) {
             if (dirty)
                 ((c_player_profile_interface *)profile)->set_training_data((const s_player_training_profile_data *)&data, true);
         } else if (((s_player_training_entry_data *)player_training_globals)[user].loaded) {
@@ -1219,7 +1219,7 @@ void player_training_update_player(long player_index)
     long input_user_index = player_mapping_get_input_user(player_index);
     bool campaign = game_is_campaign()
         && (game_difficulty_level_get() == 3 || game_difficulty_level_get() == 2);
-    if (input_user_index != NONE && ((s_player_training_globals *)player_training_globals)->scripted_training_enabled)
+    if (input_user_index != NONE && ((s_player_training_globals *)player_training_globals)->player_training_enabled)
     {
         s_player_training_entry_data *user = &((s_player_training_globals *)player_training_globals)->entries[input_user_index];
         long selected_index = user->unit_index;
@@ -1443,7 +1443,7 @@ void player_training_update_player(long player_index)
     if (input_user_index != NONE && !campaign)
     {
         s_player_training_globals *globals = (s_player_training_globals *)player_training_globals;
-        if (globals->scripted_training_enabled)
+        if (globals->player_training_enabled)
         {
             bool has_text = false;
             wchar_t buffer[256];

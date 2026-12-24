@@ -13,8 +13,8 @@ static __forceinline void set_flag(c_network_storage_item_interface *item, unsig
 }
 __forceinline bool c_network_storage_item_interface::use_default_data_proc() {
     bool result = false;
-    if (m_definition != 0 && m_definition->use_default_data_proc != 0) {
-        result = m_definition->use_default_data_proc(this);
+    if (m_definition != 0 && m_definition->default_data_func != 0) {
+        result = m_definition->default_data_func(this);
         set_flag(this, 2, result);
         set_flag(this, 8, result);
     }
@@ -98,15 +98,15 @@ void c_network_storage_item_interface::notify_task_completed(enum e_network_stor
     if (this->m_definition != 0) {
         int merged = old_flags | (this->flags & 4);
         if (this->previous_task == 2) {
-            if (this->m_definition->upload_completed_proc != 0 &&
-                this->m_definition->upload_completed_proc(this) == 0)
+            if (this->m_definition->upload_completed_func != 0 &&
+                this->m_definition->upload_completed_func(this) == 0)
             {
                 this->flags = (unsigned short)merged;
                 succeeded = false;
             }
         } else if (this->previous_task == 1) {
-            if (this->m_definition->download_completed_proc != 0 &&
-                this->m_definition->download_completed_proc(this) == 0)
+            if (this->m_definition->download_completed_func != 0 &&
+                this->m_definition->download_completed_func(this) == 0)
             {
                 this->flags = (unsigned short)merged;
                 succeeded = false;

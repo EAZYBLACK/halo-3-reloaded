@@ -13,14 +13,14 @@ struct s_simulation_view_player_telemetry_data
     long player_absolute_index;             // c_simulation_player::get_player_index; compared with an index & 0xffff
     long entity_index;                      // simulation entity of the player's unit
     real_point3d position;
-    real_vector3d forward;
+    real_vector3d desired_aiming_vector;
     signed char zoom_level;
 };
 
 struct s_simulation_view_telemetry_data
 {
     c_simulation_view_telemetry_provider *provider;
-    bool view_inactive;                                     // client view that is not active yet
+    bool joining;                                     // client view that is not active yet
     unsigned long acknowledged_player_mask;
     long number_of_players;
     s_simulation_view_player_telemetry_data players[4];     // k_number_of_users

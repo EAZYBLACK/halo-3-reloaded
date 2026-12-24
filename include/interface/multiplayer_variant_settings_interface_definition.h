@@ -26,7 +26,7 @@ struct s_variant_setting_edit_reference
 struct s_multiplayer_variant_settings_interface_definition
 {
     long name;
-    s_tag_block edit_references;
+    s_tag_block game_engine_setting_blocks;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)

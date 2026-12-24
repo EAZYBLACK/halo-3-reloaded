@@ -22,7 +22,7 @@ public:
 void c_network_message_ping::encode(c_bitstream *packet, long message_storage_size, const void *message_storage)
 {
     const s_network_message_ping *message = (const s_network_message_ping *)message_storage;
-    packet->write_integer("id", message->id, 16);
+    packet->write_integer("id", message->unique_identifier, 16);
     packet->write_integer("timestamp", message->timestamp, 32);
     packet->write_bool("request_qos", message->request_qos);
 }
@@ -30,7 +30,7 @@ void c_network_message_ping::encode(c_bitstream *packet, long message_storage_si
 bool c_network_message_ping::decode(c_bitstream *packet, long message_storage_size, void *message_storage)
 {
     s_network_message_ping *message = (s_network_message_ping *)message_storage;
-    message->id = (unsigned short)packet->read_integer("id", 16);
+    message->unique_identifier = (unsigned short)packet->read_integer("id", 16);
     message->timestamp = packet->read_integer("timestamp", 32);
     message->request_qos = packet->read_bool("request_qos");
     bool success = !packet->error_occurred();
@@ -40,7 +40,7 @@ bool c_network_message_ping::decode(c_bitstream *packet, long message_storage_si
 void c_network_message_pong::encode(c_bitstream *packet, long message_storage_size, const void *message_storage)
 {
     const s_network_message_pong *message = (const s_network_message_pong *)message_storage;
-    packet->write_integer("id", message->id, 16);
+    packet->write_integer("id", message->unique_identifier, 16);
     packet->write_integer("timestamp", message->timestamp, 32);
     packet->write_integer("qos_response", message->qos_response, 2);
 }
@@ -48,7 +48,7 @@ void c_network_message_pong::encode(c_bitstream *packet, long message_storage_si
 bool c_network_message_pong::decode(c_bitstream *packet, long message_storage_size, void *message_storage)
 {
     s_network_message_pong *message = (s_network_message_pong *)message_storage;
-    message->id = (unsigned short)packet->read_integer("id", 16);
+    message->unique_identifier = (unsigned short)packet->read_integer("id", 16);
     message->timestamp = packet->read_integer("timestamp", 32);
     message->qos_response = packet->read_integer("qos_response", 2);
     bool success = !packet->error_occurred();

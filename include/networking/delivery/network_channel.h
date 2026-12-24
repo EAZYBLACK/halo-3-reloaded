@@ -23,18 +23,18 @@ public:
     __forceinline c_network_channel_simulation_interface()
     {
         m_initialized = false;
-        m_closure_callback_data = 0;
+        m_simulation_context = 0;
         m_closure_callback = 0;
         m_client_count = 0;
         memset(m_clients, 0, sizeof(m_clients));
-        m_send_data_expected = false;
+        m_established = false;
     }
     __forceinline void initialize(bool authority, void *closure_data, void (*closure_callback)(void *),
         long client_count, const unsigned long *client_flags, c_network_channel_client *const *clients)
     {
         m_initialized = true;
         m_authority = authority;
-        m_closure_callback_data = closure_data;
+        m_simulation_context = closure_data;
         m_closure_callback = closure_callback;
         m_client_count = client_count;
         for (long client_index = 0; client_index < client_count; ++client_index)
@@ -43,7 +43,7 @@ public:
             client_info->flags = client_flags[client_index];
             client_info->client = clients[client_index];
         }
-        m_send_data_expected = false;
+        m_established = false;
     }
     void dispose()
     {
@@ -51,11 +51,11 @@ public:
     }
     void set_established(bool established)
     {
-        m_send_data_expected = established;
+        m_established = established;
     }
     bool established() const
     {
-        return m_send_data_expected;
+        return m_established;
     }
     long get_clients(const s_network_channel_client_info **clients)
     {
@@ -64,17 +64,17 @@ public:
     }
     void notify_closed() const
     {
-        m_closure_callback(m_closure_callback_data);
+        m_closure_callback(m_simulation_context);
     }
 private:
     bool m_initialized;
-    void *m_closure_callback_data;
+    void *m_simulation_context;
     void (*m_closure_callback)(void *);
     long m_client_count;
     s_network_channel_client_info m_clients[4];
 public:
     bool m_authority;
-    bool m_send_data_expected;
+    bool m_established;
 };
 
 class c_network_channel_simulation_gatekeeper : public c_network_channel_client
@@ -90,7 +90,7 @@ public:
     virtual e_network_read_result read_from_packet(long *sequence_number, c_bitstream *packet);
     virtual void notify_packet_acknowledged(long sequence_number);
     virtual void notify_packet_retired(long sequence_number, bool delivered);
-    bool m_initialized, m_active;
+    bool m_write_simulation_data_available, m_read_simulation_data_expected;
 };
 
 class c_network_message_queue : public c_network_channel_client
@@ -113,9 +113,9 @@ public:
         unsigned char flags;
         unsigned char size;
         unsigned short bits;
-        long identifier;
+        long packet_sequence_number;
         s_outgoing_fragment_record *next;
-        unsigned char data[0];
+        unsigned char payload[0];
     };
     struct s_incoming_fragment_record
     {
@@ -133,45 +133,45 @@ private:
 public:
     __forceinline const s_outgoing_fragment_record *get_first_outgoing_fragment() const
     {
-        return m_first_outgoing_fragment;
+        return m_outgoing_fragment_list_head;
     }
     __forceinline void free_first_outgoing_fragment()
     {
-        s_outgoing_fragment_record *fragment = m_first_outgoing_fragment;
-        if (fragment == m_last_outgoing_fragment) {
-            m_first_outgoing_fragment = 0;
-            m_last_outgoing_fragment = 0;
+        s_outgoing_fragment_record *fragment = m_outgoing_fragment_list_head;
+        if (fragment == m_outgoing_fragment_list_tail) {
+            m_outgoing_fragment_list_head = 0;
+            m_outgoing_fragment_list_tail = 0;
         } else {
-            m_first_outgoing_fragment = fragment->next;
+            m_outgoing_fragment_list_head = fragment->next;
         }
 #ifdef HALO3_64BIT
-        m_outgoing_fragment_bytes -= fragment->size + offsetof(s_outgoing_fragment_record, data);
+        m_outgoing_payload_bytes -= fragment->size + offsetof(s_outgoing_fragment_record, payload);
 #else
         m_outgoing_fragment_bytes -= fragment->size + 12;
 #endif
         ::network_heap_free_block(fragment);
     }
     void free_first_incoming_fragment();
-    __forceinline bool allocated() const { return m_initialized; }
+    __forceinline bool allocated() const { return m_allocated; }
     __forceinline void deallocate()
     {
         reset();
-        m_initialized = false;
+        m_allocated = false;
         m_name = NULL;
     }
-    bool m_initialized;
-    bool m_connection_lost, m_connect_establish_pending, m_message_sent;
-    bool m_connected;
+    bool m_allocated;
+    bool m_connection_lost, m_first_fragment_reserved, m_second_fragment_sent;
+    bool m_establishment_received;
     const char *m_name;
     c_network_message_type_collection *m_message_types;
     c_sliding_window m_outgoing_window;
-    s_outgoing_fragment_record *m_first_outgoing_fragment;
-    s_outgoing_fragment_record *m_last_outgoing_fragment;
+    s_outgoing_fragment_record *m_outgoing_fragment_list_head;
+    s_outgoing_fragment_record *m_outgoing_fragment_list_tail;
     c_sliding_window m_incoming_window;
-    s_incoming_fragment_record *m_first_incoming_fragment;
-    s_incoming_fragment_record *m_last_incoming_fragment;
-    long m_outgoing_fragment_bytes;
-    long m_incoming_fragment_bytes;
+    s_incoming_fragment_record *m_incoming_fragment_list_head;
+    s_incoming_fragment_record *m_incoming_fragment_list_tail;
+    long m_outgoing_payload_bytes;
+    long m_incoming_payload_bytes;
 };
 
 struct s_channel_configuration
@@ -211,7 +211,7 @@ public:
         if (!closed())
             m_destination_unreachable = true;
     }
-    void set_connection_packet_timeout(long timeout) { m_connection.m_retire_time = timeout; }
+    void set_connection_packet_timeout(long timeout) { m_connection.m_current_timeout_msec = timeout; }
     e_network_channel_closure_reason closure_reason() const
     {
         e_network_channel_closure_reason reason = _network_channel_closure_reason_none;

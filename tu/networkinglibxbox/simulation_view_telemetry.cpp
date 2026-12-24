@@ -46,7 +46,7 @@ const void *c_simulation_view_telemetry_provider::get_telemetry_for_for_view()
   m_telemetry_data.number_of_players = 0;
   if ((1u << view->m_view_type) & 20u)
   {
-    m_telemetry_data.view_inactive = !view->m_active;
+    m_telemetry_data.joining = !view->m_active;
     m_telemetry_data.acknowledged_player_mask = view->m_acknowledged_player_mask;
     if (game_is_in_progress())
     {
@@ -55,7 +55,7 @@ const void *c_simulation_view_telemetry_provider::get_telemetry_for_for_view()
         c_simulation_player *player = simulation_world_find_player(world, &machine_identifier, user_index);
         if (player)
         {
-          unsigned short player_index = (unsigned short)player->m_player_index;
+          unsigned short player_index = (unsigned short)player->m_player_datum_index;
           s_data_array *players = tls_player_data();
           player_datum *player_record =
               &((player_datum *)players->data)[player_index];
@@ -93,7 +93,7 @@ const void *c_simulation_view_telemetry_provider::get_telemetry_for_for_view()
                       datum_index_to_absolute_index(object->object.gamestate_index)].entity_index;
             m_telemetry_data.players[m_telemetry_data.number_of_players].entity_index = entity_index;
             object_get_origin(object_index, &m_telemetry_data.players[m_telemetry_data.number_of_players].position);
-            m_telemetry_data.players[m_telemetry_data.number_of_players].forward = object->unit.desired_aiming_vector;
+            m_telemetry_data.players[m_telemetry_data.number_of_players].desired_aiming_vector = object->unit.desired_aiming_vector;
             m_telemetry_data.players[m_telemetry_data.number_of_players].zoom_level = (unsigned char)object->unit.desired_zoom_level;
             m_telemetry_data.players[m_telemetry_data.number_of_players].player_absolute_index = player_index;
             m_telemetry_data.number_of_players++;
@@ -104,7 +104,7 @@ const void *c_simulation_view_telemetry_provider::get_telemetry_for_for_view()
   }
   else
   {
-    m_telemetry_data.view_inactive = false;
+    m_telemetry_data.joining = false;
     m_telemetry_data.acknowledged_player_mask = -1;
   }
   return &m_telemetry_data;
@@ -168,7 +168,7 @@ bool c_simulation_view_telemetry_provider::entity_is_active(long handle) const
   if (index >= 0 && (unsigned long)index < 1024) {
     s_replication_entity_view_entry *entry = &table->entries[index];
     if (entry->id == handle) {
-      unsigned char flags = table->definitions->m_entity_data[index].flags;
+      unsigned char flags = table->entity_manager->m_entity_data[index].flags;
       if (flags & 4)
         result = (unsigned short)entry->state.m_storage == 3 && !(flags & 2);
       else

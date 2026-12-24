@@ -40,20 +40,20 @@ struct ai_globals_type {
         bool ai_active;
     };
     union {
-        bool enabled;
+        bool ai_initialized_for_map;
         bool gate;
     };
-    bool initialized;
-    bool firing_positions_evaluated;
-    bool pad_04;
-    bool throttled;
-    short maximum_ticks_a;
-    short worst_ticks_a;
+    bool ai_has_control_data;
+    bool selected_firing_position_this_tick;
+    bool built_path_this_tick;
+    bool fast_and_dumb_ai;
+    short last_highest_pathfinding_service_timer;
+    short current_highest_pathfinding_service_timer;
     bool timeslice_given_a;
     char pad_0b;
-    short maximum_ticks_b;
-    short worst_ticks_b;
-    bool timeslice_given_b;
+    short last_highest_perception_service_timer;
+    short current_highest_perception_service_timer;
+    bool perception_time_given_this_frame;
     char pad_11;
     union {
         short count;
@@ -63,8 +63,8 @@ struct ai_globals_type {
         long first_squadless_actor;
         int first_actor_index;
     };
-    long age;
-    float major_upgrade_bias;
+    long highest_clump_refresh_weight;
+    float major_upgrade_error;
     union {
         bool dialogue_enabled;
         bool dialogue;
@@ -75,11 +75,11 @@ struct ai_globals_type {
         short dialogue_suspend_level;
         short dialogue_disabled;
     };
-    long actor_indices[2];
-    long squad_indices[2];
-    long objective_indices[2];
-    unsigned short sound_head;
-    unsigned short sound_tail;
+    long last_chatter_time[2];
+    long last_talk_time[2];
+    long last_shout_time[2];
+    unsigned short spatial_effects_first_index;
+    unsigned short spatial_effects_last_index;
     s_ai_sound_slot sound_slots[32];
     union {
         bool perception_enabled;
@@ -90,12 +90,12 @@ struct ai_globals_type {
         long current_objective;
         long scripted_unknown_time;
     };
-    short deleted_object_count;
+    short mounted_weapon_unit_count;
     short pad3ca;
-    long deleted_object_indices[8];
+    long mounted_weapon_unit_indices[8];
     long current_squad;
-    short last_actor_index;
-    short active_actor_count;
+    short perception_refresh_last_index;
+    short active_ai_count;
     union { long current_actor; long last_player_sound_time; };
     long last_cleanup_time; // Prop cleanup throttle.
     s_ai_mission_critical_unit mission_critical[8];
@@ -113,8 +113,8 @@ typedef char actor_globals_pas_offset[(offsetof(ai_globals_type, pas) == 0x480) 
 typedef char actor_globals_sound_time_offset[(offsetof(ai_globals_type, last_player_sound_time) == 0x3f4) ? 1 : -1];
 
 typedef char actor_globals_sound_slots_offset[(offsetof(ai_globals_type, sound_slots) == 0x40) ? 1 : -1];
-typedef char actor_globals_deletion_count_offset[(offsetof(ai_globals_type, deleted_object_count) == 0x3c8) ? 1 : -1];
-typedef char actor_globals_deletion_indices_offset[(offsetof(ai_globals_type, deleted_object_indices) == 0x3cc) ? 1 : -1];
+typedef char actor_globals_deletion_count_offset[(offsetof(ai_globals_type, mounted_weapon_unit_count) == 0x3c8) ? 1 : -1];
+typedef char actor_globals_deletion_indices_offset[(offsetof(ai_globals_type, mounted_weapon_unit_indices) == 0x3cc) ? 1 : -1];
 
 extern __declspec(thread) ai_globals_type *ai_globals;
 

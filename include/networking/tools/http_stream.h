@@ -31,14 +31,14 @@ public:
     // March: m_content_type.set(content_type), m_filename.set(filename), m_contents_offset = start_position.
     void set_content_type(const char *content_type) { m_content_type.set(content_type); }
     __forceinline void set_filename(const char *filename) { m_filename.set(filename); }
-    __forceinline void set_start_position(long start_position) { m_contents_offset = start_position; }
+    __forceinline void set_start_position(long start_position) { m_start_position = start_position; }
     __forceinline e_contents_source get_source_type() const { return m_source_type; }
     __forceinline const char *get_content_type() const { return m_content_type.get_string(); }
     __forceinline const char *get_filename() const { return m_filename.get_string(); }
-    __forceinline const char *get_contents_buffer() const { return m_contents + m_contents_offset; }
+    __forceinline const char *get_contents_buffer() const { return m_contents + m_start_position; }
     __forceinline s_file_reference *get_contents_file() const { return m_contents_file; }
-    __forceinline long get_contents_length() const { return m_contents_length - m_contents_offset; }
-    __forceinline long get_start_position() const { return m_contents_offset; }
+    __forceinline long get_contents_length() const { return m_contents_length - m_start_position; }
+    __forceinline long get_start_position() const { return m_start_position; }
 private:
     e_contents_source m_source_type;
     c_static_string<32> m_content_type;
@@ -46,7 +46,7 @@ private:
     const char *m_contents;
     s_file_reference *m_contents_file;
     long m_contents_length;
-    long m_contents_offset;
+    long m_start_position;
 };
 typedef char http_post_source_size_check[(sizeof(void *) != 4 || ((sizeof(c_http_post_source) == 0x138) )) ? 1 : -1];
 

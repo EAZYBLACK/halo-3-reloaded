@@ -67,7 +67,7 @@ struct s_effect_message {
     c_tag_index definition_index;
     long event_index;
     unsigned char event_block_index;
-    unsigned char limit_type;
+    unsigned char priority;
     unsigned short event_counter;
     long location_index;
     union {

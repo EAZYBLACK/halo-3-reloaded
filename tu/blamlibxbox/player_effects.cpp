@@ -118,12 +118,12 @@ void player_effect_update()
             > ((s_player_effect_globals *)g_player_effect_globals)->player_effect_index &&
         !((s_player_effect_globals *)g_player_effect_globals)->fade_out)
         ((s_player_effect_globals *)g_player_effect_globals)->player_effect_index = NONE;
-    if (((s_player_effect_globals *)g_player_effect_globals)->scripted_flags & 1) {
+    if (((s_player_effect_globals *)g_player_effect_globals)->global_flags & 1) {
         s_scripted_player_effect *effect = &((s_player_effect_globals *)g_player_effect_globals)->scripted_effect;
         if (effect->ticks > 0)
             --effect->ticks;
-        else if (((s_player_effect_globals *)g_player_effect_globals)->scripted_flags & 2) {
-            ((s_player_effect_globals *)g_player_effect_globals)->scripted_flags &= ~1;
+        else if (((s_player_effect_globals *)g_player_effect_globals)->global_flags & 2) {
+            ((s_player_effect_globals *)g_player_effect_globals)->global_flags &= ~1;
             rumble_player_clear_scripted_effect();
         }
     }
@@ -131,13 +131,13 @@ void player_effect_update()
         if (players_user_is_active(user_index)) {
             player_effect_datum *effect = player_effect_get(user_index);
             effect->flags &= ~1;
-            if (effect->flash_ticks > 0) --effect->flash_ticks;
+            if (effect->screen_flash_time_left > 0) --effect->screen_flash_time_left;
             effect->flags &= ~2;
-            if (effect->tint_ticks > 0) --effect->tint_ticks;
+            if (effect->motion_blur_time_left > 0) --effect->motion_blur_time_left;
             effect->flags &= ~4;
-            if (effect->impulse_ticks > 0) --effect->impulse_ticks;
+            if (effect->camera_impulse_time_left > 0) --effect->camera_impulse_time_left;
             effect->flags &= ~8;
-            if (effect->shake_ticks > 0) --effect->shake_ticks;
+            if (effect->camera_shake_time_left > 0) --effect->camera_shake_time_left;
         } else {
             player_effect_datum *effect = player_effect_get(user_index);
             memset(effect, 0, sizeof(*effect));
@@ -164,7 +164,7 @@ void player_effect_initialize_for_new_map()
     s_player_effect_globals *globals = (s_player_effect_globals *)g_player_effect_globals;
     memset(globals, 0, sizeof(s_player_effect_globals));
     globals->player_effect_index = NONE;
-    globals->game_time = game_time_get();
+    globals->reference_time = game_time_get();
     const real_rgb_color *black = &global_real_argb_colors[_real_argb_black].rgb;
     g_scripted_player_effect_screen_fade_color = *black;
 }
@@ -326,7 +326,7 @@ extern "C" void player_effect_update_screen_tint(long user_index, player_effect_
     const s_damage_response_screen_tint_definition *definition = (const s_damage_response_screen_tint_definition *)tint;
     bool apply = true;
     if (effect->tint.priority > definition->priority &&
-        player_effect_ticks_to_seconds((float)effect->tint_ticks) > definition->duration)
+        player_effect_ticks_to_seconds((float)effect->motion_blur_time_left) > definition->duration)
         apply = false;
     if (!apply) return;
     memcpy(&effect->tint, definition, sizeof(effect->tint));
@@ -339,7 +339,7 @@ extern "C" void player_effect_update_screen_tint(long user_index, player_effect_
     effect->tint.amount[2] *= scale;
     float ticks = (float)rate * duration;
     effect->tint.duration = ticks;
-    effect->tint_ticks = (short)ticks;
+    effect->motion_blur_time_left = (short)ticks;
 }
 
 // @address 0x24f390 ?scripted_player_effect_screen_fade_in@@YAXMMMF@Z
@@ -389,10 +389,10 @@ void player_effect_get_screen_tint_multiplier(long user_index, real_rgb_color *m
         player_effect_datum *effect = player_effect_get(user_index);
         // match: 0x24f5e0: pointer __restrict qualifier prevents alias reload
         s_damage_response_screen_tint_definition * __restrict tint = &effect->tint;
-        if (effect->tint_ticks > 0 || (effect->flags & 2)) {
+        if (effect->motion_blur_time_left > 0 || (effect->flags & 2)) {
             float scale = 1.0f;
             if (tint->duration > 0.0f)
-                scale = transition_function_evaluate(tint->transition, (float)effect->tint_ticks / tint->duration);
+                scale = transition_function_evaluate(tint->transition, (float)effect->motion_blur_time_left / tint->duration);
             multiplier->red = player_effect_tint_multiplier(tint->amount[1], scale);
             multiplier->green = player_effect_tint_multiplier(tint->amount[0], scale);
             multiplier->blue = player_effect_tint_multiplier(tint->amount[2], scale);
@@ -419,11 +419,11 @@ void player_effect_get_screen_flash(long user_index, render_screen_flash *__rest
     } else if (user_index != NONE) {
         player_effect_datum *effect = player_effect_get(user_index);
         const s_damage_response_screen_flash_definition *definition = &effect->flash;
-        if (effect->flash_ticks > 0 || (effect->flags & 1)) {
+        if (effect->screen_flash_time_left > 0 || (effect->flags & 1)) {
             flash->type = definition->type;
             flash->color = definition->color;
             if (definition->duration > 0.0f)
-                flash->intensity = transition_function_evaluate(definition->transition, (float)effect->flash_ticks / definition->duration) *
+                flash->intensity = transition_function_evaluate(definition->fade_function, (float)effect->screen_flash_time_left / definition->duration) *
                     definition->intensity;
             else
                 flash->intensity = definition->intensity;
@@ -436,7 +436,7 @@ void player_effect_get_screen_flash(long user_index, render_screen_flash *__rest
 void get_shake_matrix(float translation, float rotation, real_matrix4x3 *matrix)
 {
     s_player_effect_globals *globals = (s_player_effect_globals *)g_player_effect_globals;
-    if (!(globals->enabled <= 0.0f)) {
+    if (!(globals->render_time_available <= 0.0f)) {
         if (rotation != 0.0f) {
             float sine = (float)sin(rotation);
             float cosine = (float)cos(rotation);
@@ -460,13 +460,13 @@ void player_effect_update_screen_flash(
 {
     bool apply = true;
     if ((effect->flash.priority > definition->priority &&
-            player_effect_ticks_to_seconds((float)effect->flash_ticks) > definition->duration) ||
+            player_effect_ticks_to_seconds((float)effect->screen_flash_time_left) > definition->duration) ||
         !(definition->intensity >= 0.0001f))
         apply = false;
     if (apply) {
         effect->flash = *definition;
         effect->flash.duration *= (float)TLS_GAME_TIME_GLOBALS->ticks_per_second;
-        effect->flash_ticks = (short)effect->flash.duration;
+        effect->screen_flash_time_left = (short)effect->flash.duration;
         effect->flash.intensity *= magnitude;
         effect->flags |= 1;
     }
@@ -476,11 +476,11 @@ void player_effect_update_screen_flash(
 void player_effect_update_camera_shake(long user_index, player_effect_datum *effect, const s_damage_response_camera_shake_definition *definition, float scale)
 {
     float shake_scale = scale;
-    if (player_effect_ticks_to_seconds((float)effect->shake_ticks) < definition->duration || shake_scale > effect->shake_scale ||
-        (!(shake_scale < effect->shake_scale) && !(player_effect_ticks_to_seconds((float)effect->shake_ticks) >= definition->duration))) {
+    if (player_effect_ticks_to_seconds((float)effect->camera_shake_time_left) < definition->duration || shake_scale > effect->shake_scale ||
+        (!(shake_scale < effect->shake_scale) && !(player_effect_ticks_to_seconds((float)effect->camera_shake_time_left) >= definition->duration))) {
         effect->shake = *definition;
         effect->shake_scale = shake_scale;
-        effect->shake_ticks = (short)player_effect_seconds_to_ticks_round(effect->shake.duration);
+        effect->camera_shake_time_left = (short)player_effect_seconds_to_ticks_round(effect->shake.duration);
         effect->flags |= 8;
     }
 }
@@ -612,7 +612,7 @@ void get_shake_matrix_eased(long user_index, long stream, float leftover, float 
     real_matrix4x3 *matrix)
 {
     s_player_effect_globals *globals = (s_player_effect_globals *)g_player_effect_globals;
-    if (!(globals->enabled <= 0.0f)) {
+    if (!(globals->render_time_available <= 0.0f)) {
         if (rotation != 0.0f) {
             real_vector3d axis = player_effect_shake_vector(user_index, stream, leftover);
             const float length = sqrtf(axis.i * axis.i + axis.j * axis.j + axis.k * axis.k);
@@ -642,27 +642,27 @@ static void player_effect_apply_damage_camera_interpolated(long user_index, floa
 {
     const player_effect_datum *datum = player_effect_get(user_index);
     real_matrix4x3 damage = k_real_math_identity_matrix_storage;
-    if (datum->impulse_ticks > 0 || (datum->flags & 4)) {
+    if (datum->camera_impulse_time_left > 0 || (datum->flags & 4)) {
         const float scale = (datum->flags & 4) ? 1.0f :
-            transition_function_evaluate(datum->impulse.transition, datum->impulse_ticks / datum->impulse.duration) *
+            transition_function_evaluate(datum->impulse.transition, datum->camera_impulse_time_left / datum->impulse.duration) *
                 datum->impulse_scale;
         real_vector3d axis;
         player_effect_cross_product3d(global_up3d, &datum->direction, &axis);
         const float angle = datum->impulse.rotation * scale;
         matrix4x3_rotation_from_axis_and_angle(&damage, &axis, (float)sin(angle), (float)cos(angle));
-        const float push = datum->impulse.pushback * scale;
-        damage.position.x = datum->displacement.i * scale + datum->direction.i * push;
-        damage.position.y = datum->displacement.j * scale + datum->direction.j * push;
-        damage.position.z = datum->displacement.k * scale + datum->direction.k * push;
+        const float push = datum->impulse.temporary_translation * scale;
+        damage.position.x = datum->jitter.i * scale + datum->direction.i * push;
+        damage.position.y = datum->jitter.j * scale + datum->direction.j * push;
+        damage.position.z = datum->jitter.k * scale + datum->direction.k * push;
     }
-    if (datum->shake_ticks > 0 || (datum->flags & 8)) {
-        const float elapsed = datum->shake.duration - TLS_GAME_TIME_GLOBALS->tick_length * datum->shake_ticks;
+    if (datum->camera_shake_time_left > 0 || (datum->flags & 8)) {
+        const float elapsed = datum->shake.duration - TLS_GAME_TIME_GLOBALS->tick_length * datum->camera_shake_time_left;
         const float scale = (datum->flags & 8) ? 1.0f :
             transition_function_evaluate(datum->shake.transition, 1.0f - elapsed / datum->shake.duration) *
                 datum->shake_scale;
         const float phase = datum->shake.period > 0.0f ? elapsed / datum->shake.period : 0.0f;
-        const float wave = periodic_function_evaluate(datum->shake.wave, phase);
-        const float amount = ((1.0f - datum->shake.wobble) + wave * datum->shake.wobble) * scale;
+        const float wave = periodic_function_evaluate(datum->shake.periodic_function, phase);
+        const float amount = ((1.0f - datum->shake.periodic_weight) + wave * datum->shake.periodic_weight) * scale;
         real_matrix4x3 shake = k_real_math_identity_matrix_storage;
         get_shake_matrix_eased(user_index, k_shake_stream_rotation, 0.0f,
             MAX(datum->shake.translation * amount, 0.0f), MAX(datum->shake.rotation * amount, 0.0f), &shake);
@@ -680,7 +680,7 @@ static void player_effect_apply_camera_effect_matrix_eased(long user_index, real
     s_player_effect_globals *globals = (s_player_effect_globals *)g_player_effect_globals;
     s_scripted_player_effect *script = &globals->scripted_effect;
     real_matrix4x3 effect;
-    unsigned long scripted_flags = globals->scripted_flags;
+    unsigned long scripted_flags = globals->global_flags;
     if (scripted_flags & 1) {
         g_damage_camera_interpolation[user_index].valid = false;
         float intensity = script->intensity;
@@ -735,7 +735,7 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
     s_player_effect_globals *globals = (s_player_effect_globals *)g_player_effect_globals;
     s_scripted_player_effect *script = &globals->scripted_effect;
     real_matrix4x3 effect;
-    unsigned long scripted_flags = globals->scripted_flags;
+    unsigned long scripted_flags = globals->global_flags;
     if (scripted_flags & 1) {
         float intensity = script->intensity;
         effect = k_real_math_identity_matrix_storage;
@@ -752,33 +752,33 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
     } else {
         player_effect_datum *user_effect = player_effect_get(user_index);
         player_effect_datum *datum = user_effect;
-        if (datum->impulse_ticks > 0 || (datum->flags & 4)) {
+        if (datum->camera_impulse_time_left > 0 || (datum->flags & 4)) {
             float scale;
             if (datum->flags & 4) scale = 1.0f;
             else scale = transition_function_evaluate(
-                             datum->impulse.transition, 1.0f - (datum->impulse.duration - datum->impulse_ticks) / datum->impulse.duration) *
+                             datum->impulse.transition, 1.0f - (datum->impulse.duration - datum->camera_impulse_time_left) / datum->impulse.duration) *
                 datum->impulse_scale;
             real_vector3d axis;
             player_effect_cross_product3d(global_up3d, &datum->direction, &axis);
             float cosine = (float)cos(datum->impulse.rotation * scale);
             float sine = (float)sin(datum->impulse.rotation * scale);
             matrix4x3_rotation_from_axis_and_angle(&effect, &axis, sine, cosine);
-            float push = datum->impulse.pushback*scale;
-            effect.position.x = datum->displacement.i*scale + datum->direction.i*push;
-            effect.position.y = datum->displacement.j*scale + datum->direction.j*push;
-            effect.position.z = datum->displacement.k*scale + datum->direction.k*push;
+            float push = datum->impulse.temporary_translation*scale;
+            effect.position.x = datum->jitter.i*scale + datum->direction.i*push;
+            effect.position.y = datum->jitter.j*scale + datum->direction.j*push;
+            effect.position.z = datum->jitter.k*scale + datum->direction.k*push;
             matrix4x3_compute_product(matrix, &effect, matrix);
         }
-        if (datum->shake_ticks > 0 || (datum->flags & 8)) {
+        if (datum->camera_shake_time_left > 0 || (datum->flags & 8)) {
             effect = k_real_math_identity_matrix_storage;
             float scale;
             if (datum->flags & 8) scale = 1.0f;
             else scale = transition_function_evaluate(datum->shake.transition,
-                             1.0f - (datum->shake.duration - TLS_GAME_TIME_GLOBALS->tick_length * datum->shake_ticks) / datum->shake.duration) *
+                             1.0f - (datum->shake.duration - TLS_GAME_TIME_GLOBALS->tick_length * datum->camera_shake_time_left) / datum->shake.duration) *
                 datum->shake_scale;
-            float wave = periodic_function_evaluate(datum->shake.wave,
-                (datum->shake.duration - TLS_GAME_TIME_GLOBALS->tick_length*datum->shake_ticks)/datum->shake.period);
-            float amount = ((1.0f-datum->shake.wobble) + wave*datum->shake.wobble)*scale;
+            float wave = periodic_function_evaluate(datum->shake.periodic_function,
+                (datum->shake.duration - TLS_GAME_TIME_GLOBALS->tick_length*datum->camera_shake_time_left)/datum->shake.period);
+            float amount = ((1.0f-datum->shake.periodic_weight) + wave*datum->shake.periodic_weight)*scale;
             float translation = MAX(datum->shake.translation * amount, 0.0f);
             float rotation = MAX(datum->shake.rotation * amount, 0.0f);
             get_shake_matrix(translation, rotation, &effect); matrix4x3_compute_product(matrix, &effect, matrix);
@@ -916,8 +916,8 @@ void player_effect_update_camera_impulse(long user_index, player_effect_datum *e
     const s_damage_response_camera_impulse_definition *impulse, const real_vector3d *direction, float scale)
 {
     float impulse_scale = scale;
-    if (impulse->duration > (float)effect->impulse_ticks || impulse_scale > effect->impulse_scale ||
-        (!(impulse_scale < effect->impulse_scale) && !(player_effect_ticks_to_seconds((float)effect->impulse_ticks) >= impulse->duration))) {
+    if (impulse->duration > (float)effect->camera_impulse_time_left || impulse_scale > effect->impulse_scale ||
+        (!(impulse_scale < effect->impulse_scale) && !(player_effect_ticks_to_seconds((float)effect->camera_impulse_time_left) >= impulse->duration))) {
         real_vector3d impulse_direction = *direction;
         impulse_direction.k = 0.0f;
         normalize3d(&impulse_direction);
@@ -932,19 +932,19 @@ void player_effect_update_camera_impulse(long user_index, player_effect_datum *e
             effect->impulse = *impulse;
             effect->impulse_scale = impulse_scale;
             effect->impulse.duration *= (float)TLS_GAME_TIME_GLOBALS->ticks_per_second;
-            effect->impulse_ticks = (short)effect->impulse.duration;
+            effect->camera_impulse_time_left = (short)effect->impulse.duration;
             effect->direction.i = (float)cos(angle);
             effect->direction.j = (float)sin(angle);
             effect->direction.k = 0.0f;
             float displacement = _real_random_range(
                 player_effects_random_seed_address(), effect->impulse.jitter.lower, effect->impulse.jitter.upper);
             float rotation = _real_random_range(player_effects_random_seed_address(), 0.0f, 6.28318530717958647692f);
-            cross_product3d(&effect->direction, global_up3d, &effect->displacement);
-            normalize3d(&effect->displacement);
+            cross_product3d(&effect->direction, global_up3d, &effect->jitter);
+            normalize3d(&effect->jitter);
             float cosine = (float)cos(rotation);
             float sine = (float)sin(rotation);
-            rotate_vector_about_axis(&effect->displacement, &effect->direction, sine, cosine);
-            scale_vector3d(&effect->displacement, displacement, &effect->displacement);
+            rotate_vector_about_axis(&effect->jitter, &effect->direction, sine, cosine);
+            scale_vector3d(&effect->jitter, displacement, &effect->jitter);
             effect->flags |= 4;
         }
     }

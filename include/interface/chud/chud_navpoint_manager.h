@@ -11,22 +11,22 @@ public:
     void set_fade(float, float);
     __forceinline void update()
     {
-        if (m_fade < m_target_fade)
+        if (m_fade < m_fade_desired)
         {
-            m_fade += (float)fabs(m_fade_rate);
-            if (m_fade > m_target_fade)
+            m_fade += (float)fabs(m_fade_velocity);
+            if (m_fade > m_fade_desired)
             {
-                m_fade = m_target_fade;
-                m_fade_rate = 0.0f;
+                m_fade = m_fade_desired;
+                m_fade_velocity = 0.0f;
             }
         }
-        else if (m_fade > m_target_fade)
+        else if (m_fade > m_fade_desired)
         {
-            m_fade -= (float)fabs(m_fade_rate);
-            if (m_fade < m_target_fade)
+            m_fade -= (float)fabs(m_fade_velocity);
+            if (m_fade < m_fade_desired)
             {
-                m_fade = m_target_fade;
-                m_fade_rate = 0.0f;
+                m_fade = m_fade_desired;
+                m_fade_velocity = 0.0f;
             }
         }
     }
@@ -34,8 +34,8 @@ public:
     __forceinline float get_fade() { return m_fade; }
 private:
     float m_fade;
-    float m_target_fade;
-    float m_fade_rate;
+    float m_fade_desired;
+    float m_fade_velocity;
 };
 
 class c_chud_navpoint_manager
@@ -52,39 +52,39 @@ public:
         wchar_t text[4];
         real_point3d position;
         bool valid;
-        long time;
+        long last_valid_tick;
         float scale;
         c_chud_point_tracker tracker;
-        long state;
-        long count;
-        float progress;
+        long flash_type;
+        long flash_timer;
+        float fade_alpha;
     };
     void submit_navpoint(s_chud_navpoint *navpoint);
     s_managed_navpoint navpoints[20];
     long selected_player_index;
-    wchar_t text[17];
-    float text_progress;
-    float text_width;
-    long selected_index;
-    float distance_progress;
+    wchar_t named_player_name[17];
+    float name_theta;
+    float named_player_name_width;
+    long named_player_managed_navpoint_index;
+    float distanced_theta;
     wchar_t distance_text[10];
     float distance_width;
-    float distance_index;
-    long campaign_object_index;
+    float distanced_managed_navpoint_index;
+    long cached_arbiter_unit_index;
     short scripted_navpoint_cutscene_flag_indices[8];
     float scripted_navpoint_offsets[8];
     long scripted_navpoint_count;
-    bool campaign_navpoints_enabled;
+    bool show_arbiter_ai_navpoint;
     void update(long user_index);
     __forceinline void reset()
     {
         for (long i = 0; i < 20; i++)
             navpoints[i].valid = false;
         selected_player_index = -1;
-        selected_index = -1;
-        campaign_object_index = -1;
+        named_player_managed_navpoint_index = -1;
+        cached_arbiter_unit_index = -1;
         scripted_navpoint_count = 0;
-        campaign_navpoints_enabled = true;
+        show_arbiter_ai_navpoint = true;
         memset(scripted_navpoint_cutscene_flag_indices, -1, sizeof(scripted_navpoint_cutscene_flag_indices));
         memset(scripted_navpoint_offsets, 0, sizeof(scripted_navpoint_offsets));
     }

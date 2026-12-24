@@ -168,7 +168,7 @@ struct object_datum {
     long garbage_time;
     long parent_recycling_group;
     long next_recycling_group_member;
-    // Tracks the object type parts whose new_proc has run and delete_proc has not.
+    // Tracks the object type parts whose datum_new has run and delete_proc has not.
     c_static_flags_no_init<16> type_part_flags;
     short pad130;
     s_object_block_reference original_node_orientations;

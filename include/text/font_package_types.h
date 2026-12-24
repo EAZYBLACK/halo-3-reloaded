@@ -34,8 +34,8 @@ typedef s_font_package_header s_font_package;
 
 struct s_font_globals {
     signed char initialized;
-    bool use_cached_fonts;
-    signed char disabled;
+    bool cached_to_hard_drive;
+    signed char emergency_mode;
     bool has_failed;
     long language;
     long failure_count;
@@ -56,24 +56,20 @@ struct s_font_header
     short ascending_height;
     short descending_height;
     short leading_height;
-    union
-    {
-        short maximum_kerning;
-        short leading_width;
-    };
+    short leading_width;
     unsigned long kerning_pairs_offset;
     long kerning_pair_count;
     unsigned char character_first_kerning_pair_index[256];
-    unsigned long character_data_offset;
+    unsigned long location_table_offset;
+    long location_table_count;
     long character_count;
-    long character_data_count;
-    long character_data_size;
-    long packed_data_size;
-    unsigned long fallback_character;
-    long maximum_character_width;
-    long maximum_character_height;
-    long maximum_character_data_size;
-    long reserved;
+    long character_data_offset;
+    long character_data_size_bytes;
+    unsigned long no_such_character_data_location;
+    long maximum_packed_pixel_size_bytes;
+    long maximum_unpacked_pixel_size_bytes;
+    long total_packed_pixel_size_bytes;
+    long total_unpacked_pixel_size_bytes;
 };
 
 typedef char font_header_size[(sizeof(s_font_header) == 0x15c) ? 1 : -1];

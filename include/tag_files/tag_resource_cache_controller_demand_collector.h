@@ -33,7 +33,7 @@ class c_tag_resource_cache_controller_demand_collector : public c_tag_resource_d
 {
 public:
     __forceinline c_tag_resource_cache_controller_demand_collector(s_tag_resource_cache_external_access_tables *tables)
-        : m_tables(tables), m_prediction_count(0), m_unique_prediction_count(0), m_active_index(-1)
+        : m_actual_predictor(tables), m_prediction_count(0), m_unique_prediction_count(0), m_active_predicted_resource_molecule(-1)
     {
         memset(m_demanded_resources, 0, sizeof(m_demanded_resources));
         memset(m_required_resources, 0, sizeof(m_required_resources));
@@ -48,13 +48,13 @@ public:
     virtual void update_active_slot();
     virtual void demand_required_resource(const s_tag_resource *tag_resource);
 
-    s_tag_resource_cache_external_access_tables *m_tables;
+    s_tag_resource_cache_external_access_tables *m_actual_predictor;
     long m_prediction_count;
     long m_unique_prediction_count;
     unsigned long m_demanded_resources[2048];
     unsigned long m_required_resources[2048];
     unsigned long m_active_bits[2048];
-    long m_active_index;
+    long m_active_predicted_resource_molecule;
 
 private:
     void predict_resource(long resource_handle, long lod);

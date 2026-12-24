@@ -95,8 +95,8 @@ void reset_mixing_board(c_animation_manager *manager, long starting_address, con
                 channel->initialize();
             }
         }
-        if (definition && definition->setup_channels)
-            definition->setup_channels(manager);
+        if (definition && definition->setup_function)
+            definition->setup_function(manager);
     }
 }
 
@@ -106,15 +106,15 @@ void c_facial_animation_channel::initialize()
     clear();
     memset(m_emotions, 0, sizeof(m_emotions));
     m_sound_index = -1;
-    m_lipsync_index = -1;
+    m_permutation_info_index = -1;
     m_frame = 0.0f;
-    m_gesture_frame = 0;
-    m_gesture_duration = 0;
-    m_lipsync_frames_remaining = 0;
+    m_blink_countdown = 0;
+    m_blink_countdown_limit = 0;
+    m_blink_weight = 0;
     m_state_flags.clear();
     m_settings_flags.clear();
     m_animation_ids[0].clear();
     m_animation_ids[1].clear();
-    m_blend = 0.0f;
-    m_scale = 1.0f;
+    m_speaking_scale = 0.0f;
+    m_cinematic_scale = 1.0f;
 }

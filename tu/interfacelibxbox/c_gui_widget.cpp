@@ -129,7 +129,7 @@ private:
 
 struct s_widget_animation_definition
 {
-    long flags;
+    long name;
     long pad4;
     s_gui_tag_reference color;
     s_gui_tag_reference position;
@@ -185,7 +185,7 @@ extern "C" {
 #if defined(_XBOX) && !defined(__clang__)
 inline s_core_widget_definition::s_core_widget_definition() : flags(0), name(0), unknown(0), font(0), bounds()
 #else
-s_core_widget_definition::s_core_widget_definition() : flags(0), name(0), unknown(0), font(0), bounds()
+s_core_widget_definition::s_core_widget_definition() : flags(0), widget_identifier(0), scaled_anchoring(0), render_depth_bias(0), bounds()
 #endif
 {
     s_gui_rectangle zero = {0};
@@ -194,7 +194,7 @@ s_core_widget_definition::s_core_widget_definition() : flags(0), name(0), unknow
     s_gui_tag_reference defaults(0x77616364);
     animation = defaults;
 }
-__forceinline s_text_widget_definition::s_text_widget_definition() : string_id(0), string_list(0), color_name(0), font(0), pad3a(0) {}
+__forceinline s_text_widget_definition::s_text_widget_definition() : value_override_list(0), value_identifier(0), color_name(0), font(0), pad3a(0) {}
 inline s_bitmap_widget_definition::s_bitmap_widget_definition() :
     blend_method(0), initial_sprite_sequence(0), initial_sprite_frame(0), pad52(0), value_override_list(0), value_identifier(0)
 {
@@ -282,9 +282,9 @@ void c_saved_film_load_in_progress_screen_message::apply_initial_state(c_gui_scr
 
     in_progress_screen->m_title = title;
     in_progress_screen->m_message = msg;
-    if (!m_respond_to_controller_events)
+    if (!m_blocking)
         in_progress_screen->m_responds_to_controller_events = false;
-    in_progress_screen->m_show_progress = m_show_progress;
+    in_progress_screen->m_show_progress = m_loaded_manually;
     gui_widget_set_alternate_state(screen, m_alternate_state);
 }
 
@@ -316,7 +316,7 @@ void c_gui_screen_widget::update(unsigned long current_milliseconds)
 
 // @address 0x4a0840 ??0c_gui_widget@@QAA@W4e_gui_widget_type@@@Z
 c_gui_widget::c_gui_widget(e_gui_widget_type type) :
-    m_type(type), m_visible(true), m_enabled(true), m_animation_looping(false), m_unknown(false),
+    m_type(type), m_visible(true), m_enabled(true), m_needs_disposal(false), m_use_alternate_ambient_state(false),
     m_parent(0), m_children(0), m_next(0), m_previous(0),
     m_controller_mask(0), m_last_animated_milliseconds(0)
 {
@@ -330,7 +330,7 @@ void c_gui_widget::initialize()
     s_runtime_core_widget_definition *definition = get_core_definition();
     real_rectangle2d bounds;
     get_current_bounds(&bounds);
-    scale_and_position_rectangle_for_display_resolution(m_type, &bounds, (e_widget_anchoring)definition->unknown);
+    scale_and_position_rectangle_for_display_resolution(m_type, &bounds, (e_widget_anchoring)definition->scaled_anchoring);
     definition->current_bounds = bounds;
 }
 
@@ -477,12 +477,12 @@ void c_gui_widget::add_definition_fields(e_gui_widget_type widget_type, const s_
     e_authored_ui_aspect_ratio aspect_ratio = interface_get_closest_authored_ui_aspect_ratio();
 
     dest_definition->flags = (source_definition->flags & 2) ? source_definition->flags : dest_definition->flags | source_definition->flags;
-    if (source_definition->name != 0 && source_definition->name != -1)
-        dest_definition->name = source_definition->name;
-    if (source_definition->unknown >= 0 && source_definition->unknown < 10 && source_definition->unknown != 0)
-        dest_definition->unknown = source_definition->unknown;
-    if (source_definition->font != 0)
-        dest_definition->font = source_definition->font;
+    if (source_definition->widget_identifier != 0 && source_definition->widget_identifier != -1)
+        dest_definition->widget_identifier = source_definition->widget_identifier;
+    if (source_definition->scaled_anchoring >= 0 && source_definition->scaled_anchoring < 10 && source_definition->scaled_anchoring != 0)
+        dest_definition->scaled_anchoring = source_definition->scaled_anchoring;
+    if (source_definition->render_depth_bias != 0)
+        dest_definition->render_depth_bias = source_definition->render_depth_bias;
 
     bool relative_positioning = widget_type != _gui_screen_widget;
     s_gui_rectangle zero_rectangle = {0};
@@ -534,7 +534,7 @@ void c_gui_widget::create_and_add_children_from_skin_definition(const s_gui_skin
             if (animation_index != -1)
                 text_widget_block_copy.definition.core.animation.index = animation_index;
             if (font_index != 0)
-                text_widget_block_copy.definition.core.font = font_index;
+                text_widget_block_copy.definition.core.render_depth_bias = font_index;
         }
         create_and_add_child_text_widget(text_widget_block);
     }
@@ -550,7 +550,7 @@ void c_gui_widget::create_and_add_children_from_skin_definition(const s_gui_skin
             if (animation_index != -1)
                 bitmap_widget_block_copy.definition.core.animation.index = animation_index;
             if (font_index != 0)
-                bitmap_widget_block_copy.definition.core.font = font_index;
+                bitmap_widget_block_copy.definition.core.render_depth_bias = font_index;
         }
         create_and_add_child_bitmap_widget(bitmap_widget_block);
     }
@@ -589,7 +589,7 @@ c_gui_text_widget *c_gui_widget::create_and_add_child_text_widget(const s_text_w
 // @address 0x4c64b0 ?create_bitmap_widget@c_gui_start_menu_hq_service_record@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 c_gui_bitmap_widget *c_gui_start_menu_hq_service_record::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name == _string_id_flavor_image)
+    if (definition->widget_identifier == _string_id_flavor_image)
     {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_custom_bitmap_widget), 0, 0);
         if (memory != 0)
@@ -706,7 +706,7 @@ void c_gui_widget::create_and_add_child_list_item_widgets(const s_tag_block *lis
         long count = list_items_block->count;
         const s_list_item_widget_block *items = (const s_list_item_widget_block *)list_items_block->address;
         // Grid navigation requires complete rows.
-        if (count == k_retail_swatch_rows * k_swatch_columns && items[0].core.name == _start_menu_string_color_swatch_focus &&
+        if (count == k_retail_swatch_rows * k_swatch_columns && items[0].core.widget_identifier == _start_menu_string_color_swatch_focus &&
             get_type() == _gui_list_widget && ((c_gui_list_widget *)this)->m_definition.rows == k_retail_swatch_rows &&
             port_config_extended_colors()) {
             ((c_gui_list_widget *)this)->m_definition.rows++;
@@ -740,7 +740,7 @@ void c_gui_widget::create_and_add_child_list_item_widgets(const s_tag_block *lis
             list_item_widget->initialize(list_item_block);
             list_item_widget->create_and_add_children_from_skin_definition(gui_skin,
                 list_item_widget->m_definition.animation_definition_index,
-                (short)list_item_widget->get_core_definition()->font);
+                (short)list_item_widget->get_core_definition()->render_depth_bias);
         }
     }
 }
@@ -811,7 +811,7 @@ e_animation_state c_gui_widget::get_ambient_state()
     }
 
     if (get_enabled()) {
-        if (m_unknown != 0)
+        if (m_use_alternate_ambient_state != 0)
             return (e_animation_state)((selected == 0) + 4);
         return (e_animation_state)(selected == 0);
     }
@@ -855,12 +855,12 @@ void c_gui_widget::animate(unsigned long current_milliseconds)
                     {
                     case _animation_state_transition_from_screen:
                     case _animation_state_transition_back_from_screen:
-                    case _animation_state_list_display_group_transition_in:
-                    case _animation_state_list_display_group_transition_out:
+                    case _animation_state_cycle_out_previous_screen:
+                    case _animation_state_cycle_out_next_screen:
                     case _animation_state_custom_transition_out0:
                     case _animation_state_custom_transition_out1:
                         finished = false;
-                        m_animation_looping = true;
+                        m_needs_disposal = true;
                         break;
                     }
                     if (!finished)
@@ -876,7 +876,7 @@ void c_gui_widget::animate(unsigned long current_milliseconds)
     {
         c_gui_screen_widget *parent_screen = get_parent_screen();
         if (parent_screen && parent_screen != this && (parent_screen->m_name == _string_id_scoreboard || parent_screen->m_name == _string_id_scoreboard_half))
-            m_animation_looping = parent_screen->m_animation_looping;
+            m_needs_disposal = parent_screen->m_needs_disposal;
     }
 
     s_animation_transform saved_state = m_animated_state;
@@ -900,7 +900,7 @@ void c_gui_widget::animate(unsigned long current_milliseconds)
                     if (state_index == 15 || state_index == 27)
                     {
                         done = false;
-                        m_animation_looping = true;
+                        m_needs_disposal = true;
                     }
                     if (!done)
                         m_animated_state.animation_state_flags |= state_bit;
@@ -911,22 +911,22 @@ void c_gui_widget::animate(unsigned long current_milliseconds)
                     else
                         saved_state.animation_state_flags &= ~state_bit;
                 }
-                saved_state.start_time = 0;
-                m_animated_state.start_time = 0;
+                saved_state.timer_ambient_start = 0;
+                m_animated_state.timer_ambient_start = 0;
             }
         }
     }
 
     if (!(m_animated_state.animation_state_flags & focus_states))
     {
-        unsigned long start_time = m_animated_state.start_time;
+        unsigned long start_time = m_animated_state.timer_ambient_start;
         e_animation_state ambient_state = get_ambient_state();
         const s_widget_animation_definition *animation_definition = get_widget_animation_definition(ambient_state);
         bool finished = false;
         if (focus_animated)
             m_animated_state = saved_state;
-        if (!m_animated_state.start_time)
-            m_animated_state.start_time = current_milliseconds;
+        if (!m_animated_state.timer_ambient_start)
+            m_animated_state.timer_ambient_start = current_milliseconds;
         gui_widget_apply_animation_state(this, ambient_state, start_time, current_milliseconds, animation_definition, &m_animated_state,
             &aspect_ratio_scale, false, ambient_animated, &finished);
         m_animated_state.animation_state_flags |= 1ui64 << ambient_state;
@@ -1018,8 +1018,8 @@ extern "C" void gui_widget_render_data(long user_index, const s_gui_widget_rende
             bitmap_render_data.flags = 2;
             bitmap_render_data.texture_offset.y = 0.0f;
             bitmap_render_data.texture_offset.x = 0.0f;
-            bitmap_render_data.blend_method = 3;
-            bitmap_render_data.shader_definition_index = -1;
+            bitmap_render_data.frame_buffer_blend_function = 3;
+            bitmap_render_data.explicit_shader_index = -1;
             c_gui_bitmap_widget_render(&bitmap_render_data, window_bounds);
             break;
         }
@@ -1047,9 +1047,9 @@ void c_gui_widget::start_animation_at_time(e_animation_state animation_state, un
     unsigned __int64 screen_mask = 0x3c0000ffui64 << 6;
     s_time_field fields[4] = {
         { 0x3c0000ffui64 << 6, 0x3c0000ffui64 << 6, &get_animated_state()->screen_transition_start_time },
-        { 0x33f03ui64 << 14, 0x33f03ui64 << 14, &get_animated_state()->previous_control_start_time },
-        { 0x30000, 0x30000, &get_animated_state()->next_control_start_time },
-        { 0x300000, 0x300000, &get_animated_state()->indicator_start_time },
+        { 0x33f03ui64 << 14, 0x33f03ui64 << 14, &get_animated_state()->timer_widget_transition_start },
+        { 0x30000, 0x30000, &get_animated_state()->timer_focus_transfer_start },
+        { 0x300000, 0x300000, &get_animated_state()->timer_list_item_indicator_activated_start },
     };
     for (unsigned int i = 0; i < 4; i++) {
         if ((state_mask & fields[i].mask) != 0) {
@@ -1083,7 +1083,7 @@ void c_gui_widget::set_full_animation_state(const s_animation_transform *state, 
 // @address 0x4a2478 ?can_be_disposed@c_gui_widget@@QAA?B_NXZ
 const bool c_gui_widget::can_be_disposed()
 {
-    bool result = m_animation_looping;
+    bool result = m_needs_disposal;
     if (result) {
         for (c_gui_widget *child = get_children(); child != 0; child = child->get_next())
             result = child->can_be_disposed() & result;
@@ -1197,10 +1197,10 @@ gui_real_rectangle2d *c_gui_widget::get_unprojected_bounds(gui_real_rectangle2d 
     bounds->points[3].y = current.y1;
     if (apply_scale)
         (bounds)
-            ->scale_about_local_point(&transform->rotation_origin, &transform->scale);
+            ->scale_about_local_point(&transform->local_scale_origin, &transform->scale);
     if (apply_rotation)
         (bounds)
-            ->rotate_about_local_point(&transform->rotation_pivot, transform->rotation_sine, transform->rotation_cosine);
+            ->rotate_about_local_point(&transform->local_rotation_origin, transform->rotation_sine, transform->rotation_cosine);
     if (apply_translation) {
         float dy = transform->position.y;
         float dx = transform->position.x;
@@ -1431,7 +1431,7 @@ extern "C" c_gui_widget *gui_widget_get_next_list_item(c_gui_widget *widget, boo
 // @address 0x4a3438 gui_widget_set_alternate_state
 extern "C" void gui_widget_set_alternate_state(c_gui_widget *widget, unsigned char value)
 {
-    widget->m_unknown = value;
+    widget->m_use_alternate_ambient_state = value;
     for (c_gui_widget *child = widget->get_children(); child != 0; child = child->get_next())
         gui_widget_set_alternate_state(child, value);
 }
@@ -1441,7 +1441,7 @@ unsigned long c_gui_widget::get_animation_state_timer(e_animation_state state)
 {
     unsigned __int64 state_mask = 1ui64 << state;
     if ((state_mask & 0x300c003fui64) != 0)
-        return m_animated_state.start_time;
+        return m_animated_state.timer_ambient_start;
     if ((state_mask & (0x3c0000ffui64 << 6)) != 0) {
         c_gui_widget *widget = this;
         if (m_type != _gui_screen_widget)
@@ -1449,10 +1449,10 @@ unsigned long c_gui_widget::get_animation_state_timer(e_animation_state state)
         return widget->get_animated_state()->screen_transition_start_time;
     }
     if ((state_mask & (0x33f03ui64 << 14)) != 0)
-        return m_animated_state.previous_control_start_time;
+        return m_animated_state.timer_widget_transition_start;
     if ((state_mask & 0x30000) != 0)
-        return m_animated_state.next_control_start_time;
-    return m_animated_state.indicator_start_time;
+        return m_animated_state.timer_focus_transfer_start;
+    return m_animated_state.timer_list_item_indicator_activated_start;
 }
 
 static __forceinline void c_gui_widget_scale_real_rectangle2d_for_xenon_scaler(real_rectangle2d *rectangle)
@@ -1575,10 +1575,10 @@ extern "C" void gui_widget_apply_scale_animation(c_gui_widget *widget, s_animati
     gui_keyframe_anchor_point(widget, start->anchoring, &start->origin, &start_origin);
     real_point2d end_origin;
     gui_keyframe_anchor_point(widget, end->anchoring, &end->origin, &end_origin);
-    transform->rotation_origin.x =
-        (end_origin.x - start_origin.x) * progress + (combine ? transform->rotation_origin.x : 0.0f) + start_origin.x;
-    transform->rotation_origin.y =
-        (end_origin.y - start_origin.y) * progress + (combine ? transform->rotation_origin.y : 0.0f) + start_origin.y;
+    transform->local_scale_origin.x =
+        (end_origin.x - start_origin.x) * progress + (combine ? transform->local_scale_origin.x : 0.0f) + start_origin.x;
+    transform->local_scale_origin.y =
+        (end_origin.y - start_origin.y) * progress + (combine ? transform->local_scale_origin.y : 0.0f) + start_origin.y;
 }
 
 // @address 0x4a4018 gui_widget_apply_position_animation
@@ -1642,8 +1642,8 @@ extern "C" void gui_widget_apply_rotation_animation(c_gui_widget *widget, s_anim
         gui_widget_get_anchor_offset(widget, end->anchoring, &end_origin);
     else
         end_origin = end->origin;
-    transform->rotation_pivot.x = (end_origin.x - start_origin.x) * progress + (combine ? transform->rotation_pivot.x : 0.0f) + start_origin.x;
-    transform->rotation_pivot.y = (end_origin.y - start_origin.y) * progress + (combine ? transform->rotation_pivot.y : 0.0f) + start_origin.y;
+    transform->local_rotation_origin.x = (end_origin.x - start_origin.x) * progress + (combine ? transform->local_rotation_origin.x : 0.0f) + start_origin.x;
+    transform->local_rotation_origin.y = (end_origin.y - start_origin.y) * progress + (combine ? transform->local_rotation_origin.y : 0.0f) + start_origin.y;
 }
 
 // @address 0x4a3e18 gui_widget_apply_color_animation
@@ -1905,10 +1905,10 @@ extern "C" c_gui_widget *gui_list_widget_find_item_by_element_handle(c_gui_widge
 
 // @address 0x4fe820 ??0s_animation_transform@@QAA@XZ
 s_animation_transform::s_animation_transform() :
-    screen_transition_start_time(0), previous_control_start_time(0), next_control_start_time(0), indicator_start_time(0),
+    screen_transition_start_time(0), timer_widget_transition_start(0), timer_focus_transfer_start(0), timer_list_item_indicator_activated_start(0),
     animation_state_flags(0),
-    color(), position(), scale(), rotation_origin(), rotation_angle(0.0f), rotation_sine(0.0f), rotation_cosine(1.0f),
-    rotation_pivot(), texture_offset(), bitmap_sequence_index(0), bitmap_frame_index(0), font(0)
+    color(), position(), scale(), local_scale_origin(), rotation_angle(0.0f), rotation_sine(0.0f), rotation_cosine(1.0f),
+    local_rotation_origin(), texture_uv(), bitmap_sprite_sequence(0), bitmap_sprite_frame(0), font(0)
 {
     color.alpha = 1.0f;
     color.rgb.red = 1.0f;
@@ -1916,15 +1916,15 @@ s_animation_transform::s_animation_transform() :
     color.rgb.blue = 1.0f;
     scale.j = 1.0f;
     scale.i = 1.0f;
-    texture_offset.y = 0.0f;
-    texture_offset.x = 0.0f;
+    texture_uv.y = 0.0f;
+    texture_uv.x = 0.0f;
 }
 
 
 
 // @address 0x502420 ??0c_xenon_message@@QAA@JW4e_controller_index@@W4e_window_index@@J@Z
 c_xenon_message::c_xenon_message(long value, e_controller_index controller, e_window_index window, long) :
-    c_message(_ui_xenon_message, _start_menu_string_start_menu, controller, window), m_xenon_message_type((e_xenon_message_type)value), m_event_value(-1)
+    c_message(_message_type_change_display_group, _start_menu_string_start_menu, controller, window), m_xenon_message_type((e_xenon_message_type)value), m_event_value(-1)
 {
 }
 
@@ -1981,7 +1981,7 @@ c_gui_model_widget::c_gui_model_widget() : c_gui_widget(_gui_model_widget)
     memset((char *)&m_player_appearance, 0, sizeof(m_player_appearance));
     m_yaw = 0.0f;
     m_zoom = 0.0f;
-    m_appearance_index = -1;
+    m_team_index = -1;
     memset(m_definition.elements, 0, sizeof(m_definition.elements));
 }
 

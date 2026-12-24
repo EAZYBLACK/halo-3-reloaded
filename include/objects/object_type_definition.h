@@ -18,8 +18,8 @@ class c_mover_definition_data
 {
 public:
     short task_count;
-    short program_size;
-    short program_alignment;
+    short allocation_size;
+    short alignment_bits;
 };
 
 extern c_mover_definition_data biped_mover_definition_data;
@@ -40,7 +40,7 @@ struct object_type_definition
     unsigned long group_tag;
     unsigned short datum_size;
     short scenario_datums_offset;
-    short scenario_palette_offset;
+    short palette_tag_block_offset;
     short scenario_datum_size;
     long maximum_placement_count;
     long mixing_board_definition_index;
@@ -52,11 +52,11 @@ struct object_type_definition
     void (*initialize_for_new_structure_bsp)(unsigned long activating_structure_bsp_mask);
     void (*dispose_from_old_structure_bsp)(unsigned long deactivating_structure_bsp_mask);
     void (*adjust_placement)(object_placement_data *placement);
-    bool (*new_proc)(long object_index, object_placement_data *placement, bool *out_of_objects);
+    bool (*datum_new)(long object_index, object_placement_data *placement, bool *out_of_objects);
     void (*place)(long object_index, const s_scenario_object *scenario_object);
     void (*unplace)(long object_index);
     void (*create_children)(long object_index);
-    void (*delete_proc)(long object_index);
+    void (*datum_delete)(long object_index);
     bool (*update)(long object_index);
     bool (*post_update)(long object_index);
     void (*move)(long object_index);
@@ -69,7 +69,7 @@ struct object_type_definition
     void (*attach_to_node)(long parent_object_index, long child_object_index, short node_index);
     void (*detach_from_parent)(long object_index);
     void (*handle_deleted_object)(long object_index, long deleted_object_index);
-    unsigned long inherited_mask;
+    unsigned long deleted_object_type_mask;
     void (*handle_deleted_player)(long object_index, long player_index);
     bool (*handle_region_destroyed)(long object_index, short region_index, unsigned long damage_section_flags);
     bool (*handle_parent_destroyed)(long object_index);
@@ -80,12 +80,12 @@ struct object_type_definition
         real_orientation *node_orientations);
     void (*preprocess_root_node_matrix)(long object_index, real_matrix4x3 *matrix);
     void (*postprocess_node_matrices)(long object_index, long node_count, real_matrix4x3 *matrices);
-    void (*update_part)(long object_index);
-    void (*scripted_sound)(long object_index, long sound_index, long impulse_index);
-    void (*cleanup_lightmap)(long object_index);
+    void (*reset)(long object_index);
+    void (*notify_impulse_sound)(long object_index, long sound_index, long impulse_index);
+    void (*render_debug)(long object_index);
     object_type_definition *parts[16];
     object_type_definition *next;
-    unsigned long mask;
+    unsigned long deleted_object_notification_mask;
 };
 
 typedef char object_type_definition_mixing_offset[(sizeof(void *) != 4 || offsetof(object_type_definition, mixing_board_definition_index) == 0x14) ? 1 : -1];

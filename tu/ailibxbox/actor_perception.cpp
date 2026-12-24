@@ -411,7 +411,7 @@ void actor_compute_prop_salience(long actor_index, long prop_ref_index, e_prop_s
     stimulus = MAX(stimulus, (e_prop_stimulus)(signed char)prop_ref->stimulus_type);
     float salience;
     unsigned char salient;
-    if (!prop->dead_2e && prop_ref->awareness_class > 0) {
+    if (!prop->ignore && prop_ref->awareness_class > 0) {
         object_header_datum *headers = (object_header_datum *)object_header_data->data;
 #if defined(_XBOX) && !defined(__clang__)
         const float *constants = ACTOR_PERCEPTION_REAL_CONSTANTS;
@@ -440,8 +440,8 @@ void actor_compute_prop_salience(long actor_index, long prop_ref_index, e_prop_s
         if (salient && state->posture != 0 && k_behavior_posture_info[state->posture].unaware)
             salient = false;
         if (salient && !actor->friendly_player_in_vehicle) {
-            if (prop->owner_index != -1) {
-                actor_datum *owner = &actors[datum_index_to_absolute_index(prop->owner_index)];
+            if (prop->actor_index != -1) {
+                actor_datum *owner = &actors[datum_index_to_absolute_index(prop->actor_index)];
                 if (actor->encounter_index != owner->encounter_index)
                     salient = false;
             } else if (actor->encounter_index != 0xffff) {
@@ -575,11 +575,11 @@ void actor_compute_prop_salience(long actor_index, long prop_ref_index, e_prop_s
 
         if (salient) {
             if (state->prefer_target ||
-                (actor->scripted_target_index != -1 && prop->owner_index != -1 &&
-                    actor_perception_ai_index_matches_actor(actors, actor->scripted_target_index, prop->owner_index)))
+                (actor->scripted_target_index != -1 && prop->actor_index != -1 &&
+                    actor_perception_ai_index_matches_actor(actors, actor->scripted_target_index, prop->actor_index)))
             {
                 preference_bonus = one;
-            } else if (prop->enemy) {
+            } else if (prop->player) {
                 preference_bonus = 0.05f;
             } else if (distance < 100.0f && actor->root_vehicle_index != -1) {
                 real_vector3d direction;
@@ -589,7 +589,7 @@ void actor_compute_prop_salience(long actor_index, long prop_ref_index, e_prop_s
                     unit_datum *occupant = (unit_datum *)headers[datum_index_to_absolute_index(occupant_index)].datum;
                     if (!game_team_is_enemy((e_game_team)actor->team, (e_game_team)occupant->unit.team)) {
                         if (view)
-                            direction = view->direction;
+                            direction = view->actor_to_prop;
                         else {
                             vector_from_points3d(&actor->position.body, &state->position, &direction);
                             normalize3d(&direction);
@@ -612,7 +612,7 @@ void actor_compute_prop_salience(long actor_index, long prop_ref_index, e_prop_s
 #endif
         }
         salience = (distance_weight + damage_bonus + preference_bonus + target_bonus + range_weight + status_weight) * 0.032258064f;
-        if (prop_ref->type != 1 && !prop_ref->maximum_awareness)
+        if (prop_ref->type != 1 && !prop_ref->perception)
             salient = false;
     } else {
         salience = 0.0f;
@@ -620,7 +620,7 @@ void actor_compute_prop_salience(long actor_index, long prop_ref_index, e_prop_s
     }
     prop_ref->salience = salience;
     if (salient) prop_ref->m_flags.m_storage |= 1; else prop_ref->m_flags.m_storage &= ~1;
-    prop_ref->m_flags.set(_prop_ref_flag_3, false);
+    prop_ref->m_flags.set(_prop_ref_salience_dirty_bit, false);
     prop = datum_get_typed<prop_datum>(prop_data, prop_ref->prop_index);
     if (prop->maximum_salience < salience)
         prop->maximum_salience = salience;
@@ -658,7 +658,7 @@ bool actor_perception_danger_zone_interesting(long actor_index, long object_inde
     if (actor->danger_zone.danger_type < priority) {
         result = true;
     } else if (actor->danger_zone.danger_type == priority && actor->danger_zone.object_index != object_index &&
-               (distance < actor->danger_zone.distance || actor->danger_zone.forced)) {
+               (distance < actor->danger_zone.current_distance_from_actor || actor->danger_zone.attached_to_us)) {
         result = true;
     }
     return result;
@@ -720,7 +720,7 @@ short actor_audibility_at_point(long actor_index, actor_position_data *position,
         vector_from_points3d(&actor_position->head, point, &delta);
         float distance_squared = magnitude_squared3d(&delta);
         float hearing_distance = properties->hearing_distance;
-        if (!(dot_product3d(&actor_position->forward, &delta) >= 0.0f))
+        if (!(dot_product3d(&actor_position->body_facing, &delta) >= 0.0f))
             hearing_distance *= 0.8f;
         if (actor->behavior_mode == 3)
             hearing_distance *= 0.7f;
@@ -891,19 +891,19 @@ void actor_perception_assess_danger_zone_danger(long actor_index, long prop_ref_
         actor->danger_zone.danger_type = 3;
         actor->danger_zone.object_index = prop_ref->object_index;
         actor->danger_zone.radius = radius;
-        actor->danger_zone.state = 0;
+        actor->danger_zone.hostility = 0;
         actor->danger_zone.pref_index = prop_ref_index;
         if (object->damage_owner.object_index != -1) {
             unit_datum *parent = (unit_datum *)object_try_and_get_and_verify_type(object->damage_owner.object_index, -1);
             if (parent != 0 && ((1 << parent->object.object_type) & 0x1003) != 0) {
                 parent_index = object->damage_owner.object_index;
                 if (actor->unit_index != -1 && parent_index == actor->unit_index)
-                    actor->danger_zone.state = 2;
+                    actor->danger_zone.hostility = 2;
                 else if (!game_team_is_enemy((e_game_team)(short)actor->team, (e_game_team)parent->unit.team))
-                    actor->danger_zone.state = 1;
+                    actor->danger_zone.hostility = 1;
             }
         }
-        actor->danger_zone.parent_index = parent_index;
+        actor->danger_zone.owner_unit_index = parent_index;
         actor_stimulus_switched_danger_zone(actor_index, prop_ref->object_index);
     }
 }
@@ -978,13 +978,13 @@ bool actor_perception_assess_vehicle_danger(long actor_index, long prop_ref_inde
             memset(&actor->danger_zone.danger_type, 0, sizeof(actor->danger_zone));
             actor->danger_zone.danger_type = 4;
             actor->danger_zone.object_index = reference->object_index;
-            actor->danger_zone.parent_index = vehicle->unit.driver_object_index;
+            actor->danger_zone.owner_unit_index = vehicle->unit.driver_object_index;
             actor->danger_zone.radius = definition->bounding_radius;
-            actor->danger_zone.state = 0;
+            actor->danger_zone.hostility = 0;
             actor->danger_zone.pref_index = prop_ref_index;
-            if (actor->danger_zone.parent_index != -1) {
-                unit_datum *driver = (unit_datum *)(*datum_get_typed<object_header_datum>(object_header_data, actor->danger_zone.parent_index)).datum;
-                if (!game_team_is_enemy((e_game_team)(short)actor->team, (e_game_team)driver->unit.team)) actor->danger_zone.state = 1;
+            if (actor->danger_zone.owner_unit_index != -1) {
+                unit_datum *driver = (unit_datum *)(*datum_get_typed<object_header_datum>(object_header_data, actor->danger_zone.owner_unit_index)).datum;
+                if (!game_team_is_enemy((e_game_team)(short)actor->team, (e_game_team)driver->unit.team)) actor->danger_zone.hostility = 1;
             }
             actor_stimulus_switched_danger_zone(actor_index, reference->object_index);
             result = true;
@@ -999,9 +999,9 @@ bool actor_perception_assess_vehicle_danger(long actor_index, long prop_ref_inde
             actor->danger_zone.danger_type = 3;
             actor->danger_zone.object_index = reference->object_index;
             actor->danger_zone.radius = wreck_radius;
-            actor->danger_zone.state = 0;
+            actor->danger_zone.hostility = 0;
             actor->danger_zone.pref_index = prop_ref_index;
-            actor->danger_zone.parent_index = -1;
+            actor->danger_zone.owner_unit_index = -1;
             actor_stimulus_switched_danger_zone(actor_index, reference->object_index);
         }
     }
@@ -1044,7 +1044,7 @@ bool actor_perception_assess_suicide_danger(long actor_index, long prop_ref_inde
    actor->danger_zone.danger_type=1;
    actor->danger_zone.object_index=pref->object_index;
    actor->danger_zone.radius=1.5f;
-   actor->danger_zone.state=!prop->active;
+   actor->danger_zone.hostility=!prop->active;
    actor->danger_zone.pref_index=-1;
    actor_stimulus_switched_danger_zone(actor_index,pref->object_index);
    result=true;
@@ -1084,12 +1084,12 @@ short calculate_prop_class(long actor_index, e_ai_posture posture, prop_ref_datu
         bool unattended = false;
         if (posture > 0 && k_behavior_posture_info[posture].unaware) {
             prop_datum *prop = datum_get_typed<prop_datum>(prop_data, prop_ref->prop_index);
-            if (prop->owner_index != -1) {
-                actor_datum *actor = datum_get_typed<actor_datum>(actor_data, prop->owner_index);
+            if (prop->actor_index != -1) {
+                actor_datum *actor = datum_get_typed<actor_datum>(actor_data, prop->actor_index);
                 unattended = true;
                 if (actor->target_prop_index != -1) {
                     prop_ref_datum *target_ref = datum_get_typed<prop_ref_datum>(prop_ref_data, actor->target_prop_index);
-                    if ((datum_get_typed<prop_datum>(prop_data, target_ref->prop_index))->owner_index == actor_index)
+                    if ((datum_get_typed<prop_datum>(prop_data, target_ref->prop_index))->actor_index == actor_index)
                         unattended = false;
                 }
             }
@@ -1119,7 +1119,7 @@ short calculate_prop_class(long actor_index, e_ai_posture posture, prop_ref_datu
                 prop_class = 3;
             else if ((view->flags & 64) != 0)
                 prop_class = 4;
-            else if ((float)(TLS_GAME_TIME_GLOBALS->time - view->tracking_index) * TLS_GAME_TIME_GLOBALS->tick_length < 1.0f && view->status >= 6)
+            else if ((float)(TLS_GAME_TIME_GLOBALS->time - view->tracking_index) * TLS_GAME_TIME_GLOBALS->tick_length < 1.0f && view->prop_class >= 6)
                 prop_class = 6;
             else
                 prop_class = 5;
@@ -1128,7 +1128,7 @@ short calculate_prop_class(long actor_index, e_ai_posture posture, prop_ref_datu
         }
     }
     if (view)
-        view->status = prop_class;
+        view->prop_class = prop_class;
     return prop_class;
 }
 
@@ -1167,8 +1167,8 @@ void calculate_scariness(long actor_index, const prop_ref_datum *prop_ref, const
   if (prop->active && prop_state_get(prop_ref)->inactive == false) {
     actor_datum *actor = datum_get_typed<actor_datum>(actor_data, actor_index);
     float scariness;
-    if (owner_prop->owner_index != -1) {
-      actor_datum *owner = datum_get_typed<actor_datum>(actor_data, owner_prop->owner_index);
+    if (owner_prop->actor_index != -1) {
+      actor_datum *owner = datum_get_typed<actor_datum>(actor_data, owner_prop->actor_index);
       scariness = owner->inherent_scariness;
     } else {
       scariness = actor_get_inherent_scariness(prop_ref->object_index);
@@ -1272,7 +1272,7 @@ float get_awareness_delta(long actor_index, long prop_ref_index, short perceptio
 void calculate_awareness(prop_ref_datum *ref, prop_view *view) {
  if ((*datum_get_typed<prop_datum>(prop_data, ref->prop_index)).active && !prop_state_get(ref)->inactive) {
   float one=k_actor_perception_real_one;
-  if(view->vitality > one) view->vitality=one;
+  if(view->awareness_of_me > one) view->awareness_of_me=one;
   float awareness;
   if(ref->stimulus_type == 3) awareness=one;
   else if(ref->awareness >= 2) {
@@ -1281,9 +1281,9 @@ void calculate_awareness(prop_ref_datum *ref, prop_view *view) {
    else if(view->category == 2) awareness=k_actor_perception_real_0_6;
    else awareness=k_actor_perception_real_0_8;
   } else awareness=k_actor_perception_real_zero;
-  if(awareness >= view->vitality) view->vitality=awareness;
-  else view->vitality=0.995f*view->vitality+0.004999995f*awareness;
- } else view->vitality=k_actor_perception_real_zero;
+  if(awareness >= view->awareness_of_me) view->awareness_of_me=awareness;
+  else view->awareness_of_me=0.995f*view->awareness_of_me+0.004999995f*awareness;
+ } else view->awareness_of_me=k_actor_perception_real_zero;
 }
 
 
@@ -1399,7 +1399,7 @@ static __forceinline short actor_perception_latched_combat_status(long actor_ind
 {
  short status=global_style_status_mapping[0];
  style_definition *style=actor_get_task_style(actor_index);
- if(style) status=global_style_status_mapping[style->combat_status];
+ if(style) status=global_style_status_mapping[style->status_decay_option];
  return status;
 }
 
@@ -1547,9 +1547,9 @@ void actor_perception_unassailable(long actor_index, long prop_ref_index, bool u
     prop_view *view = prop_view_get(prop_ref);
     if (view != 0) {
         if (!unassailable) {
-            view->unassailable_until = -1;
+            view->unassailable_reset_time = -1;
         } else if (prop_ref->awareness_class >= 1) {
-            view->unassailable_until = game_time_get() +
+            view->unassailable_reset_time = game_time_get() +
                 game_seconds_to_ticks_round(
                     _real_random_range(actor_perception_random_seed_address(), 5.0f, 7.0f));
         }
@@ -1689,10 +1689,10 @@ extern "C" void actor_perception_update_best_target(long actor_index)
             continue;
         calculate_awareness(prop_ref, view);
         calculate_scariness(actor_index, prop_ref, prop, view);
-        actor->situation.prop_count++;
+        actor->situation.known_enemies++;
     }
-    actor->situation.best_prop_class = best_class;
-    actor->situation.best_prop_index = best_index;
+    actor->situation.highest_prop_class = best_class;
+    actor->situation.highest_prop_class_prop_index = best_index;
     if (best_prop != actor->target_prop_index && (((_rotl(actor->target_flags, 29) & 1) == 0) || !target_seen)) {
         actor_perception_set_target(actor_index, best_prop);
         stimulus_register(actor_index, _behavior_stimulus_changed_target, 1, 3);
@@ -1723,7 +1723,7 @@ void actor_combat_status_update(long actor_index)
     actor_datum *actor = datum_get_typed<actor_datum>(actor_data, actor_index);
     short clump_status = 1;
     short danger_status = 0;
-    short state_status = actor_perception_combat_status_table[actor->situation.best_prop_class];
+    short state_status = actor_perception_combat_status_table[actor->situation.highest_prop_class];
     if (actor->clump_index != -1)
     {
         clump_datum *clump = datum_get_typed<clump_datum>(clump_data, actor->clump_index);
@@ -1798,7 +1798,7 @@ void actor_combat_status_update(long actor_index)
     if (actor->combat_status != status)
     {
         if (status >= 3 && actor->combat_status < 2)
-            stimulus_register(actor_index, _behavior_stimulus_danger, 2, 3);
+            stimulus_register(actor_index, _stimulus_surprise_combat_started, 2, 3);
         actor->combat_status_time = 0;
         actor->combat_status = status;
     }
@@ -1857,9 +1857,9 @@ static __forceinline short prop_status_get_ineffability(long actor_index, long p
     prop_ref_datum *prop_ref = prop_status_prop_ref_get(prop_ref_index);
     prop_datum *prop = datum_get_typed<prop_datum>(prop_data, prop_ref->prop_index);
     short result = 0;
-    if (prop->ineffability_ticks > 0) {
+    if (prop->magic_sight_ticks > 0) {
         result = 3;
-    } else if (prop->enemy && prop->active) {
+    } else if (prop->player && prop->active) {
         actor_datum *actor = datum_get_typed<actor_datum>(actor_data, actor_index);
         long squad_index = actor->squad_index;
         if (squad_index != -1 && ((*datum_get_typed<squad_datum>(squad_data, squad_index)).flags & 0x400))
@@ -1903,36 +1903,36 @@ void prop_status_refresh(long actor_index, long prop_ref_index, actor_position_d
             if (new_prop_ref_index != -1) {
             prop_ref_datum *new_prop_ref = datum_get_typed<prop_ref_datum>(prop_ref_data, new_prop_ref_index);
             prop_view *new_view = prop_view_get(new_prop_ref);
-            prop_ref->maximum_awareness = new_prop_ref->maximum_awareness;
+            prop_ref->perception = new_prop_ref->perception;
             prop_ref->flags_1e = (new_prop_ref->flags_1e & 0xF0) | (prop_ref->flags_1e & 0x0F);
             if (view) {
                 if (new_view) {
-                    view->search_state = new_view->search_state;
+                    view->line_of_sight = new_view->line_of_sight;
                     view->audibility = new_view->audibility;
                     view->ineffability = new_view->ineffability;
-                    view->sighting_awareness = new_view->sighting_awareness;
-                    view->sighting_search_state = new_view->sighting_search_state;
+                    view->orphan_visibility = new_view->orphan_visibility;
+                    view->orphan_los = new_view->orphan_los;
                 } else {
-                    view->search_state = 4;
-                    view->sighting_search_state = 4;
+                    view->line_of_sight = 4;
+                    view->orphan_los = 4;
                     view->ineffability = 0;
                     view->audibility = 0;
-                    view->sighting_awareness = 0;
+                    view->orphan_visibility = 0;
                 }
             }
             adopted = true;
             }
         }
         if (!adopted) {
-            prop_ref->maximum_awareness = 0;
+            prop_ref->perception = 0;
             prop_ref->flags_1e &= 0x0f;
             if (!view)
                 return;
-            view->search_state = 4;
-            view->sighting_search_state = 4;
+            view->line_of_sight = 4;
+            view->orphan_los = 4;
             view->audibility = 0;
             view->ineffability = 0;
-            view->sighting_awareness = 0;
+            view->orphan_visibility = 0;
         }
     } else {
         bool transparent_hit = false;
@@ -1955,7 +1955,7 @@ void prop_status_refresh(long actor_index, long prop_ref_index, actor_position_d
         } else {
             ignore_b = -1;
         }
-        long mode = prop->enemy && prop->active ? 3 : 0;
+        long mode = prop->player && prop->active ? 3 : 0;
         actor_position_data *sense = (actor_position_data *)sense_position;
         actor_position_data *target = (actor_position_data *)target_position;
         s_cluster_reference target_cluster = prop_status_position_cluster_reference_get(target);
@@ -1964,20 +1964,20 @@ void prop_status_refresh(long actor_index, long prop_ref_index, actor_position_d
         short los = ai_test_line_of_sight(&sense->head, sense_cluster, &target->head, target_cluster, mode, false, node, ignore_b, false,
             alternate, hit_object, &transparent_hit);
         prop_ref->flags_1e = (prop_ref->flags_1e & 0xF0) | (los & 0x0F);
-        if (prop->enemy) {
+        if (prop->player) {
             long clump_index = (*datum_get_typed<actor_datum>(actor_data, actor_index)).clump_index;
             if (clump_index != -1 && los <= 1 && prop_status_prop_ref_get(prop_ref_index)->distance < 25.0f)
-                (*datum_get_typed<clump_datum>(clump_data, clump_index)).last_visible_enemy_time = game_time_get();
+                (*datum_get_typed<clump_datum>(clump_data, clump_index)).last_relevance_time = game_time_get();
         }
         if (view)
-            view->search_state = los;
+            view->line_of_sight = los;
         if (transparent_hit)
             prop_ref->m_flags.m_storage |= (unsigned char)FLAG(2);
         else
             prop_ref->m_flags.m_storage &= (unsigned char)~FLAG(2);
-        if (!prop->dead_2e && !blind) {
+        if (!prop->ignore && !blind) {
             bool visible_out = false;
-            short visibility = prop_get_visibility(actor_index, prop_ref_index, prop->enemy, los, sense_position, target_position, &visible_out);
+            short visibility = prop_get_visibility(actor_index, prop_ref_index, prop->player, los, sense_position, target_position, &visible_out);
             if (view && prop_ref->awareness_class >= 3) {
                 prop_state *state = prop_state_get(prop_ref);
                 if (!(view->flags & 0x40)) {
@@ -1994,16 +1994,16 @@ void prop_status_refresh(long actor_index, long prop_ref_index, actor_position_d
                     } else {
                         ignore_b2 = -1;
                     }
-                    long mode2 = prop->enemy && prop->active ? 3 : 0;
+                    long mode2 = prop->player && prop->active ? 3 : 0;
                     s_cluster_reference state_cluster = prop_status_location_cluster_reference_get(
                         (const s_location *)&state->location);
                     s_cluster_reference sense_cluster2 = prop_status_position_cluster_reference_get(sense);
                     short los2 = ai_test_line_of_sight(&sense->head, sense_cluster2, &state->target_position, state_cluster, mode2, false,
                         node, ignore_b2, false, alternate, hit_object2, 0);
-                    view->sighting_search_state = los2;
-                    view->sighting_awareness = actor_visibility_at_point(actor_index, sense_position, &state->target_position, 0, los2, true, false, 0);
+                    view->orphan_los = los2;
+                    view->orphan_visibility = actor_visibility_at_point(actor_index, sense_position, &state->target_position, 0, los2, true, false, 0);
                 } else {
-                    view->sighting_awareness = 3;
+                    view->orphan_visibility = 3;
                     if (same_target)
                         actor->target_object_index = -1;
                 }
@@ -2016,11 +2016,11 @@ void prop_status_refresh(long actor_index, long prop_ref_index, actor_position_d
                 view->ineffability = ineffability;
             }
             signed char level = (signed char)MAX(visibility, MAX(audibility, ineffability));
-            prop_ref->maximum_awareness = level;
+            prop_ref->perception = level;
             if (level == 1 && prop_ref->awareness_class >= 1)
-                prop_ref->maximum_awareness = 2;
+                prop_ref->perception = 2;
         } else {
-            prop_ref->maximum_awareness = 0;
+            prop_ref->perception = 0;
             prop_ref->flags_1e &= 0x0f;
             if (!view)
                 return;
@@ -2029,10 +2029,10 @@ void prop_status_refresh(long actor_index, long prop_ref_index, actor_position_d
         }
     }
     if (view) {
-        if (prop_ref->maximum_awareness >= 2)
-            view->perception_time = game_time;
+        if (prop_ref->perception >= 2)
+            view->last_perceived_time = game_time;
         if (prop_ref->awareness > 0) {
-            object_get_pathfinding_location(prop_ref->object_index, 0, &view->pathfinding_point);
+            object_get_pathfinding_location(prop_ref->object_index, 0, &view->last_visible_position);
             view->tracking_index = game_time;
         }
     }
@@ -2121,9 +2121,9 @@ void actor_perception_player_state_refresh(long actor_index, long prop_ref_index
     }
     if (actor->clump_index != -1) {
         prop_view *view = prop_view_get(reference);
-        if (view && view->status >= 5 && reference->distance < k_actor_perception_player_relevance_distance) {
+        if (view && view->prop_class >= 5 && reference->distance < k_actor_perception_player_relevance_distance) {
             clump_datum *clump = datum_get_typed<clump_datum>(clump_data, actor->clump_index);
-            clump->last_visible_enemy_time = TLS_GAME_TIME_GLOBALS->time;
+            clump->last_relevance_time = TLS_GAME_TIME_GLOBALS->time;
         }
     }
 }
@@ -2145,7 +2145,7 @@ static __forceinline long actor_prop_state_unreachable_timeout_ticks(float secon
 static __forceinline bool actor_perception_prop_should_refresh_state(const prop_ref_datum *prop_ref)
 {
     return (prop_ref->awareness_class >= 1 && prop_ref->awareness_class <= 2)
-        || (prop_ref->awareness_class >= 1 && prop_ref->maximum_awareness > 0);
+        || (prop_ref->awareness_class >= 1 && prop_ref->perception > 0);
 }
 static __forceinline bool actor_perception_prop_allow_state_update(prop_datum *prop)
 {
@@ -2188,8 +2188,8 @@ void actor_prop_state_refresh(long actor_index, long prop_ref_index, actor_posit
         state = &((prop_datum *)prop)->state;
     }
     if (state && refresh) {
-        if (view && prop->owned_by_actor && prop->owner_index != NONE) {
-            actor_datum *owner = datum_get_typed<actor_datum>(actor_data, prop->owner_index);
+        if (view && prop->swarm && prop->actor_index != NONE) {
+            actor_datum *owner = datum_get_typed<actor_datum>(actor_data, prop->actor_index);
             long creature_index = swarm_perception_creature_from_swarm(owner->swarm_index, sense_position, prop_ref->object_index);
             if (creature_index != prop_ref->object_index)
                 prop_ref->object_index = creature_index;
@@ -2200,7 +2200,7 @@ void actor_prop_state_refresh(long actor_index, long prop_ref_index, actor_posit
     }
     prop_state *known_state = actor_perception_prop_state_get(prop_ref);
     if (view) {
-        real_vector3d *direction = &view->direction;
+        real_vector3d *direction = &view->actor_to_prop;
         vector_from_points3d(&sense_position->body, &known_state->position, direction);
         prop_ref->distance = normalize3d(direction);
         if (prop_ref->distance == 0.0f)
@@ -2209,7 +2209,7 @@ void actor_prop_state_refresh(long actor_index, long prop_ref_index, actor_posit
             actor_perception_unreachable(actor_index, prop_ref_index, false, false);
         if (prop_ref->awareness_class >= 1 && prop_ref->awareness_class <= 2)
             actor_prop_update_new_position(actor_index, prop_ref_index, true);
-        if (view->unassailable_until != NONE && view->unassailable_until < time)
+        if (view->unassailable_reset_time != NONE && view->unassailable_reset_time < time)
             actor_perception_unassailable(actor_index, prop_ref_index, false, false);
     } else {
         if (known_state->flags == NONE)
@@ -2223,7 +2223,7 @@ void actor_prop_state_refresh(long actor_index, long prop_ref_index, actor_posit
     if (view && refresh) {
         real_vector3d velocity;
         object_get_velocities(prop_ref->object_index, &velocity, 0);
-        if (-dot_product3d(&velocity, &view->direction) < k_actor_prop_state_half) {
+        if (-dot_product3d(&velocity, &view->actor_to_prop) < k_actor_prop_state_half) {
             view->flags &= ~FLAG(0);
             view->approach_ticks = 0;
         } else {
@@ -2238,10 +2238,10 @@ void actor_prop_state_refresh(long actor_index, long prop_ref_index, actor_posit
             actor_perception_unit_get_aiming_vector(prop_ref->object_index, &aiming_vector);
         else
             aiming_vector = object->forward;
-        view->category = (signed char)facing_category(&view->direction, &aiming_vector, prop_ref->distance);
+        view->category = (signed char)facing_category(&view->actor_to_prop, &aiming_vector, prop_ref->distance);
     }
     if (refresh) {
-        if (known_state->b6b) {
+        if (known_state->dangerous_vehicle_driver) {
             long parent_prop_ref_index = prop_ref_get_by_object_index(actor_index, known_state->parent, false, _clump_importance_none);
             if (parent_prop_ref_index != NONE) {
                 prop_ref_datum *parent_prop_ref = datum_get_typed<prop_ref_datum>(prop_ref_data, parent_prop_ref_index);
@@ -2257,7 +2257,7 @@ void actor_prop_state_refresh(long actor_index, long prop_ref_index, actor_posit
         } else if (unit) {
             actor_perception_assess_suicide_danger(actor_index, prop_ref_index);
         }
-        if (prop->enemy)
+        if (prop->player)
             actor_perception_player_state_refresh(actor_index, prop_ref_index);
         if (unit && unit->object.parent_object_index == NONE && prop_ref->m_flags.test(_prop_ref_unboardable_bit))
             prop_ref->m_flags.set(_prop_ref_unboardable_bit, false);
@@ -2283,12 +2283,12 @@ void actor_perception_refresh_danger_zone(long actor_index)
             object_get_velocities(actor->danger_zone.object_index, &actor->danger_zone.velocity, 0);
             actor_position_data sense_position;
             if (actor_perception_find_sense_position(actor_index, &actor->danger_zone.position, &sense_position)) {
-                actor->danger_zone.distance = distance3d(&sense_position.body, &actor->danger_zone.position);
-                actor->danger_zone.midpoint_distance_squared = distance_squared3d(&sense_position.body, &actor->danger_zone.midpoint);
+                actor->danger_zone.current_distance_from_actor = distance3d(&sense_position.body, &actor->danger_zone.position);
+                actor->danger_zone.current_distance_from_center = distance_squared3d(&sense_position.body, &actor->danger_zone.bounding_sphere_center);
             }
             point_from_line3d(&actor->danger_zone.position, &actor->danger_zone.velocity, 1.5f, &actor->danger_zone.projected_position);
-            midpoint3d(&actor->danger_zone.position, &actor->danger_zone.projected_position, &actor->danger_zone.midpoint);
-            actor->danger_zone.extent = distance3d(&actor->danger_zone.midpoint, &actor->danger_zone.position) + actor->danger_zone.radius;
+            midpoint3d(&actor->danger_zone.position, &actor->danger_zone.projected_position, &actor->danger_zone.bounding_sphere_center);
+            actor->danger_zone.bounding_sphere_radius = distance3d(&actor->danger_zone.bounding_sphere_center, &actor->danger_zone.position) + actor->danger_zone.radius;
             prop_ref_datum *prop_ref = (prop_ref_datum *)datum_try_and_get(prop_ref_data, actor->danger_zone.pref_index);
             bool acknowledged = prop_ref ? (prop_ref->awareness_class >= 1 && prop_ref->awareness_class <= 2) : false;
             bool alerted = false;
@@ -2296,7 +2296,7 @@ void actor_perception_refresh_danger_zone(long actor_index)
             switch (actor->danger_zone.danger_type) {
             case 2: {
                 projectile_datum *projectile = (projectile_datum *)object;
-                attached = projectile->projectile.flags.test(_projectile_perception_attached_bit);
+                attached = projectile->projectile.flags.test(_projectile_attached_bit);
                 break;
             }
             case 3: {
@@ -2329,7 +2329,7 @@ void actor_perception_refresh_danger_zone(long actor_index)
             (vehicle_definition *)((void *)global_tag_instances[datum_index_to_absolute_index(vehicle->object.definition_index)].definition);
                 real_vector3d velocity;
                 object_get_velocities(actor->danger_zone.object_index, &velocity, 0);
-                if (actor_perception_vehicle_magnitude_squared(&velocity) < 0.2f * 0.2f || actor->danger_zone.distance > definition->bounding_radius + 10.0f) {
+                if (actor_perception_vehicle_magnitude_squared(&velocity) < 0.2f * 0.2f || actor->danger_zone.current_distance_from_actor > definition->bounding_radius + 10.0f) {
                     actor->danger_zone.danger_type = 0;
                 } else if (!acknowledged) {
                     long driver_prop_ref_index = NONE;
@@ -2364,14 +2364,14 @@ void actor_perception_refresh_danger_zone(long actor_index)
                 actor->attention_direction.to_danger();
                 actor->attention_level = 0;
             }
-            if (!acknowledged && actor->danger_zone.pref_index != NONE && (actor->danger_zone.state != 0 || attached)) {
+            if (!acknowledged && actor->danger_zone.pref_index != NONE && (actor->danger_zone.hostility != 0 || attached)) {
                 prop_perceive(actor_index, actor->danger_zone.object_index, 0, _prop_stimulus_none, 0, actor->danger_zone.pref_index, NONE, NONE);
                 acknowledged = true;
             }
-            actor->danger_zone.forced = attached;
+            actor->danger_zone.attached_to_us = attached;
             if (attached) {
-                actor->danger_zone.evade = false;
-                actor->danger_zone.active = false;
+                actor->danger_zone.allow_dive_evasion = false;
+                actor->danger_zone.allow_brace_evasion = false;
             }
         }
     }
@@ -2418,7 +2418,7 @@ void actor_perception_update(long actor_index)
         if (prop_ref->stimulus_decay_ticks != 0) {
             if (--prop_ref->stimulus_decay_ticks == 0) {
                 prop_ref->stimulus_type = _prop_stimulus_none;
-                prop_ref->m_flags.set(_prop_ref_flag_3, true);
+                prop_ref->m_flags.set(_prop_ref_salience_dirty_bit, true);
             }
         }
         prop_view *view = prop_view_get(prop_ref);
@@ -2479,8 +2479,8 @@ void actor_perception_update(long actor_index)
             if (actor_perception_prop_acknowledged_once(prop_ref)) {
                 prop_acknowledge(actor_index, iterator.index, true);
                 prop_ref->accumulated_awareness = 1.0f;
-            } else if (prop_ref->maximum_awareness > 0) {
-                prop_ref->accumulated_awareness += get_awareness_delta(actor_index, iterator.index, prop_ref->maximum_awareness);
+            } else if (prop_ref->perception > 0) {
+                prop_ref->accumulated_awareness += get_awareness_delta(actor_index, iterator.index, prop_ref->perception);
                 if (prop_ref->accumulated_awareness >= 1.0f) {
                     if (prop_acknowledge(actor_index, iterator.index, prop_ref->awareness > 0))
                         prop_ref->accumulated_awareness = 1.0f;
@@ -2496,7 +2496,7 @@ void actor_perception_update(long actor_index)
                 prop_orphan(actor_index, iterator.index, false);
                 prop_ref->accumulated_awareness = 0.0f;
             } else {
-                prop_ref->accumulated_awareness += get_awareness_delta(actor_index, iterator.index, prop_ref->maximum_awareness);
+                prop_ref->accumulated_awareness += get_awareness_delta(actor_index, iterator.index, prop_ref->perception);
                 if (prop_ref->accumulated_awareness >= 1.0f)
                     prop_acknowledge(actor_index, iterator.index, true);
             }
@@ -2538,9 +2538,9 @@ void actor_perception_update(long actor_index)
                     character_weapon_properties *weapon = actor_weapon_properties_get(actor_index);
                     if (weapon && weapon->bombardment_range > 0.0f)
                         search_time = 10.0f;
-                    if (search_view->sighting_awareness >= 2 || search_view->sighting_count > 0) {
-                        search_view->sighting_count++;
-                        if (game_ticks_to_seconds((float)search_view->sighting_count) >= search_time)
+                    if (search_view->orphan_visibility >= 2 || search_view->orphan_inspection_ticks > 0) {
+                        search_view->orphan_inspection_ticks++;
+                        if (game_ticks_to_seconds((float)search_view->orphan_inspection_ticks) >= search_time)
                             search_view->flags |= FLAG(6);
                     }
                 }
@@ -2553,8 +2553,8 @@ void actor_perception_update(long actor_index)
                         decay = actor_perception_search_decay(search_view);
                     else
                         decay = actor_perception_search_decay(search_view) | 1;
-                    search_view->sighting_ticks -= decay;
-                    if (search_view->sighting_ticks < 0) {
+                    search_view->orphan_lifespan_ticks -= decay;
+                    if (search_view->orphan_lifespan_ticks < 0) {
                         actor_flush_prop(actor_index, iterator.index);
                         prop_unacknowledge(actor_index, iterator.index);
                     }

@@ -16,10 +16,10 @@ struct recorded_animation_definition
     unsigned char raw_animation_data;
     unsigned char unit_control_data_version;
     char pad;
-    short length_of_animation;
+    short ticks;
     short pad1;
     long pad2;
-    s_tag_data recorded_animation_event_stream;
+    s_tag_data animation_data;
 };
 
 // Datum of the animation_threads data array.
@@ -32,20 +32,20 @@ struct animation_thread
     unsigned short flags;
     long relative_ticks;
     unsigned char *event_stream;
-    unit_control_data control_data;
-    animation_playback_controller playback_controller;
-    short codec_index;
+    unit_control_data controler;
+    animation_playback_controller animation_state;
+    short version;
 };
 
 typedef char recorded_animation_definition_size[(sizeof(recorded_animation_definition) == 64) ? 1 : -1];
-typedef char recorded_animation_definition_ticks_offset[(offsetof(recorded_animation_definition, length_of_animation) == 36) ? 1 : -1];
-typedef char recorded_animation_definition_events_offset[(offsetof(recorded_animation_definition, recorded_animation_event_stream) == 44) ? 1 : -1];
+typedef char recorded_animation_definition_ticks_offset[(offsetof(recorded_animation_definition, ticks) == 36) ? 1 : -1];
+typedef char recorded_animation_definition_events_offset[(offsetof(recorded_animation_definition, animation_data) == 44) ? 1 : -1];
 typedef char animation_thread_size[(sizeof(void *) != 4 || ((sizeof(animation_thread) == 160) )) ? 1 : -1];
 typedef char animation_thread_flags_offset[(offsetof(animation_thread, flags) == 10) ? 1 : -1];
 typedef char animation_thread_stream_offset[(offsetof(animation_thread, event_stream) == 16) ? 1 : -1];
-typedef char animation_thread_control_offset[(sizeof(void *) != 4 || ((offsetof(animation_thread, control_data) == 20) )) ? 1 : -1];
-typedef char animation_thread_controller_offset[(sizeof(void *) != 4 || ((offsetof(animation_thread, playback_controller) == 144) )) ? 1 : -1];
-typedef char animation_thread_codec_offset[(sizeof(void *) != 4 || ((offsetof(animation_thread, codec_index) == 156) )) ? 1 : -1];
+typedef char animation_thread_control_offset[(sizeof(void *) != 4 || ((offsetof(animation_thread, controler) == 20) )) ? 1 : -1];
+typedef char animation_thread_controller_offset[(sizeof(void *) != 4 || ((offsetof(animation_thread, animation_state) == 144) )) ? 1 : -1];
+typedef char animation_thread_codec_offset[(sizeof(void *) != 4 || ((offsetof(animation_thread, version) == 156) )) ? 1 : -1];
 
 bool recorded_animation_play_internal(long unit_index, short animation_index, unsigned short play_flags);
 bool recorded_animation_controlling_unit(long unit_index);

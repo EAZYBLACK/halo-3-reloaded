@@ -67,8 +67,8 @@ void c_xaudio_voice_speaker_datum::calculate(const X3DAUDIO_HANDLE &handle, long
         X3DAUDIO_CALCULATE_LPF_DIRECT | X3DAUDIO_CALCULATE_MATRIX, &settings);
     m_reverb_level = settings.ReverbLevel;
     m_distance = settings.EmitterToListenerDistance;
-    float direct_lpf = update->direct_lpf * settings.LPFDirectCoefficient;
-    float reverb_lpf = update->reverb_lpf * settings.LPFReverbCoefficient;
+    float direct_lpf = update->obstruction * settings.LPFDirectCoefficient;
+    float reverb_lpf = update->occlusion * settings.LPFReverbCoefficient;
     if (update->flags & (1 << _platform_sound_voice_update_immediate_bit))
     {
         m_direct_lpf = direct_lpf;
@@ -76,8 +76,8 @@ void c_xaudio_voice_speaker_datum::calculate(const X3DAUDIO_HANDLE &handle, long
     }
     else
     {
-        interpolate_scalar(&m_direct_lpf, direct_lpf, update->reverb_rate);
-        interpolate_scalar(&m_reverb_lpf, reverb_lpf, update->direct_rate);
+        interpolate_scalar(&m_direct_lpf, direct_lpf, update->obstruction_interpolation_speed);
+        interpolate_scalar(&m_reverb_lpf, reverb_lpf, update->occlusion_interpolation_speed);
     }
     m_doppler = settings.DopplerFactor;
 }
@@ -89,7 +89,7 @@ static __forceinline float sound_xaudio_xenon_3d_voice_calculate_fancy_distance_
     if (distance >= transform->attack_distance)
         return calculate_simple_distance_attenuation(transform->minimum_distance, transform->maximum_distance, distance);
     return calculate_simple_distance_attenuation(transform->maximum_distance - transform->attack_distance,
-        transform->maximum_distance - transform->silence_distance, transform->maximum_distance - distance);
+        transform->maximum_distance - transform->silence_radius, transform->maximum_distance - distance);
 }
 
 static __forceinline double sound_xaudio_xenon_3d_voice_bend_to_octaves(double bend)

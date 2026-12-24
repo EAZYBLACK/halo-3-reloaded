@@ -22,9 +22,9 @@ enum e_sound_event_stop_reason
     _sound_event_stop_reason_not_cached,
     _sound_event_stop_reason_promotion,
     _sound_event_stop_reason_not_valid_for_platform,
-    _sound_event_stop_reason_wrong_format_for_loop,
+    _sound_stopped_mismatched_format_for_loop,
     _sound_event_stop_reason_not_playable_anymore,
-    _sound_event_stop_reason_io_failure,
+    _sound_stopped_failed_to_initiate_read,
     _sound_event_stop_reason_cinematic_skipped,
 };
 struct s_cache_file_sound_permutation;

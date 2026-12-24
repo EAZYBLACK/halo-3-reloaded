@@ -215,8 +215,8 @@ void game_engine_send_event(s_game_engine_event_data *event_data)
 {
   if (!game_engine_util_simulation_is_predicted(tls_game_globals()->options.game_simulation)) {
     s_game_engine_globals *globals = (s_game_engine_globals *)tls_game_engine_globals();
-    event_data->identifier = globals->predicted_event;
-    globals->predicted_event = (globals->predicted_event + 1) % 64;
+    event_data->identifier = globals->game_engine_event_identifier;
+    globals->game_engine_event_identifier = (globals->game_engine_event_identifier + 1) % 64;
     simulation_action_multiplayer_event(event_data);
     game_engine_handle_event(event_data, true);
   }
@@ -318,7 +318,7 @@ long game_engine_get_game_object_definition_index(long type)
             case 4: result = references->bomb.index; break;
             case 5: result = references->vip_influence_area.index; break;
             case 0: result = references->editor_biped.index; break;
-            case 1: result = references->editor_helper_object.index; break;
+            case 1: result = references->editor_helper_reference.index; break;
             }
         }
     }
@@ -329,7 +329,7 @@ long game_engine_get_game_object_definition_index(long type)
 extern "C" c_game_variant *game_engine_get_current_variant(void)
 {
   game_options *options = &tls_game_globals()->options;
-  return options->game_mode == 2 ? &options->game_variant : 0;
+  return options->game_mode == 2 ? &options->multiplayer_variant : 0;
 }
 
 // The first weapon the player's unit carries whose definition has this type.
@@ -444,7 +444,7 @@ void game_engine_award_medal(
     }
     if (!ok) return;
     int found = -1;
-    if (g_game_results_globals.active && !g_game_results_globals.finished) {
+    if (g_game_results_globals.recording && !g_game_results_globals.recording_paused) {
         s_game_results_statistic *cell = &g_current_game_results.statistics.player[player_absolute_index].medals[medal];
         int lo = g_game_results_medal_statistic_definitions[medal].minimum;
         int hi = g_game_results_medal_statistic_definitions[medal].maximum;
@@ -475,12 +475,12 @@ void game_engine_award_medal(
     d.type = 1;
     d.event = word;
     d.identifier = -1;
-    d.flags = -1;
+    d.audience_player_index = -1;
     d.cause_player_index = -1;
     d.cause_team_index = -1;
     d.effect_player_index = -1;
     d.effect_team_index = -1;
-    d.data = mode4;
+    d.event_quantity = mode4;
     d.data_word = -1;
     if (cause_player_index != -1) {
         d.cause_player_index = cause_player_index;
@@ -496,7 +496,7 @@ void game_engine_award_medal(
 static __forceinline c_game_variant *game_engine_util_current_session(void)
 {
   game_options *options = &tls_game_globals()->options;
-  return options->game_mode == 2 ? &options->game_variant : 0;
+  return options->game_mode == 2 ? &options->multiplayer_variant : 0;
 }
 
 #define GAME_ENGINE_UTIL_COPY_VALUE(result, buffer, buffer_size, value, value_length) \
@@ -632,7 +632,7 @@ static __forceinline c_game_statborg *game_engine_util_get_statborg()
 {
     c_game_statborg *result = 0;
     if (current_game_engine_entry())
-        result = &((s_game_engine_globals *)tls_game_engine_globals())->statborg;
+        result = &((s_game_engine_globals *)tls_game_engine_globals())->stats;
     return result;
 }
 static __forceinline short game_engine_util_get_team_stat(const c_game_statborg *statborg, e_game_team team, e_statborg_entry statistic)

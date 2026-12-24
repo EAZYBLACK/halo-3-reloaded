@@ -89,35 +89,35 @@ public:
 public:
     void prepare_for_disposal_from_old_map(c_tag_resource_address_cache_control_interface *old_map);
     c_allocation_base *m_allocator;
-    void *m_buffer;
+    void *m_tracking_allocation_base;
     union { s_data_array *m_resources; c_smart_data_array<s_tag_resource_control_datum_data> m_control_data; };
     s_tag_resource_cache_external_access_wrapped_flags m_required;
     s_tag_resource_cache_external_access_wrapped_flags m_requested;
     s_tag_resource_cache_external_access_wrapped_flags m_available;
     s_tag_resource_cache_external_access_wrapped_flags m_pending_release;
-    s_tag_resource_cache_external_access_wrapped_flags m_optional;
-    s_tag_resource_cache_external_access_wrapped_flags m_pending;
+    s_tag_resource_cache_external_access_wrapped_flags m_pending_resources;
+    s_tag_resource_cache_external_access_wrapped_flags m_last_published_deferred_resources;
     s_tag_resource_cache_external_access_wrapped_flags m_predicted;
     c_tag_resource_page_table_control_interface *m_page_table;
     c_tag_resource_runtime_listener *m_resource_listener;
-    c_tag_resource_cache_file_datum_handler *m_file_datum_handler;
+    c_tag_resource_cache_file_datum_handler *m_resource_datum_handler;
     c_tag_resource_cache_control_datum_info m_datum_info;
-    unsigned long m_prediction_generation;
-    unsigned long m_prediction_state;
-    bool m_prediction_pending;
-    bool m_can_predict_optional;
-    bool m_busy;
-    bool m_can_load_all_desired_optional;
-    bool m_require_async_page_capacity;
+    unsigned long m_usage_frame_index;
+    unsigned long m_update_since_demand_frame_counter;
+    bool m_any_deferred_demands_pending;
+    bool m_optional_caching_enabled;
+    bool m_prediction_can_occur;
+    bool m_can_load_all_desired_resources;
+    bool m_throttle_demand_to_io;
     __forceinline void dispose_from_old_map() {
         m_datum_info.dispose_from_old_map();
         m_requested.set_bits((void *)0, 0);
         m_required.set_bits((void *)0, 0);
         m_predicted.set_bits((void *)0, 0);
-        m_pending.set_bits((void *)0, 0);
-        m_optional.set_bits((void *)0, 0);
+        m_last_published_deferred_resources.set_bits((void *)0, 0);
+        m_pending_resources.set_bits((void *)0, 0);
         tag_resource_cache_external_access_data_make_invalid(m_resources);
-        m_allocator->deallocate(m_buffer);
+        m_allocator->deallocate(m_tracking_allocation_base);
         m_resource_listener = 0;
     }
     void begin_tracking_resource(long resource_handle, bool unused);
@@ -138,12 +138,12 @@ public:
     { self->release_page_reservation(handle); }
 };
 typedef char external_controller_prediction_generation_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_controller, m_prediction_generation) == 0x54))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_controller, m_usage_frame_index) == 0x54))) ? 1 : -1];
 typedef char external_controller_prediction_state_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_controller, m_prediction_state) == 0x58))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_controller, m_update_since_demand_frame_counter) == 0x58))) ? 1 : -1];
 typedef char external_controller_prediction_pending_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_controller, m_prediction_pending) == 0x5c))) ? 1 : -1];
-typedef char external_controller_busy_offset[(sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_controller, m_busy) == 0x5e))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_controller, m_any_deferred_demands_pending) == 0x5c))) ? 1 : -1];
+typedef char external_controller_busy_offset[(sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_controller, m_prediction_can_occur) == 0x5e))) ? 1 : -1];
 typedef char external_controller_size[(sizeof(void *) != 4 || ((sizeof(c_tag_resource_cache_controller) == 100))) ? 1 : -1];
 typedef char external_controller_required_offset[(sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_controller, m_required) == 12))) ? 1 : -1];
 typedef char external_controller_prediction_offset[(sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_controller, m_predicted) == 60))) ? 1 : -1];

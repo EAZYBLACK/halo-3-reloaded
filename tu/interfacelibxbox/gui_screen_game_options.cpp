@@ -276,7 +276,7 @@ bool c_game_options_parameter_datasource::get_string_id_value(long index, long v
             }
             break;
         case _game_options_string_name:
-            *value = pair->display_string;
+            *value = pair->text_label;
             result = true;
             break;
         case _game_options_string_description:
@@ -377,7 +377,7 @@ bool c_game_options_category_datasource::get_string_id_value(long index, long va
                     &pair, &pair_index, &definition);
                 long selected_value;
                 if (found)
-                    selected_value = pair.display_string;
+                    selected_value = pair.text_label;
                 else
                     selected_value = _game_options_string_value;
                 *value = selected_value;
@@ -514,14 +514,14 @@ c_load_game_options_screen_message::c_load_game_options_screen_message(
     : c_load_screen_message(_game_options_string_game_options, controller_index, window_index, layered_position)
 {
     m_category = category;
-    m_subcategory = subcategory;
+    m_interface_category = subcategory;
     m_item = item;
     memset(m_history, 0, sizeof(m_history));
     m_layered_position = layered_position;
     m_history_depth = history_depth;
-    game_variant_set_from(&m_original_variant, original_variant);
-    game_variant_set_from(&m_edited_variant, edited_variant);
-    if (history && m_subcategory >= 0 && m_subcategory < 217)
+    game_variant_set_from(&m_edit_game_variant, original_variant);
+    game_variant_set_from(&m_revert_game_variant, edited_variant);
+    if (history && m_interface_category >= 0 && m_interface_category < 217)
     {
         if (history_depth >= 0 && (unsigned long)history_depth < 16)
         {
@@ -579,10 +579,10 @@ c_gui_screen_game_options::c_gui_screen_game_options(long name) :
 void c_load_game_options_screen_message::apply_initial_state(c_gui_screen_widget *widget) const
 {
     ((c_gui_screen_game_options *)widget)->apply_initial_state(
-        &m_original_variant,
-        &m_edited_variant,
+        &m_edit_game_variant,
+        &m_revert_game_variant,
         (e_game_engine_category)m_category,
-        (e_game_engine_category)m_subcategory,
+        (e_game_engine_category)m_interface_category,
         m_item,
         m_history,
         m_history_depth,
@@ -602,7 +602,7 @@ static __forceinline long gui_screen_game_options_get_template_setting(c_gui_scr
 static __forceinline long gui_screen_game_options_get_interface_setting(c_gui_screen_game_options *screen)
 {
     if (screen->m_history_depth >= 0 && (unsigned long)screen->m_history_depth < 16)
-        return screen->m_history[screen->m_history_depth].parent_category;
+        return screen->m_history[screen->m_history_depth].interface_category;
     return -1;
 }
 
@@ -738,7 +738,7 @@ void c_gui_screen_game_options::apply_initial_state(
     if ((unsigned long)m_history_depth < 16)
     {
         m_history[m_history_depth].category = category;
-        m_history[m_history_depth].parent_category = parent_category;
+        m_history[m_history_depth].interface_category = parent_category;
         m_history[m_history_depth].item = selected_item;
     }
     else
@@ -922,10 +922,10 @@ bool gui_screen_game_options_can_back_out(c_gui_screen_widget *screen)
     transition_states[1] = _animation_state_transition_to_screen;
     transition_states[2] = _animation_state_transition_back_from_screen;
     transition_states[3] = _animation_state_transition_back_to_screen;
-    transition_states[4] = _animation_state_cycle_display_panes_previous;
-    transition_states[5] = _animation_state_cycle_display_panes_next;
-    transition_states[6] = _animation_state_list_display_group_transition_in;
-    transition_states[7] = _animation_state_list_display_group_transition_out;
+    transition_states[4] = _animation_state_cycle_in_previous_screen;
+    transition_states[5] = _animation_state_cycle_in_next_screen;
+    transition_states[6] = _animation_state_cycle_out_previous_screen;
+    transition_states[7] = _animation_state_cycle_out_next_screen;
     transition_states[8] = _animation_state_custom_transition_in0;
     transition_states[9] = _animation_state_custom_transition_out0;
     transition_states[10] = _animation_state_custom_transition_in1;
@@ -1514,14 +1514,14 @@ bool c_gui_screen_game_options::back_out_from_current_editing_category(enum e_co
         transition_out_with_transition_type(1, (e_screen_transition_type)transition);
 
         m_history[m_history_depth].category = -1;
-        m_history[m_history_depth].parent_category = -1;
+        m_history[m_history_depth].interface_category = -1;
         m_history[m_history_depth].item = -1;
         m_history_depth--;
 
         if (m_history_depth >= 0)
         {
             long category = m_history[m_history_depth].category;
-            long parent_category = m_history[m_history_depth].parent_category;
+            long parent_category = m_history[m_history_depth].interface_category;
             long item = m_history[m_history_depth].item;
 
             c_load_game_options_screen_message *message = new (0, 0, _ui_allocation_marker_dummy) c_load_game_options_screen_message(
@@ -1538,7 +1538,7 @@ bool c_gui_screen_game_options::back_out_from_current_editing_category(enum e_co
                 m_history_depth);
             if (message)
             {
-                message->m_transition_type = _screen_transition_start_menu_previous;
+                message->m_transition_type = _screen_transition_type_cycle_previous;
                 ::user_interface_messaging_post(message);
             }
         }
@@ -1709,7 +1709,7 @@ bool c_gui_screen_game_options::handle_list_item_chosen(
                             m_history_depth);
                         if (load_message)
                         {
-                            load_message->m_transition_type = _screen_transition_start_menu_next;
+                            load_message->m_transition_type = _screen_transition_type_cycle_next;
                             ::user_interface_messaging_post(load_message);
                             handled = true;
                         }
@@ -1742,7 +1742,7 @@ bool c_gui_screen_game_options::handle_list_item_chosen(
                                 m_history_depth);
                             if (load_message)
                             {
-                                load_message->m_transition_type = _screen_transition_start_menu_next;
+                                load_message->m_transition_type = _screen_transition_type_cycle_next;
                                 ::user_interface_messaging_post(load_message);
                                 handled = true;
                             }

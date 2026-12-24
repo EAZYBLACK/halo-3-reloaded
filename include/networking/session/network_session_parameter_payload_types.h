@@ -19,7 +19,7 @@ struct s_network_session_privacy_mode
 struct s_network_session_parameter_synchronous_out_of_sync
 {
     bool report_out_of_sync;
-    bool out_of_sync;
+    bool determinism_failure;
 };
 typedef char network_session_privacy_mode_size[(sizeof(s_network_session_privacy_mode) == 0x10) ? 1 : -1];
 typedef char network_session_synchronous_out_of_sync_size[(sizeof(s_network_session_parameter_synchronous_out_of_sync) == 2) ? 1 : -1];
@@ -29,7 +29,7 @@ struct s_network_session_parameter_saved_film
 };
 typedef char network_session_parameter_saved_film_size[(sizeof(s_network_session_parameter_saved_film) == 536) ? 1 : -1];
 
-struct s_network_ui_state { unsigned char value; };
+struct s_network_ui_state { unsigned char game_setup_changing; };
 struct s_network_session_parameter_countdown_timer
 {
     long countdown;
@@ -46,22 +46,22 @@ struct s_network_session_parameter_matchmaking_messaging
 {
     long message_type;
     long display_cookie;
-    long message_data;
+    long player_sequence_number;
 };
 struct s_network_session_parameter_request_campaign_quit
 {
-    long quit_request_type;
+    long quit_reason;
     long quit_request_peer_index;
 };
 struct s_network_session_parameter_leader_properties
 {
-    char name[64];
+    char override_hopper_directory[64];
 };
 typedef char network_session_parameter_request_campaign_quit_size[(sizeof(s_network_session_parameter_request_campaign_quit) == 8) ? 1 : -1];
 typedef char network_session_parameter_voice_repeater_size[(sizeof(s_network_session_parameter_voice_repeater) == 4) ? 1 : -1];
 typedef char network_session_parameter_matchmaking_messaging_size[(sizeof(s_network_session_parameter_matchmaking_messaging) == 12) ? 1 : -1];
 typedef char network_session_parameter_matchmaking_message_data_offset[
-    (offsetof(s_network_session_parameter_matchmaking_messaging, message_data) == 8) ? 1 : -1];
+    (offsetof(s_network_session_parameter_matchmaking_messaging, player_sequence_number) == 8) ? 1 : -1];
 typedef char network_session_parameter_leader_properties_size[(sizeof(s_network_session_parameter_leader_properties) == 64) ? 1 : -1];
 typedef char network_session_parameter_countdown_size[(sizeof(s_network_session_parameter_countdown_timer) == 24) ? 1 : -1];
 typedef char network_session_parameter_countdown_culprit[(offsetof(s_network_session_parameter_countdown_timer, culprit) == 12) ? 1 : -1];

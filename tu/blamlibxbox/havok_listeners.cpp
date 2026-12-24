@@ -121,10 +121,10 @@ void c_broad_phase_border::collider_added_callback(const phys_collider_added_eve
 void c_havok_error::error_set_enabled(int id, phys_bool enable)
 {
     if (enable) {
-        for (long i = 0; i < count; i++) {
+        for (long i = 0; i < additional_disable_errors_count; i++) {
             if (disabled[i] == id) {
-                count--;
-                for (long j = i; j < count; j++) {
+                additional_disable_errors_count--;
+                for (long j = i; j < additional_disable_errors_count; j++) {
                     disabled[i] = disabled[i + 1];
                 }
                 break;
@@ -132,8 +132,8 @@ void c_havok_error::error_set_enabled(int id, phys_bool enable)
         }
     } else {
         if (is_error_enabled(id)) {
-            disabled[count] = id;
-            count++;
+            disabled[additional_disable_errors_count] = id;
+            additional_disable_errors_count++;
         }
     }
 }
@@ -153,7 +153,7 @@ phys_bool c_havok_error::is_error_enabled(int id)
         enabled = phys_bool(false);
         break;
     }
-    for (long i = 0; i < count; i++) {
+    for (long i = 0; i < additional_disable_errors_count; i++) {
         if (disabled[i] == id) {
             enabled = phys_bool(false);
             break;

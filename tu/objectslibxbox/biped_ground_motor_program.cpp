@@ -97,12 +97,12 @@ struct biped_bunker_program_state { c_motor_program_state motor; unsigned char f
 // @address 0x398298 ?biped_ground_land_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
 e_motor_result biped_ground_land_submit(long object_index, const c_motor_request *motor_request)
 {
-    biped_start_landing(object_index, motor_request->m_land.scale);
+    biped_start_landing(object_index, motor_request->m_land.landing_speed);
 #if !defined(_XBOX) || defined(__clang__)
     PD_ADD(PM_LANDINGS, 1);
     PD_EVENT(PD_MOVEMENT, 2, object_index & 0xffff, motor_request->action, 0);
 #endif
-    return _motor_result_pending;
+    return _motor_immediate;
 }
 static __forceinline char *biped_ground_object_get(int index)
 {
@@ -137,7 +137,7 @@ bool biped_ground_default_event(long object_index, c_motor_task *motor_task, e_m
 bool biped_ground_default_finished(long object_index, c_motor_task *motor_task)
 {
     bool result = false;
-    long definition_index = ((c_animation_channel *)motor_animation_task_get_channel(object_index, motor_task))->m_definition_index;
+    long definition_index = ((c_animation_channel *)motor_animation_task_get_channel(object_index, motor_task))->m_impulse_name;
     if (definition_index >= 32 && (definition_index <= 33 || definition_index == 0x2c8))
     {
         biped_datum *unit = biped_ground_unit_get(object_index);
@@ -145,7 +145,7 @@ bool biped_ground_default_finished(long object_index, c_motor_task *motor_task)
         state->program = -1;
         state->landing_ticks = 0;
         state->landing_duration_ticks = 0;
-        unit->biped.landing_root_offset = k_real_zero_storage;
+        unit->biped.landing_recovery_offset = k_real_zero_storage;
         result = true;
     }
     return result;
@@ -160,19 +160,19 @@ e_motor_result biped_ground_jump_submit(long object_index, const c_motor_request
     if ((unsigned short)state->program != _motor_program_airborne && biped->biped.physics.m_mode != c_character_physics_component::_mode_melee)
     {
         if (motor_task_set_mode_and_state(object_index, _motor_task_jump, (e_action)motor_request->action, 226,
-            motor_request->m_jump.takeoff ? 477 : 76, 0.1f, 1, 0, 29, motor_request->force()))
+            motor_request->m_jump.boosted ? 477 : 76, 0.1f, 1, 0, 29, motor_request->force()))
         {
-            if (motor_request->m_jump.align)
+            if (motor_request->m_jump.alignment_valid)
                 unit_align_facing2d(object_index, &motor_request->m_jump.direction);
-            if (motor_request->m_jump.takeoff)
+            if (motor_request->m_jump.boosted)
                 biped_ground_unit_get(object_index)->biped.gravity_scale = 0.5f;
-            result = _motor_result_success;
+            result = _motor_persistent;
         }
     }
 #if !defined(_XBOX) || defined(__clang__)
     PD_ADD(PM_JUMP_REQUESTS, 1);
-    if (result == _motor_result_success) PD_ADD(PM_JUMPS, 1);
-    PD_EVENT(PD_MOVEMENT, 1, object_index & 0xffff, result, motor_request->m_jump.takeoff);
+    if (result == _motor_persistent) PD_ADD(PM_JUMPS, 1);
+    PD_EVENT(PD_MOVEMENT, 1, object_index & 0xffff, result, motor_request->m_jump.boosted);
 #endif
     return result;
 }
@@ -200,12 +200,12 @@ static __forceinline long biped_ground_motor_program_get(long index)
 e_motor_result biped_ground_takeoff_submit(long object_index, const c_motor_request *motor_request)
 {
     e_motor_result result = _motor_result_failure;
-    if (motor_request->m_takeoff.takeoff)
+    if (motor_request->m_takeoff.immediate)
     {
         biped_datum *biped = biped_ground_unit_get(object_index);
         c_motor_program_state *state = (c_motor_program_state *)biped_ground_block_get(object_index, &biped->unit.motor_offset);
         if (state->set_program(object_index, _motor_program_flying))
-            result = _motor_result_pending;
+            result = _motor_immediate;
     }
     else
     {
@@ -216,7 +216,7 @@ e_motor_result biped_ground_takeoff_submit(long object_index, const c_motor_requ
         ::object_get_orientation(object_index, &forward, 0);
         if (motor_task_set_posture(object_index, _motor_task_takeoff, (e_action)motor_request->action, 477, 476, true, &position, &forward, 1,
                 motor_request->force(), &finished))
-            result = _motor_result_success;
+            result = _motor_persistent;
         else if (finished)
             biped_perch_takeoff_finished(object_index, 0);
     }
@@ -259,9 +259,9 @@ static e_motor_result biped_bunker_close_submit(long object_index, const c_motor
         bool finished = false;
         if (motor_task_set_posture(object_index, _motor_task_bunker_close, (e_action)motor_request->action, 84, state, true, &position,
                 &forward, 15, motor_request->force(), &finished))
-            result = _motor_result_success;
+            result = _motor_persistent;
         else if (finished)
-            result = _motor_result_pending;
+            result = _motor_immediate;
         if (result != _motor_result_failure)
         {
             if (((c_motor_program_state *)biped_ground_state_get(biped))->set_program(object_index, _motor_program_bunker))
@@ -294,9 +294,9 @@ static e_motor_result biped_bunker_open_submit(long object_index, const c_motor_
         bool finished = false;
         if (motor_task_set_posture(object_index, _motor_task_bunker_open, (e_action)motor_request->action, 84, state, true, &position,
                 &forward, 15, motor_request->force(), &finished))
-            result = _motor_result_success;
+            result = _motor_persistent;
         else if (finished)
-            result = _motor_result_pending;
+            result = _motor_immediate;
         if (result != _motor_result_failure)
         {
             if (((c_motor_program_state *)biped_ground_state_get(biped))->set_program(object_index, _motor_program_bunker))
@@ -323,7 +323,7 @@ static e_motor_result animation_task_submit(long object_index, const c_motor_req
         long state = -1;
         if (special)
         {
-            if (!motor_request->m_animation.skip_default_mode)
+            if (!motor_request->m_animation.disallow_default_mode)
                 state = _string_id_combat;
         }
         else
@@ -337,9 +337,9 @@ static e_motor_result animation_task_submit(long object_index, const c_motor_req
             if (motor_task_start_animation(object_index, _motor_task_animation, (e_action)motor_request->action, animation, state,
                     _unit_weapon_config_none, 0, scale, motor_request->force()))
             {
-                if (motor_request->m_animation.has_facing && biped_ground_unit_get(object_index)->object.parent_object_index == -1)
+                if (motor_request->m_animation.alignment_valid && biped_ground_unit_get(object_index)->object.parent_object_index == -1)
                     unit_align_facing2d(object_index, &motor_request->m_animation.direction);
-                result = _motor_result_success;
+                result = _motor_persistent;
             }
         }
     }
@@ -351,12 +351,12 @@ e_motor_result transient_posture_task_submit(long object_index, const c_motor_re
 {
     e_motor_result result = _motor_result_failure;
     bool finished = false;
-    if (motor_task_set_posture(object_index, _motor_task_transient_posture, (e_action)motor_request->action, motor_request->m_transient_posture.mode,
-            motor_request->m_transient_posture.animation, true, &motor_request->m_transient_posture.position,
+    if (motor_task_set_posture(object_index, _motor_task_transient_posture, (e_action)motor_request->action, motor_request->m_transient_posture.state_name,
+            motor_request->m_transient_posture.mode_name, true, &motor_request->m_transient_posture.position,
             &motor_request->m_transient_posture.alignment, 1, motor_request->force(), &finished))
-        result = _motor_result_success;
+        result = _motor_persistent;
     else if (finished)
-        result = _motor_result_pending;
+        result = _motor_immediate;
     return result;
 }
 
@@ -374,7 +374,7 @@ static __forceinline void biped_ground_clear_program(int index)
     state->program = -1;
     state->landing_ticks = 0;
     state->landing_duration_ticks = 0;
-    unit->biped.landing_root_offset = k_real_zero_storage;
+    unit->biped.landing_recovery_offset = k_real_zero_storage;
 }
 
 // @address 0x398de8 biped_ground_reset_motor_program
@@ -438,7 +438,7 @@ e_motor_result hoist_task_submit(long object_index, const c_motor_request *motor
     e_motor_result result = _motor_result_failure;
     bool interrupted = false;
     long posture = -1;
-    switch (motor_request->m_hoist.hoist)
+    switch (motor_request->m_hoist.height)
     {
     case 0: posture = 460; break;
     case 1: posture = 461; break;
@@ -448,20 +448,20 @@ e_motor_result hoist_task_submit(long object_index, const c_motor_request *motor
     {
         if (motor_task_set_posture(object_index, _motor_task_hoist, (e_action)motor_request->action, 84, posture, true,
                 &motor_request->m_hoist.position, &motor_request->m_hoist.alignment, 1, motor_request->force(), &interrupted))
-            result = _motor_result_success;
+            result = _motor_persistent;
         else if (interrupted)
-            result = _motor_result_pending;
+            result = _motor_immediate;
         else if (posture != 460)
         {
             posture = 460;
             if (motor_task_set_posture(object_index, _motor_task_hoist, (e_action)motor_request->action, 84, posture, true,
                     &motor_request->m_hoist.position, &motor_request->m_hoist.alignment, 1, motor_request->force(), &interrupted))
-                result = _motor_result_success;
+                result = _motor_persistent;
             else if (interrupted)
-                result = _motor_result_pending;
+                result = _motor_immediate;
         }
     }
-    if (result == _motor_result_success)
+    if (result == _motor_persistent)
         unit_grunt(object_index, 17, -1, 11, 0);
     return result;
 }
@@ -665,9 +665,9 @@ static void biped_update_choose_seat_and_state_from_physics_animation_state(
 
         if (*definition_index == _string_id_idle && !*moved)
         {
-            c_animation_channel *channel = (c_animation_channel *)motor_animation_resource_get_channel(object_index, _motor_resource_0);
-            if ((channel->m_state_flags.get_unsafe() & 2) == 0 && channel->m_definition_index >= 15 && channel->m_definition_index <= 16)
-                *definition_index = channel->m_definition_index;
+            c_animation_channel *channel = (c_animation_channel *)motor_animation_resource_get_channel(object_index, _motor_resource_state);
+            if ((channel->m_state_flags.get_unsafe() & 2) == 0 && channel->m_impulse_name >= 15 && channel->m_impulse_name <= 16)
+                *definition_index = channel->m_impulse_name;
         }
     }
 }
@@ -691,7 +691,7 @@ bool biped_ground_update_moving(long object_index, s_animation_control_data *ani
     biped_ground_program_state *state = biped_ground_state_get(biped);
     c_animation_manager *manager = (c_animation_manager *)((char *)biped + biped->object.animation.offset);
     biped_update_choose_seat_and_state_from_physics_animation_state(object_index, output->animation_state, output->moving,
-        &animation_control_data->mode, &animation_control_data->state, &animation_control_data->moved);
+        &animation_control_data->mode, &animation_control_data->state, &animation_control_data->state_is_urgent);
     if (biped->unit.player_index != -1)
     {
         bool enabled = ((((biped_definition *)tag_get('bipd', biped->object.definition_index))->physics.flags >> 2) & 1) != 0;
@@ -713,7 +713,7 @@ bool biped_ground_update_moving(long object_index, s_animation_control_data *ani
     if (biped->biped.physics.m_mode == c_character_physics_component::_mode_ground && (unsigned short)state->program != 0xffff)
         biped_landing_animation(object_index, animation_control_data);
     else
-        biped->biped.landing_root_offset = 0.0f;
+        biped->biped.landing_recovery_offset = 0.0f;
     state->flags &= ~1;
     if (output->flags & 4)
     {
@@ -757,7 +757,7 @@ void biped_slipping_sounds(long object_index, s_animation_control_data *animatio
     {
         object_get_velocities(object_index, &velocity, 0);
         if (biped_ground_magnitude_squared3d(&velocity) > 1.0f)
-            biped_make_footstep(object_index, _effect_type_biped_sliding, _contact_point_body, 1.0f);
+            biped_make_footstep(object_index, _effect_type_biped_sliding, _contact_point_both_feet, 1.0f);
     }
 }
 
@@ -829,7 +829,7 @@ float limit_moving_turn_amount_using_pivot(long object_index, float turn_amount)
         real_point3d local_pivot;
         object_get_world_matrix(object_index, &world_matrix);
         memcpy(&inverse_matrix, &world_matrix, sizeof(real_matrix4x3));
-        matrix4x3_transform_point(&world_matrix, &biped->biped.moving_turn_position, &inverse_matrix.position);
+        matrix4x3_transform_point(&world_matrix, &biped->biped.pivot_point, &inverse_matrix.position);
         matrix4x3_inverse_transform_point(&inverse_matrix, &world_matrix.position, &local_pivot);
         real_vector2d pivot_vector;
         biped_ground_set_real_vector2d(&pivot_vector, local_pivot.x, local_pivot.y);
@@ -995,8 +995,8 @@ bool biped_ground_update_turning(long object_index, s_animation_control_data *an
                     {
                         if (biped_ground_test_pivot_flag(biped->biped.flags, 6))
                         {
-                            accumulated_turning_angle += biped->biped.moving_turn_remaining_angle;
-                            turn_amount = biped->biped.moving_turn_scale * accumulated_turning_angle;
+                            accumulated_turning_angle += biped->biped.pivot_on_foot_scale_boost;
+                            turn_amount = biped->biped.pivot_on_foot_scale * accumulated_turning_angle;
                         }
                         float signed_turn_amount = turning_left ? -turn_amount : turn_amount;
                         float limited_turn_amount = limit_moving_turn_amount_using_pivot(object_index, signed_turn_amount);
@@ -1053,7 +1053,7 @@ bool biped_ground_update_turning(long object_index, s_animation_control_data *an
                     biped_set_forward_vector(object_index, &new_facing_vector);
                     if (biped_ground_test_pivot_flag(biped->biped.flags, 6))
                     {
-                        biped->biped.velocity = *global_zero_vector2d;
+                        biped->biped.pivot_fixup = *global_zero_vector2d;
                         if (fabs((double)(previous_facing_vector.i - new_facing_vector.i)) >= 0.0001f ||
                             fabs((double)(previous_facing_vector.j - new_facing_vector.j)) >= 0.0001f ||
                             fabs((double)(previous_facing_vector.k - new_facing_vector.k)) >= 0.0001f)
@@ -1068,7 +1068,7 @@ bool biped_ground_update_turning(long object_index, s_animation_control_data *an
                             cross_product3d(&previous_world.forward, &previous_world.left, &previous_world.up);
                             normalize3d(&previous_world.up);
                             real_point3d pivot;
-                            memcpy(&pivot, &biped->biped.moving_turn_position, sizeof(pivot));
+                            memcpy(&pivot, &biped->biped.pivot_point, sizeof(pivot));
                             real_point3d previous_pivot;
                             real_point3d current_pivot;
                             matrix4x3_transform_point(&previous_world, &pivot, &previous_pivot);
@@ -1080,8 +1080,8 @@ bool biped_ground_update_turning(long object_index, s_animation_control_data *an
                             scale_vector3d(&delta, (float)game_time_globals->ticks_per_second, &delta);
                             real_vector3d local_velocity;
                             matrix4x3_inverse_transform_vector(&world, &delta, &local_velocity);
-                            biped->biped.velocity.i = local_velocity.i;
-                            biped->biped.velocity.j = local_velocity.j;
+                            biped->biped.pivot_fixup.i = local_velocity.i;
+                            biped->biped.pivot_fixup.j = local_velocity.j;
                         }
                     }
                 }
@@ -1132,7 +1132,7 @@ bool biped_ground_update_turning(long object_index, s_animation_control_data *an
             }
         }
     }
-    biped->biped.moving_turn_remaining_angle = remaining_turn;
+    biped->biped.pivot_on_foot_scale_boost = remaining_turn;
     return result;
 }
 
@@ -1145,7 +1145,7 @@ bool biped_ground_activate(long object_index)
     biped_datum *biped = biped_ground_unit_get(object_index);
     biped_ground_program_state *state = (biped_ground_program_state *)biped_ground_block_get(object_index, &biped->unit.motor_offset);
     state->flags = 0;
-    state->motor.state = 0;
+    state->motor.generic_flags = 0;
     state->slipping_ticks = 0;
     state->state_index = 0;
     state->facing_direction = 0;
@@ -1186,8 +1186,8 @@ e_motor_program biped_ground_move(long object_index, c_motor_request *request)
 
 e_motor_result biped_ground_dash_submit(long object_index, const c_motor_request *motor_request)
 {
-    biped_start_melee_dash(object_index, motor_request->m_dash.target_unit_index, motor_request->m_dash.ticks, motor_request->m_dash.flag);
-    return _motor_result_pending;
+    biped_start_melee_dash(object_index, motor_request->m_dash.target_unit_index, motor_request->m_dash.ticks, motor_request->m_dash.uber_dash);
+    return _motor_immediate;
 }
 
 
@@ -1223,7 +1223,7 @@ e_motor_result get_infected_task_submit(long object_index, const c_motor_request
         biped_datum *unit = biped_ground_unit_get(object_index);
         unit_action_weapon_stow_immediate(object_index, true);
         unit->object.body_vitality = 1.0f;
-        result = _motor_result_success;
+        result = _motor_persistent;
     }
     return result;
 }
@@ -1239,8 +1239,8 @@ void biped_landing_animation(long object_index, s_animation_control_data *animat
 {
     biped_datum *biped = biped_ground_unit_get(object_index);
     biped_ground_program_state *motor_state = (biped_ground_program_state *)biped_ground_block_get(object_index, &biped->unit.motor_offset);
-    biped->biped.landing_root_offset = 0.0f;
-    e_effect_type effect_type = (unsigned short)motor_state->program == _motor_program_airborne ? _effect_type_biped_bodyfall : _effect_type_biped_jump_land;
+    biped->biped.landing_recovery_offset = 0.0f;
+    e_effect_type effect_type = (unsigned short)motor_state->program == _motor_program_airborne ? _material_effect_biped_jump_land_hard : _effect_type_biped_jump_land;
 
     bool first = ++motor_state->landing_ticks >= motor_state->landing_duration_ticks && motor_state->landing_ticks <= 1;
 
@@ -1251,7 +1251,7 @@ void biped_landing_animation(long object_index, s_animation_control_data *animat
         state->program = -1;
         state->landing_ticks = 0;
         state->landing_duration_ticks = 0;
-        unit->biped.landing_root_offset = 0.0f;
+        unit->biped.landing_recovery_offset = 0.0f;
     }
 
     bool cinematic_in_progress = false;
@@ -1259,7 +1259,7 @@ void biped_landing_animation(long object_index, s_animation_control_data *animat
         cinematic_in_progress = cinematic_globals->in_progress;
 
     if (!cinematic_in_progress && (motor_state->landing_ticks == 1 || first))
-        biped_make_footstep(object_index, effect_type, _contact_point_body, k_biped_ground_maximum_throttle);
+        biped_make_footstep(object_index, effect_type, _contact_point_both_feet, k_biped_ground_maximum_throttle);
 
     if ((unsigned short)motor_state->program != 0xffff)
     {
@@ -1275,7 +1275,7 @@ void biped_landing_animation(long object_index, s_animation_control_data *animat
         }
 
         long previous_state = animation_control_data->state;
-        biped->biped.landing_root_offset = 0.0f;
+        biped->biped.landing_recovery_offset = 0.0f;
         short landing = motor_state->program;
         if (landing == 1)
         {
@@ -1290,7 +1290,7 @@ void biped_landing_animation(long object_index, s_animation_control_data *animat
                     motor_state->turn_velocity = motor_state->turn_amount + motor_state->turn_velocity;
 
                     motor_state->turn_amount *= k_biped_ground_landing_absorbtion;
-                    biped->biped.landing_root_offset = -((k_biped_ground_maximum_throttle - recovery) * motor_state->turn_velocity);
+                    biped->biped.landing_recovery_offset = -((k_biped_ground_maximum_throttle - recovery) * motor_state->turn_velocity);
                     return;
                 }
             }
@@ -1305,7 +1305,7 @@ void biped_landing_animation(long object_index, s_animation_control_data *animat
                 motor_state->turn_velocity = motor_state->turn_amount + motor_state->turn_velocity;
 
                 motor_state->turn_amount *= k_biped_ground_landing_absorbtion;
-                biped->biped.landing_root_offset = (k_biped_ground_maximum_throttle - recovery) * motor_state->turn_velocity * -0.75f;
+                biped->biped.landing_recovery_offset = (k_biped_ground_maximum_throttle - recovery) * motor_state->turn_velocity * -0.75f;
             }
             if (previous_state == _string_id_move_front || previous_state == _string_id_move_back
                 || previous_state == _string_id_move_left || previous_state == _string_id_move_right)
@@ -1357,11 +1357,11 @@ void biped_try_to_make_footsteps(long biped_index)
     float volume = 1.0f;
     if (loud)
     {
-        volume = (float)unit->biped.footstep_volume * 0.007874016f;
+        volume = (float)unit->biped.last_known_speed_scale * 0.007874016f;
         volume = PIN(volume, 0.0f, 1.0f);
     }
-    biped_make_footstep(biped_index, _effect_type_biped_shuffle, _contact_point_body, volume);
-    unit->biped.footstep_volume = 0;
+    biped_make_footstep(biped_index, _effect_type_biped_shuffle, _contact_point_both_feet, volume);
+    unit->biped.last_known_speed_scale = 0;
 }
 
 
@@ -1426,7 +1426,7 @@ bool biped_jump(long object_index)
         {
             const s_falling_damage_definition *effects =
                 (const s_falling_damage_definition *)global_game_globals->falling_damage.address;
-            biped_make_footstep(object_index, _effect_type_biped_jump, _contact_point_body, one);
+            biped_make_footstep(object_index, _effect_type_biped_jump, _contact_point_both_feet, one);
             state->ticks_since_jump = 0;
             object_set_velocities(object_index, &new_point, 0);
             long effect = effects->jumping_damage.index;
@@ -1632,7 +1632,7 @@ bool biped_ground_update(long object_index, s_animation_control_data *animation_
                         for (long i = 0; i < NUMBEROF(settings.transition.m_blend_ids); i++)
                         {
                             settings.transition.m_blend_ids[i].clear();
-                            settings.transition.m_blend_ratios[i] = 0.0f;
+                            settings.transition.m_blended_animation_weight[i] = 0.0f;
                         }
                     }
                 }
@@ -1665,7 +1665,7 @@ bool biped_ground_update(long object_index, s_animation_control_data *animation_
             }
         }
     }
-    result = (NULL != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, force || control.moved)) | result;
+    result = (NULL != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, force || control.state_is_urgent)) | result;
     motor_animation_update_analog_blending(object_index);
     return result;
 }

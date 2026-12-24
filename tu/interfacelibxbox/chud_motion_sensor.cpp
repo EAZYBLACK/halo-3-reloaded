@@ -90,26 +90,26 @@ static __forceinline s_object_marker_globals *chud_motion_sensor_get_object_mark
 static __forceinline void chud_motion_sensor_object_marker_begin()
 {
     s_object_marker_globals *markers = chud_motion_sensor_get_object_marker_globals();
-    ++markers->mark;
-    markers->active = true;
+    ++markers->marker_magic_number;
+    markers->object_marker_initialized = true;
 }
 
 static __forceinline void chud_motion_sensor_object_marker_end()
 {
-    chud_motion_sensor_get_object_marker_globals()->active = false;
+    chud_motion_sensor_get_object_marker_globals()->object_marker_initialized = false;
 }
 
 static __forceinline bool chud_motion_sensor_object_mark(long object_index)
 {
     s_object_marker_globals *markers = chud_motion_sensor_get_object_marker_globals();
-    markers->marks[(unsigned short)object_index] = markers->mark;
+    markers->marks[(unsigned short)object_index] = markers->marker_magic_number;
     return true;
 }
 
 static __forceinline bool chud_motion_sensor_object_unmarked(long object_index)
 {
     s_object_marker_globals *markers = chud_motion_sensor_get_object_marker_globals();
-    return markers->marks[(unsigned short)object_index] != markers->mark;
+    return markers->marks[(unsigned short)object_index] != markers->marker_magic_number;
 }
 }
 static __forceinline float chud_motion_sensor_boardable_magnitude3d(const real_vector3d *v)
@@ -224,7 +224,7 @@ c_chud_motion_sensor::e_blip_type c_chud_motion_sensor::object_get_blip_type(lon
                         result = (unsigned char)::game_team_is_enemy((e_game_team)((unit_datum *)driver)->unit.team, (e_game_team)team) ?
                             _blip_enemy : _blip_friendly;
                     } else {
-                        result = _blip_empty;
+                        result = _blip_type_neutral;
                     }
                 } else {
                     result = (unsigned char)::game_team_is_enemy((e_game_team)((unit_datum *)unit)->unit.team, (e_game_team)team) ? _blip_enemy
@@ -277,17 +277,17 @@ void c_chud_motion_sensor::update_user_properties()
             bool a = false, b = false, c = false, d = false, e = false;
             if (setting == 0)
                 setting = 3;
-            m_tracking_flags = 0;
+            m_multiplayertracking_flags = 0;
             switch (setting) {
             case 2: a = true; e = true; break;
             case 3: a = true; b = true; e = true; break;
             case 4: a = true; b = true; c = true; d = true; e = true; break;
             }
-            chud_motion_sensor_flags_set(m_tracking_flags, 0, a);
-            chud_motion_sensor_flags_set(m_tracking_flags, 1, b);
-            chud_motion_sensor_flags_set(m_tracking_flags, 2, c);
-            chud_motion_sensor_flags_set(m_tracking_flags, 3, d);
-            chud_motion_sensor_flags_set(m_tracking_flags, 4, e);
+            chud_motion_sensor_flags_set(m_multiplayertracking_flags, 0, a);
+            chud_motion_sensor_flags_set(m_multiplayertracking_flags, 1, b);
+            chud_motion_sensor_flags_set(m_multiplayertracking_flags, 2, c);
+            chud_motion_sensor_flags_set(m_multiplayertracking_flags, 3, d);
+            chud_motion_sensor_flags_set(m_multiplayertracking_flags, 4, e);
         }
     }
 }
@@ -438,7 +438,7 @@ bool c_chud_motion_sensor::enemies_nearby()
                     if (object && ((1 << object->object_identifier.get_type()) & 0x1003))
                     {
                         e_blip_type blip_type = object_get_blip_type(entity->object_index);
-                        if (blip_type == _blip_enemy && entity->age < m_sensor_range * m_sensor_range)
+                        if (blip_type == _blip_enemy && entity->age < m_radar_distance * m_radar_distance)
                         {
                             enemies = true;
                             break;
@@ -458,14 +458,14 @@ bool c_chud_motion_sensor::create_custom_blip(const real_point3d *origin, s_moti
     real_vector3d offset;
     vector_from_points3d(point, origin, &offset);
     offset.k = 0.0f;
-    bool in_range = magnitude_squared3d(&offset) < m_sensor_range * m_sensor_range;
+    bool in_range = magnitude_squared3d(&offset) < m_radar_distance * m_radar_distance;
     if (!in_range) {
         ::normalize3d(&offset);
-        scale_vector3d(&offset, m_sensor_range, &offset);
+        scale_vector3d(&offset, m_radar_distance, &offset);
     }
-    blip->x = (-offset.i * forward_y + offset.j * forward_x) * m_sensor_scale;
-    blip->y = (offset.i * forward_x + offset.j * forward_y) * m_sensor_scale;
-    blip->intensity = in_range ? 5 : 6;
+    blip->x = (-offset.i * forward_y + offset.j * forward_x) * m_oo_radar_distance;
+    blip->y = (offset.i * forward_x + offset.j * forward_y) * m_oo_radar_distance;
+    blip->blip_type = in_range ? 5 : 6;
     blip->size = 0;
     blip->shape = in_range ? 1 : 2;
     return result;
@@ -557,7 +557,7 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
     }
     if (!have_position)
         return;
-    long contact_index = (m_valid_index + 1) % 10;
+    long contact_index = (m_recent_history_index + 1) % 10;
     float yaw = player_control_globals->states[m_user_index].action.look.yaw + 1.5707964f;
     float sin_forward = (float)sin((double)-yaw);
     float cos_forward = (float)cos((double)-yaw);
@@ -572,7 +572,7 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
             if (m_custom_blip_count >= 0 && m_custom_blip_count < 20 &&
                 create_custom_blip(&nav_entry->position, &m_custom_blips[m_custom_blip_count], &head_position, sin_forward, cos_forward))
             {
-                m_navpoint_data[m_custom_blip_count] = nav_entry->alpha;
+                m_custom_blip_alphas[m_custom_blip_count] = nav_entry->alpha;
                 m_custom_blip_count = m_custom_blip_count + 1;
             }
         }
@@ -603,7 +603,7 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
             s_motion_sensor_blip *old_blip = &contact->blips[new_active - 1];
             new_blip->x_bits = old_blip->x_bits;
             new_blip->y_bits = old_blip->y_bits;
-            new_blip->intensity = 7;
+            new_blip->blip_type = 7;
             new_blip->size = old_blip->size;
             new_blip->shape = 3;
             contact->active = contact->active + 1;
@@ -623,7 +623,7 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
                 contact->active = contact->active + 1;
         }
     }
-    m_valid_index = contact_index;
+    m_recent_history_index = contact_index;
 }
 
 // @address 0x143df0 ?entity_create_blip@c_chud_motion_sensor@@AAA_NJPAUs_motion_sensor_blip@1@PATreal_point3d@@PATreal_point2d@@MM@Z
@@ -649,7 +649,7 @@ bool c_chud_motion_sensor::entity_create_blip(
         offset.j = override_position->y - origin->y;
         offset.k = 0.0f;
     }
-    bool in_range = sensor_blip_magnitude_squared3d(&offset) < m_sensor_range * m_sensor_range;
+    bool in_range = sensor_blip_magnitude_squared3d(&offset) < m_radar_distance * m_radar_distance;
     bool drawable = object ? !bit_test(object->damage_flags, 2) : true;
     if (in_range && drawable)
     {
@@ -670,9 +670,9 @@ bool c_chud_motion_sensor::entity_create_blip(
     }
     if (delayed || activity || moving || occupied)
     {
-    blip->x = (offset.j * forward_x - offset.i * forward_y) * m_sensor_scale;
-    blip->y = (offset.i * forward_x + offset.j * forward_y) * m_sensor_scale;
-    blip->intensity = entity_index != -1 ? (unsigned char)object_get_blip_type(entity->object_index) : (unsigned char)_blip_enemy;
+    blip->x = (offset.j * forward_x - offset.i * forward_y) * m_oo_radar_distance;
+    blip->y = (offset.i * forward_x + offset.j * forward_y) * m_oo_radar_distance;
+    blip->blip_type = entity_index != -1 ? (unsigned char)object_get_blip_type(entity->object_index) : (unsigned char)_blip_enemy;
     unsigned char size = entity_index != -1 ? (unsigned char)object_get_blip_size(entity->object_index) : (unsigned char)_blip_size_none;
     blip->shape = 0;
     blip->size = size;

@@ -104,7 +104,7 @@ s_collision_damage_definition profiles[] = {
 };
 struct damage_definition {
     struct { float lower, upper; } damage_upper_bound;
-    float damage_lower_bound;
+    float damage_minimum;
 };
 struct s_damage_effect_definition {
     damage_definition damage;
@@ -156,13 +156,13 @@ constexpr int _effect_type_collision_damage = 1, _action_none = 0;
 void havok_collision_damage_material_effect_new(...) { assert(false); }
 int damage_reporting_info_build(int a,int) { return a; }
 struct s_damage_data {
-    int effect, reporting_info;
+    int definition_index, reporting_info;
     real_vector3d direction;
-    real_point3d position, origin;
-    float amount, multiplier;
-    bool close, in_range;
+    real_point3d epicenter, origin;
+    float scale, multiplier;
+    bool area_of_effect_spike, area_of_effect_emp;
     s_damage_owner owner;
-    long damage_owner_object_index;
+    long collision_damage_object_index;
     unsigned flags;
 } captured;
 // The impact path sets flag 8, so the team/difficulty path must stay unused.
@@ -184,10 +184,10 @@ float computed_amount;
 int submissions, stuns;
 void damage_data_new(s_damage_data *d,long id) {
     *d = {};
-    d->effect = id;
-    d->damage_owner_object_index = NONE;
+    d->definition_index = id;
+    d->collision_damage_object_index = NONE;
     d->owner = k_damage_owner_unknown;
-    d->amount = d->multiplier = 1;
+    d->scale = d->multiplier = 1;
 }
 void object_cause_damage(s_damage_data *d,long id,int,int,int,void *) {
     assert(id == 0);
@@ -262,18 +262,18 @@ void impact() {
     assert(!hit(2) && hit(std::nextafter(2.0f,3.0f)));
     assert(!hit(10,1,1.49f) && hit(10,1,1.5f));
     assert(!hit(4,8,4) && hit(8,8,4));
-    assert(hit(4) && near(captured.amount,0.6f) && near(captured.multiplier,0.6001f));
+    assert(hit(4) && near(captured.scale,0.6f) && near(captured.multiplier,0.6001f));
     assert(near(computed_amount,36.006f));
     assert(captured.flags & FLAG(15));
-    assert(hit(6) && captured.amount == 1 && near(captured.multiplier,0.8001f));
+    assert(hit(6) && captured.scale == 1 && near(captured.multiplier,0.8001f));
     assert(near(computed_amount,80.01f));
     assert(!(captured.flags & FLAG(15)));
     edited = true;
     assert(hit(6) && computed_amount == 0);
     edited = false;
-    assert(hit(20) && captured.amount == 1);
+    assert(hit(20) && captured.scale == 1);
     objects[1].unit.team = 0;
-    assert(!hit(4) && hit(8) && near(captured.amount,0.6f));
+    assert(!hit(4) && hit(8) && near(captured.scale,0.6f));
     distributed = true;
     assert(hit(8) && submissions == 1);
     predicted = true;
@@ -315,7 +315,7 @@ void hierarchy() {
     assert(!event_qualified && !submissions);
     collide(5,2,true);
     assert(!event_qualified && submissions == 1 && stuns == 0);
-    assert(captured.damage_owner_object_index == NONE);
+    assert(captured.collision_damage_object_index == NONE);
     // A seated child enters the list unless the seat is marked for boarding.
     objects[0].object.first_child_object_index = 2;
     objects[2].object.parent_object_index = 0;
@@ -363,11 +363,11 @@ void boost() {
     assert(!hit(2));
     objects[1].unit.boost_time = 0.5f;
     assert(near(unit_compute_boost_fraction(1),0.25f));
-    assert(hit(2) && near(captured.amount,0.6f));
+    assert(hit(2) && near(captured.scale,0.6f));
     objects[1].unit.boost_decay_time = 0.5f;
     assert(!hit(2));
     objects[0].collision_damage_scale = 40;
-    assert(!hit(4) && hit(8) && near(captured.amount,0.6f));
+    assert(!hit(4) && hit(8) && near(captured.scale,0.6f));
     s_collision_damage_definition car{};
     assert(havok_collision_damage_collision_damage_definition_get(1,&car));
     assert(car.v[2] == 2 && car.v[3] == 6 && car.v[4] == 0.2f);
@@ -376,7 +376,7 @@ void boost() {
 void attribution() {
     setup();
     assert(hit(4) && captured.owner.player_index == 42 && captured.owner.object_index == 2);
-    assert(captured.damage_owner_object_index == 1);
+    assert(captured.collision_damage_object_index == 1);
     control.active = true;
     assert(hit(4) && captured.owner.object_index == 90 && captured.owner.player_index == 91);
     control.active = false;

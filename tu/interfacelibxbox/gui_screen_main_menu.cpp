@@ -299,7 +299,7 @@ static void gui_screen_main_menu_show_release_version(c_gui_screen_widget *scree
     c_gui_text_widget *widget = screen->get_child_text_widget(k_main_menu_version_text_widget);
     if (widget == 0)
         return;
-    widget->get_core_definition()->font = k_main_menu_version_depth_bias; // the field is the render depth bias
+    widget->get_core_definition()->render_depth_bias = k_main_menu_version_depth_bias; // the field is the render depth bias
     wchar_t text[48];
     long length = 0;
     for (; version[length] != 0 && length < (long)(sizeof(text) / sizeof(text[0])) - 1; length++)
@@ -480,7 +480,7 @@ static __forceinline s_user_interface_globals *gui_screen_main_menu_ui_clock_get
 static __forceinline void gui_screen_main_menu_set_campaign_controller(long value)
 {
     __lwsync();
-    _InterlockedExchange(&gui_screen_main_menu_ui_clock_get()->active_controller.value, value);
+    _InterlockedExchange(&gui_screen_main_menu_ui_clock_get()->reload_from_persistent_storage_controler_at_next_map_load.value, value);
 }
 static __forceinline bool gui_screen_main_menu_check_blocked()
 {
@@ -537,9 +537,9 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                 break;
             }
             case _main_menu_string_leave_game:
-                if (!message->m_handled && gui_screen_main_menu_ui_clock_get()->exit_start_time == -1) {
+                if (!message->m_from_automation && gui_screen_main_menu_ui_clock_get()->user_interface_shutdown_start_time == -1) {
                     g_window_manager.m_fade_in = 1;
-                    gui_screen_main_menu_ui_clock_get()->exit_start_time = GetTickCount();
+                    gui_screen_main_menu_ui_clock_get()->user_interface_shutdown_start_time = GetTickCount();
                 }
                 handled = true;
                 break;

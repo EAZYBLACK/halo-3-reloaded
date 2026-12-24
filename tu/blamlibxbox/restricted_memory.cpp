@@ -59,9 +59,9 @@ c_restricted_memory::c_restricted_memory()
       m_callbacks(0), m_primary_allocation(0), m_mirror_allocation(0)
 {
     for (long mirror_index = 0; mirror_index < 4; mirror_index++) {
-        m_mirrors[mirror_index].readers.set(0);
         m_mirrors[mirror_index].valid.set(0);
-        m_mirrors[mirror_index].locked.set(0);
+        m_mirrors[mirror_index].readable_flag.set(0);
+        m_mirrors[mirror_index].writable_flag.set(0);
         m_mirrors[mirror_index].section = 0;
     }
 }
@@ -72,8 +72,8 @@ void c_restricted_memory::add_mirror(c_restricted_section *mirror_section)
     if (m_critical_section != -1)
         internal_critical_section_enter(m_critical_section);
     m_mirrors[m_mirror_count].section = mirror_section;
-    m_mirrors[m_mirror_count].locked.set(1);
-    m_mirrors[m_mirror_count].readers.set(1);
+    m_mirrors[m_mirror_count].writable_flag.set(1);
+    m_mirrors[m_mirror_count].valid.set(1);
     m_mirror_count++;
     restricted_memory_critical_section_leave(m_critical_section);
 }
@@ -96,9 +96,9 @@ void c_restricted_memory::uninitialize()
     m_primary_locked.set(0);
     m_mirror_locked.set(0);
     for (long mirror_index = 0; mirror_index < 4; mirror_index++) {
-      m_mirrors[mirror_index].readers.set(0);
       m_mirrors[mirror_index].valid.set(0);
-      m_mirrors[mirror_index].locked.set(0);
+      m_mirrors[mirror_index].readable_flag.set(0);
+      m_mirrors[mirror_index].writable_flag.set(0);
       m_mirrors[mirror_index].section = 0;
     }
     m_subsection_size = 0;
@@ -118,7 +118,7 @@ bool c_restricted_memory::mirror_contents()
     if (mirror_index != -1) {
         if (m_mirrors[mirror_index].section->try_and_lock() != 0) {
             unsigned char *writable;
-            if (m_mirrors[mirror_index].valid.peek() != 0) {
+            if (m_mirrors[mirror_index].readable_flag.peek() != 0) {
                 writable = (unsigned char *)m_mirrors[mirror_index].section->m_address;
                 for (unsigned long member_index = 0; member_index < m_registered_member_count; member_index++) {
                     if (m_registered_members[member_index].pre_overwrite)
@@ -141,7 +141,7 @@ bool c_restricted_memory::mirror_contents()
                 if (m_registered_members[member_index].post_copy)
                     m_registered_members[member_index].post_copy(writable + m_registered_members[member_index].offset);
             }
-            m_mirrors[mirror_index].valid.set(1);
+            m_mirrors[mirror_index].readable_flag.set(1);
             m_mirrors[mirror_index].section->unlock();
             result = true;
         }
@@ -157,10 +157,10 @@ void *c_restricted_memory::internal_lock_mirror(bool wait)
     void *result = m_mirrors[mirror_index].section->lock();
     if (result) {
         m_primary_locked.set(1);
-        long previous_valid = m_mirrors[mirror_index].valid.set(0);
+        long previous_valid = m_mirrors[mirror_index].readable_flag.set(0);
         if (previous_valid != 0) {
             m_primary_readers.increment();
-            m_mirrors[mirror_index].valid.set(0);
+            m_mirrors[mirror_index].readable_flag.set(0);
             set_user_addresses_internal((unsigned char *)result);
         } else {
             m_primary_locked.set(0);
@@ -178,7 +178,7 @@ void c_restricted_memory::internal_unlock_mirror(bool clear)
     long mirror_index = m_mirror_readers.peek() % m_mirror_count;
     if (clear)
         clear_user_addresses_internal();
-    m_mirrors[mirror_index].valid.set(0);
+    m_mirrors[mirror_index].readable_flag.set(0);
     m_mirror_readers.increment();
     m_primary_locked.set(0);
     m_mirrors[mirror_index].section->unlock();

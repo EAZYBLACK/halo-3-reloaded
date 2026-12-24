@@ -288,7 +288,7 @@ static void game_world_tick(long now_tick)
     memset(g_world_live.hill_count, 0, sizeof(g_world_live.hill_count));
     int holder = -1;
     if (ge->game_engine_index == _game_engine_king) {
-        const c_area *hill = obj_selected_area(ge->king().areas);
+        const c_area *hill = obj_selected_area(ge->king().the_hills);
         if (hill) {
             g_world_live.hill = true;
             hill->get_center(&g_world_live.hill_pos);
@@ -322,7 +322,7 @@ static void game_world_tick(long now_tick)
         s_world_item &it = g_world_live.items[g_world_live.item_count];
         memset(&it, 0, sizeof(it));
         it.weapon = tr.weapon_index;
-        it.id = (int)tr.id;
+        it.id = (int)tr.multiplayer_weapon_identifier;
         it.carrier = -1;
         it.carrier_side = -1;
         it.on_object = NONE;

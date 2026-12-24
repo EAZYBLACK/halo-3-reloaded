@@ -31,14 +31,14 @@ public:
 private:
     float m_yaw_offset;
     float m_pitch_offset;
-    float m_focus_scale;
+    float m_distance_scale;
     real_vector3d m_acceleration_offset;    // following_camera_update_acceleration's lagging offset
     long m_last_unit_index;
-    bool m_spare_flag0;
-    bool m_crouching;
-    bool m_spare_flag1;
-    bool m_tight_camera_track;
-    unsigned short m_spare_flags;
+    bool m_confined;
+    bool m_crouched;
+    bool m_zoomed;
+    bool m_prefer_tight;
+    unsigned short m_zoom_level;
     short m_last_seat_index;
 };
 

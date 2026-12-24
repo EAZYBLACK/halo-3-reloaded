@@ -79,7 +79,7 @@ def special_record(root):
     path = "tu/ailibxbox/ai.cpp"
     source = (root / path).read_text(encoding="utf8")
     m = re.search(r"^s_ai_debug_throttled_global g_ai_debug_throttled_global\{ "
-                  r"(&tls_actor_globals\(\)->throttled) \};$", source, re.M)
+                  r"(&tls_actor_globals\(\)->fast_and_dumb_ai) \};$", source, re.M)
     if not m or "hs_global_external{ _hs_type_boolean, throttled }" not in header:
         raise ValueError("Review the separate AI global and constructor")
     line = source.count("\n", 0, m.start()) + 1

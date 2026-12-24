@@ -182,7 +182,7 @@ void c_start_menu_settings_appearance_colors::set_color_values_from_profile()
 c_gui_list_item_widget *c_start_menu_settings_appearance_colors::create_list_item_widget(
     const s_list_item_widget_block *list_item_widget_block)
 {
-    if (list_item_widget_block->core.name == _start_menu_string_color_swatch_focus)
+    if (list_item_widget_block->core.widget_identifier == _start_menu_string_color_swatch_focus)
         return new(0, 0, _ui_allocation_marker_dummy) c_color_swatch_focus_list_item_widget();
     return new(0, 0, _ui_allocation_marker_dummy) c_gui_list_item_widget();
 }

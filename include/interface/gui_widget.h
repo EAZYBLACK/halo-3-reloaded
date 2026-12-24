@@ -112,14 +112,14 @@ public:
         c_gui_widget_set_real_argb_color(&baseline->color, 1.0f, 1.0f, 1.0f, 1.0f);
         c_gui_widget_set_real_point3d(&baseline->position, 0.0f, 0.0f, 0.0f);
         c_gui_widget_set_real_vector2d(&baseline->scale, 1.0f, 1.0f);
-        c_gui_widget_set_real_point2d(&baseline->rotation_origin, 0.0f, 0.0f);
+        c_gui_widget_set_real_point2d(&baseline->local_scale_origin, 0.0f, 0.0f);
         baseline->rotation_angle = 0.0f;
         baseline->rotation_sine = 0.0f;
         baseline->rotation_cosine = 1.0f;
-        c_gui_widget_set_real_point2d(&baseline->rotation_pivot, 0.0f, 0.0f);
-        c_gui_widget_set_real_point2d(&baseline->texture_offset, 0.0f, 0.0f);
-        baseline->bitmap_sequence_index = 0;
-        baseline->bitmap_frame_index = 0;
+        c_gui_widget_set_real_point2d(&baseline->local_rotation_origin, 0.0f, 0.0f);
+        c_gui_widget_set_real_point2d(&baseline->texture_uv, 0.0f, 0.0f);
+        baseline->bitmap_sprite_sequence = 0;
+        baseline->bitmap_sprite_frame = 0;
         baseline->font = 0;
     }
     virtual void assemble_render_data(s_gui_widget_render_data *render_data, const rectangle2d *window_bounds,
@@ -220,8 +220,8 @@ public:
     };
     bool m_visible;
     bool m_enabled;
-    bool m_animation_looping;
-    unsigned char m_unknown;
+    bool m_needs_disposal;
+    unsigned char m_use_alternate_ambient_state;
     c_robust_pointer<c_gui_widget> m_parent;
     c_robust_pointer<c_gui_widget> m_children;
     c_robust_pointer<c_gui_widget> m_next;

@@ -174,13 +174,13 @@ inline c_network_connection::c_network_connection() : m_incoming_window(128), m_
 inline c_network_connection::~c_network_connection() {
 }
 inline c_network_message_queue::c_network_message_queue() : m_outgoing_window(512), m_incoming_window(512) {
-    m_initialized = false; m_name = NULL; m_message_types = 0;
+    m_allocated = false; m_name = NULL; m_message_types = 0;
 }
 inline c_network_message_queue::~c_network_message_queue() {
-    if (m_initialized) { reset(); m_initialized = false; m_name = NULL; }
+    if (m_allocated) { reset(); m_allocated = false; m_name = NULL; }
 }
 inline c_network_channel_simulation_gatekeeper::c_network_channel_simulation_gatekeeper() {
-    m_initialized = false; m_active = false;
+    m_write_simulation_data_available = false; m_read_simulation_data_expected = false;
 }
 inline c_network_channel_simulation_gatekeeper::~c_network_channel_simulation_gatekeeper() {
 }
@@ -245,20 +245,20 @@ extern "C" bool network_shared_memory_get_bounds(buffer *bounds)
 
 bool c_network_connection::connection_lost(e_network_channel_closure_reason *reason) const {
     bool result = false;
-    if (m_allocated && m_overflowed) {
+    if (m_allocated && m_connection_lost) {
         result = true;
         if (reason) {
-            *reason = _network_channel_closure_reason_connection_lost;
+            *reason = _network_channel_reason_connection_overflowed;
         }
     }
     return result;
 }
 bool c_network_message_queue::connection_lost(e_network_channel_closure_reason *reason) const {
     bool result = false;
-    if (m_initialized && m_connection_lost) {
+    if (m_allocated && m_connection_lost) {
         result = true;
         if (reason) {
-            *reason = _network_channel_closure_reason_message_queue_lost;
+            *reason = _network_channel_reason_message_queue_overflowed;
         }
     }
     return result;
@@ -329,23 +329,23 @@ void network_memory_base_dispose() {
         delete network_shared_memory_globals.heap;
         network_shared_memory_globals.heap = 0;
     }
-    if (network_shared_memory_globals.heap_memory) {
-        network_shared_memory_globals.heap_memory = 0;
+    if (network_shared_memory_globals.heap_buffer) {
+        network_shared_memory_globals.heap_buffer = 0;
     }
-    network_shared_memory_globals.total = 0;
+    network_shared_memory_globals.physical_memory_size = 0;
     network_shared_memory_globals.low = 0;
     network_shared_memory_globals.high = 0;
 }
 
 // @address 0x3ccf60 network_memory_shared_initialize
 extern "C" void network_memory_shared_initialize(e_map_memory_configuration configuration) {
-    network_shared_memory_globals.initialized = !map_memory_configuration_is_campaign(configuration);
+    network_shared_memory_globals.distributed_simulation_available = !map_memory_configuration_is_campaign(configuration);
 #if !defined(_XBOX) || defined(__clang__)
     // A predicted campaign game (networking/campaign_netcode_setting.h) runs on the distributed world.
     if (main_game_map_memory_distributed_campaign())
-        network_shared_memory_globals.initialized = true;
+        network_shared_memory_globals.distributed_simulation_available = true;
 #endif
-    if (network_shared_memory_globals.initialized) {
+    if (network_shared_memory_globals.distributed_simulation_available) {
         long size = sizeof(c_network_memory_distributed_world);
         network_shared_memory_globals.distributed_world = (c_simulation_distributed_world *)::_physical_memory_malloc(
             (memory_stage)4, (char const *)(0), size, 0, (char const *)(0), -1);
@@ -367,14 +367,14 @@ void network_memory_shared_dispose() {
         network_shared_memory_globals.distributed_views->valid = false;
         network_shared_memory_globals.distributed_views = 0;
     }
-    network_shared_memory_globals.initialized = false;
+    network_shared_memory_globals.distributed_simulation_available = false;
 }
 
 // @address 0x3cd108 ?network_memory_track_physical_allocation@@YAXJPAX@Z
 void network_memory_track_physical_allocation(long size, void *address)
 {
     char *end = (char *)address + size;
-    if (network_shared_memory_globals.total == 0) {
+    if (network_shared_memory_globals.physical_memory_size == 0) {
         network_shared_memory_globals.low = address;
         network_shared_memory_globals.high = end;
     } else {
@@ -383,7 +383,7 @@ void network_memory_track_physical_allocation(long size, void *address)
         if (network_shared_memory_globals.high <= end)
             network_shared_memory_globals.high = end;
     }
-    network_shared_memory_globals.total += size;
+    network_shared_memory_globals.physical_memory_size += size;
 }
 
 // @address 0x3cd160 network_shared_memory_new_view
@@ -396,7 +396,7 @@ extern "C" long network_shared_memory_new_view(view **out_view, s_network_distri
     if (index != -1) {
         result = (view *)((char *)view_data->data + (unsigned short)index * sizeof(view));
         if (result) result->construct();
-        if (network_shared_memory_globals.initialized) {
+        if (network_shared_memory_globals.distributed_simulation_available) {
             s_data_array *distributed_data = network_shared_memory_globals.distributed_views;
             long distributed_index = datum_new_at_index(distributed_data, index);
             distributed = (s_network_distributed_view *)((char *)distributed_data->data
@@ -517,7 +517,7 @@ s_network_base_memory_globals::s_network_base_memory_globals()
 
 static __forceinline void network_memory_track_allocation(long size, void *address) {
     char *end = (char *)address + size;
-    if (network_shared_memory_globals.total == 0) {
+    if (network_shared_memory_globals.physical_memory_size == 0) {
         network_shared_memory_globals.low = address;
         network_shared_memory_globals.high = end;
     } else {
@@ -526,7 +526,7 @@ static __forceinline void network_memory_track_allocation(long size, void *addre
         if (network_shared_memory_globals.high <= end)
             network_shared_memory_globals.high = end;
     }
-    network_shared_memory_globals.total += size;
+    network_shared_memory_globals.physical_memory_size += size;
 }
 
 __forceinline void network_memory_recreate_channels() {
@@ -587,12 +587,12 @@ extern "C" bool network_memory_initialize(c_network_link **, c_network_message_t
     data_initialize(network_shared_memory_globals.views, "simulation view", 15, sizeof(view), 0,
         &g_no_allocation_storage);
     data_make_valid(network_shared_memory_globals.views);
-    network_shared_memory_globals.heap_memory = _physical_memory_malloc((memory_stage)1, 0,
+    network_shared_memory_globals.heap_buffer = _physical_memory_malloc((memory_stage)1, 0,
         network_shared_memory_globals.heap_size, 0, 0, -1);
     network_memory_track_allocation(network_shared_memory_globals.heap_size,
-        network_shared_memory_globals.heap_memory);
+        network_shared_memory_globals.heap_buffer);
     network_shared_memory_globals.heap = new c_fixed_memory_rockall_heap(
-        network_shared_memory_globals.heap_memory, network_shared_memory_globals.heap_size);
+        network_shared_memory_globals.heap_buffer, network_shared_memory_globals.heap_size);
     network_memory_recreate_channels();
     return true;
 }

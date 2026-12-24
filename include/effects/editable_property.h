@@ -63,7 +63,7 @@ template<> class c_editable_property_type_base<real_point2d> : public c_editable
 {
 private:
     real_point2d m_start;
-    real_point2d m_end;
+    real_point2d m_ending_interpolant;
 };
 template<> class c_editable_property<real_point2d> : public c_editable_property_type_base<real_point2d> {};
 
@@ -75,7 +75,7 @@ public:
     __forceinline real_vector3d interpolate_public(float t) const { return interpolate(t); }
 private:
     real_vector3d m_start;
-    real_vector3d m_end;
+    real_vector3d m_ending_interpolant;
 };
 template<> class c_editable_property_type_base<real_point3d> : public c_editable_property_base
 {
@@ -83,14 +83,14 @@ protected:
     const real_point3d interpolate(float t) const
     {
         real_point3d result;
-        result.x = m_start.x * (1.0f - t) + m_end.x * t;
-        result.y = m_start.y * (1.0f - t) + m_end.y * t;
-        result.z = m_start.z * (1.0f - t) + m_end.z * t;
+        result.x = m_start.x * (1.0f - t) + m_ending_interpolant.x * t;
+        result.y = m_start.y * (1.0f - t) + m_ending_interpolant.y * t;
+        result.z = m_start.z * (1.0f - t) + m_ending_interpolant.z * t;
         return result;
     }
 private:
     real_point3d m_start;
-    real_point3d m_end;
+    real_point3d m_ending_interpolant;
 };
 template<> class c_editable_property<real_point3d> : public c_editable_property_type_base<real_point3d>
 {

@@ -30,9 +30,9 @@ struct s_damage_aftermath_result_data
     char spare_before_body_damage[2];
     float body_damage;
     float shield_damage;
-    float distance;
+    float area_of_effect_distance;
     long ping_type;
-    long response_metadata;
+    long special_death_type;
 };
 
 #endif // OBJECTS_DAMAGE_AFTERMATH_TYPES_H

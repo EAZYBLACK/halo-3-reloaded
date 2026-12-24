@@ -31,10 +31,10 @@ public:
     void compute_LUT(_D3DPWLGAMMA &ramp);
 
     e_gamma_ramp_type m_type;
-    float m_brightness;
+    float m_buffer_gamma;
     float m_gamma;
-    long m_setting;
-    real_rgb_color m_white;
+    long m_display_brightness;
+    real_rgb_color m_color_balance;
     real_rgb_color m_black;
 };
 

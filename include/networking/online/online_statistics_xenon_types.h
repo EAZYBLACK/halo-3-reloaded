@@ -35,7 +35,7 @@ struct s_online_statistics_globals
 {
     bool initialized;
     c_statistics_query_overlapped_task *query_tasks[4];
-    c_statistics_write_overlapped_task *global_write_task;
+    c_statistics_write_overlapped_task *global_stat_write;
     c_statistics_write_overlapped_task *write_tasks[16];
 };
 

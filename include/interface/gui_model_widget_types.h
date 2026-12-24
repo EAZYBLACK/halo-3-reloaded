@@ -74,7 +74,7 @@ public:
 
     s_runtime_model_widget_definition m_definition;
     s_player_appearance m_player_appearance;
-    long m_appearance_index;
+    long m_team_index;
     float m_yaw;
     float m_zoom;
 };

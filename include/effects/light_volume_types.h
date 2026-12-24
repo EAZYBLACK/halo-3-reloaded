@@ -132,12 +132,12 @@ public:
     union { long m_effect_index; long effect_index; };
     union { unsigned char m_event_block_index; unsigned char event_block_index; };
     unsigned char m_priority;
-    unsigned short m_part_block_index;
+    unsigned short m_event_counter;
     long part_index;
     long m_definition_index;
     union { long m_first_location_index; long location_index; };
     unsigned short m_flags;
-    unsigned char first_person_type;
+    unsigned char m_camera_mode;
     union { unsigned char first_person_flags; signed char m_first_person_flags; };
     float m_age;
     union { float m_effect_scale_a; float scale_a; };
@@ -176,7 +176,7 @@ public:
 
     static void destroy(long light_volume_index);
     long m_identifier;
-    long m_next_light_volume_index;
+    long m_next_sibling_index;
     long m_gpu_light_volume_index;
     long m_definition_index;
     long m_location_index;
@@ -185,8 +185,8 @@ public:
     float m_offset;
     float m_density;
     float m_profile_length;
-    unsigned long m_random_seed;
-    float m_random_values[2];
+    unsigned long m_random_seed_starter;
+    float m_random_seed[2];
 };
 
 __forceinline c_light_volume *c_light_volume::get(long light_volume_index)
@@ -212,6 +212,6 @@ typedef char light_volume_system_part_offset[(offsetof(c_light_volume_system, pa
 typedef char light_volume_system_user_offset[(offsetof(c_light_volume_system, first_person_flags) == 0x1b) ? 1 : -1];
 typedef char light_volume_size[(sizeof(::c_light_volume) == 0x34) ? 1 : -1];
 typedef char light_volume_offset_offset[(offsetof(::c_light_volume, m_offset) == 0x1c) ? 1 : -1];
-typedef char light_volume_random_offset[(offsetof(::c_light_volume, m_random_values) == 0x2c) ? 1 : -1];
+typedef char light_volume_random_offset[(offsetof(::c_light_volume, m_random_seed) == 0x2c) ? 1 : -1];
 
 #endif // EFFECTS_LIGHT_VOLUME_TYPES_H

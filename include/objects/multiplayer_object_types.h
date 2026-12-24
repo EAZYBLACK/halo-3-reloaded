@@ -11,9 +11,9 @@ enum e_multiplayer_object_data_flags
 {
     _multiplayer_object_only_visible_in_editor_bit = 0,
     _multiplayer_object_valid_initial_player_spawn_bit = 1,
-    _multiplayer_object_spawn_at_start = 6,
-    _multiplayer_object_spawn_on_disturbance = 7,
-    _multiplayer_object_data_flag_selected = 8,
+    _multiplayer_object_unique_spawn_bit = 6,
+    _multiplayer_object_not_initially_placed_bit = 7,
+    _multiplayer_object_active_goal_area_bit = 8,
     _multiplayer_object_in_teleporter = 9,
     _multiplayer_object_teleported = 10,
     k_multiplayer_object_data_flags_count = 12
@@ -45,7 +45,7 @@ enum e_multiplayer_object_type
     _multiplayer_object_type_juggernaut_destination = 23,
     k_multiplayer_object_type_count = 24
 };
-enum e_multiplayer_object_remapping_policy { _multiplayer_object_remapping_policy_none = 0 };
+enum e_multiplayer_object_remapping_policy { _object_remapping_default = 0 };
 enum e_teleporter_channel { _teleporter_channel_default = 0 };
 enum e_game_engine_symmetric_placement {
     _game_engine_symmetric_placement_default = 0,
@@ -63,8 +63,8 @@ enum e_multiplayer_object_boundary_passability {
 enum e_multiplayer_object_spawn_timer_mode { _multiplayer_object_spawn_timer_default = 0 };
 enum e_multiplayer_object_placement_spawn_flags
 {
-    _multiplayer_object_placement_spawn_at_start = 0,
-    _multiplayer_object_placement_spawn_on_disturbance = 1
+    _placement_unique_spawn_bit = 0,
+    _placement_not_initially_placed_bit = 1
 };
 
 struct s_multiplayer_object_properties_definition;
@@ -78,26 +78,26 @@ struct s_multiplayer_object_properties
     c_enum<e_multiplayer_object_remapping_policy, char, 0, 3> remapping_policy;
     c_enum<e_teleporter_channel, unsigned char, 0, 26> teleporter_channel;
     c_flags_no_init<e_multiplayer_object_boundary_passability, unsigned char, 5> passability;
-    c_enum<e_game_engine_symmetric_placement, unsigned char, 0, 3> symmetry;
+    c_enum<e_game_engine_symmetric_placement, unsigned char, 0, 3> game_engine_symmetric_placement;
     c_flags_no_init<e_scenario_game_engine, unsigned short, 10> game_engine_flags;
     c_enum<e_multiplayer_team_designator, unsigned short, 0, 9> team_designator;
-    signed char spawn_sequence;
-    unsigned char minimum_count;
-    signed char maximum_count;
-    c_enum<e_multiplayer_object_spawn_timer_mode, char, 0, 2> spawn_timer_mode;
+    signed char spawn_order;
+    unsigned char quota_minimum;
+    signed char quota_maximum;
+    c_enum<e_multiplayer_object_spawn_timer_mode, char, 0, 2> spawn_timer_type;
     short spawn_time;
     unsigned short abandon_time;
-    float box_width;
+    float boundary_width_or_radius;
     float box_length;
-    float box_height;
-    float box_top;
+    float boundary_positive_height;
+    float boundary_negative_height;
     union { float boundary_size; float initial_spawn_weight; };
     union { float boundary_rotation; float spawn_weight_adjustment; };
-    float boundary_inner_radius;
-    float boundary_outer_radius;
+    float flag_away_respawn_influencer_weight;
+    float flag_at_home_respawn_influencer_weight;
     long boundary_center_marker;
     long spawn_marker_name;
-    long boundary_effect;
+    long spawned_object_definition_index;
     long boundary_material;
     long standard_shader;
     long opaque_shader;
@@ -119,19 +119,19 @@ struct s_multiplayer_object_properties_definition
     c_flags_no_init<e_multiplayer_object_boundary_passability, unsigned char, 5> passability;
     c_flags_no_init<e_multiplayer_object_data_flags, short, 12> flags;
     c_enum<e_multiplayer_object_boundary_shape, char, 0, 4> boundary_shape;
-    c_enum<e_multiplayer_object_spawn_timer_mode, char, 0, 2> spawn_timer_mode;
+    c_enum<e_multiplayer_object_spawn_timer_mode, char, 0, 2> default_spawn_timer_type;
     short spawn_time;
     unsigned short abandon_time;
-    float box_width;
+    float boundary_width_or_radius;
     float box_length;
-    float box_height;
-    float box_top;
-    float boundary_size;
-    float boundary_inner_radius;
-    float boundary_outer_radius;
+    float boundary_positive_height;
+    float boundary_negative_height;
+    float respawn_weight;
+    float flag_away_respawn_weight;
+    float flag_at_home_respawn_weight;
     long boundary_center_marker;
     long spawn_marker_name;
-    s_tag_reference boundary_effect;
+    s_tag_reference spawned_object_reference;
     long boundary_material;
     s_tag_reference standard_shader;
     s_tag_reference opaque_shader;
@@ -145,37 +145,37 @@ struct s_multiplayer_object_properties_definition
 
 struct s_scenario_multiplayer_object_properties
 {
-    e_game_engine_symmetric_placement symmetry;
+    e_game_engine_symmetric_placement game_engine_symmetric_placement;
     c_flags<e_scenario_game_engine, unsigned short, 10> game_engine_flags;
     c_enum<e_multiplayer_team_designator, unsigned short, 0, 9> team_designator;
-    signed char spawn_sequence;
-    unsigned char minimum_count;
-    signed char maximum_count;
+    signed char spawn_order;
+    unsigned char quota_minimum;
+    signed char quota_maximum;
     c_flags<e_multiplayer_object_placement_spawn_flags, char, 2> spawn_flags;
     short spawn_time;
     unsigned short abandon_time;
     c_enum<e_multiplayer_object_remapping_policy, char, 0, 3> remapping_policy;
-    c_enum<e_multiplayer_object_boundary_shape, char, 0, 4> boundary_shape;
+    c_enum<e_multiplayer_object_boundary_shape, char, 0, 4> override_shape;
     c_enum<e_teleporter_channel, unsigned char, 0, 26> teleporter_channel;
     char spare_before_parent_name_index[3];
     short parent_name_index;
     char spare_before_box_width[8];
-    float box_width;
+    float override_boundary_width_or_radius;
     float box_length;
-    float box_height;
-    float box_top;
-    float boundary_size;
+    float override_boundary_positive_height;
+    float override_boundary_negative_height;
+    float respawn_weight;
 };
 
 struct s_multiplayer_object_boundary_geometry_data
 {
-    long type;
+    long shape;
     long shader;
     float width;
-    float depth;
+    float box_length;
     float height;
     float neg_height;
-    real_matrix4x3 matrix;
+    real_matrix4x3 boundary_transform;
     float radius;
 };
 
@@ -183,8 +183,8 @@ typedef char multiplayer_object_properties_size[(sizeof(s_multiplayer_object_pro
 typedef char multiplayer_object_properties_definition_size[(sizeof(s_multiplayer_object_properties_definition) == 0xc4) ? 1 : -1];
 typedef char scenario_multiplayer_object_properties_size[(sizeof(s_scenario_multiplayer_object_properties) == 0x34) ? 1 : -1];
 typedef char scenario_multiplayer_parent_name_offset[(offsetof(s_scenario_multiplayer_object_properties, parent_name_index) == 0x16) ? 1 : -1];
-typedef char multiplayer_object_spawn_sequence_offset[(offsetof(s_multiplayer_object_properties, spawn_sequence) == 0xc) ? 1 : -1];
+typedef char multiplayer_object_spawn_order_offset[(offsetof(s_multiplayer_object_properties, spawn_order) == 0xc) ? 1 : -1];
 typedef char multiplayer_object_boundary_size[(sizeof(s_multiplayer_object_boundary_geometry_data) == 0x50) ? 1 : -1];
-typedef char multiplayer_object_boundary_matrix_offset[(offsetof(s_multiplayer_object_boundary_geometry_data, matrix) == 0x18) ? 1 : -1];
+typedef char multiplayer_object_boundary_boundary_transform_offset[(offsetof(s_multiplayer_object_boundary_geometry_data, boundary_transform) == 0x18) ? 1 : -1];
 
 #endif // OBJECTS_MULTIPLAYER_OBJECT_TYPES_H

@@ -73,8 +73,8 @@ template<typename T> static __forceinline const T &render_view_min(const T &a, c
 
 __forceinline c_world_view::c_world_view()
 {
-    starting_cluster_invalid = 0;
-    starting_cluster = invalid_cluster_reference_get();
+    using_stored_cluster = 0;
+    stored_cluster = invalid_cluster_reference_get();
 }
 
 // @address 0x163e70 ?get_starting_cluster@c_world_view@@QAAXPAUs_cluster_reference@@@Z
@@ -91,13 +91,13 @@ void c_world_view::get_starting_cluster(s_cluster_reference *__restrict starting
     *starting_cluster = value;
     if (starting_cluster->bsp_index != -1)
     {
-        this->starting_cluster = *starting_cluster;
-        this->starting_cluster_invalid = 0;
+        this->stored_cluster = *starting_cluster;
+        this->using_stored_cluster = 0;
     }
     else
     {
-        signed char previous_bsp_index = this->starting_cluster.bsp_index;
-        this->starting_cluster_invalid = 1;
+        signed char previous_bsp_index = this->stored_cluster.bsp_index;
+        this->using_stored_cluster = 1;
         long selected_index;
         if (previous_bsp_index != -1 && (g_active_structure_bsp_mask & (1 << previous_bsp_index)) != 0)
             selected_index = previous_bsp_index;
@@ -110,7 +110,7 @@ void c_world_view::get_starting_cluster(s_cluster_reference *__restrict starting
         long zero = 0;
         scenario_structure_bsp_reference *entries = (scenario_structure_bsp_reference *)scenario->structure_bsps.address;
         scenario_structure_bsp_reference *entry = &entries[selected_bsp];
-        bsp_index = this->starting_cluster.cluster_index;
+        bsp_index = this->stored_cluster.cluster_index;
         const structure_bsp *bsp = (const structure_bsp *)global_tag_instances[(unsigned short)entry->structure_bsp.index].definition;
         long upper = bsp->clusters.count - 1;
         starting_cluster->cluster_index = (unsigned char)render_view_min(render_view_max(bsp_index, zero), upper);
@@ -159,21 +159,21 @@ void c_fullscreen_view::render_blank_frame(const real_rgb_color *color)
 
 void c_camera_fx_values::set(const c_camera_fx_settings *settings)
 {
-    this->set_exposure(settings->exposure.value);
+    this->set_exposure(settings->exposure.target);
     this->index0 = -1;
     this->surface = -1;
     this->previous = 0.0f;
-    this->exposure_sensitivity = settings->exposure_sensitivity.value;
-    this->white_point = settings->white_point.value;
-    this->bloom_intensity = settings->bloom_intensity.value;
-    this->bloom_threshold = settings->bloom_threshold.value;
-    this->bloom_brightness = settings->bloom_brightness.value;
+    this->exposure_sensitivity = settings->exposure_sensitivity.target;
+    this->white_point = settings->white_point.target;
+    this->bloom_intensity = settings->bloom_intensity.target;
+    this->bloom_threshold = settings->bloom_threshold.target;
+    this->bloom_brightness = settings->bloom_brightness.target;
     this->color_balance = settings->color_balance.color;
     this->color_contrast = settings->color_contrast.color;
     this->color_saturation = settings->color_saturation.color;
-    this->parameter144 = settings->parameter144.value;
-    this->parameter176 = settings->parameter176.value;
-    this->parameter192 = settings->parameter192.value;
+    this->parameter144 = settings->parameter144.target;
+    this->parameter176 = settings->parameter176.target;
+    this->parameter192 = settings->parameter192.target;
 }
 
 // @address 0xab0e0 ?normalize3d@@YAMPATreal_vector3d@@@Z
@@ -186,29 +186,29 @@ void c_lightmap_shadows_view::setup_camera(long width, long height)
     short pixel_width = (short)width;
     short pixel_height = (short)height;
     render_camera *camera = &rasterizer_camera;
-    rectangle2d &title_bounds = camera->fullscreen_title_safe_pixel_bounds;
+    rectangle2d &title_bounds = camera->render_title_safe_pixel_bounds;
     title_bounds.x1 = pixel_width;
-    camera->fullscreen_pixel_bounds.x1 = pixel_width;
+    camera->render_pixel_bounds.x1 = pixel_width;
     title_bounds.y1 = pixel_height;
     title_bounds.x0 = 0;
-    camera->fullscreen_pixel_bounds.x0 = 0;
+    camera->render_pixel_bounds.x0 = 0;
     title_bounds.y0 = 0;
-    short *render_y = camera->fullscreen_pixel_bounds.n + 2;
+    short *render_y = camera->render_pixel_bounds.n + 2;
     render_y[-2] = 0;
     render_y[0] = pixel_height;
-    point_from_line3d(&m_object_bounding_box.matrix.position, &m_object_bounding_box.matrix.forward,
-        -2.0f * m_object_bounding_box.half_extents.i, &camera->position);
-    const real_vector3d *forward = &m_object_bounding_box.matrix.forward;
+    point_from_line3d(&m_projection_bounds.matrix.position, &m_projection_bounds.matrix.forward,
+        -2.0f * m_projection_bounds.half_extents.i, &camera->position);
+    const real_vector3d *forward = &m_projection_bounds.matrix.forward;
     camera->forward = *forward;
-    const real_vector3d *up = &m_object_bounding_box.matrix.up;
+    const real_vector3d *up = &m_projection_bounds.matrix.up;
     camera->up = *up;
-    camera->near_clip = m_object_bounding_box.half_extents.i;
-    camera->far_clip = m_object_bounding_box.half_extents.i * 2.0f + camera->near_clip;
+    camera->z_near = m_projection_bounds.half_extents.i;
+    camera->z_far = m_projection_bounds.half_extents.i * 2.0f + camera->z_near;
     camera->mirrored = false;
-    camera->frustum_adjustment = false;
+    camera->enlarge_view = false;
     camera->vertical_field_of_view = 0.0055555557f;
     camera->field_of_view_scale = 1.0f;
-    render_camera_build_orthogonal_projection(&m_object_bounding_box, &camera->fullscreen_pixel_bounds, &rasterizer_projection);
+    render_camera_build_orthogonal_projection(&m_projection_bounds, &camera->render_pixel_bounds, &rasterizer_projection);
     memcpy(&render_camera_state, camera, sizeof(render_camera_state));
     memcpy(&render_projection_state, &rasterizer_projection, sizeof(render_projection_state));
 }
@@ -245,10 +245,10 @@ void render_camera_build_orthogonal_projection(
     float window_width = window_bounds->x1 - window_bounds->x0;
     projection->world_to_screen_size.i = window_width / (2.0f * bounds->half_extents.j);
     projection->world_to_screen_size.j = (float)(window_bounds->y1 - window_bounds->y0) / (2.0f * bounds->half_extents.k);
-    projection->frustum.y0 = -1.0f;
-    projection->frustum.x0 = -1.0f;
-    projection->frustum.y1 = 1.0f;
-    projection->frustum.x1 = 1.0f;
+    projection->projection_bounds.y0 = -1.0f;
+    projection->projection_bounds.x0 = -1.0f;
+    projection->projection_bounds.y1 = 1.0f;
+    projection->projection_bounds.x1 = 1.0f;
 
     float z_near = 0.0f;
     float z_far = bounds->half_extents.i * 2.0f;
@@ -303,12 +303,12 @@ extern "C" void render_view_reset_camera_fx()
 
 __forceinline c_patchy_fog::c_patchy_fog()
     {
-        m_rotation = 0.0f;
-        m_near_distance = 0.0f;
+        m_roll = 0.0f;
+        m_closest_fog_z = 0.0f;
         m_sheet_distance = 0.0f;
         m_sheet_index = 0;
-        memset(m_sheet_u, 0, sizeof(m_sheet_u));
-        memset(m_sheet_v, 0, sizeof(m_sheet_v));
+        memset(m_lateral_offsets, 0, sizeof(m_lateral_offsets));
+        memset(m_vertical_offsets, 0, sizeof(m_vertical_offsets));
         m_data.position = *global_origin3d;
         m_data.forward = *global_zero_vector3d;
         m_data.left = *global_zero_vector3d;
@@ -345,7 +345,7 @@ extern "C" void render_view_initialize_surface(c_ui_view *view, long, long surfa
     render_view_compute_fullscreen_bounds(camera);
     render_view_initialize_camera(camera, 0);
     g_antialiasing_mode = 0;
-    render_view_set_viewport_and_scissor(view->rasterizer_camera.fullscreen_pixel_bounds, view->rasterizer_camera.fullscreen_pixel_bounds);
+    render_view_set_viewport_and_scissor(view->rasterizer_camera.render_pixel_bounds, view->rasterizer_camera.render_pixel_bounds);
     if (c_rasterizer::get_render_target(0) != view->m_render_target) {
         c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)view->m_render_target);
         c_rasterizer::clear(15, 0, 0.0f, 0);
@@ -403,8 +403,8 @@ extern "C" void render_view_initialize_camera(render_camera *camera, const s_obs
         camera->field_of_view_scale = 1.0f;
     }
     camera->mirrored = false;
-    render_view_get_z_planes(&camera->near_clip, &camera->far_clip);
-    camera->frustum_adjustment = false;
+    render_view_get_z_planes(&camera->z_near, &camera->z_far);
+    camera->enlarge_view = false;
 }
 
 c_player_view c_player_view::x_global_player_views[4];

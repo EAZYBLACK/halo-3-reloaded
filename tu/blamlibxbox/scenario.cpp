@@ -276,7 +276,7 @@ static __forceinline s_scenario_zone_set *scenario_zone_set_get(long zone_set_in
 }
 static __forceinline unsigned long scenario_zone_set_bsp_active_mask_get(long zone_set_index)
 {
-    return zone_set_index != NONE ? scenario_zone_set_get(zone_set_index)->bsp_active_mask : 0;
+    return zone_set_index != NONE ? scenario_zone_set_get(zone_set_index)->bsp_zone_flags : 0;
 }
 static __forceinline unsigned long scenario_zone_set_designer_zone_required_mask_get(long zone_set_index)
 {
@@ -325,8 +325,8 @@ void scenario_initialize_for_new_map()
     for (long i = 0; i < 64; i++)
     {
         s_seam_mapping *mapping = &globals->mappings[i];
-        mapping->structure_indices[1] = -1;
-        mapping->structure_indices[0] = -1;
+        mapping->bsp_indices[1] = -1;
+        mapping->bsp_indices[0] = -1;
         for (long j = 0; j < 32; j++)
         {
             mapping->clusters[j].cluster_indices[0] = -1;
@@ -532,8 +532,8 @@ extern "C" void scenario_dispose_old_zones(s_scenario_bits_state *state, bool fo
         current.cinematic_zone_mask = state->current[1];
         for (unsigned int system_index = 0; system_index < 92; ++system_index)
         {
-            if (g_game_systems[system_index].prepare_for_designer_zone_set_switch)
-                g_game_systems[system_index].prepare_for_designer_zone_set_switch(&previous, &current, &pending_zone_registry);
+            if (g_game_systems[system_index].prepare_for_non_bsp_zone_set_switch_proc)
+                g_game_systems[system_index].prepare_for_non_bsp_zone_set_switch_proc(&previous, &current, &pending_zone_registry);
         }
         ::objects_purge_deleted_objects();
         bool cleared = state->previous[1] != state->current[1] || state->previous[0] != state->current[0];
@@ -576,7 +576,7 @@ extern "C" void scenario_get_bsp_state(scenario_bsp_state_out *__restrict out)
         out->active_structure_bsp_mask = g_active_structure_bsp_mask;
         out->required_designer_zone_mask = entry->designer_zone_required_mask | out->active_designer_zone_mask;
         out->required_cinematic_zone_mask = entry->cinematic_zones & ~g_touched_cinematic_zone_mask;
-        out->required_structure_bsp_mask = entry->bsp_active_mask;
+        out->required_structure_bsp_mask = entry->bsp_zone_flags;
     }
     else
     {

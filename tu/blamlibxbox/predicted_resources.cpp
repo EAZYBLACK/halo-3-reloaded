@@ -255,8 +255,8 @@ void predicted_resources_iterate_material_resources(c_visitor *visitor, long unu
                     s_material_effect_material *found_material = material_effect_find_material_internal(effect, _material_effect_search_second, material_type);
                     if (found_material)
                     {
-                        visitor->visit(found_material->effect.index);
-                        visitor->visit(found_material->second_effect.index);
+                        visitor->visit(found_material->tag.index);
+                        visitor->visit(found_material->secondary_tag.index);
                     }
                 }
             }

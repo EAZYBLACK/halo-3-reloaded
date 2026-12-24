@@ -42,7 +42,7 @@ __forceinline bool collision_model_test_point(const collision_model_instance *in
     if (collision_model_bsp_iterator_next(&iterator)) {
         const real_matrix4x3 *node_matrices = instance->node_matrices;
         do {
-            unsigned long node_index = (unsigned char)iterator.index;
+            unsigned long node_index = (unsigned char)iterator.bsp_reference;
             real_point3d local_point;
             matrix4x3_inverse_transform_point(&node_matrices[node_index], point, &local_point);
             if (bsp3d_test_point((const bsp3d *)iterator.bsp, 0, &local_point) == -1)

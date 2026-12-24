@@ -22,10 +22,7 @@ struct s_character_physics_update_output_datum {
         bool value;
     };
     real_vector3d velocity;
-    union {
-        real_vector3d facing;
-        real_vector3d forward;
-    };
+    real_vector3d forward;
     real_vector3d up;
     real_matrix3x3 localized_physics_space_rotation; // (ground update copies its support rotation)
     bool origin_valid;

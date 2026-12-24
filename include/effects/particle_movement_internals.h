@@ -16,7 +16,7 @@ class c_particle_collision_event
 public:
     void initialize(const real_point3d *position, const real_vector3d *direction, const real_vector3d *normal, c_global_material_type material_type);
 
-    real_point3d m_position;
+    real_point3d m_collision_point;
     real_vector3d m_forward;
     real_vector3d m_normal;
     c_global_material_type m_material_type;
@@ -135,8 +135,8 @@ typedef char particle_movement_effect_event_size[(sizeof(s_particle_movement_eff
 __forceinline const c_particle_system_definition *c_particle_system::get_particle_system_definition() const
 {
     const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, m_tag_index);
-    const effect_event_definition *event_definition = TAG_BLOCK_GET_ELEMENT(&definition->events, m_def_index, const effect_event_definition);
-    return TAG_BLOCK_GET_ELEMENT(&event_definition->particle_systems, m_sub_index, const c_particle_system_definition);
+    const effect_event_definition *event_definition = TAG_BLOCK_GET_ELEMENT(&definition->events, m_event_block_index, const effect_event_definition);
+    return TAG_BLOCK_GET_ELEMENT(&event_definition->particle_systems, m_particle_system_definition_index, const c_particle_system_definition);
 }
 
 #endif // EFFECTS_PARTICLE_MOVEMENT_INTERNALS_H

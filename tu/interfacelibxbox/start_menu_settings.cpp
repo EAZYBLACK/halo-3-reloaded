@@ -477,7 +477,7 @@ void s_gui_start_menu_settings_screenshots::dispose()
 c_gui_bitmap_widget *s_gui_start_menu_settings_screenshots::create_bitmap_widget(
     const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name != _start_menu_string_image && definition->name != _start_menu_string_screenshots_preview)
+    if (definition->widget_identifier != _start_menu_string_image && definition->widget_identifier != _start_menu_string_screenshots_preview)
         return c_gui_widget::create_bitmap_widget(definition);
     void *memory = user_interface_malloc_tracked(sizeof(c_gui_custom_bitmap_widget), 0, 0);
     if (memory != 0)
@@ -967,7 +967,7 @@ static void start_menu_settings_add_reset_slot(c_gui_list_widget *list)
         item->initialize(&extra);
         const s_gui_skin_definition *skin = (const s_gui_skin_definition *)tag_get('skn3', list->m_definition.skin_index);
         item->create_and_add_children_from_skin_definition(skin, item->m_definition.animation_definition_index,
-            (short)item->get_core_definition()->font);
+            (short)item->get_core_definition()->render_depth_bias);
     }
 }
 

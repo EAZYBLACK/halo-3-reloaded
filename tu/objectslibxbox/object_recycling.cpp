@@ -176,7 +176,7 @@ extern "C" long object_recycling_get_player_positions(real_point3d *player_posit
 }
 
 __forceinline long objects_get_free_object_header_count() { return tls_object_header_data()->maximum_count-tls_object_header_data()->first_unallocated; }
-__forceinline long objects_get_active_garbage_count() { return tls_object_runtime_globals()->recyclable_garbage_object_count; }
+__forceinline long objects_get_active_garbage_count() { return tls_object_runtime_globals()->active_garbage_object_count; }
 // @address 0x379940 recycling_get_tolerance_flags
 extern "C" c_recycling_pressure_flags recycling_get_tolerance_flags() {
  c_recycling_pressure_flags result;
@@ -196,7 +196,7 @@ c_recycling_pressure_flags recycling_get_target_flags(c_recycling_pressure_flags
  c_recycling_pressure_flags result;result.clear();
  long memory=objects_get_contiguous_free_memory_size();
  long free_headers=tls_object_header_data()->maximum_count-tls_object_header_data()->first_unallocated;
- long active_garbage=tls_object_runtime_globals()->recyclable_garbage_object_count;
+ long active_garbage=tls_object_runtime_globals()->active_garbage_object_count;
  result.set(0,tolerance.test(0) && memory<g_recycling_target_memory_threshold);
  result.set(1,tolerance.test(1) && free_headers<204);
  result.set(2,tolerance.test(2) && active_garbage>115);
@@ -239,7 +239,7 @@ void object_recycling_reset_volume_list()
 {
     s_recycling_volumes *recycling = recycling_volumes_get();
     recycling->free = 0;
-    recycling->active = -1;
+    recycling->recycling_volume_list_top = -1;
     for (long volume_index = 0; volume_index < 16; volume_index++)
     {
         s_recycling_volume *volume = &recycling->volumes[volume_index];
@@ -278,26 +278,26 @@ extern "C" void object_recycling_system_add_volume(long value, long context, lon
         s_recycling_volumes *queue = recycling_volumes_get();
         long *free_list = &queue->free;
         if (queue->free == -1) {
-            long best = queue->active;
-            long best_due = queue->volumes[best].due;
+            long best = queue->recycling_volume_list_top;
+            long best_due = queue->volumes[best].ending_tick;
             long index = queue->volumes[best].next;
             while (index != -1) {
-                long due = queue->volumes[index].due;
+                long due = queue->volumes[index].ending_tick;
                 if (due < best_due) {
                     best_due = due;
                     best = index;
                 }
                 index = queue->volumes[index].next;
             }
-            object_recycling_switch_lists(best, &queue->active, free_list);
+            object_recycling_switch_lists(best, &queue->recycling_volume_list_top, free_list);
         }
         long slot = *free_list;
-        object_recycling_switch_lists(slot, free_list, &queue->active);
+        object_recycling_switch_lists(slot, free_list, &queue->recycling_volume_list_top);
         game_time_globals_definition *time = tls_game_time_globals();
-        long *due_slot = &queue->volumes[slot].due;
+        long *due_slot = &queue->volumes[slot].ending_tick;
         queue->volumes[slot].volume_index = value;
         *due_slot = time->ticks_per_second * length + time->time;
-        queue->volumes[slot].maximum_count = context;
+        queue->volumes[slot].max_object_count = context;
     }
 }
 
@@ -582,8 +582,8 @@ static __forceinline bool object_recycling_is_distributed(long index, const game
 // @address 0x379070 ?objects_recycling_update_membership@@YAXPAUs_recycling_workspace@@@Z
 void objects_recycling_update_membership(s_recycling_workspace *workspace)
 {
-    if (!workspace->initialized) {
-        workspace->initialized = true;
+    if (!workspace->membership_updated) {
+        workspace->membership_updated = true;
         c_data_iterator<group> iterator;
         iterator.begin(object_recycling_groups());
         while (iterator.next())
@@ -738,17 +738,17 @@ static __forceinline void object_recycling_resume_sphere_bounds(const real_point
 // @address 0x37a0e8 ?update_active_recycling_volumes@@YAXPAUs_recycling_workspace@@@Z
 void update_active_recycling_volumes(s_recycling_workspace *workspace)
 {
-    if (recycling_volumes_get()->active != -1) {
+    if (recycling_volumes_get()->recycling_volume_list_top != -1) {
         objects_recycling_update_membership(workspace);
         prepare_recycling_group_list(workspace);
         if (workspace->count > 0) {
             long time = tls_game_time_globals()->time;
-            for (long index = recycling_volumes_get()->active; index != -1; ) {
+            for (long index = recycling_volumes_get()->recycling_volume_list_top; index != -1; ) {
                 s_recycling_volume *volume = &recycling_volumes_get()->volumes[index];
                 long next = volume->next;
-                long maximum = volume->maximum_count;
+                long maximum = volume->max_object_count;
                 const scenario_trigger_volume *definition = &((const scenario_trigger_volume *)global_scenario->trigger_volumes.address)[volume->volume_index];
-                long remaining = volume->due - time;
+                long remaining = volume->ending_tick - time;
                 real_point3d center;
                 if (object_recycling_volume_center(definition, &center)) {
                     float radius = definition->radius;
@@ -803,7 +803,7 @@ void update_active_recycling_volumes(s_recycling_workspace *workspace)
                     }
                 }
                 if (remaining <= 0)
-                    object_recycling_switch_lists(index, &recycling_volumes_get()->active, &recycling_volumes_get()->free);
+                    object_recycling_switch_lists(index, &recycling_volumes_get()->recycling_volume_list_top, &recycling_volumes_get()->free);
                 index = next;
             }
         }
@@ -859,7 +859,7 @@ void objects_recycling_update(e_recycling_methods method)
 {
     s_recycling_workspace_storage storage[2];
     s_recycling_workspace *workspace = &storage[0].workspace;
-    workspace->initialized = false;
+    workspace->membership_updated = false;
     workspace->count = 0;
     char reason[512];
     bool more;
@@ -868,8 +868,8 @@ void objects_recycling_update(e_recycling_methods method)
         prepare_recycling_group_list(workspace);
         long flags;
         switch (method) {
-        case _recycling_aggressive: flags = 1; break;
-        case _recycling_all: flags = 3; break;
+        case _recycle_everything_ready_excluding_visible: flags = 1; break;
+        case _recycle_everything_ready_including_visible: flags = 3; break;
         default: flags = 0; break;
         }
         long released = 0;

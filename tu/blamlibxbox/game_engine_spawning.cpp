@@ -97,7 +97,7 @@ static __forceinline long game_engine_spawning_engine_team_for_player(unsigned l
 static __forceinline c_game_variant *game_engine_spawning_get_variant(game_options *options)
 {
   // match: 0x28cb58: retain the original volatile mode read across game_engine_has_teams.
-  return static_cast<volatile game_options *>(options)->game_mode == 2 ? &options->game_variant : 0;
+  return static_cast<volatile game_options *>(options)->game_mode == 2 ? &options->multiplayer_variant : 0;
 }
 
 static __forceinline long game_engine_spawning_seconds_to_ticks(long seconds)
@@ -107,8 +107,8 @@ static __forceinline long game_engine_spawning_seconds_to_ticks(long seconds)
 
 static __forceinline void game_engine_spawning_initialize_event(long type,long index,s_game_engine_event_data *event) {
  event->type=type; event->event=index;
- event->identifier=-1; event->flags=-1; event->cause_player_index=-1; event->cause_team_index=-1;
- event->effect_player_index=-1; event->effect_team_index=-1; event->data=0; event->data_word=-1;
+ event->identifier=-1; event->audience_player_index=-1; event->cause_player_index=-1; event->cause_team_index=-1;
+ event->effect_player_index=-1; event->effect_team_index=-1; event->event_quantity=0; event->data_word=-1;
 }
 
 
@@ -338,12 +338,12 @@ bool game_engine_should_spawn_player(long player_index) {
     {
      s_game_engine_event_data event;
      game_engine_spawning_initialize_event(0,20,&event);
-     event.cause_player_index=player_index; event.flags=player_index;
+     event.cause_player_index=player_index; event.audience_player_index=player_index;
      game_engine_send_event(&event);
     } else if(player->respawn_timer==1) {
      s_game_engine_event_data event;
      game_engine_spawning_initialize_event(0,21,&event);
-     event.cause_player_index=player_index; event.flags=player_index;
+     event.cause_player_index=player_index; event.audience_player_index=player_index;
      game_engine_send_event(&event);
     }
     game_engine_player_set_respawn_timer(player_index,player->respawn_timer-1);

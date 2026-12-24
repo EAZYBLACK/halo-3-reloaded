@@ -85,7 +85,7 @@ extern "C" bool mission_dialogue_play_line(long p0, long p1, bool p2, long p3, f
                         mission_dialogue_line *line = &lines[i];
                         if (line->name == p3)
                         {
-                            long playback = ai_mission_dialogue_pick(ai_mission_dialogue_default_playback(), line->playback_label);
+                            long playback = ai_mission_dialogue_pick(ai_mission_dialogue_default_playback(), line->default_sound_effect_id);
                             unit_datum *object = (unit_datum *)object_get(actor->unit_index);
                             s_unit_dialogue *dialogue = (s_unit_dialogue *)object_header_block_get(object, &object->unit.dialogue_reference);
                             if (dialogue->dialogue_index != -1)
@@ -157,7 +157,7 @@ s_ai_mission_dialogue_variant *ai_mission_dialogue_try_and_get_variant(long id, 
                     if (line->name == id)
                     {
                         long variant_count = line->variants.count();
-                        *out = line->playback_label;
+                        *out = line->default_sound_effect_id;
                         if (variant_count > 0)
                         {
                             if (sub_id == -1 || sub_id == 0)

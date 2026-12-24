@@ -84,7 +84,7 @@ static __forceinline long gui_selected_items_level_campaign_count(s_levels_globa
 inline c_gui_level_selected_item::c_gui_level_selected_item(
     const wchar_t *name, const wchar_t *description, long campaign_id, e_map_id map_id, unsigned char locked, long special_type) :
     c_gui_simple_selected_item(
-        _gui_selected_item_campaign, name, description, (c_gui_selected_item::e_special_item_type)2, _gui_selected_item_location_none, 0, 0)
+        _gui_selection_type_level, name, description, (c_gui_selected_item::e_special_item_type)2, _gui_selected_item_location_none, 0, 0)
 {
     m_sort_key = campaign_id;
     m_map_id = map_id;
@@ -303,8 +303,8 @@ static __forceinline bool gui_selected_items_level_global_string_get(long string
     bool result = false;
     string->string[0] = 0;
     const s_user_interface_shared_globals *globals = user_interface_shared_tag_globals_try_and_get();
-    if (globals && globals->global_strings.index != -1)
-        result = text_group_get_string(globals->global_strings.index, string_id, string);
+    if (globals && globals->ui_string_list.index != -1)
+        result = text_group_get_string(globals->ui_string_list.index, string_id, string);
     return result;
 }
 // @address 0x50a2f0 ?initialize_levels@c_gui_level_subitem_selectable_item_datasource@@UAA_NJJJ@Z

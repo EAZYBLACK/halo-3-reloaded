@@ -275,9 +275,9 @@ bool c_signed_in_users_watcher::have_users_changed()
         memset(&identifier, 0, sizeof(identifier));
         if (signin_state != 1 || controller->is_signed_in_to_live())
             (controller)->get_player_identifier(&identifier);
-        if (memcmp(&identifier, &users[index], sizeof(identifier)) != 0) {
+        if (memcmp(&identifier, &player_ids[index], sizeof(identifier)) != 0) {
             changed = true;
-            memcpy(&users[index], &identifier, sizeof(users[index]));
+            memcpy(&player_ids[index], &identifier, sizeof(player_ids[index]));
         }
         ++index;
     } while (index < 4);
@@ -389,7 +389,7 @@ void c_controller_interface::set_as_unsigned_in_user(bool unsigned_in)
         generate_random_display_name();
     else
         memset(record->display_name, 0, sizeof(record->display_name));
-    flags.set(_controller_state_unsigned_in_user, unsigned_in);
+    flags.set(_controller_state_temporary_bit, unsigned_in);
 }
 
 
@@ -431,7 +431,7 @@ static __forceinline void content_catalogue_controller_sign_in(e_controller_inde
 void c_controller_interface::sign_in_controller(const s_player_identifier *player_identifier, bool unsigned_in)
 {
     network_session_interface_add_local_user(controller_get_or_allocate_user_index(this), player_identifier);
-    flags.set(_controller_state_unsigned_in_user, unsigned_in);
+    flags.set(_controller_state_temporary_bit, unsigned_in);
     e_controller_index controller_index = get_controller_index();
     user_interface_controller_update_network_properties(controller_index);
     this->hash_bits = 0;
@@ -558,7 +558,7 @@ extern "C" void controller_get_signed_in_player_identifiers(void *unused, s_play
     {
         c_controller_interface *controller = controller_get((e_controller_index)index);
         bool valid = controller->is_signed_in_to_machine() ||
-                     controller->flags.test(_controller_state_unsigned_in_user);
+                     controller->flags.test(_controller_state_temporary_bit);
         if (valid)
             (controller)->get_player_identifier(&identifiers[index]);
         else
@@ -593,7 +593,7 @@ extern "C" unsigned long controller_get_signed_in_mask1()
     {
         c_controller_interface *controller = controller_get(index);
         bool valid = controller->is_signed_in_to_machine() ||
-                     controller->flags.test(_controller_state_unsigned_in_user);
+                     controller->flags.test(_controller_state_temporary_bit);
         if (valid)
             result |= controller->player_profile.campaign.primary_skulls_found;
     }
@@ -608,7 +608,7 @@ extern "C" unsigned long controller_get_signed_in_mask()
     {
         c_controller_interface *controller = controller_get(index);
         bool valid = controller->is_signed_in_to_machine() ||
-                     controller->flags.test(_controller_state_unsigned_in_user);
+                     controller->flags.test(_controller_state_temporary_bit);
         if (valid)
             result |= controller->player_profile.campaign.secondary_skulls_found;
     }
@@ -633,7 +633,7 @@ extern "C" void controller_handle_xenon_messages()
         return;
     do
     {
-        if (message->get_type() == _ui_xenon)
+        if (message->get_type() == _message_type_xenon)
         {
             long xenon_type = ((const c_xenon_message *)message)->get_xenon_message_type();
             bool handled = false;
@@ -740,23 +740,23 @@ static __forceinline void network_session_interface_set_local_user_properties(lo
     bool silver_or_gold, bool online_enabled, bool online_restricted, bool can_use_file_share, bool can_use_friends_user_created_content)
 {
     s_network_session_interface_user_record *user = network_session_interface_get_local_user(user_index);
-    if (xuid != user->configuration.client.xuid || silver_or_gold != user->configuration.client.online || online_enabled != user->configuration.client.silver ||
-        online_restricted != user->configuration.client.is_free_live_gold_account || can_use_file_share != user->configuration.client.guest ||
-        can_use_friends_user_created_content != user->configuration.client.bot)
+    if (xuid != user->configuration.client.xuid || silver_or_gold != user->configuration.client.is_silver_or_gold_live || online_enabled != user->configuration.client.is_online_enabled ||
+        online_restricted != user->configuration.client.is_free_live_gold_account || can_use_file_share != user->configuration.client.is_user_created_content_allowed ||
+        can_use_friends_user_created_content != user->configuration.client.is_friend_created_content_allowed)
     {
         user->configuration.client.xuid = xuid;
-        user->configuration.client.online = silver_or_gold;
-        user->configuration.client.silver = online_enabled;
+        user->configuration.client.is_silver_or_gold_live = silver_or_gold;
+        user->configuration.client.is_online_enabled = online_enabled;
         user->configuration.client.is_free_live_gold_account = online_restricted;
-        user->configuration.client.guest = can_use_file_share;
-        user->configuration.client.bot = can_use_friends_user_created_content;
+        user->configuration.client.is_user_created_content_allowed = can_use_file_share;
+        user->configuration.client.is_friend_created_content_allowed = can_use_friends_user_created_content;
         user->change_count++;
     }
 }
 
 static __forceinline void user_interface_controller_attached(e_controller_index controller_index)
 {
-    g_user_interface_controller_globals.error_posted[controller_index] = false;
+    g_user_interface_controller_globals.controler_removed_dialog_required[controller_index] = false;
     g_gui_error_manager.clear_error(0x20014, controller_index, 0);
     user_interface_controller_update_network_properties(controller_index);
 }
@@ -785,7 +785,7 @@ void c_controller_interface::update_controller_properties()
     bool presence = false;
     bool presence_friends_only = false;
 
-    if (online_signed_in || flags->test(_controller_state_unsigned_in_user))
+    if (online_signed_in || flags->test(_controller_state_temporary_bit))
     {
         bool sign_in_required = !session_signed_in;
         unsigned __int64 current_identifier = 0;
@@ -812,14 +812,14 @@ void c_controller_interface::update_controller_properties()
             if (session_signed_in)
                 sign_out_controller(true);
             memset(&managed_user_globals.users[controller_index], 0, sizeof(managed_user_globals.users[controller_index]));
-            if (!flags->test(_controller_state_unsigned_in_user))
+            if (!flags->test(_controller_state_temporary_bit))
             {
                 (get_player_profile_interface())->mark_for_update_from_storage();
                 gamer_achievements_begin_retrieval(controller_index);
             }
-            sign_in_controller((const s_player_identifier *)&player_identifier, flags->test(_controller_state_unsigned_in_user));
+            sign_in_controller((const s_player_identifier *)&player_identifier, flags->test(_controller_state_temporary_bit));
         }
-        if (!flags->test(_controller_state_unsigned_in_user))
+        if (!flags->test(_controller_state_temporary_bit))
         {
             memset(record->display_name, 0, sizeof(record->display_name));
             const wchar_t *name = online_user_get_name(controller_index);
@@ -850,14 +850,14 @@ void c_controller_interface::update_controller_properties()
             else if ((long)XUserCheckPrivilege(controller_index, XPRIVILEGE_PRESENCE_FRIENDS_ONLY, &privilege_result) == ERROR_SUCCESS && privilege_result)
                 presence_friends_only = true;
         }
-        flags->set(_controller_state_voice_device_connected, voice_device_connected);
-        flags->set(_controller_state_privilege_communications, communications);
-        flags->set(_controller_state_privilege_communications_friends_only, communications_friends_only);
-        flags->set(_controller_state_privilege_profile_viewing, profile_viewing);
-        flags->set(_controller_state_privilege_profile_viewing_friends_only, profile_viewing_friends_only);
-        flags->set(_controller_state_privilege_purchase_content, purchase_content);
-        flags->set(_controller_state_privilege_presence, presence);
-        flags->set(_controller_state_privilege_presence_friends_only, presence_friends_only);
+        flags->set(_controller_state_has_voice_bit, voice_device_connected);
+        flags->set(_controller_state_online_communications_allowed_everyone_bit, communications);
+        flags->set(_controller_state_online_communications_allowed_friends_only_bit, communications_friends_only);
+        flags->set(_controller_state_online_profile_viewing_allowed_everyone_bit, profile_viewing);
+        flags->set(_controller_state_online_profile_viewing_allowed_friends_only_bit, profile_viewing_friends_only);
+        flags->set(_controller_state_online_content_purchase_allowed_bit, purchase_content);
+        flags->set(_controller_state_online_presence_allowed_everyone_bit, presence);
+        flags->set(_controller_state_online_presence_allowed_friends_only_bit, presence_friends_only);
         record->sign_out_time = 0;
     }
     else if (session_signed_in)

@@ -4,7 +4,7 @@
 enum e_life_cycle_state_transition_type
 {
     _life_cycle_state_transition_none,
-    _life_cycle_state_transition_continue,
+    _life_cycle_state_transition_unchanged,
     _life_cycle_state_transition_change
 };
 

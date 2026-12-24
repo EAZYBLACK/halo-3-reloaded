@@ -61,7 +61,7 @@ character_general_properties *character_definition_general_properties_get(long t
       result = (character_general_properties *)definition->general_properties.address;
       break;
     }
-    tag_index = definition->parent_character.index;
+    tag_index = definition->parent_reference.index;
   }
   return result;
 }
@@ -75,7 +75,7 @@ character_movement_properties *character_definition_movement_properties_get(long
             result = (character_movement_properties *)definition->movement_properties.address;
             break;
         }
-        tag_index = definition->parent_character.index;
+        tag_index = definition->parent_reference.index;
     }
     return result;
 }
@@ -99,7 +99,7 @@ character_charge_properties *character_definition_charge_multi_properties_get(lo
       }
       break;
     }
-    definition_index = definition->parent_character.index;
+    definition_index = definition->parent_reference.index;
   }
   return result;
 }
@@ -119,7 +119,7 @@ static __forceinline character_grenade_properties *character_find_grenade_entry(
 {
     for (short i = 0; i < definition->grenades_properties.count; i++) {
         character_grenade_properties *element = &((character_grenade_properties *)definition->grenades_properties.address)[i];
-        if (element->identifier == identifier) {
+        if (element->grenade_type == identifier) {
             return element;
         }
     }
@@ -159,7 +159,7 @@ character_vehicle_properties *character_vehicle_properties_get(long actor_index,
         if (result) {
             break;
         }
-        tag_index = definition->parent_character.index;
+        tag_index = definition->parent_reference.index;
     }
     return result;
 }
@@ -183,7 +183,7 @@ character_idle_properties *character_definition_idle_multi_properties_get(long a
         result = (character_idle_properties *)definition->idle_properties.address;
       break;
     }
-    definition_index = definition->parent_character.index;
+    definition_index = definition->parent_reference.index;
   }
   return result;
 }
@@ -211,7 +211,7 @@ character_grenade_properties *character_grenade_properties_get(long tag_index, s
             if (result) {
                 break;
             }
-            tag_index = definition->parent_character.index;
+            tag_index = definition->parent_reference.index;
         } while (tag_index != -1);
     }
     return result;
@@ -236,7 +236,7 @@ character_engage_properties *character_definition_engage_multi_properties_get(lo
       }
       break;
     }
-    definition_index = definition->parent_character.index;
+    definition_index = definition->parent_reference.index;
   }
   return result;
 }
@@ -251,7 +251,7 @@ character_weapon_properties *character_weapon_properties_get(long definition_ind
     if (result) {
       break;
     }
-    definition_index = definition->parent_character.index;
+    definition_index = definition->parent_reference.index;
   }
   return result;
 }
@@ -273,7 +273,7 @@ character_firing_pattern_properties *actor_firing_pattern_properties_get(long pl
         if (found) {
           break;
         }
-        base = definition->parent_character.index;
+        base = definition->parent_reference.index;
       } while (base != -1);
     }
     result = found;
@@ -300,7 +300,7 @@ character_evasion_properties *character_definition_evasion_multi_properties_get(
         result = (character_evasion_properties *)definition->evasion_properties.address;
       break;
     }
-    definition_index = definition->parent_character.index;
+    definition_index = definition->parent_reference.index;
   }
   return result;
 }
@@ -322,7 +322,7 @@ character_cover_properties *character_definition_cover_multi_properties_get(long
         result = (character_cover_properties *)definition->cover_properties.address;
       break;
     }
-    tag_index = definition->parent_character.index;
+    tag_index = definition->parent_reference.index;
   }
   return result;
 }
@@ -346,7 +346,7 @@ character_retreat_properties *character_definition_retreat_multi_properties_get(
       }
       break;
     }
-    definition_index = definition->parent_character.index;
+    definition_index = definition->parent_reference.index;
   }
   return result;
 }
@@ -370,7 +370,7 @@ character_presearch_properties *character_definition_presearch_multi_properties_
       }
       break;
     }
-    definition_index = definition->parent_character.index;
+    definition_index = definition->parent_reference.index;
   }
   return result;
 }
@@ -392,7 +392,7 @@ character_search_properties *character_definition_search_multi_properties_get(lo
         result = (character_search_properties *)definition->search_properties.address;
       break;
     }
-    tag_index = definition->parent_character.index;
+    tag_index = definition->parent_reference.index;
   }
   return result;
 }
@@ -402,7 +402,7 @@ character_search_properties *character_definition_search_multi_properties_get(lo
 extern "C" void actor_update_emotion(unsigned short actor_index)
 {
   actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-  short level = actor->situation.best_prop_class;
+  short level = actor->situation.highest_prop_class;
   actor->activity_scariness = 0.0f;
   s_game_globals *globals = global_game_globals;
   if (globals != 0 && globals->ai_globals.s_tag_block::count > 0) {
@@ -412,10 +412,10 @@ extern "C" void actor_update_emotion(unsigned short actor_index)
       float second = 0.25f;
       character_vitality_properties *vitality = character_definition_vitality_properties_get(actor->character_index);
       if (vitality != 0) {
-        if (vitality->shield_damage_threshold > 0.0f)
-          first = vitality->shield_damage_threshold;
-        if (vitality->recoverable_damage_threshold > 0.0f)
-          second = vitality->recoverable_damage_threshold;
+        if (vitality->extended_body_damage_threshold > 0.0f)
+          first = vitality->extended_body_damage_threshold;
+        if (vitality->extended_shield_damage_threshold > 0.0f)
+          second = vitality->extended_shield_damage_threshold;
       }
       if (actor->body_damage > first)
         actor->activity_scariness = ai->danger_extended_body_damage;
@@ -463,7 +463,7 @@ character_vitality_properties *character_definition_vitality_properties_get(long
       result = (character_vitality_properties *)definition->vitality_properties.address;
       break;
     }
-    tag_index = definition->parent_character.index;
+    tag_index = definition->parent_reference.index;
   }
   return result;
 }
@@ -478,7 +478,7 @@ character_morph_properties *character_definition_morph_properties_get(long tag_i
       result = (character_morph_properties *)definition->morph_properties.address;
       break;
     }
-    tag_index = definition->parent_character.index;
+    tag_index = definition->parent_reference.index;
   }
   return result;
 }
@@ -502,7 +502,7 @@ character_swarm_properties *character_definition_swarm_multi_properties_get(long
       }
       break;
     }
-    definition_index = definition->parent_character.index;
+    definition_index = definition->parent_reference.index;
   }
   return result;
 }
@@ -524,7 +524,7 @@ character_ready_properties *character_definition_ready_multi_properties_get(long
         result = (character_ready_properties *)definition->ready_properties.address;
       break;
     }
-    definition_index = definition->parent_character.index;
+    definition_index = definition->parent_reference.index;
   }
   return result;
 }
@@ -546,7 +546,7 @@ character_combatform_properties *character_definition_combatform_multi_propertie
         result = (character_combatform_properties *)definition->combatform_properties.address;
       break;
     }
-    definition_index = definition->parent_character.index;
+    definition_index = definition->parent_reference.index;
   }
   return result;
 }
@@ -579,7 +579,7 @@ s_mode_entry *actor_perception_properties_get(int actor_index)
         result = (s_mode_entry *)definition->perception_properties.address;
         break;
       }
-      definition_index = definition->parent_character.index;
+      definition_index = definition->parent_reference.index;
     } while (definition_index != -1);
   }
   return result;

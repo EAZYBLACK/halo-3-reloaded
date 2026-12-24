@@ -299,8 +299,8 @@ void machine_place(long object_index, s_scenario_machine *scenario_machine)
         machine->machine_flags.set(_machine_flag_5, true);
     if ((scenario_machine->flags & 64) != 0)
         machine->machine_flags.set(_machine_flag_7, true);
-    machine->object_flag_bits().set(_object_data_flag_22, false);
-    machine->object_flag_bits().set(_object_data_flag_23, false);
+    machine->object_flag_bits().set(_object_static_pathfinding_bit, false);
+    machine->object_flag_bits().set(_object_dynamic_pathfinding_disabled_bit, false);
     long definition_index = machine->definition_index;
     short policy = 3;
     switch (scenario_machine->pathfinding_policy)
@@ -338,12 +338,12 @@ void machine_place(long object_index, s_scenario_machine *scenario_machine)
     {
     case 0:
     case 3:
-        machine->object_flag_bits().set(_object_data_flag_23, true);
+        machine->object_flag_bits().set(_object_dynamic_pathfinding_disabled_bit, true);
         break;
     case 1:
-        machine->object_flag_bits().set(_object_data_flag_22, true);
+        machine->object_flag_bits().set(_object_static_pathfinding_bit, true);
         object_refresh_reference_frames(object_index);
-        machine->object_flag_bits().set(_object_data_flag_23, true);
+        machine->object_flag_bits().set(_object_dynamic_pathfinding_disabled_bit, true);
         break;
     }
     object_update_collision_culling(object_index);
@@ -363,8 +363,8 @@ bool machine_new(long object_index, object_placement_data *placement, bool *out_
         (s_machine_datum *)object_get_and_verify_type(object_index, 128);
     const s_machine_definition *definition =
         (const s_machine_definition *)tag_get('mach', machine->definition_index);
-    machine->object_flag_bits().set(_object_data_flag_12, machine_definition_flag_test(definition, 2));
-    machine->object_flag_bits().set(_object_data_flag_13, machine_definition_flag_test(definition, 2));
+    machine->object_flag_bits().set(_object_static_lighting_recompute_bit, machine_definition_flag_test(definition, 2));
+    machine->object_flag_bits().set(_object_static_lighting_raycast_sideways_bit, machine_definition_flag_test(definition, 2));
     machine->pathfinding_object_index = -1;
     machine->pathfinding_count = 0;
     machine->pathfinding_bsp_index = -1;

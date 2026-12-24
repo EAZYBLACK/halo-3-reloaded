@@ -52,9 +52,9 @@ void c_bitstream::begin_writing(long data_size_alignment, long debug_mode, bool 
     m_current.current_stream_bit_position = 0;
     m_current.current_memory_bit_position = 0;
     m_position_stack_depth = 0;
-    m_error_occurred = false;
+    m_data_error_detected = false;
     m_current.next_data = m_data;
-    m_encoded_value_bits = 0;
+    m_potential_bit_position = 0;
     m_current.window = 0;
     m_current.window_bits_used = 0;
     m_number_of_bits_rewound = 0;
@@ -109,7 +109,7 @@ static __forceinline unsigned int bitstream_ustrnlen(const unsigned short *strin
 void c_bitstream::write_string_wchar_remapped(const char *name, const unsigned short *string, long max_string_length)
 {
     unsigned long length = bitstream_ustrnlen(string, max_string_length);
-    m_encoded_value_bits += (length ? max_string_length : 1) * 7;
+    m_potential_bit_position += (length ? max_string_length : 1) * 7;
     bool valid = true;
     for (long index = 0; index < max_string_length; index++) {
         unsigned short character = string[index];
@@ -212,7 +212,7 @@ __forceinline void c_bitstream::write_logarithmic_quantized_real(const char *nam
 {
     long quantized_value = quantize_real((float)log((double)value), (float)log((double)min_value), (float)log((double)max_value), size_in_bits, false, false);
     write_integer(name, quantized_value, size_in_bits);
-    m_encoded_value_bits += size_in_bits;
+    m_potential_bit_position += size_in_bits;
 }
 
 // @address 0x2312d8 ?write_vector@c_bitstream@@QAAXPBDPBTreal_vector3d@@MMJ@Z
@@ -249,7 +249,7 @@ void c_bitstream::write_axes(const char *name, const real_vector3d *forward, con
     }
     long encoded = quantize_real(axes_to_angle_internal(forward, &quantized_up), -k_bitstream_pi, k_bitstream_pi, 8, true, false);
     write_integer("forward-angle", encoded, 8);
-    m_encoded_value_bits += 8;
+    m_potential_bit_position += 8;
 }
 
 // @address 0x231518 ?read_string_wchar@c_bitstream@@QAAXPBDPAGJ@Z
@@ -264,7 +264,7 @@ void c_bitstream::read_string_wchar(const char *name, unsigned short *string, lo
   }
   if (index >= max_string_length) {
     string[max_string_length - 1] = 0;
-    m_error_occurred = true;
+    m_data_error_detected = true;
   }
 }
 
@@ -291,7 +291,7 @@ void c_bitstream::read_string_wchar_remapped(const char *name, unsigned short *s
   }
   if (index >= max_string_length) {
     string[max_string_length - 1] = 0;
-    m_error_occurred = true;
+    m_data_error_detected = true;
   }
 }
 
@@ -414,8 +414,8 @@ void c_bitstream::reset(long state)
   m_current.current_stream_bit_position = 0;
   m_current.current_memory_bit_position = 0;
   m_position_stack_depth = 0;
-  m_error_occurred = false;
-  m_encoded_value_bits = 0;
+  m_data_error_detected = false;
+  m_potential_bit_position = 0;
   m_current.window = 0;
   m_current.window_bits_used = 0;
   m_current.next_data = m_data;
@@ -443,7 +443,7 @@ void c_bitstream::reset(long state)
     m_current.window = value;
     if ((long)(value >> 32) == 'debg') {
       read_value_internal(32);
-      m_error_occurred = true;
+      m_data_error_detected = true;
     }
   }
 }

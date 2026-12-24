@@ -84,7 +84,7 @@ void calculate_influence_boundary_geometry(s_multiplayer_object_boundary_geometr
         local.initialize_from_object_definition_and_scenario_placement(definition_index, geometry_definition, 0);
         float value = (float)(short)g_game_engine_vip_variant->m_influence_radius;
         local.box_length = value;
-        local.box_width = value;
+        local.boundary_width_or_radius = value;
         multiplayer_object_calculate_boundary_geometry_from_properties(target_object_index, &local, out_geometry_data, false);
     }
 }
@@ -97,63 +97,63 @@ void s_multiplayer_object_properties::initialize_from_object_definition_and_scen
     flags = definition->flags;
     object_type = definition->object_type;
     boundary_shape = definition->boundary_shape;
-    remapping_policy = _multiplayer_object_remapping_policy_none;
+    remapping_policy = _object_remapping_default;
     teleporter_channel = _teleporter_channel_default;
     passability = definition->passability;
-    symmetry = _game_engine_symmetric_placement_default;
+    game_engine_symmetric_placement = _game_engine_symmetric_placement_default;
     game_engine_flags = definition->game_engine_flags;
     if (game_engine_flags.is_empty())
         game_engine_flags.set_unsafe(0x3ff);
     team_designator.m_storage = 8;
-    spawn_sequence = -1;
-    minimum_count = 0;
-    maximum_count = -1;
-    spawn_timer_mode = definition->spawn_timer_mode;
+    spawn_order = -1;
+    quota_minimum = 0;
+    quota_maximum = -1;
+    spawn_timer_type = definition->default_spawn_timer_type;
     spawn_time = definition->spawn_time;
     abandon_time = definition->abandon_time;
-    box_width = definition->box_width;
+    boundary_width_or_radius = definition->boundary_width_or_radius;
     box_length = definition->box_length;
-    box_height = definition->box_height;
-    box_top = definition->box_top;
-    boundary_size = definition->boundary_size;
+    boundary_positive_height = definition->boundary_positive_height;
+    boundary_negative_height = definition->boundary_negative_height;
+    boundary_size = definition->respawn_weight;
     boundary_rotation = 0.0f;
-    boundary_inner_radius = definition->boundary_inner_radius;
-    boundary_outer_radius = definition->boundary_outer_radius;
+    flag_away_respawn_influencer_weight = definition->flag_away_respawn_weight;
+    flag_at_home_respawn_influencer_weight = definition->flag_at_home_respawn_weight;
     boundary_center_marker = definition->boundary_center_marker;
     spawn_marker_name = definition->spawn_marker_name;
-    boundary_effect = definition->boundary_effect.index;
+    spawned_object_definition_index = definition->spawned_object_reference.index;
     boundary_material = definition->boundary_material;
     if (placement)
     {
-        flags.set(_multiplayer_object_spawn_at_start, placement->spawn_flags.test(_multiplayer_object_placement_spawn_at_start));
-        flags.set(_multiplayer_object_spawn_on_disturbance, placement->spawn_flags.test(_multiplayer_object_placement_spawn_on_disturbance));
-        boundary_shape = multiplayer_game_objects_enum_in_range(placement->boundary_shape) &&
-            placement->boundary_shape != _multiplayer_object_boundary_shape_unused
-            ? placement->boundary_shape : boundary_shape;
+        flags.set(_multiplayer_object_unique_spawn_bit, placement->spawn_flags.test(_placement_unique_spawn_bit));
+        flags.set(_multiplayer_object_not_initially_placed_bit, placement->spawn_flags.test(_placement_not_initially_placed_bit));
+        boundary_shape = multiplayer_game_objects_enum_in_range(placement->override_shape) &&
+            placement->override_shape != _multiplayer_object_boundary_shape_unused
+            ? placement->override_shape : boundary_shape;
         remapping_policy = placement->remapping_policy;
         teleporter_channel = placement->teleporter_channel;
-        symmetry = placement->symmetry;
+        game_engine_symmetric_placement = placement->game_engine_symmetric_placement;
         const bool &placement_flags_valid = multiplayer_game_objects_flags_valid(placement->game_engine_flags);
         if (placement_flags_valid && !placement->game_engine_flags.is_empty())
             game_engine_flags = placement->game_engine_flags;
         team_designator = placement->team_designator;
-        spawn_sequence = placement->spawn_sequence;
-        minimum_count = placement->minimum_count;
-        maximum_count = placement->maximum_count;
+        spawn_order = placement->spawn_order;
+        quota_minimum = placement->quota_minimum;
+        quota_maximum = placement->quota_maximum;
         if (placement->spawn_time > 0)
             spawn_time = placement->spawn_time;
         if (placement->abandon_time != 0)
             abandon_time = placement->abandon_time;
-        if (fabsf(placement->box_width) > 0.001f)
-            box_width = placement->box_width;
+        if (fabsf(placement->override_boundary_width_or_radius) > 0.001f)
+            boundary_width_or_radius = placement->override_boundary_width_or_radius;
         if (fabsf(placement->box_length) > 0.001f)
             box_length = placement->box_length;
-        if (fabsf(placement->box_height) > 0.001f)
-            box_height = placement->box_height;
-        if (fabsf(placement->box_top) > 0.001f)
-            box_top = placement->box_top;
-        if (fabsf(placement->boundary_size) > multiplayer_game_objects_boundary_size_epsilon)
-            boundary_size = placement->boundary_size;
+        if (fabsf(placement->override_boundary_positive_height) > 0.001f)
+            boundary_positive_height = placement->override_boundary_positive_height;
+        if (fabsf(placement->override_boundary_negative_height) > 0.001f)
+            boundary_negative_height = placement->override_boundary_negative_height;
+        if (fabsf(placement->respawn_weight) > multiplayer_game_objects_boundary_size_epsilon)
+            boundary_size = placement->respawn_weight;
     }
     standard_shader = definition->standard_shader.index;
     opaque_shader = definition->opaque_shader.index;
@@ -186,21 +186,21 @@ void s_multiplayer_object_properties::validate_and_report(long definition_index)
     if (boundary_shape.m_storage < 0 || boundary_shape.m_storage >= 4)
         boundary_shape = _multiplayer_object_boundary_shape_unused;
     if (remapping_policy.m_storage < 0 || remapping_policy.m_storage >= 3)
-        remapping_policy = _multiplayer_object_remapping_policy_none;
+        remapping_policy = _object_remapping_default;
     if (teleporter_channel.m_storage >= 26)
         teleporter_channel = _teleporter_channel_default;
     const bool &passability_valid = multiplayer_game_objects_flags_valid(passability);
     if (!passability_valid)
         passability.clear();
-    if (symmetry.m_storage >= 3)
-        symmetry = _game_engine_symmetric_placement_default;
+    if (game_engine_symmetric_placement.m_storage >= 3)
+        game_engine_symmetric_placement = _game_engine_symmetric_placement_default;
     const bool &game_engine_flags_valid = multiplayer_game_objects_flags_valid(game_engine_flags);
     if (!game_engine_flags_valid)
         game_engine_flags.clear();
     if (team_designator.m_storage >= 9)
         team_designator.m_storage = 0;
-    if (spawn_timer_mode.m_storage < 0 || spawn_timer_mode.m_storage >= 2)
-        spawn_timer_mode = _multiplayer_object_spawn_timer_default;
+    if (spawn_timer_type.m_storage < 0 || spawn_timer_type.m_storage >= 2)
+        spawn_timer_type = _multiplayer_object_spawn_timer_default;
 }
 
 void multiplayer_get_spawn_object_position_and_facing_vectors(long object_index, real_point3d *position, real_vector3d *forward, real_vector3d *up)
@@ -233,14 +233,14 @@ void multiplayer_get_spawn_object_position_and_facing_vectors(long object_index,
 static __forceinline bool multiplayer_game_objects_point_in_sphere_boundary(
     const real_point3d *point, const s_multiplayer_object_boundary_geometry_data *boundary)
 {
-    return collision_point_in_sphere(point, &boundary->matrix.position, boundary->radius);
+    return collision_point_in_sphere(point, &boundary->boundary_transform.position, boundary->radius);
 }
 
 static __forceinline bool multiplayer_game_objects_point_in_cylinder_boundary(
     const real_point3d *point, const s_multiplayer_object_boundary_geometry_data *boundary)
 {
-    if (collision_point_in_sphere(point, &boundary->matrix.position, boundary->radius))
-        return ::collision_point_in_cylinder(point, &boundary->matrix,
+    if (collision_point_in_sphere(point, &boundary->boundary_transform.position, boundary->radius))
+        return ::collision_point_in_cylinder(point, &boundary->boundary_transform,
             boundary->width, boundary->height + (float)fabs(boundary->neg_height), (float *)(0));
     else
         return false;
@@ -248,9 +248,9 @@ static __forceinline bool multiplayer_game_objects_point_in_cylinder_boundary(
 
 static __forceinline bool multiplayer_game_objects_point_in_box_boundary(const real_point3d *point, const s_multiplayer_object_boundary_geometry_data *boundary)
 {
-    if (collision_point_in_sphere(point, &boundary->matrix.position, boundary->radius))
-        return ::collision_point_in_box(point, &boundary->matrix, boundary->width,
-            boundary->depth, boundary->height + (float)fabs(boundary->neg_height));
+    if (collision_point_in_sphere(point, &boundary->boundary_transform.position, boundary->radius))
+        return ::collision_point_in_box(point, &boundary->boundary_transform, boundary->width,
+            boundary->box_length, boundary->height + (float)fabs(boundary->neg_height));
     else
         return false;
 }
@@ -258,7 +258,7 @@ static __forceinline bool multiplayer_game_objects_point_in_box_boundary(const r
 bool point_in_multiplayer_object_boundary(const real_point3d *point, const s_multiplayer_object_boundary_geometry_data *boundary)
 {
     bool result = false;
-    switch (boundary->type)
+    switch (boundary->shape)
     {
     case 1:
         result = multiplayer_game_objects_point_in_sphere_boundary(point, boundary);
@@ -293,21 +293,21 @@ bool player_in_multiplayer_object_boundary(long player_index, const s_multiplaye
 static __forceinline void multiplayer_game_objects_calculate_sphere_boundary_geometry(
     const s_multiplayer_object_properties *multiplayer_object_properties, s_multiplayer_object_boundary_geometry_data *boundary_geometry)
 {
-    boundary_geometry->radius = multiplayer_object_properties->box_width;
+    boundary_geometry->radius = multiplayer_object_properties->boundary_width_or_radius;
 }
 
 static __forceinline void multiplayer_game_objects_calculate_cylinder_boundary_geometry(
     const s_multiplayer_object_properties *multiplayer_object_properties, s_multiplayer_object_boundary_geometry_data *boundary_geometry)
 {
     real_vector3d up;
-    float height = (float)fabs(multiplayer_object_properties->box_height);
-    float depth = (float)fabs(multiplayer_object_properties->box_top);
+    float height = (float)fabs(multiplayer_object_properties->boundary_positive_height);
+    float depth = (float)fabs(multiplayer_object_properties->boundary_negative_height);
     float total_height = depth + height;
     float offset = height - total_height * 0.5f;
-    float radius = multiplayer_object_properties->box_width;
+    float radius = multiplayer_object_properties->boundary_width_or_radius;
 
-    matrix4x3_transform_vector(&boundary_geometry->matrix, global_up3d, &up);
-    point_from_line3d(&boundary_geometry->matrix.position, &up, offset, &boundary_geometry->matrix.position);
+    matrix4x3_transform_vector(&boundary_geometry->boundary_transform, global_up3d, &up);
+    point_from_line3d(&boundary_geometry->boundary_transform.position, &up, offset, &boundary_geometry->boundary_transform.position);
 
     float maximum_height = height > depth ? height : depth;
     boundary_geometry->radius = maximum_height + radius + total_height;
@@ -319,27 +319,27 @@ void multiplayer_object_calculate_boundary_geometry_from_properties(long object_
     bool)
 {
     memset(boundary_geometry, 0, sizeof(*boundary_geometry));
-    boundary_geometry->type = multiplayer_object_properties->boundary_shape;
+    boundary_geometry->shape = multiplayer_object_properties->boundary_shape;
     boundary_geometry->shader = multiplayer_object_properties->standard_shader;
-    boundary_geometry->width = multiplayer_object_properties->box_width;
-    boundary_geometry->depth = multiplayer_object_properties->box_length;
-    boundary_geometry->height = multiplayer_object_properties->box_height;
-    boundary_geometry->neg_height = multiplayer_object_properties->box_top;
-    ::object_get_world_matrix(object_index, &boundary_geometry->matrix);
+    boundary_geometry->width = multiplayer_object_properties->boundary_width_or_radius;
+    boundary_geometry->box_length = multiplayer_object_properties->box_length;
+    boundary_geometry->height = multiplayer_object_properties->boundary_positive_height;
+    boundary_geometry->neg_height = multiplayer_object_properties->boundary_negative_height;
+    ::object_get_world_matrix(object_index, &boundary_geometry->boundary_transform);
 
     if (multiplayer_object_properties->boundary_center_marker != -1 && multiplayer_object_properties->boundary_center_marker != 0)
     {
         object_marker marker;
         if (internal_object_get_markers_by_string_id(object_index, multiplayer_object_properties->boundary_center_marker, &marker, 1, true) > 0)
-            boundary_geometry->matrix.position = marker.matrix.position;
+            boundary_geometry->boundary_transform.position = marker.matrix.position;
     }
 
-    boundary_geometry->matrix.scale = 1.0f;
+    boundary_geometry->boundary_transform.scale = 1.0f;
     if ((bool)(_rotl(multiplayer_object_properties->flags, 30) & 1))
     {
-        boundary_geometry->matrix.forward = *global_forward3d;
-        boundary_geometry->matrix.left = *global_left3d;
-        boundary_geometry->matrix.up = *global_up3d;
+        boundary_geometry->boundary_transform.forward = *global_forward3d;
+        boundary_geometry->boundary_transform.left = *global_left3d;
+        boundary_geometry->boundary_transform.up = *global_up3d;
     }
 
     switch (multiplayer_object_properties->boundary_shape)
@@ -360,18 +360,18 @@ void multiplayer_object_calculate_box_boundary_geometry(
     const s_multiplayer_object_properties *multiplayer_object_properties, s_multiplayer_object_boundary_geometry_data *boundary_geometry)
 {
     real_vector3d up;
-    float width = multiplayer_object_properties->box_width;
+    float width = multiplayer_object_properties->boundary_width_or_radius;
     float length = multiplayer_object_properties->box_length;
-    float height = (float)fabs(multiplayer_object_properties->box_height);
-    float depth = (float)fabs(multiplayer_object_properties->box_top);
+    float height = (float)fabs(multiplayer_object_properties->boundary_positive_height);
+    float depth = (float)fabs(multiplayer_object_properties->boundary_negative_height);
     float half_extent = (depth + height) * 0.5f;
     float offset = height - half_extent;
 
-    matrix4x3_transform_vector(&boundary_geometry->matrix, global_up3d, &up);
-    point_from_line3d(&boundary_geometry->matrix.position, &up, offset, &boundary_geometry->matrix.position);
+    matrix4x3_transform_vector(&boundary_geometry->boundary_transform, global_up3d, &up);
+    point_from_line3d(&boundary_geometry->boundary_transform.position, &up, offset, &boundary_geometry->boundary_transform.position);
 
-    float x = (float)fabs(width) * 0.5f + boundary_geometry->matrix.position.x;
-    float y = (float)fabs(length) * 0.5f + boundary_geometry->matrix.position.y;
-    float z = boundary_geometry->matrix.position.z + half_extent;
+    float x = (float)fabs(width) * 0.5f + boundary_geometry->boundary_transform.position.x;
+    float y = (float)fabs(length) * 0.5f + boundary_geometry->boundary_transform.position.y;
+    float z = boundary_geometry->boundary_transform.position.z + half_extent;
     boundary_geometry->radius = sqrtf(x * x + (z * z + y * y)) + (float)fabs(offset);
 }

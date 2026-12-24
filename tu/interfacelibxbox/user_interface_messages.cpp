@@ -173,12 +173,12 @@ c_controller_input_message::c_controller_input_message(long screen_name, e_contr
     m_event_type = event_type;
     m_component = component;
     m_event_value = event_value;
-    m_handled = false;
+    m_from_automation = false;
 }
 
 // @address 0x49a498 ??0c_xenon_message@@QAA@W4e_controller_index@@W4e_xenon_message_type@0@J@Z
 c_xenon_message::c_xenon_message(e_controller_index controller, e_xenon_message_type xenon_message_type, long event_value)
-    : c_message(_ui_xenon, -1, _controller_none, _window_none)
+    : c_message(_message_type_xenon, -1, _controller_none, _window_none)
 {
     m_xenon_message_type = xenon_message_type;
     m_event_value = event_value;
@@ -249,8 +249,8 @@ c_load_in_progress_screen_message::c_load_in_progress_screen_message(e_controlle
 {
     m_title = title;
     m_message = message;
-    m_respond_to_controller_events = true;
-    m_show_progress = false;
+    m_blocking = true;
+    m_loaded_manually = false;
     m_applies_even_to_codeless_screens = true;
 }
 
@@ -268,8 +268,8 @@ c_load_in_progress_screen_message::c_load_in_progress_screen_message(long screen
     __assume(show_progress == 1);
     m_title = title;
     m_message = message;
-    m_respond_to_controller_events = respond_to_controller_events;
-    m_show_progress = show_progress;
+    m_blocking = respond_to_controller_events;
+    m_loaded_manually = show_progress;
     m_applies_even_to_codeless_screens = true;
 }
 
@@ -278,9 +278,9 @@ void c_load_in_progress_screen_message::apply_initial_state(c_gui_screen_widget 
 {
     c_gui_screen_in_progress *in_progress_screen = static_cast<c_gui_screen_in_progress *>(screen);
     in_progress_screen->setup(m_title, m_message);
-    if (!m_respond_to_controller_events)
+    if (!m_blocking)
         screen->set_responds_to_controller_events(false);
-    in_progress_screen->set_show_progress(m_show_progress);
+    in_progress_screen->set_show_progress(m_loaded_manually);
 }
 
 // Unexpected notifications only log in debug builds ("ui: XNotifyGetNext() unexpected ...").
@@ -361,13 +361,13 @@ void update_xenon_messages()
                 switch ((long)parameter)
                 {
                 case XONLINE_S_LOGON_CONNECTION_ESTABLISHED:
-                    network_session_interface_handle_message(_session_network_message_online_connected);
+                    network_session_interface_handle_message(_network_message_connected_to_live);
                     break;
                 case XONLINE_S_LOGON_DISCONNECTED:
-                    network_session_interface_handle_message(_session_network_message_online_disconnected);
+                    network_session_interface_handle_message(_network_message_all_players_signed_out);
                     break;
                 case XONLINE_E_LOGON_CONNECTION_LOST:
-                    network_session_interface_handle_message(_session_network_message_online_duplicate_logon);
+                    network_session_interface_handle_message(_network_message_lost_connection_to_live);
                     break;
                 case XONLINE_E_LOGON_KICKED_BY_DUPLICATE_LOGON:
                     g_gui_error_manager.post_error_with_custom_message(0x2002f, 0, 0, k_any_controller, false, true);

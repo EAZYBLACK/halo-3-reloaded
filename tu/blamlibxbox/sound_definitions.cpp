@@ -202,7 +202,7 @@ static __forceinline const s_sound_permutation_dialogue_info *sound_definitions_
 static __forceinline const unsigned char *sound_definitions_get_mouth_aperture(long sound_index, const s_sound_permutation_dialogue_info *info, short index)
 {
     s_sound_encoded_dialogue_section *section = sound_definitions_get_encoded_dialogue(sound_index);
-    return &((const unsigned char *)section->mouth_aperture.address)[info->mouth_aperture_offset + index];
+    return &((const unsigned char *)section->encoded_data.address)[info->mouth_data_offset + index];
 }
 static __forceinline float sound_definitions_pitch_from_cents(float cents)
 {
@@ -246,11 +246,11 @@ float sound_permutation_get_real_mouth_aperture(long sound_index, short pitch_ra
     {
         s_cache_file_sound_permutation *permutation = sound_definitions_get_permutation(pitch_range, permutation_index);
         const s_sound_permutation_dialogue_info *dialogue_info = sound_definitions_get_dialogue_info(sound_index, permutation->dialogue_info_index);
-        if (dialogue_info->mouth_aperture_count > 0)
+        if (dialogue_info->mouth_data_size > 0)
         {
-            mouth_aperture_index = (short)((mouth_aperture_index > 0 ? mouth_aperture_index : 0) < dialogue_info->mouth_aperture_count - 1
+            mouth_aperture_index = (short)((mouth_aperture_index > 0 ? mouth_aperture_index : 0) < dialogue_info->mouth_data_size - 1
                     ? (mouth_aperture_index > 0 ? mouth_aperture_index : 0)
-                    : dialogue_info->mouth_aperture_count - 1);
+                    : dialogue_info->mouth_data_size - 1);
             return (float)*sound_definitions_get_mouth_aperture(sound_index, dialogue_info, mouth_aperture_index) * (1.0f / 255.0f);
         }
     }

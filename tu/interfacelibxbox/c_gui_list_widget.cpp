@@ -115,15 +115,15 @@ void c_gui_list_widget::update(unsigned long current_milliseconds)
     }
     bool has_previous = this->list_has_more_elements_preceeding();
     bool has_following = this->list_has_more_elements_following();
-    if (this->m_more_items_preceeding_indicator != 0 && (this->m_last_scroll_direction == 2 || this->m_last_scroll_direction == 4)) {
-        ((c_gui_widget *)this->m_more_items_preceeding_indicator)->start_animation_at_time((e_animation_state)(20 + !has_previous), (unsigned long)-1, false);
+    if (this->m_more_items_preceeding_bitmap != 0 && (this->m_last_scroll_direction == 2 || this->m_last_scroll_direction == 4)) {
+        ((c_gui_widget *)this->m_more_items_preceeding_bitmap)->start_animation_at_time((e_animation_state)(20 + !has_previous), (unsigned long)-1, false);
     }
-    if (this->m_more_items_following_indicator != 0 && (this->m_last_scroll_direction == 1 || this->m_last_scroll_direction == 3)) {
-        ((c_gui_widget *)this->m_more_items_following_indicator)->start_animation_at_time((e_animation_state)(20 + !has_following), (unsigned long)-1, false);
+    if (this->m_more_items_following_bitmap != 0 && (this->m_last_scroll_direction == 1 || this->m_last_scroll_direction == 3)) {
+        ((c_gui_widget *)this->m_more_items_following_bitmap)->start_animation_at_time((e_animation_state)(20 + !has_following), (unsigned long)-1, false);
     }
 #if !defined(_XBOX) || defined(__clang__)
-    list_indicator_end_no_additional_items(this->m_more_items_preceeding_indicator, has_previous);
-    list_indicator_end_no_additional_items(this->m_more_items_following_indicator, has_following);
+    list_indicator_end_no_additional_items(this->m_more_items_preceeding_bitmap, has_previous);
+    list_indicator_end_no_additional_items(this->m_more_items_following_bitmap, has_following);
 #endif
     this->m_last_scroll_direction = 0;
     if (this->m_is_submenu_that_needs_disposal) {
@@ -222,16 +222,16 @@ void c_gui_list_widget::create_and_add_additional_items_indicators_bitmaps()
     block.bitmap_widget_template.index = -1;
     if (this->m_definition.more_items_preceeding_bitmap_index != -1) {
         memcpy(&block.definition, tag_get('bmp3', this->m_definition.more_items_preceeding_bitmap_index), sizeof(block.definition));
-        this->m_more_items_preceeding_indicator = this->create_and_add_child_bitmap_widget(&block);
+        this->m_more_items_preceeding_bitmap = this->create_and_add_child_bitmap_widget(&block);
     }
     if (this->m_definition.more_items_following_bitmap_index != -1) {
         memcpy(&block.definition, tag_get('bmp3', this->m_definition.more_items_following_bitmap_index), sizeof(block.definition));
-        this->m_more_items_following_indicator = this->create_and_add_child_bitmap_widget(&block);
+        this->m_more_items_following_bitmap = this->create_and_add_child_bitmap_widget(&block);
     }
-    if (this->m_more_items_preceeding_indicator != 0)
-        ((c_gui_widget *)this->m_more_items_preceeding_indicator)->set_visible(false);
-    if (this->m_more_items_following_indicator != 0)
-        ((c_gui_widget *)this->m_more_items_following_indicator)->set_visible(false);
+    if (this->m_more_items_preceeding_bitmap != 0)
+        ((c_gui_widget *)this->m_more_items_preceeding_bitmap)->set_visible(false);
+    if (this->m_more_items_following_bitmap != 0)
+        ((c_gui_widget *)this->m_more_items_following_bitmap)->set_visible(false);
 }
 
 // @address 0x4fc360 ?get_item_count@c_gui_list_widget@@QAAJ_N@Z
@@ -522,7 +522,7 @@ void c_gui_list_widget::get_child_list_item_text_bounds(c_font_cache *font_cache
 void c_gui_list_widget::offset_horizontal_list_item_indicators()
 {
     c_gui_list_widget *self = this;
-    if (self->m_more_items_following_indicator == 0 && self->m_more_items_preceeding_indicator == 0)
+    if (self->m_more_items_following_bitmap == 0 && self->m_more_items_preceeding_bitmap == 0)
         return;
     bool update_indicators = (self->m_definition.flags & 16) != 0;
     if (update_indicators) {
@@ -535,23 +535,23 @@ void c_gui_list_widget::offset_horizontal_list_item_indicators()
         c_font_cache font_cache;
         ((c_gui_list_widget *)self)->get_child_list_item_text_bounds(&font_cache, &bounds, &all_text_precached);
         bool visible = all_text_precached;
-        if (self->m_more_items_preceeding_indicator != 0) {
-            s_animation_transform state = *self->m_more_items_preceeding_indicator->get_animated_state();
-            ((c_gui_widget *)self->m_more_items_preceeding_indicator)->set_full_animation_state((const s_animation_transform *)&state, false);
-            ((c_gui_widget *)self->m_more_items_preceeding_indicator)->set_visible(visible);
+        if (self->m_more_items_preceeding_bitmap != 0) {
+            s_animation_transform state = *self->m_more_items_preceeding_bitmap->get_animated_state();
+            ((c_gui_widget *)self->m_more_items_preceeding_bitmap)->set_full_animation_state((const s_animation_transform *)&state, false);
+            ((c_gui_widget *)self->m_more_items_preceeding_bitmap)->set_visible(visible);
         }
-        if (self->m_more_items_following_indicator != 0) {
-            s_animation_transform state = *self->m_more_items_following_indicator->get_animated_state();
+        if (self->m_more_items_following_bitmap != 0) {
+            s_animation_transform state = *self->m_more_items_following_bitmap->get_animated_state();
             state.position.x += (float)(bounds.x1 - bounds.x0);
-            ((c_gui_widget *)self->m_more_items_following_indicator)->set_full_animation_state((const s_animation_transform *)&state, false);
-            ((c_gui_widget *)self->m_more_items_following_indicator)->set_visible(visible);
+            ((c_gui_widget *)self->m_more_items_following_bitmap)->set_full_animation_state((const s_animation_transform *)&state, false);
+            ((c_gui_widget *)self->m_more_items_following_bitmap)->set_visible(visible);
         }
         return;
     }
-    if (self->m_more_items_preceeding_indicator != 0)
-        ((c_gui_widget *)self->m_more_items_preceeding_indicator)->set_visible(true);
-    if (self->m_more_items_following_indicator != 0)
-        ((c_gui_widget *)self->m_more_items_following_indicator)->set_visible(true);
+    if (self->m_more_items_preceeding_bitmap != 0)
+        ((c_gui_widget *)self->m_more_items_preceeding_bitmap)->set_visible(true);
+    if (self->m_more_items_following_bitmap != 0)
+        ((c_gui_widget *)self->m_more_items_following_bitmap)->set_visible(true);
 }
 
 s_list_widget_block::s_list_widget_block()
@@ -594,17 +594,17 @@ bool c_gui_list_widget::handle_tab_direction(c_gui_list_item_widget *item, e_lis
     if (screen != 0 && data != 0) {
     long element_handle = -1;
     
-    if (direction == _list_scroll_direction_up) {
+    if (direction == _list_scroll_direction_forward) {
         element_handle = data->get_next_element_handle(item->get_element_handle());
         if (element_handle == -1 && (_rotl(m_definition.flags, 32 - 5) & 1) != 0)
             element_handle = data->get_first_element_handle();
-    } else if (direction == _list_scroll_direction_left) {
+    } else if (direction == _list_scroll_direction_backward) {
         element_handle = data->get_previous_element_handle(item->get_element_handle());
         if (element_handle == -1 && (_rotl(m_definition.flags, 32 - 5) & 1) != 0) {
             while (data->get_next_element_handle(element_handle) != -1)
                 element_handle = data->get_next_element_handle(element_handle);
         }
-    } else if (direction == _list_scroll_direction_down) {
+    } else if (direction == _list_scroll_direction_page_next) {
         bool is_last_item = gui_widget_get_next_list_item((c_gui_widget *)item, true) == 0;
         bool in_last_row = false;
         long item_index = 0;
@@ -628,7 +628,7 @@ bool c_gui_list_widget::handle_tab_direction(c_gui_list_item_widget *item, e_lis
             element_handle = data->get_next_element_handle(element_handle);
             move_count--;
         }
-    } else if (direction == _list_scroll_direction_right) {
+    } else if (direction == _list_scroll_direction_page_previous) {
         bool is_first_item = gui_widget_get_previous_list_item((c_gui_widget *)item, true) == 0;
         bool in_first_row = false;
         long item_index = 0;
@@ -684,13 +684,13 @@ bool c_gui_list_widget::handle_tab(const c_controller_input_message *message)
                 handled = handle_tab_direction(item, (e_list_scroll_direction)((component - 6 == 0) + 3));
             } else if (!list_tab_scrolls_horizontally(this)) {
                 switch (event) {
-                case 1: handled = handle_tab_direction(item, _list_scroll_direction_left); break;
-                case 3: handled = handle_tab_direction(item, _list_scroll_direction_up); break;
+                case 1: handled = handle_tab_direction(item, _list_scroll_direction_backward); break;
+                case 3: handled = handle_tab_direction(item, _list_scroll_direction_forward); break;
                 }
             } else {
                 switch (event) {
-                case 2: handled = handle_tab_direction(item, _list_scroll_direction_left); break;
-                case 4: handled = handle_tab_direction(item, _list_scroll_direction_up); break;
+                case 2: handled = handle_tab_direction(item, _list_scroll_direction_backward); break;
+                case 4: handled = handle_tab_direction(item, _list_scroll_direction_forward); break;
                 }
             }
         } else {
@@ -698,7 +698,7 @@ bool c_gui_list_widget::handle_tab(const c_controller_input_message *message)
                 int event = message->get_event_type();
                 int component = message->get_component();
                 if (event == 13 && (component == 6 || component == 7))
-                    handle_tab_direction(item, (component == 6) ? _list_scroll_direction_right : _list_scroll_direction_down);
+                    handle_tab_direction(item, (component == 6) ? _list_scroll_direction_page_previous : _list_scroll_direction_page_next);
             }
             handled = handle_grid_tab(item, message->get_event_type());
         }
@@ -729,7 +729,7 @@ void c_gui_list_widget::initialize(const s_list_widget_block *list_widget_block)
         }
         add_definition_fields((const s_list_widget_definition *)&list_widget_block->definition.core, use_defaults);
     }
-    this->m_name = this->m_definition.name;
+    this->m_name = this->m_definition.widget_identifier;
     this->create_and_add_child_list_item_widgets((const s_tag_block *)&this->m_definition.list_items, this->m_definition.skin_index);
     create_and_add_additional_items_indicators_bitmaps();
     c_gui_widget::initialize();
@@ -737,8 +737,8 @@ void c_gui_list_widget::initialize(const s_list_widget_block *list_widget_block)
 
 // @address 0x4fb530 ??0c_gui_list_widget@@QAA@XZ
 c_gui_list_widget::c_gui_list_widget()
-    : c_gui_widget(_gui_list_widget), m_definition(), m_datasource_name(-1), m_more_items_preceeding_indicator(0),
-      m_more_items_following_indicator(0), m_focused_item_index(0), m_last_scroll_direction(0), m_scroll_position(0),
+    : c_gui_widget(_gui_list_widget), m_definition(), m_datasource_name(-1), m_more_items_preceeding_bitmap(0),
+      m_more_items_following_bitmap(0), m_focused_item_index(0), m_last_scroll_direction(0), m_scroll_position(0),
       m_selectable_item_cap_count(-1), m_submenu_owner_list_item(0), m_is_submenu(false), m_is_submenu_that_needs_disposal(false)
 {
 }

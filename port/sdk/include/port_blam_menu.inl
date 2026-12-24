@@ -119,7 +119,7 @@ public:
 
     void reload_assets() override
     {
-        m_core_definition.name = _start_menu_string_start_menu_settings_controls;
+        m_core_definition.widget_identifier = _start_menu_string_start_menu_settings_controls;
         c_gui_screen_widget::reload_assets();
         m_name = id;
     }
@@ -148,7 +148,7 @@ public:
         list->m_datasource_name = rows->get_name();
         add_datasource(rows);
         if (auto *title = (c_gui_text_widget *)get_child_widget(_gui_text_widget, _string_id_title)) {
-            title->definition.string_list = id;
+            title->definition.value_identifier = id;
             title->definition.core.flags |= 0x40; // uppercase, like the localized retail titles
         }
         // Keep the two-column skin, but read live text rather than localized string IDs.
@@ -156,7 +156,7 @@ public:
             for (auto *child = item->get_children(); child; child = child->get_next()) {
                 if (child->get_type() != _gui_text_widget) continue;
                 auto *text = (c_gui_text_widget *)child;
-                if (text->definition.string_list == _string_id_name || text->definition.string_list == k_value)
+                if (text->definition.value_identifier == _string_id_name || text->definition.value_identifier == k_value)
                     text->definition.core.flags = (text->definition.core.flags & ~0x100) | 0x80;
             }
         }
@@ -221,8 +221,8 @@ public:
         if (rows && group) {
             auto *help = static_cast<c_gui_text_widget *>(gui_widget_find_child_by_name(group, _gui_text_widget));
             if (help) {
-                help->definition.string_id = k_items;
-                help->definition.string_list = k_hint;
+                help->definition.value_override_list = k_items;
+                help->definition.value_identifier = k_hint;
                 help->definition.core.flags = (help->definition.core.flags & ~0x100) | 0x80;
             }
         }
@@ -293,7 +293,7 @@ public:
     void reload_assets() override
     {
         // Favourites has fixed category headings. Blam pages are in API order.
-        m_core_definition.name = _start_menu_string_start_menu_file_share;
+        m_core_definition.widget_identifier = _start_menu_string_start_menu_file_share;
         c_gui_screen_widget::reload_assets();
         m_name = BLAM_FILES;
     }
@@ -311,7 +311,7 @@ public:
     {
         browser = &browsers[get_any_responding_controller()];
         m_owner_xuid = 0;
-        m_player_xuid = m_enumerator.m_owner_xuid = (unsigned __int64)-256;
+        m_player_xuid = m_enumerator.m_share_xuid = (unsigned __int64)-256;
         m_quota_used = NONE;
         m_content_available = true;
         m_content_busy = false;
@@ -378,10 +378,10 @@ public:
 
     void populate()
     {
-        memset(m_enumerator.m_slots, 0, sizeof(m_enumerator.m_slots));
+        memset(m_enumerator.m_online_files, 0, sizeof(m_enumerator.m_online_files));
         unsigned count = browser->state > 0 ? browser->page.count : 0;
         for (unsigned i = 0; i < count; ++i) {
-            auto &slot = m_enumerator.m_slots[i];
+            auto &slot = m_enumerator.m_online_files[i];
             const auto &file = browser->page.files[i];
             slot.state = 2;
             auto &md = slot.description.metadata;
@@ -408,7 +408,7 @@ public:
 
     void marker(long index, const char *name)
     {
-        auto &slot = m_enumerator.m_slots[index];
+        auto &slot = m_enumerator.m_online_files[index];
         slot.state = 2;
         auto &md = slot.description.metadata;
         md.map_id = md.campaign_id = NONE;

@@ -87,14 +87,14 @@ static __forceinline void c_gui_text_widget_set_animated_state_baseline_base(s_a
     c_gui_text_widget_set_real_argb_color(&baseline->color, 1.0f, 1.0f, 1.0f, 1.0f);
     set_real_point3d(&baseline->position, 0.0f, 0.0f, 0.0f);
     set_real_vector2d(&baseline->scale, 1.0f, 1.0f);
-    set_real_point2d(&baseline->rotation_origin, 0.0f, 0.0f);
+    set_real_point2d(&baseline->local_scale_origin, 0.0f, 0.0f);
     baseline->rotation_angle = 0.0f;
     baseline->rotation_sine = 0.0f;
     baseline->rotation_cosine = 1.0f;
-    set_real_point2d(&baseline->rotation_pivot, 0.0f, 0.0f);
-    set_real_point2d(&baseline->texture_offset, 0.0f, 0.0f);
-    baseline->bitmap_sequence_index = 0;
-    baseline->bitmap_frame_index = 0;
+    set_real_point2d(&baseline->local_rotation_origin, 0.0f, 0.0f);
+    set_real_point2d(&baseline->texture_uv, 0.0f, 0.0f);
+    baseline->bitmap_sprite_sequence = 0;
+    baseline->bitmap_sprite_frame = 0;
     baseline->font = 0;
 }
 
@@ -124,7 +124,7 @@ void c_gui_text_widget::initialize(const struct s_text_widget_block *text_widget
         add_definition_fields(&block->definition, definition, &parent_bounds, replace);
         user_interface_precache_font_charset(this->definition.font);
     }
-    m_name = this->definition.core.name;
+    m_name = this->definition.core.widget_identifier;
     c_gui_widget::initialize();
 }
 
@@ -137,7 +137,7 @@ bool c_gui_text_widget::set_string_from_string_id(c_static_wchar_string<1024> *s
         if (gui_widget->get_string_by_string_id(string_id, static_wchar_string))
         {
             source_data.type = 1;
-            source_data.source_id = string_id;
+            source_data.name = string_id;
             set_text_internal(static_wchar_string->get_string(), &source_data, force);
             result = true;
         }
@@ -227,10 +227,10 @@ void c_gui_text_widget::add_definition_fields(const s_text_widget_definition *so
 {
     const s_user_interface_shared_globals *globals = (const s_user_interface_shared_globals *)((char *)::user_interface_shared_tag_globals_try_and_get());
     c_gui_widget::add_definition_fields(_gui_text_widget, &source_definition->core, &dest_definition->core, positioning_bounds, replace);
-    if (source_definition->string_id != 0 && source_definition->string_id != -1)
-        dest_definition->string_id = source_definition->string_id;
-    if (source_definition->string_list != 0 && source_definition->string_list != -1)
-        dest_definition->string_list = source_definition->string_list;
+    if (source_definition->value_override_list != 0 && source_definition->value_override_list != -1)
+        dest_definition->value_override_list = source_definition->value_override_list;
+    if (source_definition->value_identifier != 0 && source_definition->value_identifier != -1)
+        dest_definition->value_identifier = source_definition->value_identifier;
     if (globals)
     {
         real_argb_color zero = real_argb_color();
@@ -284,11 +284,11 @@ void c_gui_text_widget::set_text_internal(const wchar_t *text, const s_text_sour
             changed = true;
             break;
         case 1:
-            changed = source_data->source_id != text_source.source_id;
+            changed = source_data->name != text_source.name;
             break;
         case 2:
-            changed = source_data->source_id != text_source.source_id ||
-                source_data->string_id != text_source.string_id ||
+            changed = source_data->name != text_source.name ||
+                source_data->element_handle != text_source.element_handle ||
                 wcscmp(text, get_text_internal()->get_string()) != 0;
             break;
         default:
@@ -352,8 +352,8 @@ static __forceinline void c_gui_text_widget_global_string_get(long string_id, c_
 {
     string->m_string[0] = 0;
     const s_user_interface_shared_globals *globals = (const s_user_interface_shared_globals *)((char *)::user_interface_shared_tag_globals_try_and_get());
-    if (globals != 0 && globals->global_strings.index != -1)
-        text_group_get_string(globals->global_strings.index, string_id, string);
+    if (globals != 0 && globals->ui_string_list.index != -1)
+        text_group_get_string(globals->ui_string_list.index, string_id, string);
 }
 
 // 0x4e4e08 (c_gui_text_widget::update)
@@ -408,10 +408,10 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
             data = ((c_gui_list_widget *)list)->get_data();
             element_handle = get_element_handle();
         }
-        if (parent_screen != 0 && definition.string_id != 0 && definition.string_id != -1)
+        if (parent_screen != 0 && definition.value_override_list != 0 && definition.value_override_list != -1)
         {
             c_gui_widget *named_list;
-            if (definition.string_id == _string_id_focused_list)
+            if (definition.value_override_list == _string_id_focused_list)
             {
                 named_list = 0;
                 if (!parent_screen->m_suppress_focus && parent_screen->m_focused_widget != 0)
@@ -419,7 +419,7 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
             }
             else
             {
-                named_list = ((c_gui_widget *)parent_screen)->get_child_widget(_gui_list_widget, definition.string_id);
+                named_list = ((c_gui_widget *)parent_screen)->get_child_widget(_gui_list_widget, definition.value_override_list);
             }
             if (named_list != 0)
             {
@@ -430,15 +430,15 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
         if (data != 0)
         {
             
-            long name = definition.string_list;
+            long name = definition.value_identifier;
             if (use_integer)
             {
                 unsigned long value = 0;
                 if (data->get_integer_value(element_handle, name, (long *)&value))
                 {
                     source_data.type = 2;
-                    source_data.source_id = name;
-                    source_data.string_id = element_handle;
+                    source_data.name = name;
+                    source_data.element_handle = element_handle;
                     string.print(L"%d", value);
                     this->set_text_internal(string.get_string(), &source_data, force);
                     found = true;
@@ -447,8 +447,8 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
             if (!found && use_text && data->get_text_value(element_handle, name, &string))
             {
                 source_data.type = 2;
-                source_data.source_id = name;
-                source_data.string_id = element_handle;
+                source_data.name = name;
+                source_data.element_handle = element_handle;
                 this->set_text_internal(string.get_string(), &source_data, force);
                 found = true;
             }
@@ -462,15 +462,15 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
             {
                 const s_user_interface_shared_globals *globals =
                     (const s_user_interface_shared_globals *)((char *)::user_interface_shared_tag_globals_try_and_get());
-                if (globals != 0 && globals->global_strings.index != -1)
+                if (globals != 0 && globals->ui_string_list.index != -1)
                 {
                     long string_id = -1;
                     if (data->get_string_id_value(element_handle, name, &string_id) &&
-                        multilingual_unicode_string_list_test_string(globals->global_strings.index, string_id) &&
-                        text_group_get_string(globals->global_strings.index, string_id, &string))
+                        multilingual_unicode_string_list_test_string(globals->ui_string_list.index, string_id) &&
+                        text_group_get_string(globals->ui_string_list.index, string_id, &string))
                     {
                         source_data.type = 1;
-                        source_data.source_id = string_id;
+                        source_data.name = string_id;
                         this->set_text_internal(string.get_string(), &source_data, force);
                         found = true;
                     }
@@ -479,14 +479,14 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
             if (!found && (use_text || use_string_id || use_string_list || use_integer))
             {
                 source_data.type = 0;
-                source_data.source_id = name;
+                source_data.name = name;
                 this->set_text_internal(string.get_string(), &source_data, force);
                 found = true;
             }
         }
     }
     if (!found)
-        found = this->set_string_from_string_id(&string, screen, definition.string_list, force);
+        found = this->set_string_from_string_id(&string, screen, definition.value_identifier, force);
     if (selected && found)
     {
         c_static_wchar_string<1024> prefix;
@@ -526,7 +526,7 @@ bool c_gui_text_widget::get_text_bounds(c_font_cache *font_cache, rectangle2d *r
     }
 
     real_rectangle2d flat_bounds;
-    compute_layout_bounds(&screen_bounds, m_animated_state.rotation_pivot, m_animated_state.position.x,
+    compute_layout_bounds(&screen_bounds, m_animated_state.local_rotation_origin, m_animated_state.position.x,
         m_animated_state.position.y, m_animated_state.position.z,
         m_animated_state.scale.i, m_animated_state.scale.j, 0, &flat_bounds, 0, 0);
     if (flat_bounds.y1 - flat_bounds.y0 > 0.0f && flat_bounds.x1 - flat_bounds.x0 > 0.0f)
@@ -537,7 +537,7 @@ bool c_gui_text_widget::get_text_bounds(c_font_cache *font_cache, rectangle2d *r
         text_rectangle.y1 = (short)flat_bounds.y1;
         text_rectangle.x1 = (short)flat_bounds.x1;
         result = ((c_user_interface_text *)get_text_internal())
-                     ->compute_text_bounds(font_cache, 0, &text_rectangle, (float)definition.core.font, &text_rectangle, rectangle);
+                     ->compute_text_bounds(font_cache, 0, &text_rectangle, (float)definition.core.render_depth_bias, &text_rectangle, rectangle);
     }
     return result;
 }
@@ -627,7 +627,7 @@ void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_da
     text_render_data->tab_count = 16;
     text_render_data->rotation = m_animated_state.rotation_angle;
     get_text_internal()->get_tab_stops(text_render_data->tabs, &text_render_data->tab_count);
-    compute_layout_bounds(window_bounds, m_animated_state.rotation_pivot, m_animated_state.position.x,
+    compute_layout_bounds(window_bounds, m_animated_state.local_rotation_origin, m_animated_state.position.x,
         m_animated_state.position.y, m_animated_state.position.z,
         m_animated_state.scale.i, m_animated_state.scale.j, &text_render_data->rotation_origin, &text_render_data->bounds,
         &text_render_data->clip_bounds, &text_render_data->scale);
@@ -642,8 +642,8 @@ void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_da
     // the footer's background, so fit the resolved glyphs with matching side insets.
     c_gui_widget *parent = get_parent();
     if (parent && parent->m_type == _gui_button_key_widget &&
-        (text_source.source_id == _main_menu_string_main_menu_online ||
-            text_source.source_id == _main_menu_string_main_menu_offline))
+        (text_source.name == _main_menu_string_main_menu_online ||
+            text_source.name == _main_menu_string_main_menu_offline))
     {
         auto *screen = get_parent_screen();
         if (screen && screen->m_name == _main_menu_string_main_menu)

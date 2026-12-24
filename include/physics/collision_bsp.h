@@ -34,9 +34,9 @@ typedef char collision_materials_extant_flags_size[(sizeof(s_collision_materials
 
 enum e_collision_bsp_test_sphere_flag
 {
-    _collision_bsp_test_sphere_stop_at_first_hit_bit = 0,
+    _collision_bsp_test_sphere_early_out_bit = 0,
     _collision_bsp_test_sphere_leaves_bit,
-    _collision_bsp_test_sphere_surfaces_bit,
+    _collision_bsp_test_sphere_test_geometry_bit,
     k_collision_bsp_test_sphere_flag_count
 };
 

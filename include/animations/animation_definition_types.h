@@ -33,7 +33,7 @@ struct s_object_overlay {
     c_animation_id animation;
     short pad8;
     short mode;
-    long function_name;
+    long object_function_reference;
     long pad10;
 };
 
@@ -143,14 +143,14 @@ public:
     long name;
     float weight;
     short loop_frame_index;
-    unsigned short animation_flags;
+    unsigned short playback_flags;
     char blend_screen;
     signed char desired_compression_setting;
     signed char current_compression_setting;
     unsigned char node_count;
     short frame_count;
     signed char animation_type;
-    unsigned char movement_type;
+    unsigned char frame_info_type;
     unsigned short production_flags;
     unsigned short internal_flags;
     unsigned long node_list_checksum;
@@ -167,8 +167,8 @@ public:
     s_tag_block dialogue_events;
     c_typed_tag_block<s_object_space_correction> object_space_corrections;
     c_typed_tag_block<s_foot_tracking_foot> feet;
-    real_vector3d motion_direction;
-    float motion_distance;
+    real_vector3d movement_heading;
+    float average_translation_magnitude;
     float average_pivot_magnitude;
 };
 
@@ -215,20 +215,20 @@ public:
     __forceinline void begin(const c_model_animation_graph *graph, long mode, long weapon_class, long weapon_type)
     {
         m_graph = graph;
-        m_state = 0;
+        m_search_bit_flags = 0;
         m_mode = 0;
         m_weapon_class = 0;
         m_mode_name = mode;
-        m_weapon_class_name = weapon_class;
-        m_weapon_type_name = weapon_type;
+        m_desired_weapon_class = weapon_class;
+        m_desired_weapon_type = weapon_type;
     }
     const c_weapon_type *get_next_weapon_type(long *result_mode, long *result_weapon_class, long *result_weapon_type);
 
     const c_model_animation_graph *m_graph;
     long m_mode_name;
-    long m_weapon_class_name;
-    long m_weapon_type_name;
-    unsigned long m_state;
+    long m_desired_weapon_class;
+    long m_desired_weapon_type;
+    unsigned long m_search_bit_flags;
     const c_animation_mode *m_mode;
     const c_weapon_class *m_weapon_class;
 };

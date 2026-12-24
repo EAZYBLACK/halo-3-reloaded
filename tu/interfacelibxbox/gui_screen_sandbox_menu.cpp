@@ -118,7 +118,7 @@ static __forceinline void gui_screen_sandbox_menu_global_string_get(long string_
         const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
         if (globals)
         {
-            long string_list_index = globals->global_strings.index;
+            long string_list_index = globals->ui_string_list.index;
             if (string_list_index != -1)
                 text_group_get_string(string_list_index, string_id, string);
         }
@@ -178,7 +178,7 @@ bool c_sandbox_budget_items_datasource::get_text_value(
     }
 
     s_game_engine_globals *globals = tls_game_engine_globals();
-    const s_variant_quota *quota = &globals->map_info.quotas[category];
+    const s_variant_quota *quota = &globals->runtime_map_variant.quotas[category];
 
     switch (string_id)
     {
@@ -211,7 +211,7 @@ bool c_sandbox_budget_items_datasource::get_string_id_value(long element_handle,
 {
     if (value_name == _string_id_item)
     {
-        *value = m_value;
+        *value = m_item_name;
         return true;
     }
     return m_base_datasource->get_string_id_value(element_handle, value_name, value);
@@ -323,7 +323,7 @@ static __forceinline void gui_screen_sandbox_menu_adjust_range(
             else
             {
                 float count = (float)floor((double)(
-                    (tls_game_engine_globals()->map_info.maximum_budget - tls_game_engine_globals()->map_info.current_budget) /
+                    (tls_game_engine_globals()->runtime_map_variant.maximum_budget - tls_game_engine_globals()->runtime_map_variant.current_budget) /
                     quota->price));
                 maximum = quota->maximum_count + (long)count;
                 if (maximum > quota->maximum_allowed)
@@ -487,7 +487,7 @@ bool c_sandbox_object_menu_screen_widget::handle_controller_input_message(const 
                     c_gui_placeable_object_datasource::s_sandbox_placeable_object object;
                     if (data->get_element((list)->get_focused_element_handle(), &object, sizeof(object)))
                     {
-                        long quota_index = map_variant_find_quota_index(&tls_game_engine_globals()->map_info, object.object_definition_index);
+                        long quota_index = map_variant_find_quota_index(&tls_game_engine_globals()->runtime_map_variant, object.object_definition_index);
                         if (quota_index != -1)
                         {
                             bool secondary = false;
@@ -565,10 +565,10 @@ bool c_sandbox_object_menu_screen_widget::handle_list_item_chosen(
     c_gui_placeable_object_datasource::s_sandbox_placeable_object object;
     data->get_element(item->get_element_handle(), &object, sizeof(object));
     s_game_engine_globals *globals = tls_game_engine_globals();
-    c_map_variant *map = &globals->map_info;
+    c_map_variant *map = &globals->runtime_map_variant;
     long quota_index = map_variant_find_quota_index(map, object.object_definition_index);
-    const s_variant_quota *quota = &globals->map_info.quotas[quota_index];
-    if (map->current_budget + object.weight <= map->maximum_budget
+    const s_variant_quota *quota = &globals->runtime_map_variant.quotas[quota_index];
+    if (map->current_budget + object.price_per_item <= map->maximum_budget
         || (quota->maximum_count > quota->placed_on_map && quota->maximum_allowed > quota->placed_on_map))
     {
         const c_controller_interface *controller = controller_get(message->m_controller);
@@ -590,7 +590,7 @@ bool c_sandbox_object_menu_screen_widget::handle_list_item_chosen(
                     action.definition_index = object.object_definition_index;
                     action.player_index = player_index & 0xffff;
                     s_sandbox_globals *sandbox = &globals->sandbox;
-                    action.position = sandbox->edit_position[action.player_index];
+                    action.position = sandbox->cursor_position[action.player_index];
                     simulation_queue_editor_action_insert(&action);
                 }
             }
@@ -619,7 +619,7 @@ void gui_placeable_object_datasource_update_from_block(c_gui_placeable_object_da
         c_gui_placeable_object_datasource::s_sandbox_placeable_object object;
         object.name = element->name;
         object.object_definition_index = element->object.index;
-        object.weight = element->price;
+        object.price_per_item = element->price;
         s_sandbox_object_filter_definition *definition =
             TAG_GET('obje', s_sandbox_object_filter_definition, object.object_definition_index);
         bool valid = true;
@@ -628,7 +628,7 @@ void gui_placeable_object_datasource_update_from_block(c_gui_placeable_object_da
             unsigned short mask = definition->multiplayer_object[0].game_engine_flags.m_storage;
             if ((mask & 0x3ff) != 0)
             {
-                long game_engine_type = tls_game_engine_globals()->map_info.m_game_engine_subtype;
+                long game_engine_type = tls_game_engine_globals()->runtime_map_variant.m_game_engine_subtype;
                 if (mask != 0x3ff)
                 {
                     if (game_engine_type == 10 || ((1 << game_engine_type) & mask) == 0)
@@ -656,7 +656,7 @@ bool c_gui_placeable_object_datasource::initialize(long context)
     {
         this->number_of_placeable_object_types = 0;
         s_tag_block *block;
-        switch (this->m_block_type)
+        switch (this->m_desired_category)
         {
         case _sandbox_menu_string_category_vehicles:
             block = &table->sandbox_vehicles;
@@ -698,10 +698,10 @@ bool c_gui_placeable_object_datasource::get_integer_value(long element_handle, l
         if (value_name == _sandbox_menu_string_items_left)
         {
             s_game_engine_globals *globals = tls_game_engine_globals();
-            long quota_index = map_variant_find_quota_index(&globals->map_info, m_placeable_object_types[element_handle].object_definition_index);
+            long quota_index = map_variant_find_quota_index(&globals->runtime_map_variant, m_placeable_object_types[element_handle].object_definition_index);
             if (quota_index != -1)
             {
-                const s_variant_quota *quota = &globals->map_info.quotas[quota_index];
+                const s_variant_quota *quota = &globals->runtime_map_variant.quotas[quota_index];
                 if (quota)
                 {
                     *value = quota->maximum_allowed - quota->placed_on_map;
@@ -725,7 +725,7 @@ bool c_gui_placeable_object_datasource::get_text_value(long element_handle, long
     if (element_handle >= 0 && element_handle < number_of_placeable_object_types && value_name == _sandbox_menu_string_item_cost)
     {
         gui_screen_sandbox_menu_global_string_get(0x4a0, value);
-        value->append_print(L"%d", (long)m_placeable_object_types[element_handle].weight);
+        value->append_print(L"%d", (long)m_placeable_object_types[element_handle].price_per_item);
         result = true;
     }
     return result;
@@ -832,9 +832,9 @@ template const wchar_t *c_static_wchar_string<1024>::append_print(const wchar_t 
 void c_load_budget_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
 {
     c_sandbox_budget_summary_screen_widget *summary = static_cast<c_sandbox_budget_summary_screen_widget *>(screen);
-    summary->m_selected_category = m_budget_index;
+    summary->m_selected_category = m_object_definition_index;
     summary->m_invoked_from = m_invoked_from;
-    summary->m_budget_item_string_id = m_budget_item_string_id;
+    summary->m_budget_item_string_id = m_item_name;
 }
 
 // @address 0x4d1068 ?get_column_names@c_sandbox_budget_items_datasource@@UAAXQAJPAJ@Z
@@ -972,7 +972,7 @@ bool c_sandbox_budget_summary_screen_widget::handle_global_messages(const c_cont
                                 if (variant_index != -1)
                                 {
                                     s_variant_object_datum placement;
-                                    tls_game_engine_globals()->map_info.get_variant_object_datum(variant_index, &placement);
+                                    tls_game_engine_globals()->runtime_map_variant.get_variant_object_datum(variant_index, &placement);
                                     if (placement.helper_object_index == editor_index)
                                     {
                                         if (gui_screen_sandbox_menu_placement_flag(placement.flags))
@@ -1056,7 +1056,7 @@ bool c_sandbox_budget_summary_screen_widget::handle_list_item_chosen(
             long category = m_selected_category;
             if (category != -1)
             {
-                const s_variant_quota *quota = &tls_game_engine_globals()->map_info.quotas[category];
+                const s_variant_quota *quota = &tls_game_engine_globals()->runtime_map_variant.quotas[category];
                 bool valid = true;
                 gui_screen_sandbox_menu_adjust_range(this, element_value, quota, &valid);
                 if (quota->placed_on_map != 0 && valid)
@@ -1068,7 +1068,7 @@ bool c_sandbox_budget_summary_screen_widget::handle_list_item_chosen(
                     {
                         if (m_selected_category != -1)
                         {
-                            quota = &tls_game_engine_globals()->map_info.quotas[m_selected_category];
+                            quota = &tls_game_engine_globals()->runtime_map_variant.quotas[m_selected_category];
                             long focus_element;
                             gui_screen_sandbox_menu_get_budget_focus(this, element_value, quota, &focus_element);
                             child->set_focused_element_handle(focus_element, false);
@@ -1089,7 +1089,7 @@ bool c_sandbox_budget_summary_screen_widget::handle_list_item_chosen(
         long category = m_selected_category;
         if (category != -1)
         {
-            const s_variant_quota *quota = &tls_game_engine_globals()->map_info.quotas[category];
+            const s_variant_quota *quota = &tls_game_engine_globals()->runtime_map_variant.quotas[category];
             long player_index = gui_screen_sandbox_menu_controller_player(controller_get(gui_screen_sandbox_menu_message_controller(message)));
             long name = data->m_name;
             long handle = item->get_element_handle();

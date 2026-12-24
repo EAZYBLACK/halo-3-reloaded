@@ -9,7 +9,7 @@ struct ai_information_data
         struct
         {
             long type;
-            long prop_index;
+            long pref_index;
             long object_index;
         };
         // Type 1: an allegiance incident between two teams, passed to game_allegiance_incident.

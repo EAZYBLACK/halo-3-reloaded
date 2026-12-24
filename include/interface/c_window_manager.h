@@ -50,8 +50,8 @@ public:
     {
         e_window_index result = _window_none;
         for (long window_index = 0; window_index < 5; ++window_index)
-            for (long screen_index = 0; screen_index < m_screen_count[window_index]; ++screen_index)
-                if (screen == m_screens[window_index][screen_index])
+            for (long screen_index = 0; screen_index < m_current_channel_count[window_index]; ++screen_index)
+                if (screen == m_channels[window_index][screen_index])
                 {
                     result = (e_window_index)window_index;
                     break;
@@ -77,16 +77,16 @@ public:
     c_gui_screen_widget *get_topmost_screen(e_window_index window_index)
     {
         c_gui_screen_widget *result = 0;
-        if (m_screen_count[window_index] > 0)
-            result = m_screens[window_index][m_screen_count[window_index] - 1];
+        if (m_current_channel_count[window_index] > 0)
+            result = m_channels[window_index][m_current_channel_count[window_index] - 1];
         return result;
     }
     c_gui_screen_widget *get_screen_below(e_window_index window_index, c_gui_screen_widget *screen);
     c_gui_screen_widget *get_bottommost_screen(e_window_index window_index)
     {
         c_gui_screen_widget *result = 0;
-        if (m_screen_count[window_index] > 0)
-            result = m_screens[window_index][0];
+        if (m_current_channel_count[window_index] > 0)
+            result = m_channels[window_index][0];
         return result;
     }
     c_gui_screen_widget *get_screen_above(e_window_index window_index, c_gui_screen_widget *screen);
@@ -101,20 +101,20 @@ private:
 
 public:
     s_data_array *m_active_screens; // March initialize asserts this name
-    unsigned long m_last_update_time; // last update time for sound fade timing
-    c_gui_screen_widget *m_screens[5][10];
-    c_synchronized_long m_screen_count[5];
-    rectangle2d m_window_bounds[5];
-    long m_controller_screen_counts[4];
+    unsigned long m_last_milliseconds; // last update time for sound fade timing
+    c_gui_screen_widget *m_channels[5][10];
+    c_synchronized_long m_current_channel_count[5];
+    rectangle2d m_last_known_viewport_bounds[5];
+    long m_had_ui_frames_ago[4];
     long m_script_thread_index;
     float m_fade; // sound fade interpolation
     bool m_fade_in;
-    bool m_fade_held;
+    bool m_fade_out_and_quit_campaign;
 };
 
 typedef char window_manager_size[(sizeof(void *) != 4 || ((sizeof(c_window_manager) == 0x128) )) ? 1 : -1];
-typedef char window_manager_screens_offset[(sizeof(void *) != 4 || ((offsetof(c_window_manager, m_screens) == 0x8) )) ? 1 : -1];
-typedef char window_manager_count_offset[(sizeof(void *) != 4 || ((offsetof(c_window_manager, m_screen_count) == 0xd0) )) ? 1 : -1];
+typedef char window_manager_screens_offset[(sizeof(void *) != 4 || ((offsetof(c_window_manager, m_channels) == 0x8) )) ? 1 : -1];
+typedef char window_manager_count_offset[(sizeof(void *) != 4 || ((offsetof(c_window_manager, m_current_channel_count) == 0xd0) )) ? 1 : -1];
 typedef char window_manager_fade_offset[(sizeof(void *) != 4 || ((offsetof(c_window_manager, m_fade) == 0x120) )) ? 1 : -1];
 
 extern "C" c_window_manager g_window_manager;

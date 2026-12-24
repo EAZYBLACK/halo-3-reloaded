@@ -77,28 +77,28 @@ void c_visible_items::push_marker()
     m_markers[m_marker_count].clusters = (unsigned short)m_items.clusters.get_count();
     m_markers[m_marker_count].instance_lists = (unsigned short)m_items.instance_lists.get_count();
     m_markers[m_marker_count].instances = (unsigned short)m_items.instances.get_count();
-    m_markers[m_marker_count].objects_to_render = (unsigned short)m_items.objects_to_render.get_count();
+    m_markers[m_marker_count].light_count = (unsigned short)m_items.objects_to_render.get_count();
     m_markers[m_marker_count].objects = (unsigned short)m_items.objects.get_count();
     m_markers[m_marker_count].root_objects_starting_index = (unsigned short)m_items.hierarchies.get_count();
-    m_markers[m_marker_count].skies = (unsigned short)m_items.skies.get_count();
-    m_markers[m_marker_count].instance_visibility_count = m_items.instance_visibility_count;
-    m_markers[m_marker_count].instance_visibility_bit_count = m_items.instance_visibility_bit_count;
+    m_markers[m_marker_count].sky_count = (unsigned short)m_items.skies.get_count();
+    m_markers[m_marker_count].visible_subpart_bitvector_count = m_items.instance_visibility_count;
+    m_markers[m_marker_count].visibility_region_cluster_bitvector_count = m_items.instance_visibility_bit_count;
 }
 // @address 0x166bb0 ?sphere_is_visible@c_visibility_collection@@IAA_NPBTreal_point3d@@MF_NPA_N22@Z
 bool c_visibility_collection::sphere_is_visible(const real_point3d *center, float radius, short cluster_index, bool unused,
     // match: 0x166bb0: pointer __restrict qualifier prevents alias reload
     bool *__restrict fully_contained, bool *__restrict lit, bool *__restrict shadow_casting)
 {
-    s_visibility_region_build *region = m_region;
+    s_visibility_region_build *region = m_input;
     bool result = true;
     *shadow_casting = true;
     *lit = true;
     *fully_contained = false;
-    if (region->collection_shape == _collection_shape_0)
+    if (region->collection_shape == _visibility_collection_shape_projections)
     {
         result = visibility_region_test_sphere(region, cluster_index, center, radius, fully_contained);
     }
-    else if (region->collection_shape == _collection_shape_1)
+    else if (region->collection_shape == _visibility_collection_shape_sphere)
     {
         result = point_in_sphere(&region->sphere_center, center, region->sphere_radius + radius);
         if (result)
@@ -111,32 +111,32 @@ e_collection_shape c_visibility_collection::prepare_collection_for_build(long fl
     const visibility_projection *projections, long projection_count, s_cluster_reference cluster_reference, long unused,
     const real_point3d *point, float sphere_radius, long option0, long option1)
 {
-    this->m_region->sphere_cluster_reference = cluster_reference;
-    this->m_region->collection_type = collection_type;
-    this->m_region->option0 = option0;
+    this->m_input->sphere_cluster_reference = cluster_reference;
+    this->m_input->collection_type = collection_type;
+    this->m_input->option0 = option0;
     long marker_index = c_visible_items::get_marker_index();
-    this->m_region->option1 = option1;
-    this->m_region->flags = flags;
-    this->m_region->original_projection_count = (short)projection_count;
-    this->m_region->sphere_center = *point;
-    this->m_region->sphere_radius = sphere_radius;
-    this->m_region->marker_index = marker_index;
-    if (projections != this->m_region->projections)
-        memcpy(this->m_region->projections, projections, projection_count * sizeof(visibility_projection));
-    this->m_region->projection_count = (short)projection_count;
+    this->m_input->option1 = option1;
+    this->m_input->flags = flags;
+    this->m_input->original_projection_count = (short)projection_count;
+    this->m_input->sphere_center = *point;
+    this->m_input->sphere_radius = sphere_radius;
+    this->m_input->marker_index = marker_index;
+    if (projections != this->m_input->projections)
+        memcpy(this->m_input->projections, projections, projection_count * sizeof(visibility_projection));
+    this->m_input->projection_count = (short)projection_count;
     if ((unsigned char)cluster_reference.bsp_index == 255)
     {
         s_location location;
         scenario_location_from_point(&location, point);
-        this->m_region->sphere_cluster_reference = location.cluster_reference;
+        this->m_input->sphere_cluster_reference = location.cluster_reference;
     }
-    if (this->m_region->collection_type == 0 && (this->m_region->flags & 64))
-        this->m_region->collection_shape = 2;
-    else if (projection_count == 0 || (sphere_radius < 3.0f && !(this->m_region->flags & 128)))
-        this->m_region->collection_shape = 1;
+    if (this->m_input->collection_type == 0 && (this->m_input->flags & 64))
+        this->m_input->collection_shape = 2;
+    else if (projection_count == 0 || (sphere_radius < 3.0f && !(this->m_input->flags & 128)))
+        this->m_input->collection_shape = 1;
     else
-        this->m_region->collection_shape = 0;
-    return (e_collection_shape)this->m_region->collection_shape;
+        this->m_input->collection_shape = 0;
+    return (e_collection_shape)this->m_input->collection_shape;
 }
 // @address 0x167af8 ?get_part_bitvector_space@c_visibility_collection@@SAPAKJ@Z
 unsigned long *c_visibility_collection::get_part_bitvector_space(long bit_count)
@@ -162,12 +162,12 @@ void c_visible_items::pop_marker()
         m_items.clusters.set_count(m_markers[m_marker_count].clusters);
         m_items.instance_lists.set_count(m_markers[m_marker_count].instance_lists);
         m_items.instances.set_count(m_markers[m_marker_count].instances);
-        m_items.objects_to_render.set_count(m_markers[m_marker_count].objects_to_render);
+        m_items.objects_to_render.set_count(m_markers[m_marker_count].light_count);
         m_items.objects.set_count(m_markers[m_marker_count].objects);
         m_items.hierarchies.set_count(m_markers[m_marker_count].root_objects_starting_index);
-        m_items.skies.set_count(m_markers[m_marker_count].skies);
-        m_items.instance_visibility_count = m_markers[m_marker_count].instance_visibility_count;
-        m_items.instance_visibility_bit_count = m_markers[m_marker_count].instance_visibility_bit_count;
+        m_items.skies.set_count(m_markers[m_marker_count].sky_count);
+        m_items.instance_visibility_count = m_markers[m_marker_count].visible_subpart_bitvector_count;
+        m_items.instance_visibility_bit_count = m_markers[m_marker_count].visibility_region_cluster_bitvector_count;
         --m_marker_count;
     }
 }
@@ -270,8 +270,8 @@ void c_visibility_collection::setup_sphere_region()
 {
     s_cluster_reference cluster_references[256];
     s_cluster_reference *refs = cluster_references;
-    long count = structure_clusters_in_sphere(m_region->sphere_cluster_reference, &m_region->sphere_center,
-        m_region->sphere_radius, 256, cluster_references, 0);
+    long count = structure_clusters_in_sphere(m_input->sphere_cluster_reference, &m_input->sphere_center,
+        m_input->sphere_radius, 256, cluster_references, 0);
     get_sphere_region()->cluster_count = (short)count;
     for (long cluster_index = 0; cluster_index < get_sphere_region()->cluster_count; cluster_index++)
     {
@@ -279,9 +279,9 @@ void c_visibility_collection::setup_sphere_region()
         s_cluster_reference reference = refs[cluster_index];
         cluster->cluster_reference = reference;
         cluster->volume_count[0] = 0;
-        get_sphere_region()->cluster_indices[cluster_index] = cluster_index;
+        get_sphere_region()->cluster_remap_table[cluster_index] = cluster_index;
     }
-    visibility_collection_qsort_4byte(get_sphere_region()->cluster_indices, get_sphere_region()->cluster_count,
+    visibility_collection_qsort_4byte(get_sphere_region()->cluster_remap_table, get_sphere_region()->cluster_count,
         (bool (*)(long, long, const void *))compare_region_cluster_indices, get_sphere_region());
 }
 // @address 0x164888 ?compute@c_visibility_collection@@QAAPAV1@W4e_collection_type@@JPBUvisibility_projection@@JPBTreal_point3d@@MJUs_cluster_reference@@JJ@Z
@@ -292,13 +292,13 @@ c_visibility_collection *c_visibility_collection::compute(e_collection_type coll
     unsigned shape = prepare_collection_for_build(flags, collection_type, projections, projection_count, cluster, unused, point, separation, option0, option1);
     for (long i = 0; i < 16; i++)
     {
-        long *clear = (long *)(i * 32 + (char *)m_region + offsetof(s_visibility_region_build, visible_cluster_bits));
+        long *clear = (long *)(i * 32 + (char *)m_input + offsetof(s_visibility_region_build, visible_cluster_bits));
         long clear_count = 8;
         do
         {
             *clear++ = 0;
         } while (--clear_count != 0);
-        signed char *set = (signed char *)(i * 256 + (char *)m_region + offsetof(s_visibility_region_build, visible_cluster_region));
+        signed char *set = (signed char *)(i * 256 + (char *)m_input + offsetof(s_visibility_region_build, visible_cluster_region));
         long set_count = 256;
         do
         {
@@ -308,11 +308,11 @@ c_visibility_collection *c_visibility_collection::compute(e_collection_type coll
     switch (shape)
     {
     case 0:
-        visibility_build_region_from_projections(projection_count, projections, m_region->sphere_cluster_reference, m_region->collection_type == 0,
-            (s_visibility_region *)m_region, ((unsigned long)m_region->flags >> 8) & 1);
+        visibility_build_region_from_projections(projection_count, projections, m_input->sphere_cluster_reference, m_input->collection_type == 0,
+            (s_visibility_region *)m_input, ((unsigned long)m_input->flags >> 8) & 1);
         break;
     case 2:
-        visibility_build_region_from_pvs(projections, cluster, (s_visibility_region *)m_region);
+        visibility_build_region_from_pvs(projections, cluster, (s_visibility_region *)m_input);
         break;
     case 1:
         setup_sphere_region();

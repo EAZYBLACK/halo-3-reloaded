@@ -9,7 +9,7 @@
 // @address 0x2cf7c8 ?apply_animation_seat@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z
 void apply_animation_seat(unit_control_data *control, const animation_event_v1 *event, const char **stream)
 {
-    control->animation_state = ((const recorded_seat_event *)event)->seat;
+    control->animation_seat = ((const recorded_seat_event *)event)->seat;
     *stream += 6;
 }
 
@@ -108,15 +108,15 @@ bool recorded_animation_apply_event_stream_v1(
 {
     bool result = true;
     const animation_event_v1 *event = (const animation_event_v1 *)*playback_stream;
-    while (*ticks >= event->ticks && event->type != 1) {
+    while (*ticks >= event->time_delta && event->type != 1) {
         if (k_recorded_animation_apply_functions_v1[event->type])
             k_recorded_animation_apply_functions_v1[event->type](control, event, playback_stream);
         else
             *playback_stream += sizeof(animation_event_v1);
-        *ticks -= event->ticks;
+        *ticks -= event->time_delta;
         event = (const animation_event_v1 *)*playback_stream;
     }
-    result = event->type != 1 || *ticks != event->ticks;
+    result = event->type != 1 || *ticks != event->time_delta;
     return result;
 }
 

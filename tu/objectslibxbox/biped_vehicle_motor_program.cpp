@@ -81,7 +81,7 @@ bool biped_vehicle_activate(long object_index)
     unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
     biped_vehicle_motor_state *motor = (biped_vehicle_motor_state *)object_header_block_get(object, &object->unit.motor_program);
     motor->activation_flags = 0;
-    motor->program.state = 0;
+    motor->program.generic_flags = 0;
     return true;
 }
 
@@ -91,7 +91,7 @@ e_motor_result biped_vehicle_board_submit(long object_index, const c_motor_reque
     if (motor_task_start_animation(object_index, _motor_task_board, (e_action)motor_request->action, 184, 226, _unit_weapon_config_none, 0,
             0.0f, motor_request->force()) != 0)
     {
-        result = _motor_result_success;
+        result = _motor_persistent;
     }
     return result;
 }
@@ -107,16 +107,16 @@ e_motor_result biped_vehicle_ejection_submit(long object_index, const c_motor_re
     unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
     unsigned long *flags = (unsigned long *)object_header_block_get(object, &object->unit.action);
     e_motor_result result = _motor_result_none;
-    if (request->m_ejection.finished) {
+    if (request->m_ejection.immediate) {
         biped_vehicle_ejection_end(object_index, 0);
-        result = _motor_result_pending;
+        result = _motor_immediate;
     } else if (motor_task_set_mode_and_state(object_index, _motor_task_ejection, (e_action)request->action, 226, 185, 0.0f, 15, 2, 29, request->force())) {
-        if (request->m_ejection.eject) {
+        if (request->m_ejection.kill) {
             *flags |= 4;
         } else {
             *flags &= ~4UL;
         }
-        result = _motor_result_success;
+        result = _motor_persistent;
     }
     return result;
 }
@@ -182,9 +182,9 @@ bool biped_vehicle_update(long object_index, s_animation_control_data *control_d
     settings.flags = 0;
     requested.goals = 0;
     requested.transition = 0;
-    requested.primary = 0;
+    requested.state_flags = 0;
     motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
-    return 0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.moved);
+    return 0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent);
 }
 
 // @address 0x3a02f8 ?biped_vehicle_move@@YA?AW4e_motor_program@@JPAVc_motor_request@@@Z

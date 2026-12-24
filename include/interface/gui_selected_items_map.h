@@ -35,10 +35,10 @@ public:
     virtual bool get_string_id_value(long context, long string_id, long *result);
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
 
-    c_static_wchar_string<48> m_first_name;
-    c_static_wchar_string<256> m_first_description;
-    c_static_wchar_string<48> m_second_name;
-    c_static_wchar_string<256> m_second_description;
+    c_static_wchar_string<48> m_recent_item_name;
+    c_static_wchar_string<256> m_recent_item_description;
+    c_static_wchar_string<48> m_file_share_name;
+    c_static_wchar_string<256> m_file_share_description;
     s_gui_selected_items_map_category_entry m_items[50];
     long m_item_count;
 };

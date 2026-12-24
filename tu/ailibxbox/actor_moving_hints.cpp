@@ -41,7 +41,7 @@ bool ai_hint_reserved(long actor_index, c_hint_ref hint)
         actor_datum *other;
         while ((other = ai_hint_reserved_next_actor(&next_index)) != 0)
         {
-            if (other != actor && other->interaction_target.valid() && other->interaction_target.type == 0)
+            if (other != actor && other->interaction_target.valid() && other->interaction_target.object_interaction == 0)
             {
                 bool same_hint = other->interaction_target.hint == hint;
                 if (same_hint)
@@ -62,7 +62,7 @@ bool actor_hint_reserve(long actor_index, c_hint_ref hint_ref, bool reserve)
     {
         actor->interaction_target.set_hint(hint_ref);
     }
-    else if (actor->interaction_target.type == 0 && actor->interaction_target.hint == hint_ref)
+    else if (actor->interaction_target.object_interaction == 0 && actor->interaction_target.hint == hint_ref)
     {
         actor->interaction_target.clear();
     }
@@ -77,7 +77,7 @@ static __forceinline float inl_max(float a, float b) { return a > b ? a : b; }
 // @address 0x542560 ai_handle_interaction_failure
 extern "C" void ai_handle_interaction_failure(long actor_index, c_interaction_target *target)
 {
-    if (target->type) {
+    if (target->object_interaction) {
         c_recent_obstacle *obstacle = actor_find_recent_obstacle(actor_index, target->object_index);
         if (obstacle) {
             float ticks = (float)game_seconds_to_ticks_round(5.0f);

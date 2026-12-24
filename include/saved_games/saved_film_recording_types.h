@@ -20,14 +20,14 @@ struct s_blf_chunk_start_of_file
 {
     s_blf_header header;
     short byte_order_marker;
-    char name[32];
+    char file_type[32];
     char pad[2];
 
     __forceinline s_blf_chunk_start_of_file()
     {
         header.setup('_blf', sizeof(*this), 1, 2);
         byte_order_marker = -2;
-        memset(name, 0, sizeof(name));
+        memset(file_type, 0, sizeof(file_type));
         for (long i = 0; i < 2; i++)
             pad[i] = 0;
     }
@@ -38,8 +38,8 @@ struct s_blf_chunk_start_of_file
 struct s_blf_chunk_content_header
 {
     s_blf_header header;
-    unsigned short build_number;
-    unsigned short scenario_slot;
+    unsigned short build_major;
+    unsigned short build_minor;
     s_saved_game_item_metadata_packed metadata;
 
     s_blf_chunk_content_header();
@@ -159,14 +159,14 @@ public:
     void initialize();
     __forceinline void dispose();
     bool close();
-    long get_mode() const { return m_mode; }
+    long get_mode() const { return m_film_state; }
     const s_saved_game_item_metadata_packed *get_metadata() const
     {
-        return &m_blf_saved_film.m_start.m_content_header.metadata;
+        return &m_film_header.m_start.m_content_header.metadata;
     }
-    const game_options *get_options() const { return &m_blf_saved_film.m_header.options; }
-    __forceinline unsigned long get_content_name_size() const { return m_blf_saved_film.m_header.content_name_size; }
-    __forceinline const unsigned char *get_content_name() const { return reinterpret_cast<const unsigned char *>(m_blf_saved_film.m_header.content_name); }
+    const game_options *get_options() const { return &m_film_header.m_header.options; }
+    __forceinline unsigned long get_content_name_size() const { return m_film_header.m_header.content_name_size; }
+    __forceinline const unsigned char *get_content_name() const { return reinterpret_cast<const unsigned char *>(m_film_header.m_header.content_name); }
     __forceinline bool allocate_storage();
     __forceinline void write_game_state();
     bool header_valid(const s_blf_saved_film *film, bool ignore_version);
@@ -174,17 +174,17 @@ public:
     long get_current_tick() const
     {
         long tick = 0;
-        if (m_mode == 0)
-            tick = m_blf_saved_film.m_header.length_in_ticks - m_storage_used;
+        if (m_film_state == 0)
+            tick = m_film_header.m_header.length_in_ticks - m_current_tick;
         return tick;
     }
-    long get_storage_used() const { return m_storage_used; }
+    long get_storage_used() const { return m_current_tick; }
     c_async_double_buffer *get_async_buffer() { return &m_async_buffer; }
-    bool contains_gamestate() const { return m_blf_saved_film.m_header.contains_gamestate; }
+    bool contains_gamestate() const { return m_film_header.m_header.contains_gamestate; }
     void set_snippet_start_tick(long start_tick)
     {
-        m_blf_saved_film.m_header.is_snippet = true;
-        m_blf_saved_film.m_header.snippet_start_tick = start_tick;
+        m_film_header.m_header.is_snippet = true;
+        m_film_header.m_header.snippet_start_tick = start_tick;
     }
 private:
     friend bool saved_film_new_recording(c_saved_film *, const char *, const s_game_options *, e_controller_index);
@@ -210,16 +210,16 @@ private:
 #endif
     bool write_finish();
     bool read_data(void *data, long size);
-    long m_mode;
-    s_blf_saved_film m_blf_saved_film;
-    long m_storage_size;
-    long m_storage_position;
-    long m_storage_used;
+    long m_film_state;
+    s_blf_saved_film m_film_header;
+    long m_start_of_film_data_offset;
+    long m_current_film_offset;
+    long m_current_tick;
     c_async_double_buffer m_async_buffer;
     s_file_reference m_file_reference;
     long m_cached_controller_index;
-    bool m_error_occurred;
-    bool m_fatal_error_occurred;
+    bool m_fatal_error_encountered_during_write;
+    bool m_finalizing_film;
 };
 
 struct s_saved_film_snippet_player_state

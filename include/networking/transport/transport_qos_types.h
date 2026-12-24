@@ -11,12 +11,12 @@ enum e_transport_qos_type
 
 enum e_transport_qos_target_status
 {
-    _transport_qos_target_idle,
+    _transport_qos_target_status_pending,
     _transport_qos_target_probing,
-    _transport_qos_target_timed_out,
-    _transport_qos_target_unavailable,
-    _transport_qos_target_failed,
-    _transport_qos_target_complete,
+    _transport_qos_target_status_in_progress_partial,
+    _transport_qos_target_status_unreachable,
+    _transport_qos_target_status_refused,
+    _transport_qos_target_status_succeeded,
 };
 
 // The result block returned by XNetQosLookup.

@@ -11,7 +11,7 @@ struct s_sky_gen_light
 {
     real_vector3d direction;
     real_rgb_color color;
-    float intensity;
+    float solid_angle;
 };
 
 typedef char sky_gen_light_size[(sizeof(s_sky_gen_light) == 0x1c) ? 1 : -1];
@@ -65,9 +65,9 @@ struct render_model_definition
     float dont_draw_over_camera_cosine_angle;
     s_render_geometry render_geometry;
     s_tag_block lightgen_lights;
-    float ravi_red[16];
-    float ravi_green[16];
-    float ravi_blue[16];
+    float default_lightprobe_r[16];
+    float default_lightprobe_g[16];
+    float default_lightprobe_b[16];
     s_tag_block volume_samples;
     s_tag_block runtime_node_orientations;
 };
@@ -81,7 +81,7 @@ typedef char render_model_instance_mesh_offset[(offsetof(render_model_definition
 typedef char render_model_nodes_offset[(offsetof(render_model_definition, nodes) == 0x30) ? 1 : -1];
 typedef char render_model_markers_offset[(offsetof(render_model_definition, marker_groups) == 0x3c) ? 1 : -1];
 typedef char render_model_lightgen_lights_offset[(offsetof(render_model_definition, lightgen_lights) == 0xe8) ? 1 : -1];
-typedef char render_model_ravi_offset[(offsetof(render_model_definition, ravi_red) == 0xf4) ? 1 : -1];
+typedef char render_model_ravi_offset[(offsetof(render_model_definition, default_lightprobe_r) == 0xf4) ? 1 : -1];
 #endif
 
 #endif // MODELS_RENDER_MODEL_DEFINITIONS_H

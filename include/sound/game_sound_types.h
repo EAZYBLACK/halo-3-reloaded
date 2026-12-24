@@ -10,7 +10,7 @@ struct s_sound_location { real_point3d position; real_quaternion rotation; real_
 
 struct s_sound_attachment_data {
     unsigned char node_index, flags;
-    real_point3d position;
+    real_point3d local_position;
     real_vector3d forward;
     union
     {
@@ -33,10 +33,10 @@ struct game_looping_sound_datum
     signed char type;
     // March: c_flags_no_init<e_game_looping_sound_flag, unsigned short, 11>; the enumerator names are not in any debug map.
     c_flags_no_init<long, unsigned short, 11> flags;
-    short location;
+    short object_attachment_index;
     float scale;
     long definition_index;
-    long object_index;
+    long playback_designator;
     long timeout;
     long unique_identifier;
 };

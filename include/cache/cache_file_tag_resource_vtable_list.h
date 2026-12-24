@@ -7,8 +7,8 @@
 struct s_cache_file_tag_resource_vtable
 {
     s_tag_persistent_identifier identifier;
-    bool (*register_resource)(long tag_index, void *resource);
-    void (*unregister_resource)(long tag_index, void *resource);
+    bool (*on_load_from_cache_file)(long tag_index, void *resource);
+    void (*on_dispose_from_cache)(long tag_index, void *resource);
 };
 
 // The structure_bsp entry and the null-terminated list of all resource types.

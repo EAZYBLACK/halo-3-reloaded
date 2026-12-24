@@ -71,19 +71,19 @@ struct s_network_message_membership_update_peer_properties
     bool has_hard_drive;
     unsigned short ready_hopper_id;
     long game_start_error;
-    bool unknown_updated;
-    long unknown_value;
+    bool peer_map_id_updated;
+    long peer_map_id;
     bool map_updated;
     long map_status;
     long map_progress_percentage;
-    bool connection_updated;
-    __int64 bandwidth;
-    bool bandwidth_updated;
-    long bandwidth_value;
-    bool addresses_updated;
+    bool peer_game_instance_updated;
+    __int64 peer_game_instance;
+    bool available_multiplayer_map_mask_updated;
+    long available_multiplayer_map_mask;
+    bool peer_properties_connection_updated;
     in_addr address;
     in_addr online_address;
-    bool address_flag;
+    bool peer_upstream_estimate_is_reliable;
     long nat_type;
     long connectivity_badness_rating;
     long host_badness_rating;
@@ -94,7 +94,7 @@ struct s_network_message_membership_update_peer_properties
     long latency_min;
     long latency_est;
     long latency_max;
-    bool values_updated;
+    bool peer_properties_version_updated;
     long determinism_version;
     long determinism_compatible_version;
     bool flags_updated;
@@ -130,7 +130,7 @@ struct s_network_message_membership_update_player
     bool properties_updated;
     long player_update_number;
     long controller_index;
-    s_player_configuration configuration;
+    s_player_configuration player_data;
     unsigned long voice;
 };
 

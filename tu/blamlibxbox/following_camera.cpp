@@ -88,16 +88,16 @@ extern "C" void matrix4x3_rotation_to_angles(const real_matrix4x3 * matrix, real
 void c_following_camera::set_target(long target)
 {
     m_target = target;
-    m_spare_flag0 = 0;
+    m_confined = 0;
     m_pitch_offset = 0.0f;
     m_last_unit_index = target;
     m_yaw_offset = 0.0f;
-    m_crouching = 0;
-    m_focus_scale = 1.0f;
-    m_spare_flag1 = 0;
-    m_spare_flags = 0;
+    m_crouched = 0;
+    m_distance_scale = 1.0f;
+    m_zoomed = 0;
+    m_zoom_level = 0;
     m_last_seat_index = -1;
-    m_tight_camera_track = 0;
+    m_prefer_tight = 0;
     m_acceleration_offset = *global_zero_vector3d;
 }
 
@@ -181,7 +181,7 @@ void following_camera_update_acceleration(float seconds, real_vector3d *result, 
     matrix4x3_inverse_transform_vector(&matrix, facing, &local_facing);
     matrix4x3_inverse_transform_vector(&matrix, result, &local_result);
     matrix4x3_inverse_transform_vector(&matrix, acceleration, &local_acceleration);
-    float max_change = settings->rate * seconds;
+    float max_change = settings->maximum_displacement_velocity * seconds;
     for (long i = 0; i < 3; ++i) {
         const s_unit_camera_acceleration_axis *axis = &settings->axes[i];
         float aligned_scale = axis->aligned_scale;
@@ -370,9 +370,9 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
             biped_datum *biped = OBJECT_GET(m_target, biped_datum, _object_mask_unit);
             float scale =
                 TAG_GET('bipd', biped_definition, biped->object.definition_index)->following_camera_scale;
-            camera_info.position.x += biped->biped.following_camera_offset.x * scale;
-            camera_info.position.y += biped->biped.following_camera_offset.y * scale;
-            camera_info.position.z += biped->biped.following_camera_offset.z * scale;
+            camera_info.unit_origin.x += biped->biped.following_camera_offset.x * scale;
+            camera_info.unit_origin.y += biped->biped.following_camera_offset.y * scale;
+            camera_info.unit_origin.z += biped->biped.following_camera_offset.z * scale;
         }
     }
     else
@@ -384,7 +384,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
     bool variable_up = false;
     bool fixed_yaw = false;
     result->field_of_view = g_observer_default_field_of_view;
-    result->position = camera_info.position;
+    result->focus_position = camera_info.unit_origin;
     result->timer = 0.0f;
     result->flags = 0;
     result->field_of_view = chud_get_cinematic_fov_scale() * result->field_of_view;
@@ -413,7 +413,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
                 parent = object_get(parent)->parent_object_index;
             } while (parent != -1);
         }
-        result->ignore_object_indices[0] = ultimate;
+        result->collision_ignore_objects[0] = ultimate;
         result->ignore_object_count = 1;
         result->flags |= 0x20;
     }
@@ -425,24 +425,24 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
         if (TEST_BIT(1 << object_header_get(camera_info.unit_index)->object_type, 1))
             fixed_yaw = following_camera_vehicle_has_fixed_camera_yaw(camera_info.unit_index);
         bool crouching = (unit->unit.control_flags & 1) != 0 || (unit->unit.control_flags & 2) != 0;
-        if (crouching != m_crouching)
+        if (crouching != m_crouched)
         {
             float value = result->parameter_timers[1];
             result->parameter_flags[1] = 1;
             if (value < 0.5f)
                 value = 0.5f;
             result->parameter_timers[1] = value;
-            m_crouching = crouching;
+            m_crouched = crouching;
         }
         bool tight = following_camera_unit_desires_tight_camera_track(camera_info.unit_index);
-        if (tight != m_tight_camera_track)
+        if (tight != m_prefer_tight)
         {
             float timer = result->timer;
             float half = 0.5f;
             if (timer >= half)
                 half = timer;
             result->timer = half;
-            m_tight_camera_track = tight;
+            m_prefer_tight = tight;
         }
         float pitch = PIN(m_pitch_offset + angles.pitch, -1.5707964f, 1.5707964f);
         float t = compute_t_from_pitch(camera_info.camera, pitch, tight);
@@ -462,10 +462,10 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
             vector3d_from_euler_angles2d(&result->forward, &angles);
         }
         result->focus_distance = sqrtf(offset.i * offset.i + offset.j * offset.j + offset.k * offset.k);
-        result->focus_position.x = (result->focus_distance * cosine(pitch) + offset.i) * m_focus_scale;
-        result->focus_position.y = -(m_focus_scale * offset.j);
-        result->focus_position.z = (result->focus_distance * following_camera_sine(pitch) + offset.k) * m_focus_scale;
-        object_get_velocities(camera_info.unit_index, &result->velocity, 0);
+        result->focus_offset.x = (result->focus_distance * cosine(pitch) + offset.i) * m_distance_scale;
+        result->focus_offset.y = -(m_distance_scale * offset.j);
+        result->focus_offset.z = (result->focus_distance * following_camera_sine(pitch) + offset.k) * m_distance_scale;
+        object_get_velocities(camera_info.unit_index, &result->focus_velocity, 0);
         result->flags |= 1;
         if (variable_up)
         {
@@ -486,14 +486,14 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
         real_vector3d *offset_vector = &m_acceleration_offset;
 #if !defined(_XBOX) || defined(__clang__)
         real_vector3d velocity;
-        following_camera_display_velocity(user_index, camera_info.unit_index, &result->velocity, &velocity);
+        following_camera_display_velocity(user_index, camera_info.unit_index, &result->focus_velocity, &velocity);
         following_camera_update_acceleration(seconds, offset_vector, &result->forward, &result->up, &velocity,
             camera_info.camera->camera_acceleration.begin());
 #else
-        following_camera_update_acceleration(seconds, offset_vector, &result->forward, &result->up, &result->velocity,
+        following_camera_update_acceleration(seconds, offset_vector, &result->forward, &result->up, &result->focus_velocity,
             camera_info.camera->camera_acceleration.begin());
 #endif
-        point_from_line3d(&result->position, offset_vector, 1.0f, &result->position);
+        point_from_line3d(&result->focus_position, offset_vector, 1.0f, &result->focus_position);
     }
     if (camera_info.unit_index != -1)
     {
@@ -503,7 +503,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
             ultimate = object_index;
             object_index = object_get(object_index)->parent_object_index;
         } while (object_index != -1);
-        object_get_center_of_mass(ultimate, &result->parent_position);
+        object_get_center_of_mass(ultimate, &result->safe_position);
         result->flags |= 0x400;
         if (game_is_playback() && tls_game_globals()->options.game_mode == 2 && g_saved_film_timer_globals.playback_speed == 1.0f)
         {

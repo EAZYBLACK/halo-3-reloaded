@@ -202,7 +202,7 @@ void visibility_render_objects_get_region_zsort_offsets(long object_index, long 
         const s_model_variant *variant = &((const s_model_variant *)model->variants.address)[object->variant_index];
         for (long region_index = 0; region_index < model->regions.count; region_index++) {
             if (variant->region_indices[region_index] != -1)
-                info->region_zsort[region_index] = ((const s_model_variant_region *)variant->regions.address)[variant->region_indices[region_index]].zsort;
+                info->region_zsort[region_index] = ((const s_model_variant_region *)variant->regions.address)[variant->region_indices[region_index]].sort_offset_enum;
             else
                 info->region_zsort[region_index] = 0;
         }

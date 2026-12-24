@@ -52,7 +52,7 @@ static __forceinline c_simulation_view *simulation_players_get_authority_view(co
 bool c_simulation_player::generate_action(player_action *action, unsigned long *flags)
 {
     bool result = false;
-    switch (m_state) {
+    switch (m_player_type) {
     case 4:
     case 5: {
         c_simulation_view *view;
@@ -64,12 +64,12 @@ bool c_simulation_player::generate_action(player_action *action, unsigned long *
             c_replication_control_view *control = &view->m_distributed_view->control;
             if (control) {
                 s_player_motion motion;
-                if (control->retrieve_motion(m_control_index, &motion)) {
+                if (control->retrieve_motion(m_player_index, &motion)) {
                     player_action simulated_action;
                     simulation_game_reconstruct_simulated_action(&motion, &simulated_action);
                     m_last_action = simulated_action;
-                    m_last_action_flags = 0;
-                    m_last_time = game_time_get();
+                    m_action_test_flags = 0;
+                    m_current_action_time = game_time_get();
                 }
             }
         }
@@ -78,13 +78,13 @@ bool c_simulation_player::generate_action(player_action *action, unsigned long *
     default:
         break;
     }
-    if (m_state != 2 && m_last_time != -1) {
+    if (m_player_type != 2 && m_current_action_time != -1) {
         float timeout = g_network_configuration.simulation_actor_control_timeout;
-        if (game_ticks_to_seconds((float)(game_time_get() - m_last_time)) < timeout &&
+        if (game_ticks_to_seconds((float)(game_time_get() - m_current_action_time)) < timeout &&
             player_is_action_valid(&m_last_action))
         {
             *action = m_last_action;
-            *flags = m_last_action_flags;
+            *flags = m_action_test_flags;
             result = true;
         }
     }
@@ -94,8 +94,8 @@ bool c_simulation_player::generate_action(player_action *action, unsigned long *
 bool c_simulation_player::generate_prediction(s_player_prediction *prediction)
 {
     bool result = false;
-    long control_index = m_control_index;
-    if (m_state == 4)
+    long control_index = m_player_index;
+    if (m_player_type == 4)
     {
         c_simulation_view *view = m_world->get_client_view_by_machine_identifier(&m_machine_identifier);
         if (view)
@@ -111,7 +111,7 @@ bool c_simulation_player::generate_prediction(s_player_prediction *prediction)
 // @address 0x426d58 ?build_motion_data@c_simulation_player@@QBA_NPBUplayer_action@@_NPAUs_player_motion@@@Z
 bool c_simulation_player::build_motion_data(const player_action *action, bool force, s_player_motion *motion) const
 {
-    player_datum *datum = (player_datum *)(tls_player_data()->data + 0x370 * (unsigned short)m_player_index);
+    player_datum *datum = (player_datum *)(tls_player_data()->data + 0x370 * (unsigned short)m_player_datum_index);
     simulation_game_build_motion_data_from_action(action, datum->unit_index, motion);
     if (force)
         return true;
@@ -397,7 +397,7 @@ bool simulation_player_update_apply_added(const simulation_player_update *update
         }
         options.player_identifier = update->player_identifier;
         memcpy(&options.configuration, &update->player_data, sizeof(options.configuration));
-        if (game_globals->options.game_variant.flags & 1) {
+        if (game_globals->options.multiplayer_variant.flags & 1) {
             if (options.configuration.host.team_index > 0) {
                 if (options.configuration.host.team_index >= 7)
                     options.configuration.host.team_index = 7;
@@ -451,12 +451,12 @@ void c_simulation_world::distributed_authority_dispatch_player_actions(unsigned 
 {
     for (long player_index = 0; player_index < 16; player_index++) {
         c_simulation_player *player = &m_players[player_index];
-        if (player->m_control_index == -1 || (flags & (1 << player_index)) == 0)
+        if (player->m_player_index == -1 || (flags & (1 << player_index)) == 0)
             continue;
         s_player_motion motion;
         if (!((c_simulation_player *)player)->build_motion_data(&actions[player_index], false, &motion))
             continue;
-        long control_index = m_players[player_index].m_control_index;
+        long control_index = m_players[player_index].m_player_index;
         s_machine_identifier machine_identifier;
         memcpy(&machine_identifier, &player->m_machine_identifier, sizeof(machine_identifier));
         s_simulation_world_view_iterator iterator;

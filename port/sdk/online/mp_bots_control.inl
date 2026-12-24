@@ -161,23 +161,23 @@ static void bot_control_discover_pads(long now_tick)
 {
     s_game_engine_globals *ge = game_engine_globals;
     if (ge) {
-        const c_map_variant *mv = &ge->map_info;
+        const c_map_variant *mv = &ge->runtime_map_variant;
         int n_obj = mv->variant_object_count;
         if (n_obj > 640) n_obj = 640;
-        int n_q = mv->quota_count;
+        int n_q = mv->m_number_of_placeable_object_quotas;
         if (n_q > 256) n_q = 256;
         for (int i = 0; i < n_obj; i++) {
             const s_variant_object_datum &o = mv->objects[i];
             if (!o.flags.test(_variant_object_placement_occupied_slot_bit) ||
                 o.flags.test(_variant_object_placement_scenario_object_removed_bit))
                 continue;
-            if (o.quota_index < 0 || o.quota_index >= n_q)
+            if (o.definition_index < 0 || o.definition_index >= n_q)
                 continue;
-            long def = mv->quotas[o.quota_index].object_definition_index;
+            long def = mv->quotas[o.definition_index].object_definition_index;
             int kind = _bot_pad_none;
             float val = 0.0f;
             long interval = 3600L;
-            if (bot_classify_power_pad(def, o.properties.spawn_rate, &kind, &val, &interval))
+            if (bot_classify_power_pad(def, o.properties.spawn_time_in_seconds, &kind, &val, &interval))
                 bot_control_add_pad(def, o.position, kind, val, interval);
         }
     }

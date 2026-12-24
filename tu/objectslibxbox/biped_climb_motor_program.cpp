@@ -96,9 +96,9 @@ void biped_climb_get_state_animation_from_physics(long object_index,
         if (animation_state != s_character_physics_update_output_datum::_animation_state_none) *moved = moving;
         if (*definition_index == _string_id_idle && !*moved)
         {
-            c_animation_channel *channel = motor_animation_resource_get_channel(object_index, _motor_resource_0);
-            if (!channel->reached_last_frame() && channel->m_definition_index >= _string_id_turn_left
-                && channel->m_definition_index <= _string_id_turn_right) *definition_index = channel->m_definition_index;
+            c_animation_channel *channel = motor_animation_resource_get_channel(object_index, _motor_resource_state);
+            if (!channel->reached_last_frame() && channel->m_impulse_name >= _string_id_turn_left
+                && channel->m_impulse_name <= _string_id_turn_right) *definition_index = channel->m_impulse_name;
         }
     }
 }
@@ -110,7 +110,7 @@ bool biped_climb_activate(long unit_index)
     biped_climb_motor_state *climb_state = (biped_climb_motor_state *)object_header_block_get(object_get(unit_index), &biped->unit.motor_program);
 
     climb_state->climb_flags = 0;
-    climb_state->state = 0;
+    climb_state->generic_flags = 0;
     climb_state->animation_type = 0;
     climb_state->ticks = 0;
     climb_state->facing_direction = 0;
@@ -297,10 +297,10 @@ bool biped_climb_update(long object_index)
             if (motor_system_biped_physics_preupdate_moving(object_index, &input, &output, false, false, 0.0f, false, true))
             {
                 biped_climb_get_state_animation_from_physics(
-                    object_index, output.animation_state, output.animation_state_valid, &control.state, &control.moved);
+                    object_index, output.animation_state, output.animation_state_valid, &control.state, &control.state_is_urgent);
                 unit = (biped_datum *)((s_object_header *)tls_object_header_data()->data)[absolute_index].datum;
                 control.mode = (_rotl(unit->unit.unit_flags, 10) & 1) ? _string_id_crouch : _string_id_climb;
-                motor_system_biped_physics_postupdate_moving(object_index, &input, &output, &control.crouch);
+                motor_system_biped_physics_postupdate_moving(object_index, &input, &output, &control.crouching);
                 result = true;
             }
         }
@@ -309,7 +309,7 @@ bool biped_climb_update(long object_index)
     s_animation_state_change_settings settings;
     s_state_changes_requested requested;
     motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
-    c_motor_task *task = motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.moved);
+    c_motor_task *task = motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent);
     const bool completed = ((long)(ptrdiff_t)task - no_task != 0) | result;
     motor_animation_update_analog_blending(object_index);
     return completed;
@@ -338,8 +338,8 @@ extern "C" e_motor_result biped_climb_submit(long object_index, const c_motor_re
     biped_datum *unit = biped_climb_biped_get(object_index);
     if (request->m_ping.type >= 3)
     {
-        unit->biped.m_flags.set(_biped_dead_relax_without_contact, true);
-        unit->biped.m_flags.set(_biped_dead_reset_airborne_state, true);
+        unit->biped.m_flags.set(_biped_request_immediate_ragdoll_bit, true);
+        unit->biped.m_flags.set(_biped_request_immediate_dead_airborne_bit, true);
         object_datum *object = &biped_climb_biped_get(object_index)->object;
         const real_matrix4x3 *const root_matrix = (const real_matrix4x3 *)((char *)object + object->node_matrices.offset);
         original_matrix = *root_matrix;
@@ -347,7 +347,7 @@ extern "C" e_motor_result biped_climb_submit(long object_index, const c_motor_re
         saved_orientation = true;
     }
     e_motor_result result = g_ping_task.submit(object_index, request);
-    if (result == _motor_result_success && request->m_ping.type >= 3 && saved_orientation)
+    if (result == _motor_persistent && request->m_ping.type >= 3 && saved_orientation)
     {
         object_datum *object = &biped_climb_biped_get(object_index)->object;
         const biped_definition *definition = TAG_GET('bipd', const biped_definition, object->definition_index);

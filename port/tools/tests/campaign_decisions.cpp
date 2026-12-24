@@ -16,7 +16,7 @@ struct object_datum {
 } unit;
 struct player_datum { long unit_index; } player{7};
 struct save_data {
-    int state, safe_check_ticks, safe_count, start_time, last_save_time;
+    int save_priority, ticks_until_next_save_check, safe_count, start_time, last_save_time;
 } request, *g_game_save_globals = &request;
 bool cinematic, lost, safe;
 int tick, queries, resets, saves, messages, records;
@@ -79,7 +79,7 @@ static void checkpoints() {
     }
     assert(queries == 2 && request.safe_count == 2);
     game_save_update();
-    assert(queries == 3 && request.state == 0 && request.last_save_time == 22);
+    assert(queries == 3 && request.save_priority == 0 && request.last_save_time == 22);
     assert(saves == 1 && records == 1 && messages == 1 && resets == 0);
     assert(unit.body_vitality == 1 && unit.body_stun_ticks == 0);
 
@@ -91,20 +91,20 @@ static void checkpoints() {
     cinematic = true;
     tick = 240;
     game_save_update();
-    assert(request.state == 1 && !saves);
+    assert(request.save_priority == 1 && !saves);
     cinematic = false;
     game_save_update();
-    assert(request.state == 0 && !saves && !records);
+    assert(request.save_priority == 0 && !saves && !records);
 
     start_request(2);
     tick = 240;
     safe = false;
     game_save_update();
-    assert(request.state == 2 && !saves);
+    assert(request.save_priority == 2 && !saves);
     start_request(3);
     lost = true;
     game_save_update();
-    assert(request.state == 0 && !saves && unit.body_vitality == 0.25f);
+    assert(request.save_priority == 0 && !saves && unit.body_vitality == 0.25f);
     start_request(3);
     unit.body_vitality = 1;
     game_save_update();

@@ -86,7 +86,7 @@ extern "C" bool game_grief_can_boot_betrayer(long)
         if (current_game_variant()) {
             game_options *current_options = game_grief_options_get();
             long mode = current_options->game_mode;
-            c_game_variant *variant = &current_options->game_variant;
+            c_game_variant *variant = &current_options->multiplayer_variant;
             if (mode != 2) variant = 0;
             betrayal_booting_enabled = game_grief_betrayal_booting_enabled(variant);
         }

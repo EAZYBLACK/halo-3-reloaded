@@ -29,12 +29,12 @@ bool c_channel_base::setup_channel_base(const c_base_channel_settings *settings)
         m_graph_index = settings->m_graph_index;
         m_animation_id = settings->m_animation_id;
         m_playback_flags = settings->m_playback_flags;
-        m_definition_index = settings->m_definition_index;
+        m_impulse_name = settings->m_impulse_name;
         m_location = settings->m_location;
-        if (m_definition_index == -1) {
+        if (m_impulse_name == -1) {
             const c_model_animation *animation = get_animation();
             if (animation)
-                m_definition_index = animation->name;
+                m_impulse_name = animation->name;
         }
     }
     return valid();
@@ -65,7 +65,7 @@ bool c_channel_base::animation_allows_interpolation_out() const {
     bool result = true;
     if (valid()) {
         const c_model_animation *animation = get_animation();
-        result = (animation->animation_flags & 2) == 0;
+        result = (animation->playback_flags & 2) == 0;
     }
     return result;
 }

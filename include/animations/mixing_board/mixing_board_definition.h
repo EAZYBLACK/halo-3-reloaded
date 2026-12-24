@@ -35,7 +35,7 @@ public:
 
     const char *name;
     long total_size;
-    void (*setup_channels)(c_animation_manager *manager);
+    void (*setup_function)(c_animation_manager *manager);
     void (*reset_interpolators)(long object_index);
     void (*locate_auxilary_animations)(long object_index);
     s_mixing_board_component_type component_types[5];

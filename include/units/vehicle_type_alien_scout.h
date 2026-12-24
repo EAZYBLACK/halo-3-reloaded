@@ -29,11 +29,11 @@ private:
 private:
   float m_steering;
 private:
-  float m_a;
+  float m_hover;
 private:
-  float m_b;
-  float scale;
-  c_animation_id marker;
+  float m_gear_position;
+  float m_turn_animation_position;
+  c_animation_id m_turn_animation_id;
 };
 
 extern "C" const float k_alien_scout_control_limit_fallback;

@@ -130,8 +130,8 @@ typedef s_unit_animation_storage s_motor_animation_unit_animation;
 
 
 enum e_action_interruption_context {
-    _action_interruption_primary_event_bit,
-    _action_interruption_keyframe_event_bit,
+    _action_interruption_context_animation_damage_keyframe_past_bit,
+    _action_interruption_context_animation_allow_interruption_keyframe_past_bit,
 };
 
 struct s_motor_program_data { e_motor_program program; };
@@ -182,11 +182,11 @@ static __forceinline s_motor_task_block *motor_animation_tasks_get(unit_datum *o
 }
 static __forceinline long channel_impulse_name_get(const c_animation_channel *channel)
 {
-    return channel->m_definition_index;
+    return channel->m_impulse_name;
 }
 static __forceinline bool motor_task_valid(const c_motor_task *task)
 {
-    return task->task != NONE && task->program != NONE && task->enabled != 0;
+    return task->task != NONE && task->program != NONE && task->m_valid != 0;
 }
 static __forceinline bool motor_task_conflicts(const c_motor_task *task, short resources)
 {
@@ -211,7 +211,7 @@ bool motor_animation_action_loops(long object_index, e_motor_resource resource)
 {
     bool result = false;
     c_animation_channel *channel = motor_animation_resource_get_channel(object_index, resource);
-    long definition_index = channel->m_definition_index;
+    long definition_index = channel->m_impulse_name;
     switch (definition_index) {
     case 8:
     case 9:
@@ -283,12 +283,12 @@ inline void c_animation_channel_settings::clear()
 {
     clear_base();
     m_playback_ratio = 0.0f;
-    m_playback_rate = 1.0f;
+    m_playback_speed = 1.0f;
     m_flags.clear();
     for (long i = 0; i < 2; i++)
     {
         m_blend_ids[i].clear();
-        m_blend_ratios[i] = 0.0f;
+        m_blended_animation_weight[i] = 0.0f;
     }
 }
 
@@ -312,7 +312,7 @@ inline c_flags<e_channel_settings_comparison_bits, unsigned long, 10> c_base_cha
     c_flags<e_channel_settings_comparison_bits, unsigned long, 10> result;
     result.clear();
     result.set(_comparison_channel_graph_bit, m_graph_index != other.m_graph_index);
-    result.set(_comparison_channel_definition_bit, m_definition_index != other.m_definition_index);
+    result.set(_comparison_channel_definition_bit, m_impulse_name != other.m_impulse_name);
     result.set(_comparison_channel_animation_bit, m_animation_id != other.m_animation_id);
     result.set(_comparison_channel_playback_flags_bit, m_playback_flags.get_unsafe() != other.m_playback_flags.get_unsafe());
     result.set(_comparison_channel_location_bit, m_location != other.m_location);
@@ -325,12 +325,12 @@ c_flags<e_channel_settings_comparison_bits, unsigned long, 10> c_animation_chann
     c_flags<e_channel_settings_comparison_bits, unsigned long, 10> result = compare_base_settings(other);
     result.set(_comparison_channel_flags_bit, m_flags.test(_channel_settings_paused_bit) != other.m_flags.test(_channel_settings_paused_bit));
     result.set(_comparison_playback_ratio_bit, (float)fabs(m_playback_ratio - other.m_playback_ratio) >= 0.0001f);
-    result.set(_comparison_playback_rate_bit, (float)fabs(m_playback_rate - other.m_playback_rate) >= 0.0001f);
+    result.set(_comparison_playback_rate_bit, (float)fabs(m_playback_speed - other.m_playback_speed) >= 0.0001f);
     for (long i = 0; i < 2; i++)
     {
         if (m_blend_ids[i] != other.m_blend_ids[i])
             result.set(_comparison_blend_ids_bit, true);
-        if (m_blend_ratios[i] != other.m_blend_ratios[i])
+        if (m_blended_animation_weight[i] != other.m_blended_animation_weight[i])
             result.set(_comparison_blend_ratios_bit, true);
     }
     return result;
@@ -346,11 +346,11 @@ bool s_animation_state_change_settings::compare_settings(const s_animation_state
     change_flags->goals = goal_changes;
     c_flags<e_channel_settings_comparison_bits, unsigned long, 10> primary_changes;
     primary_changes = primary.compare_settings(other.primary);
-    change_flags->primary = primary_changes;
+    change_flags->state_flags = primary_changes;
     c_flags<e_channel_settings_comparison_bits, unsigned long, 10> transition_changes;
     transition_changes = transition.compare_settings(other.transition);
     change_flags->transition = transition_changes;
-    return change_flags->goals.get_unsafe() == 0 && change_flags->primary.get_unsafe() == 0 && change_flags->transition.get_unsafe() == 0;
+    return change_flags->goals.get_unsafe() == 0 && change_flags->state_flags.get_unsafe() == 0 && change_flags->transition.get_unsafe() == 0;
 }
 
 
@@ -366,14 +366,14 @@ static __forceinline bool motor_animation_action_allow_interruption(e_action act
     else if (action < k_action_count && task_action < k_action_count) {
         const s_action_usage *new_usage = &g_action_usage_definitions[action];
         const s_action_usage *task_usage = &g_action_usage_definitions[task_action];
-        if ((task_usage->flags & 4) != 0 && context->test(_action_interruption_keyframe_event_bit))
+        if ((task_usage->flags & 4) != 0 && context->test(_action_interruption_context_animation_allow_interruption_keyframe_past_bit))
             allow = true;
         else if (task_usage->priority > new_usage->priority)
             allow = false;
         else if (task_usage->priority < new_usage->priority)
             allow = true;
         else if ((new_usage->flags & 1) != 0) {
-            if ((task_usage->flags & 2) != 0 && context->test(_action_interruption_primary_event_bit))
+            if ((task_usage->flags & 2) != 0 && context->test(_action_interruption_context_animation_damage_keyframe_past_bit))
                 allow = false;
             else
                 allow = true;
@@ -389,8 +389,8 @@ static __forceinline void motor_animation_get_interruption_context(
     context->clear();
     c_animation_channel *channel = motor_animation_resource_get_channel(object_index, resource);
     c_flags_no_init<e_animation_frame_event_types, unsigned short, 13> event_flags = channel->get_past_event_flags();
-    context->set(_action_interruption_primary_event_bit, event_flags.test(_animation_frame_event_type_primary_keyframe));
-    context->set(_action_interruption_keyframe_event_bit, event_flags.test(_animation_frame_event_type_4));
+    context->set(_action_interruption_context_animation_damage_keyframe_past_bit, event_flags.test(_animation_frame_event_type_primary_keyframe));
+    context->set(_action_interruption_context_animation_allow_interruption_keyframe_past_bit, event_flags.test(_animation_frame_event_allow_interruption_bit));
 }
 
 // @address 0xed400 ?motor_task_allow@@YA_NJW4e_action@@F@Z
@@ -513,7 +513,7 @@ bool motor_animation_running(long object_index, long impulse_name)
 
 static __forceinline bool motor_animation_channel_view_valid(const c_animation_channel *channel)
 {
-    return channel->m_enabled && channel->m_graph_index != NONE && channel->m_animation_id.m_animation_index >= 0;
+    return channel->m_initialized && channel->m_graph_index != NONE && channel->m_animation_id.m_animation_index >= 0;
 }
 
 // @address 0x36aeb0 ?motor_animation_base_channel_time@@YAMJPAM@Z
@@ -724,7 +724,7 @@ bool motor_animation_task_busy(long object_index, c_motor_task *task, e_motor_re
             else if ((usage->flags & 16) != 0)
                 result = !first;
             if (result && second && first) {
-                if (motor_animation_resource_get_channel(object_index, resource)->get_past_event_flags().test(_animation_frame_event_type_4))
+                if (motor_animation_resource_get_channel(object_index, resource)->get_past_event_flags().test(_animation_frame_event_allow_interruption_bit))
                     result = false;
             }
         }
@@ -1089,7 +1089,7 @@ c_motor_task *motor_task_set_posture(long object_index, e_motor_task motor_task,
         bool interrupt = false;
         if (motor_animation_set_posture(object_index, mode, state, unknown, position, forward, &interrupt)) {
             if (!interrupt)
-                result = motor_task_new(object_index, _motor_resource_0, 1, resource_mask, motor_task, action);
+                result = motor_task_new(object_index, _motor_resource_state, 1, resource_mask, motor_task, action);
             if (interruptible)
                 *interruptible = interrupt;
         }
@@ -1175,15 +1175,15 @@ static __forceinline void motor_enter_seat_object_reset_interpolation(long objec
 {
     biped_datum *object = motor_enter_seat_object_get(object_index);
     c_animation_manager *animation = (c_animation_manager *)((char *)object + object->object.animation.offset);
-    animation->m_interpolator.m_time = 0.0f;
+    animation->m_interpolator.m_seconds_elapsed = 0.0f;
     animation->m_interpolator.m_flags = 0;
-    animation->m_interpolator.m_duration = 0.0f;
+    animation->m_interpolator.m_seconds_total = 0.0f;
     object_wake(object_index);
 }
 static __forceinline void motor_enter_seat_unit_reset_seat_acceleration_data(long unit_index)
 {
     biped_datum *unit = motor_enter_seat_object_get(unit_index);
-    unit->unit.m_unit_flags.set(_unit_flag_reset_seat_acceleration, true);
+    unit->unit.m_unit_flags.set(_unit_acceleration_clear_bit, true);
     unit->unit.seat_acceleration = *global_zero_vector3d;
 }
 
@@ -1240,7 +1240,7 @@ bool motor_task_enter_seat_internal(long unit_index, long vehicle_index, short s
                         weapon_index = NONE;
                     }
                 }
-                if (weapon_index == NONE || seat->test_flag(_unit_seat_hide_inventory_bit)) {
+                if (weapon_index == NONE || seat->test_flag(_unit_seat_prevents_stowing_bit)) {
                     long hidden_weapon_index = unit->unit.hidden_weapon_index;
                     for (long i = 0; i < 4; i++) {
                         if (i != hidden_weapon_index) {
@@ -1290,7 +1290,7 @@ bool motor_task_enter_seat_internal(long unit_index, long vehicle_index, short s
                     result = action_submit(occupant, &request);
                 }
             }
-            if (result && !parent->unit.m_unit_flags.test(_unit_flag_no_dual_wield_update))
+            if (result && !parent->unit.m_unit_flags.test(_unit_doesnt_auto_openclose))
                 unit_seat_try_closing(unit->object.parent_object_index, unit->unit.parent_seat_index, false, false, true);
         }
     }
@@ -1319,7 +1319,7 @@ static __forceinline bool motor_animation_start_allows_interpolation_in(const c_
         const c_model_animation *animation = 0;
         if (channel->m_animation_id.m_animation_index >= 0)
             animation = ((const c_model_animation_graph *)tag_get('jmad', channel->m_graph_index))->get_animation(channel->m_animation_id);
-        result = (animation->animation_flags & 1) == 0;
+        result = (animation->playback_flags & 1) == 0;
     }
     return result;
 }
@@ -1396,7 +1396,7 @@ c_motor_task *motor_task_start_animation(long object_index, e_motor_task motor_t
         if ((ignore_allow || motor_task_allow(object_index, action, resources)) &&
             motor_animation_set_mode_weapons_and_state(
                 object_index, mode, 226, 226, impulse, interpolation_time, 0, k_motor_animation_start_default_flags, false))
-            result = motor_task_new(object_index, _motor_resource_0, 1, resources, motor_task, action);
+            result = motor_task_new(object_index, _motor_resource_state, 1, resources, motor_task, action);
     }
     return result;
 }
@@ -1407,8 +1407,8 @@ static __forceinline void motor_animation_system_event(long object_index, c_moto
     if (task != 0 && task->valid()) {
         c_motor_program_definition *program = g_program_definition[task->program];
         s_motor_task_definition *definition = program->find_task_definition(task->task);
-        if (definition != 0 && definition->animation_event != 0)
-            definition->animation_event(object_index, task, event);
+        if (definition != 0 && definition->motor_event != 0)
+            definition->motor_event(object_index, task, event);
     }
 }
 
@@ -1462,7 +1462,7 @@ c_motor_task *motor_task_set_ping(long object_index, e_motor_task motor_task, e_
                 ->setup_animation_channel_by_death_or_damage(
                     channel, 226, damage, desired_direction, desired_region, actual_direction, actual_region))
         {
-            if (((1 << object_header_get(object_index)->object_type) & 0x1003) && motor_resource == _motor_resource_1)
+            if (((1 << object_header_get(object_index)->object_type) & 0x1003) && motor_resource == _motor_resource_overlay)
                 motor_animation_unit_animation_get(object)->flag_bits.set(_motor_animation_unit_flag_overlay, true);
             resources |= (1 << motor_resource);
             interruptions |= (1 << motor_resource);
@@ -1482,7 +1482,7 @@ c_motor_task *motor_task_execute_state_change_settings(long object_index, e_moto
     if ((ignore_allow || motor_task_allow(object_index, action, resource_mask)) &&
         motor_animation_execute_state_change_settings(object_index, settings, ignore_allow))
     {
-        result = motor_task_new(object_index, _motor_resource_0, 1, resource_mask, motor_task, action);
+        result = motor_task_new(object_index, _motor_resource_state, 1, resource_mask, motor_task, action);
         if (result != 0 && motor_task == 0)
             motor_animation_system_event(object_index, result, 1);
     }
@@ -1535,7 +1535,7 @@ extern "C" c_motor_task *motor_task_start_custom_animation(long object_index, e_
                     unit_animation_locate_constant_overlay(object_index);
                 }
                 if (custom_set) {
-                    result = motor_task_new(object_index, _motor_resource_0, 0, 15, _motor_task_custom_animation, action);
+                    result = motor_task_new(object_index, _motor_resource_state, 0, 15, _motor_task_play_animation, action);
                     manager->m_flags &= ~1;
                 }
             }
@@ -1547,8 +1547,8 @@ extern "C" c_motor_task *motor_task_start_custom_animation(long object_index, e_
 
 static __forceinline void motor_animation13_locate_auxilary_animations(c_animation_manager *manager)
 {
-    if (manager->m_mixing_board_type <= 2) {
-        c_mixing_board_definition *system = (c_mixing_board_definition *)&g_mixing_board_definition_list[manager->m_mixing_board_type];
+    if (manager->m_mixing_board_definition_index <= 2) {
+        c_mixing_board_definition *system = (c_mixing_board_definition *)&g_mixing_board_definition_list[manager->m_mixing_board_definition_index];
         if (system != 0 && system->locate_auxilary_animations != 0)
             system->locate_auxilary_animations(manager->m_object_index);
     }
@@ -1601,11 +1601,11 @@ bool motor_animation_execute_state_change_settings(long object_index, const s_an
     s_state_changes_requested changed;
     changed.goals.clear();
     changed.transition.clear();
-    changed.primary.clear();
+    changed.state_flags.clear();
     bool same = requested->compare_settings(current, &changed);
     if (!force && same)
         result = true;
-    else if (changed.goals.is_empty() && changed.primary.get_unsafe() == 32) {
+    else if (changed.goals.is_empty() && changed.state_flags.get_unsafe() == 32) {
         manager->pause_state_channel(requested->primary.m_flags.test(_channel_settings_paused_bit));
         result = true;
     } else {
@@ -1784,7 +1784,7 @@ extern "C" void motor_animation_exit_seat(long unit_index, long fast, long, long
         biped_exit_seat_end(unit_index, vehicle_index);
     }
     object_compute_node_matrices(unit_index);
-    if (unit->unit.actor_index != NONE && ai_globals->enabled)
+    if (unit->unit.actor_index != NONE && ai_globals->ai_initialized_for_map)
         actor_handle_seat_exit(unit->unit.actor_index, parent_index, seat_index, (e_motor_program *)motor_program);
     if (unit->unit.player_index != NONE)
         ai_player_handle_seat_exit(unit->unit.player_index, parent_index, seat_index);
@@ -1893,7 +1893,7 @@ bool motor_animation_build_state_change_settings_from_control_data(long object_i
     }
     c_motor_task *task = (c_motor_task *)&motor_animation_tasks_get((unit_datum *)object_get(object_index))->tasks[0];
     const c_animation_channel *state_channel = manager->get_state_channel();
-    bool channel_valid = state_channel->m_enabled != 0
+    bool channel_valid = state_channel->m_initialized != 0
         && state_channel->m_graph_index != NONE
         && (unsigned short)state_channel->m_animation_id.m_animation_index < 0x8000;
     bool settings_changed = false;
@@ -1947,7 +1947,7 @@ bool motor_animation_build_state_change_settings_from_control_data(long object_i
                     control->secondary_states[i], 0);
                 if (animation.m_animation_index >= 0) {
                     settings->primary.m_blend_ids[i] = animation;
-                    settings->primary.m_blend_ratios[i] = control->blend_ratios[i];
+                    settings->primary.m_blended_animation_weight[i] = control->blend_ratios[i];
                 }
             }
         }
@@ -1966,7 +1966,7 @@ float g_animation_throttle_dampening_scale = 0.5f;
 
 static __forceinline bool motor_animation_channel_valid(const c_animation_channel *channel)
 {
-    return channel->m_enabled && channel->m_graph_index != NONE && channel->m_animation_id.m_animation_index >= 0;
+    return channel->m_initialized && channel->m_graph_index != NONE && channel->m_animation_id.m_animation_index >= 0;
 }
 
 static __forceinline unit_datum *motor_animation_analog_object_get(long object_index)
@@ -1997,7 +1997,7 @@ static __forceinline float motor_animation_analog_property_scale(const character
 {
     float result = 0.0f;
     if (properties)
-        result = properties->animation_throttle_scale;
+        result = properties->throttle_dampening_scale;
     return result;
 }
 static __forceinline real_vector3d *motor_animation_analog_subtract_vectors3d(const real_vector3d *a, const real_vector3d *b, real_vector3d *result)

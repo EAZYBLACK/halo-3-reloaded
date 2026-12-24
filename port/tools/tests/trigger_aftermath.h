@@ -29,7 +29,7 @@ void unit_unzoom(...) {}
 void motor_task_interrupt(...) {}
 void ai_handle_damage(...) {}
 void ai_handle_death(long,long,short) { std::abort(); }
-struct { bool enabled; } ai, *ai_globals=&ai;
+struct { bool ai_initialized_for_map; } ai, *ai_globals=&ai;
 struct c_datamine { c_datamine(int,const char *,int,const char *,const char *) {} };
 constexpr char k_units_datamine_multiplayer[]="multiplayer";
 void data_mine_add_player_death_with_killer_data(...) {}
@@ -49,15 +49,15 @@ struct s_game_globals {
     int player_information;
 } *global_game_globals;
 struct s_damage_data {
-    float scale[1]; s_damage_owner owner; int reporting_info, location;
-    real_point3d position,origin;
+    float scales[1]; s_damage_owner owner; int reporting_info, location;
+    real_point3d epicenter,origin;
 };
-struct { Ref death_effect; } *chud_globals;
+struct { Ref grunt_birthday_party_effect; } *chud_globals;
 struct Camera { struct { struct { real_point3d position; } camera_result; } blocks[1]; };
 Camera *observer_get_globals() { std::abort(); }
 struct action_request {
     int type;
-    struct { int region,type,has_direction; real_vector3d direction; } ping;
+    struct { int damage_part,type,has_direction; real_vector3d direction; } ping;
 };
 struct s_player_waypoint_data {};
 struct Nav { s_player_waypoint_data waypoints[1]; };

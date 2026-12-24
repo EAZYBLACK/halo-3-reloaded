@@ -4,15 +4,15 @@
 enum e_network_session_boot_reason
 {
     _network_session_boot_reason_none = -1,
-    _network_session_boot_reason_player_booted_player = 0,
+    _network_session_boot_user_request_in_game = 0,
     _network_session_boot_reason_in_game_join_timed_out = 1,
-    _network_session_boot_reason_prepare_map_failed = 2,
-    _network_session_boot_reason_stats_write_failed = 3,
-    _network_session_boot_reason_leader_booted = 4,
-    _network_session_boot_reason_in_game_join_aborted = 5,
-    _network_session_boot_reason_recreating_session = 6,
-    _network_session_boot_reason_invalid_join_nonce = 7,
-    _network_session_boot_reason_post_match_left_arbitrated_session = 8,
+    _network_session_boot_failed_to_load_map = 2,
+    _network_session_boot_blocking_stats_write = 3,
+    _network_session_boot_from_ui = 4,
+    _network_session_boot_quick_disconnect = 5,
+    _network_session_boot_for_join = 6,
+    _network_session_boot_for_join_abort = 7,
+    _network_session_boot_simulation_aborted = 8,
     k_network_session_boot_reason_count
 };
 

@@ -69,13 +69,13 @@ void c_character_physics_mode_flying_datum::snap_facing(real_vector3d *forward, 
             rect.x1 = 3.1415927f;
             rect.y0 = -3.1415927f;
             rect.y1 = 3.1415927f;
-            unit_euler_aiming_update(0, 0.0f, up, global_up3d, game_tick_length(), &m_axis, &rect,
-                input->definition->flying.angular_velocity_maximum, input->definition->flying.angular_acceleration_maximum, 0);
+            unit_euler_aiming_update(0, 0.0f, up, global_up3d, game_tick_length(), &m_uprighting_angular_velocity, &rect,
+                input->definition->flying.flying_angular_velocity, input->definition->flying.flying_angular_acceleration, 0);
         }
         {
             real_vector3d axis;
             real_vector3d temp;
-            axis = m_axis;
+            axis = m_uprighting_angular_velocity;
             float angle = normalize3d(&axis) * game_tick_length();
             float cosine = ::cosine(angle);
             float sine = ::sine(angle);

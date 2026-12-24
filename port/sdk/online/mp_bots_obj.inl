@@ -16,8 +16,8 @@
 //        win the 1v1, then immediately re-grab (never drops inside 1-hit skull melee range or clutch finish).
 //      - Defensive backline pocket setup for carrier + outward choke-screening escorts.
 //   4. KOTH:
-//      - Fair legal pre-rotation ~8-9s before hill move ONLY when `m_moving_hill_order == _area_cycle_in_order`
-//        using the legal HUD countdown `ge->king().hill_move_ticks` (never cheats random hills!).
+//      - Fair legal pre-rotation ~8-9s before hill move ONLY when `m_moving_hill_order == _area_cycle_sequential`
+//        using the legal HUD countdown `ge->king().hill_timer` (never cheats random hills!).
 //      - Anti-grenade-pile choke guarding: 1-2 scorers inside, excess teammates hold exterior sightlines.
 //   5. Infection:
 //      - Zombies hunt nearest reachable survivor with pack spreading & flank lanes (no centroid suicide runs).
@@ -348,8 +348,8 @@ static bool bot_oddball_should_drop(s_bot_brain &brain, long player_abs, long no
 
 // ---- 3. KOTH Craft: Legal Ordered Pre-Rotation & Choke Guarding ----
 
-// Checks whether the hill is about to move (`hill_move_ticks <= 270` = 9s) and, ONLY when the variant uses
-// sequential ordered hills (`_area_cycle_in_order`), returns the next ordered hill area.
+// Checks whether the hill is about to move (`hill_timer <= 270` = 9s) and, ONLY when the variant uses
+// sequential ordered hills (`_area_cycle_sequential`), returns the next ordered hill area.
 // NEVER reads or cheats random next hills (`_area_cycle_random`)!
 static const c_area *bot_king_next_ordered_hill(long *out_ticks_left, bool *out_is_random)
 {
@@ -365,13 +365,13 @@ static const c_area *bot_king_next_ordered_hill(long *out_ticks_left, bool *out_
         return 0;
     if (kv->m_moving_hill == 0)
         return 0; // stationary hill
-    long ticks_left = ge->king().hill_move_ticks;
+    long ticks_left = ge->king().hill_timer;
     if (out_ticks_left) *out_ticks_left = ticks_left;
-    if (kv->m_moving_hill_order != _area_cycle_in_order) {
+    if (kv->m_moving_hill_order != _area_cycle_sequential) {
         if (out_is_random) *out_is_random = true;
         return 0; // random hill order: NEVER cheat RNG!
     }
-    c_area_set<c_area, 10> &set = ge->king().areas;
+    c_area_set<c_area, 10> &set = ge->king().the_hills;
     long n = set.m_area_count;
     if (n <= 1 || n > 10)
         return 0;

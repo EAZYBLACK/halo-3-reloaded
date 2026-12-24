@@ -101,7 +101,7 @@ s_controller_signin_cache g_controller_signin_cache;
 }
 
 typedef char ui_banhammer_controller_size[(sizeof(s_network_banhammer_controller_data) == 0xfd8) ? 1 : -1];
-typedef char ui_banhammer_activity_offset[(offsetof(s_network_banhammer_controller_data, last_activity_time) == 0xf8c) ? 1 : -1];
+typedef char ui_banhammer_activity_offset[(offsetof(s_network_banhammer_controller_data, button_input_changed_time) == 0xf8c) ? 1 : -1];
 
 static __forceinline bool user_interface_controller_voice_communications(const c_controller_interface *controller, bool *friends_only)
 {
@@ -141,7 +141,7 @@ bool user_interface_controller_test_button_hold(e_controller_index controller_in
   if (shared_globals) {
     if (button_action == 1) {
       result = true;
-    } else if (duration >= shared_globals->hold_delay) {
+    } else if (duration >= shared_globals->navigation_tab_delay) {
       result = true;
     }
   }
@@ -373,11 +373,11 @@ void event_manager_tab(e_gamepad_stick gamepad_stick, e_controller_index control
   moved[1] = event_manager_abs(y) >= 15000;
   previous_moved[1] = event_manager_abs(g_event_manager_previous_stick[controller_index].y) > 15000;
   bool repeating = g_event_manager_repeat_start_times[controller_index] != 0 &&
-      timestamp - g_event_manager_repeat_start_times[controller_index] >= (unsigned long)shared_globals->repeat_delay;
+      timestamp - g_event_manager_repeat_start_times[controller_index] >= (unsigned long)shared_globals->navigation_tab_fast_wait;
   bool held = false;
   if (g_event_manager_last_tab_times[controller_index] != 0)
     held = timestamp - g_event_manager_last_tab_times[controller_index] >=
-        (unsigned long)(repeating ? shared_globals->repeat_interval : shared_globals->hold_delay);
+        (unsigned long)(repeating ? shared_globals->navigation_tab_fast_delay : shared_globals->navigation_tab_delay);
   bool tab;
   if (g_event_manager_tab_enabled) {
     bool fresh_x = moved[0] && !previous_moved[0];
@@ -465,7 +465,7 @@ static __forceinline void user_interface_controller_switch_to_offline(e_controll
   controller->flags = 0;
   controller->griefer = 0;
   controller->notification_pending = 0;
-  controller->reserved10 = 0;
+  controller->online_session_id_valid = 0;
   memset(controller->reserved11, 0, sizeof(controller->reserved11));
 }
 
@@ -485,7 +485,7 @@ void user_interface_controller_update(void)
       ui_globals->events[1] = ui_globals->events[2];
       ui_globals->events[2] = ui_globals->events[3];
       memset(&ui_globals->events[3], 0, sizeof(ui_globals->events[3]));
-    } else if (!ui_globals->inhibited) {
+    } else if (!ui_globals->suppressed) {
       event_manager_update(milliseconds);
     }
     for (long controller = 0; controller != -1; controller = controller_next(controller)) {
@@ -500,10 +500,10 @@ void user_interface_controller_update_profile_error(e_controller_index controlle
   if (user_interface_controller_is_player_profile_valid(controller_index) &&
       (user_interface_controller_is_unsigned_in_user(controller_get(controller_index)) ||
        !game_is_in_progress() || tls_game_globals()->options.game_mode != 3)) {
-    g_user_interface_controller_globals.error_posted[controller_index] = 1;
+    g_user_interface_controller_globals.controler_removed_dialog_required[controller_index] = 1;
     g_gui_error_manager.post_error_with_custom_message(0x20014, 0, 0, controller_index, true, true);
   } else {
-    g_user_interface_controller_globals.error_posted[controller_index] = 0;
+    g_user_interface_controller_globals.controler_removed_dialog_required[controller_index] = 0;
   }
   user_interface_controller_update_network_properties(controller_index);
 }
@@ -680,7 +680,7 @@ static __forceinline void user_interface_controller_configuration_initialize(s_p
   memset(configuration, 0, sizeof(*configuration));
   memset(&configuration->client.appearance, 0, sizeof(configuration->client.appearance));
   configuration->host.team_index = 0;
-  configuration->client.desired_team_index = 0;
+  configuration->client.user_selected_team_index = 0;
   configuration->client.repeated_play_coefficient = -1;
 }
 // match: 0x486908: restores intrinsic memset so the later name-clearing memset inlines as stores; without it c2 emits bl memset and swaps r24/r25.
@@ -702,7 +702,7 @@ static __forceinline long user_interface_controller_repeated_play(e_controller_i
   long result = 0;
   s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controllers[index];
   if (controller->flags & 1)
-    result = controller->repeated_play_index;
+    result = controller->repeated_play_coefficient;
   return result;
 }
 static __forceinline bool user_interface_controller_growth_banned(e_controller_index index)
@@ -746,7 +746,7 @@ void user_interface_controller_get_player_configuration(
     result->client.gamer_zone = profile->gamer_zone;
     result->client.gamer_region = profile->gamer_region;
     memcpy(&result->client.is_griefer, &ui_controller->griefer, sizeof(result->client.is_griefer));
-    result->client.bungienet_user_role = (unsigned char)user_interface_controller_get_campaign_progress(profile);
+    result->client.campaign_difficulty_completed = (unsigned char)user_interface_controller_get_campaign_progress(profile);
     result->client.hopper_access_flags = ui_controller->hopper_access_flags;
     // PC port: every person has the Bungie.net member mark on their nameplate (bit 0, the lobby roster's and the
     // scoreboard's first mark). Bungie's servers gave it to linked accounts; ours have none to link, so all people get
@@ -757,12 +757,12 @@ void user_interface_controller_get_player_configuration(
       result->client.bungienet_user = (long)((unsigned long)result->client.bungienet_user | 0x80000000ul);
     else
       result->client.bungienet_user = (long)((unsigned long)result->client.bungienet_user & 0x7ffffffful);
-    result->client.is_content_creator = ((c_controller_interface *)controller)->flags & 1;
-    result->client.desired_team_index = -1;
-    memcpy(&result->client.ready, &ui_controller->desires_veto, sizeof(result->client.ready));
+    result->client.is_controler_attached = ((c_controller_interface *)controller)->flags & 1;
+    result->client.user_selected_team_index = -1;
+    memcpy(&result->client.desires_veto, &ui_controller->desires_veto, sizeof(result->client.desires_veto));
     memcpy(&result->client.desires_rematch, &ui_controller->desires_rematch, sizeof(result->client.desires_rematch));
     result->client.cheat_flags = user_interface_controller_cheats(controller_index);
-    result->client.player_flags = user_interface_controller_get_ban_flags(controller_index);
+    result->client.ban_flags = user_interface_controller_get_ban_flags(controller_index);
     result->client.repeated_play_coefficient = user_interface_controller_repeated_play(controller_index);
     result->client.experience_growth_banned = user_interface_controller_growth_banned(controller_index);
   }

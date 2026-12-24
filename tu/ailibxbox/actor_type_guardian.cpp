@@ -51,7 +51,7 @@ bool guardian_check_surge_timer(long actor_index)
       property = (character_guardian_properties *)definition->guardian_properties.address;
       break;
     }
-    property_handle = definition->parent_character.index;
+    property_handle = definition->parent_reference.index;
   }
 
   bool result = false;
@@ -78,7 +78,7 @@ inline character_guardian_properties *actor_type_guardian_proximity_properties_g
     character_definition *definition = TAG_GET('char', character_definition, handle);
     if (definition->guardian_properties.count > 0)
       return (character_guardian_properties *)definition->guardian_properties.address;
-    handle = definition->parent_character.index;
+    handle = definition->parent_reference.index;
   }
   return 0;
 }
@@ -144,7 +144,7 @@ static __forceinline character_guardian_properties *character_definition_guardia
       result = (character_guardian_properties *)definition->guardian_properties.address;
       break;
     }
-    index = definition->parent_character.index;
+    index = definition->parent_reference.index;
   }
   return result;
 }
@@ -166,9 +166,9 @@ bool behavior_surge_activate(long actor_index, c_behavior_state *state)
   character_guardian_properties *properties = character_definition_guardian_properties_get(actor->character_index);
   action_request request;
   memset(&request, 0, sizeof(request));
-  request.surge.has_vector = 0;
+  request.surge.phase_destination_valid = 0;
   request.action = _action_surge;
-  request.surge.value = properties ? properties->surge_time : 1.0f;
+  request.surge.time = properties ? properties->surge_time : 1.0f;
   if (action_submit(actor->unit_index, &request)) {
     union {
       firing_position_ref reference;
@@ -214,8 +214,8 @@ bool behavior_surge_perform(long actor_index, c_behavior_state *behavior_state)
     }
     firing_position_evaluation_context c;
     memset(&c, 0, sizeof(c));
-    c.type = 0;
-    c.ignore_area_path = true;
+    c.evaluation_mode = 0;
+    c.use_straight_line_distance_to_fp = true;
     c.influences[c.influence_count].reject = true;
     c.influences[c.influence_count].position = a->position.body;
     c.influences[c.influence_count].radius = self_radius;
@@ -234,7 +234,7 @@ bool behavior_surge_perform(long actor_index, c_behavior_state *behavior_state)
     {
       c_path_state path;
       ref = actor_select_firing_position(actor_index, &c, &position, &index,
-                         (path_state *)path.m_data, &found);
+                         (path_state *)path.m_path_state, &found);
     }
     if (!fp_ref_equals(ref, FP_REF_NONE)) {
       actor_change_firing_position(actor_index, ref, &position, index, 0, false);

@@ -28,10 +28,10 @@ extern "C" void campaign_metagame_set_profile_bit_and_grant_achievement(long obj
 // Thirty-two bytes, persisted in the player profile.
 struct s_player_training_profile_data
 {
-    unsigned long completion_count_low_bits[2];
-    unsigned long completion_count_high_bits[2];
+    unsigned long training_blob_bitvector_low[2];
+    unsigned long training_blob_bitvector_high[2];
     // The profile merge ORs these bits without counting them as completion changes.
-    unsigned long merge_only_bits[4];
+    unsigned long expansion[4];
 };
 
 class c_string_verify_task : public c_overlapped_task

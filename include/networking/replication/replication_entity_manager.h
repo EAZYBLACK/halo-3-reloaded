@@ -7,7 +7,7 @@ struct s_replication_entity_data
 {
     unsigned char flags;
     unsigned char seed;
-    unsigned short views;
+    unsigned short deletion_mask;
     __forceinline bool allocated() const { return (flags & 1) != 0; }
 };
 // Full storage and method declarations from replication_entity_manager.cpp.
@@ -18,7 +18,7 @@ public:
     c_replication_entity_manager_view *m_views[15];
     unsigned long m_view_mask;
     s_replication_entity_data m_entity_data[1024];
-    long m_next_entity;
+    long m_entity_creation_start_position;
 private:
     long preallocate_entity();
     long create_local_entity_internal(long entity_index);

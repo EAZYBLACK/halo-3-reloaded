@@ -25,7 +25,7 @@ class c_character_physics_mode_melee_datum
 public:
     __forceinline void initialize();
     __forceinline bool is_initialized() const { return ((m_flags.get_unsafe() >> 2) & 1) != 0; }
-    __forceinline long get_ticks_remaining() const { return m_ticks_remaining; }
+    __forceinline long get_ticks_remaining() const { return m_time_to_target; }
     __forceinline bool is_fast() const { return (m_flags.get_unsafe() & 1) != 0; }
     __forceinline bool has_suppressed_camera() const { return ((m_flags.get_unsafe() >> 4) & 1) != 0; }
     __forceinline long get_exit_invisible_crouched_uber_melee_offset() const { return m_exit_invisible_crouched_uber_melee_offset; }
@@ -41,9 +41,9 @@ public:
         if (m_exit_invisible_crouched_uber_melee_offset != 0)
             m_exit_invisible_crouched_uber_melee_offset += m_exit_invisible_crouched_uber_melee_offset > 0 ? -1 : 1;
     }
-    __forceinline long get_target_unit_index() const { return m_target_unit_index; }
+    __forceinline long get_target_unit_index() const { return m_melee_target_biped_index; }
     __forceinline const real_vector3d *get_initial_aiming_vector() const { return &m_initial_aiming_vector; }
-    __forceinline void clear_target_unit_index() { m_target_unit_index = NONE; }
+    __forceinline void clear_target_unit_index() { m_melee_target_biped_index = NONE; }
     __forceinline void set_flag(long bit, bool value)
     {
         if (value)
@@ -54,8 +54,8 @@ public:
     __forceinline void setup_dash(bool forced, bool has_target, bool invisible_crouched_uber_melee, long target_unit_index, long count,
         const real_vector3d *position, const real_vector3d *velocity)
     {
-        m_target_unit_index = target_unit_index;
-        m_count = count;
+        m_melee_target_biped_index = target_unit_index;
+        m_melee_ticks_until_attack = count;
         m_initial_aiming_vector = *position;
         m_initial_velocity = *velocity;
         set_flag(0, forced);
@@ -87,21 +87,21 @@ private:
         _finished_bit
     };
     c_flags_no_init<e_flags, unsigned long, 8> m_flags;       // +0
-    float m_maximum;                                        // +4
-    long m_target_unit_index;                               // +8
-    long m_count;                                           // +12
+    float m_maximum_distance;                                        // +4
+    long m_melee_target_biped_index;                               // +8
+    long m_melee_ticks_until_attack;                                           // +12
     real_vector3d m_initial_aiming_vector;                   // +16
     real_vector3d m_initial_velocity;                        // +28
-    float m_initial_speed;                                  // +40
+    float m_initial_target_velocity_dot_vector;                                  // +40
     real_point3d m_target;                                   // +44
-    real_vector3d m_direction;                               // +56
-    real_vector3d m_velocity;                                // +68
-    float m_distance;                                       // +80
-    float m_rate;                                           // +84
-    long m_ticks_remaining;                                 // +88
-    long m_elapsed_ticks;                                   // +92
-    long m_duration_ticks;                                  // +96
-    float m_minimum_speed;                                  // +100
+    real_vector3d m_target_vector;                               // +56
+    real_vector3d m_target_velocity;                                // +68
+    float m_target_distance;                                       // +80
+    float m_maximum_speed_per_tick;                                           // +84
+    long m_time_to_target;                                 // +88
+    long m_counter;                                   // +92
+    long m_maximum_counter;                                  // +96
+    float m_deceleration_end_speed_per_tick;                                  // +100
     float m_deceleration;                                   // +104
     long m_exit_invisible_crouched_uber_melee_offset;         // +108
 };

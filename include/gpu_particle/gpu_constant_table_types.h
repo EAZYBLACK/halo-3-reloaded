@@ -6,10 +6,10 @@
 
 struct s_gpu_constant_table_base
 {
-    s_entry_table *shader;
-    c_rasterizer_constant_desc *descs;
+    s_entry_table *table;
+    c_rasterizer_constant_desc *constants;
     unsigned long desc_count;
-    unsigned char valid;
+    unsigned char any_in_place;
 
     void own_constants() const;
     void disown_constants() const;

@@ -28,7 +28,7 @@ struct s_simulation_game_statborg_state_data
 {
     s_statborg_entry players[16];
     s_statborg_entry teams[8];
-    bool flag;
+    bool finalized;
 };
 
 
@@ -143,7 +143,7 @@ bool c_simulation_game_statborg_entity_definition::build_updated_state_data(
 {
     c_game_statborg *statborg = 0;
     if (statborg_current_game_engine() != 0)
-        statborg = &((s_game_engine_globals *)tls_game_engine_globals())->statborg;
+        statborg = &((s_game_engine_globals *)tls_game_engine_globals())->stats;
     statborg->build_statborg_update(update_mask, size, state);
     return true;
 }
@@ -156,7 +156,7 @@ bool c_simulation_game_statborg_entity_definition::update_game_entity(long games
     {
         c_game_statborg *statborg = 0;
         if (statborg_current_game_engine() != 0)
-            statborg = &((s_game_engine_globals *)tls_game_engine_globals())->statborg;
+            statborg = &((s_game_engine_globals *)tls_game_engine_globals())->stats;
         if (statborg->apply_statborg_update(update_mask, state_size, state_data))
             updated = true;
     }
@@ -199,7 +199,7 @@ bool c_simulation_game_statborg_entity_definition::entity_update_encode(bool ini
             if ((helper.m_update_overflowed_mask & 0x00ffffffUL) != 0)
                 helper.skip_component();
             else
-                packet->write_bool("exists", state_data->flag);
+                packet->write_bool("exists", state_data->finalized);
         }
         helper.finish_component();
         helper.finish_update(written_update_mask);
@@ -246,7 +246,7 @@ bool c_simulation_game_statborg_entity_definition::entity_update_decode(
     }
     if (stream->read_bool("exists"))
     {
-        state->flag = stream->read_bool("exists");
+        state->finalized = stream->read_bool("exists");
         mask |= 1UL << 24;
     }
     success = success && mask != 0;

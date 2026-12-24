@@ -20,7 +20,7 @@ struct s_observer_result
     union { s_observer_depth_of_field depth_of_field; render_player_view_observer_flags flags; };
     float aspect_ratio;
     s_observer_view_offset view_offset;
-    float direction_error, vertical_field_of_view, field_of_view_scale;
+    float magic_crosshair_offset, vertical_field_of_view, field_of_view_scale;
 };
 typedef char observer_result_size[(sizeof(s_observer_result) == 0x70) ? 1 : -1];
 typedef char observer_result_forward_offset[(offsetof(s_observer_result, forward) == 0x28) ? 1 : -1];

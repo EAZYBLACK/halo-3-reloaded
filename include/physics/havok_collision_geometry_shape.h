@@ -30,12 +30,12 @@ public:
 public:
     phys_vec4 m_aabb_center;
     phys_vec4 m_aabb_half_extents;
-    long m_geometry_index;
+    long m_model_definition_index;
     const collision_bsp *m_bsp;
     signed char m_structure_bsp_index;
     unsigned char m_type;
     short m_instance_index;
-    float m_radius;
+    float m_scale;
 };
 
 typedef char collision_geometry_shape_size[(sizeof(void *) != 4 || sizeof(c_collision_geometry_shape) == 0x50) ? 1 : -1];

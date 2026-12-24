@@ -243,7 +243,7 @@ bool c_simulation_map_variant_group_entity_definition::build_updated_state_data(
     unsigned long *update_mask, long size, void *state)
 {
     long object_index = simulation_gamestate_entity_get_object_index(entity->gamestate_index);
-    return map_variant_encode_simulation_chunk(&tls_game_engine_globals()->map_info, object_index, update_mask, size,
+    return map_variant_encode_simulation_chunk(&tls_game_engine_globals()->runtime_map_variant, object_index, update_mask, size,
         static_cast<s_map_variant_object_simulation_state *>(state));
 }
 
@@ -255,7 +255,7 @@ bool c_simulation_map_variant_group_entity_definition::update_game_entity(long g
     if (object_index != NONE && gameworld_attachment_valid(gamestate_index))
     {
         // match: 0x444740: taking the map address directly gives this r30 and shifts the three saved decode arguments down one register.
-        c_map_variant *const &map_variant = &tls_game_engine_globals()->map_info;
+        c_map_variant *const &map_variant = &tls_game_engine_globals()->runtime_map_variant;
         result = map_variant_decode_simulation_chunk(map_variant, object_index, update_mask, state_size,
             static_cast<const s_map_variant_object_simulation_decode_state *>(state_data));
     }

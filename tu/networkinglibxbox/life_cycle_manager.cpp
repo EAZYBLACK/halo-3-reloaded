@@ -164,7 +164,7 @@ void c_life_cycle_state_manager::update()
         e_life_cycle_state_transition_type transition = handler->update_for_state_transition();
         if ((unsigned long)transition >= 1)
         {
-            if ((unsigned long)transition == _life_cycle_state_transition_continue && current_state_ready_for_update())
+            if ((unsigned long)transition == _life_cycle_state_transition_unchanged && current_state_ready_for_update())
                 handler->update();
         }
         else
@@ -443,14 +443,14 @@ void c_life_cycle_state_handler::update_advertised_session(const s_matchmaking_s
     if (controller_index == k_no_controller)
         controller_index = _controller_index0;
     life_cycle_manager_set_integer_property(controller_index, 30, session_properties->hopper_identifier);
-    life_cycle_manager_set_integer_property(controller_index, 31, session_properties->maximum_skill_level);
-    life_cycle_manager_set_integer_property(controller_index, 32, session_properties->minimum_skill_level);
+    life_cycle_manager_set_integer_property(controller_index, 31, session_properties->minimum_adjusted_skill_level);
+    life_cycle_manager_set_integer_property(controller_index, 32, session_properties->maximum_skill_level);
     life_cycle_manager_set_integer_property(controller_index, 33, session_properties->average_skill_level);
     life_cycle_manager_set_integer_property(controller_index, 34, session_properties->average_experience);
     life_cycle_manager_set_integer_property(controller_index, 36, (session_properties->composition_flags >> 0) & 1);
-    life_cycle_manager_set_integer_property(controller_index, 37, session_properties->region);
-    life_cycle_manager_set_integer_property(controller_index, 38, session_properties->language);
-    life_cycle_manager_set_integer_property(controller_index, 39, session_properties->country);
+    life_cycle_manager_set_integer_property(controller_index, 37, session_properties->language);
+    life_cycle_manager_set_integer_property(controller_index, 38, session_properties->gamer_zone);
+    life_cycle_manager_set_integer_property(controller_index, 39, session_properties->gamer_region);
     life_cycle_manager_set_integer_property(controller_index, 40, (session_properties->composition_flags >> 2) & 1);
     for (long i = 0; i < 9; i++)
         life_cycle_manager_set_integer_property(controller_index, 41 + i, (session_properties->acceptable_party_size_mask & (1 << i)) != 0);
@@ -954,7 +954,7 @@ bool c_life_cycle_state_handler::pick_teams_for_group_internal(bool update, unsi
                 const s_network_session_player_matchmaking_composition *player = &composition.player_compositions[player_index];
                 if (!(excluded_parties & (1 << properties->party_index)))
                 {
-                    players[player_count].skill_level = player->hopper_skill;
+                    players[player_count].skill_level = player->skill_level;
                     players[player_count].squad_index = properties->party_index;
                     players[player_count].peer_index = properties->peer_index;
                     ++player_count;
@@ -1153,8 +1153,8 @@ void c_life_cycle_state_handler::update_matchmaking_search_criteria(bool use_gro
         if (network_session_build_matchmaking_composition(squad, &composition) == _network_session_matchmaking_composition_build_result_success)
         {
             s_replicated_life_cycle_matchmaking_progress_search_criteria criteria = {};
-            long minimum_skill = composition.session_properties.minimum_skill_level;
-            long maximum_skill = composition.session_properties.maximum_skill_level;
+            long minimum_skill = composition.session_properties.maximum_skill_level;
+            long maximum_skill = composition.session_properties.minimum_adjusted_skill_level;
             criteria.party_skill_range_min = maximum_skill;
             criteria.party_skill_range_max = minimum_skill;
             criteria.searching_skill_range_min = life_cycle_manager_pin_skill(minimum_skill -
@@ -1231,7 +1231,7 @@ extern "C" void life_cycle_manager_handle_game_end_errors(c_life_cycle_state_man
                         player_sequence > membership->m_current_membership.players[player].player_sequence_number)
                         player_sequence = membership->m_current_membership.players[player].player_sequence_number;
                 }
-                if (game_end->display_cookie != manager->m_last_game_end_sequence && player_sequence < game_end->message_data) {
+                if (game_end->display_cookie != manager->m_last_game_end_sequence && player_sequence < game_end->player_sequence_number) {
                     switch (game_end->message_type) {
                     case 0: g_gui_error_manager.post_error_with_custom_message(0x20046, 0, 0, k_any_controller, false, true); break;
                     case 1: g_gui_error_manager.post_error_with_custom_message(0x20030, 0, 0, k_any_controller, false, true); break;
@@ -1240,11 +1240,11 @@ extern "C" void life_cycle_manager_handle_game_end_errors(c_life_cycle_state_man
                     case 4:
                         if (parameters->m_parameters.request_campaign_quit.get_allowed()) {
                             const s_network_session_parameter_request_campaign_quit *campaign_quit = parameters->m_parameters.request_campaign_quit.get();
-                            if (campaign_quit->quit_request_type != 0) {
-                                if (campaign_quit->quit_request_type == 1) {
+                            if (campaign_quit->quit_reason != 0) {
+                                if (campaign_quit->quit_reason == 1) {
                                     if (campaign_quit->quit_request_peer_index != squad->get_session_membership_for_update()->m_local_peer_index)
                                         g_gui_error_manager.post_error_with_custom_message(0x20049, 0, 0, k_any_controller, false, true);
-                                } else if (campaign_quit->quit_request_type == 3)
+                                } else if (campaign_quit->quit_reason == 3)
                                     g_gui_error_manager.post_error_with_custom_message(0x20048, 0, 0, k_any_controller, false, true);
                             }
                         }

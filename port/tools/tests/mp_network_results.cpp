@@ -22,16 +22,16 @@ struct Stats {
 };
 struct Teams { s_game_results_team_data team[16]; };
 struct c_game_results {
-    bool summary_valid,finish_valid,finalized;
-    long end_reason,finish_value;
+    bool started,finished,finalized;
+    long start_time,finish_time;
     s_game_results_player_data players[16];
     Stats statistics;
     Teams teams;
     s_entry entries[16];
 } g_current_game_results;
 struct s_game_results_incremental {
-    bool summary_valid,finish_valid,finalized;
-    long summary_value,finish_value;
+    bool started,finished,finalized;
+    long start_time,finish_time;
     struct { s_game_results_player_data player[16]; } players;
     struct { Stats values; } statistics;
     Teams teams;
@@ -46,14 +46,14 @@ struct s_game_results_packet_team {
 struct s_game_results_packet_player_statistics {
     bool exists,statistics_valid,statistics_58_valid,statistics_49_valid;
     Stat statistics[51],statistics_58[58],statistics_49[49];
-    struct { bool active; Stat values[5]; } damage[61];
+    struct { bool valid; Stat values[5]; } damage[61];
 };
 struct s_game_results_packet_player_vs_player_statistics { bool valid; Stat statistics[2]; };
 struct s_game_results_packet_team_statistics { bool valid; Stat statistics[51]; };
 struct s_game_results_packet_machine { bool valid; s_entry identifier[1]; };
 struct s_game_results_incremental_update {
-    bool summary_valid,finish_valid,finalized;
-    long summary_value,finish_value;
+    bool started,finished,finalized;
+    long start_time,finish_time;
     s_game_results_packet_player players[16];
     s_game_results_packet_team teams[16];
     s_game_results_packet_player_statistics player_statistics[16];
@@ -106,7 +106,7 @@ void make(s_network_message_distributed_game_results &m,long n) {
 constexpr int kills=_game_results_statistic_kills,assists=_game_results_statistic_assists;
 void check_final() {
     const auto &g=g_current_game_results;
-    assert(g.finalized && g.finish_valid && grants==1 && !client.fatal_error);
+    assert(g.finalized && g.finished && grants==1 && !client.fatal_error);
     assert(g.players[2].team==1 && g.teams.team[1].final_score==6);
     assert(g.statistics.player[1].statistics[kills].value==1);
     assert(g.statistics.player[2].statistics[assists].value==1);
@@ -121,7 +121,7 @@ int main() {
     g.statistics.player[2].statistics[assists].value=1;
     make(second,1);
     g.teams.team[1]={1,0,6,1};
-    g.finalized=g.finish_valid=true;
+    g.finalized=g.finished=true;
     make(final,2);
     previous={};
     make(full,0);

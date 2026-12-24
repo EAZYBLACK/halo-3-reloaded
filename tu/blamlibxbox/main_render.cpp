@@ -123,11 +123,11 @@ public:
     enum { k_group_flags_size = 0 };
     inline c_simple_tag_resource_predictor(bool print_messages, long demand_type, c_tag_resource_demand_collector *collector)
     {
-        m_active = false;
-        m_demand_type = demand_type;
-        m_atom_count = 0;
-        m_print_messages = print_messages;
-        m_unique_atom_count = 0;
+        m_predicting_molecule = false;
+        m_priority = demand_type;
+        m_grouping_count = 0;
+        m_print_this_frame = print_messages;
+        m_unique_grouping_count = 0;
         m_collector = collector;
         m_flags.clear();
         // There are no group flags, so the
@@ -145,11 +145,11 @@ public:
 
 private:
     c_static_flags_no_init<65536> m_flags;
-    bool m_print_messages;
-    bool m_active;
-    long m_demand_type;
-    long m_atom_count;
-    long m_unique_atom_count;
+    bool m_print_this_frame;
+    bool m_predicting_molecule;
+    long m_priority;
+    long m_grouping_count;
+    long m_unique_grouping_count;
     c_tag_resource_demand_collector *m_collector;
 };
 // The seam query initializes the stack; do not clear it before the query.
@@ -434,9 +434,9 @@ extern "C" void main_render_submit_model_section(c_visitor *target, unsigned lon
 }
 bool c_player_render_camera_iterator::next()
 {
-    bool result = m_current_camera_index < m_camera_count;
+    bool result = m_next_window_index < m_window_count;
     if (result) {
-        ++m_current_camera_index;
+        ++m_next_window_index;
         ++m_current_user_index;
         for (; m_current_user_index < 4 && !players_user_is_active(m_current_user_index); ++m_current_user_index) {
         }
@@ -488,7 +488,7 @@ void main_render_update_last_milliseconds()
     milliseconds |= g_main_time_globals->milliseconds & 0xffffffff00000000ui64;
     if (milliseconds < g_main_time_globals->milliseconds)
         milliseconds += 1i64 << 32;
-    g_main_time_globals->last_system_milliseconds = milliseconds;
+    g_main_time_globals->last_publish_end_timestamp = milliseconds;
 }
 // @address 0x1152710 g_rasterizer_xenon_memory
 
@@ -552,7 +552,7 @@ extern "C" void main_render_update_timing_config(void)
             const c_rasterizer_globals *rasterizer_globals = rasterizer_globals_tag != -1
                 ? (const c_rasterizer_globals *)tag_get('rasg', rasterizer_globals_tag)
                 : NULL;
-            long default_tuning_tag = rasterizer_globals->m_default_performance_template.index;
+            long default_tuning_tag = rasterizer_globals->m_default_performance_throttles.index;
             if (default_tuning_tag != -1)
                 player_tuning_select_from_tag(default_tuning_tag, player_count, &tuning);
         }
@@ -624,14 +624,14 @@ void c_simple_tag_resource_predictor::enter(long handle)
         long i = datum_index_to_absolute_index(handle);
         unsigned long *flags = m_flags.get_writeable_bits_direct();
         flags[i >> 5] |= 1 << (i & 31);
-        m_active = true;
+        m_predicting_molecule = true;
     }
 }
 // @address 0x21e810 ?leave@c_simple_tag_resource_predictor@@UAAXXZ
 void c_simple_tag_resource_predictor::leave()
 {
-    if (m_active) {
-        m_active = false;
+    if (m_predicting_molecule) {
+        m_predicting_molecule = false;
         m_collector->update_active_slot();
     }
 }
@@ -674,9 +674,9 @@ extern "C" void main_render_predict_cluster_models(c_visitor *collector, long sc
     }
     const scenario_structure_bsp_reference *reference
         = &((const scenario_structure_bsp_reference *)scenario->structure_bsps.address)[cluster_reference.bsp_index];
-    if (reference->decorator_model.index != -1) {
+    if (reference->cubemap_bitmap_group_reference.index != -1) {
         for (long section_index = 0; section_index < cluster->cluster_cubemaps.count; section_index++)
-            main_render_submit_model_section(collector, reference->decorator_model.index,
+            main_render_submit_model_section(collector, reference->cubemap_bitmap_group_reference.index,
                 ((const s_structure_cluster_cubemap_info *)cluster->cluster_cubemaps.address)[section_index].cubemap_bitmap_index);
     }
 }
@@ -972,7 +972,7 @@ extern "C" void main_render_update_loading()
         if (!g_main_render_loading_globals.initialized)
             render_initialize_loading_screen();
         long estimate = (long)cache_file_map_progress_helper(
-            _scenario_type_campaign, level.name, _cache_file_progress_remaining);
+            _scenario_type_campaign, level.name, _cache_file_megabytes_remaining);
         unsigned long remaining = ((unsigned long)estimate >> 2) * 1000;
         if (g_thread_owning_device.value != g_registered_thread_index || g_main_render_loading_globals.owner_thread != g_registered_thread_index)
             return;
@@ -996,7 +996,7 @@ extern "C" void main_render_update_loading()
 
 void c_fullscreen_view::render_setup()
 {
-    c_rasterizer::begin(get_rasterizer_camera()->fullscreen_pixel_bounds, get_rasterizer_camera()->fullscreen_pixel_bounds);
+    c_rasterizer::begin(get_rasterizer_camera()->render_pixel_bounds, get_rasterizer_camera()->render_pixel_bounds);
     render_setup_window(get_rasterizer_camera(), get_rasterizer_projection());
 }
 
@@ -1213,7 +1213,7 @@ __forceinline void main_render_predict_structure(c_simple_tag_resource_predictor
             predict_structure_cluster_resources(predictor->structure_collector(), scenario_index, *cluster_reference);
             s_scenario_lightmap_bsp_data *lightmap = scenario_lightmap_find_bsp(scenario->lightmap.index, cluster_reference->bsp_index);
             if (lightmap) {
-                main_render_submit_model_sections(predictor, lightmap->coefficients_bitmap.index);
+                main_render_submit_model_sections(predictor, lightmap->lightprobe_textures_bitmap_group_reference.index);
                 main_render_submit_model_sections(predictor, lightmap->dominant_light_bitmap.index);
             }
         }
@@ -1249,7 +1249,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
         if (main_render_game_paused() && g_main_render_predict_cinematic) {
             c_demand_collector_visitor visitor(collector);
             s_cinematic_new_globals_definition *objects = cinematic_new_globals;
-            if (objects->current_scene != -1 && objects->scene_tag_index != -1) {
+            if (objects->cinematic_tag_index != -1 && objects->scene_tag_index != -1) {
                 s_cinematic_scene *list = (s_cinematic_scene *)tag_get('cisc', objects->scene_tag_index);
                 if (list)
                     main_render_predict_object_list(list, objects->current_shot, 300, &visitor);
@@ -1259,7 +1259,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
         if (main_render_game_paused() && g_main_render_predict_cinematic) {
             c_demand_collector_visitor visitor(collector);
             s_cinematic_new_globals_definition *objects = cinematic_new_globals;
-            if (objects->current_scene != -1 && objects->scene_tag_index != -1 && tag_get('cisc', objects->scene_tag_index))
+            if (objects->cinematic_tag_index != -1 && objects->scene_tag_index != -1 && tag_get('cisc', objects->scene_tag_index))
                 cinematic_iterate_shots(300, main_render_predict_object_list, &visitor);
         }
     } else {
@@ -1269,7 +1269,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
             if (demand_type == 1) {
                 if (!g_main_render_predict_first_person)
                     return;
-                c_simple_tag_resource_predictor predictor(m_print_messages, demand_type, collector);
+                c_simple_tag_resource_predictor predictor(m_print_this_frame, demand_type, collector);
                 long user_index = iterator.get_user_index();
                 if (user_index != -1) {
                     long unit_index = tls_player_mapping_globals()->unit_indices[user_index];
@@ -1278,8 +1278,8 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                         main_render_first_person_get_render_info(user_index, &render_info);
                         for (long weapon_index = 0; weapon_index < 2; weapon_index++)
                             main_render_predict_geometry_resources(&predictor, render_info.weapon_models[weapon_index]);
-                        main_render_predict_model_element(&predictor, m_first_person_hands_tag, render_info.hands_model);
-                        c_simple_tag_resource_predictor object_predictor(m_print_messages, demand_type, collector);
+                        main_render_predict_model_element(&predictor, m_game_globals_index, render_info.hands_model);
+                        c_simple_tag_resource_predictor object_predictor(m_print_this_frame, demand_type, collector);
                         for (object_datum *object = object_get(unit_index);
                             object && object->parent_object_index != -1;
                             object = object_get(object->parent_object_index))
@@ -1294,13 +1294,13 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                 if (scenario_cluster_reference_valid(&cluster_reference)) {
                     switch (demand_type) {
                     case 2: {
-                        c_simple_tag_resource_predictor predictor(m_print_messages, demand_type, collector);
+                        c_simple_tag_resource_predictor predictor(m_print_this_frame, demand_type, collector);
                         main_render_predict_structure(&predictor, scenario_index, &cluster_reference);
                         break;
                     }
                     case 3:
                         if (g_main_render_predict_objects) {
-                            c_simple_tag_resource_predictor predictor(m_print_messages, demand_type, collector);
+                            c_simple_tag_resource_predictor predictor(m_print_this_frame, demand_type, collector);
                             s_main_render_cluster_result seams;
                             main_render_get_cluster_seams(&seams, scenario_index, &cluster_reference);
                             while (main_render_seam_iterator_next(&seams)) {
@@ -1315,17 +1315,17 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                         break;
                     case 4:
                         if (g_main_render_predict_structure) {
-                            c_simple_tag_resource_predictor predictor(m_print_messages, demand_type, collector);
+                            c_simple_tag_resource_predictor predictor(m_print_this_frame, demand_type, collector);
                             s_main_render_cluster_result seams;
                             main_render_get_cluster_seams(&seams, scenario_index, &cluster_reference);
                             while (main_render_seam_iterator_next(&seams))
-                                predicted_resources_iterate_bsp_materials(&predictor, m_scenario_index, m_first_person_hands_tag,
+                                predicted_resources_iterate_bsp_materials(&predictor, m_scenario_index, m_game_globals_index,
                                     seams.stack.m_elements[seams.end_index]);
                         }
                         break;
                     case 5:
                         if (g_main_render_predict_objects) {
-                            c_simple_tag_resource_predictor predictor(m_print_messages, demand_type, collector);
+                            c_simple_tag_resource_predictor predictor(m_print_this_frame, demand_type, collector);
                             const s_objects_hierarchy_list *objects = &m_objects;
                             long definition_count = objects->definition_indices.count;
                             for (long index = 0; index < definition_count; index++)
@@ -1334,7 +1334,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                         break;
                     case 7:
                         if (g_main_render_predict_structure && g_main_render_predict_pvs) {
-                            c_simple_tag_resource_predictor predictor(m_print_messages, demand_type, collector);
+                            c_simple_tag_resource_predictor predictor(m_print_this_frame, demand_type, collector);
                             c_pvs_cluster_iterator pvs;
                             main_render_pvs_iterator_initialize(&pvs, scenario_index, m_zone_set_index, cluster_reference);
                             while (pvs.next()) {
@@ -1347,7 +1347,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                                 if (bsp_mask & (1 << structure_bsp_index)) {
                                     s_scenario_lightmap_bsp_data *lightmap = scenario_lightmap_find_bsp(scenario->lightmap.index, structure_bsp_index);
                                     if (lightmap) {
-                                        main_render_submit_model_sections(&predictor, lightmap->coefficients_bitmap.index);
+                                        main_render_submit_model_sections(&predictor, lightmap->lightprobe_textures_bitmap_group_reference.index);
                                         main_render_submit_model_sections(&predictor, lightmap->dominant_light_bitmap.index);
                                     }
                                 }
@@ -1356,7 +1356,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                         break;
                     case 8:
                         if (g_main_render_predict_pvs && g_main_render_predict_objects) {
-                            c_simple_tag_resource_predictor predictor(m_print_messages, demand_type, collector);
+                            c_simple_tag_resource_predictor predictor(m_print_this_frame, demand_type, collector);
                             c_pvs_cluster_iterator pvs;
                             main_render_pvs_iterator_initialize(&pvs, scenario_index, m_zone_set_index, cluster_reference);
                             while (pvs.next()) {
@@ -1391,10 +1391,10 @@ void main_render()
     int render_frame = 1;
     unsigned long wait = _internal_halt_render_thread_and_lock_resources("..\\main\\main_render.cpp", 281);
     s_rasterizer_timing_record *timing = &g_rasterizer_timing_globals.current_record;
-    timing->input_collection_milliseconds = g_main_time_globals->input_collection_milliseconds;
-    timing->input_adjustment_time = g_main_time_globals->input_collection_milliseconds;
-    timing->synchronization_milliseconds = g_main_time_globals->synchronization_milliseconds;
-    timing->last_system_milliseconds = g_main_time_globals->last_system_milliseconds;
+    timing->input_collection_milliseconds = g_main_time_globals->last_input_timestamp;
+    timing->input_adjustment_time = g_main_time_globals->last_input_timestamp;
+    timing->synchronization_milliseconds = g_main_time_globals->last_publish_start_timestamp;
+    timing->last_system_milliseconds = g_main_time_globals->last_publish_end_timestamp;
     timing->render_start_milliseconds = GetTickCount();
     main_render_process_messages();
 #if !defined(_XBOX) || defined(__clang__)
@@ -1449,11 +1449,11 @@ void main_render()
 #endif
         s_game_tick_time_samples *samples = g_main_render_timing_data;
         float zero = k_real_zero_storage;
-        samples->minimum = zero;
+        samples->shell_dt = zero;
         samples->count = 0;
-        samples->maximum = zero;
-        samples->last_sample = 0;
-        samples->total = zero;
+        samples->world_dt = zero;
+        samples->elapsed_game_ticks = 0;
+        samples->game_dt = zero;
     }
 }
 static __forceinline long main_render_external_handle(long handle) { return c_tag_resource_cache_internal_handle(handle).external; }
@@ -1522,7 +1522,7 @@ static __forceinline bool main_render_async_available(c_tag_resource_page_table 
 {
     return table->m_async_requests->actual_count < table->m_async_requests->maximum_count;
 }
-static __forceinline bool main_render_datum_has_state(const c_tag_resource_control_datum &datum) { return datum.data->state != 0; }
+static __forceinline bool main_render_datum_has_state(const c_tag_resource_control_datum &datum) { return datum.resource_datum->state != 0; }
 static __forceinline bool main_render_control_active(s_tag_resource_control_datum_data *data)
 {
     return (data->flags & 2) != 0 || (data->flags & 4) != 0;
@@ -1537,7 +1537,7 @@ static __forceinline bool main_render_page_has_io(s_tag_resource_page_datum *pag
 extern "C" void main_render_process_demanded_resource(s_main_render_resource_controller *controller, long external_handle, long optional,
     s_main_render_address_interface *address, c_tag_resource_controller_page_table_io_listener *listener, bool *load)
 {
-    if (!controller->m_can_predict_optional)
+    if (!controller->m_optional_caching_enabled)
         return;
     unsigned short salt = (unsigned short)~(external_handle >> 16);
     bool is_optional = optional == 1;
@@ -1553,14 +1553,14 @@ extern "C" void main_render_process_demanded_resource(s_main_render_resource_con
     if (!datum_try_and_get(resources, handle))
         return;
     s_tag_resource_control_datum_data *data = main_render_resource_get(resources, handle);
-    c_tag_resource_control_datum datum(controller->m_can_predict_optional, handle, &controller->m_datum_info, data,
-        (c_resource_buffer_handler *)controller->m_file_datum_handler);
+    c_tag_resource_control_datum datum(controller->m_optional_caching_enabled, handle, &controller->m_datum_info, data,
+        (c_resource_buffer_handler *)controller->m_resource_datum_handler);
     if ((data->flags & 0x20) == 0)
         return;
     if (main_render_control_active(data)
         && (!main_render_datum_has_state(datum) || main_render_page_is_idle(controller, data->page_handle))
         && *load
-        && (!controller->m_require_async_page_capacity
+        && (!controller->m_throttle_demand_to_io
             || main_render_async_available(controller->m_page_table->m_table)))
     {
         if (!data->state)
@@ -1633,8 +1633,8 @@ void main_render_game()
         }
     }
     c_visible_items::clear_all();
-    effects_frame_advance(g_main_render_timing_data->total);
-    float elapsed = g_main_render_timing_data->total;
+    effects_frame_advance(g_main_render_timing_data->game_dt);
+    float elapsed = g_main_render_timing_data->game_dt;
 #if defined(_XBOX) && !defined(__clang__)
     long &gpr_allocation = g_main_render_shader_state.gpr_allocation;
     long &last_water_interaction = g_main_render_shader_state.last_water_interaction;
@@ -1672,7 +1672,7 @@ void main_render_game()
     if (g_water_interaction_enabled)
     {
         unsigned long event_count = 0;
-        if (g_main_render_timing_data->total >= 0.00001f)
+        if (g_main_render_timing_data->game_dt >= 0.00001f)
         {
             for (unsigned long index = 0; index < 128 && g_water_interaction_events[index].type != -1; ++index)
                 event_count = index + 1;
@@ -1688,7 +1688,7 @@ void main_render_game()
         }
     }
     c_render_globals::set_depth_fade_active(true);
-    c_patchy_fog::frame_advance_all(g_main_render_timing_data->total);
+    c_patchy_fog::frame_advance_all(g_main_render_timing_data->game_dt);
     if (!g_main_render_loading_globals.initialized)
     {
         main_render_sync_rasterizer_memory(&g_rasterizer_xenon_memory);

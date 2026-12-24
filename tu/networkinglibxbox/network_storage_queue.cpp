@@ -253,16 +253,16 @@ void network_storage_queue_update(void)
             e_network_storage_queue_task_result task_result;
             switch (result - 2) {
             case 0:
-                task_result = _network_storage_queue_task_result_value_3;
+                task_result = _network_storage_queue_task_result_service_error;
                 break;
             case 1:
-                task_result = _network_storage_queue_task_result_value_4;
+                task_result = _network_storage_queue_task_result_permission_error;
                 break;
             case 2:
-                task_result = _network_storage_queue_task_result_value_5;
+                task_result = _network_storage_queue_task_result_location_error;
                 break;
             case 3:
-                task_result = _network_storage_queue_task_result_value_6;
+                task_result = _network_storage_queue_task_result_file_not_found;
                 break;
             default:
                 task_result = _network_storage_queue_task_result_value_2;

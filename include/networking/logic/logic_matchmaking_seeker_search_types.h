@@ -6,7 +6,7 @@ enum e_matchmaking_search_preference { _matchmaking_search_preference_none };
 struct s_matchmaking_seeker_search_start_parameters
 {
     e_matchmaking_search_preference search_preference;
-    bool flag_2_enabled;
+    bool expect_local_machine_in_search_results;
     bool force_desperation;
     long initial_desperation_sessions_found_count;
     long initial_desperation_session_search_count;

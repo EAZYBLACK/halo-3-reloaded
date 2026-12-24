@@ -70,13 +70,13 @@ real_vector2d interface_get_authoring_aspect_conversion_scaling(e_authored_ui_as
     const s_user_interface_shared_globals *globals =
         (const s_user_interface_shared_globals *)((char *)::user_interface_shared_tag_globals_try_and_get());
     if (globals)
-        scaling = globals->authoring_aspect_conversion_scaling[aspect_ratio];
+        scaling = globals->aspect_ratio_content_scale_factor[aspect_ratio];
     return scaling;
 }
 
 e_authored_ui_aspect_ratio interface_get_closest_authored_ui_aspect_ratio(void)
 {
-    e_authored_ui_aspect_ratio result = _authored_ui_aspect_ratio_four_by_three;
+    e_authored_ui_aspect_ratio result = _authored_ui_aspect_ratio_16x9;
 #if !defined(_XBOX) || defined(__clang__)
     // PC (port/GAME-CHANGES.md, "Custom resolutions"): a widescreen display's menus are the ones authored at 1152x640
     // (k_authored_ui_dimensions[0], this enum's first value) at every render size: the 360 always renders 1152x640 there,
@@ -98,7 +98,7 @@ e_authored_ui_aspect_ratio interface_get_closest_authored_ui_aspect_ratio(void)
         height = 480;
     }
     if (width == k_authored_ui_dimensions[1].x && height == k_authored_ui_dimensions[1].y)
-        result = _authored_ui_aspect_ratio_sixteen_by_nine;
+        result = _authored_ui_aspect_ratio_4x3;
     return result;
 }
 

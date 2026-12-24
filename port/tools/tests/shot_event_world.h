@@ -4,7 +4,7 @@ constexpr long NONE=-1;
 enum e_simulation_event_type { _simulation_event_type_weapon_fire,
     _simulation_event_type_projectile_impact_effect, _simulation_event_type_projectile_object_impact_effect };
 #include "simulation/simulation_node_space_encoding_types.h"
-enum { _weapon_barrel_tracks_target=13 };
+enum { _weapon_barrel_fires_locked_projectiles_bit=13 };
 struct s_weapon_barrel_definition {
     short prediction_type;
     unsigned char damage_reporting_type;
@@ -92,10 +92,10 @@ long simulation_object_get_authoritative_entity_internal(long i,bool) { return i
 long simulation_entity_get_gamestate_index(long i) { return input.lost_target && i%100==3 ? NONE : 10+i%100; }
 long simulation_gamestate_entity_get_object_index(long i) { return i>=11 && i<=14 ? i-10 : NONE; }
 void simulation_game_build_predicted_aim_assist(const s_aim_assist_targeting_result *a,s_player_predicted_aim_assist *p) {
-    p->target=a->target_object_index;
+    p->entity_index=a->target_object_index;
 }
 void simulation_game_reconstruct_predicted_aim_assist(const s_player_predicted_aim_assist *p,s_aim_assist_targeting_result *a) {
-    a->target_object_index=p->target;
+    a->target_object_index=p->entity_index;
 }
 void simulation_event_build_entity_reference_indices(long n,const long *references,long *indices,long cap) {
     assert(n==1 && cap==2);
@@ -188,7 +188,7 @@ struct c_global_material_type { long m_index; };
 bool tag_try_and_get_unsafe(long,long i) { return i==0; }
 struct Materials { int material_count; } materials{8}, *global_game_globals=&materials;
 object_datum *simulation_game_projectiles_object_datum(long i) { assert(i==3); return &target; }
-enum { _effect_creation_node_bit, _effect_creation_deterministic_bit, _effect_type_impact,
+enum { _effect_creation_create_attached_bit, _effect_creation_deterministic_bit, _effect_type_impact,
        _effect_type_attach, _sweetener_size_small };
 struct s_location {};
 struct s_effect_vector {};

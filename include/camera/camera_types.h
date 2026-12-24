@@ -73,7 +73,7 @@ public:
 
 private:
     real_point3d m_position;
-    real_euler_angles2d m_angles;
+    real_euler_angles2d m_orientation;
     float m_roll;
     float m_velocity[2];
     c_flags_no_init<e_flags, long, 5> m_flags;

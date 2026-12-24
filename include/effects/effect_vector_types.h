@@ -6,7 +6,7 @@
 struct s_effect_vector
 {
     real_point3d point;
-    real_vector3d vector;
+    real_vector3d forward;
     long marker_name;
 };
 
