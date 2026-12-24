@@ -553,7 +553,7 @@ void c_gui_screen_campaign_select_level::update(unsigned long milliseconds)
                         long signed_handle = (long)handle;
                         short insertion = (short)signed_handle;
                         bool enabled;
-                        enabled = ((const c_player_profile_interface *)profile)->get_map_completed_at_difficulty_level(level, insertion) || signed_handle == 0;
+                        enabled = ((const c_player_profile_interface *)profile)->player_campaign_progress_test_insertion_point(level, insertion) || signed_handle == 0;
                         item->set_enabled(enabled);
                     }
                 }

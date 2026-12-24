@@ -612,19 +612,19 @@ bool c_start_menu_settings_camera::handle_controller_input_message(const c_contr
                 switch (list->m_name)
                 {
                 case _start_menu_string_camera_horizontal_inversion:
-                    if (value >= 0) profile->set_unknown_setting_20(value, true);
+                    if (value >= 0) profile->set_camera_attached_horizontal(value, true);
                     break;
                 case _start_menu_string_camera_panning:
-                    if (value >= 0) profile->set_unknown_setting_24(value, true);
+                    if (value >= 0) profile->set_camera_panning(value, true);
                     break;
                 case _start_menu_string_camera_look_sensitivity:
-                    if (value >= 0) profile->set_unknown_setting_28(value, true);
+                    if (value >= 0) profile->set_camera_look_sensitivity(value, true);
                     break;
                 case _start_menu_string_camera_speed:
-                    if (value >= 0) profile->set_unknown_setting_2c(value, true);
+                    if (value >= 0) profile->set_camera_flying_movement(value, true);
                     break;
                 case _start_menu_string_camera_thrust:
-                    if (value >= 0) profile->set_unknown_setting_30(value, true);
+                    if (value >= 0) profile->set_camera_flying_thrust(value, true);
                     break;
                 }
                 focused->handle_widget_back_out();

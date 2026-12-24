@@ -1086,7 +1086,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
     s_game_input_state *actions = input_state;
 #endif
 
-    bool crouch_lock_enabled = g_controller_globals.controllers[controller_index].get_player_profile_interface()->get_controller_auto_center_look();
+    bool crouch_lock_enabled = g_controller_globals.controllers[controller_index].get_player_profile_interface()->get_controller_crouch_lock_enabled();
 
     bool look_override = false;
     if (player_index != -1)
@@ -1943,14 +1943,14 @@ static __forceinline bool player_control_unit_is_dual_wielding(long unit_index)
     return dual_wielding;
 }
 
-static __forceinline bool player_control_controller_flight_inverted(long controller_index)
+static __forceinline bool player_control_controller_auto_center_look(long controller_index)
 {
-    bool flight_inverted = false;
+    bool auto_center_look = false;
     c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
     bool in_use = controller->is_signed_in_to_machine() || controller->is_unsigned_in_user();
     if (in_use)
-        flight_inverted = controller->get_player_profile_interface()->get_controller_flight_inverted();
-    return flight_inverted;
+        auto_center_look = controller->get_player_profile_interface()->get_controller_auto_center_look();
+    return auto_center_look;
 }
 
 static __forceinline s_player_control_globals *player_control_globals_get()
@@ -2183,8 +2183,8 @@ extern "C" void player_control_update_player(
 
         if (unit->object.parent_object_index == -1)
         {
-            bool flight_inverted = controller_index != -1 && player_control_controller_flight_inverted(controller_index);
-            if (flight_inverted && fabsf(user->action.move.x) > 0.5f && input.pitch_delta < k_real_epsilon && !user->aim_assist_valid)
+            bool auto_center_look = controller_index != -1 && player_control_controller_auto_center_look(controller_index);
+            if (auto_center_look && fabsf(user->action.move.x) > 0.5f && input.pitch_delta < k_real_epsilon && !user->aim_assist_valid)
             {
                 float autolevel_time = user->autolevel_time + world_seconds_elapsed;
                 float maximum_time = game_time_globals->tick_length * (float)constants->minimum_autolevel_enabled_ticks;

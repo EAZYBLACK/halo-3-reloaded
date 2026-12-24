@@ -3,7 +3,7 @@
 #include "memory/static_arrays.h"
 #include "main/thread_globals_lock.h"
 #include "main/game_preferences.h"
-#include "interface/voice_output_setting_types.h"
+#include "interface/voice_mute_setting_types.h"
 #include "multithreading/thread_tls.h"
 #include <stddef.h>
 #include "interface/controller_types.h"
@@ -20,7 +20,7 @@
 #include "saved_games/content_catalogue.h"
 #include "interface/game_tag_parser.h"
 #include "interface/user_interface_error_manager.h"
-#include "interface/voice_mask_types.h"
+#include "interface/voice_output_setting_types.h"
 #include "interface/look_sensitivity_types.h"
 #include "interface/ui_allocation_marker_types.h"
 #include "multithreading/threads.h"
@@ -172,7 +172,7 @@ __forceinline bool start_menu_settings_get_auto_center(const XUSER_DATA *d)
         result = false;
     return result;
 }
-__forceinline long start_menu_settings_get_sensitivity(const XUSER_DATA *d)
+__forceinline long start_menu_settings_get_difficulty(const XUSER_DATA *d)
 {
     long result;
     if (d->type == 1)
@@ -197,7 +197,7 @@ __forceinline long start_menu_settings_get_sensitivity(const XUSER_DATA *d)
         result = 1;
     return result;
 }
-__forceinline long start_menu_settings_get_difficulty(const XUSER_DATA *d)
+__forceinline long start_menu_settings_get_sensitivity(const XUSER_DATA *d)
 {
     long result;
     if (d->type == 1)
@@ -236,10 +236,10 @@ extern "C" void player_profile_interface_apply_global_settings(
     const XUSER_DATA *d=&setting->data;
     switch(g_xenon_profile_setting_ids[i]) {
      case XPROFILE_GAMER_YAXIS_INVERSION: { bool value=start_menu_settings_get_inversion(d); p->set_controller_look_inverted(value,false); break; }
-     case XPROFILE_OPTION_VOICE_THRU_SPEAKERS: p->set_voice_mask(voice_mask_none, false); break;
-     case XPROFILE_GAMER_DIFFICULTY: { long value=start_menu_settings_get_sensitivity(d); p->set_look_sensitivity((e_look_sensitivity)value,false); break; }
-     case XPROFILE_GAMER_CONTROL_SENSITIVITY: { long value=start_menu_settings_get_difficulty(d); p->set_unknown_setting_1c((int)value,false); break; }
-     case XPROFILE_GAMER_ACTION_AUTO_CENTER: { bool value=start_menu_settings_get_auto_center(d); p->set_controller_flight_inverted(value,false); break; }
+     case XPROFILE_OPTION_VOICE_THRU_SPEAKERS: p->set_voice_output_setting(_voice_output_setting_proximity_speakers_team_headset, false); break;
+     case XPROFILE_GAMER_DIFFICULTY: { long value=start_menu_settings_get_difficulty(d); p->set_campaign_difficulty((e_campaign_difficulty_level)value,false); break; }
+     case XPROFILE_GAMER_CONTROL_SENSITIVITY: { long value=start_menu_settings_get_sensitivity(d); p->set_look_sensitivity((e_look_sensitivity)value,false); break; }
+     case XPROFILE_GAMER_ACTION_AUTO_CENTER: { bool value=start_menu_settings_get_auto_center(d); p->set_controller_auto_center_look(value,false); break; }
     }
    }
   }
@@ -347,11 +347,11 @@ bool c_start_menu_settings_appearance::handle_dialog_result(const c_dialog_resul
             controller_get((e_controller_index)message->get_controller())->get_player_profile_interface();
         if (message->get_dialog_result() == _gui_dialog_choice_first)
         {
-            profile->set_controller_crouch_lock_enabled(false, true);
+            profile->set_female_voice_enabled(false, true);
         }
         else if (message->get_dialog_result() == _gui_dialog_choice_second)
         {
-            profile->set_controller_crouch_lock_enabled(true, true);
+            profile->set_female_voice_enabled(true, true);
         }
         handled = true;
     }
@@ -402,7 +402,7 @@ extern "C" bool parse_xml_crouch_lock_description(void *context, wchar_t *output
     c_player_profile_interface *profile = controller_get(controller)->get_player_profile_interface();
     if (profile)
     {
-        long string_id = profile->get_controller_crouch_lock_enabled() ? _string_id_female : _string_id_male;
+        long string_id = profile->get_female_voice_enabled() ? _string_id_female : _string_id_male;
         c_gui_screen_widget *screen = (c_gui_screen_widget *)context;
         result = screen->get_string_by_string_id(string_id, &text);
         if (result)
@@ -768,13 +768,13 @@ bool c_settings_film_autosave_sidebar_items_datasource::get_string_id_value(long
                         switch (found)
                         {
                         case _string_id_film_autosave_campaign:
-                            expect = profile->unknown_bool_114;
+                            expect = profile->film_auto_save_campaign;
                             break;
                         case _string_id_film_autosave_multiplayer:
-                            expect = profile->unknown_bool_115;
+                            expect = profile->film_auto_save_multiplayer;
                             break;
                         case _string_id_film_autosave_editor:
-                            expect = profile->unknown_bool_116;
+                            expect = profile->film_auto_save_editor;
                             break;
                         }
                         int k = item->get_first_element_handle();
@@ -891,13 +891,13 @@ void c_start_menu_settings_film_autosave::submenu_invoked(c_gui_list_widget *lis
     switch (list_widget->m_name)
     {
     case _string_id_film_autosave_editor:
-        value = values->unknown_bool_116;
+        value = values->film_auto_save_editor;
         break;
     case _string_id_film_autosave_multiplayer:
-        value = values->unknown_bool_115;
+        value = values->film_auto_save_multiplayer;
         break;
     case _string_id_film_autosave_campaign:
-        value = values->unknown_bool_114;
+        value = values->film_auto_save_campaign;
         break;
     default:
         return;
@@ -941,9 +941,9 @@ bool c_start_menu_settings_voice::handle_controller_input_message(const c_contro
             {
                 switch (list->m_name)
                 {
-                case _string_id_voice_mute: if (value >= 0) profile->set_voice_output_setting((e_voice_output_setting)value, true); break;
-                case _string_id_voice_proximity: if (value >= 0) profile->set_voice_mask((e_voice_mask)value, true); break;
-                case _string_id_voice_matchmaking: if (value >= 0) profile->set_unknown_setting_104(value, true); break;
+                case _string_id_voice_mute: if (value >= 0) profile->set_voice_mute_setting((e_voice_mute_setting)value, true); break;
+                case _string_id_voice_proximity: if (value >= 0) profile->set_voice_output_setting((e_voice_output_setting)value, true); break;
+                case _string_id_voice_matchmaking: if (value >= 0) profile->set_voice_matchmaking_setting(value, true); break;
                 case _string_id_voice_guide: g_gui_error_manager.post_error_with_custom_message(0x20060, 0, 0, message->get_controller(), false, true); break;
                 }
                 focused->handle_widget_back_out();
@@ -1139,9 +1139,9 @@ bool c_start_menu_settings_controls::handle_controller_input_message(const c_con
                 switch (list->m_name)
                 {
                 case _string_id_look_inversion: profile->set_controller_look_inverted(value != 0, true); break;
-                case _string_id_look_sensitivity: if (value >= 0) profile->set_unknown_setting_1c(value, true); break;
-                case _string_id_look_centering: profile->set_controller_flight_inverted(value != 0, true); break;
-                case _string_id_crouch_lock: profile->set_controller_auto_center_look(value != 0, true); break;
+                case _string_id_look_sensitivity: if (value >= 0) profile->set_look_sensitivity((e_look_sensitivity)value, true); break;
+                case _string_id_look_centering: profile->set_controller_auto_center_look(value != 0, true); break;
+                case _string_id_crouch_lock: profile->set_controller_crouch_lock_enabled(value != 0, true); break;
                 }
                 focused->handle_widget_back_out();
                 handled = true;
@@ -1278,9 +1278,9 @@ bool c_start_menu_settings_film_autosave::handle_controller_input_message(const 
             {
                 switch (list->m_name)
                 {
-                case _string_id_film_autosave_campaign: profile->set_unknown_bool_114(value != 0, true); break;
-                case _string_id_film_autosave_multiplayer: profile->set_unknown_bool_115(value != 0, true); break;
-                case _string_id_film_autosave_editor: profile->set_unknown_bool_116(value != 0, true); break;
+                case _string_id_film_autosave_campaign: profile->set_film_auto_save_campaign(value != 0, true); break;
+                case _string_id_film_autosave_multiplayer: profile->set_film_auto_save_multiplayer(value != 0, true); break;
+                case _string_id_film_autosave_editor: profile->set_film_auto_save_editor(value != 0, true); break;
                 }
                 focused->handle_widget_back_out();
                 handled = true;
@@ -1299,9 +1299,9 @@ typedef char settings_controls_output_setting_offset[(offsetof(c_player_profile_
 typedef char settings_controls_matchmaking_setting_offset[(offsetof(c_player_profile_interface, voice.matchmaking_setting) == 0x200) ? 1 : -1];
 typedef char settings_controls_guide_voice_through_speakers_offset[(offsetof(c_player_profile_interface, voice.guide_voice_through_speakers) == 0x208) ? 1 : -1];
 typedef char settings_controls_guide_voice_muted_offset[(offsetof(c_player_profile_interface, voice.guide_voice_muted) == 0x20c) ? 1 : -1];
-typedef char settings_controls_unknown_bool_114_offset[(offsetof(c_player_profile_interface, unknown_bool_114) == 0x218) ? 1 : -1];
-typedef char settings_controls_unknown_bool_115_offset[(offsetof(c_player_profile_interface, unknown_bool_115) == 0x219) ? 1 : -1];
-typedef char settings_controls_unknown_bool_116_offset[(offsetof(c_player_profile_interface, unknown_bool_116) == 0x21a) ? 1 : -1];
+typedef char settings_controls_unknown_bool_114_offset[(offsetof(c_player_profile_interface, film_auto_save_campaign) == 0x218) ? 1 : -1];
+typedef char settings_controls_unknown_bool_115_offset[(offsetof(c_player_profile_interface, film_auto_save_multiplayer) == 0x219) ? 1 : -1];
+typedef char settings_controls_unknown_bool_116_offset[(offsetof(c_player_profile_interface, film_auto_save_editor) == 0x21a) ? 1 : -1];
 
 typedef char settings_controls_xuser_data_size[(sizeof(void *) != 4 || ((sizeof(XUSER_DATA) == 16))) ? 1 : -1];
 typedef char settings_controls_xuser_setting_data_offset[(offsetof(XUSER_PROFILE_SETTING, data) == 24) ? 1 : -1];

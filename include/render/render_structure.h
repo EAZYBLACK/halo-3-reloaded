@@ -9,7 +9,7 @@
 // Functions defined in tu/graphicslibxbox/render_structure.cpp.
 
 bool cluster_sort_proc(short first_index, short second_index, const void *context);
-extern "C" void structure_renderer_render_lighting();
+extern "C" void structure_renderer_render_static_lighting();
 
 struct render_structure_globals;
 
@@ -20,7 +20,7 @@ extern render_structure_globals g_render_structure_globals;
 struct s_render_cluster_part;
 template<class t_element, long k_maximum_count> class c_sorter;
 extern c_sorter<s_render_cluster_part, 512> g_cluster_sorted_order;
-extern "C" void structure_renderer_render_shadows_generate(e_entry_point entry_point);
+extern "C" void structure_renderer_render_lights(e_entry_point entry_point);
 
 inline void c_structure_renderer::reset()
 {

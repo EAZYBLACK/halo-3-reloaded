@@ -3,7 +3,7 @@
 
 #include "interface/look_sensitivity_types.h"
 
-#include "interface/voice_mask_types.h"
+#include "interface/voice_output_setting_types.h"
 
 #include "interface/player_model_choice.h"
 
@@ -18,12 +18,23 @@
 
 #include "interface/player_profile_types.h"
 enum e_player_color_index;
-enum e_voice_output_setting;
+enum e_voice_mute_setting;
 enum e_campaign_game_mode;
 struct game_state_header;
 
 extern "C" void campaign_metagame_award_secondary_skull(long object_index, short skull);
 extern "C" void campaign_metagame_award_primary_skull(long object_index, short skull);
+
+// The spartan milestone last shown to the player.
+enum e_experience_milestone
+{
+    _experience_milestone_none,
+    _experience_milestone_recruit,
+    _experience_milestone_training,
+    _experience_milestone_spartan,
+    _experience_milestone_officer,
+    k_experience_milestone_count
+};
 
 // Thirty-two bytes, persisted in the player profile.
 struct s_player_training_profile_data
@@ -71,21 +82,21 @@ typedef char string_verify_task_string_data_offset[(sizeof(void *) != 4 || ((off
 // with a single memset.
 struct s_player_profile_campaign
 {
-    e_look_sensitivity current_difficulty;
+    e_campaign_difficulty_level current_difficulty;
     short last_campaign_played_absolute_index;
     short last_campaign_map_played_absolute_index;
     unsigned char map_difficulties_completed[2][32];
     unsigned __int64 last_campaign_played_time[2];
     long awarded_primary_skull_bitvector;
     long awarded_secondary_skull_bitvector;
-    short terminals_read;
-    short terminals_read_on_legendary;
+    short terminals_read_level1_bitvector;
+    short terminals_read_level2_bitvector;
     unsigned long map_flags[1];
     unsigned long insertion_point_flags[4];
 };
 
 // TU2 (12070): the rank and grade last shown for a playlist (rank * 4 + grade), one per profile slot.
-struct s_player_profile_hopper_rank
+struct s_hopper_best_rank
 {
     short hopper_identifier;
     long best_rank_index;
@@ -97,9 +108,9 @@ struct s_player_profile_last_played
     long last_custom_multiplayer_map_played;
     long last_variant_type;
     long last_variant_checksum;
-    e_campaign_difficulty_level campaign_difficulty;
+    e_experience_milestone spartan_program_best_milestone;
     // TU2 (12070): 32 per-playlist ranks at 0xc4..0x1c4. TU0 (11855) kept one rank_grade here (unknown_setting_c4).
-    s_player_profile_hopper_rank hopper_ranks[32];
+    s_hopper_best_rank spartan_program_best_rank[32];
 };
 
 struct s_player_profile_customization
@@ -118,8 +129,8 @@ struct s_player_profile_customization
 
 struct s_player_profile_voice_settings
 {
-    e_voice_output_setting mute_setting;
-    e_voice_mask output_setting;
+    e_voice_mute_setting mute_setting;
+    e_voice_output_setting output_setting;
     int matchmaking_setting;
     int voice_mask;
     // Cached XPROFILE_OPTION_VOICE_THRU_SPEAKERS / XPROFILE_OPTION_VOICE_MUTED.
@@ -168,24 +179,24 @@ class c_player_profile_interface { public:
     s_player_profile_customization customization;
     s_player_profile_voice_settings voice;
     // TU2 (12070): two values saved after the per-playlist ranks (XPROFILE_TITLE_SPECIFIC2 0x108/0x10c).
-    long unknown_setting_210;
-    long unknown_setting_214;
-    bool unknown_bool_114;   // TU2 0x218; the name keeps the TU0 offset
-    bool unknown_bool_115;
-    bool unknown_bool_116;
+    long last_shown_popup_message_index_halo3;
+    long last_shown_popup_message_index_halo3_blue;
+    bool film_auto_save_campaign;   // TU2 0x218; the name keeps the TU0 offset
+    bool film_auto_save_multiplayer;
+    bool film_auto_save_editor;
     long gamer_region;
     long gamer_zone;
     s_player_training_profile_data training_data;
     c_string_verify_task m_verify_task;
 
     void set_controller_look_inverted(bool enabled, bool dirty);
-    void set_controller_auto_center_look(bool enabled, bool dirty);
-    void set_controller_flight_inverted(bool enabled, bool dirty);
     void set_controller_crouch_lock_enabled(bool enabled, bool dirty);
+    void set_controller_auto_center_look(bool enabled, bool dirty);
+    void set_female_voice_enabled(bool enabled, bool dirty);
     void set_button_preset(e_button_presets value, bool dirty);
     void set_joystick_preset(e_joystick_presets value, bool dirty);
-    void set_look_sensitivity(e_look_sensitivity value, bool dirty);
     void set_campaign_difficulty(e_campaign_difficulty_level value, bool dirty);
+    void set_spartan_program_best_milestone(e_experience_milestone value, bool dirty);
     void set_primary_change_color(e_player_color_index value, bool dirty);
     void set_secondary_change_color(e_player_color_index value, bool dirty);
     void set_tertiary_change_color(e_player_color_index value, bool dirty);
@@ -198,7 +209,7 @@ class c_player_profile_interface { public:
     // TU2 (12070): also takes the model, region and permutation being checked (see the default case).
     bool get_hidden_unlockable_unlocked(long unlockable, long character, long region, char selection) const;
     // match: 0x495028: existing inline twin of the placed out-of-line getter.
-    __forceinline bool get_unknown_level_flag_40_inline(long table, long level, e_campaign_difficulty_level difficulty) const
+    __forceinline bool get_map_completed_at_difficulty_level_inline(long table, long level, e_campaign_difficulty_level difficulty) const
     {
         bool result = false;
         if ((level == -1 || level >= 0 && level < sizeof(campaign.map_difficulties_completed[table])) && difficulty >= 0 && difficulty < 4)
@@ -220,9 +231,9 @@ class c_player_profile_interface { public:
     }
 
     bool get_controller_look_inverted() const { return (flags & 1) != 0; }
-    bool get_controller_flight_inverted() const { return (flags & 4) != 0; }
-    bool get_controller_auto_center_look() const { return (flags & 8) != 0; }
-    bool get_controller_crouch_lock_enabled() const { return (flags & 16) != 0; }
+    bool get_controller_auto_center_look() const { return (flags & 4) != 0; }
+    bool get_controller_crouch_lock_enabled() const { return (flags & 8) != 0; }
+    bool get_female_voice_enabled() const { return (flags & 16) != 0; }
     // match: 0x222868: player_control inlines this; a direct controls read swaps the operands of its fmuls at +0x5d8.
     e_button_presets get_button_preset() const
     {
@@ -230,8 +241,8 @@ class c_player_profile_interface { public:
         return profile_controls->button_preset;
     }
     e_joystick_presets get_joystick_preset() const { return controls.joystick_preset; }
-    e_look_sensitivity get_look_sensitivity() const { return campaign.current_difficulty; }
-    e_campaign_difficulty_level get_campaign_difficulty() const { return last_played.campaign_difficulty; }
+    e_campaign_difficulty_level get_campaign_difficulty() const { return campaign.current_difficulty; }
+    e_experience_milestone get_spartan_program_best_milestone() const { return last_played.spartan_program_best_milestone; }
     e_player_color_index get_primary_change_color() const { return customization.primary_change_color; }
     e_player_color_index get_secondary_change_color() const { return customization.secondary_change_color; }
     e_player_color_index get_tertiary_change_color() const { return customization.tertiary_change_color; }
@@ -250,7 +261,7 @@ class c_player_profile_interface { public:
         }
     }
     unsigned __int64 get_last_campaign_played_time(e_campaign_game_mode mode) const { return campaign.last_campaign_played_time[mode]; }
-    __forceinline bool get_unknown_flag_9c(short index) const
+    __forceinline bool player_campaign_progress_test_map(short index) const
     {
         bool enabled = false;
         if (index >= 0 && index < 32)
@@ -258,15 +269,15 @@ class c_player_profile_interface { public:
         return enabled;
     }
     // match: 0x4bd5c8: inline twin of the placed out-of-line getter (difficulty unchecked).
-    __forceinline bool get_map_completed_at_difficulty_level_inline(short map, long difficulty) const
+    __forceinline bool player_campaign_progress_test_insertion_point_inline(short map, long insertion_point) const
     {
-        bool completed = false;
+        bool reached = false;
         if (map >= 0 && map < 32)
         {
-            long bit = map * 4 + difficulty;
-            completed = (campaign.insertion_point_flags[bit >> 5] & (1 << (bit & 31))) != 0;
+            long bit = map * 4 + insertion_point;
+            reached = (campaign.insertion_point_flags[bit >> 5] & (1 << (bit & 31))) != 0;
         }
-        return completed;
+        return reached;
     }
     __forceinline void get_last_variant_played(long *game_engine, long *variant_index) const
     {
@@ -293,8 +304,8 @@ class c_player_profile_interface { public:
     }
     const wchar_t *get_desired_service_tag() const { return customization.desired_service_tag; }
     const wchar_t *get_service_tag_validated() const { return customization.service_tag; }
-    short get_terminals_read() const { return campaign.terminals_read; }
-    short get_terminals_read_on_legendary() const { return campaign.terminals_read_on_legendary; }
+    short get_campaign_terminal_read_level1_bitvector() const { return campaign.terminals_read_level1_bitvector; }
+    short get_campaign_terminal_read_level2_bitvector() const { return campaign.terminals_read_level2_bitvector; }
     bool get_async_io_busy() const { return (flags & 0x100) != 0; }
     bool get_unsafe_to_save() const { return (flags & 0x400) != 0; }
     bool get_title_specific_settings_previously_retrieved() const { return (flags & 0x200) != 0; }
@@ -341,30 +352,30 @@ class c_player_profile_interface { public:
             last_played.last_custom_multiplayer_map_played = map;
         }
     }
-    void set_unknown_setting_108(int value, bool dirty)
+    void set_voice_mask(int value, bool dirty)
     {
         dirty_or(dirty && value != voice.voice_mask);
         voice.voice_mask = value;
     }
     // match: 0x4957c0,0x4bf678: these shared setters must inline into their callers.
-    __forceinline void set_unknown_bool_114(bool value, bool dirty)
+    __forceinline void set_film_auto_save_campaign(bool value, bool dirty)
     {
-        dirty_or(dirty && value != unknown_bool_114);
-        unknown_bool_114 = value;
+        dirty_or(dirty && value != film_auto_save_campaign);
+        film_auto_save_campaign = value;
     }
     // match: 0x4957c0,0x4bf678: these shared setters must inline into their callers.
-    __forceinline void set_unknown_bool_115(bool value, bool dirty)
+    __forceinline void set_film_auto_save_multiplayer(bool value, bool dirty)
     {
-        dirty_or(dirty && value != unknown_bool_115);
-        unknown_bool_115 = value;
+        dirty_or(dirty && value != film_auto_save_multiplayer);
+        film_auto_save_multiplayer = value;
     }
     // match: 0x4957c0,0x4bf678: these shared setters must inline into their callers.
-    __forceinline void set_unknown_bool_116(bool value, bool dirty)
+    __forceinline void set_film_auto_save_editor(bool value, bool dirty)
     {
-        dirty_or(dirty && value != unknown_bool_116);
-        unknown_bool_116 = value;
+        dirty_or(dirty && value != film_auto_save_editor);
+        film_auto_save_editor = value;
     }
-    void set_map_completed_at_difficulty_level(short map, short difficulty, bool completed, bool dirty);
+    void player_campaign_progress_set_insertion_point(short map, short insertion_point, bool reached, bool dirty);
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_button_preset_inline(e_button_presets value, bool dirty)
     {
@@ -382,7 +393,7 @@ class c_player_profile_interface { public:
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
-    __forceinline void set_unknown_setting_1c_inline(int value, bool dirty)
+    __forceinline void set_look_sensitivity_inline(e_look_sensitivity value, bool dirty)
     {
         if (value < 10) {
             dirty_or(dirty && value != controls.look_sensitivity);
@@ -390,7 +401,7 @@ class c_player_profile_interface { public:
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
-    __forceinline void set_unknown_setting_20_inline(int value, bool dirty)
+    __forceinline void set_camera_attached_horizontal_inline(int value, bool dirty)
     {
         if (value < 2) {
             dirty_or(dirty && value != camera.attached_horizontal);
@@ -398,7 +409,7 @@ class c_player_profile_interface { public:
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
-    __forceinline void set_unknown_setting_24_inline(int value, bool dirty)
+    __forceinline void set_camera_panning_inline(int value, bool dirty)
     {
         if (value < 2) {
             dirty_or(dirty && value != camera.panning);
@@ -406,7 +417,7 @@ class c_player_profile_interface { public:
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
-    __forceinline void set_unknown_setting_28_inline(int value, bool dirty)
+    __forceinline void set_camera_look_sensitivity_inline(int value, bool dirty)
     {
         if (value < 4) {
             dirty_or(dirty && value != camera.look_sensitivity);
@@ -414,7 +425,7 @@ class c_player_profile_interface { public:
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
-    __forceinline void set_unknown_setting_2c_inline(int value, bool dirty)
+    __forceinline void set_camera_flying_movement_inline(int value, bool dirty)
     {
         if (value < 4) {
             dirty_or(dirty && value != camera.flying_movement);
@@ -422,7 +433,7 @@ class c_player_profile_interface { public:
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
-    __forceinline void set_unknown_setting_30_inline(int value, bool dirty)
+    __forceinline void set_camera_flying_thrust_inline(int value, bool dirty)
     {
         if (value < 3) {
             dirty_or(dirty && value != camera.flying_thrust);
@@ -430,7 +441,7 @@ class c_player_profile_interface { public:
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
-    __forceinline void set_look_sensitivity_inline(e_look_sensitivity value, bool dirty)
+    __forceinline void set_campaign_difficulty_inline(e_campaign_difficulty_level value, bool dirty)
     {
         if (value < 4) {
             dirty_or(dirty && value != campaign.current_difficulty);
@@ -462,7 +473,7 @@ class c_player_profile_interface { public:
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
-    __forceinline void set_voice_output_setting_inline(e_voice_output_setting value, bool dirty)
+    __forceinline void set_voice_mute_setting_inline(e_voice_mute_setting value, bool dirty)
     {
         if (value < 2) {
             dirty_or(dirty && value != voice.mute_setting);
@@ -470,7 +481,7 @@ class c_player_profile_interface { public:
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
-    __forceinline void set_voice_mask_inline(e_voice_mask value, bool dirty)
+    __forceinline void set_voice_output_setting_inline(e_voice_output_setting value, bool dirty)
     {
         if (value < 2) {
             dirty_or(dirty && value != voice.output_setting);
@@ -478,7 +489,7 @@ class c_player_profile_interface { public:
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
-    __forceinline void set_unknown_setting_104_inline(int value, bool dirty)
+    __forceinline void set_voice_matchmaking_setting_inline(int value, bool dirty)
     {
         if (value < 2) {
             dirty_or(dirty && value != voice.matchmaking_setting);
@@ -486,11 +497,11 @@ class c_player_profile_interface { public:
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
-    __forceinline void set_campaign_difficulty_inline(e_campaign_difficulty_level value, bool dirty)
+    __forceinline void set_spartan_program_best_milestone_inline(e_experience_milestone value, bool dirty)
     {
         if (value < 5) {
-            dirty_or(dirty && value != last_played.campaign_difficulty);
-            last_played.campaign_difficulty = value;
+            dirty_or(dirty && value != last_played.spartan_program_best_milestone);
+            last_played.spartan_program_best_milestone = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
@@ -508,24 +519,24 @@ class c_player_profile_interface { public:
     }
 
 
-    void set_unknown_setting_1c(int value, bool dirty);
-    void set_unknown_setting_20(int value, bool dirty);
-    void set_unknown_setting_24(int value, bool dirty);
-    void set_unknown_setting_28(int value, bool dirty);
-    void set_unknown_setting_2c(int value, bool dirty);
-    void set_unknown_setting_30(int value, bool dirty);
-    bool get_map_completed_at_difficulty_level(short map, short difficulty) const;
-    bool get_unknown_level_flag_40(long table, long level, e_campaign_difficulty_level difficulty) const;
-    void set_unknown_level_flag_40(long table, long level, e_campaign_difficulty_level difficulty, bool value, bool notify);
-    void set_unknown_flag_9c(short index, bool enabled, bool dirty);
-    void set_terminals_read(short value, bool dirty);
-    void set_terminals_read_on_legendary(short value, bool dirty);
+    void set_look_sensitivity(e_look_sensitivity value, bool dirty);
+    void set_camera_attached_horizontal(int value, bool dirty);
+    void set_camera_panning(int value, bool dirty);
+    void set_camera_look_sensitivity(int value, bool dirty);
+    void set_camera_flying_movement(int value, bool dirty);
+    void set_camera_flying_thrust(int value, bool dirty);
+    bool player_campaign_progress_test_insertion_point(short map, short insertion_point) const;
+    bool get_map_completed_at_difficulty_level(long table, long level, e_campaign_difficulty_level difficulty) const;
+    void set_map_completed_at_difficulty_level(long table, long level, e_campaign_difficulty_level difficulty, bool value, bool notify);
+    void player_campaign_progress_set_map(short index, bool enabled, bool dirty);
+    void set_campaign_terminal_read_level1_bitvector(short value, bool dirty);
+    void set_campaign_terminal_read_level2_bitvector(short value, bool dirty);
+    void set_voice_mute_setting(e_voice_mute_setting value, bool dirty);
     void set_voice_output_setting(e_voice_output_setting value, bool dirty);
-    void set_voice_mask(e_voice_mask value, bool dirty);
-    void set_hopper_rank(long index, short hopper_identifier, long rank_grade, bool dirty);
-    __forceinline void set_unknown_setting_210(long value, bool dirty) { dirty_or(dirty && value != unknown_setting_210); unknown_setting_210 = value; }
-    __forceinline void set_unknown_setting_214(long value, bool dirty) { dirty_or(dirty && value != unknown_setting_214); unknown_setting_214 = value; }
-    void set_unknown_setting_104(int value, bool dirty);
+    void set_spartan_program_best_rank(long index, short hopper_identifier, long rank_grade, bool dirty);
+    __forceinline void set_last_shown_popup_message_index_halo3(long value, bool dirty) { dirty_or(dirty && value != last_shown_popup_message_index_halo3); last_shown_popup_message_index_halo3 = value; }
+    __forceinline void set_last_shown_popup_message_index_halo3_blue(long value, bool dirty) { dirty_or(dirty && value != last_shown_popup_message_index_halo3_blue); last_shown_popup_message_index_halo3_blue = value; }
+    void set_voice_matchmaking_setting(int value, bool dirty);
     void set_last_campaign_map_played_absolute_index(short index, bool notify);
     void set_player_model_choice(e_player_model_choice choice, bool dirty);
     void set_emblem_info(const s_emblem_info *info, bool dirty);
@@ -565,10 +576,10 @@ extern "C" void player_profile_set_global_value(long value);
 
 typedef char player_profile_xbox_voice_output_offset[(offsetof(c_player_profile_interface, voice.guide_voice_through_speakers) == 0x208) ? 1 : -1];
 typedef char player_profile_guide_voice_muted_offset[(offsetof(c_player_profile_interface, voice.guide_voice_muted) == 0x20c) ? 1 : -1];
-typedef char player_profile_following_settings_offset[(offsetof(c_player_profile_interface, unknown_bool_114) == 0x218) ? 1 : -1];
-typedef char player_profile_hopper_ranks_offset[(offsetof(c_player_profile_interface, last_played.hopper_ranks) == 0xc4) ? 1 : -1];
+typedef char player_profile_following_settings_offset[(offsetof(c_player_profile_interface, film_auto_save_campaign) == 0x218) ? 1 : -1];
+typedef char player_profile_hopper_ranks_offset[(offsetof(c_player_profile_interface, last_played.spartan_program_best_rank) == 0xc4) ? 1 : -1];
 typedef char player_profile_customization_offset[(offsetof(c_player_profile_interface, customization) == 0x1c4) ? 1 : -1];
-typedef char player_profile_unknown_setting_210_offset[(offsetof(c_player_profile_interface, unknown_setting_210) == 0x210) ? 1 : -1];
+typedef char player_profile_unknown_setting_210_offset[(offsetof(c_player_profile_interface, last_shown_popup_message_index_halo3) == 0x210) ? 1 : -1];
 typedef char player_profile_training_data_offset[(offsetof(c_player_profile_interface, training_data) == 0x224) ? 1 : -1];
 
 #endif // INTERFACE_C_PLAYER_PROFILE_H

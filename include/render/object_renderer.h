@@ -25,8 +25,8 @@ public:
   static void render_unattached_widgets(e_entry_point entry_point);
   static void render_object_contexts(e_entry_point entry_point, long p1);
   static void render_object_widgets(e_entry_point entry_point);
-  static void render_shadows_generate(e_entry_point entry_point);
-  static void render_static_lighting(c_rasterizer::e_z_buffer_mode z_buffer_mode);
+  static void render_lights(e_entry_point entry_point);
+  static void render_shadows_generate(c_rasterizer::e_z_buffer_mode z_buffer_mode);
   static void submit_visibility(long render);
   static void render_object_context_mesh_part(s_context_mesh_part *part, e_entry_point entry_point);
   static void render_object_context_instances(

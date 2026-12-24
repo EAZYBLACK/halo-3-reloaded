@@ -742,8 +742,8 @@ extern "C" bool render_objects_is_first_person_object(long object_index)
     return ultimate_parent == g_first_person_object_index || ultimate_parent == g_first_person_physics_object_index;
 }
 
-// @address 0x18ec98 ?render_static_lighting@c_object_renderer@@SAXW4e_z_buffer_mode@c_rasterizer@@@Z
-void c_object_renderer::render_static_lighting(c_rasterizer::e_z_buffer_mode z_buffer_mode)
+// @address 0x18ec98 ?render_shadows_generate@c_object_renderer@@SAXW4e_z_buffer_mode@c_rasterizer@@@Z
+void c_object_renderer::render_shadows_generate(c_rasterizer::e_z_buffer_mode z_buffer_mode)
 {
   c_rasterizer::set_z_buffer_mode(z_buffer_mode);
   D3DDevice_SetRenderState_CullMode(g_rasterizer_device, 2);
@@ -753,8 +753,8 @@ void c_object_renderer::render_static_lighting(c_rasterizer::e_z_buffer_mode z_b
   c_object_renderer::render_unattached_widgets(_entry_point_shadow_generate);
 }
 
-// @address 0x4803f0 ?render_shadows_generate@c_object_renderer@@SAXW4e_entry_point@@@Z
-void c_object_renderer::render_shadows_generate(e_entry_point entry_point)
+// @address 0x4803f0 ?render_lights@c_object_renderer@@SAXW4e_entry_point@@@Z
+void c_object_renderer::render_lights(e_entry_point entry_point)
 {
   D3DDevice_SetRenderState_CullMode(g_rasterizer_device, 2);
   D3DDevice_SetRenderState_ColorWriteEnable(g_rasterizer_device, 15);

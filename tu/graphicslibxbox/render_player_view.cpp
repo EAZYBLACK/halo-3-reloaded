@@ -2439,7 +2439,7 @@ void c_player_view::render_static_lighting()
             g_decorator_albedo_active = true;
         }
         player_view_render_opaque_objects(1);
-        structure_renderer_render_lighting();
+        structure_renderer_render_static_lighting();
         player_view_render_pass(1, user_index);
         if (g_motion_blur_enabled)
         {

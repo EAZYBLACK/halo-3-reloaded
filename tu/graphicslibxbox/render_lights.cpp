@@ -439,8 +439,8 @@ void c_lights_view::submit_visibility_and_render(long light_index, float scale, 
         c_view::begin(this);
         render_setup_window((const render_camera *)&state->rasterizer_camera, (const render_projection *)&state->rasterizer_projection);
         render_occlusions_setup_depth_target(1, c_rasterizer::render_globals.shadow_size, c_rasterizer::render_globals.shadow_size);
-        c_object_renderer::render_static_lighting((c_rasterizer::e_z_buffer_mode)4);
-        structure_renderer_render_static_lighting((c_rasterizer::e_z_buffer_mode)4);
+        c_object_renderer::render_shadows_generate((c_rasterizer::e_z_buffer_mode)4);
+        structure_renderer_render_shadows_generate((c_rasterizer::e_z_buffer_mode)4);
         c_rasterizer::resolve_surface((c_rasterizer::e_surface)2, 4, 0, 0, 0);
         rasterizer_set_light_render_targets(state->render_target0, state->render_target1, state->depth_stencil);
         c_view::end();
@@ -493,8 +493,8 @@ void c_lights_view::submit_visibility_and_render(long light_index, float scale, 
     g_current_light_gel_index = definition->gel_index;
     BOOL has_shadows = shadows != false;
     D3DDevice_SetPixelShaderConstantB(c_rasterizer::get_device(), 13, &has_shadows, 1);
-    structure_renderer_render_shadows_generate((e_entry_point)(render_lights_cinematic_in_progress() ? 17 : 9));
-    c_object_renderer::render_shadows_generate((e_entry_point)(render_lights_cinematic_in_progress() ? 17 : 9));
+    structure_renderer_render_lights((e_entry_point)(render_lights_cinematic_in_progress() ? 17 : 9));
+    c_object_renderer::render_lights((e_entry_point)(render_lights_cinematic_in_progress() ? 17 : 9));
     D3DDevice_SetRenderState_ClipPlaneEnable(c_rasterizer::get_device(), 0);
     g_current_light_gel_index = -1;
     c_structure_renderer::pop_marker();

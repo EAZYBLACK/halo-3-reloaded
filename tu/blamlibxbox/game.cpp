@@ -1496,7 +1496,7 @@ void game_insertion_point_unlock(short campaign_difficulty)
         if (controller->in_use())
         {
             c_player_profile_interface *profile = controller->get_player_profile_interface();
-            profile->set_map_completed_at_difficulty_level(map, campaign_difficulty, true, true);
+            profile->player_campaign_progress_set_insertion_point(map, campaign_difficulty, true, true);
         }
         controller_index = next_controller(controller_index);
     } while (controller_index != _controller_none);
@@ -2035,12 +2035,12 @@ static __forceinline void game_won_unlock_map(c_player_profile_interface *profil
 {
     if (map_index >= 0 && map_index < 32)
     {
-        profile->set_unknown_flag_9c(map_index, true, true);
+        profile->player_campaign_progress_set_map(map_index, true, true);
         if (map_index + 1 < 32)
         {
             short next_map_index = map_index + 1;
-            profile->set_unknown_flag_9c(next_map_index, true, true);
-            profile->set_map_completed_at_difficulty_level(next_map_index, 0, true, true);
+            profile->player_campaign_progress_set_map(next_map_index, true, true);
+            profile->player_campaign_progress_set_insertion_point(next_map_index, 0, true, true);
         }
     }
 }
@@ -2073,7 +2073,7 @@ extern "C" void game_award_level_complete_achievements(void)
         if (first_insertion_point)
         {
             campaign_metagame_grant_map_achievement(controller_index, options->map_id, difficulty); // TU2: checks difficulty itself
-            profile->set_unknown_level_flag_40(campaign_game_mode, map_index, (e_campaign_difficulty_level)difficulty, true, true);
+            profile->set_map_completed_at_difficulty_level(campaign_game_mode, map_index, (e_campaign_difficulty_level)difficulty, true, true);
             if (game_won_controller_signed_in(controller))
             {
                 e_achievement achievements[4] = {

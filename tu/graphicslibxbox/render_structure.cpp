@@ -36,8 +36,8 @@
 // @address 0x4605b8 ?reset_bsp_cached_data@c_structure_renderer@@CAXK@Z
 // @address 0x4606a8 ?instance_list_sort_proc@@YA_NFFPBX@Z
 // @address 0x19ef10 ?render_transparent_cluster_mesh_part@c_structure_renderer@@SAXPBXJ@Z
-// @address 0x4607c8 structure_renderer_render_static_lighting
-// @address 0x460728 structure_renderer_render_shadows_generate
+// @address 0x4607c8 structure_renderer_render_shadows_generate
+// @address 0x460728 structure_renderer_render_lights
 #include <xtl.h>
 #include "multithreading/thread_tls.h"
 #include "rasterizer/rasterizer.h"
@@ -1411,7 +1411,7 @@ bool cluster_sort_proc(short first_index, short second_index, const void *contex
 
 // 0x449910 (no dev name recorded; FUN_ name): draws the sorted cluster parts of one entry point
 struct D3DDevice;
-void structure_renderer_render_shadows_generate(e_entry_point entry_point)
+void structure_renderer_render_lights(e_entry_point entry_point)
 {
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 2);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 15);
@@ -1466,7 +1466,7 @@ void c_structure_renderer::update_water_structure_part_list(long *, long *)
 
 
 // 0x4499b0 (no dev name recorded; FUN_ name): draws the sorted cluster parts with the given z-buffer mode
-void structure_renderer_render_static_lighting(c_rasterizer::e_z_buffer_mode z_buffer_mode)
+void structure_renderer_render_shadows_generate(c_rasterizer::e_z_buffer_mode z_buffer_mode)
 {
     c_rasterizer::set_z_buffer_mode(z_buffer_mode);
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 2);
@@ -1573,8 +1573,8 @@ extern "C" long select_instance_entry_point(long mode, long bsp_index, const s_s
 }
 
 
-// @address 0x18a7f0 structure_renderer_render_lighting
-extern "C" void structure_renderer_render_lighting()
+// @address 0x18a7f0 structure_renderer_render_static_lighting
+extern "C" void structure_renderer_render_static_lighting()
 {
     long first = g_render_structure_globals.stack_a[g_render_structure_globals.depth - 1];
     long count = (unsigned short)g_cluster_sorted_order.m_count - first;

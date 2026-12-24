@@ -383,7 +383,7 @@ void c_texture_camera_view::render()
         if (view->m_flags & 8)
             player_view_render_opaque_objects(1);
         if (view->m_flags & 4)
-            structure_renderer_render_lighting();
+            structure_renderer_render_static_lighting();
         if (view->m_flags & 8)
             player_view_render_pass(1, view->user_index);
         c_rasterizer::begin_high_quality_blend();
@@ -394,10 +394,10 @@ void c_texture_camera_view::render()
         rasterizer_set_depth_stencil_surface_direct(view->m_depth_surface);
         c_rasterizer::clear(31, 0xffffffff, k_render_texture_camera_one, 0);
         if (view->m_flags & 4)
-            structure_renderer_render_static_lighting((c_rasterizer::e_z_buffer_mode)3);
+            structure_renderer_render_shadows_generate((c_rasterizer::e_z_buffer_mode)3);
         if (view->m_flags & 8)
         {
-            c_object_renderer::render_static_lighting((c_rasterizer::e_z_buffer_mode)3);
+            c_object_renderer::render_shadows_generate((c_rasterizer::e_z_buffer_mode)3);
         }
     }
 

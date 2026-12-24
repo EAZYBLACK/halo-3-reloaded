@@ -2170,7 +2170,7 @@ extern "C" void main_update_signin_cache(s_controller_signin_cache_entry *signin
 }
 
 // TU2 (12070): ranks are kept per playlist. Each valid cache entry names a playlist and its profile slot
-// (c_player_profile_interface::last_played.hopper_ranks); a slot that held another playlist is reset to 0, and when the
+// (c_player_profile_interface::last_played.spartan_program_best_rank); a slot that held another playlist is reset to 0, and when the
 // cached rank_grade passes the one saved in the slot the rank dialog is posted and the slot is saved with it.
 // TU0 compared the global rank against the cache and saved nothing.
 // @address 0x2221b8 main_update_profile_rank_grade
@@ -2183,10 +2183,10 @@ extern "C" void main_update_profile_rank_grade(s_controller_signin_cache_entry *
         if (entry->valid) {
             c_player_profile_interface *player_profile = g_controller_globals.controllers[controller_index].get_player_profile_interface();
             long rank_grade = (entry->hopper_rank << 2) | entry->hopper_grade;
-            const s_player_profile_hopper_rank *saved = &player_profile->last_played.hopper_ranks[entry->hopper_rank_index];
+            const s_hopper_best_rank *saved = &player_profile->last_played.spartan_program_best_rank[entry->hopper_rank_index];
             long saved_rank_grade = saved->best_rank_index;
             if ((unsigned short)saved->hopper_identifier != entry->hopper_identifier) {
-                player_profile->set_hopper_rank(entry->hopper_rank_index, entry->hopper_identifier, 0, true);
+                player_profile->set_spartan_program_best_rank(entry->hopper_rank_index, entry->hopper_identifier, 0, true);
                 saved_rank_grade = 0;
             }
             if (rank_grade > saved_rank_grade &&
@@ -2199,7 +2199,7 @@ extern "C" void main_update_profile_rank_grade(s_controller_signin_cache_entry *
                             saved_rank_grade >> 2, saved_rank_grade & 3, entry->hopper_rank, entry->hopper_grade);
                     ::user_interface_messaging_post(message);
                 }
-                player_profile->set_hopper_rank(entry->hopper_rank_index, entry->hopper_identifier, rank_grade, true);
+                player_profile->set_spartan_program_best_rank(entry->hopper_rank_index, entry->hopper_identifier, rank_grade, true);
             }
         }
         next_controller_index = -1;
@@ -2210,7 +2210,7 @@ extern "C" void main_update_profile_rank_grade(s_controller_signin_cache_entry *
 }
 
 // TU2 (12070): the spartan milestone now comes from the sign-in cache (the player's class in their playlist). When it
-// passes the one saved in the profile (last_played.campaign_difficulty), the milestone dialog is posted, the matching
+// passes the one saved in the profile (last_played.spartan_program_best_milestone), the milestone dialog is posted, the matching
 // achievement is granted and the profile saves it. TU0 compared the global player class against the cache and
 // updated the cache too.
 // @address 0x222088 main_update_campaign_achievements
@@ -2222,7 +2222,7 @@ extern "C" void main_update_campaign_achievements(s_controller_signin_cache_entr
         s_controller_signin_cache_entry *entry = &signin_cache[controller_index];
         if (entry->valid) {
             c_player_profile_interface *player_profile = g_controller_globals.controllers[controller_index].get_player_profile_interface();
-            if (entry->player_class > player_profile->last_played.campaign_difficulty &&
+            if (entry->player_class > player_profile->last_played.spartan_program_best_milestone &&
                 ((unsigned char)spartan_program_handler_is_rank_or_milestone_dialog_showing(signin_cache)) == 0) {
                 void *message_storage = user_interface_malloc_tracked(sizeof(c_load_object_creation_screen_message), 0, 0);
                 if (message_storage != 0) {
@@ -2243,7 +2243,7 @@ extern "C" void main_update_campaign_achievements(s_controller_signin_cache_entr
                     break;
                 }
                 if (entry->player_class >= 0)
-                    player_profile->set_campaign_difficulty((e_campaign_difficulty_level)entry->player_class, true);
+                    player_profile->set_spartan_program_best_milestone((e_experience_milestone)entry->player_class, true);
             }
         }
         next_controller_index = -1;

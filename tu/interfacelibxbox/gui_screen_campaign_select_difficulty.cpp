@@ -125,7 +125,7 @@ void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_cont
             long difficulty = item->m_difficulty;
             c_player_profile_interface *profile = controller_get(controller)->get_player_profile_interface();
             if (profile && difficulty >= 0)
-                profile->set_look_sensitivity((e_look_sensitivity)difficulty, true);
+                profile->set_campaign_difficulty((e_campaign_difficulty_level)difficulty, true);
             switch (m_mode) {
             case 0:
                 GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_GET_LAST_SETUP(setup);

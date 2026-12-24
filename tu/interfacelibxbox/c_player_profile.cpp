@@ -4,7 +4,7 @@
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
 #include "math/real_math_types.h"
-#include "interface/voice_output_setting_types.h"
+#include "interface/voice_mute_setting_types.h"
 #include "game/player_color_types.h"
 #include "game/game_achievements_types.h"
 #include "multithreading/thread_tls.h"
@@ -22,7 +22,7 @@
 #include "interface/c_player_profile_storage.h"
 #include "interface/user_interface_error_manager.h"
 #include "interface/controller_types.h"
-#include "interface/voice_mask_types.h"
+#include "interface/voice_output_setting_types.h"
 #include "interface/look_sensitivity_types.h"
 #include "interface/customization_types.h"
 #include "multithreading/threads.h"
@@ -46,28 +46,28 @@
 // @address 0x36ac20 ?get_multiplayer_customized_model_character@@YAPAUs_multiplayer_customized_model_character@@W4e_player_model_choice@@@Z
 // @address 0x3bb280 ?gamer_has_achievement@@YA_NW4e_controller_index@@W4e_achievement@@@Z
 // @address 0x493810 ?set_controller_look_inverted@c_player_profile_interface@@QAAX_N0@Z
-// @address 0x493898 ?set_controller_auto_center_look@c_player_profile_interface@@QAAX_N0@Z
-// @address 0x493920 ?set_controller_flight_inverted@c_player_profile_interface@@QAAX_N0@Z
+// @address 0x493898 ?set_controller_crouch_lock_enabled@c_player_profile_interface@@QAAX_N0@Z
+// @address 0x493920 ?set_controller_auto_center_look@c_player_profile_interface@@QAAX_N0@Z
 // @address 0x4939a8 ?set_button_preset@c_player_profile_interface@@QAAXW4e_button_presets@@_N@Z
 // @address 0x493a10 ?set_joystick_preset@c_player_profile_interface@@QAAXW4e_joystick_presets@@_N@Z
-// @address 0x493a78 ?set_unknown_setting_1c@c_player_profile_interface@@QAAXH_N@Z
-// @address 0x493ae0 ?set_unknown_setting_20@c_player_profile_interface@@QAAXH_N@Z
-// @address 0x493b48 ?set_unknown_setting_24@c_player_profile_interface@@QAAXH_N@Z
-// @address 0x493bb0 ?set_unknown_setting_28@c_player_profile_interface@@QAAXH_N@Z
-// @address 0x493c18 ?set_unknown_setting_2c@c_player_profile_interface@@QAAXH_N@Z
-// @address 0x493c80 ?set_unknown_setting_30@c_player_profile_interface@@QAAXH_N@Z
-// @address 0x493ce8 ?set_look_sensitivity@c_player_profile_interface@@QAAXW4e_look_sensitivity@@_N@Z
+// @address 0x493a78 ?set_look_sensitivity@c_player_profile_interface@@QAAXW4e_look_sensitivity@@_N@Z
+// @address 0x493ae0 ?set_camera_attached_horizontal@c_player_profile_interface@@QAAXH_N@Z
+// @address 0x493b48 ?set_camera_panning@c_player_profile_interface@@QAAXH_N@Z
+// @address 0x493bb0 ?set_camera_look_sensitivity@c_player_profile_interface@@QAAXH_N@Z
+// @address 0x493c18 ?set_camera_flying_movement@c_player_profile_interface@@QAAXH_N@Z
+// @address 0x493c80 ?set_camera_flying_thrust@c_player_profile_interface@@QAAXH_N@Z
+// @address 0x493ce8 ?set_campaign_difficulty@c_player_profile_interface@@QAAXW4e_campaign_difficulty_level@@_N@Z
 // @address 0x493d50 ?set_last_campaign_map_played_absolute_index@c_player_profile_interface@@QAAXF_N@Z
-// @address 0x493dd0 ?get_unknown_level_flag_40@c_player_profile_interface@@QBA_NJJW4e_campaign_difficulty_level@@@Z
-// @address 0x493e40 ?set_unknown_level_flag_40@c_player_profile_interface@@QAAXJJW4e_campaign_difficulty_level@@_N1@Z
-// @address 0x493ef0 ?set_map_completed_at_difficulty_level@c_player_profile_interface@@QAAXFF_N0@Z
-// @address 0x493ff0 ?get_map_completed_at_difficulty_level@c_player_profile_interface@@QBA_NFF@Z
-// @address 0x494058 ?set_unknown_flag_9c@c_player_profile_interface@@QAAXF_N0@Z
-// @address 0x494110 ?set_terminals_read@c_player_profile_interface@@QAAXF_N@Z
-// @address 0x494178 ?set_terminals_read_on_legendary@c_player_profile_interface@@QAAXF_N@Z
-// @address 0x4941e0 ?set_controller_crouch_lock_enabled@c_player_profile_interface@@QAAX_N0@Z
-// @address 0x494268 ?set_campaign_difficulty@c_player_profile_interface@@QAAXW4e_campaign_difficulty_level@@_N@Z
-// @address 0x4942d0 ?set_hopper_rank@c_player_profile_interface@@QAAXJFJ_N@Z
+// @address 0x493dd0 ?get_map_completed_at_difficulty_level@c_player_profile_interface@@QBA_NJJW4e_campaign_difficulty_level@@@Z
+// @address 0x493e40 ?set_map_completed_at_difficulty_level@c_player_profile_interface@@QAAXJJW4e_campaign_difficulty_level@@_N1@Z
+// @address 0x493ef0 ?player_campaign_progress_set_insertion_point@c_player_profile_interface@@QAAXFF_N0@Z
+// @address 0x493ff0 ?player_campaign_progress_test_insertion_point@c_player_profile_interface@@QBA_NFF@Z
+// @address 0x494058 ?player_campaign_progress_set_map@c_player_profile_interface@@QAAXF_N0@Z
+// @address 0x494110 ?set_campaign_terminal_read_level1_bitvector@c_player_profile_interface@@QAAXF_N@Z
+// @address 0x494178 ?set_campaign_terminal_read_level2_bitvector@c_player_profile_interface@@QAAXF_N@Z
+// @address 0x4941e0 ?set_female_voice_enabled@c_player_profile_interface@@QAAX_N0@Z
+// @address 0x494268 ?set_spartan_program_best_milestone@c_player_profile_interface@@QAAXW4e_experience_milestone@@_N@Z
+// @address 0x4942d0 ?set_spartan_program_best_rank@c_player_profile_interface@@QAAXJFJ_N@Z
 // @address 0x494358 ?get_player_appearance@c_player_profile_interface@@QAAXPAUs_player_appearance@@@Z
 // @address 0x494478 ?set_primary_change_color@c_player_profile_interface@@QAAXW4e_player_color_index@@_N@Z
 // @address 0x4944e0 ?set_secondary_change_color@c_player_profile_interface@@QAAXW4e_player_color_index@@_N@Z
@@ -81,9 +81,9 @@
 // @address 0x494ae0 ?set_desired_service_tag@c_player_profile_interface@@QAAXPB_W_N@Z
 // @address 0x494bd0 ?set_service_tag_validated@c_player_profile_interface@@QAAXPB_W_N@Z
 // @address 0x494cc0 ?set_service_tag_failed_verification@c_player_profile_interface@@QAAX_N0@Z
-// @address 0x494d28 ?set_voice_output_setting@c_player_profile_interface@@QAAXW4e_voice_output_setting@@_N@Z
-// @address 0x494d90 ?set_voice_mask@c_player_profile_interface@@QAAXW4e_voice_mask@@_N@Z
-// @address 0x494df8 ?set_unknown_setting_104@c_player_profile_interface@@QAAXH_N@Z
+// @address 0x494d28 ?set_voice_mute_setting@c_player_profile_interface@@QAAXW4e_voice_output_setting@@_N@Z
+// @address 0x494d90 ?set_voice_output_setting@c_player_profile_interface@@QAAXW4e_voice_mask@@_N@Z
+// @address 0x494df8 ?set_voice_matchmaking_setting@c_player_profile_interface@@QAAXH_N@Z
 // @address 0x494e60 player_profile_set_global_value
 // @address 0x494ef8 ?set_training_data@c_player_profile_interface@@QAAXPBUs_player_training_profile_data@@_N@Z
 // @address 0x494fa0 ?get_total_achievement_value@c_player_profile_interface@@QBAJXZ
@@ -166,9 +166,9 @@ void c_player_profile_interface::set_controller_look_inverted(bool enabled, bool
 }
 
 // 0x47c928
-void c_player_profile_interface::set_controller_auto_center_look(bool enabled, bool dirty)
+void c_player_profile_interface::set_controller_crouch_lock_enabled(bool enabled, bool dirty)
 {
-    dirty_or(dirty && enabled != get_controller_auto_center_look());
+    dirty_or(dirty && enabled != get_controller_crouch_lock_enabled());
     if (enabled)
         flags |= 8;
     else
@@ -176,9 +176,9 @@ void c_player_profile_interface::set_controller_auto_center_look(bool enabled, b
 }
 
 // 0x47c9b0
-void c_player_profile_interface::set_controller_flight_inverted(bool enabled, bool dirty)
+void c_player_profile_interface::set_controller_auto_center_look(bool enabled, bool dirty)
 {
-    dirty_or(dirty && enabled != get_controller_flight_inverted());
+    dirty_or(dirty && enabled != get_controller_auto_center_look());
     if (enabled)
         flags |= 4;
     else
@@ -203,7 +203,7 @@ void c_player_profile_interface::set_joystick_preset(e_joystick_presets value, b
     }
 }
 
-void c_player_profile_interface::set_unknown_setting_1c(int value, bool dirty)
+void c_player_profile_interface::set_look_sensitivity(e_look_sensitivity value, bool dirty)
 {
     if (value < 10) {
         dirty_or(dirty && value != controls.look_sensitivity);
@@ -211,7 +211,7 @@ void c_player_profile_interface::set_unknown_setting_1c(int value, bool dirty)
     }
 }
 
-void c_player_profile_interface::set_unknown_setting_20(int value, bool dirty)
+void c_player_profile_interface::set_camera_attached_horizontal(int value, bool dirty)
 {
     if (value < 2) {
         dirty_or(dirty && value != camera.attached_horizontal);
@@ -219,7 +219,7 @@ void c_player_profile_interface::set_unknown_setting_20(int value, bool dirty)
     }
 }
 
-void c_player_profile_interface::set_unknown_setting_24(int value, bool dirty)
+void c_player_profile_interface::set_camera_panning(int value, bool dirty)
 {
     if (value < 2) {
         dirty_or(dirty && value != camera.panning);
@@ -227,7 +227,7 @@ void c_player_profile_interface::set_unknown_setting_24(int value, bool dirty)
     }
 }
 
-void c_player_profile_interface::set_unknown_setting_28(int value, bool dirty)
+void c_player_profile_interface::set_camera_look_sensitivity(int value, bool dirty)
 {
     if (value < 4) {
         dirty_or(dirty && value != camera.look_sensitivity);
@@ -235,7 +235,7 @@ void c_player_profile_interface::set_unknown_setting_28(int value, bool dirty)
     }
 }
 
-void c_player_profile_interface::set_unknown_setting_2c(int value, bool dirty)
+void c_player_profile_interface::set_camera_flying_movement(int value, bool dirty)
 {
     if (value < 4) {
         dirty_or(dirty && value != camera.flying_movement);
@@ -244,7 +244,7 @@ void c_player_profile_interface::set_unknown_setting_2c(int value, bool dirty)
 }
 
 // 0x47cd10
-void c_player_profile_interface::set_unknown_setting_30(int value, bool dirty)
+void c_player_profile_interface::set_camera_flying_thrust(int value, bool dirty)
 {
     if (value < 3) {
         dirty_or(dirty && value != camera.flying_thrust);
@@ -253,10 +253,10 @@ void c_player_profile_interface::set_unknown_setting_30(int value, bool dirty)
 }
 
 // 0x47cd78
-void c_player_profile_interface::set_look_sensitivity(e_look_sensitivity value, bool dirty)
+void c_player_profile_interface::set_campaign_difficulty(e_campaign_difficulty_level value, bool dirty)
 {
     if (value < 4) {
-        dirty_or(dirty && value != get_look_sensitivity());
+        dirty_or(dirty && value != get_campaign_difficulty());
         campaign.current_difficulty = value;
     }
 }
@@ -270,7 +270,7 @@ void c_player_profile_interface::set_last_campaign_map_played_absolute_index(sho
 }
 
 // 0x47ce60
-bool c_player_profile_interface::get_unknown_level_flag_40(long table, long level, e_campaign_difficulty_level difficulty) const
+bool c_player_profile_interface::get_map_completed_at_difficulty_level(long table, long level, e_campaign_difficulty_level difficulty) const
 {
     bool result = false;
     if ((level == -1 || level >= 0 && level < sizeof(campaign.map_difficulties_completed[table])) && difficulty >= 0 && difficulty < 4)
@@ -279,11 +279,11 @@ bool c_player_profile_interface::get_unknown_level_flag_40(long table, long leve
 }
 
 // 0x47ced0
-void c_player_profile_interface::set_unknown_level_flag_40(long table, long level, e_campaign_difficulty_level difficulty, bool value, bool notify)
+void c_player_profile_interface::set_map_completed_at_difficulty_level(long table, long level, e_campaign_difficulty_level difficulty, bool value, bool notify)
 {
     if (level >= 0 && (unsigned int)level < 32 && difficulty >= 0 && difficulty < 4)
     {
-        dirty_or(notify && value != get_unknown_level_flag_40(table, level, difficulty));
+        dirty_or(notify && value != get_map_completed_at_difficulty_level(table, level, difficulty));
         if (value)
             campaign.map_difficulties_completed[table][level] |= 1 << difficulty;
         else
@@ -296,28 +296,28 @@ void c_player_profile_interface::set_unknown_level_flag_40(long table, long leve
 #define BIT_VECTOR_SET_FLAG(vector, bit, enable) { if (enable) BIT_VECTOR_OR_FLAG(vector, bit); else BIT_VECTOR_AND_FLAG(vector, bit); }
 
 // 0x47cf80
-void c_player_profile_interface::set_map_completed_at_difficulty_level(short map, short difficulty, bool completed, bool dirty)
+void c_player_profile_interface::player_campaign_progress_set_insertion_point(short map, short insertion_point, bool reached, bool dirty)
 {
     unsigned long old_campaign_map_completion[4];
     memcpy(old_campaign_map_completion, campaign.insertion_point_flags, sizeof(campaign.insertion_point_flags));
-    if (map >= 0 && map < 32 && difficulty >= 0 && difficulty < 4)
-        BIT_VECTOR_SET_FLAG(campaign.insertion_point_flags, map * 4 + difficulty, completed);
+    if (map >= 0 && map < 32 && insertion_point >= 0 && insertion_point < 4)
+        BIT_VECTOR_SET_FLAG(campaign.insertion_point_flags, map * 4 + insertion_point, reached);
     dirty_or(dirty && memcmp(old_campaign_map_completion, campaign.insertion_point_flags, sizeof(campaign.insertion_point_flags)) != 0);
 }
 
 // 0x47d080
-bool c_player_profile_interface::get_map_completed_at_difficulty_level(short map, short difficulty) const
+bool c_player_profile_interface::player_campaign_progress_test_insertion_point(short map, short insertion_point) const
 {
-    bool completed = false;
-    if (map >= 0 && map < 32 && difficulty >= 0 && difficulty < 4) {
-        long bit = map * 4 + difficulty;
-        completed = (campaign.insertion_point_flags[bit >> 5] & (1 << (bit & 31))) != 0;
+    bool reached = false;
+    if (map >= 0 && map < 32 && insertion_point >= 0 && insertion_point < 4) {
+        long bit = map * 4 + insertion_point;
+        reached = (campaign.insertion_point_flags[bit >> 5] & (1 << (bit & 31))) != 0;
     }
-    return completed;
+    return reached;
 }
 
 // 0x47d0e8
-void c_player_profile_interface::set_unknown_flag_9c(short index, bool enabled, bool dirty)
+void c_player_profile_interface::player_campaign_progress_set_map(short index, bool enabled, bool dirty)
 {
     unsigned long old_campaign_map_unlocked[1];
     memcpy(old_campaign_map_unlocked, campaign.map_flags, sizeof(campaign.map_flags));
@@ -331,23 +331,23 @@ void c_player_profile_interface::set_unknown_flag_9c(short index, bool enabled, 
 }
 
 // 0x47d1a0
-void c_player_profile_interface::set_terminals_read(short value, bool dirty)
+void c_player_profile_interface::set_campaign_terminal_read_level1_bitvector(short value, bool dirty)
 {
-    dirty_or(dirty && value != campaign.terminals_read);
-    campaign.terminals_read = value;
+    dirty_or(dirty && value != campaign.terminals_read_level1_bitvector);
+    campaign.terminals_read_level1_bitvector = value;
 }
 
 // 0x47d208
-void c_player_profile_interface::set_terminals_read_on_legendary(short value, bool dirty)
+void c_player_profile_interface::set_campaign_terminal_read_level2_bitvector(short value, bool dirty)
 {
-    dirty_or(dirty && value != campaign.terminals_read_on_legendary);
-    campaign.terminals_read_on_legendary = value;
+    dirty_or(dirty && value != campaign.terminals_read_level2_bitvector);
+    campaign.terminals_read_level2_bitvector = value;
 }
 
 // 0x47d270
-void c_player_profile_interface::set_controller_crouch_lock_enabled(bool enabled, bool dirty)
+void c_player_profile_interface::set_female_voice_enabled(bool enabled, bool dirty)
 {
-    dirty_or(dirty && enabled != get_controller_crouch_lock_enabled());
+    dirty_or(dirty && enabled != get_female_voice_enabled());
     if (enabled)
         flags |= 16;
     else
@@ -355,18 +355,18 @@ void c_player_profile_interface::set_controller_crouch_lock_enabled(bool enabled
 }
 
 // 0x47d2f8
-void c_player_profile_interface::set_campaign_difficulty(e_campaign_difficulty_level value, bool dirty)
+void c_player_profile_interface::set_spartan_program_best_milestone(e_experience_milestone value, bool dirty)
 {
     if (value < 5) {
-        dirty_or(dirty && value != get_campaign_difficulty());
-        last_played.campaign_difficulty = value;
+        dirty_or(dirty && value != get_spartan_program_best_milestone());
+        last_played.spartan_program_best_milestone = value;
     }
 }
 
 // TU2 (12070): replaces TU0's set_unknown_setting_c4 at the same address.
-void c_player_profile_interface::set_hopper_rank(long index, short hopper_identifier, long rank_grade, bool dirty)
+void c_player_profile_interface::set_spartan_program_best_rank(long index, short hopper_identifier, long rank_grade, bool dirty)
 {
-    s_player_profile_hopper_rank *entry = &last_played.hopper_ranks[index];
+    s_hopper_best_rank *entry = &last_played.spartan_program_best_rank[index];
     dirty_or(dirty && ((unsigned short)entry->hopper_identifier != (unsigned short)hopper_identifier || entry->best_rank_index != rank_grade));
     entry->hopper_identifier = hopper_identifier;
     entry->best_rank_index = rank_grade;
@@ -572,7 +572,7 @@ void c_player_profile_interface::set_service_tag_failed_verification(bool failed
 }
 
 // 0x47dd70
-void c_player_profile_interface::set_voice_output_setting(e_voice_output_setting value, bool dirty)
+void c_player_profile_interface::set_voice_mute_setting(e_voice_mute_setting value, bool dirty)
 {
     if (value < 2) {
         dirty_or(dirty && value != voice.mute_setting);
@@ -581,7 +581,7 @@ void c_player_profile_interface::set_voice_output_setting(e_voice_output_setting
 }
 
 // 0x47ddd8
-void c_player_profile_interface::set_voice_mask(e_voice_mask value, bool dirty)
+void c_player_profile_interface::set_voice_output_setting(e_voice_output_setting value, bool dirty)
 {
     if (value < 2) {
         dirty_or(dirty && value != voice.output_setting);
@@ -590,7 +590,7 @@ void c_player_profile_interface::set_voice_mask(e_voice_mask value, bool dirty)
 }
 
 // 0x47de40
-void c_player_profile_interface::set_unknown_setting_104(int value, bool dirty)
+void c_player_profile_interface::set_voice_matchmaking_setting(int value, bool dirty)
 {
     if (value < 2) {
         dirty_or(dirty && value != voice.matchmaking_setting);
@@ -711,33 +711,33 @@ bool c_player_profile_interface::get_hidden_unlockable_unlocked(long unlockable,
         break;
     case _player_profile_string_completed_030_heroic_or_legendary: {
         short level = levels_get_campaign_level_index(1, 3030);
-        unlocked = get_unknown_level_flag_40_inline(0, level, _campaign_difficulty_level_heroic)
-            || get_unknown_level_flag_40_inline(0, level, _campaign_difficulty_level_legendary)
-            || get_unknown_level_flag_40_inline(1, level, _campaign_difficulty_level_heroic)
-            || get_unknown_level_flag_40_inline(1, level, _campaign_difficulty_level_legendary)
+        unlocked = get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_heroic)
+            || get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_legendary)
+            || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_heroic)
+            || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_legendary)
             || c_player_profile_unlock_all_hidden_unlockables();
         break;
     }
     case _player_profile_string_completed_030_legendary: {
         short level = levels_get_campaign_level_index(1, 3030);
-        unlocked = get_unknown_level_flag_40_inline(0, level, _campaign_difficulty_level_legendary)
-            || get_unknown_level_flag_40_inline(1, level, _campaign_difficulty_level_legendary)
+        unlocked = get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_legendary)
+            || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_legendary)
             || c_player_profile_unlock_all_hidden_unlockables();
         break;
     }
     case _player_profile_string_completed_070_heroic_or_legendary: {
         short level = levels_get_campaign_level_index(1, 3070);
-        unlocked = get_unknown_level_flag_40_inline(0, level, _campaign_difficulty_level_heroic)
-            || get_unknown_level_flag_40_inline(0, level, _campaign_difficulty_level_legendary)
-            || get_unknown_level_flag_40_inline(1, level, _campaign_difficulty_level_heroic)
-            || get_unknown_level_flag_40_inline(1, level, _campaign_difficulty_level_legendary)
+        unlocked = get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_heroic)
+            || get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_legendary)
+            || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_heroic)
+            || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_legendary)
             || c_player_profile_unlock_all_hidden_unlockables();
         break;
     }
     case _player_profile_string_completed_070_legendary: {
         short level = levels_get_campaign_level_index(1, 3070);
-        unlocked = get_unknown_level_flag_40_inline(0, level, _campaign_difficulty_level_legendary)
-            || get_unknown_level_flag_40_inline(1, level, _campaign_difficulty_level_legendary)
+        unlocked = get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_legendary)
+            || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_legendary)
             || c_player_profile_unlock_all_hidden_unlockables();
         break;
     }
@@ -801,7 +801,7 @@ void c_player_profile_interface::initialize_to_default_settings()
     memset(&last_played, 0, sizeof(last_played));
     memset(&customization, 0, sizeof(customization));
     memset(&voice, 0, sizeof(voice));
-    memset(&unknown_bool_114, 0, sizeof(unknown_bool_114) + sizeof(unknown_bool_115) + sizeof(unknown_bool_116));
+    memset(&film_auto_save_campaign, 0, sizeof(film_auto_save_campaign) + sizeof(film_auto_save_multiplayer) + sizeof(film_auto_save_editor));
     gamer_region = 100;
     gamer_zone = 1;
     memset(&training_data, 0, sizeof(training_data));
@@ -809,16 +809,16 @@ void c_player_profile_interface::initialize_to_default_settings()
     srand((unsigned int)time(NULL));
     set_controller_look_inverted(false, false);
     set_controller_vibration_enabled(true, false);
-    set_controller_flight_inverted(false, false);
+    set_controller_auto_center_look(false, false);
     set_button_preset_inline(button_preset_default, false);
     set_joystick_preset_inline(joystick_preset_default, false);
-    set_unknown_setting_1c_inline(2, false);
-    set_unknown_setting_20_inline(0, false);
-    set_unknown_setting_24_inline(0, false);
-    set_unknown_setting_28_inline(1, false);
-    set_unknown_setting_2c_inline(1, false);
-    set_unknown_setting_30_inline(1, false);
-    set_look_sensitivity_inline((e_look_sensitivity)_campaign_difficulty_level_normal, false);
+    set_look_sensitivity_inline((e_look_sensitivity)2, false);
+    set_camera_attached_horizontal_inline(0, false);
+    set_camera_panning_inline(0, false);
+    set_camera_look_sensitivity_inline(1, false);
+    set_camera_flying_movement_inline(1, false);
+    set_camera_flying_thrust_inline(1, false);
+    set_campaign_difficulty_inline((e_campaign_difficulty_level)_campaign_difficulty_level_normal, false);
     set_last_campaign_played_absolute_index(-1, false);
     set_last_campaign_map_played_absolute_index(-1, false);
     memset(campaign.map_difficulties_completed, 0, sizeof(campaign.map_difficulties_completed));
@@ -848,18 +848,18 @@ void c_player_profile_interface::initialize_to_default_settings()
     generate_random_service_tag(customization.desired_service_tag);
     customization.service_tag_was_randomly_generated = true;
     customization.service_tag_failed_verification = false;
+    set_voice_mute_setting_inline(_voice_mute_setting_off, false);
     set_voice_output_setting_inline(_voice_output_setting_proximity_speakers_team_headset, false);
-    set_voice_mask_inline(voice_mask_none, false);
-    set_unknown_setting_104_inline(0, false);
-    set_unknown_setting_108(0, false);
-    set_unknown_bool_114(true, false);
-    set_unknown_bool_115(true, false);
-    set_unknown_bool_116(true, false);
-    set_campaign_difficulty_inline(_campaign_difficulty_level_easy, false);
+    set_voice_matchmaking_setting_inline(0, false);
+    set_voice_mask(0, false);
+    set_film_auto_save_campaign(true, false);
+    set_film_auto_save_multiplayer(true, false);
+    set_film_auto_save_editor(true, false);
+    set_spartan_program_best_milestone_inline(_experience_milestone_none, false);
     for (long index = 0; index < 32; index++)
-        set_hopper_rank(index, -1, -1, false);
-    set_unknown_setting_210(0, false);
-    set_unknown_setting_214(0, false);
+        set_spartan_program_best_rank(index, -1, -1, false);
+    set_last_shown_popup_message_index_halo3(0, false);
+    set_last_shown_popup_message_index_halo3_blue(0, false);
 }
 
 // 0x8a6f0

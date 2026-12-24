@@ -12182,7 +12182,7 @@ extern "C" void game_insertion_point_lock_evaluate(short function_index, long th
             for (long controller_index = 0; controller_index != -1;) {
                 s_controller *controller = &g_controller_globals.controllers[controller_index];
                 if (controller->in_use())
-                    controller->get_player_profile_interface()->set_map_completed_at_difficulty_level(map, difficulty, false, true);
+                    controller->get_player_profile_interface()->player_campaign_progress_set_insertion_point(map, difficulty, false, true);
                 long next_index = -1;
                 if ((unsigned long)controller_index <= 2)
                     next_index = controller_index + 1;

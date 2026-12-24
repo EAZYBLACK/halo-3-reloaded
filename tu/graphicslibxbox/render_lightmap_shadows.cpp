@@ -657,7 +657,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
     c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_ambient_object_clear_shadow_bit);
     bool saved_shadow_mode = g_render_static_lighting_active;
     g_render_static_lighting_active = true;
-    c_object_renderer::render_static_lighting(c_rasterizer::_z_buffer_mode_read_only);
+    c_object_renderer::render_shadows_generate(c_rasterizer::_z_buffer_mode_read_only);
     g_render_static_lighting_active = saved_shadow_mode;
     c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
     render_lightmap_shadows_color_write(7);
@@ -940,7 +940,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
     D3DDevice_FlushHiZStencil(c_rasterizer::get_device(), (D3DFHZS_FLUSHTYPE)1);
     c_view::begin(this);
     render_occlusions_setup_depth_target(1, resolve_size, resolve_size);
-    c_object_renderer::render_static_lighting(c_rasterizer::_z_buffer_mode_shadow_generate);
+    c_object_renderer::render_shadows_generate(c_rasterizer::_z_buffer_mode_shadow_generate);
     rectangle2d bounds;
     bounds.x0 = bounds.y0 = 0;
     bounds.x1 = bounds.y1 = (short)resolve_size;
