@@ -140,6 +140,6 @@ typedef short (*cs_callback)(long, long, cs_command *, s_atom_control *, long);
 short cs_helper(long actor_index, short atom, cs_callback callback, long script_index);
 
 extern "C" cs_command *cs_initialize_command(long owner_index, short type, bool active);
-void __tls_set_g_command_script_allocator(void *object);
+void __tls_set_g_prop_data_allocator(void *object);
 
 #endif

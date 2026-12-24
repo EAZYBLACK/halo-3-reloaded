@@ -15,7 +15,7 @@ template<> __forceinline void *t_restricted_allocation_manager<2,
     &__tls_set_g_light_volume_location_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    m_member_index = restricted_region_register_member(2, name, type, size, alignment_bits, particle_location_set_base_address, 0, 0);
+    m_member_index = restricted_region_register_member(2, name, type, size, alignment_bits, __tls_set_g_light_volume_location_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(2, m_member_index);
 }
@@ -25,7 +25,7 @@ template<> __forceinline void *t_restricted_allocation_manager<2,
     &__tls_set_g_light_volume_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    m_member_index = restricted_region_register_member(2, name, type, size, alignment_bits, particle_instance_set_base_address, 0, 0);
+    m_member_index = restricted_region_register_member(2, name, type, size, alignment_bits, __tls_set_g_light_volume_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(2, m_member_index);
 }
@@ -44,11 +44,11 @@ static __forceinline long beams_restricted_region_add_member(const char *name, c
 
 template<> __forceinline void *t_restricted_allocation_manager<2,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_light_volume_system_allocator>::reserve_memory(
+    &__tls_set_g_beam_system_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     m_member_index = beams_restricted_region_add_member(name, type, size, alignment_bits,
-        __tls_set_g_light_volume_system_allocator, &g_beam_system_data);
+        __tls_set_g_beam_system_allocator, &g_beam_system_data);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(2, m_member_index);
 }

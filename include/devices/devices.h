@@ -20,8 +20,8 @@ union real_point3d;
 union real_vector3d;
 struct s_device_animation_control;
 
+void __tls_set_g_impact_data_allocator(void *object);
 void __tls_set_g_device_groups_data_allocator(void *object);
-void device_groups_data_set_new_base_address(void *object);
 void device_set_animation_changed(long object_index);
 void device_group_change_only_once_more_set(long group_index, bool change_only_once_more);
 void device_set_power(long device_index, float power);

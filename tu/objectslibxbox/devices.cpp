@@ -63,7 +63,7 @@
 
 
 // @flags /TP /O2
-// @address 0x2593e8 ?__tls_set_g_device_groups_data_allocator@@YAXPAX@Z
+// @address 0x2593e8 ?__tls_set_g_impact_data_allocator@@YAXPAX@Z
 // @address 0x1201f28 g_device_groups_data
 extern "C" {
 __declspec(thread) s_data_array *g_device_groups_data;
@@ -107,7 +107,7 @@ struct s_scenario_device : s_scenario_object {
 
 struct s_devices_function_group_index { long value; };
 
-void __tls_set_g_device_groups_data_allocator(void *object)
+void __tls_set_g_impact_data_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&TLS_IMPACT_DATA, (s_data_array *)object);
 }
@@ -540,7 +540,7 @@ template <>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_device_groups_data_allocator>::allocate(unsigned int size, const char *name)
 {
-    m_member_index = restricted_region_add_member<s_device_groups_data_publisher>(3, name, "", size, 0, device_groups_data_set_new_base_address);
+    m_member_index = restricted_region_add_member<s_device_groups_data_publisher>(3, name, "", size, 0, __tls_set_g_device_groups_data_allocator);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(3, m_member_index);
 }

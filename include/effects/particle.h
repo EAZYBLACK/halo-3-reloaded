@@ -11,9 +11,9 @@
 struct s_data_array;
 extern "C" { extern __declspec(thread) s_data_array *g_particle_data; }
 
-void __tls_set_g_memory_pool_allocator(void *object);
+void __tls_set_g_light_volume_system_allocator(void *object);
 typedef t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_memory_pool_allocator> t_particle_restricted_allocation_manager;
+    &__tls_set_g_light_volume_system_allocator> t_particle_restricted_allocation_manager;
 extern t_particle_restricted_allocation_manager g_memory_pool_allocator;
 
 class c_light_volume;
@@ -31,9 +31,9 @@ union real_vector3d;
 class c_light_volume_location;
 
 long light_volume_new(unsigned char type, long location, long definition, unsigned long seed);
-extern "C" void particle_location_set_base_address(void *object);
+void __tls_set_g_light_volume_location_allocator(void *object);
 extern "C" void light_volume_location_add_sibling(c_light_volume_location *node, int value);
-extern "C" void particle_instance_set_base_address(void *object);
+void __tls_set_g_light_volume_allocator(void *object);
 extern "C" void light_volume_destroy(int index);
 struct s_particle_collision_entry;
 class c_particle_collision_event;

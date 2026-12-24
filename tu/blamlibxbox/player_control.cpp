@@ -113,8 +113,8 @@ __declspec(thread) s_player_control_globals *player_control_globals;
 enum e_user_interface_sound_effect;
 const float k_radians_per_degree = 0.017453292f;
 // @address 0xa9090 ?evaluate_piecewise_linear_function@@YAMFQAMM@Z
-// @address 0x228000 ?__tls_set_g_player_control_globals_allocator@@YAXPAX@Z
-// @address 0x243930 ?__tls_set_g_player_control_globals_deterministic_allocator@@YAXPAX@Z
+// @address 0x228000 ?__tls_set_g_campaing_metagame_allocator@@YAXPAX@Z
+// @address 0x243930 ?__tls_set_g_effect_counts_allocator@@YAXPAX@Z
 
 typedef real_vector2d vector2;
 typedef real_point3d point3;
@@ -161,7 +161,7 @@ static __forceinline long restricted_region_add_player_control_member(const char
 static __forceinline long restricted_region_add_player_control_deterministic_member(const char *name,
     const char *type, unsigned int size, long alignment_bits)
 {
-    long member_index = g_restricted_regions[3].add_member(name, type, size, alignment_bits, __tls_set_g_objectives_allocator, 0, 0);
+    long member_index = g_restricted_regions[3].add_member(name, type, size, alignment_bits, __tls_set_g_player_control_globals_deterministic_allocator, 0, 0);
     void *address = restricted_region_get_member_address(3, member_index);
     g_player_control_globals_deterministic = (s_player_control_deterministic_globals *)address;
     return member_index;
@@ -268,6 +268,7 @@ short player_control_get_zoom_level(long player_index)
     return zoom_level;
 }
 
+void __tls_set_g_player_control_globals_allocator(void *object);
 template<>
 void *t_restricted_allocation_manager<3,
     static_cast<void (*)(void *)>(0),
@@ -296,13 +297,13 @@ void *t_restricted_allocation_manager<3,
     return restricted_region_get_member_address(3, m_member_index);
 }
 
-void __tls_set_g_player_control_globals_allocator(void *allocator)
+void __tls_set_g_campaing_metagame_allocator(void *allocator)
 {
     g_campaing_metagame_globals = (s_campaing_metagame_globals *)allocator;
 }
 
 // @address 0x1201f30 g_effect_counts
-void __tls_set_g_player_control_globals_deterministic_allocator(void *allocator)
+void __tls_set_g_effect_counts_allocator(void *allocator)
 {
     g_effect_counts = (s_effect_counts *)allocator;
 }

@@ -11,7 +11,7 @@ void main_reset_zone_requests(long zone_set_index);
 unsigned char main_kick_startup_masking_sequence(unsigned char use_alpha_texture);
 bool main_startup_sequence(void);
 void __tls_set_g_main_gamestate_timing_data_allocator(void *allocator);
-void __tls_set_g_main_render_timing_data_allocator(void *allocator);
+void __tls_set_g_water_interaction_event_allocator(void *allocator);
 void main_loop_body();
 void main_loop();
 void main_halt_and_display_errors();
@@ -36,7 +36,7 @@ extern "C" long main_exception_handle_crash(void);
 
 struct s_main_stream_block;
 
-extern "C" void main_set_render_timing_data(void *address);
+void __tls_set_g_main_render_timing_data_allocator(void *address);
 void main_thread_combine_timing_data(void *address);
 extern "C" const char *main_get_exception_name(unsigned long status);
 extern "C" void main_crash_handle_minidump_upload(bool minidump_success, void *context);

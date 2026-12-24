@@ -48,7 +48,7 @@ __declspec(thread) s_data_array *g_beam_data;
 // @address 0x1201ff4 g_light_volume_location_data
 // @address 0x1202014 g_light_volume_data
 // @flags /TP /O2
-// @address 0x2ccc70 ?__tls_set_g_light_volume_allocator@@YAXPAX@Z
+// @address 0x2ccc70 ?__tls_set_g_beam_allocator@@YAXPAX@Z
 // @address 0x2cce18 ?destroy@c_beam@@SAXJ@Z
 
 class c_beam_system;
@@ -101,8 +101,8 @@ template<> void t_restricted_allocation_manager<2,
     restricted_region_free_member(2, m_member_index);
 }
 
-// @address 0x2cc4b0 ?__tls_set_g_light_volume_system_allocator@@YAXPAX@Z
-void __tls_set_g_light_volume_system_allocator(void *object)
+// @address 0x2cc4b0 ?__tls_set_g_beam_system_allocator@@YAXPAX@Z
+void __tls_set_g_beam_system_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&g_beam_system_data, (s_data_array *)object);
 }
@@ -205,7 +205,7 @@ void c_beam_location::add_sibling(long sibling_index)
     }
 }
 
-void __tls_set_g_light_volume_allocator(void *object)
+void __tls_set_g_beam_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&g_beam_data, (s_data_array *)object);
 }
@@ -492,58 +492,58 @@ float c_editable_property<c_beam_states>::evaluate(const c_beam_states *states) 
 
 
 
-// @address 0x2cd228 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_system_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x2cd228 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_beam_system_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<> void *t_restricted_allocation_manager<2,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_light_volume_system_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_beam_system_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
-// @address 0x2cd2c8 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_system_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x2cd2c8 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_beam_system_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<2,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_light_volume_system_allocator>::deallocate(void *memory)
+    &__tls_set_g_beam_system_allocator>::deallocate(void *memory)
 {
     g_beam_system_data = 0;
     restricted_region_free_member(2, m_member_index);
 }
 
-// @address 0x2cd2e8 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_location_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x2cd2e8 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_beam_location_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<> void *t_restricted_allocation_manager<2,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_light_volume_location_data_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_beam_location_allocator>::allocate(unsigned int size, const char *name)
 {
     m_member_index = beams_restricted_region_add_member(name, "", size, 0,
-        __tls_set_g_contrail_profile_allocator, (s_data_array **)&g_beam_location_data);
+        __tls_set_g_beam_location_allocator, (s_data_array **)&g_beam_location_data);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(2, m_member_index);
 }
 
-// @address 0x2cd388 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_location_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x2cd388 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_beam_location_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<2,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_light_volume_location_data_allocator>::deallocate(void *memory)
+    &__tls_set_g_beam_location_allocator>::deallocate(void *memory)
 {
     g_beam_location_data = 0;
     restricted_region_free_member(2, m_member_index);
 }
 
-// @address 0x2cd3a8 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x2cd3a8 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_beam_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<> void *t_restricted_allocation_manager<2,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_light_volume_data_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_beam_allocator>::allocate(unsigned int size, const char *name)
 {
     m_member_index = beams_restricted_region_add_member(name, "", size, 0,
-        __tls_set_g_light_volume_allocator, (s_data_array **)&g_beam_data);
+        __tls_set_g_beam_allocator, (s_data_array **)&g_beam_data);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(2, m_member_index);
 }
 
-// @address 0x2cd448 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x2cd448 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_beam_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<2,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_light_volume_data_allocator>::deallocate(void *memory)
+    &__tls_set_g_beam_allocator>::deallocate(void *memory)
 {
     g_beam_data = 0;
     restricted_region_free_member(2, m_member_index);

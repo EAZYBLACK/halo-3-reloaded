@@ -6,7 +6,7 @@
 struct s_global_modifier;
 
 void animate_global_exposure_modifier(s_global_modifier *modifier, float delta_time);
-extern "C" void camera_fx_set_globals_address(void *value);
+void __tls_set_g_scripted_exposure_globals_allocator(void *value);
 extern "C" void camera_fx_animate_exposure(float start_a, float target_a, float start_b, float target_b, float duration_seconds);
 extern "C" void camera_fx_set_exposure(float scale);
 
@@ -19,7 +19,7 @@ extern "C" void camera_fx_settings_initialize(c_camera_fx_settings *s, bool enab
 typedef t_restricted_allocation_manager<3,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
-    &camera_fx_set_globals_address> camera_fx_settings_allocation_manager;
+    &__tls_set_g_scripted_exposure_globals_allocator> camera_fx_settings_allocation_manager;
 
 extern camera_fx_settings_allocation_manager g_camera_fx_globals_allocator;
 

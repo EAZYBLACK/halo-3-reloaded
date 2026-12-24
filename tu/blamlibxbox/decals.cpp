@@ -105,8 +105,8 @@
 // @flags /TP /O2
 // @address 0x5bd7b8 D3DResource_Release
 
-// @address 0x2ca650 ?__tls_set_g_decal_array_allocator@@YAXPAX@Z
-// @address 0x380060 ?__tls_set_g_decal_system_allocator@@YAXPAX@Z
+// @address 0x2ca650 ?__tls_set_g_contrail_location_allocator@@YAXPAX@Z
+// @address 0x380060 ?__tls_set_g_leaf_system_data_allocator@@YAXPAX@Z
 
 // @address 0xa53608 g_decal_system_pvs
 s_game_cluster_bit_vectors g_decal_system_pvs;
@@ -370,8 +370,8 @@ c_decal::c_index_allocator *c_decal::get_index_allocator() const
     return &g_decal_runtime_index_allocator;
 }
 
-// @address 0x23dea8 ?__tls_set_g_decal_message_queue_allocator@@YAXPAX@Z
-void __tls_set_g_decal_message_queue_allocator(void *address)
+// @address 0x23dea8 ?__tls_set_g_decal_counts_allocator@@YAXPAX@Z
+void __tls_set_g_decal_counts_allocator(void *address)
 {
     g_decal_counts = (s_decals_pass_counts *)address;
 }
@@ -931,7 +931,7 @@ extern "C" void decals_weld_vertices(s_decals_weld_buffers *buffers, s_decals_we
 // @address 0x243130 decals_reserve_counts_memory
 extern "C" void *decals_reserve_counts_memory(s_decals_restricted_allocation *allocation, const char *name, const char *type, unsigned int size)
 {
-    long member_index = g_restricted_regions[4].add_member(name, type, size, 0, __tls_set_g_decal_message_queue_allocator, 0, 0);
+    long member_index = g_restricted_regions[4].add_member(name, type, size, 0, __tls_set_g_decal_counts_allocator, 0, 0);
     void *address = restricted_region_get_member_address(4, member_index);
     g_decal_counts = (s_decals_pass_counts *)address;
     allocation->m_member_index = member_index;
@@ -940,19 +940,19 @@ extern "C" void *decals_reserve_counts_memory(s_decals_restricted_allocation *al
 }
 
 
-// @address 0x2431d0 ?allocate@?$t_restricted_allocation_manager@$03$0A@$0A@$1?__tls_set_g_decal_message_queue_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x2431d0 ?allocate@?$t_restricted_allocation_manager@$03$0A@$0A@$1?__tls_set_g_decal_counts_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
 void *t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_decal_message_queue_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_decal_counts_allocator>::allocate(unsigned int size, const char *name)
 {
     return ((void *(*)(s_decals_restricted_allocation *, const char *, const char *, unsigned int, long))decals_reserve_counts_memory)(
         (s_decals_restricted_allocation *)this, name, "", size, 0);
 }
 
-// @address 0x2431e8 ?deallocate@?$t_restricted_allocation_manager@$03$0A@$0A@$1?__tls_set_g_decal_message_queue_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x2431e8 ?deallocate@?$t_restricted_allocation_manager@$03$0A@$0A@$1?__tls_set_g_decal_counts_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
 void t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_decal_message_queue_allocator>::deallocate(void *allocation)
+    &__tls_set_g_decal_counts_allocator>::deallocate(void *allocation)
 {
     long m_member_index = this->m_member_index;
     g_decal_counts = 0;
@@ -1003,11 +1003,12 @@ void c_decal::dispose_from_game()
 }
 
 // @address 0x243408 ?reserve_memory@?$t_restricted_allocation_manager@$02$1?adopt_old_render_message_queue@c_decal_system@@SAXPAX@Z$0A@$1?__tls_set_g_decal_message_queue_allocator@@YAX0@Z@@QAAPAXPBD0IJ@Z
+void __tls_set_g_decal_message_queue_allocator(void *object);
 template<>
 void *t_restricted_allocation_manager<3, &c_decal_system::adopt_old_render_message_queue, static_cast<void (*)(void *)>(0),
     &__tls_set_g_decal_message_queue_allocator>::reserve_memory(const char *name, const char *type, unsigned int size, long alignment)
 {
-    m_member_index = restricted_region_register_member(3, name, type, size, alignment, &__tls_set_g_first_person_weapon_orientations_allocator,
+    m_member_index = restricted_region_register_member(3, name, type, size, alignment, &__tls_set_g_decal_message_queue_allocator,
         &c_decal_system::adopt_old_render_message_queue, 0);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(3, m_member_index);
@@ -1023,12 +1024,12 @@ template<class t_message, long k_count> void t_message_queue<t_message, k_count>
 template void t_message_queue<c_decal_message_union, 256>::clear();
 #endif
 
-void __tls_set_g_decal_array_allocator(void *object)
+void __tls_set_g_contrail_location_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&g_contrail_location_data, (s_data_array *)object);
 }
 
-void __tls_set_g_decal_system_allocator(void *object)
+void __tls_set_g_leaf_system_data_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&g_leaf_system_data, (s_data_array *)object);
 }
@@ -1057,8 +1058,8 @@ void t_restricted_allocation_manager<3, &c_decal_system::adopt_old_render_messag
     restricted_region_free_member(3, m_member_index);
 }
 
-// @address 0x240ce8 __tls_set_g_decal_data_allocator
-void __tls_set_g_decal_data_allocator(void *object)
+// @address 0x240ce8 __tls_set_g_decal_array_allocator
+void __tls_set_g_decal_array_allocator(void *object)
 {
     data_set_new_base_address(&g_decal_array, (s_data_array *)object);
 }
@@ -1103,59 +1104,59 @@ template<> long t_message_queue<c_decal_message_union, 256>::try_to_append_messa
     return failed_count;
 }
 
-// @address 0x2434e0 ?allocate@?$t_restricted_allocation_manager@$03$0A@$0A@$1?__tls_set_g_effect_lightprobe_slot_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x2434e0 ?allocate@?$t_restricted_allocation_manager@$03$0A@$0A@$1?__tls_set_g_decal_system_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
 __forceinline void *t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_effect_lightprobe_slot_data_allocator>::reserve_memory(
+    &__tls_set_g_decal_system_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment)
 {
-    m_member_index = restricted_region_register_member(4, name, type, size, alignment, &__tls_set_g_effect_lightprobe_slot_data_allocator, 0, 0);
+    m_member_index = restricted_region_register_member(4, name, type, size, alignment, &__tls_set_g_decal_system_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(4, m_member_index);
 }
 template<> void *t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_effect_lightprobe_slot_data_allocator>::allocate(unsigned int size,
+    &__tls_set_g_decal_system_allocator>::allocate(unsigned int size,
     const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 template<> __forceinline void t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_effect_lightprobe_slot_data_allocator>::free_memory()
+    &__tls_set_g_decal_system_allocator>::free_memory()
 {
     g_decal_system_data = 0;
     restricted_region_free_member(4, m_member_index);
 }
-// @address 0x243580 ?deallocate@?$t_restricted_allocation_manager@$03$0A@$0A@$1?__tls_set_g_effect_lightprobe_slot_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x243580 ?deallocate@?$t_restricted_allocation_manager@$03$0A@$0A@$1?__tls_set_g_decal_system_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_effect_lightprobe_slot_data_allocator>::deallocate(void *allocation)
+    &__tls_set_g_decal_system_allocator>::deallocate(void *allocation)
 {
     free_memory();
 }
 
-// @address 0x2435a0 ?allocate@?$t_restricted_allocation_manager@$03$0A@$0A@$1?__tls_set_g_decal_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x2435a0 ?allocate@?$t_restricted_allocation_manager@$03$0A@$0A@$1?__tls_set_g_decal_array_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
 __forceinline void *t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_decal_data_allocator>::reserve_memory(
+    &__tls_set_g_decal_array_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment)
 {
-    m_member_index = restricted_region_register_member(4, name, type, size, alignment, &__tls_set_g_decal_data_allocator, 0, 0);
+    m_member_index = restricted_region_register_member(4, name, type, size, alignment, &__tls_set_g_decal_array_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(4, m_member_index);
 }
 template<> void *t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_decal_data_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_decal_array_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 template<> __forceinline void t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_decal_data_allocator>::free_memory()
+    &__tls_set_g_decal_array_allocator>::free_memory()
 {
     g_decal_array = 0;
     restricted_region_free_member(4, m_member_index);
 }
-// @address 0x243640 ?deallocate@?$t_restricted_allocation_manager@$03$0A@$0A@$1?__tls_set_g_decal_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x243640 ?deallocate@?$t_restricted_allocation_manager@$03$0A@$0A@$1?__tls_set_g_decal_array_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_decal_data_allocator>::deallocate(void *allocation)
+    &__tls_set_g_decal_array_allocator>::deallocate(void *allocation)
 {
     free_memory();
 }
@@ -1471,7 +1472,7 @@ void c_decal_system::change_pvs(const s_game_cluster_bit_vectors *old_pvs, const
 // @address 0x1fc750 ?data_dispose@@YAXPAUs_data_array@@@Z
 // @address 0x1fca48 ?data_delete_all@@YAXPAUs_data_array@@@Z
 // @address 0x1fccf8 ?data_set_new_base_address@@YAXPAPAUs_data_array@@PAU1@@Z
-// @address 0x23f1d8 ?__tls_set_g_first_person_weapon_orientations_allocator@@YAXPAX@Z
+// @address 0x23f1d8 ?__tls_set_g_decal_message_queue_allocator@@YAXPAX@Z
 // @address 0x297aa8 ?lruv_new@@YAPAUs_lruv_cache@@PBDJJJPAXP6AX1J_N@ZP6A_N1J@ZP6AE1J@ZPAVc_allocation_base@@J@Z
 // @address 0x243738 ?set_bit@?$c_synchronized_bitvector@$0CAA@@@QAAXJ_N@Z
 // @address 0x7f0f8c ?global_tag_instances@@3PBUcache_file_tag_instance@@B
@@ -2631,15 +2632,15 @@ static inline s_collision_test_flags decal_collision_test_flags_new(unsigned lon
 }
 
 t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_decal_message_queue_allocator> g_decal_counts_allocator;
+    &__tls_set_g_decal_counts_allocator> g_decal_counts_allocator;
 // @address 0x71e200 ??__Ek_decal_vector_test_mask@@YAXXZ
 s_collision_test_flags k_decal_vector_test_mask = decal_collision_test_flags_new(11, 1);
 t_restricted_allocation_manager<3, &c_decal_system::adopt_old_render_message_queue, static_cast<void (*)(void *)>(0),
     &__tls_set_g_decal_message_queue_allocator> g_decal_message_queue_allocator;
 t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_effect_lightprobe_slot_data_allocator> g_decal_system_allocator;
+    &__tls_set_g_decal_system_allocator> g_decal_system_allocator;
 t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_decal_data_allocator> g_decal_array_allocator;
+    &__tls_set_g_decal_array_allocator> g_decal_array_allocator;
 
 
 // @address 0x8e4a24 g_decal_system_pvs_locked

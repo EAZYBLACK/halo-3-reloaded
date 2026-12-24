@@ -547,16 +547,16 @@ extern "C" void flock_reset_boid_update_timers(long flock_index)
 
 // @address 0x1e6a08 ?restricted_region_free_member@@YAXJJ@Z
 // @address 0x1fccf8 ?data_set_new_base_address@@YAXPAPAUs_data_array@@PAU1@@Z
-// @address 0x574d10 ?__tls_set_g_widget_data_allocator@@YAXPAX@Z
+// @address 0x574d10 ?__tls_set_g_flocks_data_allocator@@YAXPAX@Z
 
 typedef t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0),
-    static_cast<void (*)(void *)>(0), &__tls_set_g_widget_data_allocator> t_ai_flocks_allocation_manager;
+    static_cast<void (*)(void *)>(0), &__tls_set_g_flocks_data_allocator> t_ai_flocks_allocation_manager;
 
-// @address 0x578160 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_widget_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x578160 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_flocks_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template <>
 void *t_ai_flocks_allocation_manager::allocate(unsigned int size, const char *name)
 {
-  long member_index = restricted_memory_register_member(&g_restricted_regions[1], name, "", size, 0, __tls_set_g_widget_data_allocator, 0, 0);
+  long member_index = restricted_memory_register_member(&g_restricted_regions[1], name, "", size, 0, __tls_set_g_flocks_data_allocator, 0, 0);
   unsigned int offset = restricted_region_get_member_offset(1, member_index);
   data_set_new_base_address(&g_flocks_data, (s_data_array *)(restricted_region_get_base_address(1) + offset));
   m_member_index = member_index;
@@ -564,7 +564,7 @@ void *t_ai_flocks_allocation_manager::allocate(unsigned int size, const char *na
   return restricted_region_get_base_address(1) + restricted_region_get_member_offset(1, member_index);
 }
 
-// @address 0x578200 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_widget_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x578200 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_flocks_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template <>
 void t_ai_flocks_allocation_manager::deallocate(void *memory)
 {

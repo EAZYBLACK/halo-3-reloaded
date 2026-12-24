@@ -262,7 +262,7 @@ static __forceinline long restricted_region_add_game_sound_globals_member(const 
 }
 static __forceinline long restricted_region_add_game_sound_scripted_impulses_member(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    long member_index = g_restricted_regions[1].add_member(name, type, size, alignment_bits, game_sound_set_scripted_impulses_address, 0, 0);
+    long member_index = g_restricted_regions[1].add_member(name, type, size, alignment_bits, __tls_set_g_game_sound_scripted_impulses_allocator, 0, 0);
     void *address = restricted_region_get_member_address(1, member_index);
     g_game_sound_scripted_impulses = (s_scripted_impulse_sound *)address;
     return member_index;
@@ -521,8 +521,8 @@ void __tls_set_g_game_sound_globals_allocator(void *allocation)
     g_game_sound_globals = (game_sound_globals *)allocation;
 }
 
-// @address 0x20c628 game_sound_set_scripted_impulses_address
-extern "C" void game_sound_set_scripted_impulses_address(void *address)
+// @address 0x20c628 __tls_set_g_game_sound_scripted_impulses_allocator
+void __tls_set_g_game_sound_scripted_impulses_allocator(void *address)
 {
     g_game_sound_scripted_impulses = (s_scripted_impulse_sound *)address;
 }
@@ -588,7 +588,7 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
     return restricted_region_get_member_address(1, m_member_index);
 }
 
-void __tls_set_g_game_sound_scripted_impulses_allocator(void *allocation)
+void __tls_set_g_ai_players_allocator(void *allocation)
 {
     tls_ai_players_set((ai_player_state *)allocation);
 }

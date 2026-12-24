@@ -20,8 +20,8 @@ static __forceinline long object_list_get_first_or_none(long object_list_index, 
 	}
 	return object_index;
 }
-void __tls_set_g_object_list_data_allocator(void *object);
-void __tls_set_g_object_list_header_data_allocator(void *object);
+void __tls_set_g_memory_pool_allocator(void *object);
+void __tls_set_g_contrail_system_allocator(void *object);
 extern "C" short object_list_get_count_not_dead(long object_list_index);
 void object_list_set_ignored(long cluster_index, unsigned char set);
 extern "C" void object_lists_dispose_empty_lists(void);
@@ -31,19 +31,19 @@ extern "C" void object_lists_initialize(void);
 extern "C" void director_set_globals_allocation(void);
 extern "C" void director_set_flag_allocation(void);
 
-void object_lists_set_header_data_allocator(void *object);
-void object_lists_set_data_allocator(void *object);
+void __tls_set_g_object_list_header_data_allocator(void *object);
+void __tls_set_g_object_list_data_allocator(void *object);
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
 
 typedef t_restricted_allocation_manager<3,
 	static_cast<void (*)(void *)>(0),
 	static_cast<void (*)(void *)>(0),
-	&object_lists_set_header_data_allocator> c_hs_object_list_header_allocator;
+	&__tls_set_g_object_list_header_data_allocator> c_hs_object_list_header_allocator;
 typedef t_restricted_allocation_manager<3,
 	static_cast<void (*)(void *)>(0),
 	static_cast<void (*)(void *)>(0),
-	&object_lists_set_data_allocator> c_hs_object_list_reference_allocator;
+	&__tls_set_g_object_list_data_allocator> c_hs_object_list_reference_allocator;
 
 extern c_hs_object_list_header_allocator g_hs_object_list_header_allocator;
 extern c_hs_object_list_reference_allocator g_hs_object_list_reference_allocator;

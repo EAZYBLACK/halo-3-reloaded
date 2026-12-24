@@ -30,7 +30,7 @@
 #endif
 #include "cache/restricted_memory_registration.h"
 #include "cache/restricted_memory_regions_inline.h"
-// @address 0x24e7b8 game_sound_deterministic_set_region_address
+// @address 0x24e7b8 __tls_set_g_future_development_allocator
 // @address 0x24e8a8 ?game_sound_deterministic_pick_permutation@@YAXJPAUs_game_sound_deterministic_permutation@@PA_N@Z
 // @address 0x24e860 ?game_sound_deterministic_initialize_for_new_map@@YAXXZ
 // @address 0x24eca0 ?game_sound_deterministic_permutation_valid@@YA_NJPBUs_game_sound_deterministic_permutation@@@Z
@@ -64,7 +64,7 @@ __declspec(thread) s_game_sound_deterministic_globals *g_game_sound_deterministi
 }
 
 
-extern "C" void game_sound_deterministic_set_region_address(void *address)
+void __tls_set_g_future_development_allocator(void *address)
 {
   g_game_sound_deterministic_multiplayer_globals = (s_game_sound_deterministic_globals *)address;
 }
@@ -280,7 +280,7 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
 {
   int field_index = restricted_memory_register_member(
       &g_restricted_regions[1], name, type, size, 0,
-      game_sound_deterministic_set_region_address, 0, 0);
+      __tls_set_g_future_development_allocator, 0, 0);
   unsigned int offset = restricted_region_get_member_offset(1, field_index);
   void *address = restricted_region_get_base_address(1) + offset;
   int owner_thread = get_current_thread_index();

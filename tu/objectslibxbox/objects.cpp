@@ -226,7 +226,7 @@
 #include "networking/simulation_campaign_state.h"
 #endif
 // @address 0x12020c0 g_cinematic_light_globals
-// @address 0x1202070 g_havok_memory_task_data
+// @address 0x1202070 g_havok_game_state
 // @address 0x815390 g_object_marker_globals
 // @address 0x1201eb0 object_globals
 // @address 0x1201e0c collideable_object_cluster_partition
@@ -260,8 +260,8 @@ __declspec(thread) cluster_partition noncollideable_object_cluster_partition;
 // @address 0x3321b0 ?object_function_get_function_value@@YA_NJPAUs_object_function_definition@@JPAMPA_N@Z
 // @address 0xf99e0 ?unit_compute_function_value@@YA_NJJJPAMPA_N1@Z
 // @address 0x252400 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_cinematic_light_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
-// @address 0x3369c8 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-// @address 0x336a68 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x3369c8 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_header_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x336a68 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_header_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 // @address 0x120960 ?object_detach@@YAXJ@Z
 // @address 0x32e698 ?object_set_position_internal@@YA_NJPBTreal_point3d@@PBTreal_vector3d@@1PBUs_location@@_N333@Z
 // @address 0x330778 ?object_reconnect_to_map@@YAXJ_NPBUs_location@@@Z
@@ -315,8 +315,8 @@ __declspec(thread) cluster_partition noncollideable_object_cluster_partition;
 // @address 0x3367c0 object_placement_reset_scale_for_physics
 // @address 0x3371f0 ?clear@?$t_message_queue@Us_object_render_thread_message@@$0IAA@@@QAAXXZ
 // @address 0x337248 ?add_message@?$t_message_queue@Us_object_render_thread_message@@$0IAA@@@QAAXPBUs_object_render_thread_message@@@Z
-// @address 0x336818 ?reserve_memory@?$t_restricted_allocation_manager@$02$1?adopt_old_object_render_message_queue@@YAXPAX@Z$0A@$1?__tls_set_g_first_person_weapons_allocator@@YAX0@Z@@QAAPAXPBD0IJ@Z
-// @address 0x3368f0 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_broadphase_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
+// @address 0x336818 ?reserve_memory@?$t_restricted_allocation_manager@$02$1?adopt_old_object_render_message_queue@@YAXPAX@Z$0A@$1?__tls_set_g_object_message_queue_allocator@@YAX0@Z@@QAAPAXPBD0IJ@Z
+// @address 0x3368f0 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 // @address 0x336a88 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_name_list_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 // @address 0x336b60 ?reserve_memory@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_object_render_data_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 // @address 0x32d2e8 ?__tls_set_g_object_name_list_allocator@@YAXPAX@Z
@@ -1560,8 +1560,8 @@ void effects_node_attachment_new(long owner, long object_index, short node_index
     }
 }
 
-// __tls_set_g_object_globals_allocator: stores the allocator's value in the thread's slot 0x1c
-void __tls_set_g_object_globals_allocator(void *value)
+// __tls_set_g_cinematic_new_globals_allocator: stores the allocator's value in the thread's slot 0x1c
+void __tls_set_g_cinematic_new_globals_allocator(void *value)
 {
     cinematic_new_globals = (s_cinematic_new_globals_definition *)value;
 }
@@ -1586,8 +1586,8 @@ void object_clear_excess_flag_bits(unsigned long *data, long bit_count)
 
 
 // 0x317498
-// @address 0x32d2d0 __tls_set_g_object_data_allocator
-void __tls_set_g_object_data_allocator(void *object)
+// @address 0x32d2d0 __tls_set_g_object_header_data_allocator
+void __tls_set_g_object_header_data_allocator(void *object)
 {
     data_set_new_base_address(&object_header_data, (s_data_array *)object);
 }
@@ -2731,14 +2731,6 @@ void objects_setup_structure_bsp_fake_lightprobes(long structure_bsp_index)
 }
 
 
-// @address 0x252328 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_object_globals_allocator>::deallocate(void *address)
-{
-    cinematic_new_globals = 0;
-    restricted_region_free_member(3, m_member_index);
-}
-
 // @address 0x336b40 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_name_list_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_name_list_allocator>::deallocate(void *address)
@@ -2822,21 +2814,22 @@ void adopt_old_object_render_message_queue(void *address)
 // 0x320760
 
 // 0x3209f0
+void __tls_set_g_object_message_queue_allocator(void *object);
 template<> void *t_restricted_allocation_manager<3, &adopt_old_object_render_message_queue, static_cast<void (*)(void *)>(0),
-    &__tls_set_g_first_person_weapons_allocator>::reserve_memory(
+    &__tls_set_g_object_message_queue_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    m_member_index = restricted_region_add_member<t_restricted_allocator_publisher<__tls_set_g_first_person_weapons_allocator> >(
-        3, name, type, size, alignment_bits, __tls_set_g_first_person_weapons_allocator, adopt_old_object_render_message_queue, 0);
+    m_member_index = restricted_region_add_member<t_restricted_allocator_publisher<__tls_set_g_object_message_queue_allocator> >(
+        3, name, type, size, alignment_bits, __tls_set_g_object_message_queue_allocator, adopt_old_object_render_message_queue, 0);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(3, m_member_index);
 }
 
 // 0x320a90
-// @address 0x3368b8 ?allocate@?$t_restricted_allocation_manager@$02$1?adopt_old_object_render_message_queue@@YAXPAX@Z$0A@$1?__tls_set_g_first_person_weapons_allocator@@YAX0@Z@@UAAPAXIPBD@Z
+// @address 0x3368b8 ?allocate@?$t_restricted_allocation_manager@$02$1?adopt_old_object_render_message_queue@@YAXPAX@Z$0A@$1?__tls_set_g_object_message_queue_allocator@@YAX0@Z@@UAAPAXIPBD@Z
 template<>
 void *t_restricted_allocation_manager<3, &adopt_old_object_render_message_queue, static_cast<void (*)(void *)>(0),
-    &__tls_set_g_first_person_weapons_allocator>::allocate(
+    &__tls_set_g_object_message_queue_allocator>::allocate(
     unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -2844,27 +2837,28 @@ void *t_restricted_allocation_manager<3, &adopt_old_object_render_message_queue,
 
 // 0x320ac8
 template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_object_broadphase_allocator>::reserve_memory(
+    &__tls_set_g_object_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     // match: 0x3368f0: zero-alignment assumption folds the member-registration path
     __assume(alignment_bits == 0);
-    m_member_index = restricted_region_add_member<t_restricted_allocator_publisher<__tls_set_g_object_broadphase_allocator> >(
-        3, name, type, size, alignment_bits, __tls_set_g_object_broadphase_allocator, 0, 0);
+    m_member_index = restricted_region_add_member<t_restricted_allocator_publisher<__tls_set_g_object_globals_allocator> >(
+        3, name, type, size, alignment_bits, __tls_set_g_object_globals_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(3, m_member_index);
 }
 
 // 0x320b68
-// @address 0x336990 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_broadphase_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x336990 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_object_broadphase_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_object_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
+// @address 0x3369a8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_object_broadphase_allocator>::deallocate(void *address)
+    &__tls_set_g_object_globals_allocator>::deallocate(void *address)
 {
     free_memory();
 }
@@ -3489,7 +3483,7 @@ void objects_initialize_for_new_map()
     }
 }
 
-void __tls_set_g_object_header_data_allocator(void *object)
+void __tls_set_g_actor_data_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&actor_data, (s_data_array *)object);
 }
@@ -4442,14 +4436,14 @@ void handle_object_render_message(s_object_render_thread_message *object_render_
 
 // 0x320ba0
 template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_object_data_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_object_header_data_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 // 0x320c40
 template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_object_data_allocator>::deallocate(void *address)
+    &__tls_set_g_object_header_data_allocator>::deallocate(void *address)
 {
     object_header_data = 0;
     restricted_region_free_member(3, m_member_index);
@@ -4757,7 +4751,7 @@ void object_delete_recursive(long object_index, bool recursive)
 void objects_initialize(void)
 {
     int unused_init;
-    void *depth_globals;
+    void *recycling_volumes;
     long render_data_count;
     void *object_globals_new;
     void *message_queue_new;
@@ -4779,10 +4773,10 @@ void objects_initialize(void)
     object_types_initialize();
     lights_initialize();
     tls_recycling_groups() = (s_data_array *)data_new("recycling_group", 128, 20, 0, (c_allocation_base *)&g_recycling_groups_allocator);
-    depth_globals = depth_of_field_new_game_globals(
+    recycling_volumes = recycling_volumes_reserve_memory(
         &g_recycling_volumes_allocator, "recycling_volumes", 0, 0x148, 0);
-    g_recycling_volumes = (s_depth_of_field *)depth_globals;
-    memset(depth_globals, 0, sizeof(s_recycling_volumes));
+    g_recycling_volumes = recycling_volumes;
+    memset(recycling_volumes, 0, sizeof(s_recycling_volumes));
     object_recycling_reset_volume_list();
     g_object_render_data_count = 0x800;
     object_header_data = data_new("object", 0x800, 16, 0, (c_allocation_base *)&g_object_data_allocator);
@@ -5877,7 +5871,7 @@ bool object_compute_bounding_sphere(long object_index)
 // 0x31d560
 static __forceinline long objects_havok_last_state_reset_time_get()
 {
-    return *g_havok_memory_task_data;
+    return *g_havok_game_state;
 }
 static __forceinline void objects_object_type_move(long object_index)
 {

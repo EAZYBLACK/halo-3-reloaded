@@ -7,8 +7,8 @@ struct player_action;
 
 float player_control_get_target_autoaim_level(long player_index);
 short player_control_get_zoom_level(long player_index);
-void __tls_set_g_player_control_globals_allocator(void *allocator);
 void __tls_set_g_player_control_globals_deterministic_allocator(void *allocator);
+void __tls_set_g_player_control_globals_allocator(void *allocator);
 void player_control_set_external_action(long player_index, const player_action *action);
 void player_control_update(float world_seconds_elapsed, float game_seconds_elapsed);
 void player_control_modify_desired_angles(long user_index, float yaw_delta, float pitch_delta, float frame_time, float unused);

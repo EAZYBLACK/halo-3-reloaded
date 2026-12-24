@@ -3,7 +3,6 @@
 
 // Functions defined in tu/blamlibxbox/havok_shapes.cpp.
 
-void __tls_set_g_havok_shape_globals_allocator(void *allocator);
 
 struct collision_bsp;
 

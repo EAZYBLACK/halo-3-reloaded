@@ -9,7 +9,7 @@
 #include "tag_files/tag_types.h"
 // @address 0x34bf68 ?set_real_quaternion@c_short_quaternion@@QAAXPAUreal_quaternion@@@Z
 // @address 0x34b7f8 ?widget_type_new_on_object@@YAXJFJ@Z
-// @address 0x574d10 ?__tls_set_g_widget_data_allocator@@YAXPAX@Z
+// @address 0x574d10 ?__tls_set_g_flocks_data_allocator@@YAXPAX@Z
 #include <vectorintrinsics.h>
 #include "cache/restricted_memory_regions.h"
 #include "gpu_particle/particle_block.h"
@@ -238,7 +238,7 @@ void c_dword_unit_vector::get_real_vector3d(real_vector3d *vector) const
     normalize3d(vector);
 }
 
-void __tls_set_g_widget_data_allocator(void *allocator)
+void __tls_set_g_flocks_data_allocator(void *allocator)
 {
     data_set_new_base_address(&g_flocks_data, (s_data_array *)allocator);
 }
@@ -303,7 +303,7 @@ template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)
     unsigned int size, const char *name)
 {
     long member_index = restricted_memory_register_member(&g_restricted_regions[3], name, "", size, 0,
-        __tls_set_g_particle_emitter_gpu_data_array_allocator, 0, 0);
+        __tls_set_g_widget_data_allocator, 0, 0);
     data_set_new_base_address(&g_widget_data, (s_data_array *)restricted_region_get_member_address(3, member_index));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();

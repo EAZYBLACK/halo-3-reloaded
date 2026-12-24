@@ -19,7 +19,7 @@
 // @address 0x18c630 object_get_cached_render_lighting
 // @address 0x24e3d0 render_static_lighting_accumulate_sample
 // @address 0x4639e8 xmmatrix_determinant
-// @address 0x465998 render_objects_set_cached_base_address
+// @address 0x465998 __tls_set_g_cached_object_render_states_allocator
 // @address 0x466558 ?render_object_invalidate_render_state@@YAXJ@Z
 // @address 0x337248 ?add_message@?$t_message_queue@Us_object_render_thread_message@@$0IAA@@@QAAXPBUs_object_render_thread_message@@@Z
 // @address 0x1fccf8 ?data_set_new_base_address@@YAXPAPAUs_data_array@@PAU1@@Z
@@ -574,7 +574,7 @@ XMVECTOR xmmatrix_determinant(XMMATRIX M)
     return Result;
 }
 
-void render_objects_set_cached_base_address(void *object)
+void __tls_set_g_cached_object_render_states_allocator(void *object)
 {
     data_set_new_base_address(&g_cached_object_render_states, (s_data_array *)object);
 }
@@ -620,7 +620,7 @@ void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), stati
     &__tls_set_g_cached_object_render_states_allocator>::allocate(unsigned int size, const char *name)
 {
 #ifdef HALO3_64BIT
-    int member_index = g_restricted_regions[4].add_member(name, "", size, 0, render_objects_set_cached_base_address, 0,
+    int member_index = g_restricted_regions[4].add_member(name, "", size, 0, __tls_set_g_cached_object_render_states_allocator, 0,
         0);
     unsigned int offset = g_restricted_regions[4].get_member_offset(member_index);
     data_set_new_base_address(&g_cached_object_render_states, (s_data_array *)(g_restricted_address[4] + offset));
@@ -628,7 +628,7 @@ void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), stati
     m_thread_id = g_registered_thread_index;
     return g_restricted_address[4] + g_restricted_regions[4].get_member_offset(member_index);
 #else
-    int member_index = g_restricted_regions[2].add_member(name, "", size, 0, render_objects_set_cached_base_address, 0,
+    int member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_cached_object_render_states_allocator, 0,
         0);
     unsigned int offset = g_restricted_regions[2].get_member_offset(member_index);
     data_set_new_base_address(&g_cached_object_render_states, (s_data_array *)(g_restricted_address[2] + offset));
@@ -638,8 +638,8 @@ void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), stati
 #endif
 }
 
-// @address 0x538208 ?__tls_set_g_cached_object_render_states_allocator@@YAXPAX@Z
-void __tls_set_g_cached_object_render_states_allocator(void *object)
+// @address 0x538208 ?__tls_set_g_vocalization_record_allocator@@YAXPAX@Z
+void __tls_set_g_vocalization_record_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&g_ai_dialogue_records, (s_data_array *)object);
 }

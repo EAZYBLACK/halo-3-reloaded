@@ -154,7 +154,7 @@ unsigned int g_active_cinematic_zone_mask;
 }
 // @flags /TP /O2 /Oc
 // @address 0x19fb38 ?draw_quad@@YAXPATrectangle2d@@K@Z
-// @address 0x1e6d20 ?__tls_set_g_cinematic_globals_allocator@@YAXPAX@Z
+// @address 0x1e6d20 ?__tls_set_g_game_time_globals_allocator@@YAXPAX@Z
 // @address 0x2505a8 ?cinematic_set_title_delayed@@YAXFM@Z
 // @address 0x2509c0 ?cinematic_move_attached_objects@@YAXJJJJ@Z
 // @address 0x251b98 ?cinematic_destroy@@YAXXZ
@@ -203,13 +203,13 @@ void draw_quad(union rectangle2d *rect, unsigned long flags)
     }
 }
 
-void __tls_set_g_cinematic_globals_allocator(void *value)
+void __tls_set_g_game_time_globals_allocator(void *value)
 {
     game_time_globals = (game_time_globals_definition *)value;
 }
 
 // @address 0x24ff00 __tls_set_g_cinematic_light_globals_allocator
-extern "C" void __tls_set_g_cinematic_light_globals_allocator(void *value)
+void __tls_set_g_cinematic_light_globals_allocator(void *value)
 {
     g_cinematic_light_globals = static_cast<s_cinematic_light_globals *>(value);
 }
@@ -755,7 +755,7 @@ template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)
     // match: 0x252198: alignment_bits==0 assumption folds the forwarded argument to li r7,0
     __assume(alignment_bits == 0);
     m_member_index = restricted_region_register_member(3, name, type, size, alignment_bits,
-        __tls_set_g_game_time_globals_allocator, 0, 0);
+        __tls_set_g_cinematic_globals_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(3, m_member_index);
 }
@@ -775,7 +775,7 @@ template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)
     // match: 0x252270: alignment_bits==0 assumption folds the forwarded argument to li r7,0
     __assume(alignment_bits == 0);
     m_member_index = restricted_region_register_member(3, name, type, size, alignment_bits,
-        __tls_set_g_object_globals_allocator, 0, 0);
+        __tls_set_g_cinematic_new_globals_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(3, m_member_index);
 }
@@ -887,20 +887,20 @@ bool subtitle_should_render(void)
 }
 
 
-// @address 0x1e7310 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_cinematic_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x252250 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_cinematic_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_globals_allocator>::deallocate(void *allocation)
 {
-    game_time_globals = 0;
+    cinematic_globals = 0;
     restricted_region_free_member(3, m_member_index);
 }
 
-// @address 0x3491b8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_cinematic_new_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x252328 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_cinematic_new_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_new_globals_allocator>::deallocate(void *allocation)
 {
     int value = m_member_index;
-    g_object_broadphase = 0;
+    cinematic_new_globals = 0;
     restricted_region_free_member(3, value);
 }
 

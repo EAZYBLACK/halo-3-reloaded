@@ -98,25 +98,25 @@ __declspec(thread) s_data_array *tracking_data;
 // @address 0xe2d60 ?pref_inspected_orphan@@YA_NPAUprop_ref_datum@@@Z
 // @address 0x12fef8 ?prop_remove_tracking@@YAXJJ@Z
 // @address 0x12ff70 ?prop_state_new@@YAXPAUprop_state@@@Z
-// @address 0x2438c0 ?__tls_set_g_prop_data_allocator@@YAXPAX@Z
-// @address 0x25ce08 ?__tls_set_g_prop_ref_data_allocator@@YAXPAX@Z
-// @address 0x56cb98 ?__tls_set_g_command_script_allocator@@YAXPAX@Z
-// @address 0x56cbb0 ?__tls_set_g_tracking_data_allocator@@YAXPAX@Z
-// @address 0x56cbc8 ?__tls_set_g_contrail_system_allocator@@YAXPAX@Z
+// @address 0x2438c0 ?__tls_set_g_effect_data_allocator@@YAXPAX@Z
+// @address 0x25ce08 ?__tls_set_g_hs_thread_deterministic_data_allocator@@YAXPAX@Z
+// @address 0x56cb98 ?__tls_set_g_prop_data_allocator@@YAXPAX@Z
+// @address 0x56cbb0 ?__tls_set_g_prop_ref_data_allocator@@YAXPAX@Z
+// @address 0x56cbc8 ?__tls_set_g_tracking_data_allocator@@YAXPAX@Z
 // @address 0x56d5a0 ?prop_object_get_actor_index@@YAJJ@Z
 // @address 0x1fccf8 ?data_set_new_base_address@@YAXPAPAUs_data_array@@PAU1@@Z
 // @address 0x1e6a08 ?restricted_region_free_member@@YAXJJ@Z
 // @address 0xe21b0 ?behavior_search_next@@YAFJPAVc_behavior_state@@0@Z
-// @address 0x25ffe0 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_prop_ref_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x25ffe0 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_hs_thread_deterministic_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 // @address 0x56cbe0 ?prop_ref_reset_search@@YAXJ_N@Z
 // @address 0xcf2f8 prop_state_get_by_index
-// @address 0x56de10 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_command_script_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-// @address 0x56deb0 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_command_script_allocator@@YAXPAX@Z@@UAAXPAX@Z
-// @address 0x56ded0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tracking_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-// @address 0x56df70 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tracking_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-// @address 0x56df90 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_contrail_system_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-// @address 0x56e030 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_contrail_system_allocator@@YAXPAX@Z@@UAAXPAX@Z
-// @address 0x25ff40 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_prop_ref_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x56de10 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_prop_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x56deb0 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_prop_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x56ded0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_prop_ref_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x56df70 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_prop_ref_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x56df90 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tracking_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x56e030 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tracking_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x25ff40 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_hs_thread_deterministic_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 // @address 0x5767a0 prop_avoidance_add_object_repulsion
 // @address 0x56ce48 prop_get_battle_vector
 // @address 0xd7df0 ?prop_unacknowledge@@YAXJJ@Z
@@ -492,18 +492,18 @@ void prop_state_new(prop_state *state)
     state->posture = 0;
 }
 
-void __tls_set_g_prop_data_allocator(void *object)
+void __tls_set_g_effect_data_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&effect_data, (s_data_array *)object);
 }
 
-void __tls_set_g_prop_ref_data_allocator(void *object)
+void __tls_set_g_hs_thread_deterministic_data_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&g_hs_thread_deterministic_data, (s_data_array *)object);
 }
 
 // 0x552d48
-void __tls_set_g_tracking_data_allocator(void *object)
+void __tls_set_g_prop_ref_data_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&prop_ref_data, (s_data_array *)object);
 }
@@ -768,20 +768,20 @@ static __forceinline long props_restricted_region_add_prop_ref_member(const char
 }
 
 template<>
-__forceinline long props_restricted_region_add_prop_ref_member<&__tls_set_g_command_script_allocator>(
+__forceinline long props_restricted_region_add_prop_ref_member<&__tls_set_g_prop_data_allocator>(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    long member_index = g_restricted_regions[1].add_member(name, type, size, alignment_bits, &__tls_set_g_command_script_allocator, 0, 0);
+    long member_index = g_restricted_regions[1].add_member(name, type, size, alignment_bits, &__tls_set_g_prop_data_allocator, 0, 0);
     void *address = restricted_region_get_member_address(1, member_index);
     data_set_new_base_address(&prop_data, (s_data_array *)address);
     return member_index;
 }
 
 template<>
-__forceinline long props_restricted_region_add_prop_ref_member<&__tls_set_g_contrail_system_allocator>(
+__forceinline long props_restricted_region_add_prop_ref_member<&__tls_set_g_tracking_data_allocator>(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    long member_index = g_restricted_regions[1].add_member(name, type, size, alignment_bits, &__tls_set_g_contrail_system_allocator, 0, 0);
+    long member_index = g_restricted_regions[1].add_member(name, type, size, alignment_bits, &__tls_set_g_tracking_data_allocator, 0, 0);
     void *address = restricted_region_get_member_address(1, member_index);
     data_set_new_base_address((s_data_array **)&TLS_PROP_DATA, (s_data_array *)address);
     return member_index;
@@ -791,10 +791,20 @@ __forceinline long props_restricted_region_add_prop_ref_member<&__tls_set_g_cont
 
 template<>
 inline void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_command_script_allocator>::reserve_memory(
+    &__tls_set_g_prop_data_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    m_member_index = props_restricted_region_add_prop_ref_member<&__tls_set_g_command_script_allocator>(name, type, size, alignment_bits);
+    m_member_index = props_restricted_region_add_prop_ref_member<&__tls_set_g_prop_data_allocator>(name, type, size, alignment_bits);
+    m_thread_id = get_current_thread_index();
+    return restricted_region_get_member_address(1, m_member_index);
+}
+
+template<>
+inline void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+    &__tls_set_g_prop_ref_data_allocator>::reserve_memory(
+    const char *name, const char *type, unsigned int size, long alignment_bits)
+{
+    m_member_index = props_restricted_region_add_prop_ref_member<&__tls_set_g_prop_ref_data_allocator>(name, type, size, alignment_bits);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(1, m_member_index);
 }
@@ -811,20 +821,10 @@ inline void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0)
 
 template<>
 inline void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_contrail_system_allocator>::reserve_memory(
+    &__tls_set_g_hs_thread_deterministic_data_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    m_member_index = props_restricted_region_add_prop_ref_member<&__tls_set_g_contrail_system_allocator>(name, type, size, alignment_bits);
-    m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
-}
-
-template<>
-inline void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_prop_ref_data_allocator>::reserve_memory(
-    const char *name, const char *type, unsigned int size, long alignment_bits)
-{
-    m_member_index = props_restricted_region_add_prop_ref_member<&__tls_set_g_prop_ref_data_allocator>(name, type, size, alignment_bits);
+    m_member_index = props_restricted_region_add_prop_ref_member<&__tls_set_g_hs_thread_deterministic_data_allocator>(name, type, size, alignment_bits);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(1, m_member_index);
 }
@@ -832,7 +832,7 @@ inline void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0)
 // 0x553fa8
 template<>
 void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_command_script_allocator>::allocate(unsigned
+    &__tls_set_g_prop_data_allocator>::allocate(unsigned
     int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -841,7 +841,7 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
 // 0x554048
 template<>
 void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_command_script_allocator>::deallocate(void *memory)
+    &__tls_set_g_prop_data_allocator>::deallocate(void *memory)
 {
     prop_data = 0;
     restricted_region_free_member(1, m_member_index);
@@ -850,7 +850,7 @@ void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static
 // 0x554068
 template<>
 void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_tracking_data_allocator>::allocate(unsigned
+    &__tls_set_g_prop_ref_data_allocator>::allocate(unsigned
     int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -859,7 +859,7 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
 // 0x554108
 template<>
 void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_tracking_data_allocator>::deallocate(void *memory)
+    &__tls_set_g_prop_ref_data_allocator>::deallocate(void *memory)
 {
     prop_ref_data = 0;
     restricted_region_free_member(1, m_member_index);
@@ -868,7 +868,7 @@ void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static
 // 0x554128
 template<>
 void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_contrail_system_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_tracking_data_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
@@ -876,7 +876,7 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
 // 0x5541c8
 template<>
 void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_contrail_system_allocator>::deallocate(void *memory)
+    &__tls_set_g_tracking_data_allocator>::deallocate(void *memory)
 {
     TLS_PROP_DATA = 0;
     restricted_region_free_member(1, m_member_index);
@@ -885,7 +885,7 @@ void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static
 // 0x24eb00
 template<>
 void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_prop_ref_data_allocator>::allocate(unsigned
+    &__tls_set_g_hs_thread_deterministic_data_allocator>::allocate(unsigned
     int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -893,7 +893,7 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
 
 // 0x24eba0
 template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_prop_ref_data_allocator>::deallocate(void *memory)
+    &__tls_set_g_hs_thread_deterministic_data_allocator>::deallocate(void *memory)
 {
     g_hs_thread_deterministic_data = 0;
     restricted_region_free_member(1, m_member_index);
@@ -1780,9 +1780,9 @@ void actor_stimulus_acknowledged_danger_zone(long actor_index, long prop_ref_ind
 }
 
 t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_command_script_allocator> g_ai_props_allocator;
+    &__tls_set_g_prop_data_allocator> g_ai_props_allocator;
 t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_tracking_data_allocator> g_ai_prop_ref_allocator;
+    &__tls_set_g_prop_ref_data_allocator> g_ai_prop_ref_allocator;
 t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_contrail_system_allocator> g_ai_prop_view_allocator;
+    &__tls_set_g_tracking_data_allocator> g_ai_prop_view_allocator;
 

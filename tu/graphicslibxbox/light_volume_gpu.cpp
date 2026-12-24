@@ -165,14 +165,14 @@ void light_volume_gpu_set_render_shader_state(const c_light_volume_gpu *light_vo
 
 struct s_data_array;
 
-void __tls_set_g_light_volume_row_gpu_allocator(void *object)
+void __tls_set_g_screen_effect_data_allocator(void *object)
 {
     data_set_new_base_address(&g_screen_effect_data, (s_data_array *)object);
 }
 
-// @address 0x7a31d4 ?g_screen_effect_data_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_light_volume_row_gpu_allocator@@YAXPAX@Z@@A
+// @address 0x7a31d4 ?g_screen_effect_data_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_screen_effect_data_allocator@@YAXPAX@Z@@A
 t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_light_volume_row_gpu_allocator> g_screen_effect_data_allocator;
+    &__tls_set_g_screen_effect_data_allocator> g_screen_effect_data_allocator;
 
 class c_allocation_base;
 
@@ -251,25 +251,25 @@ extern "C" void light_volume_gpu_initialize(void)
         "c_particle_emitter_gpu", "x_gamestate_storage", (size + 127) & 0xffffff80, 7);
 }
 
-// @address 0x47b3d8 ?__tls_set_g_light_volume_gpu_allocator@@YAXPAX@Z
-void __tls_set_g_light_volume_gpu_allocator(void *object)
+// @address 0x47b3d8 ?__tls_set_g_beam_gpu_allocator@@YAXPAX@Z
+void __tls_set_g_beam_gpu_allocator(void *object)
 {
     data_set_new_base_address(&g_beam_gpu_data, (s_data_array *)object);
 }
 
-// @address 0x47c148 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_gpu_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x47c148 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_beam_gpu_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template <>
 void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_light_volume_gpu_allocator>::deallocate(void *memory)
+    &__tls_set_g_beam_gpu_allocator>::deallocate(void *memory)
 {
     g_beam_gpu_data = 0;
     restricted_region_free_member(2, m_member_index);
 }
 
-// @address 0x47c208 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_row_gpu_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x47c208 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_beam_row_gpu_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template <>
 void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_light_volume_row_gpu_allocator>::deallocate(void *memory)
+    &__tls_set_g_beam_row_gpu_allocator>::deallocate(void *memory)
 {
     g_beam_gpu_row_data = 0;
     restricted_region_free_member(2, m_member_index);
@@ -694,12 +694,12 @@ void c_beam_gpu::frame_advance_all(float elapsed_time)
 
 class c_restricted_memory;
 
-// @address 0x24e6f8 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_light_volume_row_gpu_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x24e6f8 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_screen_effect_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template <>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_light_volume_row_gpu_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_screen_effect_data_allocator>::allocate(unsigned int size, const char *name)
 {
-    int member_index = g_restricted_regions[3].add_member(name, "", size, 0, __tls_set_g_light_volume_row_gpu_allocator, 0, 0);
+    int member_index = g_restricted_regions[3].add_member(name, "", size, 0, __tls_set_g_screen_effect_data_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
     data_set_new_base_address(&g_screen_effect_data,
         (s_data_array *)(g_restricted_address[3] + offset));
@@ -708,21 +708,21 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
     return g_restricted_address[3] + g_restricted_regions[3].get_member_offset(member_index);
 }
 
-// @address 0x24e798 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_light_volume_row_gpu_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x24e798 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_screen_effect_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template <>
 void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_light_volume_row_gpu_allocator>::deallocate(void *memory)
+    &__tls_set_g_screen_effect_data_allocator>::deallocate(void *memory)
 {
     g_screen_effect_data = 0;
     restricted_region_free_member(3, m_member_index);
 }
 
-// @address 0x47c0a8 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_gpu_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x47c0a8 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_beam_gpu_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template <>
 void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_light_volume_gpu_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_beam_gpu_allocator>::allocate(unsigned int size, const char *name)
 {
-    int member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_light_volume_gpu_allocator, 0, 0);
+    int member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_beam_gpu_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[2].get_member_offset(member_index);
     data_set_new_base_address(&g_beam_gpu_data, (s_data_array *)(g_restricted_address[2] + offset));
     m_member_index = member_index;
@@ -730,12 +730,12 @@ void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), stati
     return g_restricted_address[2] + g_restricted_regions[2].get_member_offset(member_index);
 }
 
-// @address 0x47c168 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_row_gpu_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x47c168 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_beam_row_gpu_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template <>
 void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_light_volume_row_gpu_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_beam_row_gpu_allocator>::allocate(unsigned int size, const char *name)
 {
-    int member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_user_widget_allocator_0, 0, 0);
+    int member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_beam_row_gpu_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[2].get_member_offset(member_index);
     data_set_new_base_address(&g_beam_gpu_row_data,
         (s_data_array *)(g_restricted_address[2] + offset));
@@ -778,12 +778,12 @@ extern "C" {
 // @address 0x722cd8 ??__Fg_beam_gpu_allocator@@YAXXZ
 // @address 0x7dff44 g_beam_gpu_allocator
 t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_light_volume_gpu_allocator> g_beam_gpu_allocator;
+    &__tls_set_g_beam_gpu_allocator> g_beam_gpu_allocator;
 // @address 0x720520 ??__Eg_beam_gpu_row_allocator@@YAXXZ
 // @address 0x722cf0 ??__Fg_beam_gpu_row_allocator@@YAXXZ
 // @address 0x7dff50 g_beam_gpu_row_allocator
 t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_light_volume_row_gpu_allocator> g_beam_gpu_row_allocator;
+    &__tls_set_g_beam_row_gpu_allocator> g_beam_gpu_row_allocator;
 // @address 0x720530 ??__Eg_beam_gpu_buffer_allocation@@YAXXZ
 // @address 0x722d08 ??__Fg_beam_gpu_buffer_allocation@@YAXXZ
 // @address 0x7dff5c g_beam_gpu_buffer_allocation

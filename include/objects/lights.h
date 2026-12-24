@@ -23,7 +23,7 @@ long light_new_from_scenario(long definition_index, long scenario_light_index, b
 void light_update_state(long light_index);
 bool light_build_render_geometry(long light_index, light_geometry *geometry);
 void light_delete_internal(long light_index, bool update_object);
-void __tls_set_g_light_render_data_allocator(void *allocation);
+void __tls_set_g_spawner_globals_allocator(void *allocation);
 void light_build_visibility_projections(const real_vector3d *forward, const real_vector3d *left,
     const light_geometry *geometry, visibility_projection *projections, short *projection_count);
 bool light_theoretically_produces_light(long light_index, long player_index, long);
@@ -47,8 +47,8 @@ void __tls_set_g_light_first_data_allocator(void *allocation);
 void __tls_set_g_light_data_reference_allocator(void *allocation);
 void __tls_set_g_light_cluster_reference_allocator(void *allocation);
 void __tls_set_g_light_data_allocator(void *allocation);
-extern "C" void lights_set_render_data_address(void *address);
-extern "C" void lights_set_game_globals_address(void *address);
+void __tls_set_g_light_render_data_allocator(void *address);
+void __tls_set_g_lights_game_globals_allocator(void *address);
 bool light_find_valid_point(const real_point3d *position, const real_point3d *endpoint, real_point3d *valid_point, float *radius);
 long lights_add_structure_bsp_marker_lights(long structure_bsp_index, long marker_index);
 void light_set_active_bit(long index, bool enable);

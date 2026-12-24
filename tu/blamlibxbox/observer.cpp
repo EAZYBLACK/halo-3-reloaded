@@ -174,7 +174,7 @@ namespace {
 static __forceinline long restricted_region_add_observer_member(const char *name, const char *type,
     unsigned int size, long alignment_bits)
 {
-    long member_index = g_restricted_regions[3].add_member(name, type, size, alignment_bits, __tls_set_g_observer_globals, 0, 0);
+    long member_index = g_restricted_regions[3].add_member(name, type, size, alignment_bits, __tls_set_g_observer_globals_allocator, 0, 0);
     void *address = restricted_region_get_member_address(3, member_index);
     g_observer_globals = (s_player_globals *)address;
     return member_index;
@@ -183,7 +183,7 @@ static __forceinline long restricted_region_add_observer_gamestate_member(const 
     unsigned int size, long alignment_bits)
 {
     long member_index = g_restricted_regions[3].add_member(name, type, size, alignment_bits,
-        __tls_set_g_render_object_globals_allocator, 0, 0);
+        __tls_set_g_observer_gamestate_globals_allocator, 0, 0);
     void *address = restricted_region_get_member_address(3, member_index);
     g_observer_gamestate_globals = address;
     return member_index;
@@ -314,13 +314,13 @@ void observer_adopt_global_update_list()
 }
 
 // 0x1fae40
-void __tls_set_g_observer_gamestate_globals_allocator(void *allocator)
+void __tls_set_g_sound_class_data_allocator(void *allocator)
 {
     g_sound_class_data = (sound_class_datum *)allocator;
 }
 
-// @address 0x213178 __tls_set_g_observer_globals
-void __tls_set_g_observer_globals(void *address)
+// @address 0x213178 __tls_set_g_observer_globals_allocator
+void __tls_set_g_observer_globals_allocator(void *address)
 {
     g_observer_globals = (s_player_globals *)address;
 }
@@ -575,7 +575,7 @@ template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>
 }
 
 // 0x23e278
-void __tls_set_g_observer_globals_allocator(void *allocator)
+void __tls_set_g_player_effects_globals_allocator(void *allocator)
 {
     g_player_effects_globals = (s_player_effects_globals *)allocator;
 }

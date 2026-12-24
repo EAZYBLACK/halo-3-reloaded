@@ -305,8 +305,8 @@ inline float c_camera_fx_settings::s_real_parameter::calculate_new_value(float c
     return limited_change + current_value;
 }
 
-// @address 0x464438 camera_fx_set_globals_address
-extern "C" void camera_fx_set_globals_address(void *value)
+// @address 0x464438 __tls_set_g_scripted_exposure_globals_allocator
+void __tls_set_g_scripted_exposure_globals_allocator(void *value)
 {
     camera_fx_globals = (s_camera_fx_globals *)value;
 }

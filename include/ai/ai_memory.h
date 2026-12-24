@@ -9,34 +9,34 @@
 
 // AI runtime allocation managers, data names, and thread-local storage.
 void __tls_set_g_ai_globals_allocator(void *);
-void __tls_set_g_effect_data_allocator(void *object);
+void __tls_set_g_command_script_allocator(void *object);
 void __tls_set_g_objectives_data_allocator(void *object);
-void __tls_set_g_tasks_records_allocator(void *address);
+void __tls_set_g_tasks_data_allocator(void *address);
 void __tls_set_g_squad_data_allocator(void *address);
 void __tls_set_g_squad_group_data_allocator(void *address);
-void __tls_set_g_command_script_allocator(void *object);
+void __tls_set_g_prop_data_allocator(void *object);
+void __tls_set_g_prop_ref_data_allocator(void *object);
 void __tls_set_g_tracking_data_allocator(void *object);
-void __tls_set_g_contrail_system_allocator(void *object);
 void __tls_set_g_dynamic_firing_set_allocator(void *object);
 
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_ai_globals_allocator> g_ai_globals_layout_allocation;
 extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_effect_data_allocator> g_ai_command_script_allocator;
+    &__tls_set_g_command_script_allocator> g_ai_command_script_allocator;
 extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_objectives_data_allocator> g_ai_objectives_allocator;
 extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_tasks_records_allocator> g_ai_tasks_layout_allocation;
+    &__tls_set_g_tasks_data_allocator> g_ai_tasks_layout_allocation;
 extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_squad_data_allocator> g_ai_squads_allocator;
 extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_squad_group_data_allocator> g_ai_squad_group_allocator;
 extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_command_script_allocator> g_ai_props_allocator;
+    &__tls_set_g_prop_data_allocator> g_ai_props_allocator;
 extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_tracking_data_allocator> g_ai_prop_ref_allocator;
+    &__tls_set_g_prop_ref_data_allocator> g_ai_prop_ref_allocator;
 extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_contrail_system_allocator> g_ai_prop_view_allocator;
+    &__tls_set_g_tracking_data_allocator> g_ai_prop_view_allocator;
 extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_dynamic_firing_set_allocator> g_ai_dynamic_firing_set_allocator;
 

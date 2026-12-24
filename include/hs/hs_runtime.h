@@ -48,7 +48,7 @@ void hs_runtime_dispose_from_old_map();
 long *hs_arguments_evaluate(long thread_index, short formal_parameter_count, const short *formal_parameters, bool initialize);
 void hs_runtime_initialize_for_new_map();
 void hs_scripting_kill_running_thread(long thread_index);
-void __tls_set_g_hs_thread_non_deterministic_data_allocator(void *object);
+void __tls_set_g_contrail_profile_allocator(void *object);
 void __tls_set_g_hs_runtime_globals_allocator(void *allocation);
 long hs_find_thread_by_name(const char *name);
 extern "C" long hs_runtime_internal_evaluate(long expression_index);
@@ -89,14 +89,14 @@ extern "C" const short k_hs_value_type_sizes[];
 extern "C" long (*g_hs_typecasting_table[83][83])(long);
 extern bool debug_globals;
 extern bool debug_scripting;
-void __tls_set_g_prop_ref_data_allocator(void *object);
-extern "C" void hs_thread_set_nondet_data_base(void *allocation);
+void __tls_set_g_hs_thread_deterministic_data_allocator(void *object);
+void __tls_set_g_hs_thread_non_deterministic_data_allocator(void *allocation);
 extern t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
-    &__tls_set_g_prop_ref_data_allocator> g_hs_thread_deterministic_data_allocator;
+    &__tls_set_g_hs_thread_deterministic_data_allocator> g_hs_thread_deterministic_data_allocator;
 extern t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_thread_tracking_data_allocator> g_hs_thread_tracking_data_allocator;
 extern t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
-    &hs_thread_set_nondet_data_base> g_hs_thread_non_deterministic_data_allocator;
+    &__tls_set_g_hs_thread_non_deterministic_data_allocator> g_hs_thread_non_deterministic_data_allocator;
 extern t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_global_data_allocator> g_hs_global_data_allocator;
 extern t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),

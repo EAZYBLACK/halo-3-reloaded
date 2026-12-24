@@ -11,7 +11,7 @@ struct actor_starting_location_definition;
 union real_point3d;
 struct swarms_spawner_definition;
 
-void __tls_set_g_spawner_globals_allocator(void *allocator);
+void __tls_set_g_scenario_kill_trigger_volumes_state_allocator(void *allocator);
 void swarms_dispose_from_old_map();
 void actor_detach_swarm(long actor_index);
 void swarm_spawner_end(short spawner_index);

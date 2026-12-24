@@ -8,7 +8,7 @@ void main_time_globals_post_copy_update(void *allocation);
 void main_time_reset();
 void main_time_restore(long saved_time);
 int rasterizer_get_refresh_rate();
-void __tls_set_g_main_time_globals_allocator(void *allocator);
+void __tls_set_g_game_save_globals_allocator(void *allocator);
 #if !defined(_XBOX) || defined(__clang__)
 bool main_time_wait_for_frame();
 #endif

@@ -826,13 +826,13 @@ void s_gpu_shader<c_particle_emitter_gpu::s_update_vertex_shader_constant_list>:
   }
 }
 
-// @address 0x34b518 ?__tls_set_g_particle_emitter_gpu_data_array_allocator@@YAXPAX@Z
-void __tls_set_g_particle_emitter_gpu_data_array_allocator(void *object)
+// @address 0x34b518 ?__tls_set_g_widget_data_allocator@@YAXPAX@Z
+void __tls_set_g_widget_data_allocator(void *object)
 {
     data_set_new_base_address(&g_widget_data, (s_data_array *)object);
 }
-// @address 0x5735c8 ?__tls_set_g_particle_row_data_array_allocator@@YAXPAX@Z
-void __tls_set_g_particle_row_data_array_allocator(void *object)
+// @address 0x5735c8 ?__tls_set_g_dynamic_firing_set_allocator@@YAXPAX@Z
+void __tls_set_g_dynamic_firing_set_allocator(void *object)
 {
     data_set_new_base_address(&dynamic_firing_set_data, (s_data_array *)object);
 }
@@ -984,8 +984,8 @@ extern "C" void contrail_gpu_row_destroy(long block_index, bool delete_following
     }
 }
 
-// @address 0x47a640 particle_block_set_contrail_link_array
-extern "C" void particle_block_set_contrail_link_array(void *address)
+// @address 0x47a640 __tls_set_g_light_volume_row_gpu_allocator
+void __tls_set_g_light_volume_row_gpu_allocator(void *address)
 {
     data_set_new_base_address(&g_light_volume_gpu_row_data, (s_data_array *)address);
 }
@@ -1000,19 +1000,19 @@ extern "C" void light_volume_gpu_initialize_shaders(void)
 }
 
 
-// @address 0x47ac10 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_animation_threads_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x47ac10 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_gpu_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
 void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_animation_threads_allocator>::deallocate(void *memory)
+    &__tls_set_g_light_volume_gpu_allocator>::deallocate(void *memory)
 {
     g_light_volume_gpu_data = 0;
     restricted_region_free_member(2, m_member_index);
 }
 
-// @address 0x47acd0 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?particle_block_set_contrail_link_array@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x47acd0 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_row_gpu_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
 void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &particle_block_set_contrail_link_array>::deallocate(void *memory)
+    &__tls_set_g_light_volume_row_gpu_allocator>::deallocate(void *memory)
 {
     g_light_volume_gpu_row_data = 0;
     restricted_region_free_member(2, m_member_index);
@@ -1363,7 +1363,7 @@ common_gpu_vertex_buffer g_particle_gpu_vertex_buffer = { 0x10, 0x10, 0x1c0 };
 // @address 0x1602f8 particle_block_frame_advance_all
 extern "C" void c_particle_emitter_gpu::frame_advance_all(float dt)
 {
-    if (g_particle_gpu_block_data->first_unallocated > 0) {
+    if (g_particle_emitter_gpu_proxy_data->first_unallocated > 0) {
         c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)0);
         D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 0);
         c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);
@@ -1396,7 +1396,7 @@ extern "C" void c_particle_emitter_gpu::frame_advance_all(float dt)
         ((c_rasterizer_constant_table_ref const *)constant_table)
             ->set_constants(constant_table->constants, (void const *)(c_particle_emitter_gpu::x_layout.bounds));
         c_data_iterator<s_particle_emitter_gpu_block> iterator;
-        iterator.begin(g_particle_gpu_block_data);
+        iterator.begin(g_particle_emitter_gpu_proxy_data);
         while (iterator.next())
             particle_block_frame_advance_emitter(iterator.get_datum(), dt, (c_constant_table *)constant_table, &states);
         c_rasterizer::get_device()->EndExport(0, g_particle_gpu_vertex_buffer.get_d3d_buffer(), 0);

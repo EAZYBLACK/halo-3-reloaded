@@ -19,6 +19,7 @@ extern "C" void simulation_build_game_update(bool, struct simulation_update *, s
 extern "C" long _InterlockedAnd(long volatile *destination, long value);
 
 // Specializations supplied by main_time.cpp and main.cpp, respectively.
+void __tls_set_g_main_time_globals_allocator(void *object);
 template<>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), &main_time_globals_post_copy_update,
     &__tls_set_g_main_time_globals_allocator>::reserve_memory(

@@ -15647,9 +15647,9 @@ static __forceinline void hs_function_scenario_soft_ceiling_enable(long name, bo
     for (long index = 0; index < current_scenario->soft_ceilings.count; index++) {
         if (((s_scenario_soft_ceiling *)current_scenario->soft_ceilings.address)[index].name == name) {
             if (enable)
-                g_scenes_played[index >> 5] |= 1 << (index & 31);
+                g_scenario_soft_ceilings_globals[index >> 5] |= 1 << (index & 31);
             else
-                g_scenes_played[index >> 5] &= ~(1 << (index & 31));
+                g_scenario_soft_ceilings_globals[index >> 5] &= ~(1 << (index & 31));
         }
     }
 }

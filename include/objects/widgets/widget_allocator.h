@@ -4,6 +4,7 @@
 #include "cache/restricted_memory_regions.h"
 #include "objects/widgets/widgets.h"
 
+void __tls_set_g_widget_data_allocator(void *object);
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_widget_data_allocator> g_widget_data_allocator;
 

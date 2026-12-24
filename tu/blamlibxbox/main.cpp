@@ -49,7 +49,7 @@
 // @address 0x1a2178 ?unlock_resources_and_resume_render_thread@@YAXK@Z
 // @address 0x1b8348 ?main_thread_combine_timing_data@@YAXPAX@Z
 // @address 0x236d58 ?__tls_set_g_physics_constants_allocator@@YAXPAX@Z
-// @address 0x4617f0 ?__tls_set_g_main_render_timing_data_allocator@@YAXPAX@Z
+// @address 0x4617f0 ?__tls_set_g_water_interaction_event_allocator@@YAXPAX@Z
 // @address 0x1e6a08 ?restricted_region_free_member@@YAXJJ@Z
 // @address 0x1bd2b8 ??0c_main_crash_report_path@@QAA@XZ
 // @address 0x1b9f30 ?main_switch_zone_set@@YAXJ@Z
@@ -686,8 +686,8 @@ void unlock_resources_and_resume_render_thread(unsigned long flags)
         rasterizer_main_wake_render_thread();
 }
 
-// @address 0x1b8338 main_set_render_timing_data
-void main_set_render_timing_data(void *address)
+// @address 0x1b8338 __tls_set_g_main_render_timing_data_allocator
+void __tls_set_g_main_render_timing_data_allocator(void *address)
 {
     g_main_render_timing_data = (s_game_tick_time_samples *)address;
 }
@@ -1209,7 +1209,7 @@ void *t_restricted_allocation_manager<k_region_index, k_adopt_function, k_post_c
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     int member_index = g_restricted_regions[k_region_index].add_member(name, type, size, 0,
-        k_region_index == 3 ? __tls_set_g_main_gamestate_timing_data_allocator : main_set_render_timing_data, k_adopt_function, k_post_copy_function);
+        k_region_index == 3 ? __tls_set_g_main_gamestate_timing_data_allocator : __tls_set_g_main_render_timing_data_allocator, k_adopt_function, k_post_copy_function);
     unsigned int offset = ((s_field_layout *)g_restricted_regions)[k_region_index].fields[member_index].offset;
     void *address = g_restricted_address[k_region_index] + offset;
     int owner = get_current_thread_index();
@@ -2069,7 +2069,7 @@ extern "C" void main_encode_pair_entry(unsigned __int64 *data)
     }
 }
 
-void __tls_set_g_main_render_timing_data_allocator(void *allocator)
+void __tls_set_g_water_interaction_event_allocator(void *allocator)
 {
     g_water_interaction_events = (s_water_interaction_event *)allocator;
 }

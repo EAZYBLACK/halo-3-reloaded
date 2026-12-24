@@ -15,7 +15,7 @@
 // @address 0x145890 ?widget_definition_should_be_active@c_chud_update_user_data@@QAA_NPAUs_chud_widget_base@@PAUs_chud_widget_collection@@J@Z
 // @address 0x145e70 ?widget_definition_should_be_hidden@c_chud_update_user_data@@QAA_NPAUs_chud_widget_base@@PAUs_chud_widget_collection@@J@Z
 // @address 0x1b8328 ?__tls_set_g_main_gamestate_timing_data_allocator@@YAXPAX@Z
-// @address 0x47b3f0 ?__tls_set_g_user_widget_allocator_0@@YAXPAX@Z
+// @address 0x47b3f0 ?__tls_set_g_beam_row_gpu_allocator@@YAXPAX@Z
 // @address 0x489008 ?chud_dispose_from_old_map@@YAXXZ
 // @address 0x488878 ?set_fade@c_chud_cinematic_fade@@QAAXMM@Z
 struct s_widget_geometry;
@@ -746,35 +746,35 @@ void __tls_set_g_main_gamestate_timing_data_allocator(void *value)
     g_main_gamestate_timing_data = (s_game_tick_time_samples *)value;
 }
 
-void __tls_set_g_user_widget_allocator_0(void *object)
+void __tls_set_g_beam_row_gpu_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&g_beam_gpu_row_data, (s_data_array *)object);
 }
 
 // 0x4712d0
-// @address 0x488248 ?__tls_set_g_chud_user_data_allocator_0@@YAXPAX@Z
-void __tls_set_g_chud_user_data_allocator_0(void *object)
+// @address 0x488248 ?__tls_set_g_user_widget_allocator_0@@YAXPAX@Z
+void __tls_set_g_user_widget_allocator_0(void *object)
 {
     data_set_new_base_address((s_data_array **)&g_chud_widget_data[0], (s_data_array *)object);
 }
 
 // 0x4712e8
-// @address 0x488260 ?__tls_set_g_chud_user_data_allocator_1@@YAXPAX@Z
-void __tls_set_g_chud_user_data_allocator_1(void *object)
+// @address 0x488260 ?__tls_set_g_user_widget_allocator_1@@YAXPAX@Z
+void __tls_set_g_user_widget_allocator_1(void *object)
 {
     data_set_new_base_address((s_data_array **)&g_chud_widget_data[1], (s_data_array *)object);
 }
 
 // 0x471300
-// @address 0x488278 ?__tls_set_g_chud_user_data_allocator_2@@YAXPAX@Z
-void __tls_set_g_chud_user_data_allocator_2(void *object)
+// @address 0x488278 ?__tls_set_g_user_widget_allocator_2@@YAXPAX@Z
+void __tls_set_g_user_widget_allocator_2(void *object)
 {
     data_set_new_base_address((s_data_array **)&g_chud_widget_data[2], (s_data_array *)object);
 }
 
 // 0x471318
-// @address 0x488290 ?__tls_set_g_chud_user_data_allocator_3@@YAXPAX@Z
-void __tls_set_g_chud_user_data_allocator_3(void *object)
+// @address 0x488290 ?__tls_set_g_user_widget_allocator_3@@YAXPAX@Z
+void __tls_set_g_user_widget_allocator_3(void *object)
 {
     data_set_new_base_address((s_data_array **)&g_chud_widget_data[3], (s_data_array *)object);
 }
@@ -1151,67 +1151,67 @@ void chud_play_sound(long unused, long mask, s_tag_block *block, long *sounds, u
 }
 
 // 0x472cf8
-// @address 0x489c70 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_user_data_allocator_0@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x489c70 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_user_widget_allocator_0@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
 void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
-    &__tls_set_g_chud_user_data_allocator_0>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_user_widget_allocator_0>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 
 // 0x472db8
-// @address 0x489d30 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_user_data_allocator_1@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x489d30 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_user_widget_allocator_1@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
 void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
-    &__tls_set_g_chud_user_data_allocator_1>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_user_widget_allocator_1>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 // 0x472e60
-// @address 0x489dd8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_user_data_allocator_1@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x489dd8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_user_widget_allocator_1@@YAXPAX@Z@@UAAXPAX@Z
 template<>
 void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
-    &__tls_set_g_chud_user_data_allocator_1>::deallocate(void *allocation)
+    &__tls_set_g_user_widget_allocator_1>::deallocate(void *allocation)
 {
     g_chud_widget_data[1] = 0;
     restricted_region_free_member(3, m_member_index);
 }
 
 // 0x472e88
-// @address 0x489e00 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_user_data_allocator_2@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x489e00 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_user_widget_allocator_2@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
 void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
-    &__tls_set_g_chud_user_data_allocator_2>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_user_widget_allocator_2>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 // 0x472f30
-// @address 0x489ea8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_user_data_allocator_2@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x489ea8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_user_widget_allocator_2@@YAXPAX@Z@@UAAXPAX@Z
 template<>
 void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
-    &__tls_set_g_chud_user_data_allocator_2>::deallocate(void *allocation)
+    &__tls_set_g_user_widget_allocator_2>::deallocate(void *allocation)
 {
     g_chud_widget_data[2] = 0;
     restricted_region_free_member(3, m_member_index);
 }
 
 // 0x472f58
-// @address 0x489ed0 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_user_data_allocator_3@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x489ed0 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_user_widget_allocator_3@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
 void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
-    &__tls_set_g_chud_user_data_allocator_3>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_user_widget_allocator_3>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 // 0x473000
-// @address 0x489f78 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_user_data_allocator_3@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x489f78 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_user_widget_allocator_3@@YAXPAX@Z@@UAAXPAX@Z
 template<>
 void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
-    &__tls_set_g_chud_user_data_allocator_3>::deallocate(void *allocation)
+    &__tls_set_g_user_widget_allocator_3>::deallocate(void *allocation)
 {
     g_chud_widget_data[3] = 0;
     restricted_region_free_member(3, m_member_index);
@@ -4919,16 +4919,16 @@ void c_chud_directional_damage::update(long user_index, float dt)
 }
 
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_chud_user_data_allocator_0> t_chud_user_data_allocator_0;
+    &__tls_set_g_user_widget_allocator_0> t_chud_user_data_allocator_0;
 t_chud_user_data_allocator_0 chud_user_data_allocator_0;
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_chud_user_data_allocator_1> t_chud_user_data_allocator_1;
+    &__tls_set_g_user_widget_allocator_1> t_chud_user_data_allocator_1;
 t_chud_user_data_allocator_1 chud_user_data_allocator_1;
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_chud_user_data_allocator_2> t_chud_user_data_allocator_2;
+    &__tls_set_g_user_widget_allocator_2> t_chud_user_data_allocator_2;
 t_chud_user_data_allocator_2 chud_user_data_allocator_2;
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_chud_user_data_allocator_3> t_chud_user_data_allocator_3;
+    &__tls_set_g_user_widget_allocator_3> t_chud_user_data_allocator_3;
 t_chud_user_data_allocator_3 chud_user_data_allocator_3;
 t_chud_scripting_globals_allocator chud_scripting_globals_allocator;
 

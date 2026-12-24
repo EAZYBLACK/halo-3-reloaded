@@ -12,6 +12,6 @@ int particle_emitter_clear_particles(class c_particle_emitter *emitter);
 }
 static __forceinline s_data_array *particle_location_gpu_data_get()
 {
-    return g_particle_gpu_block_data;
+    return g_particle_emitter_gpu_proxy_data;
 }
 #endif

@@ -18,7 +18,7 @@ long joint_new(long actor_index, short behavior_index, c_joint_behavior_data *jo
 long joint_accept(long actor_index, invitation_data *invitation, c_joint_behavior_data *joint_behavior);
 bool joint_decline(invitation_data *invitation);
 extern "C" void joint_withdraw(long actor_index, c_joint_behavior_data *data);
-void __tls_set_g_joint_data_allocator(void *allocator);
+void __tls_set_g_clump_data_allocator(void *allocator);
 extern "C" void joint_reject(long index, short slot_index);
 void choose_participants(long joint_index, short minimum_participants, short maximum_participants);
 void joint_primitive_behavior_deactivate(long a, c_behavior_state *state);

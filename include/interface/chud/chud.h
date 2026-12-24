@@ -12,7 +12,7 @@ extern "C" bool g_chud_text_render_target_dirty;
 void chud_set_player_training_text(long player_index, wchar_t *text);
 long chud_compute_unit_backpack_weapon_index(long unit_index);
 void __tls_set_g_chud_persistent_user_data_allocator(void *value);
-void __tls_set_g_user_widget_allocator_0(void *object);
+void __tls_set_g_beam_row_gpu_allocator(void *object);
 void chud_motion_sensor_invalidate(long user_index);
 void chud_draw_screen(long user_index);
 
@@ -90,25 +90,25 @@ unsigned long chud_globals_get_skin_color(const s_chud_globals_definition *defin
 // Restricted-memory allocators owned by chud.cpp.
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
-void __tls_set_g_chud_user_data_allocator_0(void *object);
-void __tls_set_g_chud_user_data_allocator_1(void *object);
-void __tls_set_g_chud_user_data_allocator_2(void *object);
-void __tls_set_g_chud_user_data_allocator_3(void *object);
+void __tls_set_g_user_widget_allocator_0(void *object);
+void __tls_set_g_user_widget_allocator_1(void *object);
+void __tls_set_g_user_widget_allocator_2(void *object);
+void __tls_set_g_user_widget_allocator_3(void *object);
 void __tls_set_g_chud_scripting_globals_allocator(void *value);
 #include "cache/restricted_memory_regions.h"
 // Specialization is owned by chud.cpp; declare it before allocator users.
 template<>
 void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
-    &__tls_set_g_chud_user_data_allocator_0>::deallocate(void *allocation);
+    &__tls_set_g_user_widget_allocator_0>::deallocate(void *allocation);
 
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_chud_user_data_allocator_0> chud_user_data_allocator_0;
+    &__tls_set_g_user_widget_allocator_0> chud_user_data_allocator_0;
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_chud_user_data_allocator_1> chud_user_data_allocator_1;
+    &__tls_set_g_user_widget_allocator_1> chud_user_data_allocator_1;
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_chud_user_data_allocator_2> chud_user_data_allocator_2;
+    &__tls_set_g_user_widget_allocator_2> chud_user_data_allocator_2;
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_chud_user_data_allocator_3> chud_user_data_allocator_3;
+    &__tls_set_g_user_widget_allocator_3> chud_user_data_allocator_3;
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_chud_persistent_user_data_allocator> g_chud_persistent_user_data_allocator;
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),

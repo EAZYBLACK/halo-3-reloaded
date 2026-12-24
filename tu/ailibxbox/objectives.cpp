@@ -63,20 +63,20 @@ __declspec(thread) s_task_record *g_tasks_records;
 #include "objects/object_header.h"
 // @address 0xb9bb0 ?task_update_group_state@@YAXFF@Z
 // @address 0x52a628 ?objective_task_break_nearby@@YAXFFFF@Z
-// @address 0x1ce5d0 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tasks_data_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
+// @address 0x1ce5d0 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_havok_game_state_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 // @address 0x52bfd0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_objectives_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 // @address 0x52c070 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_objectives_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-// @address 0x52c090 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tasks_records_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
-// @address 0x52c130 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tasks_records_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-// @address 0x52c148 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tasks_records_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x52c090 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tasks_data_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
+// @address 0x52c130 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tasks_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x52c148 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tasks_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 // @address 0xb9f68 ?task_actor_iterator_new@@YAXFFPAUtask_actor_iterator@@@Z
 // @address 0xba048 ?task_squad_iterator_next@@YAPAUsquad_datum@@PAUs_task_squad_iterator@@@Z
 // @address 0xba118 ?task_actor_iterator_next@@YAPAUactor_datum@@PAUtask_actor_iterator@@@Z
 // @address 0xba850 ?task_iterator_next@@YAPAUs_task@@PAUs_task_iterator@@@Z
 // @address 0xba950 ?task_squad_iterator_new@@YAXPAUs_task_squad_iterator@@FF_N1@Z
 // @address 0xbff58 ?squad_valid_task@@YA_NPAUsquad_datum@@@Z
-// @address 0x1ca6e8 ?__tls_set_g_tasks_data_allocator@@YAXPAX@Z
-// @address 0x1ce688 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tasks_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x1ca6e8 ?__tls_set_g_havok_game_state_allocator@@YAXPAX@Z
+// @address 0x1ce688 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_havok_game_state_allocator@@YAXPAX@Z@@UAAXPAX@Z
 // @address 0x526fa0 objective_handle_death
 // @address 0x527bf8 ?pick_a_squad_to_eject@@YAFFFF@Z
 // @address 0x527dd0 ?squad_list_add@@YA_NFW4e_squad_source@@PAUs_task_info@@PAUs_squad_info@@PAF@Z
@@ -586,9 +586,9 @@ bool squad_valid_task(squad_datum *squad)
     return valid;
 }
 
-void __tls_set_g_tasks_data_allocator(void *value)
+void __tls_set_g_havok_game_state_allocator(void *value)
 {
-    g_tasks_data_tls_address = (long *)value;
+    g_havok_game_state = (long *)value;
 }
 
 
@@ -598,8 +598,8 @@ void __tls_set_g_objectives_data_allocator(void *object)
     data_set_new_base_address((s_data_array **)&g_objectives_data, (s_data_array *)object);
 }
 
-// @address 0x526e58 ?__tls_set_g_tasks_records_allocator@@YAXPAX@Z
-void __tls_set_g_tasks_records_allocator(void *address)
+// @address 0x526e58 ?__tls_set_g_tasks_data_allocator@@YAXPAX@Z
+void __tls_set_g_tasks_data_allocator(void *address)
 {
     g_tasks_records = (s_task_record *)address;
 }
@@ -2018,7 +2018,7 @@ static __forceinline void *restricted_region_get_task_member_address(long member
 static __forceinline long restricted_region_add_task_member(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     long member_index = restricted_memory_register_member(&g_restricted_regions[1], name, type, size, alignment_bits,
-        __tls_set_g_tasks_records_allocator, 0, 0);
+        __tls_set_g_tasks_data_allocator, 0, 0);
     void *address = restricted_region_get_task_member_address(member_index);
     g_tasks_records = (s_task_record *)address;
     return member_index;
@@ -2030,10 +2030,10 @@ static __forceinline long restricted_region_add_task_member(const char *name, co
 // 0x1be800
 template<>
 void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_tasks_data_allocator>::deallocate(void *memory)
+    &__tls_set_g_havok_game_state_allocator>::deallocate(void *memory)
 {
     int value = m_member_index;
-    g_tasks_data_tls_address = 0;
+    g_havok_game_state = 0;
     restricted_region_free_member(1, value);
 }
 
@@ -2041,9 +2041,9 @@ namespace {
 static __forceinline long restricted_region_add_tasks_data_member(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     long member_index = restricted_memory_register_member(
-        &g_restricted_regions[1], name, type, size, alignment_bits, __tls_set_g_tasks_data_allocator, 0, 0);
+        &g_restricted_regions[1], name, type, size, alignment_bits, __tls_set_g_havok_game_state_allocator, 0, 0);
     void *address = restricted_region_get_task_member_address(member_index);
-    g_tasks_data_tls_address = (long *)address;
+    g_havok_game_state = (long *)address;
     return member_index;
 }
 
@@ -2059,7 +2059,7 @@ static __forceinline long restricted_region_add_objectives_data_member(const cha
 
 // 0x1be748
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &__tls_set_g_tasks_data_allocator>::reserve_memory(
+void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &__tls_set_g_havok_game_state_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     // match: 0x1ce5d0: assume materializes the alignment_bits argument as li r7,0 for add_member
@@ -2091,7 +2091,7 @@ void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static
 // 0x512250
 template<>
 void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_tasks_records_allocator>::reserve_memory(const char *name, const char *type,
+    &__tls_set_g_tasks_data_allocator>::reserve_memory(const char *name, const char *type,
     unsigned int size, long alignment_bits)
 {
     // match: 0x52c090: assume materializes the alignment_bits argument as li r7,0 for add_member
@@ -2104,7 +2104,7 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
 // 0x5122f0
 template<>
 void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_tasks_records_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_tasks_data_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
@@ -2112,7 +2112,7 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
 // 0x512308
 template<>
 void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_tasks_records_allocator>::deallocate(void *memory)
+    &__tls_set_g_tasks_data_allocator>::deallocate(void *memory)
 {
     g_tasks_records = 0;
     restricted_region_free_member(1, m_member_index);
@@ -2798,5 +2798,5 @@ void objective_update(long objective_index)
 t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_objectives_data_allocator> g_ai_objectives_allocator;
 t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_tasks_records_allocator> g_ai_tasks_layout_allocation;
+    &__tls_set_g_tasks_data_allocator> g_ai_tasks_layout_allocation;
 

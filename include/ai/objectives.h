@@ -37,7 +37,7 @@ struct s_squad_info;
 struct s_task_info;
 struct s_task_record;
 
-void __tls_set_g_tasks_data_allocator(void *value);
+void __tls_set_g_havok_game_state_allocator(void *value);
 bool objective_decide(long objective_index);
 bool decide_task_group(short objective_index, short parent_index, s_task_info *info, float *scores, long *valid);
 bool decide_tasks_priority_group(short objective_index, short parent_index, short current_priority_index,

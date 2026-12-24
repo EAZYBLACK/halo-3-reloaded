@@ -216,8 +216,8 @@ struct s_data_array;
 struct s_data_array;
 
 // @address 0x182fc8 ?pop_marker@c_object_renderer@@SAXXZ
-// @address 0x213188 ?__tls_set_g_render_object_globals_allocator@@YAXPAX@Z
-// @address 0x47fd10 ?__tls_set_g_render_object_globals@@YAXPAX@Z
+// @address 0x213188 ?__tls_set_g_observer_gamestate_globals_allocator@@YAXPAX@Z
+// @address 0x47fd10 ?__tls_set_g_render_object_globals_allocator@@YAXPAX@Z
 // @address 0x47fd20 ?add_object_render_context@c_object_renderer@@SAJXZ
 
 struct s_mesh_part_counter;
@@ -522,7 +522,7 @@ long c_object_renderer::add_context_mesh_part(struct s_mesh_part_counter *counte
 // @address 0x8e68aa g_render_static_lighting_active
 
 // 0x468ef0 natural source
-void __tls_set_g_render_object_globals(void *globals)
+void __tls_set_g_render_object_globals_allocator(void *globals)
 {
   g_render_object_globals = (s_render_object_globals *)globals;
 }
@@ -634,7 +634,7 @@ void c_object_renderer::pop_marker(void)
   globals->mesh_part_count = globals->marker_mesh_part_counts[globals->marker_depth + 1];
 }
 
-void __tls_set_g_render_object_globals_allocator(void *allocator)
+void __tls_set_g_observer_gamestate_globals_allocator(void *allocator)
 {
     g_observer_gamestate_globals = allocator;
 }
@@ -852,7 +852,7 @@ void *t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), stati
     &__tls_set_g_render_object_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    int member_index = g_restricted_regions[4].add_member(name, type, size, 0, __tls_set_g_render_object_globals, 0, 0);
+    int member_index = g_restricted_regions[4].add_member(name, type, size, 0, __tls_set_g_render_object_globals_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[4].get_member_offset(member_index);
     void *address = g_restricted_address[4] + offset;
     int owner = g_registered_thread_index;

@@ -1592,8 +1592,8 @@ template <>
 void *t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     __tls_set_g_squad_group_data_allocator>::allocate(unsigned int size, const char *name)
 {
-    m_member_index = restricted_region_add_member<t_restricted_allocator_publisher<__tls_set_g_leaf_system_data_allocator> >(
-        1, name, "", size, 0, __tls_set_g_leaf_system_data_allocator);
+    m_member_index = restricted_region_add_member<t_restricted_allocator_publisher<__tls_set_g_squad_group_data_allocator> >(
+        1, name, "", size, 0, __tls_set_g_squad_group_data_allocator);
     m_thread_id = g_registered_thread_index;
     return restricted_region_get_member_address(1, m_member_index);
 }
@@ -1638,7 +1638,7 @@ void squads_update_dirty_status(void)
     }
 }
 
-// @address 0x563ef0 ?__tls_set_g_leaf_system_data_allocator@@YAXPAX@Z
+// @address 0x563ef0 ?__tls_set_g_squad_group_data_allocator@@YAXPAX@Z
 // @address 0xb0318 ?action_executing@@YA_NJW4e_action@@@Z
 // @address 0x51a530 ?actor_set_active@@YA_NJ_N@Z
 // @address 0x1fccf8 ?data_set_new_base_address@@YAXPAPAUs_data_array@@PAU1@@Z

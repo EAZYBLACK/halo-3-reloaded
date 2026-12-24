@@ -51,8 +51,8 @@ bool recorded_animation_play_internal(long unit_index, short animation_index, un
 bool recorded_animation_controlling_unit(long unit_index);
 animation_thread *get_controlling_thread(long unit_index, long *thread_index);
 void recorded_animations_update();
-void __tls_set_g_animation_threads_allocator(void *object);
-void __tls_set_g_animation_threads_data_allocator(void *allocation);
+void __tls_set_g_light_volume_gpu_allocator(void *object);
+void __tls_set_g_animation_threads_allocator(void *allocation);
 
 void recorded_animations_initialize();
 void recorded_animations_dispose();

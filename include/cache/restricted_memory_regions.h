@@ -76,10 +76,10 @@ public:
     long m_thread_id;
 };
 extern "C" bool restricted_region_is_available(int index);
-extern "C" void restricted_region_set_region2_address(void *value);
+void __tls_set_g_render_game_globals_allocator(void *value);
 
 extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &restricted_region_set_region2_address> g_restricted_region2_allocator;
+    &__tls_set_g_render_game_globals_allocator> g_render_game_globals_allocator;
 
 extern "C" void restricted_region_reserve_region2_storage(void);
 #endif // CACHE_RESTRICTED_MEMORY_REGIONS_H

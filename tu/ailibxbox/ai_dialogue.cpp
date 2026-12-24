@@ -1004,7 +1004,7 @@ template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>
 template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_vocalization_record_allocator>::allocate(unsigned int size, const char *name)
 {
-    int member_index = g_restricted_regions[1].add_member(name, "", size, 0, __tls_set_g_cached_object_render_states_allocator, 0, 0);
+    int member_index = g_restricted_regions[1].add_member(name, "", size, 0, __tls_set_g_vocalization_record_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[1].get_member_offset(member_index);
     data_set_new_base_address((s_data_array **)&g_ai_dialogue_records, (s_data_array *)(restricted_region_get_base_address(1) + offset));
     m_member_index = member_index;

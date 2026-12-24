@@ -54,10 +54,11 @@ extern bool g_effect_lightprobe_limit_reached[3];
 extern bool g_light_volume_system_allocation_succeeded[3];
 }
 
+void __tls_set_g_effect_data_allocator(void *object);
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_effect_data_allocator> t_effect_data_allocator;
 typedef t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_havok_game_state_allocator> t_effect_lightprobe_allocator;
+    &__tls_set_g_effect_lightprobe_data_allocator> t_effect_lightprobe_allocator;
 extern t_effect_lightprobe_allocator g_effect_lightprobe_allocator;
 
 extern t_effect_data_allocator g_effect_data_allocator;
@@ -65,13 +66,15 @@ typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), sta
     __tls_set_g_event_data_allocator> t_event_data_allocator;
 extern t_event_data_allocator g_event_data_allocator;
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_impact_data_allocator> t_effect_location_data_allocator;
+    &__tls_set_g_effect_location_data_allocator> t_effect_location_data_allocator;
 extern t_effect_location_data_allocator g_effect_location_data_allocator;
+void __tls_set_g_effect_lightprobe_slot_data_allocator(void *object);
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    __tls_set_g_contrail_location_allocator> t_effect_lightprobe_slot_data_allocator;
+    __tls_set_g_effect_lightprobe_slot_data_allocator> t_effect_lightprobe_slot_data_allocator;
 extern t_effect_lightprobe_slot_data_allocator g_effect_lightprobe_slot_data_allocator;
+void __tls_set_g_effect_counts_allocator(void *object);
 typedef t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_player_control_globals_deterministic_allocator> t_effect_counts_allocator;
+    &__tls_set_g_effect_counts_allocator> t_effect_counts_allocator;
 extern t_effect_counts_allocator g_effect_counts_allocator;
 typedef t_restricted_allocation_manager<3, adopt_old_effect_render_message_queue, static_cast<void (*)(void *)>(0),
     __tls_set_g_effect_message_queue_allocator> t_effect_message_queue_allocator;

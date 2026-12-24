@@ -639,9 +639,10 @@ bool group_state_attacking_override(float *state_fractions, float *cumulative_fr
 }
 
 
-// @address 0x5735a8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_clump_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x5735a8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_joint_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+void __tls_set_g_joint_data_allocator(void *object);
 template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_clump_data_allocator>::deallocate(void *memory)
+    &__tls_set_g_joint_data_allocator>::deallocate(void *memory)
 {
     joint_state_data() = 0;
     restricted_region_free_member(1, m_member_index);

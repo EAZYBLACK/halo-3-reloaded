@@ -21,7 +21,7 @@
 // @address 0x1c6f80 ?in_use@c_controller_interface@@QBA_NXZ
 // @address 0x495710 ?dirty_or@c_player_profile_interface@@AAAX_N@Z
 // @address 0x197538 ?print@?$c_static_wchar_string@$0BAA@@@QAAPB_WPB_WZZ
-// @address 0x228000 ?__tls_set_g_player_control_globals_allocator@@YAXPAX@Z
+// @address 0x228000 ?__tls_set_g_campaing_metagame_allocator@@YAXPAX@Z
 // @address 0x25ef00 ?hs_arguments_evaluate@@YAPAJJFPBF_N@Z
 // @address 0xbb680 ?hs_return@@YAXJJ@Z
 #include <string.h>
@@ -652,7 +652,7 @@ void *t_restricted_allocation_manager<k_region_index, k_adopt_function, k_post_c
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
   int field_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, 0,
-                                __tls_set_g_player_control_globals_allocator, 0, 0);
+                                __tls_set_g_campaing_metagame_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[3].get_member_offset(field_index);
   void *address = restricted_region_get_base_address(3) + offset;
   int owner_thread = get_current_thread_index();

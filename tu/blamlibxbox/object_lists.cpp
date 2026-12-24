@@ -100,14 +100,14 @@ long object_list_get_first(long object_list_index, long *reference_index)
   return -1;
 }
 
-void __tls_set_g_object_list_data_allocator(void *object)
+void __tls_set_g_memory_pool_allocator(void *object)
 {
     data_set_new_base_address(tls_particle_data_address(), (s_data_array *)object);
 }
 
-void __tls_set_g_object_list_header_data_allocator(void *object)
+void __tls_set_g_contrail_system_allocator(void *object)
 {
-    data_set_new_base_address(tls_contrail_data_address(), (s_data_array *)object);
+    data_set_new_base_address(tls_contrail_system_data_address(), (s_data_array *)object);
 }
 
 
@@ -140,14 +140,14 @@ static __forceinline long object_list_count_next_object(s_data_array *array, lon
     return object_index;
 }
 
-// @address 0x275098 ?object_lists_set_header_data_allocator@@YAXPAX@Z
-void object_lists_set_header_data_allocator(void *object)
+// @address 0x275098 ?__tls_set_g_object_list_header_data_allocator@@YAXPAX@Z
+void __tls_set_g_object_list_header_data_allocator(void *object)
 {
     data_set_new_base_address(&tls_object_list_header_data(), (s_data_array *)object);
 }
 
-// @address 0x2750b0 ?object_lists_set_data_allocator@@YAXPAX@Z
-void object_lists_set_data_allocator(void *object)
+// @address 0x2750b0 ?__tls_set_g_object_list_data_allocator@@YAXPAX@Z
+void __tls_set_g_object_list_data_allocator(void *object)
 {
     data_set_new_base_address(&tls_list_object_reference_data(), (s_data_array *)object);
 }
@@ -204,37 +204,37 @@ extern "C" short object_list_get_count_not_dead(long object_list_index)
     return count;
 }
 
-// @address 0x275288 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?object_lists_set_header_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x275288 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_list_header_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &object_lists_set_header_data_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_object_list_header_data_allocator>::allocate(unsigned int size, const char *name)
 {
     m_member_index = restricted_region_add_member<s_object_list_header_data_publisher>(3, name, "", size, 0,
-        object_lists_set_header_data_allocator);
+        __tls_set_g_object_list_header_data_allocator);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(3, m_member_index);
 }
 
-// @address 0x275328 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?object_lists_set_header_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x275328 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_list_header_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &object_lists_set_header_data_allocator>::deallocate(void *address)
+    &__tls_set_g_object_list_header_data_allocator>::deallocate(void *address)
 {
     tls_object_list_header_data() = 0;
     restricted_region_free_member(3, m_member_index);
 }
 
-// @address 0x275348 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?object_lists_set_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x275348 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_list_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &object_lists_set_data_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_object_list_data_allocator>::allocate(unsigned int size, const char *name)
 {
     m_member_index = restricted_region_add_member<s_list_object_reference_data_publisher>(3, name, "", size, 0,
-        object_lists_set_data_allocator);
+        __tls_set_g_object_list_data_allocator);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(3, m_member_index);
 }
 
-// @address 0x2753e8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?object_lists_set_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x2753e8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_list_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &object_lists_set_data_allocator>::deallocate(void *address)
+    &__tls_set_g_object_list_data_allocator>::deallocate(void *address)
 {
     tls_list_object_reference_data() = 0;
     restricted_region_free_member(3, m_member_index);

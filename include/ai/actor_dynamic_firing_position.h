@@ -29,7 +29,7 @@ extern __declspec(thread) s_data_array *dynamic_firing_set_data;
 
 // Functions defined in tu/ailibxbox/actor_dynamic_firing_position.cpp that other units call.
 
-void __tls_set_g_dynamic_firing_set_allocator(void *object);
+void __tls_set_g_joint_data_allocator(void *object);
 void dynamic_firing_set_discard(long actor_index);
 void actor_dynamic_firing_set_support_object(long actor_index, long object_index);
 void actor_dynamic_firing_positions_update(long actor_index);

@@ -57,7 +57,7 @@ extern "C" void breakable_surfaces_collect_broken_surfaces(s_breakable_surfaces_
 
 
 // Shared declarations used by breakable_surfaces.cpp.
-void __tls_set_g_simulation_gamestate_entity_data_allocator(void *object);
+void __tls_set_g_breakable_surface_set_broken_event_allocator(void *object);
 
 void breakable_surfaces_initialize(void);
 void breakable_surfaces_initialize_for_new_structure_bsp(unsigned long structure_bsp_mask);

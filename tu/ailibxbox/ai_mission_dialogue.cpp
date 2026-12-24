@@ -4,7 +4,7 @@
 #include "game/game_globals.h"
 #include "tag_files/tag_types.h"
 #include "ai/actor_datum.h"
-// @address 0x237448 ?__tls_set_g_scenes_played_allocator@@YAXPAX@Z
+// @address 0x237448 ?__tls_set_g_scenario_soft_ceilings_allocator@@YAXPAX@Z
 // @address 0x581918 mission_dialogue_play_line
 // @address 0x581b50 ai_mission_dialogue_try_and_get_variant
 #include <stddef.h>
@@ -128,12 +128,12 @@ extern "C" bool mission_dialogue_play_line(long p0, long p1, bool p2, long p3, f
     return result;
 }
 
-// @address 0x1202084 g_scenes_played
-__declspec(thread) unsigned long *g_scenes_played;
+// @address 0x1202084 g_scenario_soft_ceilings_globals
+__declspec(thread) unsigned long *g_scenario_soft_ceilings_globals;
 
-void __tls_set_g_scenes_played_allocator(void *allocator)
+void __tls_set_g_scenario_soft_ceilings_allocator(void *allocator)
 {
-    TLS_SCENARIO_SOFT_CEILING_STATE = (unsigned long *)allocator;
+    g_scenario_soft_ceilings_globals = (unsigned long *)allocator;
 }
 
 s_ai_mission_dialogue_variant *ai_mission_dialogue_try_and_get_variant(long id, long sub_id, long *out)

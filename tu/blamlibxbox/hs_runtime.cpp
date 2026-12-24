@@ -12,7 +12,7 @@
 // @address 0x1202088 g_hs_distributed_global_data
 // @address 0x25fdc8 ?hs_scripting_kill_running_thread@@YAXJ@Z
 // @address 0x25f180 ?hs_find_thread_by_name@@YAJPBD@Z
-// @address 0x345d10 ?__tls_set_g_hs_runtime_globals_allocator@@YAXPAX@Z
+// @address 0x345d10 ?__tls_set_g_object_scripting_state_allocator@@YAXPAX@Z
 
 extern "C" {
     #include "objects/object_scripting_tls.h"
@@ -889,8 +889,8 @@ void __tls_set_g_hs_thread_tracking_data_allocator(void *allocation)
     data_set_new_base_address(&tls_hs_thread_tracking_data(), (s_data_array *)allocation);
 }
 
-// @address 0x25ce38 hs_thread_set_nondet_data_base
-extern "C" void hs_thread_set_nondet_data_base(void *allocation)
+// @address 0x25ce38 __tls_set_g_hs_thread_non_deterministic_data_allocator
+void __tls_set_g_hs_thread_non_deterministic_data_allocator(void *allocation)
 {
     data_set_new_base_address(&tls_hs_thread_non_deterministic_data(), (s_data_array *)allocation);
 }
@@ -1196,7 +1196,7 @@ void *t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_
     // match: 0x260300: value range assumption emits the li r7,0 that zeroes alignment_bits
     __assume(alignment_bits == 0);
     m_member_index = restricted_region_register_member(1, name, type, size, alignment_bits,
-        __tls_set_g_structure_seam_globals_allocator, 0, 0);
+        __tls_set_g_hs_runtime_globals_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(1, m_member_index);
 }
@@ -1968,20 +1968,20 @@ void t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_c
 }
 
 template<>
-// @address 0x2600c0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?hs_thread_set_nondet_data_base@@YAXPAX@Z@@UAAPAXIPBD@Z
-void *t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),&hs_thread_set_nondet_data_base>::allocate(
+// @address 0x2600c0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_hs_thread_non_deterministic_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+void *t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),&__tls_set_g_hs_thread_non_deterministic_data_allocator>::allocate(
     unsigned int size, const char *name)
 {
     m_member_index = restricted_region_register_member(1, name, "", size, 0,
-        hs_thread_set_nondet_data_base, 0, 0);
+        __tls_set_g_hs_thread_non_deterministic_data_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(1, m_member_index);
 }
 
 template<>
-// @address 0x260160 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?hs_thread_set_nondet_data_base@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x260160 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_hs_thread_non_deterministic_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 void t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
-    &hs_thread_set_nondet_data_base>::deallocate(void *memory)
+    &__tls_set_g_hs_thread_non_deterministic_data_allocator>::deallocate(void *memory)
 {
     tls_hs_thread_non_deterministic_data() = 0;
     restricted_region_free_member(1, m_member_index);
@@ -2044,7 +2044,7 @@ void t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_c
     restricted_region_free_member(1, m_member_index);
 }
 
-void __tls_set_g_hs_thread_non_deterministic_data_allocator(void *object)
+void __tls_set_g_contrail_profile_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&g_contrail_profile_data, (s_data_array *)object);
 }
@@ -2114,7 +2114,7 @@ void hs_reset_scripts(short function_index, long thread_index, bool initialize)
     hs_return(thread_index, 0);
 }
 
-void __tls_set_g_hs_runtime_globals_allocator(void *allocation)
+void __tls_set_g_object_scripting_state_allocator(void *allocation)
 {
     g_object_scripting_state = (s_object_scripting_state *)allocation;
 }
@@ -2644,11 +2644,11 @@ __declspec(thread) hs_runtime_globals *g_hs_runtime_globals;
 __declspec(thread) s_data_array *g_hs_global_data;
 
 t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
-    &__tls_set_g_prop_ref_data_allocator> g_hs_thread_deterministic_data_allocator;
+    &__tls_set_g_hs_thread_deterministic_data_allocator> g_hs_thread_deterministic_data_allocator;
 t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_thread_tracking_data_allocator> g_hs_thread_tracking_data_allocator;
 t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
-    &hs_thread_set_nondet_data_base> g_hs_thread_non_deterministic_data_allocator;
+    &__tls_set_g_hs_thread_non_deterministic_data_allocator> g_hs_thread_non_deterministic_data_allocator;
 t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_global_data_allocator> g_hs_global_data_allocator;
 t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),

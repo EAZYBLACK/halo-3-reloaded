@@ -5,8 +5,8 @@
 
 #include "cache/restricted_memory_regions.h"
 
-void __tls_set_g_particle_emitter_gpu_data_array_allocator(void *object);
-void __tls_set_g_particle_row_data_array_allocator(void *object);
+void __tls_set_g_widget_data_allocator(void *object);
+void __tls_set_g_dynamic_firing_set_allocator(void *object);
 
 template<long k_target_count> struct s_gpu_target_table;
 int particle_block_element_allocate(int type, int owner);
@@ -17,7 +17,7 @@ struct s_gpu_constant_table_base;
 extern "C" void particle_block_delete_element(long block_index, bool delete_following);
 extern "C" long light_volume_gpu_new(unsigned char type, long instance_index);
 extern "C" void contrail_gpu_row_destroy(long block_index, bool delete_following);
-extern "C" void particle_block_set_contrail_link_array(void *address);
+void __tls_set_g_light_volume_row_gpu_allocator(void *address);
 extern "C" void light_volume_gpu_initialize_shaders(void);
 extern "C" void particle_block_add_vertex_declaration(s_gpu_target_table<1> *build, long row, void *owner);
 

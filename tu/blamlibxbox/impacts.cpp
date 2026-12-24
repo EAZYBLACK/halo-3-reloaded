@@ -89,7 +89,7 @@ enum e_impact_sound_scale_type {
 };
 enum e_game_sound_impulse_additional_override_bit { _game_sound_impulse_override_source_type };
 // @address 0x117090 ?passes_the_character_test@c_impact@@SA_NJJPBTreal_point3d@@PBTreal_vector3d@@@Z
-// @address 0x233d00 ?__tls_set_g_impact_globals_allocator@@YAXPAX@Z
+// @address 0x233d00 ?__tls_set_g_game_allegiance_globals_allocator@@YAXPAX@Z
 // @address 0x1fca48 ?data_delete_all@@YAXPAUs_data_array@@@Z
 // @address 0x1fccf8 ?data_set_new_base_address@@YAXPAPAUs_data_array@@PAU1@@Z
 // @address 0x267228 ?disconnect_from_impacts@c_havok_component@@QAAXXZ
@@ -97,7 +97,7 @@ enum e_game_sound_impulse_additional_override_bit { _game_sound_impulse_override
 // @address 0x102468 ?matrix4x3_inverse@@YAXPBUreal_matrix4x3@@PAU1@@Z
 // @address 0xa9e58 ?object_get_origin@@YAPATreal_point3d@@JPAT1@@Z
 // @address 0xbdc38 ?matrix4x3_transform_point@@YAPATreal_point3d@@PBUreal_matrix4x3@@PBT1@PAT1@@Z
-// @address 0x2593e8 ?__tls_set_g_device_groups_data_allocator@@YAXPAX@Z
+// @address 0x2593e8 ?__tls_set_g_impact_data_allocator@@YAXPAX@Z
 // @address 0x94740 ?data_iterator_next@@YAPAXPAUs_data_iterator@@@Z
 // @address 0xbac50 ?datum_new@@YAJPAUs_data_array@@@Z
  
@@ -322,15 +322,15 @@ void c_havok_component::add_impact(long impact_index)
     impacts_impact_array_add_impact(m_impact_array_index, impact_index);
 }
 
-void __tls_set_g_impact_globals_allocator(void *allocator)
+void __tls_set_g_game_allegiance_globals_allocator(void *allocator)
 {
     tls_game_allegiance_globals_set((s_game_allegiance_globals *)allocator);
 }
 
 
 
-// @address 0x2438f0 ?__tls_set_g_impact_data_allocator@@YAXPAX@Z
-void __tls_set_g_impact_data_allocator(void *object)
+// @address 0x2438f0 ?__tls_set_g_effect_location_data_allocator@@YAXPAX@Z
+void __tls_set_g_effect_location_data_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&g_effect_location_data, (s_data_array *)object);
 }
@@ -376,8 +376,8 @@ void impacts_notify_object_deleted(long object_index)
     }
 }
 
-// @address 0x259418 __tls_set_g_impacts_globals_allocator
-extern "C" void __tls_set_g_impacts_globals_allocator(void *address)
+// @address 0x259418 __tls_set_g_impact_globals_allocator
+void __tls_set_g_impact_globals_allocator(void *address)
 {
     g_impacts_globals = (impacts_globals_type *)address;
 }
@@ -447,10 +447,10 @@ bool impacts_score_compare(long first, long second, void *)
         ((c_impact *)(TLS_IMPACT_DATA->data + (unsigned short)second * sizeof(c_impact)))->score;
 }
 
-// @address 0x476068 ?__tls_set_g_impact_array_data_allocator@@YAXPAX@Z
-void __tls_set_g_impact_array_data_allocator(void *object)
+// @address 0x476068 ?__tls_set_g_particle_emitter_gpu_proxy_allocator@@YAXPAX@Z
+void __tls_set_g_particle_emitter_gpu_proxy_allocator(void *object)
 {
-    data_set_new_base_address((s_data_array **)&g_particle_gpu_block_data, (s_data_array *)object);
+    data_set_new_base_address((s_data_array **)&g_particle_emitter_gpu_proxy_data, (s_data_array *)object);
 }
 
 static __forceinline long impacts_seconds_to_ticks_round(float seconds)
@@ -959,7 +959,7 @@ template<>
 void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_impact_data_allocator>::allocate(unsigned int size, const char *name)
 {
-    int member_index = g_restricted_regions[1].add_member((const char *)name, "", size, 0, __tls_set_g_device_groups_data_allocator, 0, 0);
+    int member_index = g_restricted_regions[1].add_member((const char *)name, "", size, 0, __tls_set_g_impact_data_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[1].get_member_offset(member_index);
     data_set_new_base_address((s_data_array **)&TLS_IMPACT_DATA, (s_data_array *)(g_restricted_address[1] + offset));
     m_member_index = member_index;
@@ -992,41 +992,41 @@ void *t_restricted_allocation_manager<k_region_index, k_adopt_function, k_post_c
     return g_restricted_address[k_region_index] + g_restricted_regions[k_region_index].get_member_offset(m_member_index);
 }
 template void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    __tls_set_g_impacts_globals_allocator>::reserve_memory(const char *, const char *, unsigned int, long);
-// @address 0x25ba08 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impacts_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
-// @address 0x25baa8 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impacts_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+    __tls_set_g_impact_globals_allocator>::reserve_memory(const char *, const char *, unsigned int, long);
+// @address 0x25ba08 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
+// @address 0x25baa8 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_impacts_globals_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_impact_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
-// @address 0x476ac8 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_array_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x476ac8 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_particle_emitter_gpu_proxy_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
 void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    __tls_set_g_impact_array_data_allocator>::allocate(unsigned int size, const char *name)
+    __tls_set_g_particle_emitter_gpu_proxy_allocator>::allocate(unsigned int size, const char *name)
 {
-    long member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_impact_array_data_allocator, 0, 0);
+    long member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_particle_emitter_gpu_proxy_allocator, 0, 0);
     void *address = restricted_region_get_member_address(2, member_index);
-    data_set_new_base_address(&g_particle_gpu_block_data, (s_data_array *)address);
+    data_set_new_base_address(&g_particle_emitter_gpu_proxy_data, (s_data_array *)address);
     m_member_index = member_index;
     m_thread_id = g_registered_thread_index;
     return restricted_region_get_member_address(2, m_member_index);
 }
 
-// @address 0x476b68 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_array_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x476b68 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_particle_emitter_gpu_proxy_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
 void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    __tls_set_g_impact_array_data_allocator>::deallocate(void *address)
+    __tls_set_g_particle_emitter_gpu_proxy_allocator>::deallocate(void *address)
 {
-    g_particle_gpu_block_data = 0;
+    g_particle_emitter_gpu_proxy_data = 0;
     restricted_region_free_member(2, m_member_index);
 }
 
-// @address 0x1258a8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impacts_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x1258a8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
 void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    __tls_set_g_impacts_globals_allocator>::deallocate(void *address)
+    __tls_set_g_impact_globals_allocator>::deallocate(void *address)
 {
     long value = m_member_index;
     g_impacts_globals = 0;

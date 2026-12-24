@@ -79,7 +79,7 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
     &__tls_set_g_game_save_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = restricted_memory_register_member(&g_restricted_regions[1], name, type, size, 0, __tls_set_g_main_time_globals_allocator, 0, 0);
+  int member_index = restricted_memory_register_member(&g_restricted_regions[1], name, type, size, 0, __tls_set_g_game_save_globals_allocator, 0, 0);
   unsigned int offset = restricted_region_get_member_offset(1, member_index);
   void *address = restricted_region_get_base_address(1) + offset;
   int owner = get_current_thread_index();

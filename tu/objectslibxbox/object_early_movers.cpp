@@ -188,7 +188,7 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
   // match: 0x345c38: value range assumption guides branch lowering
   __assume(alignment_bits == 0);
   int member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, alignment_bits,
-      __tls_set_g_object_scripting_state_allocator, 0, 0);
+      __tls_set_g_object_early_movers_globals_allocator, 0, 0);
   unsigned int offset = restricted_region_get_member_offset(3, member_index);
   void *address = restricted_region_get_base_address(3) + offset;
   int owner = get_current_thread_index();
@@ -764,7 +764,7 @@ void object_early_mover_delete(long object_index)
         }
     }
 }
-// @address 0x344a78 ?__tls_set_g_object_scripting_state_allocator@@YAXPAX@Z
+// @address 0x344a78 ?__tls_set_g_object_early_movers_globals_allocator@@YAXPAX@Z
 // @address 0xaceb0 ?matrix3x3_rotation_from_quaternion@@YAPAUreal_matrix3x3@@PAU1@PBUreal_quaternion@@@Z
 // @address 0xaf6d0 ?collision_model_bsp_iterator_new@@YAXPAUcollision_model_bsp_iterator@@PBUs_model_definition@@PBUcollision_model_definition@@PBD@Z
 // @address 0xaf7b0 ?collision_model_bsp_iterator_next@@YA_NPAUcollision_model_bsp_iterator@@@Z

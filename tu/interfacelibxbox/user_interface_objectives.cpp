@@ -35,13 +35,13 @@ const wchar_t k_objectives_line_break[] = { 0x000d, 0x000a, 0x0000, 0x0000 };
 
 static __forceinline scenario *user_interface_objectives_scenario() { return global_scenario; }
 
-void __tls_set_g_objectives_allocator(void *allocation)
+void __tls_set_g_player_control_globals_deterministic_allocator(void *allocation)
 {
     g_player_control_globals_deterministic = (s_player_control_deterministic_globals *)allocation;
 }
 
-// @address 0x4acb68 __tls_set_g_objectives_state_allocator
-void __tls_set_g_objectives_state_allocator(void *address)
+// @address 0x4acb68 __tls_set_g_objectives_allocator
+void __tls_set_g_objectives_allocator(void *address)
 {
     g_objectives_state = (signed char *)address;
 }
@@ -130,7 +130,7 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
   int member_index = restricted_memory_register_member(&g_restricted_regions[1], name, type, size, 0,
-      __tls_set_g_objectives_state_allocator, 0, 0);
+      __tls_set_g_objectives_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[1].get_member_offset(member_index);
   void *address = restricted_region_get_base_address(1) + offset;
   int owner = get_current_thread_index();

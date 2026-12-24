@@ -8,7 +8,7 @@ extern "C" e_game_time_holiday game_time_compute_holiday(void);
 
 float game_time_get_safe_in_seconds();
 void game_time_set_rate_scale_direct(float rate_scale);
-void __tls_set_g_game_time_globals_allocator(void *allocation);
+void __tls_set_g_cinematic_globals_allocator(void *allocation);
 bool game_time_update(float world_seconds_elapsed, float *game_seconds_elapsed_out, long *game_ticks_elapsed_out);
 extern "C" bool game_time_is_paused(void);
 extern "C" void game_time_update_water_ripples(void);

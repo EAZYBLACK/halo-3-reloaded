@@ -203,7 +203,7 @@ template<> void *t_restricted_allocation_manager<1,static_cast<void (*)(void *)>
     unsigned int size, const char *name)
 {
     m_member_index = restricted_region_register_member(1, name, "", size, 0,
-        __tls_set_g_muffin_data_allocator, 0, 0);
+        __tls_set_g_havok_proxy_data_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(1, m_member_index);
 }

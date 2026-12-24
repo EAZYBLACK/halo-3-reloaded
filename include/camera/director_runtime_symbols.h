@@ -21,6 +21,6 @@ extern __declspec(thread) s_player_globals *g_observer_globals;
 template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_director_globals_allocator>::deallocate(void *memory);
 template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_director_camera_scripted_flag_allocator>::deallocate(void *memory);
+    &__tls_set_g_director_camera_scripted_allocator>::deallocate(void *memory);
 
 #endif

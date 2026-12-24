@@ -10,11 +10,11 @@
 struct s_data_array;
 struct s_muffin_definition_piece;
 
-void muffins_update_base_address(void *object);
+void __tls_set_g_muffin_data_allocator(void *object);
 
 // The muffin data allocator (restricted region 3), defined in muffins.cpp.
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &muffins_update_base_address> g_muffin_data_allocator;
+    &__tls_set_g_muffin_data_allocator> g_muffin_data_allocator;
 
 // The muffin data array (thread-local slot; muffins_initialize creates it, "muffin", 10 x 0x1890).
 extern "C" {
@@ -59,7 +59,7 @@ typedef char muffin_datum_object_offset[(offsetof(s_muffin_datum, object_index) 
 #endif
 
 void muffins_dispose();
-void __tls_set_g_muffin_data_allocator(void *object);
+void __tls_set_g_havok_proxy_data_allocator(void *object);
 void muffins_transfer_to_new_object(long old_object_index, long new_object_index);
 bool object_has_muffins(long object_index);
 void muffins_initialize(void);

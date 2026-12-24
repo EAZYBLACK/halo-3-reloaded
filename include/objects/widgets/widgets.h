@@ -16,7 +16,7 @@ void widget_type_new_on_object(long object_index, short type, long definition_in
 void widget_delete_type_datum(long object_index, long datum_index, bool delete_datum);
 void widget_submit_transparent(long widget_index);
 void widgets_render_opaque(long object_index, long entry_point);
-void __tls_set_g_widget_data_allocator(void *allocator);
+void __tls_set_g_flocks_data_allocator(void *allocator);
 void widgets_new(long object_index);
 
 #endif // OBJECTS_WIDGETS_WIDGETS_H

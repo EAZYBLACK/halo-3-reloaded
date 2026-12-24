@@ -315,7 +315,7 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
     &__tls_set_g_game_allegiance_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, 0, __tls_set_g_impact_globals_allocator,
+  int member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, 0, __tls_set_g_game_allegiance_globals_allocator,
       0, 0);
   unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
   void *address = g_restricted_address[3] + offset;

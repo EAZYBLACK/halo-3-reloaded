@@ -203,7 +203,7 @@ void *t_restricted_allocation_manager<1,
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
   int member_index = restricted_memory_register_member(
-      &g_restricted_regions[1], name, type, size, 0, __tls_set_g_observer_gamestate_globals_allocator, 0, 0);
+      &g_restricted_regions[1], name, type, size, 0, __tls_set_g_sound_class_data_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[1].get_member_offset(member_index);
   void *address = restricted_region_get_base_address(1) + offset;
   int owner = get_current_thread_index();

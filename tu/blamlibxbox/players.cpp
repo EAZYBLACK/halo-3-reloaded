@@ -1316,7 +1316,7 @@ template<>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_data_allocator>::allocate(unsigned int size, const char *name)
 {
-  int member_index = g_restricted_regions[3].add_member(name, "", size, 0, __tls_set_g_actor_data_allocator, 0, 0);
+  int member_index = g_restricted_regions[3].add_member(name, "", size, 0, __tls_set_g_player_data_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
   data_set_new_base_address(&player_data, (s_data_array *)(g_restricted_address[3] + offset));
   m_member_index = member_index;

@@ -105,10 +105,10 @@ extern "C" unsigned long g_particle_default_used_states;
 extern "C" char k_particle_emitter_array_name[];
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
-void __tls_set_g_object_list_data_allocator(void *object);
+void __tls_set_g_memory_pool_allocator(void *object);
 void __tls_set_g_particle_system_data_array_allocator(void *allocation);
 extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_object_list_data_allocator> g_particle_allocator;
+    &__tls_set_g_memory_pool_allocator> g_particle_allocator;
 extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_particle_system_data_array_allocator> g_particle_system_allocator;
 

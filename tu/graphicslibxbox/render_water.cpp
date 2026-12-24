@@ -277,7 +277,7 @@ typedef unsigned int uint;
 typedef char water_ripple_definition_size[(sizeof(s_water_ripple_definition) == 0x4c) ? 1 : -1];
 typedef char water_ripple_foam_radius_offset[(offsetof(s_water_ripple_definition, foam_out_radius) == 0x3c) ? 1 : -1];
 
-void __tls_set_g_water_interaction_event_allocator(void *address)
+void __tls_set_g_interaction_ripples_allocator(void *address)
 {
     g_water_interaction_data_address = (s_water_interaction_data *)address;
 }
@@ -636,28 +636,28 @@ void c_water_renderer::ripple_slope()
 }
 
 
-// @address 0x346730 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_water_interaction_event_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
+// @address 0x346730 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_interaction_ripples_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
 void *t_restricted_allocation_manager<
     1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_water_interaction_event_allocator>::reserve_memory(
+    &__tls_set_g_interaction_ripples_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     // match: 0x346730: add_member gets alignment_bits re-materialized as li r7,0 instead of the incoming r7
     __assume(alignment_bits == 0);
-    long index = g_restricted_regions[1].add_member(name, type, size, alignment_bits, __tls_set_g_water_interaction_event_allocator, 0, 0);
+    long index = g_restricted_regions[1].add_member(name, type, size, alignment_bits, __tls_set_g_interaction_ripples_allocator, 0, 0);
     void *address = restricted_region_get_member_address(1, index);
-    __tls_set_g_water_interaction_event_allocator(address);
+    __tls_set_g_interaction_ripples_allocator(address);
     m_member_index = index;
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(1, m_member_index);
 }
 
-// @address 0x3467d0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_water_interaction_event_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x3467d0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_interaction_ripples_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
 void *t_restricted_allocation_manager<
     1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_water_interaction_event_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_interaction_ripples_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
@@ -705,13 +705,13 @@ void *t_restricted_allocation_manager<
     __assume(alignment_bits == 0);
 #if !defined(_XBOX) || defined(__clang__)
     long index = g_restricted_regions[3].add_member(name, type, size, alignment_bits,
-        __tls_set_g_main_render_timing_data_allocator,
+        __tls_set_g_water_interaction_event_allocator,
         &water_interaction_events_pre_overwrite, &water_interaction_events_post_copy);
 #else
-    long index = g_restricted_regions[3].add_member(name, type, size, alignment_bits, __tls_set_g_main_render_timing_data_allocator, 0, 0);
+    long index = g_restricted_regions[3].add_member(name, type, size, alignment_bits, __tls_set_g_water_interaction_event_allocator, 0, 0);
 #endif
     void *address = restricted_region_get_member_address(3, index);
-    __tls_set_g_main_render_timing_data_allocator(address);
+    __tls_set_g_water_interaction_event_allocator(address);
     m_member_index = index;
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(3, m_member_index);

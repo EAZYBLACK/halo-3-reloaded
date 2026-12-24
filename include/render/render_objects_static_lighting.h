@@ -32,7 +32,6 @@ extern "C" void render_object_initialize_setup(s_render_objects_static_lighting_
 
 struct s_geometry_sample;
 
-extern "C" void render_objects_set_cached_base_address(void *object);
 extern "C" void render_objects_apply_cinematic_lighting(long object_index, render_lighting *lighting);
 extern "C" bool render_objects_sample_lighting(long object_index, bool flag, s_geometry_sample *sample, long unused);
 extern "C" void render_objects_refresh_lighting(long cached_index, long object_index, float value);

@@ -16,13 +16,13 @@
 #include "memory/data_types.h"
 #include "gpu_particle/contrail_update_shader_pair.h"
 // @address 0x2cc1b8 ?evaluate@?$c_editable_property@Vc_light_volume_states@@@@QBAMPBVc_light_volume_states@@@Z
-// @address 0x243908 ?__tls_set_g_contrail_location_allocator@@YAXPAX@Z
-// @address 0x2cc9f0 ?__tls_set_g_contrail_profile_allocator@@YAXPAX@Z
-// @address 0x4760e0 ?__tls_set_g_contrail_allocator@@YAXPAX@Z
-// @address 0x56cbc8 ?__tls_set_g_contrail_system_allocator@@YAXPAX@Z
-// @address 0x2ca650 ?__tls_set_g_decal_array_allocator@@YAXPAX@Z
-// @address 0x2cb790 ?__tls_set_g_hs_thread_non_deterministic_data_allocator@@YAXPAX@Z
-// @address 0x2c9e70 ?__tls_set_g_object_list_header_data_allocator@@YAXPAX@Z
+// @address 0x243908 ?__tls_set_g_effect_lightprobe_slot_data_allocator@@YAXPAX@Z
+// @address 0x2cc9f0 ?__tls_set_g_beam_location_allocator@@YAXPAX@Z
+// @address 0x4760e0 ?__tls_set_g_particle_emitter_gpu_data_array_allocator@@YAXPAX@Z
+// @address 0x56cbc8 ?__tls_set_g_tracking_data_allocator@@YAXPAX@Z
+// @address 0x2ca650 ?__tls_set_g_contrail_location_allocator@@YAXPAX@Z
+// @address 0x2cb790 ?__tls_set_g_contrail_profile_allocator@@YAXPAX@Z
+// @address 0x2c9e70 ?__tls_set_g_contrail_system_allocator@@YAXPAX@Z
 // @address 0x1fca48 ?data_delete_all@@YAXPAUs_data_array@@@Z
 // @address 0x1fc628 ?data_new@@YAPAUs_data_array@@PBDJJJPAVc_allocation_base@@@Z
 // @address 0x1fccf8 ?data_set_new_base_address@@YAXPAPAUs_data_array@@PAU1@@Z
@@ -91,7 +91,7 @@
 #include "math/real_math.h"
 #include "scenario/scenario_resource_registry.h"
 
-void __tls_set_g_contrail_location_allocator(void *object)
+void __tls_set_g_effect_lightprobe_slot_data_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&g_effect_lightprobe_slot_data, (s_data_array *)object);
 }
@@ -499,8 +499,8 @@ void c_contrail_location::frame_advance(float delta_time)
     set_should_frame_advance(should_frame_advance);
 }
 
-// @address 0x2cac30 contrail_set_base_address
-extern "C" void contrail_set_base_address(void *object)
+// @address 0x2cac30 __tls_set_g_contrail_allocator
+void __tls_set_g_contrail_allocator(void *object)
 {
     data_set_new_base_address(&g_contrail_data_array, (s_data_array *)object);
 }
@@ -666,7 +666,7 @@ float c_editable_property<c_contrail_states>::evaluate(const c_contrail_states *
 template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_system_allocator>::allocate(unsigned int size, const char *name)
 {
-    long member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_object_list_header_data_allocator, 0, 0);
+    long member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_contrail_system_allocator, 0, 0);
     data_set_new_base_address(&g_contrail_system_data, (s_data_array *)restricted_region_get_member_address(2, member_index));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
@@ -685,7 +685,7 @@ template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>
 template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_location_allocator>::allocate(unsigned int size, const char *name)
 {
-    long member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_decal_array_allocator, 0, 0);
+    long member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_contrail_location_allocator, 0, 0);
     data_set_new_base_address(&g_contrail_location_data, (s_data_array *)restricted_region_get_member_address(2, member_index));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
@@ -704,7 +704,7 @@ template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>
 template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_allocator>::allocate(unsigned int size, const char *name)
 {
-    long member_index = g_restricted_regions[2].add_member(name, "", size, 0, contrail_set_base_address, 0, 0);
+    long member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_contrail_allocator, 0, 0);
     data_set_new_base_address(&g_contrail_data_array, (s_data_array *)restricted_region_get_member_address(2, member_index));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
@@ -723,7 +723,7 @@ template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>
 template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_profile_allocator>::allocate(unsigned int size, const char *name)
 {
-    long member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_hs_thread_non_deterministic_data_allocator, 0, 0);
+    long member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_contrail_profile_allocator, 0, 0);
     data_set_new_base_address(&g_contrail_profile_data, (s_data_array *)restricted_region_get_member_address(2, member_index));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
@@ -738,7 +738,7 @@ template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>
     restricted_region_free_member(2, m_member_index);
 }
 
-void __tls_set_g_contrail_profile_allocator(void *object)
+void __tls_set_g_beam_location_allocator(void *object)
 {
     data_set_new_base_address(&g_beam_location_data, (s_data_array *)object);
 }
@@ -760,12 +760,12 @@ void *particle_emitter_gpu_try_and_get(int handle)
     return result;
 }
 
-void __tls_set_g_contrail_allocator(void *object)
+void __tls_set_g_particle_emitter_gpu_data_array_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&g_particle_emitter_gpu_data, (s_data_array *)object);
 }
 
-void __tls_set_g_contrail_system_allocator(void *object)
+void __tls_set_g_tracking_data_allocator(void *object)
 {
     data_set_new_base_address(&tracking_data, (s_data_array *)object);
 }
@@ -786,21 +786,21 @@ void c_contrail_system::frame_advance(float delta_time)
 }
 
 
-// @address 0x476b88 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_particle_emitter_gpu_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x476b88 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_particle_emitter_gpu_data_array_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_particle_emitter_gpu_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_particle_emitter_gpu_data_array_allocator>::allocate(unsigned int size, const char *name)
 {
     long member_index = restricted_memory_register_member(&g_restricted_regions[2], name, "", size, 0,
-        __tls_set_g_contrail_allocator, 0, 0);
+        __tls_set_g_particle_emitter_gpu_data_array_allocator, 0, 0);
     data_set_new_base_address((s_data_array **)&g_particle_emitter_gpu_data,
         (s_data_array *)restricted_region_get_member_address(2, member_index));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(2, member_index);
 }
-// @address 0x476c28 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_particle_emitter_gpu_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x476c28 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_particle_emitter_gpu_data_array_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_particle_emitter_gpu_allocator>::deallocate(void *address)
+    &__tls_set_g_particle_emitter_gpu_data_array_allocator>::deallocate(void *address)
 {
     g_particle_emitter_gpu_data = 0;
     restricted_region_free_member(2, m_member_index);
@@ -1065,7 +1065,7 @@ t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast
 t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_profile_allocator> g_contrail_profile_allocator;
 t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_particle_emitter_gpu_allocator> g_particle_emitter_gpu_allocator;
+    &__tls_set_g_particle_emitter_gpu_data_array_allocator> g_particle_emitter_gpu_allocator;
 
 
 // @address 0x11bcbd0 g_contrail_system_creation_enabled

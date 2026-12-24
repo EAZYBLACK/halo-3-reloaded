@@ -21,7 +21,7 @@ float actor_destination_tolerance(long actor_index);
 void actor_unit_control_crouch(long player_index, bool value);
 void actor_unit_control_lower_weapon(long player_index, bool value);
 short actor_get_rank(long player_index);
-void __tls_set_g_actor_data_allocator(void *object);
+void __tls_set_g_player_data_allocator(void *object);
 bool actor_set_bring_forward(long unit_index, bool bring_forward, float value, float seconds);
 void actor_attach_unit(long actor_index, long unit_index);
 void actor_set_team(long actor_index, short team);

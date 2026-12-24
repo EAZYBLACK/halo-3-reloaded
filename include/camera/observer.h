@@ -19,8 +19,8 @@ bool valid_world_real_point3d(real_point3d *point);
 void observer_adopt_global_update_list();
 void observer_initialize_for_saved_game(long game_state);
 void observer_initialize_after_load_saved_game(long game_state);
+void __tls_set_g_sound_class_data_allocator(void *allocator);
 void __tls_set_g_observer_gamestate_globals_allocator(void *allocator);
-void __tls_set_g_observer_globals_allocator(void *allocator);
 void observer_validate_camera_command(s_observer_command *command);
 void observer_clear(s_observer *observer);
 void observer_update(float elapsed);
@@ -30,7 +30,7 @@ extern float g_observer_default_field_of_view;
 
 union real_vector3d;
 
-extern "C" void __tls_set_g_observer_globals(void *address);
+void __tls_set_g_observer_globals_allocator(void *address);
 void observer_fix_focus_position_to_safe_position(long object_index, union real_point3d * point, long first_ignore,
     long second_ignore, union real_point3d const * origin);
 extern "C" void observer_fix_point_for_collision(real_point3d *point, const real_vector3d *direction, const real_point3d *start, float distance, float radius);

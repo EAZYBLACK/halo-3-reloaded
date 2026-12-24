@@ -344,10 +344,10 @@ void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static
 }
 
 
-// @address 0x3467e8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_water_interaction_event_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x3467e8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_interaction_ripples_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
 void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_water_interaction_event_allocator>::deallocate(void *allocation)
+    &__tls_set_g_interaction_ripples_allocator>::deallocate(void *allocation)
 {
     long member_index = m_member_index;
     g_water_interaction_data_address = 0;

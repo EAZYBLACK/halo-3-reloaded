@@ -167,7 +167,7 @@ enum e_bink_playback_vertex_index
 typedef t_restricted_allocation_manager<1,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
-    &__tls_set_g_trigger_activations_allocator> t_bink_restricted_allocation_manager;
+    &__tls_set_g_bink_globals_allocator> t_bink_restricted_allocation_manager;
 
 static __forceinline void bink_critical_section_leave(long index)
 {
@@ -223,7 +223,7 @@ void bink_get_memory_available(const char *path, bool flag)
 void bink_playback_initialize()
 {
     g_game_state_procs.entries[1].handler = &g_bink_game_state_listener;
-    int *prediction_frames = (int *)g_trigger_activations_allocation.reserve_memory("bink game state", 0, 8, 0);
+    int *prediction_frames = (int *)g_bink_globals_allocator.reserve_memory("bink game state", 0, 8, 0);
     *prediction_frames = 0;
     int **tls = &g_bink_prediction_frames;
     *tls = prediction_frames;
@@ -1700,4 +1700,4 @@ extern "C" void bink_playback_bind_frame_textures(long index)
     c_rasterizer::set_alpha_blend_mode(alpha_blend_mode);
 }
 
-t_bink_restricted_allocation_manager g_trigger_activations_allocation;
+t_bink_restricted_allocation_manager g_bink_globals_allocator;

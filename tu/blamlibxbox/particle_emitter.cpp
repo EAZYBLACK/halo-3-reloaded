@@ -125,7 +125,7 @@ extern "C" unsigned short particle_emitter_clear_particles(c_particle_emitter *e
     emitter->m_particle_cpu_count = 0;
     emitter->m_particle_list_head = -1;
     s_particle_emitter_gpu_block *gpu =
-        &((s_particle_emitter_gpu_block *)g_particle_gpu_block_data->data)[datum_index_to_absolute_index(emitter->m_gpu_index)];
+        &((s_particle_emitter_gpu_block *)g_particle_emitter_gpu_proxy_data->data)[datum_index_to_absolute_index(emitter->m_gpu_index)];
     unsigned short result = gpu->particle_count;
     particle_block_delete_element(gpu->row_head, true);
     gpu->row_head = -1;
@@ -230,8 +230,8 @@ void following_camera_deterministic(long index, real_point3d *point, real_vector
 
 
 
-// @address 0x316368 ?particle_emitter_set_array_address@@YAXPAX@Z
-void particle_emitter_set_array_address(void *object)
+// @address 0x316368 ?__tls_set_g_particle_emitter_data_array_allocator@@YAXPAX@Z
+void __tls_set_g_particle_emitter_data_array_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&g_particle_emitter_data, (s_data_array *)object);
 }
@@ -239,12 +239,12 @@ void particle_emitter_set_array_address(void *object)
 
 
 
-// @address 0x316380 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?particle_emitter_set_array_address@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x316380 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_particle_emitter_data_array_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<> void *t_restricted_allocation_manager<2,
-    static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &particle_emitter_set_array_address>::allocate(
+    static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &__tls_set_g_particle_emitter_data_array_allocator>::allocate(
     unsigned int size, const char *name)
 {
-    int index = restricted_memory_register_member(&g_restricted_regions[2], name, "", size, 0, particle_emitter_set_array_address, 0, 0);
+    int index = restricted_memory_register_member(&g_restricted_regions[2], name, "", size, 0, __tls_set_g_particle_emitter_data_array_allocator, 0, 0);
     data_set_new_base_address((s_data_array **)&g_particle_emitter_data, (s_data_array *)restricted_region_get_member_address(2, index));
     m_member_index = index;
     m_thread_id = g_registered_thread_index;
@@ -257,7 +257,7 @@ static __forceinline c_particle_emitter *particle_emitter_get(long index)
 
 static __forceinline s_particle_emitter_gpu_block *particle_emitter_gpu_get(long index)
 {
-    return &((s_particle_emitter_gpu_block *)g_particle_gpu_block_data->data)[datum_index_to_absolute_index(index)];
+    return &((s_particle_emitter_gpu_block *)g_particle_emitter_gpu_proxy_data->data)[datum_index_to_absolute_index(index)];
 }
 
 
@@ -278,7 +278,7 @@ extern "C" long particle_emitter_new(unsigned char type, long location_index, lo
         emitter->m_location_index = location_index;
         emitter->m_definition_index = unit_index;
         long source = ((c_particle_location *)g_particle_location_data_array->data)[datum_index_to_absolute_index(location_index)].system_index;
-        long gpu_index = datum_new(g_particle_gpu_block_data);
+        long gpu_index = datum_new(g_particle_emitter_gpu_proxy_data);
         s_particle_emitter_gpu_block *gpu = particle_emitter_gpu_get(gpu_index);
         gpu->system_index = source;
         gpu->emitter_def_index = unit_index;
@@ -560,7 +560,7 @@ void c_particle_emitter::spawn_particle(class c_particle_state_list *state_list,
     {
         unsigned short gpu_index = (unsigned short)emitter->m_gpu_index;
         particle->m_gpu_address = particle_block_queue_gpu_particle(
-            &((s_particle_emitter_gpu_block *)g_particle_gpu_block_data->data)[gpu_index], type, particle, scale, false);
+            &((s_particle_emitter_gpu_block *)g_particle_emitter_gpu_proxy_data->data)[gpu_index], type, particle, scale, false);
     }
 }
 

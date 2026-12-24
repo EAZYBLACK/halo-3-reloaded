@@ -277,20 +277,21 @@ void object_broadphase_dispose_from_old_structure_bsp(unsigned long)
 
 // @address 0x1ca650 ?get_singleton_instance@phys_thread_memory@@SAAAV1@XZ
 
-void __tls_set_g_object_broadphase_allocator(void *allocator)
+void __tls_set_g_object_globals_allocator(void *allocator)
 {
     object_runtime_globals_set((s_object_globals *)allocator);
 }
 
-// @address 0x3369a8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$1?object_broadphase_post_copy_fixup@@YAXPAX@Z$1?__tls_set_g_object_broadphase_allocator@@YAX0@Z@@UAAXPAX@Z
+void __tls_set_g_object_broadphase_allocator(void *object);
 
+// @address 0x3491b8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$1?object_broadphase_post_copy_fixup@@YAXPAX@Z$1?__tls_set_g_object_broadphase_allocator@@YAX0@Z@@UAAXPAX@Z
 template<>
 void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), &object_broadphase_post_copy_fixup,
     &__tls_set_g_object_broadphase_allocator>::deallocate(
     void *allocation)
 {
     long member_index = m_member_index;
-    __tls_set_g_object_broadphase_allocator(0);
+    g_object_broadphase = 0;
     restricted_region_free_member(3, member_index);
 }
 

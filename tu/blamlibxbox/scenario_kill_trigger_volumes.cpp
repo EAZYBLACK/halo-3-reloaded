@@ -95,7 +95,7 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
     const char *name_str, const char *type_str, unsigned int size, long alignment_bits)
 {
   c_restricted_memory *region = &g_restricted_regions[1];
-  int member_index = restricted_memory_register_member(region, name_str, type_str, size, 0, __tls_set_g_spawner_globals_allocator, 0, 0);
+  int member_index = restricted_memory_register_member(region, name_str, type_str, size, 0, __tls_set_g_scenario_kill_trigger_volumes_state_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[1].get_member_offset(member_index);
   void *address = restricted_region_get_base_address(1) + offset;
   int owner = get_current_thread_index();

@@ -60,7 +60,7 @@ struct squad_definition;
 struct squad_group_squad_iterator;
 
 extern "C" bool squad_test_area_type(short area_type, area_definition *area);
-extern "C" void __tls_set_g_squad_data_allocator(void *object);
+void __tls_set_g_squad_data_allocator(void *object);
 void squad_new(squad_definition *definition);
 short squad_placement_find_seat(long p0, short p1, long * p2, short * p3);
 long squad_placement_find_vehicle(short vehicle_type, short seat_type, long first_vehicle, short * vehicle_seat_index);

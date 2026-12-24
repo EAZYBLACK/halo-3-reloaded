@@ -349,7 +349,7 @@ namespace {
 static __forceinline long restricted_region_add_leaf_member(const char *name, unsigned int size)
 {
     long member_index = restricted_memory_register_member(&g_restricted_regions[3], name, "", size, 0,
-        __tls_set_g_decal_system_allocator, 0, 0);
+        __tls_set_g_leaf_system_data_allocator, 0, 0);
     void *address = restricted_region_get_member_address(3, member_index);
     data_set_new_base_address(&g_leaf_system_data, (s_data_array *)address);
     return member_index;
@@ -374,8 +374,8 @@ template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>
     restricted_region_free_member(3, m_member_index);
 }
 
-// @address 0x563ef0 ?__tls_set_g_leaf_system_data_allocator@@YAXPAX@Z
-void __tls_set_g_leaf_system_data_allocator(void *address)
+// @address 0x563ef0 ?__tls_set_g_squad_group_data_allocator@@YAXPAX@Z
+void __tls_set_g_squad_group_data_allocator(void *address)
 {
     data_set_new_base_address((s_data_array **)&g_ai_squad_group_data, (s_data_array *)address);
 }

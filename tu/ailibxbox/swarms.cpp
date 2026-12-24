@@ -85,10 +85,10 @@ extern "C" {
 // @address 0x1201fbc g_swarm_spawners
 // @address 0x1202080 g_swarm_nondeterministic_counter
 // @flags /TP /O2 /Oc
-// @address 0x236f88 ?__tls_set_g_spawner_globals_allocator@@YAXPAX@Z
+// @address 0x236f88 ?__tls_set_g_scenario_kill_trigger_volumes_state_allocator@@YAXPAX@Z
 // @address 0x541800 swarm_spawner_new_from_defintion
 // @address 0x1e6a08 ?restricted_region_free_member@@YAXJJ@Z
-// @address 0x53e418 ?__tls_set_g_light_render_data_allocator@@YAXPAX@Z
+// @address 0x53e418 ?__tls_set_g_spawner_globals_allocator@@YAXPAX@Z
 
 __declspec(thread) s_data_array *g_swarm_data;
 __declspec(thread) s_swarm_spawner *g_swarm_spawners;
@@ -99,7 +99,7 @@ struct s_scenario_object_block {
     TAG_POINTER(char) address;
 };
 
-void __tls_set_g_spawner_globals_allocator(void *allocator)
+void __tls_set_g_scenario_kill_trigger_volumes_state_allocator(void *allocator)
 {
     g_scenario_kill_trigger_volumes_state = (s_kill_trigger_volume_runtime_state *)allocator;
 }
@@ -231,7 +231,7 @@ void *t_restricted_allocation_manager<1,
 {
     // match: 0x542220: assume materializes the alignment_bits argument as li r7,0 for add_member
     __assume(alignment_bits == 0);
-    m_member_index = restricted_region_register_member(1, name, type, size, alignment_bits, __tls_set_g_light_render_data_allocator, 0, 0);
+    m_member_index = restricted_region_register_member(1, name, type, size, alignment_bits, __tls_set_g_spawner_globals_allocator, 0, 0);
     m_thread_id = g_registered_thread_index;
     return restricted_region_get_member_address(1, m_member_index);
 }

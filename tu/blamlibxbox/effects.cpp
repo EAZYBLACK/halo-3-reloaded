@@ -132,7 +132,7 @@ const float k_random_word_normalization = 0.000015259022f;
 // @address 0x8e6404 g_effect_budget_limits
 // @address 0x1201f90 g_light_volume_system_data
 // @address 0x1201f94 g_beam_system_data
-// @address 0x1201fa4 g_particle_gpu_block_data
+// @address 0x1201fa4 g_particle_emitter_gpu_proxy_data
 // @address 0x1201fe4 g_light_volume_gpu_data
 // @address 0x1201fe8 g_beam_gpu_data
 // @address 0x1201ff4 g_light_volume_location_data
@@ -160,8 +160,8 @@ __declspec(thread) s_effect_counts *g_effect_counts;
 // @address 0x243738 ?set_bit@?$c_synchronized_bitvector@$0CAA@@@QAAXJ_N@Z
 // @address 0x2457b8 ?effect_detach@@YAXJ@Z
 // @address 0x24bad0 ?effect_location_find_next_of_type@@YAJPBUeffect_datum@@JF@Z
-// @address 0x24d4b8 ?reserve_memory@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_havok_game_state_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
-// @address 0x24d590 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_player_control_globals_deterministic_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
+// @address 0x24d4b8 ?reserve_memory@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_effect_lightprobe_data_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
+// @address 0x24d590 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_effect_counts_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 #include "cseries/crt_xdk.h"
 #include <ppcintrinsics.h>
 #include <string.h>
@@ -391,8 +391,8 @@ const event_datum *effect_get_event(const effect_datum *effect, long event_count
     }
     return event;
 }
-// @address 0x23f1e8 ?__tls_set_g_effect_lightprobe_slot_data_allocator@@YAXPAX@Z
-void __tls_set_g_effect_lightprobe_slot_data_allocator(void *object)
+// @address 0x23f1e8 ?__tls_set_g_decal_system_allocator@@YAXPAX@Z
+void __tls_set_g_decal_system_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&g_decal_system_data, (s_data_array *)object);
 }
@@ -403,9 +403,9 @@ void __tls_set_g_effect_lightprobe_slot_data_allocator(void *object)
 namespace {
 static __forceinline long restricted_region_add_effect_member(const char *name, const char *type, unsigned int size, long alignment)
 {
-    long member = g_restricted_regions[3].add_member(name, type, size, alignment, __tls_set_g_prop_data_allocator, 0, 0);
+    long member = g_restricted_regions[3].add_member(name, type, size, alignment, __tls_set_g_effect_data_allocator, 0, 0);
     void *address = restricted_region_get_member_address(3, member);
-    __tls_set_g_prop_data_allocator(address);
+    __tls_set_g_effect_data_allocator(address);
     return member;
 }
 static __forceinline long restricted_region_add_event_member(const char *name, const char *type, unsigned int size, long alignment)
@@ -417,14 +417,14 @@ static __forceinline long restricted_region_add_event_member(const char *name, c
 }
 static __forceinline long effects_restricted_region_add_effect_location_member(const char *name, const char *type, unsigned int size, long alignment)
 {
-    long member = g_restricted_regions[3].add_member(name, type, size, alignment, __tls_set_g_impact_data_allocator, 0, 0);
+    long member = g_restricted_regions[3].add_member(name, type, size, alignment, __tls_set_g_effect_location_data_allocator, 0, 0);
     void *address = restricted_region_get_member_address(3, member);
     data_set_new_base_address((s_data_array **)&g_effect_location_data, (s_data_array *)address);
     return member;
 }
 static __forceinline long effects_restricted_region_add_contrail_location_member(const char *name, const char *type, unsigned int size, long alignment)
 {
-    long member = g_restricted_regions[3].add_member(name, type, size, alignment, __tls_set_g_contrail_location_allocator, 0, 0);
+    long member = g_restricted_regions[3].add_member(name, type, size, alignment, __tls_set_g_effect_lightprobe_slot_data_allocator, 0, 0);
     void *address = restricted_region_get_member_address(3, member);
     data_set_new_base_address((s_data_array **)&g_effect_lightprobe_slot_data, (s_data_array *)address);
     return member;
@@ -439,14 +439,14 @@ static __forceinline long restricted_region_add_message_member(const char *name,
 }
 static __forceinline long effects_restricted_region_add_counts_member(const char *name, const char *type, unsigned int size, long alignment)
 {
-    long member = g_restricted_regions[2].add_member(name, type, size, alignment, __tls_set_g_havok_game_state_allocator, 0, 0);
+    long member = g_restricted_regions[2].add_member(name, type, size, alignment, __tls_set_g_effect_lightprobe_data_allocator, 0, 0);
     void *address = restricted_region_get_member_address(2, member);
     g_effect_lightprobe_memory = static_cast<s_effect_lightprobe *>(address);
     return member;
 }
 static __forceinline long effects_restricted_region_add_effect_counts_member(const char *name, const char *type, unsigned int size, long alignment)
 {
-    long member = g_restricted_regions[1].add_member(name, type, size, alignment, __tls_set_g_player_control_globals_deterministic_allocator, 0, 0);
+    long member = g_restricted_regions[1].add_member(name, type, size, alignment, __tls_set_g_effect_counts_allocator, 0, 0);
     void *address = restricted_region_get_member_address(1, member);
     g_effect_counts = (s_effect_counts *)address;
     return member;
@@ -508,7 +508,7 @@ __forceinline void c_particle_emitter::dispose_from_game() { g_particle_emitter_
 
 __forceinline void c_particle_system::dispose_from_game() {
     g_particle_emitter_gpu_data = 0;
-    g_particle_gpu_block_data = 0;
+    g_particle_emitter_gpu_proxy_data = 0;
     c_particle_location::dispose_from_game();
     c_particle_emitter::dispose_from_game();
     g_particle_data = 0;
@@ -628,49 +628,49 @@ template<> void t_restricted_allocation_manager<3, static_cast<field_proc_t>(0),
 {
     free_memory();
 }
-// @address 0x24d338 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_impact_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x24d338 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_effect_location_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<> void *t_restricted_allocation_manager<3, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
-    &__tls_set_g_impact_data_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_effect_location_data_allocator>::allocate(unsigned int size, const char *name)
 {
     m_member_index = effects_restricted_region_add_effect_location_member(name, "", size, 0);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(3, m_member_index);
 }
 template<> __forceinline void t_restricted_allocation_manager<3, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
-    &__tls_set_g_impact_data_allocator>::free_memory()
+    &__tls_set_g_effect_location_data_allocator>::free_memory()
 {
     g_effect_location_data = 0;
     restricted_region_free_member(3, m_member_index);
 }
-// @address 0x24d3d8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_impact_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x24d3d8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_effect_location_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<3, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
-    &__tls_set_g_impact_data_allocator>::deallocate(void *allocation)
+    &__tls_set_g_effect_location_data_allocator>::deallocate(void *allocation)
 {
     free_memory();
 }
-// @address 0x24d3f8 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_contrail_location_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x24d3f8 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_effect_lightprobe_slot_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<> void *t_restricted_allocation_manager<3, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
-    __tls_set_g_contrail_location_allocator>::allocate(unsigned int size, const char *name)
+    __tls_set_g_effect_lightprobe_slot_data_allocator>::allocate(unsigned int size, const char *name)
 {
     m_member_index = effects_restricted_region_add_contrail_location_member(name, "", size, 0);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(3, m_member_index);
 }
 template<> __forceinline void t_restricted_allocation_manager<3, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
-    __tls_set_g_contrail_location_allocator>::free_memory()
+    __tls_set_g_effect_lightprobe_slot_data_allocator>::free_memory()
 {
     g_effect_lightprobe_slot_data = 0;
     restricted_region_free_member(3, m_member_index);
 }
-// @address 0x24d498 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_contrail_location_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x24d498 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_effect_lightprobe_slot_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<3, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
-    __tls_set_g_contrail_location_allocator>::deallocate(void *allocation)
+    __tls_set_g_effect_lightprobe_slot_data_allocator>::deallocate(void *allocation)
 {
     free_memory();
 }
-// @address 0x24d4b8 ?reserve_memory@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_havok_game_state_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
+// @address 0x24d4b8 ?reserve_memory@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_effect_lightprobe_data_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<> void *t_restricted_allocation_manager<2, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
-    &__tls_set_g_havok_game_state_allocator>::reserve_memory(const char *name, const char *type, unsigned int size, long alignment)
+    &__tls_set_g_effect_lightprobe_data_allocator>::reserve_memory(const char *name, const char *type, unsigned int size, long alignment)
 {
     // match: 0x24d4b8: value range assumption guides branch lowering
     __assume(alignment == 0);
@@ -678,28 +678,28 @@ template<> void *t_restricted_allocation_manager<2, static_cast<field_proc_t>(0)
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(2, m_member_index);
 }
-// @address 0x24d558 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_havok_game_state_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x24d558 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_effect_lightprobe_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<> void *t_restricted_allocation_manager<2, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
-    &__tls_set_g_havok_game_state_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_effect_lightprobe_data_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 template<> __forceinline void t_restricted_allocation_manager<2, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
-    &__tls_set_g_havok_game_state_allocator>::free_memory()
+    &__tls_set_g_effect_lightprobe_data_allocator>::free_memory()
 {
     g_effect_lightprobe_memory = 0;
     restricted_region_free_member(2, m_member_index);
 }
-// @address 0x24d570 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_havok_game_state_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x24d570 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_effect_lightprobe_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<2, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
-    &__tls_set_g_havok_game_state_allocator>::deallocate(void *allocation)
+    &__tls_set_g_effect_lightprobe_data_allocator>::deallocate(void *allocation)
 {
     free_memory();
 }
-// @address 0x24d590 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_player_control_globals_deterministic_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
+// @address 0x24d590 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_effect_counts_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
 void *t_restricted_allocation_manager<1, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
-    &__tls_set_g_player_control_globals_deterministic_allocator>::reserve_memory(
+    &__tls_set_g_effect_counts_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment)
 {
     // match: 0x24d590: value range assumption guides branch lowering
@@ -708,23 +708,23 @@ void *t_restricted_allocation_manager<1, static_cast<field_proc_t>(0), static_ca
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(1, m_member_index);
 }
-// @address 0x24d630 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_player_control_globals_deterministic_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x24d630 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_effect_counts_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
 void *t_restricted_allocation_manager<1, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
-    &__tls_set_g_player_control_globals_deterministic_allocator>::allocate(
+    &__tls_set_g_effect_counts_allocator>::allocate(
     unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 template<> __forceinline void t_restricted_allocation_manager<1, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
-    &__tls_set_g_player_control_globals_deterministic_allocator>::free_memory()
+    &__tls_set_g_effect_counts_allocator>::free_memory()
 {
     g_effect_counts = 0;
     restricted_region_free_member(1, m_member_index);
 }
-// @address 0x24d648 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_player_control_globals_deterministic_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x24d648 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_effect_counts_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<1, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
-    &__tls_set_g_player_control_globals_deterministic_allocator>::deallocate(void *allocation)
+    &__tls_set_g_effect_counts_allocator>::deallocate(void *allocation)
 {
     free_memory();
 }
@@ -811,8 +811,8 @@ template<long k_bit_count> void c_synchronized_bitvector<k_bit_count>::set_bit(l
 #if !defined(_XBOX) || defined(__clang__)
 template void c_synchronized_bitvector<512>::set_bit(long index, bool set);
 #endif
-// @address 0x515688 ?__tls_set_g_effect_data_allocator@@YAXPAX@Z
-void __tls_set_g_effect_data_allocator(void *object)
+// @address 0x515688 ?__tls_set_g_command_script_allocator@@YAXPAX@Z
+void __tls_set_g_command_script_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&command_script_data, (s_data_array *)object);
 }
@@ -2599,9 +2599,9 @@ extern "C" long light_volume_system_add_location(c_light_volume_system *system, 
     }
     return location_index;
 }
-// @address 0x243908 ?__tls_set_g_contrail_location_allocator@@YAXPAX@Z
-// @address 0x243930 ?__tls_set_g_player_control_globals_deterministic_allocator@@YAXPAX@Z
-// @address 0x2438c0 ?__tls_set_g_prop_data_allocator@@YAXPAX@Z
+// @address 0x243908 ?__tls_set_g_effect_lightprobe_slot_data_allocator@@YAXPAX@Z
+// @address 0x243930 ?__tls_set_g_effect_counts_allocator@@YAXPAX@Z
+// @address 0x2438c0 ?__tls_set_g_effect_data_allocator@@YAXPAX@Z
 // @address 0x1fccf8 ?data_set_new_base_address@@YAXPAPAUs_data_array@@PAU1@@Z
 // @address 0x2ca018 ?dispose_from_map@c_contrail_system@@SAXXZ
 // @address 0x2c9900 ?dispose_from_map@c_particle_system@@SAXXZ
@@ -5847,5 +5847,5 @@ t_effect_counts_allocator g_effect_counts_allocator;
 t_effect_message_queue_allocator g_effect_message_queue_allocator;
 
 
-// @address 0x3efbc ??_7?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_havok_game_state_allocator@@YAXPAX@Z@@6B@
-// @address 0x7a31a0 ?g_effect_lightprobe_allocator@@3V?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_havok_game_state_allocator@@YAXPAX@Z@@A
+// @address 0x3efbc ??_7?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_effect_lightprobe_data_allocator@@YAXPAX@Z@@6B@
+// @address 0x7a31a0 ?g_effect_lightprobe_allocator@@3V?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_effect_lightprobe_data_allocator@@YAXPAX@Z@@A

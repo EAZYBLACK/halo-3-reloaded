@@ -9,7 +9,7 @@
 #include "units/unit_control.h"
 #include "objects/object_header.h"
 #include "tag_files/tag_groups.h"
-// @address 0x47a628 ?__tls_set_g_animation_threads_allocator@@YAXPAX@Z
+// @address 0x47a628 ?__tls_set_g_light_volume_gpu_allocator@@YAXPAX@Z
 #include "scenario/scenario_tag.h"
 #include "scenario/scenario.h"
 #include "cache/restricted_memory_regions.h"
@@ -41,8 +41,8 @@ struct s_recorded_animation_codec
 
 
 
-// @address 0x2527c0 ?__tls_set_g_animation_threads_data_allocator@@YAXPAX@Z
-void __tls_set_g_animation_threads_data_allocator(void *allocation)
+// @address 0x2527c0 ?__tls_set_g_animation_threads_allocator@@YAXPAX@Z
+void __tls_set_g_animation_threads_allocator(void *allocation)
 {
     data_set_new_base_address(&animation_threads_data(), (s_data_array *)allocation);
 }
@@ -259,7 +259,7 @@ namespace {
 static __forceinline long animation_threads_add_member(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     long member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size,
-        alignment_bits, __tls_set_g_animation_threads_data_allocator, 0, 0);
+        alignment_bits, __tls_set_g_animation_threads_allocator, 0, 0);
     void *address = restricted_region_get_member_address(3, member_index);
     data_set_new_base_address(&animation_threads_data(), (s_data_array *)address);
     return member_index;
@@ -296,7 +296,7 @@ void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_c
     animation_threads_data() = 0;
     restricted_region_free_member(3, m_member_index);
 }
-void __tls_set_g_animation_threads_allocator(void *object)
+void __tls_set_g_light_volume_gpu_allocator(void *object)
 {
     data_set_new_base_address(&g_light_volume_gpu_data, (s_data_array *)object);
 }

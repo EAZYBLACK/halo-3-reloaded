@@ -5,7 +5,7 @@
 // @address 0x572e80 ?joint_accept@@YAJJPAUinvitation_data@@PAVc_joint_behavior_data@@@Z
 // @address 0x572ff8 ?joint_decline@@YA_NPAUinvitation_data@@@Z
 
-// @address 0x56e050 ?__tls_set_g_joint_data_allocator@@YAXPAX@Z
+// @address 0x56e050 ?__tls_set_g_clump_data_allocator@@YAXPAX@Z
 // @address 0x572078 ??0Joint_mutex_group@@QAA@FJP6AFJPBUs_behavior_input@@PBUs_behavior_arguments@@@ZP6AFJPAVc_behavior_state@@3@ZP6AJJ3@ZP6AXJ3PAUjoint_state_datum@@@ZFP6AFJF36@ZFPAUchild_entry@@W4e_joint_type@@P6AFJJ3@ZFFMP6AXJ3J@ZP6AXJ3J@ZP6AXJ3J@ZP6AXJ3@ZP6AXJ3_N@Z7P6AX3@Z@Z
 // @address 0x573080 joint_reject
 
@@ -199,7 +199,7 @@ short behavior_surprise_get_desire(long actor_index, const s_behavior_input *, c
     }
     return desire;
 }
-void __tls_set_g_joint_data_allocator(void *allocator)
+void __tls_set_g_clump_data_allocator(void *allocator)
 {
   data_set_new_base_address(&clump_data, (s_data_array *)allocator);
 }
@@ -492,16 +492,16 @@ void choose_participants(long joint_index, short minimum_participants, short max
 
 // 0x558138
 template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_joint_data_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_clump_data_allocator>::allocate(unsigned int size, const char *name)
 {
-    m_member_index = restricted_region_register_member(1, name, "", size, 0, __tls_set_g_joint_data_allocator, 0, 0);
+    m_member_index = restricted_region_register_member(1, name, "", size, 0, __tls_set_g_clump_data_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(1, m_member_index);
 }
 
-// @address 0x572040 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_joint_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x572040 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_clump_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_joint_data_allocator>::deallocate(void *memory)
+    &__tls_set_g_clump_data_allocator>::deallocate(void *memory)
 {
     clump_data = 0;
     restricted_region_free_member(1, m_member_index);
@@ -800,12 +800,12 @@ Joint_mutex_group::Joint_mutex_group(
 
 // Registers a dynamic-firing-set member in region 1 and publishes its base through the joint data slot (the
 // thread-local g_joint_data, not the allocator's own slot); the allocation records the member index and thread index.
-// @address 0x573508 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_clump_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x573508 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_joint_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_clump_data_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_joint_data_allocator>::allocate(unsigned int size, const char *name)
 {
     long member_index = restricted_memory_register_member(&g_restricted_regions[1], name, "", size, 0,
-        __tls_set_g_dynamic_firing_set_allocator, 0, 0);
+        __tls_set_g_joint_data_allocator, 0, 0);
     void *address = restricted_region_get_member_address(1, member_index);
     data_set_new_base_address(&joint_state_data(), (s_data_array *)address);
     m_member_index = member_index;

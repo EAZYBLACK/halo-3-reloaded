@@ -3,7 +3,7 @@
 // @address 0x1201f2c g_object_scripting_state
 // @address 0xbc528 ?object_try_and_get_and_verify_type@@YAPAXJK@Z
 // @address 0x1e6a08 ?restricted_region_free_member@@YAXJJ@Z
-// @address 0x344a78 ?__tls_set_g_object_scripting_state_allocator@@YAXPAX@Z
+// @address 0x344a78 ?__tls_set_g_object_early_movers_globals_allocator@@YAXPAX@Z
 // @address 0x344ae0 ?object_early_movers_dispose@@YAXXZ
 // @address 0xf4170 ?object_scripting_get_function_variable@@YA_NJJPAM@Z
 // @address 0x345ef0 ?object_scripting_set_function_variable@@YAXJJMM@Z
@@ -74,7 +74,7 @@ void object_scripting_clear_all_function_variables(long object_index)
     }
 }
 
-void __tls_set_g_object_scripting_state_allocator(void *allocation)
+void __tls_set_g_object_early_movers_globals_allocator(void *allocation)
 {
     g_object_early_movers_globals = (s_owner_table *)allocation;
 }
@@ -324,7 +324,7 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
   int member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, 0,
-      __tls_set_g_hs_runtime_globals_allocator, 0, 0);
+      __tls_set_g_object_scripting_state_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
   void *address = restricted_region_get_base_address(3) + offset;
   int owner = get_current_thread_index();
@@ -345,7 +345,7 @@ template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)
 template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_scripting_state_allocator>::deallocate(void *address)
 {
-    __tls_set_g_hs_runtime_globals_allocator(0);
+    __tls_set_g_object_scripting_state_allocator(0);
     restricted_region_free_member(3, m_member_index);
 }
 

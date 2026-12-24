@@ -74,7 +74,7 @@ template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
 enum e_scene_object_type;
 long cinematic_object_create(const char *name, long variant_name, long definition_index, e_scene_object_type object_type);
-extern "C" void __tls_set_g_cinematic_light_globals_allocator(void *value);
+void __tls_set_g_cinematic_light_globals_allocator(void *value);
 void __tls_set_g_cinematic_new_globals_allocator(void *value);
 extern "C" t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_globals_allocator> g_cinematic_globals_allocator;

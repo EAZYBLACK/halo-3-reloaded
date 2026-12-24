@@ -28,7 +28,7 @@ float prop_track_weight(long prop_ref_index);
 bool pref_inspected_orphan(prop_ref_datum *reference);
 void prop_remove_tracking(long actor_index, long prop_ref_index);
 void prop_state_new(prop_state *state);
-void __tls_set_g_prop_data_allocator(void *object);
+void __tls_set_g_effect_data_allocator(void *object);
 void prop_ref_reset_search(long index, bool clear_prop);
 void actor_prop_abandon_search(long actor_index, long prop_index, short mode);
 long prop_ref_get_acknowledged_by_object_index(long actor_index, long object_index);
@@ -49,8 +49,8 @@ extern "C" bool prop_get_battle_vector(long prop_ref_index, real_vector3d *battl
 extern "C" bool prop_track_reclaim_inactive_tracks(long actor_index, float distance);
 extern "C" void actor_prop_update_new_position(long actor_index, long prop_ref_index, bool update_salience);
 extern "C" void prop_perceive_target_for_trackers(long object_index, long target_object_index);
+void __tls_set_g_hs_thread_deterministic_data_allocator(void *object);
 void __tls_set_g_prop_ref_data_allocator(void *object);
-void __tls_set_g_tracking_data_allocator(void *object);
 
 struct boid_state;
 struct s_flock_instance;

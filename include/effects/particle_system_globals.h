@@ -22,7 +22,7 @@ struct s_particle_system_limits_owner;
 #include "camera/observer_globals_types.h"
 class c_particle_system;
 #include "cache/restricted_memory_regions.h"
-void __tls_set_g_impact_array_data_allocator(void *object);
+void __tls_set_g_particle_emitter_gpu_proxy_allocator(void *object);
 extern "C" void particle_emitter_gpu_set_storage_address(void *address);
 
 extern "C" {
@@ -32,7 +32,7 @@ extern s_gpu_global_vertex_shader<c_particle_emitter_gpu::s_render_vertex_shader
 #include "effects/effect_data.h"
 extern __declspec(thread) void *g_particle_gpu_storage_address;
 extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_impact_array_data_allocator> g_particle_gpu_data_allocator;
+    &__tls_set_g_particle_emitter_gpu_proxy_allocator> g_particle_emitter_gpu_proxy_allocator;
 extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &particle_emitter_gpu_set_storage_address> g_particle_gpu_storage_allocator;
 long particle_system_pulse_emitters(c_particle_system *system, float delta);

@@ -53,7 +53,7 @@
 #include "objects/object_header_access.h"
 // @address 0x514b98 ?ai_player_state_get@@YAPAUai_player_state@@J@Z
 // @address 0x514b00 ?ai_player_state_create@@YAXJ@Z
-// @address 0x514a60 ?__tls_set_g_game_sound_scripted_impulses_allocator@@YAXPAX@Z
+// @address 0x514a60 ?__tls_set_g_ai_players_allocator@@YAXPAX@Z
 
 // @address 0x1201f84 g_ai_players
 __declspec(thread) ai_player_state *g_ai_players;
@@ -136,7 +136,7 @@ template<> void *ai_player_allocation_manager::reserve_memory(const char *name, 
     long alignment_bits)
 {
   int member_index = restricted_memory_register_member(&g_restricted_regions[1], name, type, size, 0,
-      __tls_set_g_game_sound_scripted_impulses_allocator, 0, 0);
+      __tls_set_g_ai_players_allocator, 0, 0);
   unsigned int offset = restricted_region_get_member_offset(1, member_index);
   void *address = restricted_region_get_base_address(1) + offset;
   int owner = get_current_thread_index();

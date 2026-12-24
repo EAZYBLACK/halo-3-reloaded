@@ -21,11 +21,7 @@ extern "C" const double literal_3_0;
 struct s_depth_of_field;
 struct s_depth_of_field_focus;
 extern "C" __declspec(thread) s_depth_of_field *g_depth_of_field_game_globals;
-extern "C" void depth_of_field_set_globals(void *address);
 extern "C" float depth_of_field_compute_blur_sigma(s_depth_of_field_focus *focus);
-#include "objects/object_recycling_storage.h"
-static __forceinline s_depth_of_field *tls_depth_of_field_game_globals() { return (s_depth_of_field *)g_recycling_volumes; }
-static __forceinline void depth_of_field_game_globals_set(s_depth_of_field *value) { g_recycling_volumes = value; }
 
 template<>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),

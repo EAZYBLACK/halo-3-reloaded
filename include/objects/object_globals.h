@@ -37,7 +37,7 @@ extern const float g_object_world_coordinate_bounds[];
 extern unsigned long g_object_types_deleted_object_mask;
 extern s_object_marker_globals g_object_marker_globals[];
 extern __declspec(thread) t_message_queue<s_object_render_thread_message, 2048> *g_object_message_queue;
-extern __declspec(thread) long *g_havok_memory_task_data;
+extern __declspec(thread) long *g_havok_game_state;
 extern real_orientation g_object_node_orientation_scratch[255];
 }
 

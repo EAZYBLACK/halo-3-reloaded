@@ -5,7 +5,7 @@
 #include "cseries/crt_xdk.h"
 #include "game/game_time_types.h"
 #include "game/game_globals_storage.h"
-// @address 0x253ea0 ?__tls_set_g_main_time_globals_allocator@@YAXPAX@Z
+// @address 0x253ea0 ?__tls_set_g_game_save_globals_allocator@@YAXPAX@Z
 #include <ppcintrinsics.h>
 #include <string.h>
 #include "cache/restricted_memory_regions.h"
@@ -158,6 +158,7 @@ int rasterizer_get_refresh_rate()
     return rate;
 }
 
+void __tls_set_g_main_time_globals_allocator(void *object);
 template<>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), &main_time_globals_post_copy_update,
     &__tls_set_g_main_time_globals_allocator>::reserve_memory(
@@ -188,7 +189,7 @@ template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>
     restricted_region_free_member(3, value);
 }
 
-void __tls_set_g_main_time_globals_allocator(void *allocator)
+void __tls_set_g_game_save_globals_allocator(void *allocator)
 {
     g_game_save_globals = (s_game_save_globals *)allocator;
 }

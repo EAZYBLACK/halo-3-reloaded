@@ -23,28 +23,29 @@ class t_restricted_allocation_manager;
 template<> void *t_restricted_allocation_manager<3,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
-    &__tls_set_g_object_data_allocator>::allocate(unsigned int size, const char *name);
+    &__tls_set_g_object_header_data_allocator>::allocate(unsigned int size, const char *name);
 template<> void t_restricted_allocation_manager<3,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
-    &__tls_set_g_object_data_allocator>::deallocate(void *address);
+    &__tls_set_g_object_header_data_allocator>::deallocate(void *address);
 
+void __tls_set_g_object_message_queue_allocator(void *object);
 typedef t_restricted_allocation_manager<3,
     &adopt_old_object_render_message_queue,
     static_cast<void (*)(void *)>(0),
-    &__tls_set_g_first_person_weapons_allocator>
+    &__tls_set_g_object_message_queue_allocator>
     t_object_render_message_queue_allocation_manager;
 extern t_object_render_message_queue_allocation_manager g_object_render_message_queue_allocator;
 typedef t_restricted_allocation_manager<3,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
-    &__tls_set_g_object_broadphase_allocator>
+    &__tls_set_g_object_globals_allocator>
     t_object_broadphase_data_allocation_manager;
 extern t_object_broadphase_data_allocation_manager g_object_broadphase_data_allocator;
 typedef t_restricted_allocation_manager<3,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
-    &__tls_set_g_object_data_allocator>
+    &__tls_set_g_object_header_data_allocator>
     t_object_data_allocation_manager;
 extern t_object_data_allocation_manager g_object_data_allocator;
 typedef t_restricted_allocation_manager<3,

@@ -338,36 +338,36 @@ void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static
     restricted_region_free_member(1, m_member_index);
 }
 
-// @address 0x37a620 depth_of_field_new_game_globals
-void *depth_of_field_new_game_globals(c_recycling_volumes_allocator *allocation,
+// @address 0x37a620 recycling_volumes_reserve_memory
+void *recycling_volumes_reserve_memory(c_recycling_volumes_allocator *allocation,
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     int member_index = restricted_memory_register_member(&g_restricted_regions[1], name, type, size,
-        0, __tls_set_g_depth_of_field_game_globals_allocator, 0, 0);
+        0, __tls_set_g_recycling_volumes_allocator, 0, 0);
     unsigned int offset = restricted_region_get_member_offset(1, member_index);
     void *address = restricted_region_get_base_address(1) + offset;
     int owner = get_current_thread_index();
     allocation->m_thread_id = owner;
     allocation->m_member_index = member_index;
-    depth_of_field_game_globals_set((s_depth_of_field *)address);
+    g_recycling_volumes = address;
     return restricted_region_get_base_address(1) + restricted_region_get_member_offset(1, member_index);
 }
 
-// @address 0x37a6c0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_depth_of_field_game_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x37a6c0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_recycling_volumes_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template <>
 void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_depth_of_field_game_globals_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_recycling_volumes_allocator>::allocate(unsigned int size, const char *name)
 {
-    return depth_of_field_new_game_globals(this, name, "", size, 0);
+    return recycling_volumes_reserve_memory(this, name, "", size, 0);
 }
 
-// @address 0x122b10 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_depth_of_field_game_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x122b10 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_recycling_volumes_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template <>
 void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_depth_of_field_game_globals_allocator>::deallocate(void *memory)
+    &__tls_set_g_recycling_volumes_allocator>::deallocate(void *memory)
 {
     long value = m_member_index;
-    depth_of_field_game_globals_set(0);
+    g_recycling_volumes = 0;
     restricted_region_free_member(1, value);
 }
 

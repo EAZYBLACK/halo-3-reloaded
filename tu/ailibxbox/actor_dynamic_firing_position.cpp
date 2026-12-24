@@ -22,7 +22,7 @@
 #include "objects/object_placement.h"
 #include "tag_files/tag_groups.h"
 
-// @address 0x572060 ?__tls_set_g_dynamic_firing_set_allocator@@YAXPAX@Z
+// @address 0x572060 ?__tls_set_g_joint_data_allocator@@YAXPAX@Z
 #include <math.h>
 #include "ai/actors.h"
 #include "cache/restricted_memory_regions.h"
@@ -89,7 +89,7 @@ struct s_dynamic_firing_set_data_publisher
 
 }
 
-void __tls_set_g_dynamic_firing_set_allocator(void *object)
+void __tls_set_g_joint_data_allocator(void *object)
 {
     data_set_new_base_address(&joint_state_data(), (s_data_array *)object);
 }
@@ -469,7 +469,7 @@ template<> void *t_restricted_allocation_manager<1,
     &__tls_set_g_dynamic_firing_set_allocator>::allocate(unsigned int size, const char *name)
 {
     m_member_index = restricted_region_add_member<s_dynamic_firing_set_data_publisher>(1, name, "", size, 0,
-        __tls_set_g_particle_row_data_array_allocator);
+        __tls_set_g_dynamic_firing_set_allocator);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(1, m_member_index);
 }

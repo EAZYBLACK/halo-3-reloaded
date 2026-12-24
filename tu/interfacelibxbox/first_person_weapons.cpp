@@ -20,12 +20,12 @@ __declspec(thread) void *g_first_person_weapon_orientation_data;
 #include "math/real_math.h"
 #include "objects/object_placement.h"
 #include "objects/object_types.h"
-// @address 0x48a150 ?__tls_set_g_first_person_weapon_data_allocator@@YAXPAX@Z
-// @address 0x48a160 ?__tls_set_g_first_person_weapon_orientation_data_allocator@@YAXPAX@Z
+// @address 0x48a150 ?__tls_set_g_first_person_weapons_allocator@@YAXPAX@Z
+// @address 0x48a160 ?__tls_set_g_first_person_weapon_orientations_allocator@@YAXPAX@Z
 // @address 0x48f550 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_first_person_weapon_orientations_allocator@@YAXPAX@Z@@UAAXPAX@Z
 // @address 0x48e7e0 ?first_person_weapon_build_model@@YAXJJKPBUreal_matrix4x3@@J0PAJPAUrender_first_person_model@@@Z
-// @address 0x23f1d8 ?__tls_set_g_first_person_weapon_orientations_allocator@@YAXPAX@Z
-// @address 0x32d2b0 ?__tls_set_g_first_person_weapons_allocator@@YAXPAX@Z
+// @address 0x23f1d8 ?__tls_set_g_decal_message_queue_allocator@@YAXPAX@Z
+// @address 0x32d2b0 ?__tls_set_g_object_message_queue_allocator@@YAXPAX@Z
 // @address 0x48a330 ?first_person_weapon_find_user_index_from_weapon@@YAJJ@Z
 // @address 0x48aac0 ?first_person_weapon_get_weapon_slot@@YAJJJ@Z
 // @address 0x48a6f8 ?weapon_get_deterministic_first_person_animation@@YAPBVc_model_animation@@JJPAJ@Z
@@ -119,12 +119,12 @@ struct first_person_weapon_attachment
 
 struct fpw_first_person;
 
-void __tls_set_g_first_person_weapon_orientations_allocator(void *allocator)
+void __tls_set_g_decal_message_queue_allocator(void *allocator)
 {
     g_decal_message_queue = (t_message_queue<c_decal_message_union, 256> *)allocator;
 }
 
-void __tls_set_g_first_person_weapons_allocator(void *allocator)
+void __tls_set_g_object_message_queue_allocator(void *allocator)
 {
     g_object_message_queue = (t_message_queue<s_object_render_thread_message, 2048> *)allocator;
 }
@@ -226,12 +226,12 @@ extern "C" {
       // this thread's base of each layout
 }
 
-void __tls_set_g_first_person_weapon_data_allocator(void *address)
+void __tls_set_g_first_person_weapons_allocator(void *address)
 {
   g_first_person_weapon_data = (fpw_first_person *)address;
 }
 
-void __tls_set_g_first_person_weapon_orientation_data_allocator(void *address)
+void __tls_set_g_first_person_weapon_orientations_allocator(void *address)
 {
   g_first_person_weapon_orientation_data = address;
 }
@@ -243,7 +243,7 @@ void *t_restricted_allocation_manager<
     &__tls_set_g_first_person_weapons_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = g_restricted_regions[3].add_member(name, type, size, 0, __tls_set_g_first_person_weapon_data_allocator, 0, 0);
+  int member_index = g_restricted_regions[3].add_member(name, type, size, 0, __tls_set_g_first_person_weapons_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
   void *address = restricted_region_get_base_address(3) + offset;
   int owner = get_current_thread_index();
@@ -260,7 +260,7 @@ void *t_restricted_allocation_manager<
     &__tls_set_g_first_person_weapon_orientations_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = g_restricted_regions[3].add_member(name, type, size, alignment_bits, __tls_set_g_first_person_weapon_orientation_data_allocator, 0, 0);
+  int member_index = g_restricted_regions[3].add_member(name, type, size, alignment_bits, __tls_set_g_first_person_weapon_orientations_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
   void *address = restricted_region_get_base_address(3) + offset;
   int owner = get_current_thread_index();
@@ -299,11 +299,11 @@ void *t_restricted_allocation_manager<
 }
 
 
-// @address 0x3368d0 ?deallocate@?$t_restricted_allocation_manager@$02$1?adopt_old_object_render_message_queue@@YAXPAX@Z$0A@$1?__tls_set_g_first_person_weapons_allocator@@YAX0@Z@@UAAXPAX@Z
+// @address 0x3368d0 ?deallocate@?$t_restricted_allocation_manager@$02$1?adopt_old_object_render_message_queue@@YAXPAX@Z$0A@$1?__tls_set_g_object_message_queue_allocator@@YAX0@Z@@UAAXPAX@Z
 template<>
 void t_restricted_allocation_manager<
     3, &adopt_old_object_render_message_queue, static_cast<void (*)(void *)>(0),
-    &__tls_set_g_first_person_weapons_allocator>::deallocate(void *allocation)
+    &__tls_set_g_object_message_queue_allocator>::deallocate(void *allocation)
 {
     g_object_message_queue = 0;
     restricted_region_free_member(3, m_member_index);
@@ -315,7 +315,7 @@ void t_restricted_allocation_manager<
     &__tls_set_g_first_person_weapon_orientations_allocator>::deallocate(void *allocation)
 {
     long member_index = m_member_index;
-    __tls_set_g_first_person_weapon_orientation_data_allocator(0);
+    __tls_set_g_first_person_weapon_orientations_allocator(0);
     restricted_region_free_member(3, member_index);
 }
 

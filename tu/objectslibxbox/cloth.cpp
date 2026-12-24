@@ -316,8 +316,8 @@ void cloth_calculate_normals(long cloth_index)
     }
 }
 
-// @address 0x36e270 ?device_groups_data_set_new_base_address@@YAXPAX@Z
-void device_groups_data_set_new_base_address(void *object)
+// @address 0x36e270 ?__tls_set_g_device_groups_data_allocator@@YAXPAX@Z
+void __tls_set_g_device_groups_data_allocator(void *object)
 {
     data_set_new_base_address(&g_device_groups_data, (s_data_array *)object);
 }

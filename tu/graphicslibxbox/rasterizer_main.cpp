@@ -2835,7 +2835,7 @@ bool g_rasterizer_main_initialized;
 // @address 0x7df3d8 g_contrail_gpu_vertex_buffer
 // @address 0x7dfd54 g_light_volume_gpu_buffer
 // @address 0x7dffb0 g_beam_gpu_target_table
-// @address 0x7dbfd0 g_director_camera_scripted_allocator
+// @address 0x7dbfd0 g_hue_saturation_control_allocator
 }
 
 
@@ -2883,7 +2883,7 @@ static __forceinline void rasterizer_main_initialize_profile_storage()
     g_effect_render_globals->first_person_hidden = true;
     g_effect_render_globals->enabled = false;
     g_screenshot_hue_saturation = static_cast<s_render_postprocess_color_tweaking *>(
-        g_director_camera_scripted_allocator.reserve_memory("hue saturation control", 0, 20, 0));
+        g_hue_saturation_control_allocator.reserve_memory("hue saturation control", 0, 20, 0));
     *g_screenshot_hue_saturation = g_default_hue_saturation_parameters;
 }
 

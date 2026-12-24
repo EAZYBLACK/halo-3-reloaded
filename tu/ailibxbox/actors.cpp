@@ -189,7 +189,7 @@ __declspec(thread) s_data_array *actor_data;
 // @address 0xceff8 ?actor_unit_control_lower_weapon@@YAXJ_N@Z
 // @address 0xdb558 ?actor_get_standing@@YAFJ@Z
 // @address 0xdb6c8 ?actor_get_rank@@YAFJ@Z
-// @address 0x1e73a8 ?__tls_set_g_actor_data_allocator@@YAXPAX@Z
+// @address 0x1e73a8 ?__tls_set_g_player_data_allocator@@YAXPAX@Z
 // @address 0x51ea70 ?actor_unit_control_boost@@YAXJ_N@Z
 // @address 0x51efd8 ?actor_set_covered@@YAXJ_N@Z
 // @address 0x51f658 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_actor_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
@@ -512,7 +512,7 @@ void actor_estimate_position(long object_index, short ticks, const real_point3d 
     *result = object->bounding_center;
 }
 
-void __tls_set_g_actor_data_allocator(void *object)
+void __tls_set_g_player_data_allocator(void *object)
 {
   data_set_new_base_address(&player_data, (s_data_array *)object);
 }
@@ -1858,7 +1858,7 @@ template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)
     &__tls_set_g_actor_data_allocator>::allocate(unsigned int size, const char *name)
 {
   return ((t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-      &__tls_set_g_object_header_data_allocator> *)this)->reserve_memory(name, "", size, 0);
+      &__tls_set_g_actor_data_allocator> *)this)->reserve_memory(name, "", size, 0);
 }
 
 

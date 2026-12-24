@@ -228,8 +228,8 @@ float ai_chance_this_tick(float chance) {
 }
 
 
-// @address 0x511008 ?ai_globals_set_allocator_address@@YAXPAX@Z
-void ai_globals_set_allocator_address(void *address)
+// @address 0x511008 ?__tls_set_g_ai_globals_allocator@@YAXPAX@Z
+void __tls_set_g_ai_globals_allocator(void *address)
 {
  ai_globals = (ai_globals_type *)address;
 }
@@ -439,7 +439,7 @@ void ai_handle_damage(long object_index, long damaging_object_index, short damag
 template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_ai_globals_allocator>::reserve_memory(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = g_restricted_regions[3].add_member(name, type, size, 0, ai_globals_set_allocator_address, 0, 0);
+  int member_index = g_restricted_regions[3].add_member(name, type, size, 0, __tls_set_g_ai_globals_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
   void *address = g_restricted_address[3] + offset;
   int owner = g_registered_thread_index;
@@ -1432,6 +1432,8 @@ void ai_initialize_for_new_structure_bsp(unsigned long mask)
         }
     }
 }
+
+void __tls_set_g_spawner_globals_allocator(void *object);
 
 // @address 0x511018 ?ai_initialize@@YAXXZ
 void ai_initialize()

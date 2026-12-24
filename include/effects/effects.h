@@ -18,9 +18,9 @@ struct s_effect_message;
 struct s_effect_vector;
 
 const event_datum *effect_get_event(const effect_datum *effect, long event_count);
-void __tls_set_g_effect_lightprobe_slot_data_allocator(void *object);
+void __tls_set_g_decal_system_allocator(void *object);
 void build_gravity_effect_vectors(const real_point3d *point, s_effect_vector vectors[2]);
-void __tls_set_g_effect_data_allocator(void *object);
+void __tls_set_g_command_script_allocator(void *object);
 void effect_stop(long effect_index, bool detach);
 void effect_delete_internal(long effect_index, bool detach);
 float effect_real_random_range(const char *name, bool deterministic, const effect_datum *effect, float minimum, float maximum);

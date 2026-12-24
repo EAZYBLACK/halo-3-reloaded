@@ -143,9 +143,9 @@ s_atom_info g_atom_info[29] = {
 // @address 0x515ab0 ?cs_stack_command_script@@YAJJFJ@Z
 // @address 0x515b70 ?cs_queue_command_script@@YAJJFJ@Z
 // @address 0x515c30 ?cs_abort_thread@@YAXJ@Z
-// @address 0x517378 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_effect_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-// @address 0x517418 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_effect_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-// @address 0x56cb98 ?__tls_set_g_command_script_allocator@@YAXPAX@Z
+// @address 0x517378 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_command_script_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x517418 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_command_script_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x56cb98 ?__tls_set_g_prop_data_allocator@@YAXPAX@Z
 typedef unsigned int uint;
 
 enum e_prop_stimulus;
@@ -341,7 +341,7 @@ bool valid_point_set(long point_set_reference)
     return result;
 }
 
-void __tls_set_g_command_script_allocator(void *object)
+void __tls_set_g_prop_data_allocator(void *object)
 {
     data_set_new_base_address(&prop_data, (s_data_array *)object);
 }
@@ -713,10 +713,10 @@ namespace {
 template<>
 inline void *
 t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_effect_data_allocator>::reserve_memory(
+    &__tls_set_g_command_script_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    m_member_index = restricted_region_register_member(1, name, type, size, alignment_bits, __tls_set_g_effect_data_allocator, 0, 0);
+    m_member_index = restricted_region_register_member(1, name, type, size, alignment_bits, __tls_set_g_command_script_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(1, m_member_index);
 }
@@ -725,7 +725,7 @@ t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast
 // 0x4fd538
 template <>
 void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_effect_data_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_command_script_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
@@ -733,7 +733,7 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
 // 0x4fd5d8
 template <>
 void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_effect_data_allocator>::deallocate(void *memory)
+    &__tls_set_g_command_script_allocator>::deallocate(void *memory)
 {
     tls_command_script_data_slot() = 0;
     restricted_region_free_member(1, m_member_index);
@@ -1431,4 +1431,4 @@ void cs_apply_persistent_state(long actor_index)
 }
 
 t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_effect_data_allocator> g_ai_command_script_allocator;
+    &__tls_set_g_command_script_allocator> g_ai_command_script_allocator;

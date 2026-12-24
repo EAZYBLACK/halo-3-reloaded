@@ -16,7 +16,7 @@ __declspec(thread) s_data_array *g_light_volume_gpu_data;
 #include "tag_files/tag_index.h"
 #include "tag_files/tag_types.h"
 #include "objects/object_reference_types.h"
-// @address 0x2cbec0 ?__tls_set_g_memory_pool_allocator@@YAXPAX@Z
+// @address 0x2cbec0 ?__tls_set_g_light_volume_system_allocator@@YAXPAX@Z
 #include <math.h>
 #include <new>
 #include "math/matrix_math.h"
@@ -163,7 +163,7 @@ long light_volume_new(unsigned char type, long location, long definition, unsign
     return result;
 }
 
-void __tls_set_g_memory_pool_allocator(void *object)
+void __tls_set_g_light_volume_system_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&g_light_volume_system_data, (s_data_array *)object);
 }
@@ -187,8 +187,8 @@ extern "C" void light_volume_systems_initialize_for_new_map(void)
 // returns its per-thread address. One of a family of identical allocators that
 // differ only in the layout index, the update callback and the handle.
 
-// @address 0x2cbf60 particle_location_set_base_address
-void particle_location_set_base_address(void *object)
+// @address 0x2cbf60 __tls_set_g_light_volume_location_allocator
+void __tls_set_g_light_volume_location_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&g_light_volume_location_data, (s_data_array *)object);
 }
@@ -215,8 +215,8 @@ void light_volume_location_add_sibling(c_light_volume_location *node, int value)
     node->m_next_sibling_index = value;
 }
 
-// @address 0x2cc028 particle_instance_set_base_address
-void particle_instance_set_base_address(void *object)
+// @address 0x2cc028 __tls_set_g_light_volume_allocator
+void __tls_set_g_light_volume_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&g_light_volume_data, (s_data_array *)object);
 }
@@ -235,11 +235,11 @@ void light_volume_destroy(int index)
 
 // The owning unit still exports the legacy C entry point.
 
-// @address 0x2cc270 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_memory_pool_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x2cc270 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_system_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_memory_pool_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_light_volume_system_allocator>::allocate(unsigned int size, const char *name)
 {
-  int member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_memory_pool_allocator, 0, 0);
+  int member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_light_volume_system_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[2].get_member_offset(member_index);
   data_set_new_base_address((s_data_array **)&g_light_volume_system_data, (s_data_array *)(g_restricted_address[2] + offset));
   m_member_index = member_index;
@@ -248,9 +248,9 @@ template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)
 }
 
 
-// @address 0x2cc310 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_memory_pool_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x2cc310 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_system_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_memory_pool_allocator>::deallocate(void *address)
+    &__tls_set_g_light_volume_system_allocator>::deallocate(void *address)
 {
   g_light_volume_system_data = 0;
   restricted_region_free_member(2, m_member_index);

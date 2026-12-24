@@ -30,7 +30,7 @@
 #include "render/render.h"
 #include "rasterizer/rasterizer.h"
 #include "effects/effects.h"
-#include "objects/widgets/muffin_tls.h"
+#include "physics/havok_proxies_globals.h"
 #include "objects/object_render_state_tls.h"
 #include "geometry/compression_info_types.h"
 #include "objects/widgets/muffins_render.h"
@@ -45,7 +45,7 @@
 #include "objects/object_node_matrices_inline.h"
 #include "memory/data_absolute_index.h"
 #include "cache/render_model_region_types.h"
-// @address 0x252c08 ?__tls_set_g_muffin_data_allocator@@YAXPAX@Z
+// @address 0x252c08 ?__tls_set_g_havok_proxy_data_allocator@@YAXPAX@Z
 
 typedef s_visibility_cached_object_render_state muffins_render_state;
 
@@ -60,9 +60,9 @@ void muffins_dispose()
     }
 }
 
-void __tls_set_g_muffin_data_allocator(void *object)
+void __tls_set_g_havok_proxy_data_allocator(void *object)
 {
-    data_set_new_base_address(&tls_muffin_map_data(), (s_data_array *)object);
+    data_set_new_base_address(&g_havok_proxy_data, (s_data_array *)object);
 }
 
 static __forceinline long object_get_first_widget(long object_index)
@@ -101,8 +101,8 @@ static __forceinline void widget_transfer_objects(long widget_index, long old_ob
 }
 }
 
-// @address 0x381da0 ?muffins_update_base_address@@YAXPAX@Z
-void muffins_update_base_address(void *object)
+// @address 0x381da0 ?__tls_set_g_muffin_data_allocator@@YAXPAX@Z
+void __tls_set_g_muffin_data_allocator(void *object)
 {
     data_set_new_base_address(&tls_muffin_data(), (s_data_array *)object);
 }
@@ -329,21 +329,21 @@ void muffins_update(float dt)
     }
 }
 
-// @address 0x383270 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?muffins_update_base_address@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x383270 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_muffin_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template <>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0),
-    static_cast<void (*)(void *)>(0), &muffins_update_base_address>::allocate(unsigned int size, const char *name)
+    static_cast<void (*)(void *)>(0), &__tls_set_g_muffin_data_allocator>::allocate(unsigned int size, const char *name)
 {
     m_member_index = restricted_region_register_member(3, name, "", size, 0,
-        &muffins_update_base_address, 0, 0);
+        &__tls_set_g_muffin_data_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(3, m_member_index);
 }
 
-// @address 0x383310 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?muffins_update_base_address@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x383310 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_muffin_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template <>
 void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0),
-    static_cast<void (*)(void *)>(0), &muffins_update_base_address>::deallocate(void *memory)
+    static_cast<void (*)(void *)>(0), &__tls_set_g_muffin_data_allocator>::deallocate(void *memory)
 {
     tls_muffin_data() = 0;
     restricted_region_free_member(3, m_member_index);
@@ -493,5 +493,5 @@ bool muffin_create(long muffin_index, long widget_index)
 }
 
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0),
-    static_cast<void (*)(void *)>(0), &muffins_update_base_address> muffin_allocation_manager;
+    static_cast<void (*)(void *)>(0), &__tls_set_g_muffin_data_allocator> muffin_allocation_manager;
 muffin_allocation_manager g_muffin_data_allocator;

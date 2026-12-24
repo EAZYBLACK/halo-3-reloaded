@@ -1,5 +1,5 @@
 // blamlibxbox/havok.obj: from the records 0xcc528 0xd1320 0xdf668 0xdf6e0 0xe2c88 0xe34f0 0x1032d8 0x103460 0x106e50 0x1073c8 0x112470 0x112d58 0x1ba8d8 0x1baa60 0x1bab00 0x1bab90 0x1babd8 0x1babe0 0x1baef0 0x1baef8 0x1bb160 0x1bb300 0x1bb678 0x1bb698 0x1bb730 0x1bb850 0x1bb950 0x1bb9c8 0x1bba50 0x1bbb58 0x1bbc08 0x1bbc80 0x1bbd00 0x1bbda0 0x1bbfc8 0x1bc038 0x1bc120 0x1bc558 0x1bc690 0x1bc888 0x1bcec0 0x1bcef0 0x1bcf20 0x1bd010 0x1bd218 0x1bd590 0x1bd5e0 0x1bdc30 0x1bdff0 0x1be128 0x1be1e0 0x1be2b8 0x1be390 0x1be450 0x1be640 0x1be6a8 0x1be7e8 0x232d00 0x247fc8 0x24a510 0x24a5b0 0x260548 0x2605b0 0x260748 0x260b68 0x6b3f30 0x707950
-// @address 0x1202070 g_havok_memory_task_data
+// @address 0x1202070 g_havok_game_state
 #include "physics/havok_dependencies.h"
 #include "memory/runtime_state_allocation.h"
 // @address 0x261a88 havok_component_scalar_delete
@@ -127,7 +127,7 @@ class phys_volume;
 // @address 0x1ce140 ?add_proxy_pair@c_world_shape_penetration_collector@@UAAXABVphys_collision_proxy@@0@Z
 // @address 0x3c7f4 ??_7c_world_shape_penetration_collector@@6B@
 // @address 0x266c00 ??_Ec_world_shape_penetration_collector@@UAAPAXI@Z
-// @address 0x243920 ?__tls_set_g_havok_game_state_allocator@@YAXPAX@Z
+// @address 0x243920 ?__tls_set_g_effect_lightprobe_data_allocator@@YAXPAX@Z
 // @address 0x271a70 ?enter@phys_critical_section@@QAAXXZ
 // @address 0x1fca48 ?data_delete_all@@YAXPAUs_data_array@@@Z
 // @address 0x1fc750 ?data_dispose@@YAXPAUs_data_array@@@Z
@@ -155,7 +155,7 @@ struct s_data_array;
 #include "phys/phys_base.h"
 #include "phys/phys_solver_check.h"
 
-__declspec(thread) long *g_havok_memory_task_data;
+__declspec(thread) long *g_havok_game_state;
 
 // @address 0x39ccc ?PHYS_KEYCODE@@3QBDB
 // @rdata 0x82039ccc..0x82039ce8
@@ -636,7 +636,7 @@ void phys_singleton<phys_error>::replace_singleton_instance(phys_error *instance
     phys_singleton<phys_error>::s_instance = instance;
 }
 
-void __tls_set_g_havok_game_state_allocator(void *value)
+void __tls_set_g_effect_lightprobe_data_allocator(void *value)
 {
     g_effect_lightprobe_memory = static_cast<s_effect_lightprobe *>(value);
 }
@@ -644,19 +644,19 @@ void __tls_set_g_havok_game_state_allocator(void *value)
 typedef void (*field_proc_t)(void *field);
 class c_restricted_memory;
 
-// @address 0x1ce670 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tasks_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x1ce670 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_havok_game_state_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_tasks_data_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_havok_game_state_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
-// @address 0x76b930 ?g_havok_game_state_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tasks_data_allocator@@YAXPAX@Z@@A
+// @address 0x76b930 ?g_havok_game_state_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_havok_game_state_allocator@@YAXPAX@Z@@A
 t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_tasks_data_allocator> g_havok_game_state_allocator;
+    &__tls_set_g_havok_game_state_allocator> g_havok_game_state_allocator;
 
-// @address 0x259400 ?havok_rebase_impact_array_data@@YAXPAX@Z
-void havok_rebase_impact_array_data(void *object)
+// @address 0x259400 ?__tls_set_g_impact_array_data_allocator@@YAXPAX@Z
+void __tls_set_g_impact_array_data_allocator(void *object)
 {
     data_set_new_base_address(&TLS_IMPACT_ARRAY_DATA, (s_data_array *)object);
 }
@@ -678,28 +678,28 @@ static __forceinline long havok_game_state_add_member(long region, const char *n
 }
 }
 
-// @address 0x25b948 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?havok_rebase_impact_array_data@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x25b948 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_array_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &havok_rebase_impact_array_data>::allocate(
+    &__tls_set_g_impact_array_data_allocator>::allocate(
     unsigned int size, const char *name)
 {
     m_member_index = havok_game_state_add_member(1, name, "", size, 0,
-        havok_rebase_impact_array_data);
+        __tls_set_g_impact_array_data_allocator);
     m_thread_id = g_registered_thread_index;
     return havok_game_state_get_member_address(1, m_member_index);
 }
 
-// @address 0x25b9e8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?havok_rebase_impact_array_data@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x25b9e8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_array_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &havok_rebase_impact_array_data>::deallocate(void *address)
+    &__tls_set_g_impact_array_data_allocator>::deallocate(void *address)
 {
     TLS_IMPACT_ARRAY_DATA = 0;
     restricted_region_free_member(1, m_member_index);
 }
 
-// @address 0x7a32a0 ?g_impact_array_data_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?havok_rebase_impact_array_data@@YAXPAX@Z@@A
+// @address 0x7a32a0 ?g_impact_array_data_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_array_data_allocator@@YAXPAX@Z@@A
 t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &havok_rebase_impact_array_data> g_impact_array_data_allocator;
+    &__tls_set_g_impact_array_data_allocator> g_impact_array_data_allocator;
 
 // @address 0x271a08 ??0phys_critical_section_base@@IAA@H@Z
 phys_critical_section_base::phys_critical_section_base(int spin_count)
@@ -833,7 +833,7 @@ void havok_initialize_for_new_map(void)
     data_delete_all(other);
     impacts_globals_type *g = g_impacts_globals;
     memset(g->sorted_indexes, -1, sizeof(g->sorted_indexes));
-    long *p = g_havok_memory_task_data;
+    long *p = g_havok_game_state;
     g->highest_score_index = -1;
     g->object_iteration_next_absolute_index = -1;
     p[0] = -1;
@@ -1630,16 +1630,16 @@ class c_havok_memory;
 
 class c_allocation_base;
 
-// @address 0x7a32ac ?g_impacts_globals_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impacts_globals_allocator@@YAXPAX@Z@@A
+// @address 0x7a32ac ?g_impacts_globals_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_globals_allocator@@YAXPAX@Z@@A
 t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_impacts_globals_allocator> g_impacts_globals_allocator;
+    &__tls_set_g_impact_globals_allocator> g_impacts_globals_allocator;
 
 // @address 0x1ca760 ?havok_initialize@@YAXXZ
 void havok_initialize(void)
 {
     g_havok_monitor_globals.can_modify_state++;
     g_havok_monitor_globals.monitor_stream_count = 0;
-    g_havok_memory_task_data = (long *)g_havok_game_state_allocator.reserve_memory("havok gamestate", 0, 8, 0);
+    g_havok_game_state = (long *)g_havok_game_state_allocator.reserve_memory("havok gamestate", 0, 8, 0);
     g_havok_component_data = data_new("havok components", 1500, sizeof(c_havok_component), 4, (c_allocation_base *)&g_runtime_state_allocation);
     ::havok_memory_update_initialize();
     TLS_IMPACT_DATA = (s_data_array *)data_new("impacts", 32, 180, 0, (c_allocation_base *)&g_impact_data_allocator);
@@ -2021,7 +2021,7 @@ void havok_initialize_for_new_structure_bsp(unsigned long /*structure_bsp_mask*/
     g_havok_runtime_pool_cache.next_index = 0;
     g_havok_runtime_pool_cache.initialized = true;
     new (use_aabb_caching_flag) phys_bool(false);
-    *g_havok_memory_task_data = game_time_globals->time;
+    *g_havok_game_state = game_time_globals->time;
     phys_bvh_agent::set_use_aabb_caching(*use_aabb_caching_flag);
     havok_memory_initialize();
     phys_system_init_verbose = false;

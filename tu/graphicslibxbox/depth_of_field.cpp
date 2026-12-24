@@ -2,6 +2,7 @@
 // @flags /TP /O2
 #include <math.h>
 #include "render/depth_of_field.h"
+#include "objects/object_recycling_storage.h"
 #include "multithreading/thread_tls.h"
 #include "cache/restricted_memory_regions.h"
 
@@ -45,13 +46,13 @@ struct s_depth_of_field_fraction {
     float value;
 };
 
-void __tls_set_g_depth_of_field_game_globals_allocator(void *address)
+void __tls_set_g_recycling_volumes_allocator(void *address)
 {
-    g_recycling_volumes = (s_depth_of_field *)address;
+    g_recycling_volumes = address;
 }
 
-// @address 0x4612a8 depth_of_field_set_globals
-extern "C" void depth_of_field_set_globals(void *address)
+// @address 0x4612a8 __tls_set_g_depth_of_field_game_globals_allocator
+void __tls_set_g_depth_of_field_game_globals_allocator(void *address)
 {
     g_depth_of_field_game_globals = (s_depth_of_field *)address;
 }
@@ -118,14 +119,14 @@ extern "C" float depth_of_field_compute_blur_sigma(s_depth_of_field_focus *focus
     return sqrtf(square - 2.5f);
 }
 
-// Registers a member of field layout 3 and publishes its per-thread address; the update callback is depth_of_field_set_globals.
+// Registers a member of field layout 3 and publishes its per-thread address; the update callback is __tls_set_g_depth_of_field_game_globals_allocator.
 // @address 0x461718 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_depth_of_field_game_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_depth_of_field_game_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, 0, depth_of_field_set_globals, 0, 0);
+  int member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, 0, __tls_set_g_depth_of_field_game_globals_allocator, 0, 0);
   unsigned int offset = restricted_region_get_member_offset(3, member_index);
   void *address = restricted_region_get_base_address(3) + offset;
   int owner = get_current_thread_index();

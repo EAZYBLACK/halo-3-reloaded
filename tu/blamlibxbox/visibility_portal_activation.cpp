@@ -29,7 +29,7 @@ extern "C" { __declspec(thread) unsigned long *g_active_portal_bitvectors; }
 #include "cache/restricted_memory_registration.h"
 #include "cache/restricted_memory_layout.h"
 // @address 0x1e6a08 ?restricted_region_free_member@@YAXJJ@Z
-// @address 0x2114c0 ?__tls_set_g_director_camera_scripted_flag_allocator@@YAXPAX@Z
+// @address 0x2114c0 ?__tls_set_g_director_camera_scripted_allocator@@YAXPAX@Z
 
 // Machine-only portal state follows the shared device prefix. 0x1be940
 // and 0x1be9d8 access the three shorts at +0x232, +0x234, +0x236.
@@ -46,7 +46,7 @@ typedef char visibility_portal_machine_index_offset[(sizeof(void *) != 4 || (off
 typedef char visibility_portal_machine_bsp_offset[(sizeof(void *) != 4 || (offsetof(visibility_portal_machine_datum,
     portal_structure_bsp_index) == 0x236)) ? 1 : -1];
 
-void __tls_set_g_director_camera_scripted_flag_allocator(void *allocator)
+void __tls_set_g_director_camera_scripted_allocator(void *allocator)
 {
     g_director_camera_scripted = (bool *)allocator;
 }
@@ -95,9 +95,9 @@ template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>
     restricted_region_free_member(3, value);
 }
 
-// @address 0x212e08 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_director_camera_scripted_flag_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x212e08 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_director_camera_scripted_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_director_camera_scripted_flag_allocator>::deallocate(void *memory)
+    &__tls_set_g_director_camera_scripted_allocator>::deallocate(void *memory)
 {
     (void)memory;
     int value = m_member_index;

@@ -59,7 +59,7 @@ bool object_start_interpolation(long object_index, float interpolation_time);
 bool object_get_localized_velocities(long object_index, real_vector3d *linear_velocity, real_vector3d *angular_velocity,
 	real_vector3d *early_mover_linear_velocity, real_vector3d *early_mover_angular_velocity);
 void object_notify_deactivated(long object_index);
-void __tls_set_g_object_globals_allocator(void *value);
+void __tls_set_g_cinematic_new_globals_allocator(void *value);
 void reset_object_cached_render_state(long object_index);
 void object_delete(long object_index);
 void object_set_scale(long object_index, float scale, float interpolation_time, bool compute_node_matrices);
@@ -78,7 +78,7 @@ long objects_in_clusters_by_indices(unsigned long class_flags, unsigned long obj
 	const s_cluster_reference *clusters, long maximum_count, long *object_indices);
 short objects_in_sphere(unsigned long class_flags, unsigned long type_flags, const s_location *location, const real_point3d *center, float radius,
 	long *object_indices, short maximum_count);
-void __tls_set_g_object_header_data_allocator(void *object);
+void __tls_set_g_actor_data_allocator(void *object);
 bool object_visible_to_any_player(long object_index);
 void object_set_velocities(long object_index, const real_vector3d *linear_velocity, const real_vector3d *angular_velocity);
 void object_wake(long object_index);
@@ -146,7 +146,7 @@ extern "C" real_orientation *object_get_node_orientations(s_objects_element_arra
 void objects_handle_deleted_object(long object_index);
 extern "C" long cluster_partition_get_next_datum_and_payload(long *iterator, const void **payload);
 extern "C" void object_clear_excess_flag_bits(unsigned long *data, long bit_count);
-extern "C" void __tls_set_g_object_data_allocator(void *object);
+void __tls_set_g_object_header_data_allocator(void *object);
 void __tls_set_g_object_name_list_allocator(void *allocator);
 void __tls_set_g_object_render_data_allocator(void *allocator);
 extern "C" long object_find_predicted_object(long object_index);

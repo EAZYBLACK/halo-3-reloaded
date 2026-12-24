@@ -35,7 +35,7 @@ extern "C" {
 __declspec(thread) s_structure_seam_globals *g_structure_seam_globals;
 }
 
-void __tls_set_g_structure_seam_globals_allocator(void *allocator)
+void __tls_set_g_hs_runtime_globals_allocator(void *allocator)
 {
     g_hs_runtime_globals = static_cast<hs_runtime_globals *>(allocator);
 }
@@ -111,8 +111,8 @@ bool structure_seams_connected_cluster_references_get(long scenario_tag, s_clust
 }
 
 
-// @address 0x1c6588 structure_seams_set_globals
-void structure_seams_set_globals(void *value)
+// @address 0x1c6588 __tls_set_g_structure_seam_globals_allocator
+void __tls_set_g_structure_seam_globals_allocator(void *value)
 {
     g_structure_seam_globals = (s_structure_seam_globals *)value;
 }
@@ -200,7 +200,7 @@ void *t_restricted_allocation_manager<3,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &__tls_set_g_structure_seam_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, 0, structure_seams_set_globals, 0, 0);
+  int member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, 0, __tls_set_g_structure_seam_globals_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
   void *address = restricted_region_get_base_address(3) + offset;
   int owner = get_current_thread_index();

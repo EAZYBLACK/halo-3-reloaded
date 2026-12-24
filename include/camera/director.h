@@ -10,9 +10,9 @@
 void director_update(float dt);
 void director_reset_all_directors(void);
 extern "C" void director_set_saved_film_modes(void);
-void __tls_set_g_director_camera_scripted_allocator(void *allocator);
+void __tls_set_g_hue_saturation_control_allocator(void *allocator);
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_director_camera_scripted_allocator> g_director_camera_scripted_allocator;
+    &__tls_set_g_hue_saturation_control_allocator> g_hue_saturation_control_allocator;
 void director_script_camera(bool scripted);
 void director_setup_flying_camera_at_scenario_point(const char *name, long flag_index);
 
@@ -45,11 +45,11 @@ enum e_director_mode;
 e_director_perspective director_get_perspective(long datum_index, long previous_bit);
 void director_set_mode(long user_index, e_director_mode mode);
 void __tls_set_g_director_globals_allocator(void *address);
-void __tls_set_g_director_camera_scripted_flag_allocator(void *allocator);
+void __tls_set_g_director_camera_scripted_allocator(void *allocator);
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_director_globals_allocator> g_director_globals_allocator;
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_director_camera_scripted_flag_allocator> g_director_camera_scripted_flag_allocator;
+    &__tls_set_g_director_camera_scripted_allocator> g_director_camera_scripted_allocator;
 extern "C" bool g_director_camera_init_pending;
 extern "C" long g_director_watched_players[4];
 

@@ -46,7 +46,7 @@ __declspec(thread) void *g_contrail_gpu_buffer_address;
 
 // @address 0x1fccf8 ?data_set_new_base_address@@YAXPAPAUs_data_array@@PAU1@@Z
 // @address 0x1e6a08 ?restricted_region_free_member@@YAXJJ@Z
-// @address 0x47a628 ?__tls_set_g_animation_threads_allocator@@YAXPAX@Z
+// @address 0x47a628 ?__tls_set_g_light_volume_gpu_allocator@@YAXPAX@Z
 // @address 0x477028 ?initialize@?$s_gpu_pixel_shader@Us_gpu_empty_constant_list@@@@QAAXXZ
 // @address 0x4791f8 ?initialize@?$s_gpu_vertex_shader@Us_spawn_vertex_shader_constant_list@c_contrail_gpu@@@@QAAXXZ
 // @address 0x479380 ?initialize@?$s_gpu_global_shader@Us_render_vertex_shader_constant_list@c_contrail_gpu@@@@QAAXVc_rasterizer_constant_table_ref@@@Z
@@ -774,13 +774,13 @@ extern "C" {
 s_gpu_buffer g_light_volume_gpu_buffer = { 0x13, 0x10, 0xa0 };
 #endif
 
-// @address 0x47ab70 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_animation_threads_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x47ab70 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_gpu_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
 void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_animation_threads_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_light_volume_gpu_allocator>::allocate(unsigned int size, const char *name)
 {
     int member_index = g_restricted_regions[2].add_member(name, "", size, 0,
-        (field_proc_t)__tls_set_g_animation_threads_allocator, 0, 0);
+        (field_proc_t)__tls_set_g_light_volume_gpu_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[2].get_member_offset(member_index);
     data_set_new_base_address((s_data_array **)&g_light_volume_gpu_data, (s_data_array *)(g_restricted_address[2] + offset));
     m_member_index = member_index;
@@ -788,13 +788,13 @@ void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), stati
     return g_restricted_address[2] + g_restricted_regions[2].get_member_offset(member_index);
 }
 
-// @address 0x47ac30 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?particle_block_set_contrail_link_array@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x47ac30 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_row_gpu_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
 void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &particle_block_set_contrail_link_array>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_light_volume_row_gpu_allocator>::allocate(unsigned int size, const char *name)
 {
     int member_index = g_restricted_regions[2].add_member(name, "", size, 0,
-        particle_block_set_contrail_link_array, 0, 0);
+        __tls_set_g_light_volume_row_gpu_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[2].get_member_offset(member_index);
     data_set_new_base_address((s_data_array **)&g_light_volume_gpu_row_data, (s_data_array *)(g_restricted_address[2] + offset));
     m_member_index = member_index;
@@ -995,19 +995,19 @@ t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast
 // @address 0x722c90 ??__Fg_light_volume_gpu_main_allocator@@YAXXZ
 // @address 0x7dfd30 g_light_volume_gpu_main_allocator
 t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_animation_threads_allocator> g_light_volume_gpu_main_allocator;
+    &__tls_set_g_light_volume_gpu_allocator> g_light_volume_gpu_main_allocator;
 // @address 0x7204f0 ??__Eg_light_volume_gpu_row_allocator@@YAXXZ
 // @address 0x722ca8 ??__Fg_light_volume_gpu_row_allocator@@YAXXZ
 // @address 0x7dfd3c g_light_volume_gpu_row_allocator
 t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &particle_block_set_contrail_link_array> g_light_volume_gpu_row_allocator;
+    &__tls_set_g_light_volume_row_gpu_allocator> g_light_volume_gpu_row_allocator;
 }
 
 // @address 0x4c190 ??_7?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_contrail_gpu_allocator@@YAXPAX@Z@@6B@
 // @address 0x4c198 ??_7?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_contrail_row_gpu_allocator@@YAXPAX@Z@@6B@
 // @address 0x4c1a0 ??_7?$t_restricted_allocation_manager@$01$0A@$0A@$1?contrail_gpu_set_buffer_address@@YAXPAX@Z@@6B@
-// @address 0x4c1d8 ??_7?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_animation_threads_allocator@@YAXPAX@Z@@6B@
-// @address 0x4c1e0 ??_7?$t_restricted_allocation_manager@$01$0A@$0A@$1?particle_block_set_contrail_link_array@@YAXPAX@Z@@6B@
+// @address 0x4c1d8 ??_7?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_gpu_allocator@@YAXPAX@Z@@6B@
+// @address 0x4c1e0 ??_7?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_row_gpu_allocator@@YAXPAX@Z@@6B@
 
 // 0x14ffa8: draws the batch the next frame buffer collected when it is not empty
 class c_rasterizer_vertex_shader;

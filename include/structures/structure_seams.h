@@ -6,10 +6,10 @@
 
 // Functions defined in tu/blamlibxbox/structure_seams.cpp.
 
-void __tls_set_g_structure_seam_globals_allocator(void *allocator);
+void __tls_set_g_hs_runtime_globals_allocator(void *allocator);
 void structure_seams_disconnect(long scenario_index, long structure_bsp_index);
 extern "C" bool structure_seams_try_and_get_connected_edge(long bsp_index, long edge_index, long *other_bsp_index, long *other_edge_index);
-extern "C" void structure_seams_set_globals(void *value);
+void __tls_set_g_structure_seam_globals_allocator(void *value);
 
 struct s_cluster_stack;
 

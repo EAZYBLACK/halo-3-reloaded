@@ -603,23 +603,10 @@ void lights_update_cinematic_sh_lighting(s_light_sh_data *light, long definition
     } while (index < definition->sh_light_count);
 }
 
-void __tls_set_g_lights_game_globals_allocator(void *allocation)
-{
-    g_local_game_engine_globals = (s_local_game_engine_globals *)allocation;
-}
-
 // @address 0x2165b8 ?__tls_set_g_local_game_engine_globals_allocator@@YAXPAX@Z
 void __tls_set_g_local_game_engine_globals_allocator(void *allocation)
 {
     g_local_game_engine_globals = (s_local_game_engine_globals *)allocation;
-}
-
-template <>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_lights_game_globals_allocator>::deallocate(void *allocation)
-{
-    __tls_set_g_lights_game_globals_allocator(0);
-    restricted_region_free_member(3, m_member_index);
 }
 
 void __tls_set_g_light_first_data_allocator(void *allocation)
@@ -642,14 +629,14 @@ void __tls_set_g_light_data_allocator(void *allocation)
     data_set_new_base_address((s_data_array **)&light_data, (s_data_array *)allocation);
 }
 
-// @address 0x349238 lights_set_render_data_address
-void lights_set_render_data_address(void *address)
+// @address 0x349238 __tls_set_g_light_render_data_allocator
+void __tls_set_g_light_render_data_allocator(void *address)
 {
     g_nondeterministic_light_data = (s_nondeterministic_light_data *)address;
 }
 
-// @address 0x349248 lights_set_game_globals_address
-void lights_set_game_globals_address(void *address)
+// @address 0x349248 __tls_set_g_lights_game_globals_allocator
+void __tls_set_g_lights_game_globals_allocator(void *address)
 {
     lights_game_globals = (lights_game_globals_definition *)address;
 }
@@ -1312,7 +1299,7 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
     &__tls_set_g_light_render_data_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment)
 {
-    m_member_index = restricted_region_add_member<s_render_data_publisher>(2, name, type, size, 0, lights_set_render_data_address);
+    m_member_index = restricted_region_add_member<s_render_data_publisher>(2, name, type, size, 0, __tls_set_g_light_render_data_allocator);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(2, m_member_index);
 }
@@ -1332,35 +1319,35 @@ void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static
     restricted_region_free_member(2, m_member_index);
 }
 
-// @address 0x34b440 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?lights_set_game_globals_address@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
+// @address 0x34b440 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_lights_game_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template <>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &lights_set_game_globals_address>::reserve_memory(
+void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &__tls_set_g_lights_game_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment)
 {
-    m_member_index = restricted_region_add_member<s_game_globals_publisher>(3, name, type, size, 0, lights_set_game_globals_address);
+    m_member_index = restricted_region_add_member<s_game_globals_publisher>(3, name, type, size, 0, __tls_set_g_lights_game_globals_allocator);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(3, m_member_index);
 }
 
-// @address 0x34b4e0 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?lights_set_game_globals_address@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x34b4e0 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_lights_game_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template <>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &lights_set_game_globals_address>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_lights_game_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
-// @address 0x34b4f8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?lights_set_game_globals_address@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x34b4f8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_lights_game_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template <>
 void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &lights_set_game_globals_address>::deallocate(void *allocation)
+    &__tls_set_g_lights_game_globals_allocator>::deallocate(void *allocation)
 {
     long value = m_member_index;
     lights_game_globals = 0;
     restricted_region_free_member(3, value);
 }
 
-void __tls_set_g_light_render_data_allocator(void *allocation)
+void __tls_set_g_spawner_globals_allocator(void *allocation)
 {
     g_swarm_nondeterministic_counter = (unsigned short *)allocation;
 }

@@ -289,7 +289,7 @@ void c_ui_view::render()
 extern "C" void render_view_reset_camera_fx()
 {
     unsigned int users = 4;
-    render_player_view_camera_settings *settings = (render_player_view_camera_settings *)restricted_region2_address();
+    render_player_view_camera_settings *settings = (render_player_view_camera_settings *)render_game_globals_address();
     // match: 0x464cf0: a separate value cursor keeps two induction registers.
     char *values = (char *)&settings->values;
     do

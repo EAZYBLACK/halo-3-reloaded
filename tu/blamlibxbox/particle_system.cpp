@@ -76,8 +76,8 @@
 // @address 0x159ba8 ?frame_advance_all@c_particle_system@@SAXM@Z
 // @address 0x15b4a8 ?release_particles@c_particle_system@@AAAXXZ
 // @address 0x1627c0 particle_system_compute_visibility
-// @address 0x2c9698 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_object_list_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-// @address 0x2c9738 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_object_list_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x2c9698 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_memory_pool_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x2c9738 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_memory_pool_allocator@@YAXPAX@Z@@UAAXPAX@Z
 // @address 0x2c9758 ?__tls_set_g_particle_system_data_array_allocator@@YAXPAX@Z
 // @address 0x2c9770 particle_system_create_data_arrays
 // @address 0x2c9848 ?initialize_for_map@c_particle_system@@SAXXZ
@@ -87,12 +87,12 @@
 // @address 0x2c9b30 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_particle_system_data_array_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 // @address 0x2c9bd0 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_particle_system_data_array_allocator@@YAXPAX@Z@@UAAXPAX@Z
 // @address 0x2cbd10 ?compute_distance_fade@particle_system_lod@@YAMPBVc_particle_system@@M@Z
-// @address 0x316420 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?particle_emitter_set_array_address@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x316420 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_particle_emitter_data_array_allocator@@YAXPAX@Z@@UAAXPAX@Z
 // @address 0x4760f8 particle_emitter_gpu_set_storage_address
 // @address 0x4762f0 particle_emitter_gpu_initialize_storage
 // @address 0x8e6404 g_effect_budget_limits
 // @address 0x85843c g_player_render_tuning
-// @address 0x1201fa4 g_particle_gpu_block_data
+// @address 0x1201fa4 g_particle_emitter_gpu_proxy_data
 // @address 0x12020cc ?g_observer_globals@@3PAUs_player_globals@@A
 
 typedef char particle_system_player_zoom_offset[
@@ -106,7 +106,7 @@ typedef char particle_system_player_states_offset[
 __declspec(thread) s_data_array *g_particle_system_data_array;
 __declspec(thread) void *g_particle_gpu_storage_address;
 __declspec(thread) s_data_array *g_particle_data;
-__declspec(thread) s_data_array *g_particle_gpu_block_data;
+__declspec(thread) s_data_array *g_particle_emitter_gpu_proxy_data;
 #if !defined(_XBOX) || defined(__clang__)
 // Port-only definitions: shipped bytes at 0x828368d0 are 0x38 zeros and at 0x82042918 "particle_emitter"
 // (console build binds the tags absolute).
@@ -120,7 +120,7 @@ __forceinline void c_particle_emitter_gpu::initialize_for_map() {
     initialize_shaders();
     g_particle_block_queue_system.current->count = 0;
     g_particle_block_queue_system.next->count = 0;
-    data_make_valid(g_particle_gpu_block_data);
+    data_make_valid(g_particle_emitter_gpu_proxy_data);
     data_make_valid((s_data_array *)g_particle_emitter_gpu_data);
 }
 __forceinline void c_particle_emitter_gpu::dispose_shaders() {
@@ -131,7 +131,7 @@ __forceinline void c_particle_emitter_gpu::dispose_shaders() {
 }
 __forceinline void c_particle_emitter_gpu::dispose_from_map() {
     ((s_data_array *)g_particle_emitter_gpu_data)->valid = false;
-    g_particle_gpu_block_data->valid = false;
+    g_particle_emitter_gpu_proxy_data->valid = false;
     g_particle_block_queue_system.current->count = 0;
     g_particle_block_queue_system.next->count = 0;
     dispose_shaders();
@@ -157,11 +157,11 @@ __forceinline void c_particle::dispose_from_map()
 // @address 0x11bcbcc g_particle_system_type_created
 extern "C" { bool g_particle_system_type_created[4]; }
 extern "C" {
-// @address 0x7203d0 ??__Eg_particle_gpu_data_allocator@@YAXXZ
-// @address 0x722c00 ??__Fg_particle_gpu_data_allocator@@YAXXZ
-// @address 0x7df1d0 g_particle_gpu_data_allocator
+// @address 0x7203d0 ??__Eg_particle_emitter_gpu_proxy_allocator@@YAXXZ
+// @address 0x722c00 ??__Fg_particle_emitter_gpu_proxy_allocator@@YAXXZ
+// @address 0x7df1d0 g_particle_emitter_gpu_proxy_allocator
 t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_impact_array_data_allocator> g_particle_gpu_data_allocator;
+    &__tls_set_g_particle_emitter_gpu_proxy_allocator> g_particle_emitter_gpu_proxy_allocator;
 // @address 0x7203f0 ??__Eg_particle_gpu_storage_allocator@@YAXXZ
 // @address 0x722c30 ??__Fg_particle_gpu_storage_allocator@@YAXXZ
 // @address 0x7df1e8 g_particle_gpu_storage_allocator
@@ -555,14 +555,14 @@ static __forceinline long particle_system_particle_restricted_region_add_member(
     const char *type, unsigned int size, long alignment_bits)
 {
     long member_index = restricted_memory_register_member(&g_restricted_regions[2], name, type, size,
-        alignment_bits, __tls_set_g_object_list_data_allocator, 0, 0);
+        alignment_bits, __tls_set_g_memory_pool_allocator, 0, 0);
     void *address = restricted_region_get_member_address(2, member_index);
     data_set_new_base_address((s_data_array **)&g_particle_data, (s_data_array *)address);
     return member_index;
 }
 }
 template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_object_list_data_allocator>::allocate(unsigned int size,
+    &__tls_set_g_memory_pool_allocator>::allocate(unsigned int size,
     const char *name)
 {
     m_member_index = particle_system_particle_restricted_region_add_member(name, "", size, 0);
@@ -570,7 +570,7 @@ template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)
     return restricted_region_get_member_address(2, m_member_index);
 }
 template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_object_list_data_allocator>::deallocate(void *address)
+    &__tls_set_g_memory_pool_allocator>::deallocate(void *address)
 {
     g_particle_data = 0;
     restricted_region_free_member(2, m_member_index);
@@ -683,7 +683,7 @@ inline float particle_system_lod::compute_distance_fade(const c_particle_system 
 #endif
 }
 template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &particle_emitter_set_array_address>::deallocate(void *allocation)
+    &__tls_set_g_particle_emitter_data_array_allocator>::deallocate(void *allocation)
 {
     g_particle_emitter_data = 0;
     restricted_region_free_member(2, m_member_index);
@@ -743,9 +743,9 @@ void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static
 
 void particle_emitter_gpu_initialize_storage(void)
 {
-    g_particle_gpu_block_data = (s_data_array *)data_new("c_particle_emitter_gpu::s_gamestate_proxy", 576, 24, 0,
-        (c_allocation_base *)&g_particle_gpu_data_allocator);
-    g_particle_gpu_block_data = (s_data_array *)data_new("c_particle_emitter_gpu::s_gamestate_proxy::s_row", 448, 20, 0,
+    g_particle_emitter_gpu_proxy_data = (s_data_array *)data_new("c_particle_emitter_gpu::s_gamestate_proxy", 576, 24, 0,
+        (c_allocation_base *)&g_particle_emitter_gpu_proxy_allocator);
+    g_particle_emitter_gpu_proxy_data = (s_data_array *)data_new("c_particle_emitter_gpu::s_gamestate_proxy::s_row", 448, 20, 0,
         (c_allocation_base *)&g_particle_emitter_gpu_allocator);
     g_particle_gpu_storage_address = g_particle_gpu_storage_allocator.reserve_memory(
         "c_particle_emitter_gpu::s_gamestate_proxy", "x_gamestate_storage",
@@ -757,7 +757,7 @@ void particle_emitter_gpu_initialize_storage(void)
 }
 
 t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_object_list_data_allocator> g_particle_allocator;
+    &__tls_set_g_memory_pool_allocator> g_particle_allocator;
 t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_particle_system_data_array_allocator> g_particle_system_allocator;
 

@@ -33,10 +33,10 @@
 // @address 0xe5a70 ?director_get_perspective@@YA?AW4e_director_perspective@@JJ@Z
 // @address 0x211d60 director_get_user_unit
 // @address 0x212e28 ?set_target@c_camera@@UAAXJ@Z
-// @address 0x45dc98 ?__tls_set_g_director_camera_scripted_allocator@@YAXPAX@Z
+// @address 0x45dc98 ?__tls_set_g_hue_saturation_control_allocator@@YAXPAX@Z
 // @address 0x1e6a08 ?restricted_region_free_member@@YAXJJ@Z
 // @address 0x2114b0 ?__tls_set_g_director_globals_allocator@@YAXPAX@Z
-// @address 0x2114c0 ?__tls_set_g_director_camera_scripted_flag_allocator@@YAXPAX@Z
+// @address 0x2114c0 ?__tls_set_g_director_camera_scripted_allocator@@YAXPAX@Z
 // @address 0x2a46d0 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_camera_script_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 // @address 0x1f30b0 ?director_set_authored_cameras@@YAXXZ
 // @address 0x293940 director_try_and_get_user_player
@@ -275,7 +275,7 @@ void camera_globals_initialize_from_tags(void)
 // @address 0x120201c g_screenshot_hue_saturation
 __declspec(thread) s_render_postprocess_color_tweaking *g_screenshot_hue_saturation;
 
-void __tls_set_g_director_camera_scripted_allocator(void *allocator)
+void __tls_set_g_hue_saturation_control_allocator(void *allocator)
 {
     g_screenshot_hue_saturation = static_cast<s_render_postprocess_color_tweaking *>(allocator);
 }
@@ -306,14 +306,14 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
   return g_restricted_address[3] + g_restricted_regions[3].get_member_offset(member_index);
 }
 
-// @address 0x212d50 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_director_camera_scripted_flag_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
+// @address 0x212d50 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_director_camera_scripted_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_director_camera_scripted_flag_allocator>::reserve_memory(
+    &__tls_set_g_director_camera_scripted_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
   int member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, 0,
-      __tls_set_g_director_camera_scripted_flag_allocator, 0, 0);
+      __tls_set_g_director_camera_scripted_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
   void *address = g_restricted_address[3] + offset;
   int owner = get_current_thread_index();
@@ -323,10 +323,10 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
   return g_restricted_address[3] + g_restricted_regions[3].get_member_offset(member_index);
 }
 
-// @address 0x212df0 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_director_camera_scripted_flag_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x212df0 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_director_camera_scripted_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_director_camera_scripted_flag_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_director_camera_scripted_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
@@ -347,7 +347,7 @@ void director_initialize(void)
 #else
     g_director_globals = (s_controllers *)g_director_globals_allocator.reserve_memory("director globals", 0, 0x5c0, 0);
 #endif
-    g_director_camera_scripted = (bool *)g_director_camera_scripted_flag_allocator.reserve_memory(
+    g_director_camera_scripted = (bool *)g_director_camera_scripted_allocator.reserve_memory(
         "director scripting", 0, 1, 0);
     *(unsigned char *)g_director_camera_scripted = 0;
     g_camera_script_globals = (s_camera_script_globals *)g_camera_script_globals_allocator.reserve_memory(
@@ -360,32 +360,32 @@ void director_dispose(void)
 }
 
 // 0x447b98
-// @address 0x45e770 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_director_camera_scripted_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
+// @address 0x45e770 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_hue_saturation_control_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_director_camera_scripted_allocator>::reserve_memory(
+    &__tls_set_g_hue_saturation_control_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits) {
     // match: 0x45e770: value range assumption guides branch lowering
     __assume(alignment_bits == 0);
     m_member_index = restricted_region_register_member(3, name, type, size, alignment_bits,
-        __tls_set_g_director_camera_scripted_allocator, 0, 0);
+        __tls_set_g_hue_saturation_control_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(3, m_member_index);
 }
 
 // 0x447c38
-// @address 0x45e810 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_director_camera_scripted_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x45e810 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_hue_saturation_control_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_director_camera_scripted_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_hue_saturation_control_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 // Clears the thread's director allocator, then restricted_region_free_member(3) with the object's word 4.
-// @address 0x45e828 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_director_camera_scripted_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x45e828 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_hue_saturation_control_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_director_camera_scripted_allocator>::deallocate(void *memory)
+    &__tls_set_g_hue_saturation_control_allocator>::deallocate(void *memory)
 {
     g_screenshot_hue_saturation = 0;
     restricted_region_free_member(3, m_member_index);
@@ -1261,8 +1261,8 @@ extern "C" void director_draw_fade_and_camera_debug(void)
 t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_director_globals_allocator> g_director_globals_allocator;
 t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_director_camera_scripted_flag_allocator> g_director_camera_scripted_flag_allocator;
-// @address 0x7dbfd0 ?g_director_camera_scripted_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_director_camera_scripted_allocator@@YAXPAX@Z@@A
-t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_director_camera_scripted_allocator> g_director_camera_scripted_allocator;
+// @address 0x7dbfd0 ?g_hue_saturation_control_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_hue_saturation_control_allocator@@YAXPAX@Z@@A
+t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+    &__tls_set_g_hue_saturation_control_allocator> g_hue_saturation_control_allocator;
 

@@ -30,8 +30,8 @@ struct impacts_spatial_location { s_sound_location sound; s_location location; }
 
 class c_havok_contact_point;
 
-void __tls_set_g_impact_globals_allocator(void *allocator);
-void __tls_set_g_impact_data_allocator(void *object);
+void __tls_set_g_game_allegiance_globals_allocator(void *allocator);
+void __tls_set_g_effect_location_data_allocator(void *object);
 void impacts_notify_object_deleted(long object_index);
 void impacts_disconnect_from_physics();
 void impacts_reconnect_to_physics();
@@ -49,6 +49,6 @@ union real_vector3d;
 extern "C" void impacts_find_material_effects(long p0, long p1, const real_vector3d *vector, long p3, bool p4,
     const real_point3d *point, unsigned short p6, unsigned short p7, long p8, long *p9);
 
-extern "C" void __tls_set_g_impacts_globals_allocator(void *allocation);
+void __tls_set_g_impact_globals_allocator(void *allocation);
 
 #endif // PHYSICS_IMPACTS_H

@@ -61,7 +61,7 @@ extern "C" void particle_emitter_render(c_particle_emitter *emitter, long pass)
     const c_particle_definition *particle = system->get_particle_definition();
     const c_particle_emitter_definition *emitter_definition = definition->get_emitter(emitter->m_definition_index);
     s_particle_emitter_gpu_block *gpu
-        = &((s_particle_emitter_gpu_block *)g_particle_gpu_block_data->data)[datum_index_to_absolute_index(emitter->m_gpu_index)];
+        = &((s_particle_emitter_gpu_block *)g_particle_emitter_gpu_proxy_data->data)[datum_index_to_absolute_index(emitter->m_gpu_index)];
     void (*callback)(const void *, long) = particle_emitter_gpu_render_callback;
     s_visibility_input *collection_input = g_visibility_globals.collection_input;
     real_point3d point;

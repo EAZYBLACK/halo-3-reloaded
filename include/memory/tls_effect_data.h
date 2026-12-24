@@ -12,7 +12,7 @@ static __forceinline s_data_array **tls_particle_data_address()
     return &g_particle_data;
 }
 
-static __forceinline s_data_array **tls_contrail_data_address()
+static __forceinline s_data_array **tls_contrail_system_data_address()
 {
     return &g_contrail_system_data;
 }

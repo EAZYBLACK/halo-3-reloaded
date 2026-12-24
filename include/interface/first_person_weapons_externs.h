@@ -10,8 +10,10 @@ extern "C" bool first_person_weapon_raise(unsigned long user_index, long frames)
 #include "cache/restricted_memory_layout.h"
 #include "interface/first_person_weapons.h"
 
+void __tls_set_g_first_person_weapons_allocator(void *object);
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_first_person_weapons_allocator> first_person_weapons_allocation_manager;
+void __tls_set_g_first_person_weapon_orientations_allocator(void *object);
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_first_person_weapon_orientations_allocator> first_person_weapon_orientations_allocation_manager;
 

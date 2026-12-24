@@ -3,14 +3,14 @@
 
 // Functions defined in tu/blamlibxbox/contrails.cpp.
 
-void __tls_set_g_contrail_location_allocator(void *object);
-void __tls_set_g_contrail_profile_allocator(void *object);
-void __tls_set_g_particle_emitter_gpu_allocator(void *object);
+void __tls_set_g_effect_lightprobe_slot_data_allocator(void *object);
+void __tls_set_g_beam_location_allocator(void *object);
+void __tls_set_g_particle_emitter_gpu_data_array_allocator(void *object);
 
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
 extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_particle_emitter_gpu_allocator> g_particle_emitter_gpu_allocator;
+    &__tls_set_g_particle_emitter_gpu_data_array_allocator> g_particle_emitter_gpu_allocator;
 
 class c_contrail_location;
 class c_contrail_states;
@@ -31,9 +31,8 @@ class c_light_volume_system;
 
 extern "C" void light_volume_frame_advance(c_light_volume *light_volume, float unused, c_light_volume_states *states);
 extern "C" void contrail_system_destroy(long index);
-extern "C" void contrail_set_base_address(void *object);
 void __tls_set_g_contrail_allocator(void *object);
-void __tls_set_g_contrail_system_allocator(void *object);
+void __tls_set_g_tracking_data_allocator(void *object);
 extern "C" void contrail_gpu_initialize(void);
 extern "C" void light_volume_system_frame_advance(c_light_volume_system *system, float delta_time);
 
