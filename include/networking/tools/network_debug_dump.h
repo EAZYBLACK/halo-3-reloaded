@@ -18,30 +18,30 @@ struct s_netdebug_upload_task
     c_static_string<256> stream_name;
     void (*update_routine)(long, long);
     void (*completion_routine)(bool, void *);
-    void *callback_data;
-    s_file_reference file;
+    void *args;
+    s_file_reference file_to_upload;
     unsigned long checksum;
 };
 
 struct s_netdebug_globals {
-    char project[64];
-    char build_version[64];
+    char title[64];
+    char build[64];
     char system_name[160];
-    char session_id[128];
-    char flash_version[256];
+    char sessionid[128];
+    char system_version[256];
     char xdk_version[260];
-    c_http_post_stream post_stream;
-    c_http_client http_client;
+    c_http_post_stream upload_input_stream;
+    c_http_client upload_client;
     short current_task_fail_count;
-    s_netdebug_upload_task active_task;
-    s_netdebug_upload_task requests[10];
-    bool enabled;
+    s_netdebug_upload_task current_task;
+    s_netdebug_upload_task task_queue[10];
+    bool initialized;
 };
 
-typedef char netdebug_upload_file_offset[(sizeof(void *) != 4 || ((offsetof(s_netdebug_upload_task, file) == 0x110))) ? 1 : -1];
+typedef char netdebug_upload_file_to_upload_offset[(sizeof(void *) != 4 || ((offsetof(s_netdebug_upload_task, file_to_upload) == 0x110))) ? 1 : -1];
 typedef char netdebug_upload_crc_offset[(sizeof(void *) != 4 || ((offsetof(s_netdebug_upload_task, checksum) == 0x220))) ? 1 : -1];
-typedef char netdebug_post_stream_offset[(sizeof(void *) != 4 || ((offsetof(s_netdebug_globals, post_stream) == 932))) ? 1 : -1];
-typedef char netdebug_http_client_offset[(sizeof(void *) != 4 || ((offsetof(s_netdebug_globals, http_client) == 4472))) ? 1 : -1];
+typedef char netdebug_upload_input_stream_offset[(sizeof(void *) != 4 || ((offsetof(s_netdebug_globals, upload_input_stream) == 932))) ? 1 : -1];
+typedef char netdebug_upload_client_offset[(sizeof(void *) != 4 || ((offsetof(s_netdebug_globals, upload_client) == 4472))) ? 1 : -1];
 typedef char netdebug_retry_offset[(sizeof(void *) != 4 || ((offsetof(s_netdebug_globals, current_task_fail_count) == 0x21d8))) ? 1 : -1];
 extern "C" s_netdebug_globals g_netdebug_globals;
 void compute_task_file_upload_signatures(s_netdebug_upload_task *task);

@@ -132,9 +132,9 @@ private:
     friend bool saved_film_open_for_write(c_saved_film *, const char *, const s_game_options *, e_controller_index);
     friend bool saved_film_history_revert_internal(long index);
     s_blffile_saved_game_file m_start;
-    s_blf_chunk_author m_author;
-    s_blf_chunk_saved_film_header m_header;
-    s_blf_chunk_saved_film_data m_data;
+    s_blf_chunk_author author;
+    s_blf_chunk_saved_film_header film_header;
+    s_blf_chunk_saved_film_data film_data;
 };
 
 
@@ -165,9 +165,9 @@ public:
     {
         return &m_film_header.m_start.m_content_header.metadata;
     }
-    const game_options *get_options() const { return &m_film_header.m_header.options; }
-    __forceinline unsigned long get_content_name_size() const { return m_film_header.m_header.map_signature_size; }
-    __forceinline const unsigned char *get_content_name() const { return reinterpret_cast<const unsigned char *>(m_film_header.m_header.map_signature_bytes); }
+    const game_options *get_options() const { return &m_film_header.film_header.options; }
+    __forceinline unsigned long get_content_name_size() const { return m_film_header.film_header.map_signature_size; }
+    __forceinline const unsigned char *get_content_name() const { return reinterpret_cast<const unsigned char *>(m_film_header.film_header.map_signature_bytes); }
     __forceinline bool allocate_storage();
     __forceinline void write_game_state();
     bool header_valid(const s_blf_saved_film *film, bool ignore_version);
@@ -176,16 +176,16 @@ public:
     {
         long tick = 0;
         if (m_film_state == 0)
-            tick = m_film_header.m_header.length_in_ticks - m_current_tick;
+            tick = m_film_header.film_header.length_in_ticks - m_current_tick;
         return tick;
     }
     long get_current_tick() const { return m_current_tick; }
     c_async_double_buffer *get_async_double_buffer() { return &m_async_double_buffer; }
-    bool contains_gamestate() const { return m_film_header.m_header.contains_gamestate; }
+    bool contains_gamestate() const { return m_film_header.film_header.contains_gamestate; }
     void set_snippet_start_tick(long start_tick)
     {
-        m_film_header.m_header.is_snippet = true;
-        m_film_header.m_header.snippet_start_tick = start_tick;
+        m_film_header.film_header.is_snippet = true;
+        m_film_header.film_header.snippet_start_tick = start_tick;
     }
 private:
     friend bool saved_film_open_for_write(c_saved_film *, const char *, const s_game_options *, e_controller_index);

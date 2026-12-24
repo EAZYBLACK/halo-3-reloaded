@@ -43,13 +43,13 @@ struct s_giant_scarab_motor_state : c_motor_program_state
 
 struct s_giant_locomotion_cycle
 {
-    long state;
-    long direction;
-    long idle_state;
-    float movement_weight;
-    float idle_weight;
-    long mode;
-    long weapon;
+    long state_animation;
+    long primary_blend;
+    long secondary_blend;
+    float primary_blend_weight;
+    float secondary_blend_weight;
+    long animation_flags;
+    long playback_flags;
     long unused;
 };
 struct s_giant_locomotion_tag_instance
@@ -79,16 +79,16 @@ inline void s_animation_control_data::set_defaults()
 void s_animation_control_data::set_defaults()
 #endif
 {
-    mode = _string_id_current;
-    state = _string_id_idle;
+    mode_desired = _string_id_current;
+    state_desired = _string_id_idle;
     state_is_urgent = false;
     crouching = false;
-    flags = 0;
+    animation_flags = 0;
     playback_flags = 29;
     for (int i = 0; i < 2; i++)
     {
-        secondary_states[i] = -1;
-        blend_ratios[i] = 0.0f;
+        blend_state[i] = -1;
+        blend_weight[i] = 0.0f;
     }
 }
 
@@ -105,8 +105,8 @@ extern "C" void giant_exit_buckle(long object_index, s_animation_control_data *c
     giant->motor_flags.clear(1);
     giant->buckling_state = k_giant_buckle_state_none;
     (control)->set_defaults();
-    control->state = _string_id_idle;
-    control->flags = 784;
+    control->state_desired = _string_id_idle;
+    control->animation_flags = 784;
     control->playback_flags = 31;
     ::object_damage_handle_resurrection(object_index);
 }
@@ -132,8 +132,8 @@ extern "C" bool giant_handle_buckling_desire(long object_index, s_animation_cont
         {
             (control_data)->set_defaults();
             result = true;
-            control_data->state = entry->buckle_animation;
-            control_data->flags = 784;
+            control_data->state_desired = entry->buckle_animation;
+            control_data->animation_flags = 784;
             control_data->playback_flags = 80;
         }
     }
@@ -205,7 +205,7 @@ bool giant_update_movement_speed(long object_index)
     {
         result = true;
         s_giant_locomotion_cycle c;
-        if (giant_build_locomotion_cycle(object_index, &c) && c.state == state && !(g->giant_flags & 1))
+        if (giant_build_locomotion_cycle(object_index, &c) && c.state_animation == state && !(g->giant_flags & 1))
         {
             if (s->m_target_position != 3)
             {
@@ -294,13 +294,13 @@ bool giant_build_locomotion_cycle(long object_index, s_giant_locomotion_cycle *c
         float total = weights.i + weights.j + weights.k;
         if (total > 0.0f)
             scale_vector3d(&weights, 1.0f / total, &weights);
-        cycle->movement_weight = weights.j;
-        cycle->idle_weight = weights.k;
-        cycle->state = primary;
-        cycle->direction = secondary;
-        cycle->mode = 784;
-        cycle->weapon = 31;
-        cycle->idle_state = 834;
+        cycle->primary_blend_weight = weights.j;
+        cycle->secondary_blend_weight = weights.k;
+        cycle->state_animation = primary;
+        cycle->primary_blend = secondary;
+        cycle->animation_flags = 784;
+        cycle->playback_flags = 31;
+        cycle->secondary_blend = 834;
         result = true;
     }
     return result;
@@ -329,7 +329,7 @@ extern "C" void giant_update_buckle_animation_frame(
 
 static __forceinline short giant_scarab_game_difficulty_level_get()
 {
-    return tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.campaign_difficulty_level : 1;
+    return tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.campaign_difficulty : 1;
 }
 
 static __forceinline s_giant_variant *giant_scarab_get_variant(long object_index)
@@ -369,7 +369,7 @@ bool giant_update_buckling_state(long object_index, s_animation_control_data *co
             float buckled_duration = variant->buckle_pause_time[difficulty];
             c_mixing_board_slider *slider = manager->get_mixing_board_slider(6);
             result = true;
-            control_data->state = _string_id_current;
+            control_data->state_desired = _string_id_current;
             if (giant->buckling_state == k_giant_buckle_state_none)
             {
                 giant->buckling_state = k_giant_buckle_state_descending;
@@ -488,7 +488,7 @@ bool giant_scarab_update(long object_index, s_animation_control_data *control_da
     if (channel_valid)
         unit->m_state_channel.m_playback_speed = MAX(playback_rate, 0.0001f);
     bool result = giant_handle_motor_update(object_index, true);
-    if (control.mode != _string_id_current || control.state != _string_id_current)
+    if (control.mode_desired != _string_id_current || control.state_desired != _string_id_current)
     {
         s_animation_state_change_settings settings;
         s_state_changes_requested requested;
@@ -507,8 +507,8 @@ bool giant_update_animation_desires(long object_index, s_animation_control_data 
     long locomotion_flags = 784;
     long locomotion_count = 31;
     control_data->set_defaults();
-    control_data->state = _string_id_current;
-    control_data->flags = locomotion_flags;
+    control_data->state_desired = _string_id_current;
+    control_data->animation_flags = locomotion_flags;
     control_data->playback_flags = locomotion_count;
     s_giant_datum *giant = giant_scarab_motor_get(object_index);
     s_giant_definition *definition = giant_locomotion_tag_definition(giant->object.definition_index);
@@ -525,8 +525,8 @@ bool giant_update_animation_desires(long object_index, s_animation_control_data 
     else
     {
         control_data->set_defaults();
-        control_data->state = _string_id_idle;
-        control_data->flags = locomotion_flags;
+        control_data->state_desired = _string_id_idle;
+        control_data->animation_flags = locomotion_flags;
         control_data->playback_flags = locomotion_count;
         {
             bool filled = false;
@@ -536,13 +536,13 @@ bool giant_update_animation_desires(long object_index, s_animation_control_data 
                 s_giant_locomotion_cycle cycle;
                 if (giant_build_locomotion_cycle(object_index, &cycle))
                 {
-                    control_data->blend_ratios[0] = cycle.movement_weight;
-                    control_data->blend_ratios[1] = cycle.idle_weight;
-                    control_data->flags = cycle.mode;
-                    control_data->playback_flags = cycle.weapon;
-                    control_data->state = cycle.state;
-                    control_data->secondary_states[0] = cycle.direction;
-                    control_data->secondary_states[1] = cycle.idle_state;
+                    control_data->blend_weight[0] = cycle.primary_blend_weight;
+                    control_data->blend_weight[1] = cycle.secondary_blend_weight;
+                    control_data->animation_flags = cycle.animation_flags;
+                    control_data->playback_flags = cycle.playback_flags;
+                    control_data->state_desired = cycle.state_animation;
+                    control_data->blend_state[0] = cycle.primary_blend;
+                    control_data->blend_state[1] = cycle.secondary_blend;
                     filled = true;
                 }
             }

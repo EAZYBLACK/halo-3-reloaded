@@ -28,12 +28,12 @@ struct s_gui_bitmap_widget_render_data : s_gui_widget_render_data
     long bitmap_definition_index;
     union
     {
-        struct { short sequence_index; short frame_index; } sprite;
+        struct { short sequence_index; short frame_index; } source;
         s_emblem_info emblem;
         long custom_storage_index;
     };
-    unsigned long tint;
-    real_point2d texture_offset;
+    unsigned long argb_tint;
+    real_point2d texture_uv_offset;
     long frame_buffer_blend_function;
     long explicit_shader_index;
 };

@@ -239,7 +239,7 @@ static __forceinline clump_datum *dialogue_queue_clump_get(long index)
 }
 static __forceinline bool dialogue_queue_enabled()
 {
-    return tls_actor_globals()->dialogue && tls_actor_globals()->dialogue_disabled <= 0;
+    return tls_actor_globals()->dialogue_enabled && tls_actor_globals()->dialogue_suppression_ticks <= 0;
 }
 static __forceinline long dialogue_queue_time_get()
 {

@@ -132,7 +132,7 @@ void c_online_rich_presence_manager::update()
             m_contexts[user].state = 0;
     }
     for (long user = 0; user < k_number_of_controllers; ++user) {
-        if (online_rich_presence_user_is_guest(controller_get(static_cast<e_controller_index>(user))->user_index))
+        if (online_rich_presence_user_is_guest(controller_get(static_cast<e_controller_index>(user))->m_user_index))
             m_contexts[user].state = 11;
     }
     if (GetTickCount() > m_last_change_time + 1000) {
@@ -144,7 +144,7 @@ void c_online_rich_presence_manager::update()
             c_controller_interface *controller = controller_get(static_cast<e_controller_index>(user));
             long *values = &current->game_mode;
             if (controller->is_signed_in_to_live() ||
-                (online_is_connected_to_live() && online_rich_presence_user_is_guest(controller->user_index))) {
+                (online_is_connected_to_live() && online_rich_presence_user_is_guest(controller->m_user_index))) {
                 unsigned long *type = k_rich_presence_context_ids;
                 for (long index = 0; index < 6; ++type, ++index) {
                     if (values[index] != values[index + 24] && values[index] != -1) {

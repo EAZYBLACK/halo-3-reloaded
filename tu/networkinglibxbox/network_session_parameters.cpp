@@ -759,7 +759,7 @@ bool c_network_session_parameters::handle_change_request(e_parameter_change_requ
     c_network_session *m_session = this->m_session;
     if (m_session->compare_session_id(&request->session_id) && m_session->is_host())
     {
-        const unsigned char *payload = request->data;
+        const unsigned char *payload = request->payload;
         long total_size = 0;
         long parameter_index = 0;
         do
@@ -770,7 +770,7 @@ bool c_network_session_parameters::handle_change_request(e_parameter_change_requ
             {
                 c_network_session_parameter_base *parameter = m_parameter_interfaces[parameter_index];
                 long size = parameter->get_change_request_size();
-                if ((unsigned long)(size + total_size) <= sizeof(request->data))
+                if ((unsigned long)(size + total_size) <= sizeof(request->payload))
                 {
                     result = parameter->handle_change_request(payload, size);
                     if (result)
@@ -798,7 +798,7 @@ void c_network_session_parameters::check_to_send_change_requests()
     if (channel_index == -1)
         return;
     s_network_message_parameters_request request;
-    unsigned char *data = request.data;
+    unsigned char *data = request.payload;
     unsigned long total_size = 0;
     memset(&request, 0, sizeof(request));
     m_session->get_session_id(&request.session_id);
@@ -808,7 +808,7 @@ void c_network_session_parameters::check_to_send_change_requests()
         if (parameter->desires_change_request())
         {
             long size = parameter->get_change_request_size();
-            if (total_size + size > sizeof(request.data))
+            if (total_size + size > sizeof(request.payload))
                 break;
             parameter->build_change_request(host_peer_index, data, size);
             request.change_request_parameters |= 1i64 << parameter_index;
@@ -1043,7 +1043,7 @@ extern "C" bool port_is_virtual_bot_address(const void *secure_address);
 bool c_network_session_parameters::parameters_transmitted_to_peers(unsigned __int64 mask) const
 {
     const c_network_session_membership *membership = m_session->get_session_membership();
-    long host_peer_index = membership->m_current_membership.host_peer_index;
+    long host_peer_index = membership->m_shared_network_membership.host_peer_index;
     bool result = true;
     for (long peer_index = membership->get_first_peer(); peer_index != -1; peer_index = membership->get_next_peer(peer_index))
     {

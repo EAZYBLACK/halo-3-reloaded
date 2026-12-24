@@ -67,10 +67,10 @@ public:
     bool precache_utf32_string_for_font(c_font_cache *font_cache, const utf32 *string, e_font_id font);
 
     float get_scale() const { return m_scale; }
-    float get_scale_internal() const { return m_scale * m_display_scale; }
+    float get_scale_internal() const { return m_scale * m_display_resolution_scale_adjustment; }
     void set_scale(float scale) { m_scale = scale; }
-    void set_display_resolution_scale_adjustment(float scale) { m_display_scale = scale; }
-    long get_drop_shadow_style() const { return m_initial_line; }
+    void set_display_resolution_scale_adjustment(float scale) { m_display_resolution_scale_adjustment = scale; }
+    long get_drop_shadow_style() const { return m_drop_shadow_style; }
     void set_style(e_text_style style) { m_style = style; }
     e_text_justification get_justification() const { return m_justification; }
     real_argb_color *get_color(real_argb_color *color) const { *color = m_color; return color; }
@@ -125,24 +125,20 @@ private:
 public:
     c_flags<e_text_flags, long, k_text_flags_count> m_flags;
     e_font_id m_font_id;
-    const s_font_header *m_font_header;
+    const s_font_header *m_styled_font_header;
     e_text_style m_style;
     e_text_justification m_justification;
-    long m_initial_line;
+    long m_drop_shadow_style;
     real_argb_color m_color;
     real_argb_color m_shadow_color;
     float m_scale;
-    float m_display_scale;
-    short m_line_spacing;
-    union
-    {
-        short m_tab_stop_count;
-        unsigned short m_tab_count;
-    };
+    float m_display_resolution_scale_adjustment;
+    short m_height_adjust;
+    short m_tab_stop_count;
     long m_tab_stops[8];
     real_rectangle2d m_bounds;
     real_rectangle2d m_text_bounds;
-    real_rectangle2d m_clip_bounds;
+    real_rectangle2d m_clip;
     real_point2d m_cursor;
     long m_maximum_lines;
     long m_line_index;
@@ -151,8 +147,8 @@ public:
     s_parse_string_state m_saved_parse_state;
     short m_saved_tab_stop_index;
     short m_saved_line_count;
-    short m_saved_maximum_lines;
-    short m_saved_indent;
+    short m_saved_tab_stop_line_count;
+    short m_saved_maximum_tab_stop_line_count;
 };
 
 // The draw string the user interface measures and precaches text with: it predicts and

@@ -49,7 +49,7 @@ public:
         const s_transport_secure_address *secure_address,
         s_matchmaking_quality_address *matchmaking_quality_address_out);
 
-    bool m_needs_submission;
+    bool m_desires_submission_to_webstats;
     // March initialize() skips these bytes (its memset starts at m_aborted); preserved for layout.
     unsigned char : 8;
     unsigned char : 8;

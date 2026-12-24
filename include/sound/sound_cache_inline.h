@@ -16,7 +16,7 @@ struct s_cache_sound_datum
     unsigned char software_reference_count;
     unsigned char hardware_reference_count;
     c_asynchronous_io_marker io_marker;
-    long data_offset;
+    long owner_tag_index;
     s_sound_permutation_chunk *sound;
 };
 
@@ -41,7 +41,7 @@ static __forceinline s_lruv_block *lruv_get_block(s_data_array *array, long inde
 
 static __forceinline unsigned long lruv_get_block_address(s_lruv_cache *cache, long index)
 {
-    s_lruv_block *block = lruv_get_block((s_data_array *)cache->header.block_data, index);
+    s_lruv_block *block = lruv_get_block((s_data_array *)cache->blocks.block_data, index);
     unsigned long result = lruv_get_page_address(cache, block->page_index);
     return result;
 }

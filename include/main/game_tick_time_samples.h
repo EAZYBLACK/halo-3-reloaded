@@ -7,22 +7,18 @@
 // the accumulated seconds at +0xc. Wind consumes the same published samples.
 struct s_game_tick_time_samples
 {
-    union
-    {
-        long count;
-        c_flags_no_init<long, unsigned long, 12> flags;
-    };
+    c_flags_no_init<long, unsigned long, 12> flags;
     float shell_dt;
     float world_dt;
     float game_dt;
     long elapsed_game_ticks;
 
-    __forceinline bool publishing_flags_empty() const { return ((unsigned long)count & 0xfff) == 0; }
-    __forceinline void reset() { count = 0; shell_dt = 0.0f; world_dt = 0.0f; game_dt = 0.0f; elapsed_game_ticks = 0; }
+    __forceinline bool publishing_flags_empty() const { return flags.is_empty(); }
+    __forceinline void reset() { flags.clear(); shell_dt = 0.0f; world_dt = 0.0f; game_dt = 0.0f; elapsed_game_ticks = 0; }
     __forceinline void initialize() { reset(); }
     __forceinline void accum(const s_game_tick_time_samples *samples)
     {
-        count = samples->count;
+        flags = samples->flags;
         shell_dt += samples->shell_dt;
         world_dt += samples->world_dt;
         game_dt += samples->game_dt;

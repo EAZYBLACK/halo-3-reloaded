@@ -78,10 +78,10 @@ namespace {
 
 __forceinline void end_match_write_stats_observer_prioritize_upload_bandwidth(
     c_network_observer *observer, bool prioritize) {
-    if (observer->m_stream_disable_expansion != prioritize) {
-        observer->m_stream_disable_expansion = prioritize;
-        observer->m_stream_rebalance = true;
-        observer->m_stream_settle = true;
+    if (observer->m_prioritize_upload_bandwidth != prioritize) {
+        observer->m_prioritize_upload_bandwidth = prioritize;
+        observer->m_stream_needs_rebalancing = true;
+        observer->m_stream_abort_growth = true;
     }
 }
 __forceinline bool end_match_write_stats_main_game_change_in_progress() {

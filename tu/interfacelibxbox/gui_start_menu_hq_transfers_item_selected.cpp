@@ -74,7 +74,7 @@ void c_gui_start_menu_hq_transfers_item_selected::initialize_datasource()
     c_gui_transfers_selected_item_datasource *task = (c_gui_transfers_selected_item_datasource *)
         ::user_interface_malloc_tracked(sizeof(c_gui_transfers_selected_item_datasource), 0, 0);
     if (task) {
-        new (task) c_gui_transfers_selected_item_datasource(filename, &status, enabled);
+        new (task) c_gui_transfers_selected_item_datasource(filename, &m_item_status, m_item_is_first_in_queue);
         if (task->initialize(_transfer_menu_actions)) {
             m_datasource[m_datasource_count] = task;
             m_datasource_count++;
@@ -92,7 +92,7 @@ void c_gui_start_menu_hq_transfers_item_selected::update(unsigned long current_m
   gui_screen_widget_update(this, current_milliseconds);
   c_gui_text_widget *child_text_widget = static_cast<c_gui_text_widget *>(get_child_widget(_gui_text_widget, 0x29d));
   if (child_text_widget != 0)
-      child_text_widget->set_text(status.description.metadata.display_name);
+      child_text_widget->set_text(m_item_status.description.metadata.display_name);
 
 }
 

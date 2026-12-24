@@ -13,15 +13,15 @@ class c_particle_definition
 public:
     void initialize_particle(const c_particle_state_list *state_list, c_particle *particle, long lightprobe_index) const;
     __forceinline bool get_particle_is_particle_model() const { return (m_appearance_flags & 0x8000) != 0; }
-    __forceinline bool get_particle_dies_on_structure_collision() const { return (flags >> 1) & 1; }
-    __forceinline bool get_particle_dies_on_media_collision() const { return (flags >> 2) & 1; }
-    __forceinline bool get_has_collision_effect() const { return (flags >> 7) & 1; }
+    __forceinline bool get_particle_dies_on_structure_collision() const { return (m_main_flags >> 1) & 1; }
+    __forceinline bool get_particle_dies_on_media_collision() const { return (m_main_flags >> 2) & 1; }
+    __forceinline bool get_has_collision_effect() const { return (m_main_flags >> 7) & 1; }
 private:
     __forceinline bool get_particle_tint_from_lightmap() const { return (m_appearance_flags & 8) != 0; }
     __forceinline bool get_particle_tint_from_diffuse_texture() const { return (m_appearance_flags & 0x10) != 0; }
     __forceinline void evaluate_animation_rate_if_not_constant_over_time(const c_particle_state_list *state_list, float *value) const;
 public:
-    unsigned long flags;
+    unsigned long m_main_flags;
     s_tag_block m_attachments;
     unsigned long m_appearance_flags;
     unsigned short m_billboard_orientation;
@@ -34,7 +34,7 @@ public:
     float m_motion_blur_translation_scale;
     float m_motion_blur_rotation_scale;
     float m_motion_blur_aspect_scale;
-    s_tag_reference render_method;
+    s_tag_reference m_shader;
     s_tag_block m_render_method_options;
     s_tag_block m_render_method_parameters;
     s_tag_block m_render_method_postprocess;
@@ -43,19 +43,19 @@ public:
     unsigned char m_render_method_version;
     long m_custom_fog_setting_index;
     long m_prediction_atom_index;
-    c_editable_property<c_particle_state_list> m_aspect_ratio;
+    c_editable_property<c_particle_state_list> m_aspect;
     c_editable_property<c_particle_state_list> m_color;
     c_editable_property<c_particle_state_list> m_intensity;
     c_editable_property<c_particle_state_list> m_alpha;
     unsigned long m_animation_flags;
     c_editable_property<c_particle_state_list> m_frame_index;
     c_editable_property<c_particle_state_list> m_animation_rate;
-    c_editable_property<c_particle_state_list> m_palette_animation;
+    c_editable_property<c_particle_state_list> m_palette;
     unsigned long m_particle_model_group_tag;
     TAG_POINTER(const char) m_particle_model_name;
     long m_particle_model_name_length;
     long particle_model;
-    unsigned long used_states;
+    unsigned long m_used_particle_states;
     unsigned long m_constant_per_particle_properties;
     unsigned long m_constant_over_time_properties;
     long m_gpu_sprite_count;
@@ -66,12 +66,12 @@ public:
     TAG_POINTER(void) m_gpu_frames_block_definition;
 };
 
-typedef char particle_definition_used_states_offset[(offsetof(c_particle_definition, used_states) == 0x170) ? 1 : -1];
+typedef char particle_definition_m_used_particle_states_offset[(offsetof(c_particle_definition, m_used_particle_states) == 0x170) ? 1 : -1];
 typedef char particle_definition_sort_layer_offset[(offsetof(c_particle_definition, m_sort_layer) == 0x72) ? 1 : -1];
 typedef char particle_definition_animation_rate_offset[(offsetof(c_particle_definition, m_animation_rate) == 0x120) ? 1 : -1];
 
 typedef char particle_definition_flags_offset[(offsetof(c_particle_definition, m_appearance_flags) == 0x10) ? 1 : -1];
-typedef char particle_definition_render_method_offset[(offsetof(c_particle_definition, render_method) == 0x3c) ? 1 : -1];
+typedef char particle_definition_m_shader_offset[(offsetof(c_particle_definition, m_shader) == 0x3c) ? 1 : -1];
 typedef char particle_definition_model_offset[(offsetof(c_particle_definition, particle_model) == 0x16c) ? 1 : -1];
 typedef char particle_definition_sprite_offset[(sizeof(void *) != 4 || offsetof(c_particle_definition, m_sprite_data) == 0x180) ? 1 : -1];
 typedef char particle_definition_frames_offset[(sizeof(void *) != 4 || offsetof(c_particle_definition, m_frames_data) == 0x18c) ? 1 : -1];
@@ -79,9 +79,9 @@ typedef char particle_definition_frames_offset[(sizeof(void *) != 4 || offsetof(
 typedef char particle_definition_attachments_offset[(offsetof(c_particle_definition, m_attachments) == 4) ? 1 : -1];
 typedef char particle_definition_center_offset[(offsetof(c_particle_definition, m_center_offset) == 0x1c) ? 1 : -1];
 typedef char particle_definition_options_offset[(offsetof(c_particle_definition, m_render_method_options) == 0x4c) ? 1 : -1];
-typedef char particle_definition_aspect_ratio_offset[(offsetof(c_particle_definition, m_aspect_ratio) == 0x7c) ? 1 : -1];
+typedef char particle_definition_aspect_ratio_offset[(offsetof(c_particle_definition, m_aspect) == 0x7c) ? 1 : -1];
 typedef char particle_definition_frame_index_offset[(offsetof(c_particle_definition, m_frame_index) == 0x100) ? 1 : -1];
-typedef char particle_definition_palette_animation_offset[(offsetof(c_particle_definition, m_palette_animation) == 0x140) ? 1 : -1];
+typedef char particle_definition_palette_animation_offset[(offsetof(c_particle_definition, m_palette) == 0x140) ? 1 : -1];
 typedef char particle_definition_constants_offset[(offsetof(c_particle_definition, m_constant_per_particle_properties) == 0x174) ? 1 : -1];
 typedef char particle_definition_gpu_sprite_count_offset[(offsetof(c_particle_definition, m_gpu_sprite_count) == 0x17c) ? 1 : -1];
 typedef char particle_definition_size[(sizeof(void *) != 4 || sizeof(c_particle_definition) == 0x194) ? 1 : -1];

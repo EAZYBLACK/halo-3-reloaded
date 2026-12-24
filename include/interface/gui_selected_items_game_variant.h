@@ -14,17 +14,17 @@ public:
         long controller, const s_file_reference *file, long builtin, long sort, bool corrupt, bool is_new);
     virtual bool get_file_path(char *buffer, long size) const;
     __forceinline long get_special_item_type() const { return m_special_item_type; }
-    __forceinline long get_sort_order() const { return sort; }
+    __forceinline long get_sort_order() const { return m_sort_order; }
     bool get_game_variant(class c_game_variant *game_variant) const;
     __forceinline e_game_engine_type get_game_engine_type() const
     {
         return (e_game_engine_type)m_metadata.game_engine_index;
     }
 private:
-    long controller;
-    long builtin;
-    s_file_reference file;
-    long sort;
+    long m_controller_index;
+    long m_variant_index;
+    s_file_reference m_file_reference;
+    long m_sort_order;
 };
 typedef char gui_game_variant_selected_item_size[(sizeof(void *) != 4 || ((sizeof(c_gui_game_variant_selected_item) == 0x2b0))) ? 1 : -1];
 

@@ -361,7 +361,7 @@ extern "C" void atmosphere_fog_interface_compute_scattering(const s_weighted_atm
         float cosine = -dot_product3d(&sun_direction, &direction);
         float fog_distance = MAX(parameters->distance_bias + distance + distance_bias, 0.0f);
         fog_distance = MIN(fog_distance, parameters->max_fog_thickness);
-        const real_rgb_color *mie_scattering = &parameters->mie_scattering;
+        const real_rgb_color *mie_scattering = &parameters->beta_p;
         float point_height = MAX(point->z - parameters->reference_datum_plane, 0.0f);
         float eye_height = MAX(eye->z - parameters->reference_datum_plane, 0.0f);
         const float *rayleigh_density_scale = &parameters->mie_height;
@@ -382,7 +382,7 @@ extern "C" void atmosphere_fog_interface_compute_scattering(const s_weighted_atm
             rayleigh_integral = (float)exp(-(point_height / *rayleigh_density_scale)) * fog_distance;
             mie_integral = (float)exp(-(point_height / parameters->rayleigh_height)) * fog_distance;
         }
-        const real_rgb_color *rayleigh_scattering = &parameters->rayleigh_scattering;
+        const real_rgb_color *rayleigh_scattering = &parameters->beta_m;
         const float mie_red = (float)mie_scattering->red;
         // match: 0x18edd8: const reference binding preserves temporary lifetime
         const float &rayleigh_red = (float)rayleigh_scattering->red;
@@ -394,22 +394,22 @@ extern "C" void atmosphere_fog_interface_compute_scattering(const s_weighted_atm
         scattering_fraction.green = 1.0f - transmittance->green;
         scattering_fraction.blue = 1.0f - transmittance->blue;
         float rayleigh_phase = render_lightmap_shadows_square(cosine) + 1.0f;
-        float anisotropy = parameters->henyey_greenstein;
-        const float &square_anisotropy = parameters->henyey_greenstein;
+        float anisotropy = parameters->heyey_greenstein;
+        const float &square_anisotropy = parameters->heyey_greenstein;
         float anisotropy_squared = render_lightmap_shadows_square(square_anisotropy);
         float inverse_mie_distance = 1.0f / square_root(anisotropy + 1.0f - anisotropy * cosine * render_lightmap_shadows_two);
         float mie_phase = (1.0f - anisotropy_squared) * (inverse_mie_distance * inverse_mie_distance * inverse_mie_distance);
         real_linear_rgb_color rayleigh_color;
         real_linear_rgb_color mie_color;
         real_linear_rgb_color scattered;
-        render_lightmap_shadows_set_scaled_color(&rayleigh_color, rayleigh_phase, &parameters->fog_color);
-        render_lightmap_shadows_set_scaled_color(&mie_color, mie_phase, &parameters->mie_color);
+        render_lightmap_shadows_set_scaled_color(&rayleigh_color, rayleigh_phase, &parameters->beta_m_angular);
+        render_lightmap_shadows_set_scaled_color(&mie_color, mie_phase, &parameters->beta_p_angular);
         const real_rgb_color *sun_color = &parameters->sun_color;
         render_lightmap_shadows_add_colors(&rayleigh_color, &mie_color, &rayleigh_color);
         render_lightmap_shadows_multiply_colors(&rayleigh_color, &scattering_fraction, &rayleigh_color);
         render_lightmap_shadows_multiply_colors(sun_color, &rayleigh_color, &scattered);
         real_vector3d scattering;
-        render_lightmap_shadows_add_scattering_coefficients(&parameters->rayleigh_scattering, &parameters->mie_scattering, &scattering);
+        render_lightmap_shadows_add_scattering_coefficients(&parameters->beta_m, &parameters->beta_p, &scattering);
         if (!(magnitude_squared3d(&scattering) < 0.0001f))
         {
             inscattering->red = scattered.red / scattering.i;
@@ -557,14 +557,14 @@ static __forceinline void render_lightmap_shadows_color_write(unsigned long mask
 }
 static __forceinline void render_lightmap_shadows_push_markers()
 {
-    ++g_render_structure_globals.depth;
-    g_render_structure_globals.cluster_markers[g_render_structure_globals.depth] = g_render_structure_globals.current_a;
-    g_render_structure_globals.instance_markers[g_render_structure_globals.depth] = g_render_structure_globals.current_b;
+    ++g_render_structure_globals.marker_index;
+    g_render_structure_globals.cluster_markers[g_render_structure_globals.marker_index] = g_render_structure_globals.render_cluster_part_count;
+    g_render_structure_globals.instance_markers[g_render_structure_globals.marker_index] = g_render_structure_globals.render_instance_part_count;
     s_render_object_globals *objects = g_render_object_globals;
-    long *marker_depth = &objects->marker_depth;
+    long *marker_depth = &objects->marker_index;
     ++*marker_depth;
-    objects->marker_object_counts[*marker_depth] = objects->object_count;
-    objects->marker_mesh_part_counts[*marker_depth] = objects->mesh_part_count;
+    objects->object_render_context_starting_index[*marker_depth] = objects->object_render_context_count;
+    objects->context_mesh_part_starting_index[*marker_depth] = objects->total_context_mesh_part_count;
 }
 
 static __forceinline void render_lightmap_shadows_set_pixel_constants(long index, long count, const real_vector4d *constants)
@@ -874,17 +874,17 @@ const long k_lightmap_shadows_quality_shader_indices[4] = { 0x4c, 0x4f, 0x4d, 0x
 }
 static __forceinline void render_lightmap_shadows_push_structure_marker()
 {
-    g_render_structure_globals.depth++;
-    g_render_structure_globals.cluster_markers[g_render_structure_globals.depth] = g_render_structure_globals.current_a;
-    g_render_structure_globals.instance_markers[g_render_structure_globals.depth] = g_render_structure_globals.current_b;
+    g_render_structure_globals.marker_index++;
+    g_render_structure_globals.cluster_markers[g_render_structure_globals.marker_index] = g_render_structure_globals.render_cluster_part_count;
+    g_render_structure_globals.instance_markers[g_render_structure_globals.marker_index] = g_render_structure_globals.render_instance_part_count;
 }
 static __forceinline void render_lightmap_shadows_push_object_marker()
 {
     s_render_object_globals *globals = g_render_object_globals;
-    long *depth = &globals->marker_depth;
+    long *depth = &globals->marker_index;
     (*depth)++;
-    globals->marker_object_counts[*depth] = globals->object_count;
-    globals->marker_mesh_part_counts[*depth] = globals->mesh_part_count;
+    globals->object_render_context_starting_index[*depth] = globals->object_render_context_count;
+    globals->context_mesh_part_starting_index[*depth] = globals->total_context_mesh_part_count;
 }
 static __forceinline void render_lightmap_shadows_set_alpha_blend(long mode)
 {
@@ -1194,7 +1194,7 @@ void c_lightmap_shadows_view::render(long ignored_object_index)
         long root_object_count = c_visible_items::get_camera_root_objects_count();
         for (long root_index = 0; root_index < root_object_count; root_index++)
         {
-            s_object_hierarchy *hierarchy = &c_visible_items::m_items.hierarchies.entries[root_index];
+            s_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.entries[root_index];
             if (((short)hierarchy->flags & FLAG(1)) != 0 && hierarchy->visibility_object_index_count != 0)
             {
                 long object_index = c_visible_items::m_items.objects.entries[hierarchy->first_visibility_object_index].render_setup.object_index;

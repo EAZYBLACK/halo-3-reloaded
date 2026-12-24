@@ -23,24 +23,24 @@ class c_decal {
 public:
     class c_vertex_allocator;
     long m_datum_header;
-    long m_definition_index;
-    long m_system_index;
-    long m_next_decal_index;
-    long m_first_cache_handle;
-    long m_second_cache_handle;
-    unsigned short m_first_cache_count;
-    unsigned short m_second_cache_count;
+    long m_definition_block_index;
+    long m_parent_system_index;
+    long m_next_sibling_index;
+    long m_vertex_allocation_index;
+    long m_index_allocation_index;
+    unsigned short m_vertex_count;
+    unsigned short m_index_count;
     unsigned long m_flags;
     float m_age;
     float m_lifespan;
-    float m_fade_time;
+    float m_decay_period;
     union {
         struct { float m_width; float m_radius; };
-        real_point2d m_half_size;
+        real_point2d m_texture_scale;
     };
-    real_point2d m_texture_origin;
-    real_point2d m_texture_size;
-    rasterizer_vertex_world m_vertices[4];
+    real_point2d m_sprite_corner;
+    real_point2d m_sprite_size;
+    rasterizer_vertex_world m_floating_vertices[4];
     class c_index_allocator;
 private:
     c_vertex_allocator *get_vertex_allocator() const;

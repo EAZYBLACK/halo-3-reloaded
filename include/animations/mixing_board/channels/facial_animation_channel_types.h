@@ -53,9 +53,9 @@ public:
     {
         clear();
         memset(m_emotions, 0, sizeof(m_emotions));
-        m_sound_index = -1;
+        m_sound_definition_index = -1;
         m_permutation_info_index = -1;
-        m_frame = 0.0f;
+        m_time_position = 0.0f;
         m_blink_countdown = 0;
         m_blink_countdown_limit = 0;
         m_blink_weight = 0;
@@ -83,9 +83,9 @@ public:
 
     c_animation_id m_animation_ids[2];
     s_facial_emotion m_emotions[9];
-    long m_sound_index;
+    long m_sound_definition_index;
     long m_permutation_info_index;
-    float m_frame;
+    float m_time_position;
     float m_speaking_scale;
     float m_cinematic_scale;
     t_short_fixed<8> m_blink_countdown;

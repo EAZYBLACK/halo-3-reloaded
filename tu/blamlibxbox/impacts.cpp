@@ -228,8 +228,8 @@ static __forceinline long impacts_component_impact_datum_index(const c_havok_com
 void c_impact::calculate_impact_matrix(long object_index, real_matrix3x3 *matrix)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    matrix->up = normal;
-    float dot = dot_product3d(&object->forward, &normal);
+    matrix->up = m_normal;
+    float dot = dot_product3d(&object->forward, &m_normal);
     bool use_forward = (dot >= 0.0f ? dot : -dot) < 0.9f;
     const real_vector3d *axis = use_forward ? &object->forward : &object->up;
     matrix->forward = *axis;
@@ -252,7 +252,7 @@ bool c_impact::currently_playing_looping_sound(long impact_index, long looping_s
         long other_impact_index = impacts_component_impact_datum_index(component, index);
         if (other_impact_index != impact_index) {
             c_impact *impact = impacts_impact_datum_get(other_impact_index);
-            if (impact->looping_sound_definition_index_a == looping_sound_index || impact->looping_sound_definition_index_b == looping_sound_index)
+            if (impact->m_looping_sound_definition_index_a == looping_sound_index || impact->m_looping_sound_definition_index_b == looping_sound_index)
                 result = true;
         }
     }
@@ -286,16 +286,16 @@ void c_impact::update_rigid_body_space_positions(const real_point3d *world_space
     __declspec(align(16)) real_matrix4x3 inverse;
     component->get_rigid_body_transform(node_index_a, &transform);
     if (constraint_type != 0xffff) {
-        this->world_space_position = transform.position;
+        this->m_world_space_position = transform.position;
     } else {
         matrix4x3_inverse(&transform, &inverse);
-        matrix4x3_transform_point(&inverse, &this->world_space_position, &space_position_a);
+        matrix4x3_transform_point(&inverse, &this->m_world_space_position, &m_rigid_body_space_position_a);
         if (is_between_pair_of_dynamic_rigid_bodies()) {
             object_datum *other_object = ((object_datum *)object_get_and_verify_type(get_object_index_b(), -1));
             c_havok_component *other_component = havok_component_get(other_object->havok_component);
             other_component->get_rigid_body_transform(node_index_b, &transform);
             matrix4x3_inverse(&transform, &inverse);
-            matrix4x3_transform_point(&inverse, &this->world_space_position, &space_position_b);
+            matrix4x3_transform_point(&inverse, &this->m_world_space_position, &m_rigid_body_space_position_b);
         }
     }
 }
@@ -433,7 +433,7 @@ void impacts_quicksort(void)
             *))impacts_score_compare, 0);
     for (long index = 0; index < sorted_indexes_count; ++index) {
         c_impact *datum = datum_get<c_impact>(TLS_IMPACT_DATA, g_impacts_globals->sorted_indexes[index]);
-        datum->score_sorted_order = (signed char)index;
+        datum->m_score_sorted_order = (signed char)index;
     }
     g_impacts_globals->highest_score_index = sorted_indexes_count > 0 ? sorted_indexes_count - 1 : -1;
     for (long index = 0; index < sorted_indexes_count; ++index) {
@@ -443,8 +443,8 @@ void impacts_quicksort(void)
 // @address 0x25a4c8 ?impacts_score_compare@@YA_NJJPAX@Z
 bool impacts_score_compare(long first, long second, void *)
 {
-    return ((c_impact *)(TLS_IMPACT_DATA->data + (unsigned short)first * sizeof(c_impact)))->score >
-        ((c_impact *)(TLS_IMPACT_DATA->data + (unsigned short)second * sizeof(c_impact)))->score;
+    return ((c_impact *)(TLS_IMPACT_DATA->data + (unsigned short)first * sizeof(c_impact)))->m_score >
+        ((c_impact *)(TLS_IMPACT_DATA->data + (unsigned short)second * sizeof(c_impact)))->m_score;
 }
 
 // @address 0x476068 ?__tls_set_g_particle_emitter_gpu_proxy_allocator@@YAXPAX@Z
@@ -463,13 +463,13 @@ void c_impact::queue_collision(float score)
 {
     if (score == 0.0f)
         return;
-    if (queued_collision != 0 && score <= queued_collision_scale)
+    if (m_queued_collision != 0 && score <= m_queued_collision_scale)
         return;
-    if (last_collision_effect_game_time != -1 && tls_game_time_globals()->time - last_collision_effect_game_time <= impacts_seconds_to_ticks_round(0.2f) && score <=
-        last_collision_effect_scale * global_lean_pivot_offset)
+    if (m_last_collision_effect_game_time != -1 && tls_game_time_globals()->time - m_last_collision_effect_game_time <= impacts_seconds_to_ticks_round(0.2f) && score <=
+        m_last_collision_effect_scale * global_lean_pivot_offset)
         return;
-    queued_collision_scale = score;
-    queued_collision = 1;
+    m_queued_collision_scale = score;
+    m_queued_collision = 1;
 }
 
 
@@ -485,20 +485,20 @@ static __forceinline void impacts_effect_delete_managed(long *managed_effect_ind
 void c_impact::halt_managed_effects(bool, bool stop_looping_sounds)
 {
     if (stop_looping_sounds) {
-        if (looping_sound_index_a != -1) {
-            datum_get<game_looping_sound_datum>(game_looping_sound_data, looping_sound_index_a)->flags.set(1, true);
-            looping_sound_index_a = -1;
-            looping_sound_definition_index_a = -1;
+        if (m_looping_sound_index_a != -1) {
+            datum_get<game_looping_sound_datum>(game_looping_sound_data, m_looping_sound_index_a)->flags.set(1, true);
+            m_looping_sound_index_a = -1;
+            m_looping_sound_definition_index_a = -1;
         }
-        if (looping_sound_index_b != -1) {
-            datum_get<game_looping_sound_datum>(game_looping_sound_data, looping_sound_index_b)->flags.set(1, true);
-            looping_sound_index_b = -1;
-            looping_sound_definition_index_b = -1;
+        if (m_looping_sound_index_b != -1) {
+            datum_get<game_looping_sound_datum>(game_looping_sound_data, m_looping_sound_index_b)->flags.set(1, true);
+            m_looping_sound_index_b = -1;
+            m_looping_sound_definition_index_b = -1;
         }
     }
-    impacts_effect_delete_managed(&managed_effect_index_a);
-    impacts_effect_delete_managed(&effect_secondary_index_a);
-    impacts_effect_delete_managed(&effect_index_b);
+    impacts_effect_delete_managed(&m_effect_index_a);
+    impacts_effect_delete_managed(&m_effect_secondary_index_a);
+    impacts_effect_delete_managed(&m_effect_index_b);
 }
 
 
@@ -559,8 +559,8 @@ bool c_impact::included_in_impact_space(const real_point3d *position_a, const re
 // @address 0x125370 ?is_managing_effect@c_impact@@QBA_NXZ
 bool c_impact::is_managing_effect() const
 {
-    return looping_sound_index_a != -1 || looping_sound_index_b != -1 || managed_effect_index_a != -1 || effect_secondary_index_a != -1 ||
-        effect_index_b != -1;
+    return m_looping_sound_index_a != -1 || m_looping_sound_index_b != -1 || m_effect_index_a != -1 || m_effect_secondary_index_a != -1 ||
+        m_effect_index_b != -1;
 }
 // @address 0x1253c0 impact_resolve_material_effects
 extern "C" void impact_resolve_material_effects(
@@ -568,19 +568,19 @@ extern "C" void impact_resolve_material_effects(
 {
     bool swap_materials = false;
     if (impact->is_between_pair_of_dynamic_rigid_bodies()) {
-        object_datum *object_a = ((object_datum *)object_get_and_verify_type(impact->object_index_a, -1));
+        object_datum *object_a = ((object_datum *)object_get_and_verify_type(impact->m_object_index_a, -1));
         s_object_definition *definition_a = (s_object_definition *)tag_get('obje', object_a->definition_index);
         if (definition_a->material_effects.index == -1) {
-            object_datum *object_b = ((object_datum *)object_get_and_verify_type(impact->object_index_b, -1));
+            object_datum *object_b = ((object_datum *)object_get_and_verify_type(impact->m_object_index_b, -1));
             s_object_definition *definition_b = (s_object_definition *)tag_get('obje', object_b->definition_index);
             if (definition_b->material_effects.index != -1) swap_materials = true;
         }
     }
     unsigned short material_a = swap_materials ? a : b;
     unsigned short material_b = swap_materials ? b : a;
-    long object_index = swap_materials ? impact->object_index_b : impact->object_index_a;
-    impact_get_material_effects(object_index, impact->contact_type, &impact->normal,
-        impact->sweetener_size, impact->is_between_pair_of_dynamic_rigid_bodies(), position, material_b, material_a, state,
+    long object_index = swap_materials ? impact->m_object_index_b : impact->m_object_index_a;
+    impact_get_material_effects(object_index, impact->m_vehicle_friction_point_index, &impact->m_normal,
+        impact->m_sweetener_size, impact->is_between_pair_of_dynamic_rigid_bodies(), position, material_b, material_a, state,
         effects);
 }
 // match: 0x125608: the inline score member retains the accepted opaque callee summary.
@@ -650,19 +650,19 @@ struct s_marker_entity;
 // @address 0x25b418 ?update_looping_sound@c_impact@@QAAXPAUs_sound_location@@PAM@Z
 void c_impact::update_looping_sound(s_sound_location *location, float *volume)
 {
-    object_datum *object = ((object_datum *)object_get_and_verify_type(object_index_a, -1));
-    float strength = looping_effect_state == 3 ? grinding_scale : rolling_scale;
-    if (use_marker) {
+    object_datum *object = ((object_datum *)object_get_and_verify_type(m_object_index_a, -1));
+    float strength = m_looping_effect_state == 3 ? m_grinding_scale : m_rolling_scale;
+    if (m_vehicle_friction_point_sound_only) {
         object_marker marker;
-        if (internal_object_get_markers_by_string_id(object_index_a, 0x25e, &marker, 1, false) == 1)
+        if (internal_object_get_markers_by_string_id(m_object_index_a, 0x25e, &marker, 1, false) == 1)
             location->position = marker.matrix.position;
-        else object_get_origin(object_index_a, &location->position);
+        else object_get_origin(m_object_index_a, &location->position);
     } else {
-        location->position = world_space_position;
-        if (physics_reference_count > 0 && object->havok_component != -1) {
+        location->position = m_world_space_position;
+        if (m_reference_count > 0 && object->havok_component != -1) {
             c_havok_component *first = havok_component_get(object->havok_component);
-            if (object_index_b != -1) {
-                object_datum *other_object = ((object_datum *)object_get_and_verify_type(object_index_b, -1));
+            if (m_object_index_b != -1) {
+                object_datum *other_object = ((object_datum *)object_get_and_verify_type(m_object_index_b, -1));
                 c_havok_component *second = havok_component_get(other_object->havok_component);
                 bool first_found = false, second_found = false;
                 real_point3d a, b;
@@ -687,7 +687,7 @@ void c_impact::update_looping_sound(s_sound_location *location, float *volume)
                         impacts_controlling_body_index(first), &location->position);
         }
     }
-    sound_location_set_forward(location, &effect_direction);
+    sound_location_set_forward(location, &m_effect_direction);
     location->velocity = *global_zero_vector3d;
     ((impacts_spatial_location *)location)->location = object->location;
     *volume = (strength > 0.0f) ? ((strength < 1.0f) ? strength : 1.0f) : 0.0f;
@@ -717,7 +717,7 @@ void c_impact::calculate_rigid_body_indexes(long impact_datum_index, long *__res
         for (long constraint_index = 0; constraint_index < havok_component->get_constraint_count(); constraint_index++)
         {
             s_physics_model_constraint_reference reference = havok_component->get_physics_model_constraint_reference(constraint_index);
-            if (reference.type == constraint_reference.type && reference.index == constraint_reference.index)
+            if (reference.type == m_constraint_reference.type && reference.index == m_constraint_reference.index)
                 matched_constraint_index = constraint_index;
         }
         havok_component->get_constraint_rigid_bodies(matched_constraint_index, rigid_body_index_a, rigid_body_index_b);
@@ -765,8 +765,8 @@ void impact_delete(long impact_index)
     // match: 0x2598b0: handle normalization preserves the constraint-loop evaluation order.
     c_impact *impact = (c_impact *)(TLS_IMPACT_DATA->data + (unsigned short)_rotl(impact_index, 0) * sizeof(c_impact));
     object_datum *object = ((object_datum *)impacts_creation_object_get(impact->get_object_index_a(), -1));
-    if (impact->score_sorted_order != -1)
-        g_impacts_globals->sorted_indexes[impact->score_sorted_order] = -1;
+    if (impact->m_score_sorted_order != -1)
+        g_impacts_globals->sorted_indexes[impact->m_score_sorted_order] = -1;
     if (impact->get_reference_count() != 0) {
         if (impact->get_type() == 3 || impact->get_type() == 0) {
             impact->remove_reference(impact_index, true);
@@ -902,7 +902,7 @@ extern "C" void impacts_create_constraint_impacts_for_havok_component(long objec
         if (bodies->node_edge_index == -1)
             continue;
         s_physics_model_node_constraint_edge *edge = &((s_physics_model_node_constraint_edge
-            *)physics_model->node_edges.address)[bodies->node_edge_index];
+            *)physics_model->node_constraint_edges.address)[bodies->node_edge_index];
         bool create = true;
         for (long edge_constraint_index = 0; edge_constraint_index < edge->constraints.count; edge_constraint_index++) {
             s_physics_model_node_constraint_edge_constraint *edge_constraint = &((s_physics_model_node_constraint_edge_constraint
@@ -944,14 +944,14 @@ extern "C" void impacts_create_constraint_impacts_for_havok_component(long objec
 // @address 0x25b7a8 ?update_vehicle_impact_sound_only@c_impact@@QAAXJ@Z
 void c_impact::update_vehicle_impact_sound_only(long impact_datum_index)
 {
-    object_datum *object = ((object_datum *)object_get_and_verify_type(object_index_a, -1));
-    normal = object->up;
-    object_get_origin(object_index_a, &world_space_position);
-    collision_magnitude = 0.0f;
-    grinding_magnitude = 0.0f;
-    effect_direction = object->translational_velocity;
-    if (normalize3d(&effect_direction) == 0.0f)
-        effect_direction = object->forward;
+    object_datum *object = ((object_datum *)object_get_and_verify_type(m_object_index_a, -1));
+    m_normal = object->up;
+    object_get_origin(m_object_index_a, &m_world_space_position);
+    m_collision_magnitude = 0.0f;
+    m_grinding_magnitude = 0.0f;
+    m_effect_direction = object->translational_velocity;
+    if (normalize3d(&m_effect_direction) == 0.0f)
+        m_effect_direction = object->forward;
 }
 
 // @address 0x25b888 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
@@ -1036,18 +1036,18 @@ void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static
 // @address 0x25a8e8 ?remove_reference@c_impact@@QAAXJ_N@Z
 void c_impact::remove_reference(long impact_index, bool deleting)
 {
-    if (!deleting && physics_reference_count == 1 && get_type() == _type_contact) {
-        if (ticks_at_collision_state >= 0 && ticks_at_collision_state <= 1) {
-            if (last_time_in_collision_state == -1 || tls_game_time_globals()->time - last_time_in_collision_state > 2) {
+    if (!deleting && m_reference_count == 1 && get_type() == _type_contact) {
+        if (m_ticks_at_collision_state >= 0 && m_ticks_at_collision_state <= 1) {
+            if (m_last_time_in_collision_state == -1 || tls_game_time_globals()->time - m_last_time_in_collision_state > 2) {
                 long rigid_body_index_a;
                 long rigid_body_index_b;
                 calculate_rigid_body_indexes(impact_index, &rigid_body_index_a, &rigid_body_index_b);
-                queue_collision(best_collision_scale);
+                queue_collision(m_best_collision_scale);
                 update_effects(impact_index, rigid_body_index_a, rigid_body_index_b);
             }
         }
     }
-    --physics_reference_count;
+    --m_reference_count;
 }
 
 
@@ -1064,15 +1064,15 @@ bool c_impact::includes_point(const s_contact_description *contact_description, 
     if ((int)contact_type == (int)type) {
         second = contact_description->object_b;
         first = contact_description->object_a;
-        matches = impact_included_in_impact_type(object_index_a, object_index_b, first, second,
-            material_a.m_index, material_b.m_index,
+        matches = impact_included_in_impact_type(m_object_index_a, m_object_index_b, first, second,
+            m_global_material_index_a.m_index, m_global_material_index_b.m_index,
             contact_description->material_a.m_index, contact_description->material_b.m_index,
-            (int)this->contact_type, contact_description->vehicle_friction_point_index,
-            vehicle_friction_point_sound_only, contact_description->vehicle_friction_point_sound_only,
-            (int)constraint_reference.type, (int)contact_description->constraint_type);
+            (int)this->m_vehicle_friction_point_index, contact_description->vehicle_friction_point_index,
+            m_vehicle_friction_point_sound_only, contact_description->vehicle_friction_point_sound_only,
+            (int)m_constraint_reference.type, (int)contact_description->constraint_type);
         if ((((matches & 0xff) != 0) &&
             ((!test_space ||
-              (passes = included_in_impact_space(&world_space_position, &normal,
+              (passes = included_in_impact_space(&m_world_space_position, &m_normal,
                 &contact_description->position, &contact_description->normal,
                 (float *)distance_storage), passes)))) &&
             ((contact_type == 3U ||
@@ -1094,18 +1094,18 @@ static __forceinline const s_object_definition *impacts_get_sweetener_definition
 static __forceinline void impacts_set_dynamic_pair_flag(c_impact *impact, bool enabled)
 {
     if (enabled)
-        impact->flags |= 2;
+        impact->m_flags |= 2;
     else
-        impact->flags &= ~2;
+        impact->m_flags &= ~2;
 }
 static __forceinline void impacts_set_materials(c_impact *impact, const c_impact::s_contact_description *description)
 {
-    impact->material_a = description->material_a;
-    impact->material_b = description->material_b;
+    impact->m_global_material_index_a = description->material_a;
+    impact->m_global_material_index_b = description->material_b;
 }
 static __forceinline void impacts_set_contact_normal(c_impact *impact, const real_vector3d &normal)
 {
-    impact->normal = normal;
+    impact->m_normal = normal;
 }
 static __forceinline bool impacts_second_is_faster(const real_vector3d &first, const real_vector3d &second)
 {
@@ -1120,51 +1120,51 @@ __forceinline long c_impact::create(const s_contact_description *__restrict desc
     if (description->object_b != -1) {
         unsigned char size_a = definition_a->sweetener_size;
         unsigned char size_b = impacts_get_sweetener_definition(description->object_b)->sweetener_size;
-        impact->sweetener_size = size_a <= size_b ? size_a : size_b;
+        impact->m_sweetener_size = size_a <= size_b ? size_a : size_b;
     } else {
-        impact->sweetener_size = definition_a->sweetener_size;
+        impact->m_sweetener_size = definition_a->sweetener_size;
     }
-    impact->flags = 0;
+    impact->m_flags = 0;
     impact->type = (e_type)description->type;
-    impact->score = calculate_score(&description->position, state);
-    impact->activation_state = (signed char)state;
-    impact->physics_reference_count = 0;
-    impact->active = false;
-    impact->object_index_a = description->object_a;
-    impact->object_index_b = description->object_b;
-    impact->contact_type = (signed char)description->vehicle_friction_point_index;
-    impact->vehicle_friction_point_sound_only = description->vehicle_friction_point_sound_only;
-    impact->effect_pending = false;
+    impact->m_score = calculate_score(&description->position, state);
+    impact->m_state = (signed char)state;
+    impact->m_reference_count = 0;
+    impact->m_ticks_unreferenced = false;
+    impact->m_object_index_a = description->object_a;
+    impact->m_object_index_b = description->object_b;
+    impact->m_vehicle_friction_point_index = (signed char)description->vehicle_friction_point_index;
+    impact->m_vehicle_friction_point_sound_only = description->vehicle_friction_point_sound_only;
+    impact->m_vehicle_friction_point_breaking = false;
     impacts_set_materials(impact, description);
-    impact->looping_sound_index_a = -1;
-    impact->looping_sound_definition_index_a = -1;
-    impact->looping_sound_index_b = -1;
-    impact->looping_sound_definition_index_b = -1;
-    impact->managed_effect_index_a = -1;
-    impact->effect_secondary_index_a = -1;
-    impact->effect_index_b = -1;
-    impact->looping_effect_state_signed = -1;
-    impact->ticks_at_collision_state = 0;
-    impact->last_time_in_collision_state = 0;
-    impact->queued_collision = 0;
-    impact->best_collision_scale = 0.0f;
-    impact->queued_collision_scale = 0.0f;
-    impact->ticks_at_impulse_effect_state = 127;
-    impact->ticks_at_looping_effect_state = 127;
-    impact->desired_looping_effect_state = -1;
-    impact->ticks_desiring_looping_effect_state = 127;
-    impact->normal = description->normal;
-    normalize3d_with_default(&impact->normal, global_up3d);
-    impact->world_space_position = description->position;
-    impact->grinding_scale = 0.0f;
-    impact->rolling_scale = 0.0f;
-    impact->score_sorted_order = -1;
-    impact->last_pre_simulation_velocity_squared_maximum = 0.0f;
-    impact->last_pre_simulation_velocity_squared_age = false;
-    impact->ticks_at_looping_state = false;
-    impact->constraint_reference = description->constraint_reference;
-    impact->last_collision_effect_scale = 0.0f;
-    impact->last_collision_effect_game_time = -1;
+    impact->m_looping_sound_index_a = -1;
+    impact->m_looping_sound_definition_index_a = -1;
+    impact->m_looping_sound_index_b = -1;
+    impact->m_looping_sound_definition_index_b = -1;
+    impact->m_effect_index_a = -1;
+    impact->m_effect_secondary_index_a = -1;
+    impact->m_effect_index_b = -1;
+    impact->m_looping_effect_state = -1;
+    impact->m_ticks_at_collision_state = 0;
+    impact->m_last_time_in_collision_state = 0;
+    impact->m_queued_collision = 0;
+    impact->m_best_collision_scale = 0.0f;
+    impact->m_queued_collision_scale = 0.0f;
+    impact->m_ticks_at_impulse_effect_state = 127;
+    impact->m_ticks_at_looping_effect_state = 127;
+    impact->m_desired_looping_effect_state = -1;
+    impact->m_ticks_desiring_looping_effect_state = 127;
+    impact->m_normal = description->normal;
+    normalize3d_with_default(&impact->m_normal, global_up3d);
+    impact->m_world_space_position = description->position;
+    impact->m_grinding_scale = 0.0f;
+    impact->m_rolling_scale = 0.0f;
+    impact->m_score_sorted_order = -1;
+    impact->m_last_pre_simulation_velocity_squared_maximum = 0.0f;
+    impact->m_last_pre_simulation_velocity_squared_age = false;
+    impact->m_ticks_at_looping_state = false;
+    impact->m_constraint_reference = description->constraint_reference;
+    impact->m_last_collision_effect_scale = 0.0f;
+    impact->m_last_collision_effect_game_time = -1;
     bool second_is_faster = false;
     if (description->object_b != -1) {
         object_datum *object_a = ((object_datum *)impacts_creation_object_get(description->object_a, -1));
@@ -1173,8 +1173,8 @@ __forceinline long c_impact::create(const s_contact_description *__restrict desc
     }
     impacts_set_dynamic_pair_flag(impact, second_is_faster);
     if (description->vehicle_friction_point_index == -1) {
-        ++impact->physics_reference_count;
-        impact->update_rigid_body_space_positions(&impact->world_space_position, description->node_index_a, description->rigid_body_index_b);
+        ++impact->m_reference_count;
+        impact->update_rigid_body_space_positions(&impact->m_world_space_position, description->node_index_a, description->rigid_body_index_b);
         impact->remove_reference(index, true);
     }
     return index;
@@ -1234,9 +1234,9 @@ extern "C" void impact_get_material_effects(long p0, long p1, const real_vector3
     adjusted_point = *point;
     if (!p4)
     {
-        adjusted_point.x = g_havok_constants.minimum_radius * vector->i + adjusted_point.x;
-        adjusted_point.y = vector->j * g_havok_constants.minimum_radius + adjusted_point.y;
-        adjusted_point.z = vector->k * g_havok_constants.minimum_radius + adjusted_point.z;
+        adjusted_point.x = g_havok_constants.havok_collision_tolerance * vector->i + adjusted_point.x;
+        adjusted_point.y = vector->j * g_havok_constants.havok_collision_tolerance + adjusted_point.y;
+        adjusted_point.z = vector->k * g_havok_constants.havok_collision_tolerance + adjusted_point.z;
     }
 
     scenario_location_from_point(&location, &adjusted_point);
@@ -1293,9 +1293,9 @@ __forceinline long c_game_sound_impulse_parameters::submit_unattached_sound(cons
     parameters.source.gain_db = 0;
     parameters.object_index = -1;
     parameters.playback_designator = game_sound_find_platform_playback_by_label(playback_label);
-    parameters.tracking_data = 0;
+    parameters.attachment_data = 0;
     parameters.tracker = 0;
-    parameters.permutation = deterministic;
+    parameters.deterministic_permutation = deterministic;
     return game_sound_impulse_new_internal(definition_index, &parameters);
 }
 static inline void impacts_initialize_unattached_effect(s_effect_creation_data *creation_data, c_tag_index definition, long vector_count,
@@ -1378,7 +1378,7 @@ void c_impact::update_effects(long impact_index, long rigid_body_a, long rigid_b
     s_effect_vector vectors[3];
     vectors[0].marker_name = _string_id_impact;
     vectors[0].point = point;
-    vectors[0].forward = normal;
+    vectors[0].forward = m_normal;
     vectors[1].marker_name = _string_id_water_surface;
     vectors[1].point = point;
     vectors[1].forward = water_normal;
@@ -1390,16 +1390,16 @@ void c_impact::update_effects(long impact_index, long rigid_body_a, long rigid_b
     if (location.cluster_reference.bsp_index == -1)
         location = object->location;
     impacts_material_effects effects;
-    if (queued_collision && g_havok_constants.enable_impact_effects && (signed char)ticks_at_impulse_effect_state > 2 &&
-        (!(looping_effect_state_signed >= 2 && looping_effect_state_signed <= 3) ||
-         impacts_can_interrupt_looping(looping_effect_state_signed, looping_effect_state_signed == 3 ? grinding_scale : rolling_scale, queued_collision_scale))) {
-        float scale = queued_collision_scale;
+    if (m_queued_collision && g_havok_constants.havok_play_impact_effects && (signed char)m_ticks_at_impulse_effect_state > 2 &&
+        (!(m_looping_effect_state >= 2 && m_looping_effect_state <= 3) ||
+         impacts_can_interrupt_looping(m_looping_effect_state, m_looping_effect_state == 3 ? m_grinding_scale : m_rolling_scale, m_queued_collision_scale))) {
+        float scale = m_queued_collision_scale;
         scale = PIN(scale, 0.0f, 1.0f);
         impacts_spatial_location spatial;
         s_sound_location &sound_location = spatial.sound;
         sound_location.position = *get_world_space_position();
-        last_time_in_collision_state = tls_game_time_globals()->time;
-        sound_location_set_forward(&sound_location, &effect_direction);
+        m_last_time_in_collision_state = tls_game_time_globals()->time;
+        sound_location_set_forward(&sound_location, &m_effect_direction);
         sound_location.velocity = *global_zero_vector3d;
         spatial.location = object->location;
         impact_resolve_material_effects(this, get_world_space_position(), get_global_material_index_a().m_index,
@@ -1423,92 +1423,92 @@ void c_impact::update_effects(long impact_index, long rigid_body_a, long rigid_b
                 }
             }
         }
-        last_collision_effect_game_time = tls_game_time_globals()->time;
-        last_collision_effect_scale = scale;
-        ticks_at_impulse_effect_state = 0;
-        ticks_at_collision_state = 0;
+        m_last_collision_effect_game_time = tls_game_time_globals()->time;
+        m_last_collision_effect_scale = scale;
+        m_ticks_at_impulse_effect_state = 0;
+        m_ticks_at_collision_state = 0;
     } else {
-        if (activation_state == 1 && (float)(signed char)ticks_at_looping_effect_state * tls_game_time_globals()->tick_length > 0.5f &&
+        if (m_state == 1 && (float)(signed char)m_ticks_at_looping_effect_state * tls_game_time_globals()->tick_length > 0.5f &&
             is_managing_effect()) {
             halt_managed_effects(true, true);
-            looping_effect_state_signed = -1;
-        } else if (activation_state >= 2 && activation_state <= 3 && ticks_at_looping_state > 2 &&
-                   activation_state != looping_effect_state_signed && (float)(signed char)ticks_at_looping_effect_state * tls_game_time_globals()->tick_length > 0.5f) {
+            m_looping_effect_state = -1;
+        } else if (m_state >= 2 && m_state <= 3 && m_ticks_at_looping_state > 2 &&
+                   m_state != m_looping_effect_state && (float)(signed char)m_ticks_at_looping_effect_state * tls_game_time_globals()->tick_length > 0.5f) {
             bool preserve_looping_sounds = false;
-            if (activation_state != desired_looping_effect_state) {
-                ticks_desiring_looping_effect_state = 0;
-                desired_looping_effect_state = activation_state;
+            if (m_state != m_desired_looping_effect_state) {
+                m_ticks_desiring_looping_effect_state = 0;
+                m_desired_looping_effect_state = m_state;
             }
-            if (desired_looping_effect_state == activation_state &&
-                ((float)(signed char)ticks_desiring_looping_effect_state * tls_game_time_globals()->tick_length > k_impact_loop_state_transition_delay ||
+            if (m_desired_looping_effect_state == m_state &&
+                ((float)(signed char)m_ticks_desiring_looping_effect_state * tls_game_time_globals()->tick_length > k_impact_loop_state_transition_delay ||
                     !is_managing_effect())) {
                 if (is_managing_effect()) {
-                    preserve_looping_sounds = looping_effect_state_signed >= 2 && looping_effect_state_signed <= 3 && desired_looping_effect_state >= 2 && desired_looping_effect_state <= 3;
+                    preserve_looping_sounds = m_looping_effect_state >= 2 && m_looping_effect_state <= 3 && m_desired_looping_effect_state >= 2 && m_desired_looping_effect_state <= 3;
                     halt_managed_effects(true, !preserve_looping_sounds);
                 }
-                looping_effect_state_signed = -1;
+                m_looping_effect_state = -1;
             }
-            if (g_havok_constants.enable_impact_effects && (!is_managing_effect() || preserve_looping_sounds)) {
+            if (g_havok_constants.havok_play_impact_effects && (!is_managing_effect() || preserve_looping_sounds)) {
                 bool play_sound;
-                if (contact_type == -1 || vehicle_friction_point_sound_only) play_sound = true;
+                if (m_vehicle_friction_point_index == -1 || m_vehicle_friction_point_sound_only) play_sound = true;
                 else play_sound = false;
                 bool play_effect;
-                if ((contact_type == -1 || !vehicle_friction_point_sound_only) && constraint_type == 0xffff) play_effect = true;
+                if ((m_vehicle_friction_point_index == -1 || !m_vehicle_friction_point_sound_only) && constraint_type == 0xffff) play_effect = true;
                 else play_effect = false;
-                float scale = activation_state == 3 ? grinding_scale : rolling_scale;
+                float scale = m_state == 3 ? m_grinding_scale : m_rolling_scale;
                 scale = PIN(scale, 0.0f, 1.0f);
                 impact_resolve_material_effects(this, get_world_space_position(), get_global_material_index_a().m_index,
-                    get_global_material_index_b().m_index, activation_state, effects.indices);
+                    get_global_material_index_b().m_index, m_state, effects.indices);
                 if (play_sound) {
                     if (preserve_looping_sounds) {
-                        if (looping_sound_index_a != -1)
-                            impacts_set_looping_alternate(looping_sound_index_a, activation_state != 2);
-                        if (looping_sound_index_b != -1)
-                            impacts_set_looping_alternate(looping_sound_index_b, activation_state != 2);
+                        if (m_looping_sound_index_a != -1)
+                            impacts_set_looping_alternate(m_looping_sound_index_a, m_state != 2);
+                        if (m_looping_sound_index_b != -1)
+                            impacts_set_looping_alternate(m_looping_sound_index_b, m_state != 2);
                     } else {
                         if (effects.sounds[0] != -1 && !(get_type() == _type_contact && currently_playing_looping_sound(impact_index,
                             effects.sounds[0]))) {
-                            looping_sound_index_a = impact_looping_sound_start(effects.sounds[0], impact_index);
-                            if (looping_sound_index_a != -1) {
-                                looping_sound_definition_index_a = effects.sounds[0];
-                                impacts_set_looping_alternate(looping_sound_index_a, activation_state != 2);
+                            m_looping_sound_index_a = impact_looping_sound_start(effects.sounds[0], impact_index);
+                            if (m_looping_sound_index_a != -1) {
+                                m_looping_sound_definition_index_a = effects.sounds[0];
+                                impacts_set_looping_alternate(m_looping_sound_index_a, m_state != 2);
                             }
                         }
                         if (effects.sounds[1] != -1 && !(get_type() == _type_contact && currently_playing_looping_sound(impact_index,
                             effects.sounds[1]))) {
-                            looping_sound_index_b = impact_looping_sound_start(effects.sounds[1], impact_index);
-                            if (looping_sound_index_b != -1) {
-                                looping_sound_definition_index_b = effects.sounds[1];
-                                impacts_set_looping_alternate(looping_sound_index_b, activation_state != 2);
+                            m_looping_sound_index_b = impact_looping_sound_start(effects.sounds[1], impact_index);
+                            if (m_looping_sound_index_b != -1) {
+                                m_looping_sound_definition_index_b = effects.sounds[1];
+                                impacts_set_looping_alternate(m_looping_sound_index_b, m_state != 2);
                             }
                         }
                     }
                 }
                 if (play_effect) {
                     if (effects.effects[0] != -1)
-                        managed_effect_index_a = effect_new_unattached_from_markers(
-                            effects.effects[0], 0, object_index_a, 0, 3, vectors, plane, &location, scale, _effect_non_deterministic);
+                        m_effect_index_a = effect_new_unattached_from_markers(
+                            effects.effects[0], 0, m_object_index_a, 0, 3, vectors, plane, &location, scale, _effect_non_deterministic);
                     if (effects.effects[2] != -1)
-                        effect_secondary_index_a = effect_new_unattached_from_markers(
-                            effects.effects[2], 0, object_index_a, 0, 3, vectors, plane, &location, scale, _effect_non_deterministic);
+                        m_effect_secondary_index_a = effect_new_unattached_from_markers(
+                            effects.effects[2], 0, m_object_index_a, 0, 3, vectors, plane, &location, scale, _effect_non_deterministic);
                     if (effects.effects[1] != -1)
-                        effect_index_b = effect_new_unattached_from_markers(
-                            effects.effects[1], 0, object_index_a, 0, 3, vectors, plane, &location, scale, _effect_non_deterministic);
+                        m_effect_index_b = effect_new_unattached_from_markers(
+                            effects.effects[1], 0, m_object_index_a, 0, 3, vectors, plane, &location, scale, _effect_non_deterministic);
                 }
                 if (is_managing_effect()) {
-                    ticks_at_looping_effect_state = 0;
-                    looping_effect_state_signed = activation_state;
+                    m_ticks_at_looping_effect_state = 0;
+                    m_looping_effect_state = m_state;
                 }
             }
         }
     }
-    ticks_desiring_looping_effect_state = MIN((signed char)ticks_desiring_looping_effect_state + 1, 126);
-    ticks_at_impulse_effect_state = MIN((signed char)ticks_at_impulse_effect_state + 1, 126);
-    ticks_at_looping_effect_state = MIN((signed char)ticks_at_looping_effect_state + 1, 126);
-    if (managed_effect_index_a != -1 || effect_secondary_index_a != -1 || effect_index_b != -1 || impulse_effect_a != -1 ||
+    m_ticks_desiring_looping_effect_state = MIN((signed char)m_ticks_desiring_looping_effect_state + 1, 126);
+    m_ticks_at_impulse_effect_state = MIN((signed char)m_ticks_at_impulse_effect_state + 1, 126);
+    m_ticks_at_looping_effect_state = MIN((signed char)m_ticks_at_looping_effect_state + 1, 126);
+    if (m_effect_index_a != -1 || m_effect_secondary_index_a != -1 || m_effect_index_b != -1 || impulse_effect_a != -1 ||
         impulse_effect_b != -1) {
-        float impulse_scale = PIN(queued_collision_scale, 0.0f, 1.0f);
-        float loop_scale = looping_effect_state_signed == 3 ? PIN(grinding_scale, 0.0f, 1.0f) : PIN(rolling_scale, 0.0f, 1.0f);
+        float impulse_scale = PIN(m_queued_collision_scale, 0.0f, 1.0f);
+        float loop_scale = m_looping_effect_state == 3 ? PIN(m_grinding_scale, 0.0f, 1.0f) : PIN(m_rolling_scale, 0.0f, 1.0f);
         c_havok_component *component = havok_component_get(object->havok_component);
         real_matrix4x3 matrix;
         real_point2d coordinates;
@@ -1524,21 +1524,21 @@ void c_impact::update_effects(long impact_index, long rigid_body_a, long rigid_b
             other->get_rigid_body_linear_velocity(rigid_body_b, &other_velocity);
             subtract_vectors3d(&velocity, &other_velocity, &velocity);
         }
-        if (managed_effect_index_a != -1 &&
-            !effect_ping_from_impact(managed_effect_index_a, loop_scale, 0.0f, &matrix, &velocity, &coordinates, plane))
-            managed_effect_index_a = -1;
-        if (effect_secondary_index_a != -1 &&
-            !effect_ping_from_impact(effect_secondary_index_a, loop_scale, 0.0f, &matrix, &velocity, &coordinates, plane))
-            effect_secondary_index_a = -1;
-        if (effect_index_b != -1 &&
-            !effect_ping_from_impact(effect_index_b, loop_scale, 0.0f, &matrix, &velocity, &coordinates, plane))
-            effect_index_b = -1;
+        if (m_effect_index_a != -1 &&
+            !effect_ping_from_impact(m_effect_index_a, loop_scale, 0.0f, &matrix, &velocity, &coordinates, plane))
+            m_effect_index_a = -1;
+        if (m_effect_secondary_index_a != -1 &&
+            !effect_ping_from_impact(m_effect_secondary_index_a, loop_scale, 0.0f, &matrix, &velocity, &coordinates, plane))
+            m_effect_secondary_index_a = -1;
+        if (m_effect_index_b != -1 &&
+            !effect_ping_from_impact(m_effect_index_b, loop_scale, 0.0f, &matrix, &velocity, &coordinates, plane))
+            m_effect_index_b = -1;
         if (impulse_effect_a != -1) effect_ping_from_impact(impulse_effect_a, impulse_scale, impulse_scale, &matrix, &velocity,
             &coordinates, plane);
         if (impulse_effect_b != -1) effect_ping_from_impact(impulse_effect_b, impulse_scale, impulse_scale, &matrix, &velocity,
             &coordinates, plane);
     }
-    queued_collision = 0;
+    m_queued_collision = 0;
 }
 
 // @address 0x1252c0 ?calculate_water_surface_vector@c_impact@@SAXPATreal_point3d@@PATreal_vector3d@@@Z
@@ -1567,8 +1567,8 @@ void impacts_merge()
     while (iterator.next()) {
         c_impact *impact = iterator.get_datum();
         object_datum *object = ((object_datum *)object_get_and_verify_type(impact->get_object_index_a(), -1));
-        bool impact_is_managing = impact->looping_sound_index_a != -1 || impact->looping_sound_index_b != -1 ||
-            impact->managed_effect_index_a != -1 || impact->effect_secondary_index_a != -1 || impact->effect_index_b != -1;
+        bool impact_is_managing = impact->m_looping_sound_index_a != -1 || impact->m_looping_sound_index_b != -1 ||
+            impact->m_effect_index_a != -1 || impact->m_effect_secondary_index_a != -1 || impact->m_effect_index_b != -1;
         long impact_datum_index = iterator.get_index();
         bool impact_updated = false;
         if (object->havok_component != -1) {
@@ -1577,11 +1577,11 @@ void impacts_merge()
                 long other_impact_index = impacts_component_impact_datum_index(component, index);
                 if (other_impact_index != impact_datum_index) {
                     c_impact *impact_test = impacts_impact_datum_get(other_impact_index);
-                    bool impact_test_is_managing = impact_test->looping_sound_index_a != -1 || impact_test->looping_sound_index_b != -1 ||
-                        impact_test->managed_effect_index_a != -1 || impact_test->effect_secondary_index_a != -1 ||
-                        impact_test->effect_index_b != -1;
+                    bool impact_test_is_managing = impact_test->m_looping_sound_index_a != -1 || impact_test->m_looping_sound_index_b != -1 ||
+                        impact_test->m_effect_index_a != -1 || impact_test->m_effect_secondary_index_a != -1 ||
+                        impact_test->m_effect_index_b != -1;
                     if (impact_test->get_reference_count() != 0 &&
-                        impact->best_collision_scale > impact_test->best_collision_scale &&
+                        impact->m_best_collision_scale > impact_test->m_best_collision_scale &&
                         distance_squared3d(impact->get_world_space_position(), impact_test->get_world_space_position()) < 2.25f &&
                         ((impact_is_managing && !impact_test_is_managing) || (impact_is_managing == impact_test_is_managing))) {
                         bool merged = false;
@@ -1591,8 +1591,8 @@ void impacts_merge()
                             if (contact_point->get_impact_datum_index() == other_impact_index) {
                                 c_impact::s_contact_description contact_description;
                                 c_impact::initialize_contact_description(&contact_description, c_impact::_type_contact, false,
-                                    impact_test->get_object_index_a(), contact_point->get_rigid_body_index_a(), impact_test->material_a,
-                                    impact_test->get_object_index_b(), contact_point->get_rigid_body_index_b(), impact_test->material_b,
+                                    impact_test->get_object_index_a(), contact_point->get_rigid_body_index_a(), impact_test->m_global_material_index_a,
+                                    impact_test->get_object_index_b(), contact_point->get_rigid_body_index_b(), impact_test->m_global_material_index_b,
                                     contact_point->get_position(), contact_point->get_normal(), -1, 0);
                                 if (impact->includes_point(&contact_description, true)) {
                                     impact_test->remove_reference(other_impact_index, true);
@@ -1621,11 +1621,11 @@ void c_impact::calculate_effect_parameters(long impact_datum_index, long node_in
     float *half_y_dimension, bool)
 {
     real_vector3d delta;
-    *rectangle_up = normal;
-    *rectangle_center = world_space_position;
+    *rectangle_up = m_normal;
+    *rectangle_center = m_world_space_position;
     if (constraint_type != 0xffff)
     {
-        object_datum *object = ((object_datum *)object_get_and_verify_type(object_index_a, -1));
+        object_datum *object = ((object_datum *)object_get_and_verify_type(m_object_index_a, -1));
         c_havok_component *component = havok_component_get(object->havok_component);
         real_matrix4x3 transform;
         component->get_rigid_body_transform(node_index, &transform);
@@ -1636,7 +1636,7 @@ void c_impact::calculate_effect_parameters(long impact_datum_index, long node_in
         *half_x_dimension = 0.0f;
         *half_y_dimension = 0.0f;
     }
-    else if (physics_reference_count <= 1)
+    else if (m_reference_count <= 1)
     {
         *half_x_dimension = 0.0f;
         *half_y_dimension = 0.0f;
@@ -1651,7 +1651,7 @@ void c_impact::calculate_effect_parameters(long impact_datum_index, long node_in
     }
     else
     {
-        object_datum *object = ((object_datum *)object_get_and_verify_type(object_index_a, -1));
+        object_datum *object = ((object_datum *)object_get_and_verify_type(m_object_index_a, -1));
         c_havok_component *component = havok_component_get(object->havok_component);
         bool is_pair = is_between_pair_of_dynamic_rigid_bodies();
         float single_min_x = 3.4028234663852886e+38f;
@@ -1664,9 +1664,9 @@ void c_impact::calculate_effect_parameters(long impact_datum_index, long node_in
         float pair_max_y = -3.4028234663852886e+38f;
         real_matrix3x3 single_matrix;
         real_matrix3x3 pair_matrix;
-        calculate_impact_matrix(object_index_a, &single_matrix);
+        calculate_impact_matrix(m_object_index_a, &single_matrix);
         if (is_pair)
-            calculate_impact_matrix(object_index_b, &pair_matrix);
+            calculate_impact_matrix(m_object_index_b, &pair_matrix);
         for (c_havok_contact_point_iterator iterator(component->m_object_index, true); iterator.valid(); iterator.next())
         {
             c_havok_contact_point *contact_point = impacts_iterator_contact_point(&iterator);
@@ -1772,12 +1772,12 @@ void c_impact::update_state(long impact_index, long rigid_body_a, long rigid_bod
     object_datum *object = ((object_datum *)object_get_and_verify_type(get_object_index_a(), -1));
     c_havok_component *havok_component_a = havok_component_get(object->havok_component);
     long object_index_b = get_object_index_b();
-    e_impact_sound_scale_type scale_type = get_impact_sound_scale_type(contact_type, get_object_index_a(), object_index_b);
+    e_impact_sound_scale_type scale_type = get_impact_sound_scale_type(m_vehicle_friction_point_index, get_object_index_a(), object_index_b);
     float maximum_collision_magnitude = impacts_maximum_collision_magnitude(scale_type);
     float minimum_collision_magnitude = impacts_minimum_collision_magnitude(scale_type);
     float minimum_collision_time = impacts_minimum_collision_time(scale_type);
     float minimum_collision_angular_speed = impacts_minimum_collision_angular_speed(scale_type);
-    float collision_time = last_pre_simulation_velocity_squared_maximum;
+    float collision_time = m_last_pre_simulation_velocity_squared_maximum;
     real_vector3d angular_velocity = *havok_component_a->get_rigid_body_pre_simulation_angular_velocity(rigid_body_a);
     float collision_scale = 0.0f;
     if (object_index_b != -1) {
@@ -1787,14 +1787,14 @@ void c_impact::update_state(long impact_index, long rigid_body_a, long rigid_bod
             &angular_velocity);
     }
     float angular_speed_squared = impacts_magnitude_squared(&angular_velocity);
-    activation_state = -1;
+    m_state = -1;
     if ((collision_time > minimum_collision_time * minimum_collision_time ||
          angular_speed_squared > minimum_collision_angular_speed * minimum_collision_angular_speed) &&
-        collision_magnitude > minimum_collision_magnitude) {
-        activation_state = 0;
-        collision_scale = (MIN(collision_magnitude, maximum_collision_magnitude) - minimum_collision_magnitude) /
+        m_collision_magnitude > minimum_collision_magnitude) {
+        m_state = 0;
+        collision_scale = (MIN(m_collision_magnitude, maximum_collision_magnitude) - minimum_collision_magnitude) /
             (maximum_collision_magnitude - minimum_collision_magnitude);
-    } else if (use_marker) {
+    } else if (m_vehicle_friction_point_sound_only) {
         long rolling_count = 0;
         float rolling_magnitude = 0.0f;
         long sliding_count = 0;
@@ -1803,38 +1803,38 @@ void c_impact::update_state(long impact_index, long rigid_body_a, long rigid_bod
             long other_impact_index = impacts_component_impact_datum_index(havok_component_a, index);
             if (other_impact_index != impact_index) {
                 c_impact *other = impacts_impact_datum_get(other_impact_index);
-                if (!other->use_marker &&
+                if (!other->m_vehicle_friction_point_sound_only &&
                     get_global_material_index_a() == other->get_global_material_index_a() &&
                     get_global_material_index_b() == other->get_global_material_index_b() &&
-                    other->contact_type != -1) {
-                    switch (other->activation_state) {
+                    other->m_vehicle_friction_point_index != -1) {
+                    switch (other->m_state) {
                     case 2:
                         rolling_count++;
-                        rolling_magnitude += other->rolling_scale;
+                        rolling_magnitude += other->m_rolling_scale;
                         break;
                     case 3:
                         sliding_count++;
-                        sliding_magnitude += other->grinding_scale;
+                        sliding_magnitude += other->m_grinding_scale;
                         break;
                     }
                 }
             }
         }
         if (sliding_count > 0 && sliding_count >= rolling_count) {
-            activation_state = 3;
-            grinding_scale = sliding_magnitude / (float)sliding_count;
+            m_state = 3;
+            m_grinding_scale = sliding_magnitude / (float)sliding_count;
         } else if (rolling_count > 0) {
-            activation_state = 2;
-            rolling_scale = rolling_magnitude / (float)rolling_count;
+            m_state = 2;
+            m_rolling_scale = rolling_magnitude / (float)rolling_count;
         } else {
-            activation_state = 1;
+            m_state = 1;
         }
     } else if (type == 2 || type == 1 || type == 0) {
         float minimum_rolling_speed = k_impact_minimum_rolling_speed;
-        float maximum_rolling_speed = contact_type != -1 ? k_impact_vehicle_maximum_rolling_speed : k_impact_maximum_rolling_speed;
+        float maximum_rolling_speed = m_vehicle_friction_point_index != -1 ? k_impact_vehicle_maximum_rolling_speed : k_impact_maximum_rolling_speed;
         float minimum_sliding_speed = k_impact_minimum_rolling_speed;
         float maximum_sliding_speed = k_impact_maximum_sliding_speed;
-        float rolling_speed_ratio = contact_type != -1 ? k_impact_vehicle_rolling_speed_ratio : k_impact_rolling_speed_ratio;
+        float rolling_speed_ratio = m_vehicle_friction_point_index != -1 ? k_impact_vehicle_rolling_speed_ratio : k_impact_rolling_speed_ratio;
         real_vector3d linear_velocity;
         havok_component_a->get_rigid_body_linear_velocity(rigid_body_a, &linear_velocity);
         if (object_index_b != -1) {
@@ -1845,33 +1845,33 @@ void c_impact::update_state(long impact_index, long rigid_body_a, long rigid_bod
             subtract_vectors3d(&linear_velocity, &other_linear_velocity, &linear_velocity);
         }
         float speed = magnitude3d(&linear_velocity);
-        if (speed > minimum_rolling_speed && !effect_pending &&
-            (grinding_magnitude < 0.001f || speed / grinding_magnitude > rolling_speed_ratio)) {
-            activation_state = 2;
-            rolling_scale = (MIN(speed, maximum_rolling_speed) - minimum_rolling_speed) / (maximum_rolling_speed - minimum_rolling_speed);
-        } else if (grinding_magnitude > minimum_sliding_speed) {
-            activation_state = 3;
-            grinding_scale = (MIN(grinding_magnitude, maximum_sliding_speed) - minimum_sliding_speed) / (maximum_sliding_speed -
+        if (speed > minimum_rolling_speed && !m_vehicle_friction_point_breaking &&
+            (m_grinding_magnitude < 0.001f || speed / m_grinding_magnitude > rolling_speed_ratio)) {
+            m_state = 2;
+            m_rolling_scale = (MIN(speed, maximum_rolling_speed) - minimum_rolling_speed) / (maximum_rolling_speed - minimum_rolling_speed);
+        } else if (m_grinding_magnitude > minimum_sliding_speed) {
+            m_state = 3;
+            m_grinding_scale = (MIN(m_grinding_magnitude, maximum_sliding_speed) - minimum_sliding_speed) / (maximum_sliding_speed -
                 minimum_sliding_speed);
         } else {
-            activation_state = 1;
+            m_state = 1;
         }
     } else if (type == 3) {
-        activation_state = grinding_scale > rolling_scale ? 3 : 2;
+        m_state = m_grinding_scale > m_rolling_scale ? 3 : 2;
     }
-    if (activation_state == 0) {
-        if (ticks_at_collision_state == 0)
-            best_collision_scale = 0.0f;
-        best_collision_scale = MAX(best_collision_scale, collision_scale);
-        if (ticks_at_collision_state == 1)
-            queue_collision(best_collision_scale);
-        ticks_at_collision_state = MIN(ticks_at_collision_state + 1, 1);
+    if (m_state == 0) {
+        if (m_ticks_at_collision_state == 0)
+            m_best_collision_scale = 0.0f;
+        m_best_collision_scale = MAX(m_best_collision_scale, collision_scale);
+        if (m_ticks_at_collision_state == 1)
+            queue_collision(m_best_collision_scale);
+        m_ticks_at_collision_state = MIN(m_ticks_at_collision_state + 1, 1);
     } else {
-        if (ticks_at_collision_state != 0)
-            queue_collision(best_collision_scale);
-        ticks_at_collision_state = 0;
+        if (m_ticks_at_collision_state != 0)
+            queue_collision(m_best_collision_scale);
+        m_ticks_at_collision_state = 0;
     }
-    ticks_at_looping_state = (activation_state >= 2 && activation_state <= 3) ? MIN(ticks_at_looping_state + 1, 126) : 0;
+    m_ticks_at_looping_state = (m_state >= 2 && m_state <= 3) ? MIN(m_ticks_at_looping_state + 1, 126) : 0;
 }
 
 static __forceinline bool impacts_havok_component_flag_test(const c_havok_component *component, long bit)
@@ -1992,7 +1992,7 @@ void c_impact::update(long impact_index)
     long rigid_body_a;
     long rigid_body_b;
     calculate_rigid_body_indexes(impact_index, &rigid_body_a, &rigid_body_b);
-    if (contact_type != -1) {
+    if (m_vehicle_friction_point_index != -1) {
         update_state(impact_index, rigid_body_a, rigid_body_b);
         update_effects(impact_index, rigid_body_a, rigid_body_b);
         return;
@@ -2000,20 +2000,20 @@ void c_impact::update(long impact_index)
 
     real_matrix4x3 transform;
     havok_component_a->get_rigid_body_transform(rigid_body_a, &transform);
-    matrix4x3_transform_point(&transform, &space_position_a, &world_space_position);
+    matrix4x3_transform_point(&transform, &m_rigid_body_space_position_a, &m_world_space_position);
     if (is_between_pair_of_dynamic_rigid_bodies()) {
         c_havok_component *havok_component_b = havok_component_get(((object_datum *)object_get_and_verify_type(get_object_index_b(),
             -1))->havok_component);
         real_point3d position_b;
         real_vector3d delta;
         havok_component_b->get_rigid_body_transform(rigid_body_b, &transform);
-        matrix4x3_transform_point(&transform, &space_position_b, &position_b);
-        impacts_vector_from_points(&world_space_position, &position_b, &delta);
-        point_from_line3d(&world_space_position, &delta, 0.5f, &world_space_position);
+        matrix4x3_transform_point(&transform, &m_rigid_body_space_position_b, &position_b);
+        impacts_vector_from_points(&m_world_space_position, &position_b, &delta);
+        point_from_line3d(&m_world_space_position, &delta, 0.5f, &m_world_space_position);
     }
 
-    grinding_magnitude = 0.0f;
-    collision_magnitude = 0.0f;
+    m_grinding_magnitude = 0.0f;
+    m_collision_magnitude = 0.0f;
     if (constraint_type == 0xffff) {
         bool impulse_calculated = false;
         for (c_havok_contact_point_iterator iterator(havok_component_a->m_object_index, false); iterator.valid(); iterator.next()) {
@@ -2021,7 +2021,7 @@ void c_impact::update(long impact_index)
             if (contact_point->get_impact_datum_index() != impact_index)
                 continue;
             float distance_squared;
-            if (included_in_impact_space(&world_space_position, &normal, contact_point->get_position(), contact_point->get_normal(),
+            if (included_in_impact_space(&m_world_space_position, &m_normal, contact_point->get_position(), contact_point->get_normal(),
                 &distance_squared)) {
                 if (impulse_calculated)
                     continue;
@@ -2045,11 +2045,11 @@ void c_impact::update(long impact_index)
                     havok_component_a->calculate_impulse(contact_point->get_rigid_body_index_a(),
                         contact_point->get_contact_point_object_index(), contact_point->get_rigid_body_index_b(), &impulse, &position,
                         &normal);
-                    if (impulse > collision_magnitude) {
-                        collision_magnitude = impulse;
-                        this->normal = normal;
-                        world_space_position = position;
-                        update_rigid_body_space_positions(&world_space_position, rigid_body_a, rigid_body_b);
+                    if (impulse > m_collision_magnitude) {
+                        m_collision_magnitude = impulse;
+                        this->m_normal = normal;
+                        m_world_space_position = position;
+                        update_rigid_body_space_positions(&m_world_space_position, rigid_body_a, rigid_body_b);
                     }
                     impulse_calculated = true;
                 }
@@ -2065,21 +2065,21 @@ void c_impact::update(long impact_index)
     if (has_impact_references) {
         if (constraint_type == 0xffff) {
             real_vector3d velocity;
-            havok_component_a->get_rigid_body_linear_velocity_at_point(rigid_body_a, &velocity, &world_space_position);
+            havok_component_a->get_rigid_body_linear_velocity_at_point(rigid_body_a, &velocity, &m_world_space_position);
             bool pair_of_dynamic_bodies = is_between_pair_of_dynamic_rigid_bodies();
             if (pair_of_dynamic_bodies) {
                 c_havok_component *havok_component_b = havok_component_get(((object_datum
                     *)object_get_and_verify_type(get_object_index_b(), -1))->havok_component);
                 real_vector3d other_velocity;
-                havok_component_b->get_rigid_body_linear_velocity_at_point(rigid_body_b, &other_velocity, &world_space_position);
+                havok_component_b->get_rigid_body_linear_velocity_at_point(rigid_body_b, &other_velocity, &m_world_space_position);
                 subtract_vectors3d(&velocity, &other_velocity, &velocity);
             }
             real_vector3d projection;
-            scale_vector3d(&normal, dot_product3d(&velocity, &normal), &projection);
-            subtract_vectors3d(&velocity, &projection, &effect_direction);
-            grinding_magnitude = normalize3d(&effect_direction);
-            if (grinding_magnitude == 0.0f)
-                effect_direction = global_identity4x3->up;
+            scale_vector3d(&m_normal, dot_product3d(&velocity, &m_normal), &projection);
+            subtract_vectors3d(&velocity, &projection, &m_effect_direction);
+            m_grinding_magnitude = normalize3d(&m_effect_direction);
+            if (m_grinding_magnitude == 0.0f)
+                m_effect_direction = global_identity4x3->up;
         }
 
         real_vector3d linear_velocity = *havok_component_a->get_rigid_body_pre_simulation_linear_velocity(rigid_body_a);
@@ -2090,15 +2090,15 @@ void c_impact::update(long impact_index)
                 &linear_velocity);
         }
         float speed_squared = impacts_magnitude_squared(&linear_velocity);
-        if (last_pre_simulation_velocity_squared_age >= 3) {
-            last_pre_simulation_velocity_squared_maximum = 0.0f;
-            last_pre_simulation_velocity_squared_age = 0;
+        if (m_last_pre_simulation_velocity_squared_age >= 3) {
+            m_last_pre_simulation_velocity_squared_maximum = 0.0f;
+            m_last_pre_simulation_velocity_squared_age = 0;
         }
-        if (speed_squared > last_pre_simulation_velocity_squared_maximum) {
-            last_pre_simulation_velocity_squared_maximum = speed_squared;
-            last_pre_simulation_velocity_squared_age = 0;
+        if (speed_squared > m_last_pre_simulation_velocity_squared_maximum) {
+            m_last_pre_simulation_velocity_squared_maximum = speed_squared;
+            m_last_pre_simulation_velocity_squared_age = 0;
         }
-        last_pre_simulation_velocity_squared_age++;
+        m_last_pre_simulation_velocity_squared_age++;
         update_state(impact_index, rigid_body_a, rigid_body_b);
         update_effects(impact_index, rigid_body_a, rigid_body_b);
     }

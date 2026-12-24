@@ -417,7 +417,7 @@ extern "C" bool decode_simulation_queue_creation_from_buffer(unsigned char *buff
                         creation->state_data_size, creation->state_data);
                     definition->entity_update_decode(true, &update_mask, creation->state_data_size, creation->state_data, &stream, false);
                 }
-                bool error = stream.m_current.current_stream_bit_position > stream.m_data_size_bytes * 8;
+                bool error = stream.m_bitstream_data.current_stream_bit_position > stream.m_data_size_bytes * 8;
                 if (stream.m_data_error_detected)
                     error = true;
                 success = !error;
@@ -455,7 +455,7 @@ extern "C" unsigned char decode_simulation_queue_update_from_buffer(unsigned cha
             success = definition->entity_update_decode(false, &update_mask, update->state_data_size, update->state_data, &stream, false);
             if (success)
             {
-                bool error = stream.m_current.current_stream_bit_position > stream.m_data_size_bytes * 8;
+                bool error = stream.m_bitstream_data.current_stream_bit_position > stream.m_data_size_bytes * 8;
                 if (stream.m_data_error_detected)
                     error = true;
                 success = !error;

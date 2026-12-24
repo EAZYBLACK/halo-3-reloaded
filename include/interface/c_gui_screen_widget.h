@@ -47,13 +47,13 @@ struct s_window_manager_render_list_entry {
 };
 
 struct s_window_manager_screen_render_data {
-    s_window_manager_screen_render_data() : render_data_buffer(0), buffer_size(0), current_buffer_offset(0) { clear(); }
+    s_window_manager_screen_render_data() : render_data_buffer(0), render_data_buffer_length(0), render_data_buffer_count(0) { clear(); }
     bool valid() { return render_data_buffer != 0; }
-    void clear() { current_buffer_offset = 0; current_count = 0; }
+    void clear() { render_data_buffer_count = 0; current_count = 0; }
 
     char *render_data_buffer;
-    long buffer_size;
-    long current_buffer_offset;
+    long render_data_buffer_length;
+    long render_data_buffer_count;
     s_window_manager_render_list_entry render_list[384];
     unsigned long current_count;
     rectangle2d built_for_viewport_bounds; // the window bounds the render list was assembled for

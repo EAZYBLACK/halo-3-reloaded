@@ -50,11 +50,11 @@ struct s_gui_game_setup_storage {
     };
     struct s_theater_settings {
         bool valid;
-        long campaign_id;
+        long location;
         char film_description[0x338 - 8];
-        game_options options;
-        long game_engine_index;
-        long game_variant_index;
+        game_options game_options;
+        long length_in_ticks;
+        long start_tick;
     };
     s_gui_game_setup_storage();
     enum e_file_image { _file_image };

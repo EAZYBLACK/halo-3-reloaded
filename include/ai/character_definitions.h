@@ -70,45 +70,45 @@ struct character_vehicle_properties
     };
     s_tag_reference style;
     unsigned long flags;
-    float pathfinding_radius;
+    float ai_pathfinding_radius;
     float ai_destination_radius;
-    float deceleration_distance;
-    float turning_radius;
+    float ai_decel_distance;
+    float ai_turning_radius;
     float ai_inner_turning_radius;
-    float turn_radius;
+    float ai_ideal_turning_radius;
     float ai_steering_max_angle;
     float ai_max_steering_trigger_angle;
     float ai_max_angle_delta;
-    float steering_angle_scale;
+    float ai_oversteer_scale;
     real_bounds oversteering_bounds;
-    float side_slip_distance;
+    float ai_sideslip_distance;
     float ai_avoidance_distance;
-    float minimum_urgency;
+    float min_urgency;
     float ai_behind_angle;
     float ai_skid_scale;
     float ai_max_throttle;
     float ai_min_throttle_scale_goal;
     float ai_min_throttle_scale_turn;
-    float direction_attenuation;
+    float ai_min_throttle_scale_direction;
     float ai_acceleration_scale;
-    float throttle_blend;
-    float theoretical_maximum_speed;
-    float error_scale;
+    float throttle_blending;
+    float theoretical_max_speed;
+    float throttle_error_scale;
     float ai_aim_deviation_yaw;
     float ai_charge_tight_angle_distance;
-    float charge_tight_angle;
+    float ai_charge_tight_angle;
     float ai_charge_repeat_time;
     float ai_charge_look_ahead_time;
-    float charge_minimum_distance;
+    float charge_distance;
     float charge_abort_distance;
     float ram_timeout;
     float ram_paralysis_time;
-    float cover_damage_threshold;
+    float ai_cover_damage_threshold;
     float ai_cover_min_distance;
-    float cover_time;
+    float ai_cover_time;
     float ai_cover_min_boost_distance;
     float turtling_recent_damage_threshold;
-    float turtle_minimum_time;
+    float turtling_min_time;
     float turtling_timeout;
     unsigned short object_ignore_size;
     unsigned short : 16; // Padding in the vehicle properties tag block.
@@ -122,7 +122,7 @@ typedef char character_vehicle_banshee_steering_offset[
 typedef char character_vehicle_oversteering_offset[
     (offsetof(character_vehicle_properties, oversteering_bounds) == 0x4c) ? 1 : -1];
 typedef char character_vehicle_charge_angle_offset[
-    (offsetof(character_vehicle_properties, charge_tight_angle) == 0x90) ? 1 : -1];
+    (offsetof(character_vehicle_properties, ai_charge_tight_angle) == 0x90) ? 1 : -1];
 typedef char character_vehicle_charge_limit_offset[
     (offsetof(character_vehicle_properties, max_vehicle_charge) == 0xcc) ? 1 : -1];
 typedef char character_vehicle_charge_minimum_offset[
@@ -132,10 +132,10 @@ typedef char character_vehicle_obstacle_ignore_offset[(offsetof(character_vehicl
 typedef char character_vehicle_properties_size[(sizeof(character_vehicle_properties) == 0xd0) ? 1 : -1];
 typedef char character_vehicle_key_offset[(offsetof(character_vehicle_properties, key) == 0xc) ? 1 : -1];
 typedef char character_vehicle_flags_offset[(offsetof(character_vehicle_properties, flags) == 0x20) ? 1 : -1];
-typedef char character_vehicle_pathfinding_radius_offset[(offsetof(character_vehicle_properties, pathfinding_radius) == 0x24) ? 1 : -1];
+typedef char character_vehicle_ai_pathfinding_radius_offset[(offsetof(character_vehicle_properties, ai_pathfinding_radius) == 0x24) ? 1 : -1];
 typedef char character_vehicle_ai_destination_radius_offset[(offsetof(character_vehicle_properties, ai_destination_radius) == 0x28) ? 1 : -1];
-typedef char character_vehicle_deceleration_distance_offset[(offsetof(character_vehicle_properties, deceleration_distance) == 0x2c) ? 1 : -1];
-typedef char character_vehicle_side_slip_distance_offset[(offsetof(character_vehicle_properties, side_slip_distance) == 0x54) ? 1 : -1];
+typedef char character_vehicle_ai_decel_distance_offset[(offsetof(character_vehicle_properties, ai_decel_distance) == 0x2c) ? 1 : -1];
+typedef char character_vehicle_ai_sideslip_distance_offset[(offsetof(character_vehicle_properties, ai_sideslip_distance) == 0x54) ? 1 : -1];
 typedef char character_vehicle_ai_max_throttle_offset[(offsetof(character_vehicle_properties, ai_max_throttle) == 0x68) ? 1 : -1];
 typedef char character_vehicle_aiming_deviation_offset[(offsetof(character_vehicle_properties, ai_aim_deviation_yaw) == 0x88) ? 1 : -1];
 typedef char character_vehicle_max_vehicle_charge_offset[(offsetof(character_vehicle_properties, max_vehicle_charge) == 0xcc) ? 1 : -1];

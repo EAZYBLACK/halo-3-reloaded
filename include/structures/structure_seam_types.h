@@ -24,10 +24,10 @@ struct s_seam_mapping
 
 struct s_structure_seam_globals
 {
-    c_static_flags<512> bsp_seam_flags[16];
-    s_seam_mapping mappings[64];
-    c_static_flags<64> active_seam_flags;
-    long connected_structure_bsp_mask;
+    c_static_flags<512> collision_materials_extant_flags[16];
+    s_seam_mapping seam_mappings[64];
+    c_static_flags<64> active_seams_mask;
+    long connected_bsps_mask;
 };
 
 #endif // STRUCTURES_STRUCTURE_SEAM_TYPES_H

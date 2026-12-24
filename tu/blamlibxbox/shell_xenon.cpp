@@ -338,7 +338,7 @@ extern "C" void shell_dispose(void)
     wait_for_thread_to_exit(3, 0xffffffff);
 #endif
     g_rasterizer_main_initialized = false;
-    if (g_runtime_state_globals.buffer)
+    if (g_runtime_state_globals.base_address)
         memset(&g_runtime_state_globals, 0, sizeof(g_runtime_state_globals));
     cseries_dispose();
 }
@@ -380,11 +380,11 @@ extern "C" unsigned char shell_initialize(long parameter) {
     initialize_synchronization_objects();
     game_state_shell_gobble_first_physical_allocation();
 #ifdef HALO3_64BIT
-    g_runtime_state_globals.buffer = _physical_memory_malloc((memory_stage)1, 0, 0x600000, 3, 0, -1);
+    g_runtime_state_globals.base_address = _physical_memory_malloc((memory_stage)1, 0, 0x600000, 3, 0, -1);
 #else
     g_runtime_state_globals.buffer = _physical_memory_malloc((memory_stage)1, 0, 0x2f0000, 3, 0, -1);
 #endif
-    g_runtime_state_globals.size = 0;
+    g_runtime_state_globals.allocated_size = 0;
     unsigned long launch_data_size = 0;
     XGetLaunchDataSize(&launch_data_size);
     shell_test_dvd_presence();

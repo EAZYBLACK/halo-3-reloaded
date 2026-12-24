@@ -326,7 +326,7 @@ bool c_gui_level_subitem_selectable_item_datasource::initialize_levels(long cont
                 short level_index = (short)index;
                 bool unlocked = false;
                 if (level_index >= 0 && level_index < 32)
-                    unlocked = (player->campaign.map_flags[level_index >> 5] & (1UL << (level_index & 31))) != 0;
+                    unlocked = (player->m_campaign.map_flags[level_index >> 5] & (1UL << (level_index & 31))) != 0;
                 if (unlocked || index == 0) {
                     s_gui_level_list_entry &entry = m_entries[m_item_count];
                     gui_selected_items_level_wstring_copy(entry.m_name, level.name, 32);

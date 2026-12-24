@@ -84,20 +84,20 @@ inline unsigned char bitmap_group_get_xenon_hardware_format(long tag_index, long
     }
 #endif
     const long thread_index = get_current_thread_index();
-    const auto &resource_cache = g_geometry_globals.manager->m_resource_cache;
+    const auto &resource_cache = g_geometry_globals.manager->m_threaded_tag_resource_cache;
     const auto *render_cache = resource_cache.m_render_access.m_per_thread_access_cache[thread_index];
 
 #ifdef HALO3_64BIT
     auto &cache = g_bitmap_format_cache;
     const long frame = c_render_globals::get_frame_index();
     const auto *header = cache_files_get_header();
-    if (cache.frame != frame || cache.tags != global_tag_instances || cache.checksum != header->checksum ||
-        cache.map_timestamp != header->timestamp328 || cache.render_access != render_cache)
+    if (cache.frame != frame || cache.tags != global_tag_instances || cache.checksum != header->content_hash_mask ||
+        cache.map_timestamp != header->signature_marker || cache.render_access != render_cache)
     {
         cache.frame = frame;
         cache.tags = global_tag_instances;
-        cache.checksum = header->checksum;
-        cache.map_timestamp = header->timestamp328;
+        cache.checksum = header->content_hash_mask;
+        cache.map_timestamp = header->signature_marker;
         cache.render_access = render_cache;
         ++cache.generation;
     }

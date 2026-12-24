@@ -933,21 +933,21 @@ extern "C" bool behavior_cover_navigate_to_cover_point(long i,long fp,firing_pos
  a->flags &= ~0x10000000;
  success=true;
  if (f && (f->line_of_sight==3 ||  f->two_sided_obstruction)) {
-   vector_from_points3d(&f->position,&p->body_position,&o->direction);
-   if (normalize3d(&o->direction)>k_real_constant_pool_zero[0]) o->flags |= 16;
+   vector_from_points3d(&f->world_position,&p->body_position,&o->alignment);
+   if (normalize3d(&o->alignment)>k_real_constant_pool_zero[0]) o->flags |= 16;
  } else if (a->path.step_count>0) {
    actor_find_pathfinding_location(i);
    c_ai_point3d *next=&a->path.steps[a->path.step_count-1].point;
    c_ai_point3d *prev=a->path.step_count>1? &a->path.steps[a->path.step_count-2].point : &a->pathfinding_point;
    if (next && prev) {
-     ai_vector_from_points3d(next,prev,&o->direction);
+     ai_vector_from_points3d(next,prev,&o->alignment);
      float zero=k_real_constant_pool_zero[0];
-     o->direction.k=zero;
-     if (normalize3d(&o->direction)>zero) {
+     o->alignment.k=zero;
+     if (normalize3d(&o->alignment)>zero) {
        real_vector3d v;
        ai_vector_from_points3d(&p->body_position,next,&v);
        v.k=zero;
-       if (normalize3d(&v)>zero && dot_product3d(&o->direction,&v)<g_actor_moving_destination_direction_threshold) o->flags |=16;
+       if (normalize3d(&v)>zero && dot_product3d(&o->alignment,&v)<g_actor_moving_destination_direction_threshold) o->flags |=16;
      }
    }
  }
@@ -993,7 +993,7 @@ static __forceinline float ai_hint_get_jump_velocity(short index, float velocity
 {
     s_game_globals *globals = global_game_globals;
     if (index >= 0 && index < 6 && globals && globals->ai_globals.count() > 0)
-        velocity = ((s_ai_globals_definition *)globals->ai_globals.address)->jump_velocities[index];
+        velocity = ((s_ai_globals_definition *)globals->ai_globals.address)->jump_speeds[index];
     return velocity;
 }
 // @address 0x531138 ?actor_get_max_jump_speed@@YAMJPA_N@Z
@@ -1175,8 +1175,8 @@ extern "C" bool actor_move_try_evasion_vector(
             if ((((unsigned char)pathfinding_test_vector(
                      &moving_actor->pathfinding_point.point, current_sector, none_sector, &transformed_vector, distance, 0, &pathfinding_result)) == 0))
             {
-                has_valid_sector = ((unsigned short)pathfinding_result.sector.structure_bsp_index != 0xffff
-                    || pathfinding_result.sector.sector_index != 0xffff);
+                has_valid_sector = ((unsigned short)pathfinding_result.sector_ref.structure_bsp_index != 0xffff
+                    || pathfinding_result.sector_ref.sector_index != 0xffff);
 
                 if (!((((unsigned char)has_valid_sector) == 0))) {
                     can_move = true;
@@ -1201,10 +1201,10 @@ static __forceinline void actor_moving_path_input_initialize(
     path_input *input, float radius, long unit_index, unsigned char pathfinding_type, float danger_cost)
 {
     memset(input, 0, sizeof(*input));
-    input->radius = radius;
+    input->pathfinding_radius = radius;
     input->ignore_source_object_index = unit_index;
     input->hint_link_penalty = danger_cost;
-    input->pathfinding_type = pathfinding_type;
+    input->ignore_broken_surfaces = pathfinding_type;
     input->ignore_target_object_index = -1;
 }
 static __forceinline void actor_moving_path_input_set_start(path_input *input, const c_ai_point3d *point, c_sector_ref sector)
@@ -1339,8 +1339,8 @@ void actor_path_input_new(long actor_index, path_input *__restrict input)
         unit_index = actor_is_giant(actor) ? actor->unit_index : actor->root_vehicle_index;
         const object_datum *object = (const object_datum *)((*object_header_get(unit_index)).object);
         const character_vehicle_properties *vehicle = character_vehicle_properties_get(actor_index, object->definition_index);
-        if (vehicle && vehicle->pathfinding_radius > 0.0f)
-            radius = vehicle->pathfinding_radius;
+        if (vehicle && vehicle->ai_pathfinding_radius > 0.0f)
+            radius = vehicle->ai_pathfinding_radius;
     }
     float danger_cost;
     if (movement->jump_height < 7)
@@ -1365,7 +1365,7 @@ void actor_path_input_new(long actor_index, path_input *__restrict input)
         actor_moving_path_input_set_start(input, &actor->pathfinding_point, &actor->pathfinding_sector_ref);
     }
     input->giant = actor_is_giant(actor);
-    input->allow_vehicle_hints = actor->root_vehicle_index != -1;
+    input->vehicle = actor->root_vehicle_index != -1;
 }
 
 
@@ -1427,7 +1427,7 @@ extern "C" void actor_throttle_vehicle_speed(long actor_index)
         facing.k = 0.0f;
         normalize3d(&facing);
         float dot = dot_product3d(&facing, &direction);
-        if (distance_squared < properties->deceleration_distance * properties->deceleration_distance && dot > 0.70710677f)
+        if (distance_squared < properties->ai_decel_distance * properties->ai_decel_distance && dot > 0.70710677f)
         {
             if (dot > 0.98f)
                 actor_unit_control_boost(actor_index, true);
@@ -1445,7 +1445,7 @@ extern "C" void actor_throttle_vehicle_speed(long actor_index)
         s_task *task = ::squad_get_task((&((squad_datum *)squad_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor->squad_index)]));
         if (task)
         {
-            switch (task->signed_type)
+            switch (task->follow_type)
             {
             case 3:
                 if (!game_team_is_enemy((e_game_team)actor->team, _game_team_player))
@@ -1540,14 +1540,14 @@ bool actor_special_movement_new(long actor_index, special_movement *special)
     {
         style_definition *style = TAG_GET('styl', style_definition, style_tag);
         if (style == 0)
-            special->hint_types = 0x7ff;
+            special->flags = 0x7ff;
         else if (style->special_movement.count() > 0)
-            special->hint_types = style->special_movement[0] << 1;
+            special->flags = style->special_movement[0] << 1;
         else
-            special->hint_types = 0;
+            special->flags = 0;
     }
     else
-        special->hint_types = 0x7ff;
+        special->flags = 0x7ff;
     long script_index = actor->command_index;
     if (script_index != -1)
     {
@@ -1556,15 +1556,15 @@ bool actor_special_movement_new(long actor_index, special_movement *special)
         {
             style_definition *command_style = TAG_GET('styl', style_definition, script->style_index);
             if (command_style->special_movement.count() > 0)
-                special->hint_types = command_style->special_movement[0] << 1 & special->hint_types;
+                special->flags = command_style->special_movement[0] << 1 & special->flags;
         }
     }
-    special->hint_types |= 0x301;
+    special->flags |= 0x301;
     character_movement_properties *movement = (character_movement_properties *)character_definition_movement_properties_get(actor->character_index);
-    special->infinite_jump = false;
-    special->jump_heights = 0;
+    special->jump_infinite = false;
+    special->jump_height_flags = 0;
     special->hint_type_flags = 0;
-    special->obstacle_ignore_size = 0;
+    special->ignore_size = 0;
     special->swipable_size = 0;
     special->leapable_size_min = 0;
     special->leapable_size_max = 0;
@@ -1573,7 +1573,7 @@ bool actor_special_movement_new(long actor_index, special_movement *special)
         if (movement != 0)
         {
             if ((movement->flags & 0x20) != 0)
-                special->infinite_jump = true;
+                special->jump_infinite = true;
             else
             {
                 long height = movement->jump_height;
@@ -1581,13 +1581,13 @@ bool actor_special_movement_new(long actor_index, special_movement *special)
                 {
                     if (height > 6)
                         height = 6;
-                    special->jump_heights = (1 << height) - 1;
+                    special->jump_height_flags = (1 << height) - 1;
                     if (movement->jump_height >= 7)
-                        special->infinite_jump = true;
+                        special->jump_infinite = true;
                 }
             }
             special->hint_type_flags = movement->movement_hint_flags;
-            special->obstacle_ignore_size = movement->obstacle_ignore_size;
+            special->ignore_size = movement->obstacle_ignore_size;
             special->swipable_size = movement->obstacle_smashable_size;
             special->leapable_size_min = movement->obstacle_leap_minimum_size;
             special->leapable_size_max = movement->obstacle_leap_maximum_size;
@@ -1598,8 +1598,8 @@ bool actor_special_movement_new(long actor_index, special_movement *special)
         const object_datum *object = (const object_datum *)((*object_header_get(actor->root_vehicle_index)).object);
         character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, object->definition_index);
         if (properties != 0)
-            special->obstacle_ignore_size = properties->object_ignore_size;
-        special->jump_heights = 1;
+            special->ignore_size = properties->object_ignore_size;
+        special->jump_height_flags = 1;
     }
     special->recent_obstacles = actor->recent_obstacles;
     return true;
@@ -1881,7 +1881,7 @@ static __forceinline prop_ref_datum *moving_prop_ref_iterator_next(moving_prop_r
     if (iterator->next_index != -1)
     {
         result = datum_get<prop_ref_datum>(prop_ref_data, iterator->next_index);
-        iterator->next_index = result->next_prop_ref_index;
+        iterator->next_index = result->actor_next_prop_ref_index;
     }
     return result;
 }
@@ -1920,9 +1920,9 @@ extern "C" void actor_player_update_combat_movement(long actor_index)
                                 {
                                     prop_datum *prop = datum_get<prop_datum>(prop_data, prop_ref->prop_index);
                                     prop_state *state = prop_state_get(prop_ref);
-                                    if (prop->valid != 0)
+                                    if (prop->enemy != 0)
                                         continue;
-                                    if (prop->flag == 0)
+                                    if (prop->player == 0)
                                         continue;
                                     if (state->vehicle_index != -1)
                                         continue;
@@ -2225,8 +2225,8 @@ bool steering_control2d(long actor_index, long vehicle_index, const real_vector3
     float difference;
     float limit;
     angle += delta;
-    if (properties->steering_angle_scale > 0.0f)
-        angle *= properties->steering_angle_scale;
+    if (properties->ai_oversteer_scale > 0.0f)
+        angle *= properties->ai_oversteer_scale;
     if (properties->ai_max_steering_trigger_angle > 0.0f)
         maximum = 0.017453292f * properties->ai_max_steering_trigger_angle;
     else
@@ -2541,7 +2541,7 @@ float actor_moving_vehicle_desired_speed(long actor_index, long object_index, co
     }
     if (!ignore_direction)
     {
-        float direction_factor = vehicle->direction_attenuation;
+        float direction_factor = vehicle->ai_min_throttle_scale_direction;
         float alignment = dot_product2d(facing, movement);
         if (!(alignment > 0.0f))
             alignment = 0.0f;
@@ -2553,7 +2553,7 @@ float actor_moving_vehicle_desired_speed(long actor_index, long object_index, co
             velocity_attenuation = (dot_product2d(&velocity, movement) + 2.0f) / 3.0f;
         }
     }
-    float boost = vehicle->deceleration_distance;
+    float boost = vehicle->ai_decel_distance;
     if (turn)
     {
         float limit = boost * 2.0f;
@@ -2601,8 +2601,8 @@ float actor_moving_vehicle_desired_speed(long actor_index, long object_index, co
     bool obstacle_checking = actor_moving_step_vector_path_executing(actor_index);
     if (obstacle_checking)
     {
-        obstacle_attenuation = deceleration_obstacle_attenuation(actor_index, object_index, vehicle->pathfinding_radius,
-            vehicle->deceleration_distance, 2.0f, 2.0f, direction, NULL, NULL, NULL);
+        obstacle_attenuation = deceleration_obstacle_attenuation(actor_index, object_index, vehicle->ai_pathfinding_radius,
+            vehicle->ai_decel_distance, 2.0f, 2.0f, direction, NULL, NULL, NULL);
     }
     float desired_speed = direction_attenuation > (turn_attenuation > goal_attenuation ? goal_attenuation : turn_attenuation)
         ? (turn_attenuation > goal_attenuation ? goal_attenuation : turn_attenuation) : direction_attenuation;
@@ -2827,8 +2827,8 @@ bool actor_path_refresh(long actor_index, bool changed, path_state *extra)
                             input.attractor_weight = 10.0f;
                             input.attractor_object_index = actor->danger_zone.object_index;
                             input.attractor_radius = actor->danger_zone.radius;
-                            input.attractor_strength = actor->danger_zone.radius;
-                            input.attractor = actor->danger_zone.position;
+                            input.attractor_obstacle_radius = actor->danger_zone.radius;
+                            input.attractor_point = actor->danger_zone.position;
                         }
                         special_movement special;
                         actor_special_movement_new(actor_index, &special);
@@ -3341,7 +3341,7 @@ extern "C" bool actor_moving_vehicle_test_destination(long actor_index, long veh
             character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, definition_index);
             float radius = definition->bounding_radius;
             if (properties)
-                radius = properties->pathfinding_radius > properties->ai_destination_radius ? properties->ai_destination_radius : properties->pathfinding_radius;
+                radius = properties->ai_pathfinding_radius > properties->ai_destination_radius ? properties->ai_destination_radius : properties->ai_pathfinding_radius;
             const real_point3d *step_position = &path->steps[current_step_index].point.point;
             float step_projection = dot_product3d(step_position, direction);
             float projection = dot_product3d(position, direction);
@@ -3598,7 +3598,7 @@ float actor_moving_vehicle_round_turn(long actor_index, long vehicle_index, shor
     character_vehicle_properties *vehicle_properties = character_vehicle_properties_get(actor_index, vehicle->definition_index);
     float result = 0.0f;
     bool valid = false;
-    float radius = vehicle_properties->turn_radius;
+    float radius = vehicle_properties->ai_ideal_turning_radius;
     real_vector2d direction;
     vector_from_points2d(position, step, &direction);
     normalize2d(&direction);
@@ -3661,7 +3661,7 @@ float actor_moving_vehicle_round_turn(long actor_index, long vehicle_index, shor
         pathfinding_test_pill2d_result collision;
         if (actor->pathfinding_sector_ref.valid() &&
             pathfinding_test_pill2d(false, obstacle_list, -1, 2, true, &local_position, actor->pathfinding_sector_ref, g_sector_none,
-                &local_direction, vehicle_properties->pathfinding_radius, length, false, false, false, 0, &collision))
+                &local_direction, vehicle_properties->ai_pathfinding_radius, length, false, false, false, 0, &collision))
             break;
         float cosine = dot_product2d(&aim_direction, &direction);
         result = arccosine(cosine > 1.0f ? 1.0 : cosine);

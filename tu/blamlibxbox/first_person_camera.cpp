@@ -189,12 +189,12 @@ static __forceinline long first_person_camera_player_index(long user_index)
 }
 static __forceinline void first_person_camera_input_state_get(long controller_index, const s_game_input_state **state)
 {
-    *state = &input_abstraction_globals.input_states[controller_index];
+    *state = &input_abstraction_globals.input_state[controller_index];
 }
 static __forceinline void first_person_camera_look_velocity_get(long controller_index, real_euler_angles2d *velocity)
 {
-    velocity->yaw = input_abstraction_globals.look_settings[controller_index].preferences.horizontal_look_sensitivity * 0.017453292f;
-    velocity->pitch = input_abstraction_globals.look_settings[controller_index].preferences.vertical_look_sensitivity * 0.017453292f;
+    velocity->yaw = input_abstraction_globals.player_controller_settings[controller_index].preferences.horizontal_look_sensitivity * 0.017453292f;
+    velocity->pitch = input_abstraction_globals.player_controller_settings[controller_index].preferences.vertical_look_sensitivity * 0.017453292f;
 }
 static __forceinline long first_person_camera_root_object(long object_index)
 {
@@ -214,7 +214,7 @@ static __forceinline unit_datum *first_person_camera_unit_get_absolute(long obje
 void c_first_person_camera::update(long user_index, float elapsed_time, s_observer_command *command)
 {
     long target = first_person_camera_player_get_unit(user_index);
-    if (m_target != target)
+    if (m_target_object_index != target)
         set_target(target);
     if (m_allow_controled_facing) {
         long controller_index = controller_index_from_user_index(user_index);
@@ -228,18 +228,18 @@ void c_first_person_camera::update(long user_index, float elapsed_time, s_observ
             m_orientation_offset.pitch = PIN(m_orientation_offset.pitch, -1.4922565f, 1.4922565f);
         }
     }
-    if (m_target != -1) {
+    if (m_target_object_index != -1) {
         real_vector3d forward;
         if (m_allow_controled_facing)
             vector3d_from_euler_angles2d(&forward, &m_orientation_offset);
         else
             player_build_aiming_vector_from_facing(first_person_camera_player_index(user_index),
-                &player_control_globals->states[user_index].action.look, &forward);
-        first_person_camera_for_unit_and_vector(m_target, &forward, command);
+                &player_control_globals->output_state[user_index].action.look, &forward);
+        first_person_camera_for_unit_and_vector(m_target_object_index, &forward, command);
         real_point2d crosshair = global_game_globals->player_control[0].crosshair_location;
         // PC: the Crosshair Position setting (camera/camera_crosshair_setting.h); focus_offset.i stays 1.0 for CHUD perspective.
         set_real_vector2d(&command->view_offset, 1.0f, camera_crosshair_setting_vertical_offset(crosshair.y));
-        long object_index = m_target;
+        long object_index = m_target_object_index;
         unit_datum *unit = first_person_camera_unit_get_absolute(object_index);
         short zoom_level = unit->unit.zoom_level;
         unit_definition *definition = TAG_GET('unit', unit_definition, unit->object.definition_index);
@@ -272,7 +272,7 @@ void c_first_person_camera::update(long user_index, float elapsed_time, s_observ
             biped_get_physics_pill_from_definition(object_index, &command->pill_base,
                 &command->pill_height, &command->pill_width);
         }
-        object_get_center_of_mass(first_person_camera_root_object(m_target), &command->safe_position);
+        object_get_center_of_mass(first_person_camera_root_object(m_target_object_index), &command->safe_position);
         command->flags |= 0xc01;
     }
     observer_validate_camera_command(command);

@@ -18,18 +18,14 @@ enum e_gui_location
 class c_gui_location_manager {
 public:
     void update();
-    __forceinline bool get_show_postgame_stats_upon_lobby_entrance() const { return m_show_postgame_stats_upon_lobby_entrance; }
-    __forceinline void set_show_postgame_stats_upon_lobby_entrance(bool show) { m_show_postgame_stats_upon_lobby_entrance = show; }
+    __forceinline bool get_show_postgame_stats_upon_lobby_entrance() const { return m_show_postgame_stats; }
+    __forceinline void set_show_postgame_stats_upon_lobby_entrance(bool show) { m_show_postgame_stats = show; }
     static c_gui_screen_widget *get_location_screen();
 
     // Public so the static initializer can be spelled (layout and mangling unchanged).
     bool m_running;
     long m_squad_type;
-    union
-    {
-        bool m_show_postgame_stats_upon_lobby_entrance;
-        bool m_main_menu_launch_pending; // Existing gui_location_manager.cpp spelling.
-    };
+    bool m_show_postgame_stats; // Existing gui_location_manager.cpp spelling.
     unsigned long m_location_change_throttle_time;
     long m_location_change_throttle_count;
 private:

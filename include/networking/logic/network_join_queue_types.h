@@ -19,16 +19,16 @@ enum e_network_join_queue_mode
 
 #pragma pack(push, 4)
 struct s_networking_join_data {
-  bool join_disabled;
-  long join_status;
-  long join_result;
-  unsigned long join_start_time;
-  bool peer_join_started;
-  s_network_session_remote_session_join_data remote_join_data;
+  bool disable_joins;
+  long local_join_state;
+  long local_join_result;
+  unsigned long timeout_start_time;
+  bool client_already_joining;
+  s_network_session_remote_session_join_data queued_squad_join;
   bool request_join_squad_to_group;
   bool request_join_squad_to_target_group;
   bool request_join_group_to_group;
-  s_network_session_remote_session_join_data queued_group_join;
+  s_network_session_remote_session_join_data requested_group_join;
   long group_join_result;
   union {
     unsigned char requested_payload[0x1d0 - 0xf4];
@@ -41,7 +41,7 @@ struct s_networking_join_data {
   long requested_group_to_leave;
   e_network_join_queue_mode join_queue_mode;
   long join_queue_entry_count;
-  long membership_peer_count;
+  long number_of_peers_expected_in_membership_at_last_desiribility_calculation;
   s_networking_join_queue_entry join_queue[32];
 };
 #pragma pack(pop)

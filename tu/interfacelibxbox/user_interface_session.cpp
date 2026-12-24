@@ -136,10 +136,10 @@ bool user_interface_session_get_player_profile_summary(e_controller_index contro
       if (player_data && player_data->host.global_stats_valid)
       {
         bool skill_available = false;
-        int user_index = g_controller_globals.controllers[controller_index].user_index;
+        int user_index = g_controller_globals.controllers[controller_index].m_user_index;
         if ((unsigned int)user_index <= 3)
         {
-          s_leaderboard_user *user = &network_leaderboard_globals.users[user_index];
+          s_leaderboard_user *user = &network_leaderboard_globals.query_user_stats[user_index];
           if (user->valid)
           {
             long state = user->highest_skill_valid;
@@ -337,7 +337,7 @@ bool user_interface_remote_squad_is_joinable(const s_network_squad_status_data *
 {
   bool result = false;
   if (squad) {
-    short slot_count = squad->details.slot_count_d + squad->details.slot_count_c + squad->details.slot_count_b + squad->details.slot_count_a;
+    short slot_count = squad->details.current_private_players + squad->details.current_public_players + squad->details.open_private_slot_count + squad->details.open_public_slot_count;
     long type = squad->type;
     long build = squad->build;
     long version = squad->version;
@@ -350,10 +350,10 @@ bool user_interface_remote_squad_is_joinable(const s_network_squad_status_data *
       if (maximum_players > 16)
         maximum_players = 16;
       if (squad->details.player_count >= maximum_players || squad->state != 1 ||
-          (squad->details.kind == 1 && squad->details.variant != 2)) {
+          (squad->details.game_mode == 1 && squad->details.game_state != 2)) {
         result = false;
       } else {
-        long join_mode = squad->details.join_mode;
+        long join_mode = squad->details.session_privacy_mode;
         if (join_mode != 0) {
         if (join_mode == 1) {
           result = false;
@@ -442,7 +442,7 @@ long user_interface_squad_get_player_index(const s_player_identifier *identifier
 static __forceinline bool user_interface_session_membership_player_is_valid(const c_network_session_membership *membership,
         long player_index)
 {
-  return (membership->m_current_membership.valid_player_mask.get_bits_direct()[player_index >> 5] & (1 << (player_index & 31))) != 0;
+  return (membership->m_shared_network_membership.player_valid_flags.get_bits_direct()[player_index >> 5] & (1 << (player_index & 31))) != 0;
 }
 
 long user_interface_squad_get_player_count(void)
@@ -483,7 +483,7 @@ long user_interface_squad_get_leader_player_index(void)
     for (long player_index = 0; player_index < 16; player_index++) {
       if ((player_valid_mask & (1 << player_index)) && players[player_index].peer_index == leader_peer_index &&
           (lowest_controller_index == -1 || players[player_index].controller_index < lowest_controller_index) &&
-          !user_interface_session_xuid_is_guest_account(players[player_index].configuration.client.xuid)) {
+          !user_interface_session_xuid_is_guest_account(players[player_index].player_data.client.xuid)) {
         leader_player_index = player_index;
         lowest_controller_index = players[player_index].controller_index;
       }
@@ -604,7 +604,7 @@ extern "C" bool user_interface_session_is_local_player(long player_index)
   if (user_interface_session_try_and_get_session(&session)) {
     const c_network_session_membership *membership = session->get_session_membership();
     if (user_interface_session_membership_player_is_valid(membership, player_index) &&
-        membership->m_local_peer_index == membership->m_current_membership.players[player_index].peer_index)
+        membership->m_local_peer_index == membership->m_shared_network_membership.players[player_index].peer_index)
       result = true;
   }
   return result;
@@ -618,7 +618,7 @@ extern "C" __int64 user_interface_session_is_silver_or_gold_live(long player_ind
   if (user_interface_session_try_and_get_session(&session)) {
     const c_network_session_membership *membership = session->get_session_membership();
     if (user_interface_session_membership_player_is_valid(membership, player_index))
-      result = membership->m_current_membership.peers[membership->m_current_membership.players[player_index].peer_index].party_nonce;
+      result = membership->m_shared_network_membership.peers[membership->m_shared_network_membership.players[player_index].peer_index].party_nonce;
   }
   return result;
 }
@@ -690,7 +690,7 @@ extern "C" const s_player_identifier *user_interface_session_get_player_identifi
     const s_network_session_player *players;
     if (user_interface_session_get_membership(session, &player_valid_mask, &players)) {
       if (player_valid_mask & (1 << player_index))
-        result = &players[player_index].identifier;
+        result = &players[player_index].player_identifier;
     }
   }
   return result;
@@ -705,7 +705,7 @@ const s_player_identifier *user_interface_squad_get_player_identifier(long playe
       network_squad_session_get_membership(0, 0, 0, 0, 0, 0, 0, 0, &player_valid_mask, &players) &&
       ((1 << player_index) & player_valid_mask))
   {
-    result = &players[player_index].identifier;
+    result = &players[player_index].player_identifier;
   }
   return result;
 }
@@ -718,7 +718,7 @@ extern "C" unsigned __int64 user_interface_session_player_get_usable_player_xuid
   if (user_interface_session_try_and_get_session(&session)) {
     const c_network_session_membership *membership = session->get_session_membership();
     if (user_interface_session_membership_player_is_valid(membership, player_index))
-      result = membership->m_current_membership.players[player_index].configuration.client.xuid;
+      result = membership->m_shared_network_membership.players[player_index].player_data.client.xuid;
   }
   return result;
 }
@@ -727,9 +727,9 @@ static __forceinline unsigned __int64 user_interface_session_membership_get_usab
     const c_network_session_membership *membership, long player_index)
 {
   unsigned __int64 xuid = 0;
-  const s_network_session_player *player = &membership->m_current_membership.players[player_index];
-  if (player->configuration.client.is_silver_or_gold_live || membership->m_local_peer_index == player->peer_index)
-    xuid = player->configuration.client.xuid;
+  const s_network_session_player *player = &membership->m_shared_network_membership.players[player_index];
+  if (player->player_data.client.is_silver_or_gold_live || membership->m_local_peer_index == player->peer_index)
+    xuid = player->player_data.client.xuid;
   return xuid;
 }
 // @address 0x483770 user_interface_session_get_usable_player_xuid
@@ -760,14 +760,14 @@ const s_player_configuration *user_interface_squad_get_player_data(long player_i
         0,
         &player_valid_mask,
         &players) && (player_valid_mask & (1 << player_index)))
-    result = &players[player_index].configuration;
+    result = &players[player_index].player_data;
   return result;
 }
 
 static __forceinline bool user_interface_session_peer_visible(const c_network_session_membership *membership,
     long peer_index)
 {
-  long state = membership->m_current_membership.peers[peer_index].connection_state;
+  long state = membership->m_shared_network_membership.peers[peer_index].connection_state;
   return state == 8 || state == 1;
 }
 static __forceinline bool user_interface_session_get_membership(
@@ -777,15 +777,15 @@ static __forceinline bool user_interface_session_get_membership(
   if (session->established()) {
     const c_network_session_membership *membership = session->get_session_membership();
     if (players)
-      *players = membership->m_current_membership.players;
+      *players = membership->m_shared_network_membership.players;
     if (player_valid_mask) {
-      unsigned long current_player_valid_mask = membership->m_current_membership.valid_player_mask.get_bits_direct()[0];
+      unsigned long current_player_valid_mask = membership->m_shared_network_membership.player_valid_flags.get_bits_direct()[0];
       for (long peer_index = (membership)->get_first_peer(); peer_index != -1;
           peer_index = (membership)->get_next_peer(peer_index))
       {
         if (!user_interface_session_peer_visible(membership,
             peer_index) && peer_index != membership->m_local_peer_index) {
-          const s_network_session_peer *peer = &membership->m_current_membership.peers[peer_index];
+          const s_network_session_peer *peer = &membership->m_shared_network_membership.peers[peer_index];
           for (unsigned long player = 0; player < 4; player++) {
             long player_index = peer->user_player_indices[player];
             if (player_index != -1)
@@ -810,7 +810,7 @@ const s_player_configuration *user_interface_session_get_player_data(long sessio
     const s_network_session_player *players;
     if (user_interface_session_get_membership(session, &player_valid_mask, &players)) {
       if (player_valid_mask & (1 << session_player_index))
-        result = &players[session_player_index].configuration;
+        result = &players[session_player_index].player_data;
     }
   }
   return result;
@@ -1102,7 +1102,7 @@ bool user_interface_session_can_new_user_join(long user_index)
     {
       if (input_has_gamepad((short)controller_index))
       {
-        if (g_controller_globals.controllers[controller_index].user_index == user_index)
+        if (g_controller_globals.controllers[controller_index].m_user_index == user_index)
           break;
         local_player_count++;
         if (local_player_count > g_network_configuration.maximum_players_per_peer)
@@ -1123,7 +1123,7 @@ bool user_interface_session_can_new_user_join(long user_index)
 
 static __forceinline long user_interface_session_controller_user_index(e_controller_index controller_index)
 {
-  return (short)g_controller_globals.controllers[controller_index].user_index;
+  return (short)g_controller_globals.controllers[controller_index].m_user_index;
 }
 
 bool user_interface_squad_start_countdown_timer(e_controller_index controller_index, long countdown_timer,
@@ -1229,7 +1229,7 @@ long user_interface_session_get_player_index(struct s_player_identifier const * 
     if (user_interface_session_get_membership(session, &valid_mask, &players)) {
       for (long index = 0; index < 16; index++) {
         if ((valid_mask & (1 << index))
-            && player_identifier_compare(&players[index].identifier, identifier))
+            && player_identifier_compare(&players[index].player_identifier, identifier))
           result = index;
       }
     }

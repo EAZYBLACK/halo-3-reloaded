@@ -2206,9 +2206,9 @@ bool first_person_weapon_attach(long user_index, long unit_index, bool force)
                 {
                     const s_game_globals *game_globals = (const s_game_globals *)global_game_globals;
                     attachment.object_indices[1] = player_get_character_type(unit->unit.player_index);
-                    if (VALID_INDEX(attachment.object_indices[1], game_globals->player_representations.count()))
+                    if (VALID_INDEX(attachment.object_indices[1], game_globals->player_representation.count()))
                     {
-                        const s_player_representation *representation = &game_globals->player_representations[attachment.object_indices[1]];
+                        const s_player_representation *representation = &game_globals->player_representation[attachment.object_indices[1]];
                         if (representation->first_person_hands.index != NONE)
                         {
                             attachment.object_indices[6] = representation->first_person_hands.index;
@@ -2278,7 +2278,7 @@ static __forceinline unsigned long first_person_weapons_flags_get(const fpw_firs
 }
 static __forceinline s_player_control_state *first_person_weapons_control_get(long user_index)
 {
-    return &player_control_globals->states[user_index];
+    return &player_control_globals->output_state[user_index];
 }
 static __forceinline const real_euler_angles2d *first_person_weapons_facing_get(long user_index)
 {

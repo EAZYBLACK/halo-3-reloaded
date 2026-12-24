@@ -109,7 +109,7 @@ const long_point3d k_quantized_point_neighbor_offsets[14] =
 
 static __forceinline bool simulation_encoding_thread_has_resource_access()
 {
-    return g_geometry_globals.manager->m_resource_cache.m_render_access.m_per_thread_acquired_access_cache[get_current_thread_index()] != 0;
+    return g_geometry_globals.manager->m_threaded_tag_resource_cache.m_render_access.m_per_thread_acquired_access_cache[get_current_thread_index()] != 0;
 }
 
 
@@ -139,7 +139,7 @@ struct bsp3d;
 
 static __forceinline bool error_occurred(const c_bitstream *stream)
 {
-    bool result = stream->m_current.current_stream_bit_position > (stream->m_data_size_bytes << 3);
+    bool result = stream->m_bitstream_data.current_stream_bit_position > (stream->m_data_size_bytes << 3);
     if (stream->m_data_error_detected)
         result = true;
     return result;
@@ -322,8 +322,8 @@ void player_action_encode(c_bitstream *bitstream, const player_action *action)
     bitstream->write_integer("action-flags", action->action_flags, 14);
     bitstream->write_quantized_real("yaw", action->desired_facing_angles.yaw, 0.0f, 6.2831855f, 13, false, false);
     bitstream->write_quantized_real("pitch", action->desired_facing_angles.pitch, -3.1415927f, 3.1415927f, 12, false, false);
-    bitstream->write_quantized_real("throttle-x", action->move.x, -1.0f, 1.0f, 5, true, false);
-    bitstream->write_quantized_real("throttle-y", action->move.y, -1.0f, 1.0f, 5, true, false);
+    bitstream->write_quantized_real("throttle-x", action->throttle.i, -1.0f, 1.0f, 5, true, false);
+    bitstream->write_quantized_real("throttle-y", action->throttle.j, -1.0f, 1.0f, 5, true, false);
     bitstream->write_bool("map-editor-rotation-valid", action->map_editor_rotation_valid);
     if (action->map_editor_rotation_valid)
     {
@@ -331,13 +331,13 @@ void player_action_encode(c_bitstream *bitstream, const player_action *action)
         bitstream->write_quantized_real("map-editor-rotation-pitch", action->extra.y, -1.0f, 1.0f, 5, true, false);
     }
     bitstream->write_integer("extra-short", action->extra_short, 2);
-    bitstream->write_quantized_real("trigger", action->primary, 0.0f, 1.0f, 5, false, false);
-    bitstream->write_quantized_real("secondary-trigger", action->secondary, 0.0f, 1.0f, 5, false, false);
-    bitstream->write_integer("weapon-set-identifier", action->weapons.set_identifier + 1, 5);
-    bitstream->write_integer("primary-weapon-index", action->weapons.weapon_indices[0] + 1, 3);
-    bitstream->write_integer("secondary-weapon-index", action->weapons.weapon_indices[1] + 1, 3);
-    bitstream->write_integer("grenade-index", action->grenade + 1, 3);
-    bitstream->write_integer("zoom-level", action->zoom + 1, 2);
+    bitstream->write_quantized_real("trigger", action->primary_trigger, 0.0f, 1.0f, 5, false, false);
+    bitstream->write_quantized_real("secondary-trigger", action->secondary_trigger, 0.0f, 1.0f, 5, false, false);
+    bitstream->write_integer("weapon-set-identifier", action->desired_weapon_set.set_identifier + 1, 5);
+    bitstream->write_integer("primary-weapon-index", action->desired_weapon_set.weapon_indices[0] + 1, 3);
+    bitstream->write_integer("secondary-weapon-index", action->desired_weapon_set.weapon_indices[1] + 1, 3);
+    bitstream->write_integer("grenade-index", action->desired_grenade_index + 1, 3);
+    bitstream->write_integer("zoom-level", action->desired_zoom_level + 1, 2);
     bitstream->write_integer("interaction-type", action->action_context.interaction.type, 4);
     if (action->action_context.interaction.type != 0)
     {
@@ -374,8 +374,8 @@ bool player_action_decode(c_bitstream *bitstream, player_action *action)
     action->action_flags = (unsigned short)bitstream->read_integer("action-flags", 14);
     action->desired_facing_angles.yaw = bitstream->read_quantized_real("yaw", 0.0f, 6.2831855f, 13, false);
     action->desired_facing_angles.pitch = bitstream->read_quantized_real("pitch", -3.1415927f, 3.1415927f, 12, false);
-    action->move.x = bitstream->read_quantized_real("throttle-x", -1.0f, 1.0f, 5, true);
-    action->move.y = bitstream->read_quantized_real("throttle-y", -1.0f, 1.0f, 5, true);
+    action->throttle.i = bitstream->read_quantized_real("throttle-x", -1.0f, 1.0f, 5, true);
+    action->throttle.j = bitstream->read_quantized_real("throttle-y", -1.0f, 1.0f, 5, true);
     action->map_editor_rotation_valid = bitstream->read_bool("map-editor-rotation-valid");
     if (action->map_editor_rotation_valid)
     {
@@ -383,13 +383,13 @@ bool player_action_decode(c_bitstream *bitstream, player_action *action)
         action->extra.y = bitstream->read_quantized_real("map-editor-rotation-pitch", -1.0f, 1.0f, 5, true);
     }
     action->extra_short = (unsigned short)bitstream->read_integer("extra-short", 2);
-    action->primary = bitstream->read_quantized_real("trigger", 0.0f, 1.0f, 5, false);
-    action->secondary = bitstream->read_quantized_real("secondary-trigger", 0.0f, 1.0f, 5, false);
-    action->weapons.set_identifier = (short)(bitstream->read_integer("weapon-set-identifier", 5) - 1);
-    action->weapons.weapon_indices[0] = (signed char)(bitstream->read_integer("primary-weapon-index", 3) - 1);
-    action->weapons.weapon_indices[1] = (signed char)(bitstream->read_integer("secondary-weapon-index", 3) - 1);
-    action->grenade = (short)(bitstream->read_integer("grenade-index", 3) - 1);
-    action->zoom = (short)(bitstream->read_integer("zoom-level", 2) - 1);
+    action->primary_trigger = bitstream->read_quantized_real("trigger", 0.0f, 1.0f, 5, false);
+    action->secondary_trigger = bitstream->read_quantized_real("secondary-trigger", 0.0f, 1.0f, 5, false);
+    action->desired_weapon_set.set_identifier = (short)(bitstream->read_integer("weapon-set-identifier", 5) - 1);
+    action->desired_weapon_set.weapon_indices[0] = (signed char)(bitstream->read_integer("primary-weapon-index", 3) - 1);
+    action->desired_weapon_set.weapon_indices[1] = (signed char)(bitstream->read_integer("secondary-weapon-index", 3) - 1);
+    action->desired_grenade_index = (short)(bitstream->read_integer("grenade-index", 3) - 1);
+    action->desired_zoom_level = (short)(bitstream->read_integer("zoom-level", 2) - 1);
     unsigned short *interaction_type = &action->action_context.interaction.type;
     *interaction_type = (unsigned short)bitstream->read_integer("interaction-type", 4);
     if (action->action_context.interaction.type != 0)
@@ -432,17 +432,17 @@ bool player_action_compare(const player_action *action1, player_action *action2)
         0.0f, 6.2831855f, 13, false, true);
     result = result && c_bitstream::compare_quantized_reals(action1->desired_facing_angles.pitch, action2->desired_facing_angles.pitch,
         -3.1415927f, 3.1415927f, 12, false, false);
-    result = result && c_bitstream::compare_quantized_reals(action1->move.x, action2->move.x,
+    result = result && c_bitstream::compare_quantized_reals(action1->throttle.i, action2->throttle.i,
         -1.0f, 1.0f, 5, true, false);
-    result = result && c_bitstream::compare_quantized_reals(action1->move.y, action2->move.y,
+    result = result && c_bitstream::compare_quantized_reals(action1->throttle.j, action2->throttle.j,
         -1.0f, 1.0f, 5, true, false);
     result = result &&
         c_bitstream::compare_quantized_reals(
-            action1->primary, action2->primary,
+            action1->primary_trigger, action2->primary_trigger,
         0.0f, 1.0f, 5, false, false);
     result = result &&
         c_bitstream::compare_quantized_reals(
-            action1->secondary, action2->secondary,
+            action1->secondary_trigger, action2->secondary_trigger,
         0.0f, 1.0f, 5, false, false);
     result = result &&
         c_bitstream::compare_quantized_reals(
@@ -457,9 +457,9 @@ bool player_action_compare(const player_action *action1, player_action *action2)
     if (result)
     {
         action2->desired_facing_angles = action1->desired_facing_angles;
-        action2->move = action1->move;
-        action2->primary = action1->primary;
-        action2->secondary = action1->secondary;
+        action2->throttle = action1->throttle;
+        action2->primary_trigger = action1->primary_trigger;
+        action2->secondary_trigger = action1->secondary_trigger;
         state2->primary_autoaim_level = state1->primary_autoaim_level;
         state2->secondary_autoaim_level = state1->secondary_autoaim_level;
         state2->lead_vector = state1->lead_vector;

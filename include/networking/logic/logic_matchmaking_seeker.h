@@ -102,15 +102,15 @@ class c_matchmaking_seeker
 public:
     c_flags<e_matchmaking_seeker_flags, unsigned char, k_matchmaking_seeker_flag_count> m_flags;
     long m_current_session_search_index;
-    long m_search_state;
-    long m_search_state_timeout;
-    long m_sessions_found;
-    long m_session_search_failure_count;
-    long m_session_search_count;
-    long m_sessions_contacted;
-    long m_sessions_failed;
-    unsigned long m_initial_search_start_time;
-    long m_last_search_time;
+    long m_search_stage;
+    long m_search_stage_round;
+    long m_total_sessions_found;
+    long m_total_session_search_failures;
+    long m_total_session_searches;
+    long m_current_sessions_contacted_count;
+    long m_total_session_contacted_count;
+    unsigned long m_search_start_time;
+    long m_current_search_completed_time;
     long pad44;
     s_matchmaking_session_search m_session_searches[16];
     s_matchmaking_session_properties m_session_properties;
@@ -119,12 +119,12 @@ public:
     long m_game_mode;
     long m_game_type;
 public:
-    __forceinline unsigned long get_initial_search_start_time() const { return m_initial_search_start_time; }
+    __forceinline unsigned long get_initial_search_start_time() const { return m_search_start_time; }
     __forceinline bool search_in_progress() const { return (m_flags.m_storage & 1) != 0; }
     __forceinline long get_total_sessions_contacted_count() const
     {
         long count = 0;
-        if (search_in_progress()) count = m_sessions_contacted + m_sessions_failed;
+        if (search_in_progress()) count = m_current_sessions_contacted_count + m_total_session_contacted_count;
         return count;
     }
     __forceinline long get_current_sessions_joinable_count() const
@@ -134,11 +134,11 @@ public:
             count = m_session_searches[m_current_session_search_index].contacted;
         return count;
     }
-    __forceinline long get_session_search_stage() const { return m_search_state; }
+    __forceinline long get_session_search_stage() const { return m_search_stage; }
     __forceinline long get_total_session_search_count() const
     {
         long count = 0;
-        if (search_in_progress()) count = m_session_search_count;
+        if (search_in_progress()) count = m_total_session_searches;
         return count;
     }
     __forceinline void get_current_skill_range(long *minimum_skill, long *maximum_skill) const

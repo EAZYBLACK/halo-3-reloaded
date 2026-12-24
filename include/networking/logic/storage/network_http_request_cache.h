@@ -13,7 +13,7 @@ void network_http_request_cache_add_file_to_cache(const c_network_http_request_d
 
 struct s_network_request_cache_entry
 {
-    c_static_string<256> name;
+    c_static_string<256> url;
     unsigned char file_hash[20];
 };
 

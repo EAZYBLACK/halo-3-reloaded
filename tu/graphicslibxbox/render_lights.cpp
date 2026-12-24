@@ -60,9 +60,9 @@
 // @address 0x1621e8 ?set_scissor_rect@c_rasterizer@@SAXPBTrectangle2d@@@Z
 
 class c_lights_view;
-typedef char render_lights_count_offset[(sizeof(void *) != 4 || ((offsetof(c_lights_view, light_count) == 0x1034))) ? 1 : -1];
-typedef char render_lights_single_offset[(sizeof(void *) != 4 || ((offsetof(c_lights_view, single_light) == 0x1038))) ? 1 : -1];
-typedef char render_lights_list_offset[(sizeof(void *) != 4 || ((offsetof(c_lights_view, lights) == 0x1088))) ? 1 : -1];
+typedef char render_lights_count_offset[(sizeof(void *) != 4 || ((offsetof(c_lights_view, m_simple_light_count) == 0x1034))) ? 1 : -1];
+typedef char render_lights_single_offset[(sizeof(void *) != 4 || ((offsetof(c_lights_view, m_local_light) == 0x1038))) ? 1 : -1];
+typedef char render_m_simple_lights_list_offset[(sizeof(void *) != 4 || ((offsetof(c_lights_view, m_simple_lights) == 0x1088))) ? 1 : -1];
 
 
 static __forceinline float render_lights_cos(float angle) { return (float)cos((double)angle); }
@@ -107,8 +107,8 @@ void c_lights_view::render_setup() {
     rectangle2d bounds;
     bounds.y0 = 0;
     bounds.x0 = 0;
-    bounds.x1 = (short)width;
-    bounds.y1 = (short)height;
+    bounds.x1 = (short)shadow_res_x;
+    bounds.y1 = (short)shadow_res_y;
     rectangle2d scissor = bounds;
     rectangle2d viewport = bounds;
     c_rasterizer::set_viewport(viewport, 0.0f, 1.0f);
@@ -125,7 +125,7 @@ void c_lights_view::setup_clip_planes(void) {
  D3DXMatrixInverse(&player_matrix, 0, &player_matrix);
  const render_projection *rasterizer=&rasterizer_projection;
  D3DXMATRIX gel_matrix;
- memcpy(&gel_matrix,texture_matrix,sizeof(gel_matrix));
+ memcpy(&gel_matrix,texture_projection_matrix,sizeof(gel_matrix));
  D3DXMatrixInverse(&gel_matrix, 0, &gel_matrix);
  D3DXMatrixTranspose(&gel_matrix, &gel_matrix);
  D3DXMatrixInverse(&gel_matrix, 0, &gel_matrix);
@@ -225,7 +225,7 @@ extern "C" void add_simple_light_callback(int light_index, int view_index, float
     float exponent = definition->light_angular_smoothness;
     float angle = definition->field_of_view;
     float radius = definition->maximum_distance;
-    int count = state->light_count;
+    int count = state->m_simple_light_count;
     float intensity = definition->light_distance_diffusion;
     real_vector3d direction = datum->forward;
     real_point3d position = datum->position;
@@ -233,8 +233,8 @@ extern "C" void add_simple_light_callback(int light_index, int view_index, float
         if (radius <= render_lights_zero) radius = render_lights_five;
         if (angle <= render_lights_zero) angle = render_lights_half;
         if (exponent <= render_lights_zero) exponent = render_lights_one;
-        state->light_count = count + 1;
-        c_lights_view::initialize_simple_light(&state->lights[count], position, color, intensity, radius, direction, angle, exponent,
+        state->m_simple_light_count = count + 1;
+        c_lights_view::initialize_simple_light(&state->m_simple_lights[count], position, color, intensity, radius, direction, angle, exponent,
             diffuse);
     }
 }
@@ -245,7 +245,7 @@ extern "C" void lights_view_submit_single_expensive_light(c_lights_view *state, 
  if(radius<=0.0f) radius=5.0f;
  if(angle<=0.0f) angle=0.5f;
  if(exponent<=0.0f) exponent=1.0f;
- simple_light *light=&state->single_light;
+ simple_light *light=&state->m_local_light;
  c_lights_view::initialize_simple_light(light,position,color,intensity,radius,direction,angle,exponent,diffuse);
  render_lights_submit_simple_light_draw_list_to_shader((const float *)light,1);
 }
@@ -299,12 +299,12 @@ bool c_lights_view::setup_shadow_camera_and_projection(light_state *state, light
     {
     float zoom;
     float aspect = 1.0f / geometry->intermediate.frustum.inverse_aspect;
-    view->width = width; view->height = height;
-    view->near_size = geometry->frustum_near_width;
-    view->near_aspect = geometry->intermediate.frustum.inverse_aspect * geometry->frustum_near_width;
-    view->orthographic = geometry->field_of_view < 0.0001f;
+    view->shadow_res_x = width; view->shadow_res_y = height;
+    view->light_near_width = geometry->frustum_near_width;
+    view->light_near_height = geometry->intermediate.frustum.inverse_aspect * geometry->frustum_near_width;
+    view->light_orthogonal = geometry->field_of_view < 0.0001f;
     float distance = 0.0f;
-    if (!view->orthographic) { zoom = 1.0f / (float)tan(geometry->field_of_view * 0.5f); distance = 0.5f * view->near_size * zoom; }
+    if (!view->light_orthogonal) { zoom = 1.0f / (float)tan(geometry->field_of_view * 0.5f); distance = 0.5f * view->light_near_width * zoom; }
     real_vector3d right, up, direction;
     render_lights_cross_product3d(&state->forward, &state->up, &right);
     render_lights_cross_product3d(&right, &state->forward, &up);
@@ -320,11 +320,11 @@ bool c_lights_view::setup_shadow_camera_and_projection(light_state *state, light
     matrix4x3_transform_vector(&projection->world_to_view, &geometry->intermediate.frustum.skew, &transformed);
     float x = -transformed.i / transformed.k;
     float y = -transformed.j / transformed.k;
-    if (view->orthographic) {
+    if (view->light_orthogonal) {
         float near_plane = 0.0f;
         float far_distance = geometry->intermediate.frustum.cutoff_distance;
-        float factor = 2.0f / view->near_size, scaled = factor * aspect;
-        view->near_plane = near_plane; view->far_plane = far_distance;
+        float factor = 2.0f / view->light_near_width, scaled = factor * aspect;
+        view->light_near_depth = near_plane; view->light_far_depth = far_distance;
         projection->projection_matrix[0][0] = factor;
         projection->projection_matrix[1][1] = scaled;
         projection->projection_matrix[2][0] = factor * x;
@@ -334,27 +334,27 @@ bool c_lights_view::setup_shadow_camera_and_projection(light_state *state, light
         projection->projection_matrix[2][2] = -1.0f / (far_distance - near_plane);
         projection->projection_matrix[3][2] = near_plane / (far_distance - near_plane);
         projection->projection_matrix[3][3] = 1.0f;
-        memcpy(view->texture_matrix, projection->projection_matrix, sizeof(view->texture_matrix));
-        view->texture_matrix[0] *= 0.5f; view->texture_matrix[5] *= -0.5f;
-        view->texture_matrix[8] *= 0.5f; view->texture_matrix[9] *= -0.5f;
-        view->texture_matrix[12] = 0.5f; view->texture_matrix[13] = 0.5f;
+        memcpy(view->texture_projection_matrix, projection->projection_matrix, sizeof(view->texture_projection_matrix));
+        view->texture_projection_matrix[0] *= 0.5f; view->texture_projection_matrix[5] *= -0.5f;
+        view->texture_projection_matrix[8] *= 0.5f; view->texture_projection_matrix[9] *= -0.5f;
+        view->texture_projection_matrix[12] = 0.5f; view->texture_projection_matrix[13] = 0.5f;
     } else {
         float xscale = zoom;
         float factor = xscale * aspect;
         float far_plane = geometry->intermediate.frustum.cutoff_distance + distance;
         float near_plane = MAX(distance, far_plane * 0.01f);
         float dx = x * xscale, dy = factor * y;
-        view->near_plane = near_plane; view->far_plane = far_plane;
+        view->light_near_depth = near_plane; view->light_far_depth = far_plane;
         projection->projection_matrix[2][3] = -1.0f; projection->projection_matrix[0][0] = xscale;
             projection->projection_matrix[1][1] = factor;
         projection->projection_matrix[3][0] = dx*distance; projection->projection_matrix[3][1] = dy*distance;
         projection->projection_matrix[2][2] = -(far_plane/(far_plane-near_plane));
             projection->projection_matrix[3][2] = -(near_plane*far_plane/(far_plane-near_plane));
         projection->projection_matrix[2][0] = 1.0f/(float)width + dx; projection->projection_matrix[2][1] = dy - 1.0f/(float)height;
-        memcpy(view->texture_matrix, projection->projection_matrix, sizeof(view->texture_matrix));
-        view->texture_matrix[0] *= 0.5f; view->texture_matrix[5] *= -0.5f;
-        view->texture_matrix[8] = dx*0.5f - 0.5f; view->texture_matrix[9] = dy*-0.5f - 0.5f;
-        view->texture_matrix[12] = dx*distance*0.5f; view->texture_matrix[13] = dy*distance*-0.5f;
+        memcpy(view->texture_projection_matrix, projection->projection_matrix, sizeof(view->texture_projection_matrix));
+        view->texture_projection_matrix[0] *= 0.5f; view->texture_projection_matrix[5] *= -0.5f;
+        view->texture_projection_matrix[8] = dx*0.5f - 0.5f; view->texture_projection_matrix[9] = dy*-0.5f - 0.5f;
+        view->texture_projection_matrix[12] = dx*distance*0.5f; view->texture_projection_matrix[13] = dy*distance*-0.5f;
     }
     memcpy(&view->render_camera_state, camera, sizeof(view->render_camera_state));
     memcpy(&view->render_projection_state, projection, sizeof(view->render_projection_state));
@@ -378,11 +378,11 @@ static __forceinline void render_lights_compute_collection(c_visibility_collecti
 void c_lights_view::compute_visibility(long light_index, light_geometry *geometry)
 {
     light_datum *light = datum_get<light_datum>(light_data, light_index);
-    light_build_visibility_projections(&light->forward, &light->up, geometry, m_visibility_projections, &m_visibility_projection_count);
+    light_build_visibility_projections(&light->forward, &light->up, geometry, visibility_projections, &projection_count);
     c_visibility_collection *camera_collection = render_lights_get_global_camera_collection();
     s_visibility_input input;
-    render_lights_compute_collection(c_visibility_collection(&input), m_visibility_projections, m_visibility_projection_count,
-        &light->bounding_sphere_center, light->bounding_sphere_radius,
+    render_lights_compute_collection(c_visibility_collection(&input), visibility_projections, projection_count,
+        &light->bounding_center, light->bounding_radius,
         camera_collection->get_input()->visible_items_marker_index, light->location.cluster_reference, camera_collection->get_input()->user_index,
             camera_collection->get_input()->player_window_index);
 }
@@ -399,17 +399,17 @@ long g_current_light_gel_index = -1;
 }
 static __forceinline void render_lights_push_structure_marker()
 {
-    g_render_structure_globals.depth++;
-    g_render_structure_globals.cluster_markers[g_render_structure_globals.depth] = g_render_structure_globals.current_a;
-    g_render_structure_globals.instance_markers[g_render_structure_globals.depth] = g_render_structure_globals.current_b;
+    g_render_structure_globals.marker_index++;
+    g_render_structure_globals.cluster_markers[g_render_structure_globals.marker_index] = g_render_structure_globals.render_cluster_part_count;
+    g_render_structure_globals.instance_markers[g_render_structure_globals.marker_index] = g_render_structure_globals.render_instance_part_count;
 }
 static __forceinline void render_lights_push_object_marker()
 {
     s_render_object_globals *globals = g_render_object_globals;
-    long *marker_depth = &globals->marker_depth;
+    long *marker_depth = &globals->marker_index;
     (*marker_depth)++;
-    globals->marker_object_counts[*marker_depth] = globals->object_count;
-    globals->marker_mesh_part_counts[*marker_depth] = globals->mesh_part_count;
+    globals->object_render_context_starting_index[*marker_depth] = globals->object_render_context_count;
+    globals->context_mesh_part_starting_index[*marker_depth] = globals->total_context_mesh_part_count;
 }
 // match: 0x473988, 0x17c318: calling the shared cinematic_in_progress() lets the optimizer merge the repeated tests (-36B, -28B)
 static __forceinline bool render_lights_cinematic_in_progress()
@@ -426,7 +426,7 @@ void c_lights_view::submit_visibility_and_render(long light_index, float scale, 
     light_datum *light = datum_get<light_datum>(light_data, light_index);
     const light_definition *definition = (const light_definition *)global_tag_instances[datum_index_to_absolute_index(light->definition_index)].definition;
     long target = c_rasterizer::render_globals.shadow_size;
-    if (!setup_shadow_camera_and_projection(&light->placement, geometry, target, target))
+    if (!setup_shadow_camera_and_projection(&light->state, geometry, target, target))
         return;
 
     c_lights_view *state = this;
@@ -470,7 +470,7 @@ void c_lights_view::submit_visibility_and_render(long light_index, float scale, 
         geometry->field_of_view, definition->light_angular_smoothness, definition->light_angular_ambient);
     setup_clip_planes();
     float combined[4][4];
-    combine_projection_and_view_matrix(&state->rasterizer_projection.world_to_view, (const float (*)[4])state->texture_matrix,
+    combine_projection_and_view_matrix(&state->rasterizer_projection.world_to_view, (const float (*)[4])state->texture_projection_matrix,
         &combined[0][0]);
     c_rasterizer::set_vertex_shader_constant(240, 4, (const real_vector4d *)combined);
     c_rasterizer::set_pixel_shader_constant(1, 1, (const real_vector4d *)&combined[2]);
@@ -480,10 +480,10 @@ void c_lights_view::submit_visibility_and_render(long light_index, float scale, 
     direction.j = -light->forward.j;
     direction.k = -light->forward.k;
     normalize3d(&direction.xyz);
-    float width = state->near_size / (float)state->width;
-    float height = state->near_aspect / (float)state->height;
-    float depth_scale = state->orthographic ? 1.0f : state->near_plane;
-    direction.l = sqrtf(height * height + width * width) * 0.5f / (state->far_plane - state->near_plane) / depth_scale;
+    float width = state->light_near_width / (float)state->shadow_res_x;
+    float height = state->light_near_height / (float)state->shadow_res_y;
+    float depth_scale = state->light_orthogonal ? 1.0f : state->light_near_depth;
+    direction.l = sqrtf(height * height + width * width) * 0.5f / (state->light_far_depth - state->light_near_depth) / depth_scale;
     c_rasterizer::set_pixel_shader_constant(2, 1, &direction);
     real_vector4d gel_transform;
     gel_transform.i = gel_transform.j = 1.0f;
@@ -512,9 +512,9 @@ extern "C" void render_lights_iterate_lights(void *context, long unused_user_ind
     memset(values, 0, sizeof(values));
     int items[16];
     long first_index = c_visible_items::get_light_starting_index();
-    long last_index = c_visible_items::m_items.objects_to_render.count;
+    long last_index = c_visible_items::m_items.lights.count;
     for (long i = first_index; i < last_index; ++i) {
-        int id = c_visible_items::m_items.objects_to_render.entries[i];
+        int id = c_visible_items::m_items.lights.entries[i];
         light_datum *light = datum_get<light_datum>(light_data, id);
         const light_definition *definition = (const light_definition *)global_tag_instances[datum_index_to_absolute_index(light->definition_index)].definition;
         bool static_light = (definition->flags & 1) != 0;
@@ -527,8 +527,8 @@ extern "C" void render_lights_iterate_lights(void *context, long unused_user_ind
                     callback(id, view_index, entry->distance_fade * entry->distance_fade * scale, context);
                     --maximum;
                 } else if (render_lights_insert_sorted(id, entry->priority, values, items, &count) == -1) {
-                    entry->players[view_index].fade = 0;
-                    entry->players[view_index].fade_out_pause_frames = 60;
+                    entry->window[view_index].fade = 0;
+                    entry->window[view_index].fade_out_pause_frames = 60;
                 }
             }
         }
@@ -539,7 +539,7 @@ extern "C" void render_lights_iterate_lights(void *context, long unused_user_ind
         {
             for (int i = 0; i < count; ++i) {
                 s_nondeterministic_light_player_state *state =
-                    &g_nondeterministic_light_data[datum_index_to_absolute_index(items[i])].players[view_index];
+                    &g_nondeterministic_light_data[datum_index_to_absolute_index(items[i])].window[view_index];
                 state->fade_out_pause_frames = 0;
                 state->fade = 255;
                 callback(items[i], view_index, scale, context);
@@ -553,7 +553,7 @@ extern "C" void render_lights_iterate_lights(void *context, long unused_user_ind
     for (int i = 0; i < count; ++i) {
         float value = values[i];
         s_nondeterministic_light_data *entry = &g_nondeterministic_light_data[datum_index_to_absolute_index(items[i])];
-        s_nondeterministic_light_player_state *player = &entry->players[view_index];
+        s_nondeterministic_light_player_state *player = &entry->window[view_index];
         if (!(value < threshold) && maximum > 0) {
             if (player->fade_out_pause_frames)
                 player->fade_out_pause_frames--;

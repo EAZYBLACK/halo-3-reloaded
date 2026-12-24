@@ -10,13 +10,13 @@
 class c_joint_behavior_data : public c_behavior_state
 {
 public:
-    long joint_index;
+    long jindex;
     short jstatus;
     short slot;
     bool initiator;
 };
 
-typedef char joint_behavior_data_offset_joint_index[((offsetof(c_joint_behavior_data, joint_index)) == 0x24) ? 1 : -1];
+typedef char joint_behavior_data_offset_jindex[((offsetof(c_joint_behavior_data, jindex)) == 0x24) ? 1 : -1];
 typedef char joint_behavior_data_offset_initiator[((offsetof(c_joint_behavior_data, initiator)) == 0x2c) ? 1 : -1];
 
 // Formation joint-behavior state, written by the formation atom (ai_atoms.cpp) and read by the

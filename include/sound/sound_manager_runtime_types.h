@@ -39,8 +39,8 @@ struct s_sound_output_parameters
 
 struct s_platform_sound_effect_input_parameters
 {
-    float values[4];
-    real_point3d position;
+    float inputs[4];
+    real_point3d local_position;
 };
 
 typedef char sound_output_parameters_size[(sizeof(s_sound_output_parameters) == 0x3c) ? 1 : -1];
@@ -102,11 +102,11 @@ struct s_platform_sound_source_properties {
 typedef char sound_source_properties_size[(sizeof(s_platform_sound_source_properties) == 0x78) ? 1 : -1];
 
 struct s_sound_channel_properties {
-    s_platform_sound_source_properties source_properties;
-    s_platform_sound_playback_submit_parameters submit_parameters;
+    s_platform_sound_source_properties source;
+    s_platform_sound_playback_submit_parameters playback;
     sound_manager_output_quad low_frequency_output;
 };
-typedef char sound_channel_submit_offset[(offsetof(s_sound_channel_properties, submit_parameters) == 0x78) ? 1 : -1];
+typedef char sound_channel_submit_offset[(offsetof(s_sound_channel_properties, playback) == 0x78) ? 1 : -1];
 
 typedef char sound_submit_seed_offset[
     (offsetof(s_platform_sound_playback_submit_parameters, random_seed) == 0) ? 1 : -1];

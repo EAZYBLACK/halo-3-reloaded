@@ -63,14 +63,14 @@ static __forceinline s_object_header *object_headers_get()
 // @address 0x2a7d58 ?set_target@c_orbiting_camera@@UAAXJ@Z
 void c_orbiting_camera::set_target(long target)
 {
-    m_target = target;
-    if (m_target != -1)
+    m_target_object_index = target;
+    if (m_target_object_index != -1)
     {
         real_vector3d forward;
-        if (((1 << object_get_type(m_target)) & _object_mask_unit) != 0)
-            forward = ((unit_datum *)object_headers_get()[datum_index_to_absolute_index(m_target)].datum)->unit.aiming_vector;
+        if (((1 << object_get_type(m_target_object_index)) & _object_mask_unit) != 0)
+            forward = ((unit_datum *)object_headers_get()[datum_index_to_absolute_index(m_target_object_index)].datum)->unit.aiming_vector;
         else
-            ::object_get_orientation(m_target, &forward, 0);
+            ::object_get_orientation(m_target_object_index, &forward, 0);
         euler_angles2d_from_vector3d(&m_orientation, &forward);
     }
     else
@@ -82,13 +82,13 @@ void c_orbiting_camera::set_target(long target)
 // @address 0x2a7900 ?update@c_orbiting_camera@@UAAXJMPAUs_observer_command@@@Z
 void c_orbiting_camera::update(long user_index, float seconds, s_observer_command *observer_command)
 {
-    if (m_target != -1)
+    if (m_target_object_index != -1)
     {
         const s_camera_globals *camera_globals = &g_camera_globals;
-        object_datum *target = object_get(m_target);
+        object_datum *target = object_get(m_target_object_index);
         real_matrix4x3 *node_matrix = (real_matrix4x3 *)object_header_block_get(target, &target->node_matrices);
         observer_command->focus_position = node_matrix->position;
-        object_get_velocities(m_target, &observer_command->focus_velocity, NULL);
+        object_get_velocities(m_target_object_index, &observer_command->focus_velocity, NULL);
         observer_command->focus_position.z += m_vertical_offset;
         observer_command->focus_distance = m_distance;
         if (m_external_distance_set)
@@ -105,12 +105,12 @@ void c_orbiting_camera::update(long user_index, float seconds, s_observer_comman
         long controller_index = controller_index_from_user_index(user_index);
         if (controller_index != -1 && camera_input_inhibited((e_controller_index)controller_index) == 0)
         {
-            float h_sens = input_abstraction_globals.look_settings[controller_index].preferences.horizontal_look_sensitivity;
+            float h_sens = input_abstraction_globals.player_controller_settings[controller_index].preferences.horizontal_look_sensitivity;
             float h_scale = h_sens * 0.017453292f;
-            s_game_input_state *input_state = &input_abstraction_globals.input_states[controller_index];
-            float v_sens = input_abstraction_globals.look_settings[controller_index].preferences.vertical_look_sensitivity;
+            s_game_input_state *input_state = &input_abstraction_globals.input_state[controller_index];
+            float v_sens = input_abstraction_globals.player_controller_settings[controller_index].preferences.vertical_look_sensitivity;
             float v_scale = v_sens * 0.017453292f;
-            float scale = (float)pow((double)camera_globals->flying_camera_maximum_boost_speed, (double)input_state->buttons[0].down_amount());
+            float scale = (float)pow((double)camera_globals->flying_camera_maximum_boost_speed, (double)input_state->abstract_gamepad_buttons[0].down_amount());
             if (m_orientation_enabled)
             {
 #if !defined(_XBOX) || defined(__clang__)
@@ -135,9 +135,9 @@ void c_orbiting_camera::update(long user_index, float seconds, s_observer_comman
                     m_orientation.yaw -= adjust;
                 }
                 m_distance = focus - input_state->throttle.i * camera_globals->forward_scale * scale * seconds;
-                if (input_state->buttons[15].down_amount() == 1.0f)
+                if (input_state->abstract_gamepad_buttons[15].down_amount() == 1.0f)
                     m_orientation.pitch -= camera_globals->up_scale / m_distance * scale * seconds;
-                else if (input_state->buttons[14].down_amount() == 1.0f)
+                else if (input_state->abstract_gamepad_buttons[14].down_amount() == 1.0f)
                     m_orientation.pitch += camera_globals->up_scale / m_distance * scale * seconds;
                 make_valid_real_euler_angles2d(&m_orientation);
             }
@@ -164,9 +164,9 @@ void c_orbiting_camera::update(long user_index, float seconds, s_observer_comman
         float minimum_distance = camera_globals->orbiting_camera_minimum_distance;
         float maximum_distance = camera_globals->orbiting_camera_maximum_distance;
         long root_index = -1;
-        if (m_target != -1)
+        if (m_target_object_index != -1)
         {
-            long object_index = m_target;
+            long object_index = m_target_object_index;
             do
             {
                 root_index = object_index;
@@ -188,9 +188,9 @@ void c_orbiting_camera::update(long user_index, float seconds, s_observer_comman
         vector3d_from_euler_angles2d(&observer_command->forward, &m_orientation);
         generate_up_vector3d(&observer_command->forward, &observer_command->up);
         long ignore_index = -1;
-        if (m_target != -1)
+        if (m_target_object_index != -1)
         {
-            long object_index = m_target;
+            long object_index = m_target_object_index;
             do
             {
                 ignore_index = object_index;
@@ -201,9 +201,9 @@ void c_orbiting_camera::update(long user_index, float seconds, s_observer_comman
         observer_command->ignore_object_count = 1;
         observer_command->flags |= 0x20;
         long center_index = -1;
-        if (m_target != -1)
+        if (m_target_object_index != -1)
         {
-            long object_index = m_target;
+            long object_index = m_target_object_index;
             do
             {
                 center_index = object_index;

@@ -32,8 +32,8 @@ static bool bot_in_kill_zone(const real_point3d &p)
     const scenario *sc = global_scenario;
     if (!sc)
         return false;
-    long n = sc->kill_trigger_volume_indices.count;
-    const short *idx = (const short *)sc->kill_trigger_volume_indices.address;
+    long n = sc->kill_trigger_volumes.count;
+    const short *idx = (const short *)sc->kill_trigger_volumes.address;
     if (n <= 0 || !idx)
         return false;
     if (n > 64)

@@ -22,9 +22,9 @@ protected:
     virtual void notify_qos_reply_block_set() {}
 
 public:
-    bool initialized;
-    unsigned long last_update;
-    s_session_qos_status status;
+    bool m_initialized;
+    unsigned long m_qos_listener_update_timestamp;
+    s_session_qos_status saved_qos_status;
 };
 
 class c_squad_session_qos_reply_manager : public c_session_qos_reply_manager

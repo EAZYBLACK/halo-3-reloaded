@@ -80,15 +80,15 @@ __forceinline float c_function_definition::exclude_value(float value) const
 {
   float result = value;
   const s_function_definition_internal *definition = (const s_function_definition_internal *)(const void *)m_data.address;
-  float lower = definition->excluded_lower;
+  float lower = definition->m_exclusion_min;
   if (!(value <= lower))
-    result = definition->excluded_upper - lower + value;
+    result = definition->m_exclusion_max - lower + value;
   return result;
 }
 __forceinline float c_function_definition::unexclude_value(float value) const
 {
   float result = value;
-  if (((const s_function_definition_internal *)(const void *)m_data.address)->flags & 8)
+  if (((const s_function_definition_internal *)(const void *)m_data.address)->m_flags & 8)
     result = exclude_value(value);
   return result;
 }
@@ -137,13 +137,13 @@ float c_function_definition::evaluate_legacy(float input, float range) const
   const s_function_definition_internal *definition = (const s_function_definition_internal *)(const void *)m_data.address;
   if (definition != 0 && m_data.size > 0)
   {
-    switch (definition->type)
+    switch (definition->m_function_type)
     {
     case 0:
       result = input;
       break;
     case 1:
-      if (((const s_function_definition_internal *)(const void *)m_data.address)->flags & 1)
+      if (((const s_function_definition_internal *)(const void *)m_data.address)->m_flags & 1)
         result = range;
       else
         result = 0.0f;
@@ -152,7 +152,7 @@ float c_function_definition::evaluate_legacy(float input, float range) const
     {
       const c_transition_function_compact *function = (const c_transition_function_compact *)definition->compact_data;
       result = function->evaluate(input);
-      if (definition->flags & 1)
+      if (definition->m_flags & 1)
         result = interpolate_linear(result, (function + 1)->evaluate(input), range);
       break;
     }
@@ -161,7 +161,7 @@ float c_function_definition::evaluate_legacy(float input, float range) const
       const c_exponent_function_compact *function =
           (const c_exponent_function_compact *)((const s_function_definition_internal *)(const void *)m_data.address)->compact_data;
       result = function->evaluate(input);
-      if (((const s_function_definition_internal *)(const void *)m_data.address)->flags & 1)
+      if (((const s_function_definition_internal *)(const void *)m_data.address)->m_flags & 1)
         result = interpolate_linear(result, (function + 1)->evaluate(input), range);
       break;
     }
@@ -169,7 +169,7 @@ float c_function_definition::evaluate_legacy(float input, float range) const
     {
       const c_periodic_function_compact *function = (const c_periodic_function_compact *)definition->compact_data;
       result = function->evaluate(input);
-      if (definition->flags & 1)
+      if (definition->m_flags & 1)
         result = interpolate_linear(result, (function + 1)->evaluate(input), range);
       break;
     }
@@ -177,7 +177,7 @@ float c_function_definition::evaluate_legacy(float input, float range) const
     {
       const c_linear_function_compact *function = (const c_linear_function_compact *)definition->compact_data;
       result = function->evaluate(input);
-      if (definition->flags & 1)
+      if (definition->m_flags & 1)
         result = interpolate_linear(result, (function + 1)->evaluate(input), range);
       break;
     }
@@ -185,7 +185,7 @@ float c_function_definition::evaluate_legacy(float input, float range) const
     {
       const c_linear_key_function *function = (const c_linear_key_function *)definition->compact_data;
       result = function->evaluate(input);
-      if (definition->flags & 1)
+      if (definition->m_flags & 1)
         result = interpolate_linear(result, (function + 1)->evaluate(input), range);
       break;
     }
@@ -193,7 +193,7 @@ float c_function_definition::evaluate_legacy(float input, float range) const
     {
       const c_spline_function_compact *function = (const c_spline_function_compact *)definition->compact_data;
       result = function->evaluate(input);
-      if (definition->flags & 1)
+      if (definition->m_flags & 1)
         result = interpolate_linear(result, (function + 1)->evaluate(input), range);
       break;
     }
@@ -202,7 +202,7 @@ float c_function_definition::evaluate_legacy(float input, float range) const
       const c_spline2_function_compact *function =
           (const c_spline2_function_compact *)((const s_function_definition_internal *)(const void *)m_data.address)->compact_data;
       result = function->evaluate(input);
-      if (((const s_function_definition_internal *)(const void *)m_data.address)->flags & 1)
+      if (((const s_function_definition_internal *)(const void *)m_data.address)->m_flags & 1)
         result = interpolate_linear(result, (function + 1)->evaluate(input), range);
       break;
     }
@@ -211,7 +211,7 @@ float c_function_definition::evaluate_legacy(float input, float range) const
       const c_multi_part_function_compact *function =
           (const c_multi_part_function_compact *)((const s_function_definition_internal *)(const void *)m_data.address)->compact_data;
       result = function->evaluate(input);
-      if (((const s_function_definition_internal *)(const void *)m_data.address)->flags & 1)
+      if (((const s_function_definition_internal *)(const void *)m_data.address)->m_flags & 1)
       {
         const c_multi_part_function_compact *next = c_multi_part_function_iterator::increment_multi_part_function_pointer(
             const_cast<c_multi_part_function_compact *>(function), 1);
@@ -226,7 +226,7 @@ float c_function_definition::evaluate_legacy(float input, float range) const
     definition = (const s_function_definition_internal *)(const void *)m_data.address;
     result = unexclude_value(result);
   }
-  if (definition->flags & 4)
+  if (definition->m_flags & 4)
   {
     result = (float)__fsel(result - 0.0f, result, 0.0f);
     result = (float)__fsel(result - 1.0f, 1.0f, result);
@@ -275,10 +275,10 @@ inline float c_multi_part_function_compact::evaluate(float value) const
 float c_function_definition::map_to_output_range_legacy(float value) const
 {
   const s_function_definition_internal *definition = (const s_function_definition_internal *)(const void *)m_data.address;
-  if (!definition->constant) {
+  if (!definition->m_color_graph_type) {
     float lower = definition->lower;
     float upper = definition->upper;
-    if (definition->flags & 4)
+    if (definition->m_flags & 4)
       value = MIN(MAX(value, k_real_zero), k_real_one);
     value = lower + (upper - lower) * value;
   }
@@ -313,12 +313,12 @@ unsigned long c_function_definition::map_to_color_range_legacy(float value) cons
     if (m_data.address != 0 && m_data.size > 0)
     {
         const s_function_definition_internal *definition = (const s_function_definition_internal *)(const void *)m_data.address;
-        if (definition->type == 1 && (!(definition->flags & 1) || definition->color_count <= 1))
-            result = definition->colors[0];
+        if (definition->m_function_type == 1 && (!(definition->m_flags & 1) || definition->m_color_graph_type <= 1))
+            result = definition->m_colors[0];
         else
         {
             float fraction = MIN(MAX(value, 0.0f), 1.0f);
-            switch (definition->color_count)
+            switch (definition->m_color_graph_type)
             {
             case 0:
                 {
@@ -327,12 +327,12 @@ unsigned long c_function_definition::map_to_color_range_legacy(float value) cons
                 }
                 break;
             case 1:
-                result = definition->colors[0];
+                result = definition->m_colors[0];
                 break;
             case 2:
                 {
-                    unsigned long lower = definition->colors[0];
-                    unsigned long upper = definition->colors[3];
+                    unsigned long lower = definition->m_colors[0];
+                    unsigned long upper = definition->m_colors[3];
                     result = function_definitions_blend_pixel32s(fraction, lower, upper);
                 }
                 break;
@@ -349,13 +349,13 @@ unsigned long c_function_definition::map_to_color_range_legacy(float value) cons
                     unsigned long lower, upper;
                     if (index == 0)
                     {
-                        lower = definition->colors[0];
-                        upper = definition->colors[1];
+                        lower = definition->m_colors[0];
+                        upper = definition->m_colors[1];
                     }
                     else
                     {
-                        lower = definition->colors[1];
-                        upper = definition->colors[3];
+                        lower = definition->m_colors[1];
+                        upper = definition->m_colors[3];
                     }
                     result = function_definitions_blend_pixel32s(fraction, lower, upper);
                 }
@@ -370,8 +370,8 @@ unsigned long c_function_definition::map_to_color_range_legacy(float value) cons
                         index = 2;
                         fraction = 1.0f;
                     }
-                    unsigned long lower = definition->colors[index];
-                    unsigned long upper = definition->colors[index + 1];
+                    unsigned long lower = definition->m_colors[index];
+                    unsigned long upper = definition->m_colors[index + 1];
                     result = function_definitions_blend_pixel32s(fraction, lower, upper);
                 }
                 break;

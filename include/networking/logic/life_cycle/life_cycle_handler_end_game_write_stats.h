@@ -16,7 +16,7 @@ public:
     virtual e_life_cycle_state_transition_type update_for_state_transition();
     virtual void enter(c_life_cycle_state_handler *from_handler, long entry_data_size, void *entry_data);
 private:
-    unsigned long m_time;
+    unsigned long m_end_game_write_stats_start_time;
     c_write_stats_flags m_flags;
     e_end_game_stats_write_desire game_get_stats_write_desire();
     void update_write_stats();

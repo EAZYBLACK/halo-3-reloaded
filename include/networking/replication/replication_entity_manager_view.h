@@ -31,7 +31,7 @@ struct s_simulation_event_manager;
 class c_replication_entity_manager_view : public c_replication_scheduler_client
 {
 public:
-    c_replication_entity_manager_view() { initialized = false; }
+    c_replication_entity_manager_view() { m_initialized = false; }
     ~c_replication_entity_manager_view() {}
     virtual bool has_data_to_transmit();
     virtual long build_outgoing_requests(const void *, long, s_replication_outgoing_request *);
@@ -42,19 +42,19 @@ public:
     virtual void process_incoming_request(s_replication_incoming_request *);
     virtual void notify_packet_acknowledged(long);
     virtual void notify_packet_retired(long, bool);
-    bool initialized;
-    bool replicating;
-    bool fatal_error;
-    long view_index;
-    long view_mask;
-    unsigned long replication_start_time;
-    c_replication_entity_manager *entity_manager;
-    s_replication_entity_view_packet *packets;
-    union { long packet_entity_count; s_replication_entity_view_packet *outgoing_packet; };
+    bool m_initialized;
+    bool m_replicating;
+    bool m_fatal_error;
+    long m_view_index;
+    long m_view_mask;
+    unsigned long m_replication_start_time;
+    c_replication_entity_manager *m_entity_manager;
+    s_replication_entity_view_packet *m_packet_list;
+    union { long packet_entity_count; s_replication_entity_view_packet *m_outgoing_packet; };
     unsigned long : 32;
-    s_replication_entity_view_entry entries[1024];
-    unsigned __int64 valid_entity_mask[16];
-    s_replication_entity_manager_view_statistics statistics;
+    s_replication_entity_view_entry m_entity_data[1024];
+    unsigned __int64 m_valid_entity_mask[16];
+    s_replication_entity_manager_view_statistics m_statistics;
     __forceinline void create_entity(long id) { set_state(id, _replication_entity_view_state_ready); }
     void mark_entity_for_deletion(long entity_index);
     void reset();
@@ -73,7 +73,7 @@ private:
     friend struct s_simulation_entity_manager;
 };
 typedef char replication_entity_start_time_offset[(sizeof(void *) != 4
-    || offsetof(c_replication_entity_manager_view, replication_start_time) == 0x14) ? 1 : -1];
+    || offsetof(c_replication_entity_manager_view, m_replication_start_time) == 0x14) ? 1 : -1];
 typedef char replication_entity_statistics_offset[(sizeof(void *) != 4
-    || offsetof(c_replication_entity_manager_view, statistics) == 0x40a8) ? 1 : -1];
+    || offsetof(c_replication_entity_manager_view, m_statistics) == 0x40a8) ? 1 : -1];
 #endif

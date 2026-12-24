@@ -552,7 +552,7 @@ extern "C" unsigned char main_events_pending(void)
         if (main_globals.modify_zone_activation != 0) break;
         bool busy = false;
         c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
-        if (manager != 0 && manager->m_active_zone_changed != 0)
+        if (manager != 0 && manager->m_dirty_prefetch_map_state != 0)
             busy = true;
         if (busy)
             break;
@@ -590,10 +590,10 @@ extern "C" {
 extern "C" void main_update_resource_demands(c_tag_resource_cache_new *globals, s_tag_resource_cache_external_access_tables *tables,
     c_tag_resource_demand_callback *demand_interface)
 {
-    if (!tag_resource_page_table_all_pending_pages_processed(&globals->m_page_table))
+    if (!tag_resource_page_table_all_pending_pages_processed(&globals->m_cache_page_table))
         return;
-    c_tag_resource_page_table_control_interface *control_interface = (c_tag_resource_page_table_control_interface *)&globals->m_resource_address_cache;
-    c_tag_resource_cache_controller *controller = &globals->m_controller;
+    c_tag_resource_page_table_control_interface *control_interface = (c_tag_resource_page_table_control_interface *)&globals->m_cache_address_cache;
+    c_tag_resource_cache_controller *controller = &globals->m_cache_controller;
     tag_resource_paging_controller_reset(controller, control_interface);
     bool active = true;
     long first_count = demand_interface->get_maximum_priority_count();
@@ -602,18 +602,18 @@ extern "C" void main_update_resource_demands(c_tag_resource_cache_new *globals, 
     while (true) {
         if (active ? index >= first_count : index >= second_count)
             break;
-        c_tag_resource_cache_controller_demand_collector collector(globals->m_use_demand_policy ? tables : 0);
+        c_tag_resource_cache_controller_demand_collector collector(globals->m_use_fast_prediction ? tables : 0);
         demand_interface->demand_callback(index, &collector);
-        if (globals->m_incremental_publishing) {
+        if (globals->m_enable_incremental_publish) {
             c_wrapped_flags flags;
             flags.set_bits(collector.m_demanded_resources, 0xffff);
             tag_resource_cache_controller_demand_resource_list((s_tag_resource_paging_controller *)controller, &flags, control_interface,
-                &globals->m_page_io_listener_owner, &active);
+                &globals->m_page_table_io_listener, &active);
         }
         index++;
     }
     if (controller->m_optional_caching_enabled) {
-        globals->m_flag303 = true;
+        globals->m_local_resource_state_changed = true;
         controller->m_prediction_can_occur = false;
     } else {
         controller->m_prediction_can_occur = false;
@@ -852,11 +852,11 @@ unsigned long _internal_halt_render_thread_and_lock_resources(char const * file,
             {
                 restricted_region_unlock_primary(3);
                 c_restricted_memory *queue = &g_restricted_regions[3];
-                if (queue->m_critical_section != -1)
-                    internal_critical_section_enter(queue->m_critical_section);
+                if (queue->m_internal_lock != -1)
+                    internal_critical_section_enter(queue->m_internal_lock);
                 long count = queue->m_mirror_count;
-                if (queue->m_critical_section != -1)
-                    main_m1_critical_section_leave(queue->m_critical_section);
+                if (queue->m_internal_lock != -1)
+                    main_m1_critical_section_leave(queue->m_internal_lock);
                 for (long i = count; i != 0; i--)
                 {
                     g_restricted_address[3] = (char *)queue->lock_mirror();
@@ -1193,13 +1193,13 @@ bool main_startup_sequence(void)
             if (!bink_ready)
             {
                 ::main_kick_startup_masking_sequence(0);
-                input_abstraction_globals.last_update_milliseconds = GetTickCount();
+                input_abstraction_globals.device_enumeration_startup_timer = GetTickCount();
                 input_update();
                 bink_globals.ready = 1;
             }
             result = bink_globals.active != 0 && bink_globals.enabled != 0;
         }
-        input_abstraction_globals.last_update_milliseconds = GetTickCount();
+        input_abstraction_globals.device_enumeration_startup_timer = GetTickCount();
         main_globals.startup_sequence = 0;
     }
     return result;
@@ -2106,12 +2106,12 @@ extern "C" bool main_update_signin_cache_entry(s_controller_signin_cache_entry *
     if (hopper == 0)
         return false;
     bool skill_valid = false;
-    long user_index = g_controller_globals.controllers[controller_index].user_index;
+    long user_index = g_controller_globals.controllers[controller_index].m_user_index;
     if ((unsigned long)user_index <= 3) {
-        const s_leaderboard_user *user = &network_leaderboard_globals.users[user_index];
+        const s_leaderboard_user *user = &network_leaderboard_globals.query_user_stats[user_index];
         if (user->valid && (user->highest_skill_valid == 1 || user->highest_skill_valid == 2)) {
             // statistics[10] is the leaderboard's highest skill (_leaderboard_statistic_highest_skill).
-            long highest_skill = user->statistics[10].data.value.integer;
+            long highest_skill = user->statistics[10].value.value.integer;
             if (highest_skill <= 1)
                 highest_skill = 1;
             else if (highest_skill >= 50)
@@ -2184,7 +2184,7 @@ extern "C" void main_update_profile_rank_grade(s_controller_signin_cache_entry *
         if (entry->valid) {
             c_player_profile_interface *player_profile = g_controller_globals.controllers[controller_index].get_player_profile_interface();
             long rank_grade = (entry->hopper_rank << 2) | entry->hopper_grade;
-            const s_hopper_best_rank *saved = &player_profile->last_played.spartan_program_best_rank[entry->hopper_rank_index];
+            const s_hopper_best_rank *saved = &player_profile->m_multiplayer.spartan_program_best_rank[entry->hopper_rank_index];
             long saved_rank_grade = saved->best_rank_index;
             if ((unsigned short)saved->hopper_identifier != entry->hopper_identifier) {
                 player_profile->set_spartan_program_best_rank(entry->hopper_rank_index, entry->hopper_identifier, 0, true);
@@ -2223,7 +2223,7 @@ extern "C" void main_update_campaign_achievements(s_controller_signin_cache_entr
         s_controller_signin_cache_entry *entry = &signin_cache[controller_index];
         if (entry->valid) {
             c_player_profile_interface *player_profile = g_controller_globals.controllers[controller_index].get_player_profile_interface();
-            if (entry->player_class > player_profile->last_played.spartan_program_best_milestone &&
+            if (entry->player_class > player_profile->m_multiplayer.spartan_program_best_milestone &&
                 ((unsigned char)spartan_program_handler_is_rank_or_milestone_dialog_showing(signin_cache)) == 0) {
                 void *message_storage = user_interface_malloc_tracked(sizeof(c_load_object_creation_screen_message), 0, 0);
                 if (message_storage != 0) {
@@ -2775,7 +2775,7 @@ extern "C" void main_loop_pregame()
             }
             sound_idle();
             if (bink_globals.active && main_bink_playback_enabled() &&
-                bink_globals.runtime.frame_index != 0) {
+                bink_globals.runtime.bink_signal_movie_finished != 0) {
                 bink_playback_stop();
             }
             main_globals.main_loop_pregame_entered = main_globals.main_loop_pregame_entered - 1;
@@ -2800,7 +2800,7 @@ static __forceinline bool main_save_map_should_write_state()
     {
         return false;
     }
-    if (tls_game_globals()->lost && !game_is_cooperative() && (tls_game_globals()->options.primary_skulls & 1u) != 0)
+    if (tls_game_globals()->game_lost && !game_is_cooperative() && (tls_game_globals()->options.campaign_active_primary_skulls & 1u) != 0)
         return false;
     long players = 0;
     for (long i = 0; i < 16; ++i) {
@@ -2898,7 +2898,7 @@ static __forceinline void closed_caption_update()
     unsigned long current_time = user_interface_milliseconds();
     for (unsigned long index = 0; index < 5; index++)
     {
-        s_closed_caption_entry *caption = &g_closed_caption_globals.captions[index];
+        s_closed_caption_entry *caption = &g_closed_caption_globals.entries[index];
         if (caption->flags & 1)
         {
             unsigned long elapsed = current_time - caption->entry_time_milliseconds;
@@ -3466,15 +3466,15 @@ void main_loop_process_global_state_changes()
     if (main_globals.reload_active_zone_set != 0)
         main_globals.reload_active_zone_set = 0;
     bool busy = false;
-    if (g_geometry_globals.manager != 0 && g_geometry_globals.manager->m_active_zone_changed != 0)
+    if (g_geometry_globals.manager != 0 && g_geometry_globals.manager->m_dirty_prefetch_map_state != 0)
         busy = true;
     c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
-    if (busy && manager != 0 && manager->m_active_zone_changed)
+    if (busy && manager != 0 && manager->m_dirty_prefetch_map_state)
     {
         manager->commit_active_zones();
         tag_resource_cache_new_gobble_up_memory(manager->get_resource_cache());
-        manager->m_active_zone_changed = false;
-        manager->get_resource_cache()->m_page_table.m_include_unreferenced = true;
+        manager->m_dirty_prefetch_map_state = false;
+        manager->get_resource_cache()->m_cache_page_table.m_include_unreferenced = true;
         cache_file_tag_resource_runtime_manager_process_prefetching_requests(manager);
     }
     unlock_resources_and_resume_render_thread(lock);
@@ -3719,7 +3719,7 @@ static __forceinline long main_demand_get_storage(c_cache_file_tag_resource_runt
     if (g_main_resource_demand_update_enabled)
     {
         manager = g_geometry_globals.manager;
-        if (manager->get_resource_cache()->m_controller.m_optional_caching_enabled)
+        if (manager->get_resource_cache()->m_cache_controller.m_optional_caching_enabled)
             return true;
     }
     else
@@ -3736,7 +3736,7 @@ extern "C" void main_demand_update()
     if ((unsigned char)enabled && scenario_index != -1)
     {
         c_main_render_demand_callback context(scenario_index, global_scenario_game_globals_index, global_zone_set_index, g_main_resource_demands_invalidated);
-        s_tag_resource_cache_external_access_tables tables = { &manager->m_external_access, 0 };
+        s_tag_resource_cache_external_access_tables tables = { &manager->m_precomputed_resource_predictor, 0 };
         main_update_resource_demands(manager->get_resource_cache(),
             tables.fixed_predictor ? &tables : 0,
             &context);

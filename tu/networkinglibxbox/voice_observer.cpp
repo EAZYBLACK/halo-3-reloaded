@@ -485,7 +485,7 @@ extern "C" unsigned long voice_observer_get_team_chat_mask(void *observer, long 
     player_valid = 0;
     game_globals_storage *game = tls_game_globals();
     int player_state;
-    if (game != 0 && game->in_progress != 0 && game->initializing == 0 &&
+    if (game != 0 && game->game_in_progress != 0 && game->initializing == 0 &&
         game->map_active != 0)
     {
         player_valid = 1;
@@ -606,7 +606,7 @@ extern "C" void voice_observer_update_local_player_campaign_masks(c_voice_observ
     g_voice_observer.m_player_in_game_mask.set_all(0);
     game_underway = 0;
     active_game_globals = tls_game_globals();
-    if (active_game_globals && active_game_globals->in_progress &&
+    if (active_game_globals && active_game_globals->game_in_progress &&
         !active_game_globals->initializing && active_game_globals->map_active)
         game_underway = 1;
     if (!game_underway || active_game_globals->options.game_mode != 2)
@@ -1245,13 +1245,13 @@ void c_voice_observer::update_local_player_push_to_talk_timers(long player_index
 {
     // match: 0x437b08: value range assumption guides branch lowering
     __assume(this == &g_voice_observer);
-    s_game_input_state *input_state = &input_abstraction_globals.input_states[controller_index];
+    s_game_input_state *input_state = &input_abstraction_globals.input_state[controller_index];
     const gamepad_state *gamepad = input_get_gamepad_state((short)controller_index);
     bool user_interface_active = window_manager_non_dead_cam_ui_active_for_game_player_controller(&g_window_manager, controller_index);
     if (gamepad) {
         bool button_remapped = input_state->button_remap[26] != 2;
-        input_state->buttons[input_state->button_remap[26]].m_button_index = 26;
-        c_abstract_button *button = &input_state->buttons[input_state->button_remap[26]];
+        input_state->abstract_gamepad_buttons[input_state->button_remap[26]].m_button_index = 26;
+        c_abstract_button *button = &input_state->abstract_gamepad_buttons[input_state->button_remap[26]];
         unsigned long time = network_time_get();
         bool push_to_talk_active = m_player_push_to_talk_start_time[player_index] != 0;
 #if !defined(_XBOX) || defined(__clang__)

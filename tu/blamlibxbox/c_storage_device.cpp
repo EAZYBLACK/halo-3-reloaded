@@ -64,7 +64,7 @@ void c_storage_device_selector_overlapped_task::success(unsigned long return_res
 static __forceinline long c_storage_device_controller_range_bad(long x) { if (x < 0) return 1; if (x >= 4) return 1; return 0; }
 static __forceinline void c_storage_device_clear_controller_flag(long index)
 {
-    controller_get((e_controller_index)index)->flags.set(_controller_state_storage_device_selected, false);
+    controller_get((e_controller_index)index)->m_state_flags.set(_controller_state_storage_device_selected, false);
 }
 // @address 0x30b900 ?failure@c_storage_device_selector_overlapped_task@@UAAXKKK@Z
 void c_storage_device_selector_overlapped_task::failure(unsigned long calling_result, unsigned long overlapped_error, unsigned long overlapped_extended_error) {
@@ -94,7 +94,7 @@ void c_storage_device::select_device(unsigned long storage_bytes)
         m_task.initialize(this, get_controller_index(), storage_bytes, &m_device_id);
         if (overlapped_task_start_internal(&m_task, "..\\saved_games\\c_storage_device.cpp", 138)) {
             s_controller *controller = controller_get(get_controller_index());
-            controller->flags.set_unsafe(controller->flags.get_unsafe() | 24);
+            controller->m_state_flags.set_unsafe(controller->m_state_flags.get_unsafe() | 24);
         }
     }
 }

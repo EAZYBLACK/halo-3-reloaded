@@ -247,10 +247,10 @@ bool biped_airborne_update(long object_index, s_animation_control_data *control_
         s_state_changes_requested requested;
         ::motor_animation_build_state_change_settings_from_control_data(object_index, &control,
             &requested, &settings);
-        if (requested.goals.test(_new_state) && (control.state == 31 || control.state == 988))
+        if (requested.goals.test(_new_state) && (control.state_desired == 31 || control.state_desired == 988))
             settings.interpolation_time = 0.13333334f;
-        if (control.state == 988)
-            settings.primary.m_playback_ratio = motor->current_arc_position;
+        if (control.state_desired == 988)
+            settings.state.m_playback_ratio = motor->current_arc_position;
         result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | result;
     }
     return result;
@@ -343,10 +343,10 @@ void biped_airborne_update_moving(long object_index, s_animation_control_data *a
     bool airborne = biped_airborne_flag_test(unit->unit.unit_flags, 22);
     c_animation_manager *manager = (c_animation_manager *)((char *)unit + unit->object.animation.offset);
     if (airborne)
-        animation_control_data->mode = 141;
+        animation_control_data->mode_desired = 141;
     else
-        animation_control_data->mode = unit->unit.desired_animation_seat;
-    if (animation_control_data->mode != 138)
+        animation_control_data->mode_desired = unit->unit.desired_animation_seat;
+    if (animation_control_data->mode_desired != 138)
     {
         c_animation_manager *weapon_data = (c_animation_manager *)((char *)unit + unit->object.animation.offset);
         long weapon_class = weapon_data->get_weapon_class_name();
@@ -354,24 +354,24 @@ void biped_airborne_update_moving(long object_index, s_animation_control_data *a
         bool tested = false;
         if (airborne)
         {
-            if (motor_animation_test_mode(object_index, animation_control_data->mode, weapon_class, weapon_type))
+            if (motor_animation_test_mode(object_index, animation_control_data->mode_desired, weapon_class, weapon_type))
                 tested = true;
             else
-                animation_control_data->mode = unit->unit.desired_animation_seat;
+                animation_control_data->mode_desired = unit->unit.desired_animation_seat;
         }
-        if (!tested && animation_control_data->mode != 138 && !motor_animation_test_mode(object_index, animation_control_data->mode, weapon_class, weapon_type))
-            animation_control_data->mode = 138;
+        if (!tested && animation_control_data->mode_desired != 138 && !motor_animation_test_mode(object_index, animation_control_data->mode_desired, weapon_class, weapon_type))
+            animation_control_data->mode_desired = 138;
     }
     if (manager->get_mode_name() == 188)
     {
-        animation_control_data->mode = 138;
-        animation_control_data->state = 31;
+        animation_control_data->mode_desired = 138;
+        animation_control_data->state_desired = 31;
         animation_control_data->state_is_urgent = true;
     }
     if (manager->get_state_name() == 76 || manager->get_state_name() == 77)
-        animation_control_data->state = 77;
+        animation_control_data->state_desired = 77;
     else
-        animation_control_data->state = 31;
+        animation_control_data->state_desired = 31;
     if ((output->flags & 4) != 0 && unit->biped.physics.m_mode == 6)
     {
         bool enter = true;
@@ -391,7 +391,7 @@ void biped_airborne_update_moving(long object_index, s_animation_control_data *a
         if (enter)
             biped_enter_default_physics(object_index);
     }
-    if (animation_control_data->state != 31)
+    if (animation_control_data->state_desired != 31)
         return;
     c_animation_id animation_id = manager->find_state_animation_id(226, 226, 988);
     if (!animation_id.valid())
@@ -449,10 +449,10 @@ void biped_airborne_update_moving(long object_index, s_animation_control_data *a
         motor->desired_transit_time = MAX(duration - tick, 0.0f);
     }
     motor->current_arc_position = t * delta + current;
-    animation_control_data->blend_ratios[0] = 0.0f;
-    animation_control_data->blend_ratios[1] = 0.0f;
-    animation_control_data->secondary_states[0] = -1;
-    animation_control_data->state = 988;
-    animation_control_data->secondary_states[1] = -1;
+    animation_control_data->blend_weight[0] = 0.0f;
+    animation_control_data->blend_weight[1] = 0.0f;
+    animation_control_data->blend_state[0] = -1;
+    animation_control_data->state_desired = 988;
+    animation_control_data->blend_state[1] = -1;
     animation_control_data->playback_flags = 64;
 }

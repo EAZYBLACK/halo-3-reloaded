@@ -25,7 +25,7 @@ struct s_nondeterministic_light_data
     long light_index;
     float priority;
     float distance_fade;
-    s_nondeterministic_light_player_state players[4];
+    s_nondeterministic_light_player_state window[4];
 };
 
 // March 2007 TLS: ?lights_game_globals@@3PAUlights_game_globals_definition@@A,

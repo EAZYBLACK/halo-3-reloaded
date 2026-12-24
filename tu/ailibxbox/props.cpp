@@ -176,8 +176,8 @@ bool prop_should_refresh_status(prop_ref_datum *prop_ref)
   prop_datum *prop = datum_get<prop_datum>(tls_ai_prop_data(), prop_ref->prop_index);
   const prop_type *type = &k_prop_type_info[(int)prop_ref->type];
   bool result = false;
-  if (!(prop->status == 1 && type->state_update_mode == 0)) {
-    if (prop->status != 1 || type->tracking_mode >= 2 || prop->flag != 0)
+  if (!(prop->status == 1 && type->update_policy == 0)) {
+    if (prop->status != 1 || type->track_policy >= 2 || prop->player != 0)
       result = true;
   }
   return result;
@@ -205,7 +205,7 @@ bool allow_orphanhood(prop_ref_datum *prop_ref)
         result = false;
     }
   } else
-    result = (object->flag != 0) && (object->valid == 0);
+    result = (object->player != 0) && (object->enemy == 0);
   return result;
 }
 
@@ -267,7 +267,7 @@ short prop_get_visibility(long actor_index, long prop_ref_index, bool enemy_prop
       use_frustum = false;
     else if (!enemy && type != 3 && type != 7)
       use_frustum = false;
-    else if (r->knowledge_state >= 1 && r->knowledge_state <= 2)
+    else if (r->status >= 1 && r->status <= 2)
       use_frustum = false;
     else if (act->type == 24 && type == 3)
       use_frustum = false;
@@ -341,9 +341,9 @@ static __forceinline float props_track_player_attenuation(long clump_index, floa
 {
     clump_datum *clump = datum_get<clump_datum>(tls_clump_data(), clump_index);
     float attenuation = 1.0f;
-    if (clump->player_distance > 10.0f) {
-        attenuation = clump->player_distance < 10.0f ? 1.0f :
-            (float)pow(weight / 1.0f, (clump->player_distance - 10.0f) / 10.0f + 1.0f);
+    if (clump->nearest_player_distance > 10.0f) {
+        attenuation = clump->nearest_player_distance < 10.0f ? 1.0f :
+            (float)pow(weight / 1.0f, (clump->nearest_player_distance - 10.0f) / 10.0f + 1.0f);
         attenuation = (attenuation > 0.0f ? attenuation : 0.0f) < 1.0f ?
             (attenuation > 0.0f ? attenuation : 0.0f) : 1.0f;
     }
@@ -381,7 +381,7 @@ float prop_track_weight(long prop_ref_index)
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     prop_datum *prop = datum_get<prop_datum>(tls_ai_prop_data(), prop_ref->prop_index);
     float weight;
-    if (prop->flag)
+    if (prop->player)
         weight = 1.0f;
     else {
         weight = prop_ref->salience;
@@ -430,7 +430,7 @@ short behavior_search_next(long index, c_behavior_state *behavior_state, c_behav
     {
         bool keep_searching = properties && (properties->flags & 4) != 0;
         prop_ref_datum *ref = (prop_ref_datum *)datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
-        if (ref->knowledge_state >= 3)
+        if (ref->status >= 3)
         {
             prop_view *view = (prop_view *)prop_view_from_reference(ref);
             if (view && (view->flags & 16) == 0)
@@ -451,7 +451,7 @@ short behavior_search_next(long index, c_behavior_state *behavior_state, c_behav
 bool pref_inspected_orphan(prop_ref_datum *reference)
 {
     bool result = false;
-    if (reference->knowledge_state >= 3) {
+    if (reference->status >= 3) {
         prop_view *view = prop_view_from_reference(reference);
         if (view)
             result = (_rotl(view->flags, 26) & 1) != 0;
@@ -466,8 +466,8 @@ void prop_remove_tracking(long actor_index, long prop_ref_index)
     prop_ref_datum *reference = datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index);
     ::datum_delete(tls_prop_data(), reference->tracking_index);
     reference->tracking_index = -1;
-    if (reference->knowledge_state < 1 || reference->knowledge_state > 2)
-        reference->knowledge_state = 0;
+    if (reference->status < 1 || reference->status > 2)
+        reference->status = 0;
 }
 
 void prop_state_new(prop_state *state)
@@ -543,7 +543,7 @@ void prop_ref_reset_search(long index, bool clear_prop)
     }
     prop_datum *area = datum_get<prop_datum>(tls_ai_prop_data(), ref->prop_index);
     area->current_pursuit_index = 0;
-    area->discarded_area_count = 0;
+    area->num_discarded_areas = 0;
 }
 
 
@@ -644,7 +644,7 @@ long prop_ref_get_acknowledged_by_object_index(long actor_index, long object_ind
     while ((prop_ref = actor_prop_ref_iterator_next(&iterator)) != 0)
     {
         prop_datum *prop = datum_get<prop_datum>(tls_ai_prop_data(), prop_ref->prop_index);
-        if (prop_ref->knowledge_state >= 1)
+        if (prop_ref->status >= 1)
         {
             if (prop_ref->object_index == object_index ||
                 (prop->swarm && prop->actor_index != -1 && prop->actor_index == object_actor_index))
@@ -676,7 +676,7 @@ static __forceinline prop_ref_datum *prop_prop_ref_iterator_next(prop_prop_ref_i
     if (iterator->next_index != -1) {
         iterator->index = iterator->next_index;
         result = props_prop_ref_get(iterator->next_index);
-        iterator->next_index = result->prop_next_ref_index;
+        iterator->next_index = result->clump_next_prop_ref_index;
     }
     return result;
 }
@@ -952,7 +952,7 @@ void prop_unacknowledge(long actor_index, long prop_ref_index)
     prop_ref_datum *datum = datum_get<prop_ref_datum>(tls_prop_ref_data(), prop_ref_index);
     if (datum->tracking_index != -1)
         prop_remove_tracking(actor_index, prop_ref_index);
-    datum->knowledge_state = 0;
+    datum->status = 0;
     datum->awareness = 0.0f;
     actor_compute_prop_salience(actor_index, prop_ref_index, _prop_stimulus_none);
 }
@@ -962,7 +962,7 @@ static __forceinline bool props3_prop_essential(unsigned short prop_ref_index)
 {
     prop_ref_datum *reference = datum_get<prop_ref_datum>(tls_prop_ref_data(), prop_ref_index);
     prop_datum *prop = datum_get<prop_datum>(tls_ai_prop_data(), reference->prop_index);
-    return prop->flag != 0;
+    return prop->player != 0;
 }
 
 static __forceinline void props3_prop_remove_tracking(long actor_index, unsigned short prop_ref_index)
@@ -970,8 +970,8 @@ static __forceinline void props3_prop_remove_tracking(long actor_index, unsigned
     prop_ref_datum *reference = datum_get<prop_ref_datum>(tls_prop_ref_data(), prop_ref_index);
     ::datum_delete(tls_prop_data(), reference->tracking_index);
     reference->tracking_index = -1;
-    if (reference->knowledge_state < 1 || reference->knowledge_state > 2)
-        reference->knowledge_state = 0;
+    if (reference->status < 1 || reference->status > 2)
+        reference->status = 0;
 }
 
 short actor_flush_prop_tracks(long actor_index, float max_distance)
@@ -1043,7 +1043,7 @@ long prop_track(long player_index, long unit_index)
                 goto done;
             current = index;
             prop_ref_datum *datum = datum_get<prop_ref_datum>(prop_ref_data, current);
-            index = datum->next_prop_ref_index;
+            index = datum->actor_next_prop_ref_index;
             if (datum->tracking_index != -1)
                 break;
         }
@@ -1099,7 +1099,7 @@ extern "C" bool tracking_data_cleanup(long actor_index, float distance)
 {
     short freed = 0;
     long time = game_time_globals->time;
-    if (ai_globals->last_cleanup_time < time) {
+    if (ai_globals->last_prop_track_cleanup_time < time) {
         actor_iterator iterator;
         props_actor_iterator_new(&iterator, false);
         actor_datum *actor = actor_iterator_next(&iterator);
@@ -1269,8 +1269,8 @@ extern "C" void ai_handle_grenade_release(long object_index, long target_object_
                     prop_ref_datum *prop_ref = (prop_ref_datum *)inl_datum_try_and_get(tls_prop_ref_data(), prop_ref_index);
                     if (!prop_ref)
                         break;
-                    long next_prop_ref_index = prop_ref->prop_next_ref_index;
-                    if (prop_ref->knowledge_state >= 1 && prop_ref->knowledge_state <= 2) {
+                    long next_prop_ref_index = prop_ref->clump_next_prop_ref_index;
+                    if (prop_ref->status >= 1 && prop_ref->status <= 2) {
                         long actor_index = prop_ref->actor_index;
                         if (datum_get<actor_datum>(actor_data, actor_index)->active) {
                             long target_prop_ref_index = prop_ref_get_by_object_index(actor_index, target_object_index, true, _clump_importance_extreme);
@@ -1469,15 +1469,15 @@ bool prop_acknowledge(long actor_index, long prop_ref_index, bool p2)
     bool result = true;
     prop_ref_datum *pref = props_prop_ref_get(prop_ref_index);
     prop_datum *prop = props_prop_get(pref->prop_index);
-    bool no_knowledge = !pref->knowledge_state;
+    bool no_knowledge = !pref->status;
     pref->type = (signed char)prop->type;
-    bool in_range = pref->knowledge_state >= 1 ? pref->knowledge_state <= 2 : false;
-    if (!p2 && k_prop_type_info[pref->type].tracking_mode != 2)
+    bool in_range = pref->status >= 1 ? pref->status <= 2 : false;
+    if (!p2 && k_prop_type_info[pref->type].track_policy != 2)
         p2 = true;
-    pref->knowledge_state = p2 ? 1 : 3;
+    pref->status = p2 ? 1 : 3;
     if (!in_range)
     {
-        if (prop->status <= 0 && k_prop_type_info[prop->type].kind == 1)
+        if (prop->status <= 0 && k_prop_type_info[prop->type].acknowledgement_policy == 1)
         {
             prop->status = 1;
             prop_state_refresh(&prop->state, prop->object_index, -1, 0);
@@ -1488,7 +1488,7 @@ bool prop_acknowledge(long actor_index, long prop_ref_index, bool p2)
         if (actor_perception_find_sense_position(actor_index, &target_data.body, &sense_data))
         {
             actor_prop_state_refresh(actor_index, prop_ref_index, &sense_data, &target_data, true);
-            if (k_prop_type_info[pref->type].tracking_mode == 2 && pref->tracking_index == -1 &&
+            if (k_prop_type_info[pref->type].track_policy == 2 && pref->tracking_index == -1 &&
                 prop_track_weight(prop_ref_index) > datum_get<actor_datum>(actor_data, actor_index)->min_trackable_weight &&
                 prop_track(actor_index, prop_ref_index) != -1)
                 actor_prop_state_refresh(actor_index, prop_ref_index, &sense_data, &target_data, true);
@@ -1641,12 +1641,12 @@ bool prop_perceive(long actor_index, long object_index, short type, e_prop_stimu
             prop_state *state = prop_state_get(prop_ref);
             prop_view *view = prop_view_from_reference(prop_ref);
             result = true;
-            if (stimulus > perception->stimulus_type) {
-                perception->stimulus_type = (signed char)stimulus;
+            if (stimulus > perception->stimulus) {
+                perception->stimulus = (signed char)stimulus;
                 prop_ref->stimulus_decay_ticks = (unsigned char)stimulus_decay_ticks;
             }
-            if (!(prop_ref->knowledge_state >= 1 && prop_ref->knowledge_state <= 2)) {
-                if (prop_ref->knowledge_state < 1) {
+            if (!(prop_ref->status >= 1 && prop_ref->status <= 2)) {
+                if (prop_ref->status < 1) {
                     result = prop_acknowledge(actor_index, prop_ref_index, false);
                     view = prop_view_from_reference(prop_ref);
                     state = prop_state_get(prop_ref);
@@ -1655,7 +1655,7 @@ bool prop_perceive(long actor_index, long object_index, short type, e_prop_stimu
                 if (result) {
                     actor_position_data target_data;
                     actor_position_data sense_data;
-                    if (prop_ref->knowledge_state >= 3) {
+                    if (prop_ref->status >= 3) {
                         actor_perception_find_target_data(prop_ref->object_index, &target_data);
                         if (actor_perception_find_sense_position(actor_index, &state->body_position, &sense_data)) {
                             if (source_prop_ref_index != -1) {
@@ -1694,7 +1694,7 @@ bool prop_perceive(long actor_index, long object_index, short type, e_prop_stimu
                             prop_ref->line_of_sight = actor_visibility_at_point(actor_index, &sense_data, &target_data.head_position, &target_data.body,
                                 prop_ref->visibility, false, false, 0);
                             prop_ref->perception = MAX(prop_ref->perception, prop_ref->line_of_sight);
-                            if (prop_ref->line_of_sight >= 1 && !(prop_ref->knowledge_state >= 1 && prop_ref->knowledge_state <= 2))
+                            if (prop_ref->line_of_sight >= 1 && !(prop_ref->status >= 1 && prop_ref->status <= 2))
                                 prop_acknowledge(actor_index, prop_ref_index, true);
                         }
                         break;

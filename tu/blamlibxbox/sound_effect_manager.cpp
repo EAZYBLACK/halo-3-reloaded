@@ -69,8 +69,8 @@ long sound_effect_new(const sound_effect_manager_definition *definition)
     if (definition->components.count != 0 && (effect_index = ::datum_new(g_sound_effect_data)) != -1)
     {
         s_sound_effect_datum *effect = &((s_sound_effect_datum *)((s_data_array *)g_sound_effect_data)->data)[datum_index_to_absolute_index(effect_index)];
-        effect->definition = definition;
-        effect->controller_index = -1;
+        effect->sound_effect_definition = definition;
+        effect->playback_controller_index = -1;
     }
     return effect_index;
 }
@@ -78,10 +78,10 @@ long sound_effect_new(const sound_effect_manager_definition *definition)
 void sound_effect_delete(long index)
 {
     s_sound_effect_datum *datum = datum_get<s_sound_effect_datum>(((s_data_array *)g_sound_effect_data), index);
-    if (datum->controller_index != -1)
+    if (datum->playback_controller_index != -1)
     {
-        sound_playback_controller_release_reference(datum->controller_index);
-        datum->controller_index = -1;
+        sound_playback_controller_release_reference(datum->playback_controller_index);
+        datum->playback_controller_index = -1;
     }
     ::datum_delete((s_data_array *)g_sound_effect_data, index);
 }
@@ -131,7 +131,7 @@ extern "C" void sound_effect_manager_stop_all(void)
             int index = iterator.index;
             s_data_array *data = g_sound_effect_data;
             s_sound_effect_datum *effect = datum_get<s_sound_effect_datum>(data, index);
-            int controller_index = effect->controller_index;
+            int controller_index = effect->playback_controller_index;
             if (controller_index != -1)
             {
                 s_data_array *controllers = g_sound_playback_controller_data;
@@ -143,7 +143,7 @@ extern "C" void sound_effect_manager_stop_all(void)
                     controller->flags &= 253;
                 if (controller->reference_count == 0)
                     ::datum_delete(g_sound_playback_controller_data, controller_index);
-                effect->controller_index = -1;
+                effect->playback_controller_index = -1;
                 data = g_sound_effect_data;
             }
             ::datum_delete(data, index);
@@ -217,7 +217,7 @@ bool sound_effect_track_and_update_internal(long sound_effect_index)
     case _sound_effect_source_impulse:
         if (!(sound_effect->flags & 8) && !(sound_effect->flags & 16))
         {
-            long sound_index = sound_effect->sound_index;
+            long sound_index = sound_effect->source_sound_identifier;
             sound_effect_manager_sound_datum *sound = datum_get<sound_effect_manager_sound_datum>(g_sound_data, sound_index);
             c_flags<e_sound_datum_flag_bits, unsigned short, 11> track_flags;
             result = sound_track_and_update(sound_index, sound->tracker, &track_flags);
@@ -286,7 +286,7 @@ void sound_effect_get_source(long sound_effect_index, s_sound_source *sound_sour
     case _sound_effect_source_manual:
         sound_source->spatialization &= 0xf0;
         sound_source->spatialization &= 0x0f;
-        sound_source->scale = sound_effect->manual_volume;
+        sound_source->scale = sound_effect->scale;
         sound_source->gain_db = 0;
         break;
     default:
@@ -299,28 +299,28 @@ void sound_effect_get_source(long sound_effect_index, s_sound_source *sound_sour
 void sound_effect_set_track_data(long sound_effect_index, s_sound_impulse_definition *impulse_definition)
 {
     s_sound_effect_datum *sound_effect = datum_get<s_sound_effect_datum>(((s_data_array *)g_sound_effect_data), sound_effect_index);
-    impulse_definition->event_size = 48;
-    s_sound_effect_track_data *track_data = &impulse_definition->track_data;
-    if (impulse_definition->flags & (1 << _sound_impulse_tracking_valid_bit))
+    impulse_definition->track_data_size = 48;
+    s_sound_effect_track_data *track_data = &impulse_definition->effect_track_data;
+    if (impulse_definition->valid_flags & (1 << _sound_impulse_tracking_valid_bit))
         track_data->original_tracker = impulse_definition->sound_tracker;
     else
     {
         sound_effect->flags |= 8;
         track_data->original_tracker = 0;
     }
-    track_data->effect_index = sound_effect_index;
+    track_data->sound_effect_index = sound_effect_index;
     impulse_definition->sound_tracker = &k_sound_effect_impulse_callbacks;
-    impulse_definition->flags |= 1 << _sound_impulse_tracking_valid_bit;
-    if (impulse_definition->flags & (1 << _sound_impulse_playback_valid_bit))
-        sound_effect->controller_index = sound_playback_controller_find_add_reference(impulse_definition->controller_index);
+    impulse_definition->valid_flags |= 1 << _sound_impulse_tracking_valid_bit;
+    if (impulse_definition->valid_flags & (1 << _sound_impulse_playback_valid_bit))
+        sound_effect->playback_controller_index = sound_playback_controller_find_add_reference(impulse_definition->controller_identifier);
     else
     {
         long identifier = create_sound_identifier(sound_effect_index, _sound_identifier_type_effect);
-        sound_effect->controller_index = sound_playback_controller_find_or_create(identifier);
-        if (sound_effect->controller_index != -1)
+        sound_effect->playback_controller_index = sound_playback_controller_find_or_create(identifier);
+        if (sound_effect->playback_controller_index != -1)
         {
-            impulse_definition->controller_index = identifier;
-            impulse_definition->flags |= 1 << _sound_impulse_playback_valid_bit;
+            impulse_definition->controller_identifier = identifier;
+            impulse_definition->valid_flags |= 1 << _sound_impulse_playback_valid_bit;
         }
     }
 }
@@ -328,7 +328,7 @@ void sound_effect_set_track_data(long sound_effect_index, s_sound_impulse_defini
 // 0xf8550
 long sound_effect_manager_create_impulse(long sound_index, s_sound_impulse_definition *impulse)
 {
-    long playback_index = (impulse->flags & 0x100) ? impulse->playback_index : -1;
+    long playback_index = (impulse->valid_flags & 0x100) ? impulse->playback_designator : -1;
     const sound_effect_manager_definition *effect_definition = 0;
     long effect_index = -1;
     long result;
@@ -345,8 +345,8 @@ long sound_effect_manager_create_impulse(long sound_index, s_sound_impulse_defin
         {
             s_sound_effect_datum *effect = datum_get<s_sound_effect_datum>(((s_data_array *)g_sound_effect_data), effect_index);
             effect->source_type = _sound_effect_source_impulse;
-            effect->sound_index = result;
-            effect->playback_flags = (short)impulse->playback_flags;
+            effect->source_sound_identifier = result;
+            effect->playback_flags = (short)impulse->sound_playback_flags;
             sound_effect_update_components_internal(effect_index, _sound_effect_refresh_start);
         }
         else
@@ -370,7 +370,7 @@ void sound_effect_stop_internal(long effect_index)
 static __forceinline void sound_effect_manager_set_scale_manual_internal(long effect_index, float scale)
 {
     s_sound_effect_datum *effect = datum_get<s_sound_effect_datum>(((s_data_array *)g_sound_effect_data), effect_index);
-    effect->manual_volume = scale;
+    effect->scale = scale;
 }
 // @address 0x20a5b8 ?sound_effect_manager_create_manual@@YAJJM@Z
 long sound_effect_manager_create_manual(long playback_index, float scale)
@@ -396,10 +396,10 @@ long sound_effect_manager_create_manual(long playback_index, float scale)
 static __forceinline void sound_effect_manager_delete_internal(long index)
 {
     s_sound_effect_datum *datum = datum_get<s_sound_effect_datum>(((s_data_array *)g_sound_effect_data), index);
-    if (datum->controller_index != -1)
+    if (datum->playback_controller_index != -1)
     {
-        sound_playback_controller_release_reference(datum->controller_index);
-        datum->controller_index = -1;
+        sound_playback_controller_release_reference(datum->playback_controller_index);
+        datum->playback_controller_index = -1;
     }
     ::datum_delete((s_data_array *)g_sound_effect_data, index);
 }
@@ -449,9 +449,9 @@ void sound_effect_update_components_internal(long effect_index, e_sound_effect_r
 {
     s_sound_effect_datum *sound_effect = datum_get<s_sound_effect_datum>(g_sound_effect_data, effect_index);
     c_sound_playback_controller *controller = ((c_sound_playback_controller *)g_default_playback_controller);
-    if (sound_effect->controller_index != -1)
+    if (sound_effect->playback_controller_index != -1)
         controller = &((c_sound_playback_controller *)((s_data_array *)g_sound_playback_controller_data)->data)
-            [datum_index_to_absolute_index(sound_effect->controller_index)];
+            [datum_index_to_absolute_index(sound_effect->playback_controller_index)];
     long controller_identifier = controller->controler_identifier;
     s_sound_source source;
     source.source_flags.clear();
@@ -459,14 +459,14 @@ void sound_effect_update_components_internal(long effect_index, e_sound_effect_r
     sound_effect_manager_looping_parameters loop_parameters;
     if (sound_effect->source_type == _sound_effect_source_looping)
     {
-        long looping_index = sound_effect->sound_index;
+        long looping_index = sound_effect->source_sound_identifier;
         game_looping_sound_datum *looping = &((game_looping_sound_datum *)game_looping_sound_data.m_data->data)[datum_index_to_absolute_index(looping_index)];
         loop_parameters.alternate = looping->flags.test(4);
         loop_parameters.loop_state = looping->state;
     }
     // match: 0x20a8f8: value range assumption guides branch lowering
     __assume((unsigned long)effect_refresh_state < 3);
-    const sound_effect_manager_definition *definition = sound_effect->definition;
+    const sound_effect_manager_definition *definition = sound_effect->sound_effect_definition;
     for (long component_index = 0; component_index < definition->components.count; ++component_index)
     {
         const sound_effect_manager_component *component = &definition->components.data[component_index];
@@ -505,20 +505,20 @@ void sound_effect_update_components_internal(long effect_index, e_sound_effect_r
                     || ((long)effect_refresh_state == _sound_effect_refresh_stop && (component->flags & 2)))
                 {
                     s_sound_impulse_definition impulse;
-                    impulse.flags = 21;
-                    impulse.playback_flags = (unsigned short)sound_effect->playback_flags;
+                    impulse.valid_flags = 21;
+                    impulse.sound_playback_flags = (unsigned short)sound_effect->playback_flags;
                     memcpy(&impulse.source, &source, sizeof(source));
                     if ((long)effect_refresh_state != _sound_effect_refresh_stop)
                     {
-                        impulse.controller_index = controller_identifier;
-                        impulse.flags |= 32;
+                        impulse.controller_identifier = controller_identifier;
+                        impulse.valid_flags |= 32;
                         impulse.sound_tracker = &k_sound_effect_manager_component_callbacks;
-                        memset(&impulse.tracking_data, 0, sizeof(impulse.tracking_data) + sizeof(impulse.track_data));
-                        impulse.event_size = 48;
-                        impulse.track_data.effect_index = effect_index;
+                        memset(&impulse.tracking_data, 0, sizeof(impulse.tracking_data) + sizeof(impulse.effect_track_data));
+                        impulse.track_data_size = 48;
+                        impulse.effect_track_data.sound_effect_index = effect_index;
                     }
-                    impulse.gain = component->gain;
-                    impulse.flags |= 128;
+                    impulse.additional_gain_db = component->gain;
+                    impulse.valid_flags |= 128;
                     sound_impulse_new(component->definition_index, &impulse, 0);
                 }
                 break;

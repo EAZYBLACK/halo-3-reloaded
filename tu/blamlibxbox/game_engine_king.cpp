@@ -465,7 +465,7 @@ void c_king_engine::player_update(long player_index) const
 {
     c_game_engine::player_update(player_index);
     player_datum *player = &((player_datum *)player_data->data)[(unsigned short)player_index];
-    if (player->unit_index != -1 && !tls_game_globals()->finished && !king_game_is_predicted()) {
+    if (player->unit_index != -1 && !tls_game_globals()->game_finished && !king_game_is_predicted()) {
         c_area_set<c_area, 10> *set = &tls_game_engine_globals()->king().the_hills;
         unsigned char in_hill = false;
         if (game_engine_in_round()) {
@@ -547,7 +547,7 @@ static __forceinline void king_engine_set_event_cause_player_and_team(long playe
 // @address 0x2ff360 ?update@c_king_engine@@UBAXXZ
 void c_king_engine::update() const
 {
-    if (!tls_game_globals()->finished && !king_game_is_predicted()) {
+    if (!tls_game_globals()->game_finished && !king_game_is_predicted()) {
         unsigned short players_in_hill = 0;
         c_player_with_unit_iterator iterator;
         king_engine_player_iterator_begin(&iterator);

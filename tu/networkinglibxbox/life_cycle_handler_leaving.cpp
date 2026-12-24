@@ -110,7 +110,7 @@ void c_life_cycle_state_handler_joining::enter(c_life_cycle_state_handler *from_
         handler->m_game_mode = *squad_session->get_session_parameters()->m_parameters.ui_game_mode.get();
     else
         handler->m_game_mode = 2;
-    g_user_interface_networking_globals.start_state = 0;
+    g_user_interface_networking_globals.last_game_was_started_from_main_menu_mode = 0;
 }
 // @address 0x3fc218 ?update_for_state_transition@c_life_cycle_state_handler_leaving@@UAA?AW4e_life_cycle_state_transition_type@@XZ
 e_life_cycle_state_transition_type c_life_cycle_state_handler_leaving::update_for_state_transition()

@@ -335,14 +335,14 @@ struct s_blf_chunk_multiplayer_teams
 struct s_blf_chunk_multiplayer_machines
 {
     s_blf_header header;
-    unsigned char squad, group;
+    unsigned char in_squad_session, in_group_session;
     unsigned short reserved;
-    s_lsp_machine_statistics data[16];
+    s_lsp_machine_statistics machines[16];
 
     __forceinline s_blf_chunk_multiplayer_machines()
     {
         header.setup('mpma', sizeof(*this), 2, 1);
-        memset(data, 0, sizeof(data));
+        memset(machines, 0, sizeof(machines));
     }
 };
 #pragma pack(push, 8)
@@ -388,9 +388,9 @@ struct s_blf_chunk_multiplayer_statistics
 {
     s_blf_header header;
     long number_of_children;
-    s_blf_chunk_multiplayer_statistics_values values;
-    s_blf_chunk_multiplayer_team_statistics team_statistics;
-    s_blf_chunk_multiplayer_objective_statistics objectives;
+    s_blf_chunk_multiplayer_statistics_values player;
+    s_blf_chunk_multiplayer_team_statistics player_vs_player;
+    s_blf_chunk_multiplayer_objective_statistics team;
 
     __forceinline s_blf_chunk_multiplayer_statistics()
     {
@@ -473,7 +473,7 @@ static __forceinline bool game_lsp_statistics_xuid_is_guest_account(unsigned __i
 static __forceinline bool game_lsp_statistics_controller_is_guest(const c_controller_interface *controller)
 {
     bool result = false;
-    short user_index = controller->user_index;
+    short user_index = controller->m_user_index;
     if (user_index >= 0 && user_index < 4)
         result = game_lsp_statistics_xuid_is_guest_account(game_lsp_statistics_get_local_user_xuid(user_index));
     return result;
@@ -494,22 +494,22 @@ extern "C" void store_local_players(s_lsp_local_game_chunk *stats)
 {
     for (long controller_index = 0; controller_index < k_number_of_controllers; controller_index++) {
         const c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
-        bool active = controller->is_signed_in_to_machine() || TEST_BIT16(controller->flags, 2);
+        bool active = controller->is_signed_in_to_machine() || TEST_BIT16(controller->m_state_flags, 2);
         if (active) {
             stats->controllers[controller_index].combined = controller->is_signed_in_to_machine()
-                || TEST_BIT16(controller->flags, 2);
-            stats->controllers[controller_index].flag_bit2 = TEST_BIT16(controller->flags, 2);
-            stats->controllers[controller_index].flag_bit1 = TEST_BIT16(controller->flags, 1);
+                || TEST_BIT16(controller->m_state_flags, 2);
+            stats->controllers[controller_index].flag_bit2 = TEST_BIT16(controller->m_state_flags, 2);
+            stats->controllers[controller_index].flag_bit1 = TEST_BIT16(controller->m_state_flags, 1);
             stats->controllers[controller_index].machine = controller->is_signed_in_to_machine();
             stats->controllers[controller_index].live = controller->is_signed_in_to_live();
             stats->controllers[controller_index].silver_gold = controller->is_silver_or_gold_live();
             // match: 0x25ca10: the profile copy reads its source from &user_index + 6 (r29 = controller + 2);
             // addressing it from controller keeps controller + 8 live in r29 instead.
-            const short *user_index = &controller->user_index;
+            const short *user_index = &controller->m_user_index;
             stats->controllers[controller_index].guest = game_lsp_statistics_controller_is_guest(controller);
             controller->get_player_identifier(&stats->controllers[controller_index].identifier);
             stats->controllers[controller_index].profile = *static_cast<const c_player_profile_interface *>(offset_pointer(
-                const_cast<short *>(user_index), offsetof(c_controller_interface, player_profile) - offsetof(c_controller_interface, user_index)));
+                const_cast<short *>(user_index), offsetof(c_controller_interface, m_player_profile) - offsetof(c_controller_interface, m_user_index)));
         } else {
             memset(&stats->controllers[controller_index], 0, sizeof(stats->controllers[controller_index]));
         }
@@ -678,12 +678,12 @@ static __forceinline void game_lsp_statistics_fill_teams(s_blffile_webstats_mult
 }
 static __forceinline void game_lsp_statistics_fill_machines(s_blffile_webstats_multiplayer_game_result *out, const c_game_results *in)
 {
-    out->machines.squad = g_game_results_network_statistics.squad;
-    out->machines.group = g_game_results_network_statistics.group;
+    out->machines.in_squad_session = g_game_results_network_statistics.squad;
+    out->machines.in_group_session = g_game_results_network_statistics.group;
     for (long i = 0; i < 16; i++)
     {
-        memcpy(&out->machines.data[i].machine, &in->entries[i], sizeof(out->machines.data[i].machine));
-        memcpy(&out->machines.data[i].peer, &g_game_results_network_statistics.peers[i], sizeof(out->machines.data[i].peer));
+        memcpy(&out->machines.machines[i].machine, &in->entries[i], sizeof(out->machines.machines[i].machine));
+        memcpy(&out->machines.machines[i].peer, &g_game_results_network_statistics.peers[i], sizeof(out->machines.machines[i].peer));
     }
 }
 bool game_lsp_submit_multiplayer_result(const s_game_results *source) {
@@ -700,9 +700,9 @@ bool game_lsp_submit_multiplayer_result(const s_game_results *source) {
  game_lsp_statistics_fill_players(&file,results);
  game_lsp_statistics_fill_teams(&file,results);
  game_lsp_statistics_fill_machines(&file,results);
- memcpy(file.statistics.values.data.elements,results->statistics.player,sizeof(file.statistics.values.data.elements));
- memcpy(file.statistics.team_statistics.data.elements,results->statistics.pvp_statistics,sizeof(file.statistics.team_statistics.data.elements));
- memcpy(file.statistics.objectives.data.elements,results->statistics.team,sizeof(file.statistics.objectives.data.elements));
+ memcpy(file.statistics.player.data.elements,results->statistics.player,sizeof(file.statistics.player.data.elements));
+ memcpy(file.statistics.player_vs_player.data.elements,results->statistics.player_vs_player,sizeof(file.statistics.player_vs_player.data.elements));
+ memcpy(file.statistics.team.data.elements,results->statistics.team,sizeof(file.statistics.team.data.elements));
  memcpy(file.events.data.elements,results->events,sizeof(file.events.data.elements));
  store_local_players(&file.local_game_lsp);
  store_local_info(&file.local_info);

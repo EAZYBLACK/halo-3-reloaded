@@ -48,19 +48,19 @@ struct s_task_record
     c_flags_no_init<e_task_record_flags, short, 12> flags;
     long broken_time;
     long tracker_time; // behavior search cooldown.
-    long engage_time;
-    long grenade_time;
+    long engage_request_time;
+    long group_grenade_time;
     short current_count;
     short lifetime_count;
-    long position_time;
+    long mean_position_update_time;
     real_point3d mean_position;
-    c_clump_behavior_state group;
+    c_clump_behavior_state behavior_state;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
 typedef char objective_record_size[(sizeof(s_objective_record) == 10) ? 1 : -1];
 typedef char task_record_size[(sizeof(s_task_record) == 56) ? 1 : -1];
-typedef char task_record_group_offset[(offsetof(s_task_record, group) == 0x30) ? 1 : -1];
+typedef char task_record_behavior_state_offset[(offsetof(s_task_record, behavior_state) == 0x30) ? 1 : -1];
 #endif
 
 #endif // AI_OBJECTIVE_RUNTIME_H

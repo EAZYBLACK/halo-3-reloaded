@@ -39,7 +39,7 @@ const s_network_squad_status_data *user_interface_available_squad_get_status(lon
     if (g_user_interface_network_search_started) {
         s_available_session *session = (s_available_session *)network_search_session(index);
         if (session) {
-            s_network_squad_status_data *status = &session->status;
+            s_network_squad_status_data *status = &session->status_data;
             if (status_valid(status))
                 result = status;
         }

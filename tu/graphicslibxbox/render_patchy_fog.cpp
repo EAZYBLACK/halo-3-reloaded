@@ -252,7 +252,7 @@ static __forceinline bool patchy_fog_populate(patchy_fog_atmosphere **atmosphere
     bool enabled=tls_effect_render_globals()->camera_relative;
     if(enabled)
     {
-        long index=global_scenario->sky_parameters.index;
+        long index=global_scenario->global_atmosphere_settings.index;
         if(index!=-1)
             *atmosphere=TAG_GET('skya', patchy_fog_atmosphere, index);
     }
@@ -267,7 +267,7 @@ void c_patchy_fog::render_patchy_fog(const real_point3d *point, const real_vecto
     patchy_fog_atmosphere *atmosphere;
     bool enabled=patchy_fog_populate(&atmosphere);
     if(enabled && c_atmosphere_fog_interface::m_default_parameters.atmosphere_enabled && atmosphere->bitmap.index!=-1
-        && c_atmosphere_fog_interface::m_default_parameters.patchy_density>0.001f)
+        && c_atmosphere_fog_interface::m_default_parameters.patchy_fog_density>0.001f)
     {
         set_rasterizer_state(&atmosphere->bitmap);
         real_vector3d movement;
@@ -349,8 +349,8 @@ void c_patchy_fog::render_patchy_fog(const real_point3d *point, const real_vecto
         screen.l=((float)(viewport->y1-viewport->y0)*-0.5f)/(float)surface->y1;
         patchy_fog_set_constant(36,&screen);
         const s_weighted_atmosphere_parameters *parameters=&c_atmosphere_fog_interface::m_default_parameters;
-        XMVECTOR near_opacity=patchy_fog_vector_scale(patchy_fog_vector_set(fade,1.0f,1.0f,1.0f),parameters->patchy_density);
-        XMVECTOR far_opacity=patchy_fog_vector_scale(patchy_fog_vector_set(1.0f,1.0f,1.0f,last_fade),parameters->patchy_density);
+        XMVECTOR near_opacity=patchy_fog_vector_scale(patchy_fog_vector_set(fade,1.0f,1.0f,1.0f),parameters->patchy_fog_density);
+        XMVECTOR far_opacity=patchy_fog_vector_scale(patchy_fog_vector_set(1.0f,1.0f,1.0f,last_fade),parameters->patchy_fog_density);
         patchy_fog_set_vector(40,near_opacity,&scratch);
         patchy_fog_set_vector(41,far_opacity,&scratch);
         patchy_fog_set_vector(42,

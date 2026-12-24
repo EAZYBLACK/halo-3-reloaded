@@ -235,7 +235,7 @@ extern "C" bool chud_build_text_geometry(chud_navpoints_widget_geometry *geometr
     bounds.y1 = 1000;
     long font = (font_index > 0 ? font_index : 0) < 10 ? (font_index > 0 ? font_index : 0) : 10;
     draw.m_font_id = (e_font_id)font;
-    draw.m_font_header = font_get_header(font);
+    draw.m_styled_font_header = font_get_header(font);
     draw.m_style = _text_style_plain;
     draw.m_justification = centered ? _text_justification_center : _text_justification_left;
     draw.m_geometry = geometry;
@@ -524,7 +524,7 @@ void c_chud_navpoint_manager::update(long user_index)
             }
         }
         if (entry->valid) {
-            const chud_table_row &limits = chud_globals->rows[chud_get_active_skin_index(user_index)];
+            const chud_table_row &limits = chud_globals->skins[chud_get_active_skin_index(user_index)];
             float dist = distance3d(&g_observer_globals->observers[user_index].result.position, &entry->position_worldspace);
             float min_scale = limits.navpoint_minimum_scale;
             float max_scale = limits.navpoint_maximum_scale;

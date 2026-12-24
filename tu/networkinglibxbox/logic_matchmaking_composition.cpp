@@ -78,7 +78,7 @@ extern "C" long network_session_matchmaking_composition_build_guest_statistics(
     for (long i = 0; i < 16; i++) {
         s_matchmaking_session_player_properties *player = &composition->session_properties.players[i];
         if ((1 << (i & 31)) & composition->session_properties.player_valid_flags[i >> 5]) {
-            unsigned short state = (unsigned short)(membership->get_player(i)->configuration.client.xuid >> 48);
+            unsigned short state = (unsigned short)(membership->get_player(i)->player_data.client.xuid >> 48);
             bool counted = (state & 15) == 9 && (state & 0xc0) != 0;
             if (counted) {
                 composition->guest_player_count++;
@@ -109,10 +109,10 @@ e_network_session_matchmaking_composition_build_result network_session_matchmaki
             if (party->player_count <= hopper->m_configuration.quitter_filter_maximum_party_size) {
                 const s_network_session_player *player = membership->get_player(player_index);
                 long percentage = 0;
-                if (player->configuration.client.hopper_statistics.games_played > 0)
+                if (player->player_data.client.hopper_statistics.games_played > 0)
                     percentage = (long)(100.0f -
-                        (float)player->configuration.client.hopper_statistics.games_completed /
-                            (float)player->configuration.client.hopper_statistics.games_played * 100.0f);
+                        (float)player->player_data.client.hopper_statistics.games_completed /
+                            (float)player->player_data.client.hopper_statistics.games_played * 100.0f);
                 if (percentage > hopper->m_configuration.quitter_filter_percentage) {
                     composition->session_properties.composition_flags |= 1;
                     party->flags |= 1;
@@ -136,20 +136,20 @@ bool network_session_matchmaking_composition_session_state_ready(const c_network
         if (membership->is_player_valid(player_index)) {
             const s_network_session_player *player = membership->get_player(player_index);
             bool player_ready = true;
-            if (!player->configuration.client.global_statistics.valid || !player->configuration.client.hopper_statistics.valid ||
-                !player->configuration.host.global_stats_valid || !player->configuration.host.hopper_stats_valid)
+            if (!player->player_data.client.global_statistics.valid || !player->player_data.client.hopper_statistics.valid ||
+                !player->player_data.host.global_stats_valid || !player->player_data.host.hopper_stats_valid)
                 player_ready = false;
             if (!player_ready) {
                 result = _network_session_matchmaking_composition_build_result_session_not_ready_no_stats;
                 ready = false;
             }
-            if (player->configuration.client.ban_flags & 2) {
+            if (player->player_data.client.ban_flags & 2) {
                 result = _network_session_matchmaking_composition_build_result_session_not_ready_banned;
                 ready = false;
             }
             if (player->peer_index == local_peer_index && player->controller_index != -1) {
-                bool in_state = ((unsigned short)(player->configuration.client.xuid >> 48) & 15) == 9 &&
-                    ((unsigned short)(player->configuration.client.xuid >> 48) & 0xc0) != 0;
+                bool in_state = ((unsigned short)(player->player_data.client.xuid >> 48) & 15) == 9 &&
+                    ((unsigned short)(player->player_data.client.xuid >> 48) & 0xc0) != 0;
                 if (!in_state)
                     local_player_unready = true;
             }
@@ -171,8 +171,8 @@ extern "C" {
 namespace {
 static __forceinline bool player_in_matchmaking_state(const s_network_session_player *player)
 {
-    bool in_state = ((unsigned short)(player->configuration.client.xuid >> 48) & 15) == 9 &&
-        ((unsigned short)(player->configuration.client.xuid >> 48) & 0xc0) != 0;
+    bool in_state = ((unsigned short)(player->player_data.client.xuid >> 48) & 15) == 9 &&
+        ((unsigned short)(player->player_data.client.xuid >> 48) & 0xc0) != 0;
     return in_state;
 }
 }
@@ -197,8 +197,8 @@ extern "C" long network_session_matchmaking_composition_build_local_properties(
             if (!in_state)
             {
                 found_local_player = true;
-                composition->session_properties.gamer_region = player->configuration.client.gamer_region;
-                composition->session_properties.gamer_zone = player->configuration.client.gamer_zone;
+                composition->session_properties.gamer_region = player->player_data.client.gamer_region;
+                composition->session_properties.gamer_zone = player->player_data.client.gamer_zone;
                 break;
             }
         }
@@ -275,10 +275,10 @@ e_network_session_matchmaking_composition_build_result network_session_matchmaki
             s_network_session_player_matchmaking_composition *player_composition = &composition->player_compositions[player_index];
             s_network_session_party_matchmaking_composition *party = &composition->parties[composition->session_properties.players[player_index].party_index];
             const s_network_session_player *player = membership->get_player(player_index);
-            const s_player_configuration_from_host *skill_profile = &player->configuration.host;
+            const s_player_configuration_from_host *skill_profile = &player->player_data.host;
             player_composition->skill_level = skill_profile->hopper_skill;
             player_composition->experience_rank = skill_profile->global_rank;
-            player_composition->mu = player->configuration.client.hopper_statistics.mu;
+            player_composition->mu = player->player_data.client.hopper_statistics.mu;
             composition->session_properties.maximum_skill_level = LOGIC_MATCHMAKING_COMPOSITION_MAXIMUM(
                 1, LOGIC_MATCHMAKING_COMPOSITION_MAXIMUM(composition->session_properties.maximum_skill_level, player_composition->skill_level));
             party->maximum_skill_level = LOGIC_MATCHMAKING_COMPOSITION_MAXIMUM(1, 

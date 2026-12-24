@@ -434,8 +434,8 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
         }
         else
         {
-            bitmap_render_data->sprite.sequence_index = m_animated_state.bitmap_sprite_sequence;
-            bitmap_render_data->sprite.frame_index = m_animated_state.bitmap_sprite_frame;
+            bitmap_render_data->source.sequence_index = m_animated_state.bitmap_sprite_sequence;
+            bitmap_render_data->source.frame_index = m_animated_state.bitmap_sprite_frame;
         }
     }
 #if !defined(_XBOX) || defined(__clang__)
@@ -477,9 +477,9 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
     {
         real_argb_color tint;
         const real_argb_color *cumulative_tint = get_cumulative_color_tint(&tint);
-        bitmap_render_data->tint = real_a_rgb_color_to_pixel32(cumulative_tint->alpha, &cumulative_tint->rgb);
+        bitmap_render_data->argb_tint = real_a_rgb_color_to_pixel32(cumulative_tint->alpha, &cumulative_tint->rgb);
     }
-    bitmap_render_data->texture_offset = m_animated_state.texture_uv;
+    bitmap_render_data->texture_uv_offset = m_animated_state.texture_uv;
     bitmap_render_data->frame_buffer_blend_function = PIN(m_definition.render_blend_mode, 0, 12);
     bitmap_render_data->explicit_shader_index = m_definition.explicit_shader_reference_index;
     bool clip_to_window = (bitmap_render_data->flags >> 2) & 1;
@@ -728,19 +728,19 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
             }
             else if (render_data->bitmap_definition_index != NONE)
             {
-                bitmap = get_bitmap_and_hardware_format(render_data->bitmap_definition_index, render_data->sprite.sequence_index, render_data->sprite.frame_index,
+                bitmap = get_bitmap_and_hardware_format(render_data->bitmap_definition_index, render_data->source.sequence_index, render_data->source.frame_index,
                                                         &texture);
             }
         }
         else if (render_data->bitmap_definition_index != NONE)
         {
-            bitmap = get_bitmap_and_hardware_format(render_data->bitmap_definition_index, render_data->sprite.sequence_index, render_data->sprite.frame_index,
+            bitmap = get_bitmap_and_hardware_format(render_data->bitmap_definition_index, render_data->source.sequence_index, render_data->source.frame_index,
                                                     &texture);
-            if (render_data->sprite.sequence_index != NONE && render_data->sprite.frame_index != NONE)
+            if (render_data->source.sequence_index != NONE && render_data->source.frame_index != NONE)
             {
                 real_rectangle2d *bounds =
                     bitmap_group_get_sprite_bounds_from_sequence(
-                        render_data->bitmap_definition_index, render_data->sprite.sequence_index, render_data->sprite.frame_index);
+                        render_data->bitmap_definition_index, render_data->source.sequence_index, render_data->source.frame_index);
                 if (bounds)
                 {
                     u0 = bounds->x0;
@@ -768,27 +768,27 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
             memset(&parameters, 0, sizeof(parameters));
             c_gui_bitmap_widget_offset_bounds(4, &bounds, &window_origin, true);
             rasterizer_vertex_screen vertices[4];
-            vertices[0].color = vertices[1].color = vertices[2].color = vertices[3].color = render_data->tint;
-            vertices[0].u = render_data->texture_offset.x + u0;
-            vertices[0].v = render_data->texture_offset.y + texture_top;
+            vertices[0].color = vertices[1].color = vertices[2].color = vertices[3].color = render_data->argb_tint;
+            vertices[0].u = render_data->texture_uv_offset.x + u0;
+            vertices[0].v = render_data->texture_uv_offset.y + texture_top;
             vertices[0].x = bounds.points[0].x;
             vertices[0].y = bounds.points[0].y;
-            vertices[flipped ? 3 : 1].u = render_data->texture_offset.x + u1;
-            vertices[flipped ? 3 : 1].v = render_data->texture_offset.y + texture_top;
+            vertices[flipped ? 3 : 1].u = render_data->texture_uv_offset.x + u1;
+            vertices[flipped ? 3 : 1].v = render_data->texture_uv_offset.y + texture_top;
             vertices[1].x = bounds.points[2].x;
             vertices[1].y = bounds.points[2].y;
-            vertices[2].u = render_data->texture_offset.x + u1;
-            vertices[2].v = render_data->texture_offset.y + texture_bottom;
+            vertices[2].u = render_data->texture_uv_offset.x + u1;
+            vertices[2].v = render_data->texture_uv_offset.y + texture_bottom;
             vertices[2].x = bounds.points[3].x;
             vertices[2].y = bounds.points[3].y;
-            vertices[flipped ? 1 : 3].u = render_data->texture_offset.x + u0;
-            vertices[flipped ? 1 : 3].v = render_data->texture_offset.y + texture_bottom;
+            vertices[flipped ? 1 : 3].u = render_data->texture_uv_offset.x + u0;
+            vertices[flipped ? 1 : 3].v = render_data->texture_uv_offset.y + texture_bottom;
             vertices[3].x = bounds.points[1].x;
             vertices[3].y = bounds.points[1].y;
             calculate_aspect_ratio_scaling();
             real_vector2d scale = g_interface_aspect_ratio_scaling;
             rasterizer_scale_screen_vertices(vertices, 4, &scale);
-            parameters.texture_address[0] = render_data->texture_offset.x != 0.0f || render_data->texture_offset.y != 0.0f;
+            parameters.texture_address[0] = render_data->texture_uv_offset.x != 0.0f || render_data->texture_uv_offset.y != 0.0f;
             parameters.scale1.i = parameters.scale1.j = 1.0f;
             parameters.scale0.i = parameters.scale0.j = 1.0f;
             unsigned long sampler_mask = 0;
@@ -835,7 +835,7 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
                             vertices[i].x = x + (64 * column + (i == 1 || i == 2 ? 57 : 0)) * canvas.scale * scale.i;
                             vertices[i].y = y + (top + (i >= 2 ? 28 : 0)) * canvas.scale * scale.j;
                             vertices[i].u = vertices[i].v = 0.5f;
-                            vertices[i].color = render_data->tint & swatch;
+                            vertices[i].color = render_data->argb_tint & swatch;
                         }
                         rasterizer_psuedo_dynamic_screen_quad_draw(&parameters, vertices);
                     }

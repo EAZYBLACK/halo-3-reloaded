@@ -113,8 +113,8 @@ extern "C" void threads_unlock_restricted_region(s_field_layout *region_layout)
     c_restricted_memory *region = (c_restricted_memory *)region_layout;
     if ((region->m_internal_flags & 1) != 0) {
         long current_slot;
-        if (region->m_primary_locked.peek() != 0)
-            current_slot = region->m_mirror_readers.peek() % region->m_mirror_count;
+        if (region->m_mirror_read_in_progress.peek() != 0)
+            current_slot = region->m_mirror_read_position.peek() % region->m_mirror_count;
         else
             current_slot = -1;
         long mirror_count = region->m_mirror_count;

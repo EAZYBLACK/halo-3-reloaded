@@ -374,7 +374,7 @@ extern "C" void particle_play_attachments(const c_particle *particle, long type,
     const s_data_array *particles = (const s_data_array *)g_particle_system_data_array;
     const c_particle_emitter *emitter = &((c_particle_emitter *)emitters->data)[(particle->m_emitter_index & 0xffffUL)];
     const c_particle_location *location = &((c_particle_location *)locations->data)[(emitter->m_location_index & 0xffffUL)];
-    const c_particle_system *part = &((c_particle_system *)particles->data)[(location->system_index & 0xffffUL)];
+    const c_particle_system *part = &((c_particle_system *)particles->data)[(location->m_parent_system_index & 0xffffUL)];
     const s_effect_definition *tag = (const s_effect_definition *)
         global_tag_instances[datum_index_to_absolute_index(part->m_definition_index)].definition;
     const c_particle_system_definition *group = &((const s_particle_movement_effect_event *)tag->events.address)[part->m_event_block_index]

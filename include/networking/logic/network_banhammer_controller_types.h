@@ -22,7 +22,7 @@ struct s_network_banhammer_controller_downloaders    // 0x2fa4
 struct s_network_banhammer_repeated_play_list
 {
     long entry_count;
-    s_network_banhammer_repeated_play_entry entries[384];
+    s_network_banhammer_repeated_play_entry list[384];
 };
 
 struct s_network_banhammer_controller_data {   // 0xfd8
@@ -66,20 +66,20 @@ struct s_network_banhammer_globals_base
 };
 struct s_network_banhammer_globals : s_network_banhammer_globals_base {
     unsigned char flags;
-    unsigned long cheats;
-    unsigned long ban_flags;
+    unsigned long machine_cheat_flags;
+    unsigned long machine_ban_flags;
     unsigned long machine_ban_message_flags;
-    s_network_banhammer_controller_data controllers[4];
-    s_network_banhammer_remote_data remotes[64];
+    s_network_banhammer_controller_data controller_data[4];
+    s_network_banhammer_remote_data remote_cheater_cache[64];
     long machine_file_download_time;
-    long machine_file_time;
+    long machine_file_refresh_time;
     s_network_banhammer_map_signatures map_signatures;
     c_http_blf_simple_downloader<s_map_file_manifest> map_file_manifest_downloader;
-    c_http_stored_buffer_downloader<2161> machine_file_downloader;
-    c_http_blf_simple_downloader<s_files_user_banhammer_messages> messages_downloader;
+    c_http_stored_buffer_downloader<2161> machine_downloader;
+    c_http_blf_simple_downloader<s_files_user_banhammer_messages> message_downloader;
     s_network_banhammer_controller_downloaders controller_downloaders[4];
     c_http_stored_buffer_downloader<1024> machine_uploader;
-    s_network_quality_statistics network_statistics;
+    s_network_quality_statistics network_statistics_upload_buffer;
 
     s_network_banhammer_globals();
     __forceinline ~s_network_banhammer_globals() {}

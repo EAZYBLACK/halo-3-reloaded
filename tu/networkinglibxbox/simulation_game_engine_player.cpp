@@ -598,15 +598,15 @@ void c_simulation_player_respawn_request_event_definition::event_payload_encode(
     long payload_size, const void *payload, c_bitstream *packet, bool encoding_is_for_debug)
 {
     const s_player_respawn_target_request_event_data *data = (const s_player_respawn_target_request_event_data *)payload;
-    packet->write_integer("request-player-index", data->request_player_index, 5);
-    packet->write_integer("desired-respawn-player", (data->desired_respawn_player == -1 ? -1 : (unsigned short)data->desired_respawn_player) + 1, 16);
+    packet->write_integer("request-player-index", data->requesting_player_absolute_index, 5);
+    packet->write_integer("desired-respawn-player", (data->dead_camera_target_player_absolute_index == -1 ? -1 : (unsigned short)data->dead_camera_target_player_absolute_index) + 1, 16);
 }
 bool c_simulation_player_respawn_request_event_definition::event_payload_decode(
     long payload_size, void *payload, c_bitstream *packet, bool decoding_is_for_debug)
 {
     s_player_respawn_target_request_event_data *data = (s_player_respawn_target_request_event_data *)payload;
-    data->request_player_index = (short)packet->read_integer("request-player-index", 5);
-    data->desired_respawn_player = (short)(packet->read_integer("desired-respawn-player", 16) - 1);
+    data->requesting_player_absolute_index = (short)packet->read_integer("request-player-index", 5);
+    data->dead_camera_target_player_absolute_index = (short)(packet->read_integer("desired-respawn-player", 16) - 1);
     return true;
 }
 // @address 0x441af8 ?apply_game_event@c_simulation_player_respawn_request_event_definition@@UAA_NJPBJJPBX@Z
@@ -615,18 +615,18 @@ bool c_simulation_player_respawn_request_event_definition::apply_game_event(long
 {
     const s_player_respawn_target_request_event_data *request = (const s_player_respawn_target_request_event_data *)payload;
     bool success = false;
-    if (request->request_player_index >= 0 && request->request_player_index < 16 &&
-        (request->desired_respawn_player == -1 ||
-            (request->desired_respawn_player >= 0 && request->desired_respawn_player < 16)) &&
-        request->desired_respawn_player != request->request_player_index)
+    if (request->requesting_player_absolute_index >= 0 && request->requesting_player_absolute_index < 16 &&
+        (request->dead_camera_target_player_absolute_index == -1 ||
+            (request->dead_camera_target_player_absolute_index >= 0 && request->dead_camera_target_player_absolute_index < 16)) &&
+        request->dead_camera_target_player_absolute_index != request->requesting_player_absolute_index)
     {
         player_datum *player = simulation_game_engine_player_respawn_request_player_try_and_get_absolute(
-            tls_player_data(), request->request_player_index);
+            tls_player_data(), request->requesting_player_absolute_index);
         if (player && player->unit_index == -1)
         {
             player->respawn_target_player_index = simulation_game_engine_player_respawn_request_player_index_from_absolute_player_index(
-                request->desired_respawn_player);
-            ::simulation_action_game_engine_player_update(request->request_player_index, 0x8000);
+                request->dead_camera_target_player_absolute_index);
+            ::simulation_action_game_engine_player_update(request->requesting_player_absolute_index, 0x8000);
             success = true;
         }
     }

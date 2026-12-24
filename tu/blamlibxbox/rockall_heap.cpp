@@ -42,15 +42,15 @@ public:
     virtual int NaturalSize();
     virtual void *NewArea(int alignment_mask, int size, bool commit);
     __forceinline void flag_and_check_pages(long first, long count, bool allocated);
-    char *m_base;
-    char *m_end;
-    int m_page_count;
+    char *m_start_address;
+    char *m_end_address;
+    int m_total_page_count;
 #ifdef HALO3_64BIT
-    unsigned int m_page_bits[1015];
+    unsigned int m_used_pages_bit_vector[1015];
 #else
     unsigned int m_page_bits[1019];
 #endif
-    long *m_free_page_count;
+    long *m_allocated_page_count_tracker;
 };
 typedef char fixed_memory_rockall_backend_size[sizeof(c_fixed_memory_rockall_backend) == 4096 ? 1 : -1];
 
@@ -120,11 +120,11 @@ static int rockall_new_page_sizes[] = { 1, 4, 16, 64, 0 };
 
 void c_fixed_memory_rockall_backend::DeleteArea(void *area, int size, bool release)
 {
-    int first_page = ((char *)area - m_base) / 4096;
-    int last_page = ((char *)area - m_base + size + 4095) / 4096;
+    int first_page = ((char *)area - m_start_address) / 4096;
+    int last_page = ((char *)area - m_start_address + size + 4095) / 4096;
     for (int page = first_page; page < last_page; page++)
-        m_page_bits[page >> 5] &= ~(1 << (page & 31));
-    *m_free_page_count = *m_free_page_count - last_page + first_page;
+        m_used_pages_bit_vector[page >> 5] &= ~(1 << (page & 31));
+    *m_allocated_page_count_tracker = *m_allocated_page_count_tracker - last_page + first_page;
 }
 
 
@@ -138,9 +138,9 @@ __forceinline void c_fixed_memory_rockall_backend::flag_and_check_pages(long fir
     for (long page = first; page < first + count; page++)
     {
         if (allocated)
-            m_page_bits[page >> 5] |= 1 << (page & 31);
+            m_used_pages_bit_vector[page >> 5] |= 1 << (page & 31);
         else
-            m_page_bits[page >> 5] &= ~(1 << (page & 31));
+            m_used_pages_bit_vector[page >> 5] &= ~(1 << (page & 31));
     }
 }
 
@@ -160,16 +160,16 @@ void *c_fixed_memory_rockall_backend::NewArea(int alignment_mask, int size, bool
     if (page_alignment > 0)
     {
         long page_count = (size + 4095) / 4096;
-        long first_page = pointer_difference(m_base,
-            align_pointer(m_base, alignment_bits + 12)) / 4096;
+        long first_page = pointer_difference(m_start_address,
+            align_pointer(m_start_address, alignment_bits + 12)) / 4096;
         long initial_page = first_page;
-        while (first_page + page_count <= m_page_count)
+        while (first_page + page_count <= m_total_page_count)
         {
             bool available = true;
             long scanned_page = first_page;
             long end_page = first_page + page_count;
             for (long page = first_page; page < end_page && available; page++, scanned_page++)
-                available = (m_page_bits[page >> 5] & (1 << (page & 31))) == 0;
+                available = (m_used_pages_bit_vector[page >> 5] & (1 << (page & 31))) == 0;
             if (available)
                 break;
             else
@@ -177,11 +177,11 @@ void *c_fixed_memory_rockall_backend::NewArea(int alignment_mask, int size, bool
                     (first_page + 1 > scanned_page ? first_page + 1 : scanned_page) - initial_page,
                     alignment_bits);
         }
-        if (first_page + page_count <= m_page_count)
+        if (first_page + page_count <= m_total_page_count)
         {
             flag_and_check_pages(first_page, page_count, true);
-            area = m_base + first_page * 4096;
-            *m_free_page_count += page_count;
+            area = m_start_address + first_page * 4096;
+            *m_allocated_page_count_tracker += page_count;
         }
     }
     return area;
@@ -197,7 +197,7 @@ void *c_rockall_heap::allocate(long size)
         if (!allocation)
             return 0;
     }
-    m_allocation_count++;
+    m_extant_allocation_count++;
     return allocation;
 }
 
@@ -205,18 +205,18 @@ void c_rockall_heap::deallocate(void *allocation)
 {
     m_rockall_front_end->Delete(allocation, -1);
     if (allocation)
-        m_allocation_count--;
+        m_extant_allocation_count--;
 }
 
 c_fixed_memory_rockall_backend::c_fixed_memory_rockall_backend(void *memory, long size, long *free_page_count, bool clear_free_page_count)
 {
-    m_base = (char *)memory + 4096;
-    m_end = (char *)memory + size;
-    m_free_page_count = free_page_count;
-    memset(m_page_bits, 0, sizeof(m_page_bits));
-    m_page_count = size / 4096 - 1;
+    m_start_address = (char *)memory + 4096;
+    m_end_address = (char *)memory + size;
+    m_allocated_page_count_tracker = free_page_count;
+    memset(m_used_pages_bit_vector, 0, sizeof(m_used_pages_bit_vector));
+    m_total_page_count = size / 4096 - 1;
     if (clear_free_page_count)
-        *m_free_page_count = 0;
+        *m_allocated_page_count_tracker = 0;
 }
 
 c_fixed_memory_rockall_frontend::c_fixed_memory_rockall_frontend(void *memory, long size, long *free_page_count, bool, bool)

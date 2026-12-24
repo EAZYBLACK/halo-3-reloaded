@@ -10,10 +10,10 @@ struct s_network_broadcast_search_globals {
     c_network_message_gateway *message_gateway;
     bool search_active;
     bool sessions_updated;
-    unsigned long last_search_time;
+    unsigned long last_broadcast_message_sent;
     unsigned __int64 search_nonce;
-    long session_count;
-    s_available_session *sessions;
+    long maximum_session_count;
+    s_available_session *session_storage;
 };
 extern "C" s_network_broadcast_search_globals g_broadcast_search_globals;
 #endif

@@ -55,7 +55,7 @@ typedef char territories_globals_size[(sizeof(s_territories_globals) == 0x43c) ?
 
 __forceinline s_territories_globals &s_game_engine_globals::territories()
 {
-    return *(s_territories_globals *)variant_globals;
+    return *(s_territories_globals *)multiplayer_globals_storage;
 }
 
 #endif

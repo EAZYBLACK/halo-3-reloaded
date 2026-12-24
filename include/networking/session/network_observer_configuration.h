@@ -35,7 +35,7 @@ struct s_observer_configuration
     long synchronous_connection_drop_minimum_active_time;
     long synchronous_connection_drop_receive_timeout;
     long minimum_undesired_connection_timeout_msec;
-    union { long maximum_undesired_connection_timeout_msec; long undesired_connection_timeout; };
+    long maximum_undesired_connection_timeout_msec;
     float safety_window_threshold;
     float safety_packet_interval;
     float safety_packet_maximum_interval;
@@ -69,7 +69,7 @@ struct s_observer_configuration
     bool generate_stream_events;
     long observer_stream_expansion_interval_msec;
     long stream_minimum_bps;
-    long stream_maximum_bandwidth_bps;
+    long stream_maximum_bps;
     long stream_initial_startup_msec;
     long stream_initial_bps;
     long stream_initial_total_bps_unreliable;
@@ -87,11 +87,7 @@ struct s_observer_configuration
     long stream_synchronous_joining_host_upstream_bandwidth_bps;
     long stream_synchronous_non_joining_host_upstream_bandwidth_bps;
     long stream_synchronous_client_minimum_upstream_bandwidth_bps;
-    union
-    {
-        long stream_synchronous_host_minimum_upstream_bandwidth_bps;
-        long bandwidth_per_player;
-    };
+    long stream_synchronous_host_minimum_upstream_bandwidth_bps;
     long stream_rtt_noise_msec;
     long stream_minimum_rtt_msec;
     long stream_rtt_average_gain_bits;
@@ -134,9 +130,9 @@ struct s_observer_configuration
     long client_badness_rating_threshold;
     long bad_bandwidth_throughput_threshold;
     bool disable_bad_client_anticheating;
-    union { unsigned char disable_bad_connectivity_anticheating; bool disable_disconnection_badness; };
-    union { unsigned char disable_bad_bandwidth_anticheating; bool ignore_badness; };
-    long stream_initial_packet_timeout;
+    bool disable_bad_connectivity_anticheating;
+    bool disable_bad_bandwidth_anticheating;
+    long initial_timeout;
     long mini_period_minimum_duration;
     long mini_period_minimum_rtt_deviation;
     long stream_wants_more_bandwidth_fudge_factor;
@@ -190,7 +186,7 @@ struct s_observer_configuration
     long minimum_packet_rate_for_automatic_congestion;
     long maximum_rtt_for_automatic_congestion;
     bool do_collateral_last_resort_throttle;
-    bool stream_clear_threshold_on_congestion;
+    bool release_throttle_lock_on_first_congest;
     bool round_robin_probes;
     bool fail_all_member_probes_together;
     bool mark_throttled_stream_with_one_failure;
@@ -207,7 +203,7 @@ typedef char observer_configuration_size[(sizeof(s_observer_configuration) == 0x
 typedef char observer_anticheating_offset[
     (offsetof(s_observer_configuration, disable_bad_client_anticheating) == 0x26c) ? 1 : -1];
 typedef char observer_initial_packet_timeout_offset[
-    (offsetof(s_observer_configuration, stream_initial_packet_timeout) == 0x270) ? 1 : -1];
+    (offsetof(s_observer_configuration, initial_timeout) == 0x270) ? 1 : -1];
 typedef char observer_monitor_interval_offset[(offsetof(s_observer_configuration, bandwidth_monitor_period_count) == 0x254) ? 1 : -1];
 typedef char observer_monitor_threshold_offset[(offsetof(s_observer_configuration, bandwidth_monitor_limitation_bps) == 0x258) ? 1 : -1];
 typedef char observer_monitor_ratio_offset[(offsetof(s_observer_configuration, bandwidth_monitor_constriction_fraction) == 0x25c) ? 1 : -1];

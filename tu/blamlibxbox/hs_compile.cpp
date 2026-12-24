@@ -14,7 +14,7 @@ static __forceinline bool hs_compile_test_node_flag(unsigned char value, long bi
 
 void hs_compile_postprocess_fast(void)
 {
-    const char *script_string_data = (const char *)global_scenario->script_string_data.address;
+    const char *script_string_data = (const char *)global_scenario->hs_string_constants.address;
     s_data_array *syntax_data = g_hs_syntax_data;
     long node_index = data_next_index(g_hs_syntax_data, NONE);
     if (node_index != NONE) {

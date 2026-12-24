@@ -262,9 +262,9 @@ int c_games_datasource::name_sort_proc(const s_game_list_data *a, const s_game_l
         } else if (first && second) {
             result = _wcsnicmp(first->details.session_name, second->details.session_name, 32);
             if (result == 0) {
-                if (first->details.start_mode > second->details.start_mode)
+                if (first->details.network_game_type > second->details.network_game_type)
                     result = -1;
-                else if (first->details.start_mode < second->details.start_mode)
+                else if (first->details.network_game_type < second->details.network_game_type)
                     result = 1;
                 else
                     result = 0;
@@ -288,9 +288,9 @@ int c_games_datasource::mode_sort_proc(const s_game_list_data *a, const s_game_l
         } else if (!first_compatible && second_compatible) {
             result = 1;
         } else if (first && second) {
-            if (first->details.start_mode > second->details.start_mode)
+            if (first->details.network_game_type > second->details.network_game_type)
                 result = -1;
-            else if (first->details.start_mode < second->details.start_mode)
+            else if (first->details.network_game_type < second->details.network_game_type)
                 result = 1;
             else if (first->details.game_engine_type > second->details.game_engine_type)
                 result = -1;
@@ -427,19 +427,19 @@ bool c_games_datasource::get_integer_value(long index, long column, long *value)
             user_interface_available_squad_get_status(element->squad_index);
         switch (column) {
         case _game_browser_column_slot_count_a:
-            *value = status ? (short)status->details.slot_count_a : 0;
+            *value = status ? (short)status->details.open_public_slot_count : 0;
             result = true;
             break;
         case _game_browser_column_slot_count_b:
-            *value = status ? status->details.slot_count_b : 0;
+            *value = status ? status->details.open_private_slot_count : 0;
             result = true;
             break;
         case _game_browser_column_slot_count_c:
-            *value = status ? status->details.slot_count_c : 0;
+            *value = status ? status->details.current_public_players : 0;
             result = true;
             break;
         case _game_browser_column_slot_count_d:
-            *value = status ? status->details.slot_count_d : 0;
+            *value = status ? status->details.current_private_players : 0;
             result = true;
             break;
         case _game_browser_column_player_count:
@@ -447,7 +447,7 @@ bool c_games_datasource::get_integer_value(long index, long column, long *value)
             result = true;
             break;
         case _game_browser_column_available_slots:
-            *value = status ? status->details.slot_count_b + (short)status->details.slot_count_a : 0;
+            *value = status ? status->details.open_private_slot_count + (short)status->details.open_public_slot_count : 0;
             result = true;
             break;
         case _game_browser_column_connectivity:
@@ -477,7 +477,7 @@ bool c_games_datasource::get_string_id_value(long index, long column, long *valu
         case _game_browser_column_mode:
             if (status) {
                 *value = 249;
-                switch (status->details.kind) {
+                switch (status->details.game_mode) {
                 case 0:
                     *value = 0x10074;
                     break;
@@ -497,7 +497,7 @@ bool c_games_datasource::get_string_id_value(long index, long column, long *valu
                     *value = 0x10079;
                     break;
                 default:
-                    switch (status->details.start_mode) {
+                    switch (status->details.network_game_type) {
                     case 1:
                         if (status->details.campaign_id != -1)
                             *value = 0x10074;
@@ -617,15 +617,15 @@ bool c_games_datasource::get_text_value(long element_handle, long value_name, c_
             break;
         case _game_browser_column_player_count_text:
             if (status) {
-                short total_a = status->details.slot_count_d + status->details.slot_count_c;
-                short total_b = total_a + status->details.slot_count_b + (short)status->details.slot_count_a;
+                short total_a = status->details.current_private_players + status->details.current_public_players;
+                short total_b = total_a + status->details.open_private_slot_count + (short)status->details.open_public_slot_count;
                 value->print(L"%d/%d", total_a, total_b);
                 result = true;
             }
             break;
         case _game_browser_column_join_mode:
             if (status) {
-                switch (status->details.join_mode) {
+                switch (status->details.session_privacy_mode) {
                 case 0:
                     gui_game_browser_global_string_get(0x10b, value);
                     break;
@@ -713,7 +713,7 @@ void c_games_datasource::update()
         bool local_box = gui_game_browser_available_squad_is_local_box(squad_index);
         bool joinable = status && user_interface_remote_squad_is_joinable(status);
         bool contains_local_peer = status && user_interface_remote_squad_contains_local_peer(status);
-        if (session && session->joinable && !local_box && !contains_local_peer)
+        if (session && session->connect_established && !local_box && !contains_local_peer)
             m_game_indices[m_game_count++].squad_index = squad_index;
     }
     if (m_game_count > 0)
@@ -880,7 +880,7 @@ void c_gui_game_browser::update_render_state(unsigned long current_milliseconds)
                     bool team_flag;
                     if (status->details.game_has_teams != 0) {
                         team_flag = true;
-                        if (status->details.kind == 4)
+                        if (status->details.game_mode == 4)
                             team_flag = false;
                     } else {
                         team_flag = false;

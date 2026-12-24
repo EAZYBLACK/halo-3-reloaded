@@ -224,7 +224,7 @@ void widgets_render_opaque(long object_index, long entry_point)
 // @address 0x34bc90 ?get_real_vector3d@c_dword_unit_vector@@QBAXPATreal_vector3d@@@Z
 void c_dword_unit_vector::get_real_vector3d(real_vector3d *vector) const
 {
-    unsigned long packed = m_compressed;
+    unsigned long packed = m_vector;
     __vector4 shift_r = __vspltisw(-16);
     __vector4 unpacked = __vspltw(__lvlx(&packed, 0), 0);
     shift_r = __vsrw(__lvx(&k_dhenn3_unpack_shift, 0), shift_r);

@@ -174,14 +174,14 @@ extern "C" long session_qos_reply_manager_get_qos_reply_block(const s_network_sq
     packet.begin_writing();
     squad_status_encode(&packet, status_data);
     packet.finish_writing(0);
-    long current_bit_position = packet.m_current.current_stream_bit_position;
+    long current_bit_position = packet.m_bitstream_data.current_stream_bit_position;
     bool overflowed;
     if (current_bit_position > packet.m_data_size_bytes * 8)
         overflowed = true;
     else
         overflowed = false;
     if (!overflowed)
-        result = (current_bit_position + packet.m_current.window_bits_used + 7) / 8;
+        result = (current_bit_position + packet.m_bitstream_data.window_bits_used + 7) / 8;
     return result;
 }
 
@@ -194,7 +194,7 @@ void c_session_qos_reply_manager::update()
     s_transport_secure_identifier identifier;
     if (self->get_session_id(&identifier)) {
         s_network_configuration *config = &g_network_configuration;
-        long last_update = self->last_update;
+        long last_update = self->m_qos_listener_update_timestamp;
         if (!last_update || (long)(network_time_get() - last_update) >= config->qos_reply_update_interval) {
             bool reset = true;
             if (self->desires_qos_reply_block_set()) {
@@ -202,7 +202,7 @@ void c_session_qos_reply_manager::update()
                 unsigned char reply[1020];
                 memset(&status, 0, sizeof(status));
                 if (self->get_qos_status(&status)) {
-                    if (memcmp(&status, &self->status, sizeof(status))) {
+                    if (memcmp(&status, &self->saved_qos_status, sizeof(status))) {
                         long size = session_qos_reply_manager_get_qos_reply_block(&status, sizeof(reply), reply);
                         if (size > 0) {
                             if (transport_qos_globals.initialized)
@@ -211,7 +211,7 @@ void c_session_qos_reply_manager::update()
                             if (transport_qos_globals.initialized)
                                 XNetQosListen(&identifier, 0, 0, bandwidth_limit, 9);
                             self->notify_qos_reply_block_set();
-                            memcpy(&self->status, &status, sizeof(status));
+                            memcpy(&self->saved_qos_status, &status, sizeof(status));
                             reset = false;
                         }
                     } else {
@@ -225,9 +225,9 @@ void c_session_qos_reply_manager::update()
                 long bandwidth_limit = config->qos_reply_bandwidth_limit;
                 if (transport_qos_globals.initialized)
                     XNetQosListen(&identifier, 0, 0, bandwidth_limit, 10);
-                memset(&self->status, 0, sizeof(self->status));
+                memset(&self->saved_qos_status, 0, sizeof(self->saved_qos_status));
             }
-            self->last_update = network_time_get();
+            self->m_qos_listener_update_timestamp = network_time_get();
         }
     }
 }

@@ -208,7 +208,7 @@ bool test_turn(long actor_index, turn_info *turn, unit_datum *unit, character_ve
             float negative_radius = -radius;
             point_from_line2d(&position->xy, &right->xy, negative_radius, &center);
         }
-        float pathfinding_radius = properties->pathfinding_radius;
+        float pathfinding_radius = properties->ai_pathfinding_radius;
         actor_find_pathfinding_location(actor_index);
         const real_point3d *point = &actor->pathfinding_point.point;
         real_vector3d local_right_vector;
@@ -225,7 +225,7 @@ bool test_turn(long actor_index, turn_info *turn, unit_datum *unit, character_ve
         float destination_distance_squared;
         real_vector3d destination_direction;
         if (actor_path_find_jump(actor_index, &destination_distance_squared, &destination_direction))
-            facing_destination = destination_distance_squared < properties->deceleration_distance * properties->deceleration_distance;
+            facing_destination = destination_distance_squared < properties->ai_decel_distance * properties->ai_decel_distance;
         c_sector_ref sector = actor->pathfinding_sector_ref;
         path_collision_result right_result;
         path_collision_result left_result;
@@ -233,9 +233,9 @@ bool test_turn(long actor_index, turn_info *turn, unit_datum *unit, character_ve
         c_sector_ref left_sector;
         if (directional_ground_sector_valid(sector)) {
             pathfinding_test_vector(point, sector, g_sector_none, local_right, pathfinding_radius * directional_ground_side_test_fraction, NULL, &right_result);
-            right_sector = right_result.sector;
+            right_sector = right_result.sector_ref;
             pathfinding_test_vector(point, sector, g_sector_none, &local_left, pathfinding_radius * directional_ground_side_test_fraction, NULL, &left_result);
-            left_sector = left_result.sector;
+            left_sector = left_result.sector_ref;
         } else {
             return true;
         }
@@ -311,7 +311,7 @@ bool test_turn(long actor_index, turn_info *turn, unit_datum *unit, character_ve
                 right_blocked = pathfinding_test_vector(&right_point, right_sector, g_sector_none, &direction, right_length, NULL, &right_result);
                 if (!right_blocked) {
                     pathfinding_test_vector(&right_point, right_sector, g_sector_none, &direction, right_length - pathfinding_radius, NULL, &right_result);
-                    right_sector = right_result.sector;
+                    right_sector = right_result.sector_ref;
                 } else {
                     turn->rating *= (1.0f - directional_ground_minimum_rating_scale) * (float)(step - 1) / (float)step_count +
                         directional_ground_minimum_rating_scale;
@@ -324,14 +324,14 @@ bool test_turn(long actor_index, turn_info *turn, unit_datum *unit, character_ve
             center_blocked = pathfinding_test_vector(&center_point, sector, g_sector_none, &direction, center_length, NULL, &center_result);
             if (!center_blocked) {
                 pathfinding_test_vector(&center_point, sector, g_sector_none, &direction, center_length - pathfinding_radius, NULL, &center_result);
-                sector = center_result.sector;
+                sector = center_result.sector_ref;
             }
             if (!left_blocked) {
                 float left_length = distance3d(&new_left.point, &left_point) + pathfinding_radius;
                 left_blocked = pathfinding_test_vector(&left_point, left_sector, g_sector_none, &direction, left_length, NULL, &left_result);
                 if (!left_blocked) {
                     pathfinding_test_vector(&left_point, left_sector, g_sector_none, &direction, left_length - pathfinding_radius, NULL, &left_result);
-                    left_sector = left_result.sector;
+                    left_sector = left_result.sector_ref;
                 } else {
                     turn->rating *= (1.0f - directional_ground_minimum_rating_scale) * (float)(step - 1) / (float)step_count +
                         directional_ground_minimum_rating_scale;
@@ -495,7 +495,7 @@ e_movement_result actor_move_calculate_directional_ground_movement(long actor_in
         real_vector3d direction = *displacement;
         direction.k = 0.0f;
         float distance = normalize3d(&direction);
-        float radius = properties->turning_radius;
+        float radius = properties->ai_turning_radius;
         actor_find_pathfinding_location(actor_index);
         real_point3d destination;
         point_from_line3d(&position, &unit->object.translational_velocity, properties->ai_skid_scale, &destination);
@@ -527,7 +527,7 @@ e_movement_result actor_move_calculate_directional_ground_movement(long actor_in
                 directional_ground_obstacles_new(&obstacle_storage);
                 obstacles_get_discs_in_sphere(actor_index, 129, 2, true, &special, &obstacle_storage, 0, &position, 0,
                     radius * 3.0f, &direction, 0, vehicle_index, NONE);
-                obstacles_recompute(&obstacle_storage, properties->pathfinding_radius);
+                obstacles_recompute(&obstacle_storage, properties->ai_pathfinding_radius);
             }
             turn_info *state = &actor->turn;
             if (actor->pathfinding_timeslice)
@@ -625,11 +625,11 @@ e_movement_result actor_move_calculate_directional_ground_movement(long actor_in
                     scale = 1.0f;
                 else
                 {
-                    float stopping_scale = properties->deceleration_distance / (MAX(distance, 0.001f) * directional_ground_two) * directional_ground_half;
+                    float stopping_scale = properties->ai_decel_distance / (MAX(distance, 0.001f) * directional_ground_two) * directional_ground_half;
                     float turn_scale = (1.0f - MAX(dot_product2d(&state->expected_facing, &forward.xy), 0.0f)) * directional_ground_half;
                     scale = MAX(stopping_scale, turn_scale);
                     scale *= directional_ground_two;
-                    scale = properties->minimum_urgency + (1.0f - properties->minimum_urgency) * scale;
+                    scale = properties->min_urgency + (1.0f - properties->min_urgency) * scale;
                     scale = PIN(scale, directional_ground_minimum_steering_scale, 1.0f);
                 }
                 actor->turn.last_urgency = scale;
@@ -645,10 +645,10 @@ e_movement_result actor_move_calculate_directional_ground_movement(long actor_in
                 float forward_speed = directional_ground_dot_product3d(&unit->object.translational_velocity, &forward);
                 float maximum_speed;
                 float error_scale;
-                if (properties->theoretical_maximum_speed > 0.0f)
+                if (properties->theoretical_max_speed > 0.0f)
                 {
-                    error_scale = properties->error_scale;
-                    maximum_speed = properties->theoretical_maximum_speed;
+                    error_scale = properties->throttle_error_scale;
+                    maximum_speed = properties->theoretical_max_speed;
                 }
                 else
                 {

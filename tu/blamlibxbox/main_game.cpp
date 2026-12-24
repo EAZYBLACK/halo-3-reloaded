@@ -347,9 +347,9 @@ void main_menu_build_game_options(game_options *options)
                     options->campaign_difficulty = (short)diff;
             }
             if (const char *probe_p_skulls = getenv("HALO3_PROBE_PRIMARY_SKULLS"))
-                options->primary_skulls = (long)strtoul(probe_p_skulls, 0, 0);
+                options->campaign_active_primary_skulls = (long)strtoul(probe_p_skulls, 0, 0);
             if (const char *probe_s_skulls = getenv("HALO3_PROBE_SECONDARY_SKULLS"))
-                options->secondary_skulls = (long)strtoul(probe_s_skulls, 0, 0);
+                options->campaign_active_secondary_skulls = (long)strtoul(probe_s_skulls, 0, 0);
             if (const char *probe_meta = getenv("HALO3_PROBE_METAGAME")) {
                 if (atol(probe_meta) != 0) {
                     options->campaign_metagame_scoring = 1;
@@ -460,7 +460,7 @@ extern "C" void main_menu_launch_force(void)
 // @address 0x1f46e8 ?data_mine_insert_single_player_game_options@@YAXPBD@Z
 void data_mine_insert_single_player_game_options(char const * value)
 {
-  if (game_in_progress_inline() && tls_game_globals()->options.game_mode == 1 && tls_game_globals()->options.local_machine_exists) {
+  if (game_in_progress_inline() && tls_game_globals()->options.game_mode == 1 && tls_game_globals()->options.machines.local_machine_exists) {
     c_datamine event(0, value, 2, "main", "game");
   }
 }
@@ -566,18 +566,18 @@ extern "C" void main_game_change(const game_options *options)
 extern "C" void scenario_switch_to_null_zone_set(void)
 {
     c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
-    manager->m_locked = true;
-    if (manager->m_game_mode == 3) {
-        manager->m_first_cursor = manager->m_zone_names.m_first;
+    manager->m_cache_pages_for_next_map = true;
+    if (manager->m_active_game_mode == 3) {
+        manager->m_last_ui_prefetch_state = manager->m_zone_names.m_first;
     } else {
-        manager->m_second_cursor.m_value = -1;
+        manager->m_last_game_prefetch_state.m_value = -1;
         long index = xenon_game_state_globals.active_file_index;
         bool valid = true;
         if (index < 0 || index >= 15)
             valid = false;
         if (valid)
-            memcpy(manager->m_second_cursor.m_name.get_buffer(), xenon_game_state_globals.files[index].header.source_path,
-                sizeof(manager->m_second_cursor.m_name));
+            memcpy(manager->m_last_game_prefetch_state.m_name.get_buffer(), xenon_game_state_globals.files[index].header.source_path,
+                sizeof(manager->m_last_game_prefetch_state.m_name));
     }
     game_globals_storage *game = tls_game_globals();
     s_scenario_bits_state state;
@@ -963,7 +963,7 @@ extern "C" unsigned char main_game_load_map(game_options *options)
     if (!result)
 #endif
         main_halt_and_display_errors();
-    input_abstraction_globals.last_update_milliseconds = GetTickCount();
+    input_abstraction_globals.device_enumeration_startup_timer = GetTickCount();
     input_update();
     bink_globals.ready = 1;
     if (bink_playback_is_playing()) {
@@ -1028,7 +1028,7 @@ bool main_game_change_immediate(const game_options *options)
                 main_status("map", "loaded %s", options->scenario_path);
                 long minor_version = -1;
                 if (global_scenario)
-                    minor_version = g_cache_file_globals.header.minor_version;
+                    minor_version = g_cache_file_globals.header.minor_version_number;
                 main_status("minor_version", "%i", minor_version);
                 c_datamine event(0, "map loaded", 2, "main", "game");
                 global_preferences_flush();

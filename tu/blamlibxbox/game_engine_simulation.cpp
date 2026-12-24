@@ -254,13 +254,13 @@ void game_engine_promote_to_simulation_authority(void)
     if (engine_state != 0) {
         bool predicted = game_engine_simulation_is_predicted();
         if (!predicted)
-            tls_game_engine_globals()->desired_game_engine_state = engine_state;
+            tls_game_engine_globals()->desired_state = engine_state;
     }
 
     if (game_engine_in_round()) {
         long time_limit = game_engine_simulation_get_round_time_limit_seconds();
         if (time_limit != 0) {
-            long time_remaining = time_limit - tls_game_engine_globals()->timer_seconds;
+            long time_remaining = time_limit - tls_game_engine_globals()->round_timer_in_seconds;
             if (time_remaining < 1)
                 time_remaining = 1;
             tls_game_engine_globals()->round_start_time =
@@ -276,7 +276,7 @@ void game_engine_promote_to_simulation_authority(void)
             game_engine_set_player_waypoint_action(player_index, 0);
             if (players.m_iterator.m_datum->unit_index == -1) {
                 long ticks = game_engine_simulation_ticks_per_second();
-                players.m_iterator.m_datum->respawn_timer = GAME_ENGINE_MAX(ticks, players.m_iterator.m_datum->respawn_seconds * ticks);
+                players.m_iterator.m_datum->respawn_timer = GAME_ENGINE_MAX(ticks, players.m_iterator.m_datum->respawn_timer_seconds * ticks);
             }
             if (game_engine_limited_lives_active() && players.m_iterator.m_datum->count >= 0x8000) {
                 players.m_iterator.m_datum->count = game_engine_get_current_variant()->lives_per_round;
@@ -316,7 +316,7 @@ extern "C" void game_engine_handle_event(const s_game_engine_event_data *event, 
     }
     long time = game_engine_simulation_time_get();
     s_game_engine_globals *globals = (s_game_engine_globals *)tls_game_engine_globals();
-    s_game_engine_queued_event *queued = &globals->queued_events[event->identifier];
+    s_game_engine_queued_event *queued = &globals->game_engine_event_queue[event->identifier];
     bool duplicate = false;
     if (game_engine_simulation_queued_event_test(queued->flags.m_storage, 0))
         duplicate = true;
@@ -356,7 +356,7 @@ void game_engine_events_update(void)
     s_game_engine_queued_event pending[64];
     long count = 0;
     for (long i = 0; i < 64; ++i) {
-        s_game_engine_queued_event *event = &((s_game_engine_globals *)tls_game_engine_globals())->queued_events[i];
+        s_game_engine_queued_event *event = &((s_game_engine_globals *)tls_game_engine_globals())->game_engine_event_queue[i];
         if (game_engine_simulation_queued_event_test(event->flags.m_storage, 0)
             && !game_engine_simulation_queued_event_test(event->flags.m_storage, 1)) {
             unsigned long wait = game_engine_simulation_queued_event_test(event->flags.m_storage, 2) ? alternate_delay : delay;
@@ -368,7 +368,7 @@ void game_engine_events_update(void)
     }
     qsort(pending, count, sizeof(s_game_engine_queued_event), game_engine_events_compare);
     for (long i = 0; i < count; ++i) {
-        s_game_engine_queued_event *event = &((s_game_engine_globals *)tls_game_engine_globals())->queued_events[pending[i].event.identifier];
+        s_game_engine_queued_event *event = &((s_game_engine_globals *)tls_game_engine_globals())->game_engine_event_queue[pending[i].event.identifier];
         game_engine_event_play(&event->event);
         game_engine_simulation_queued_event_set(&event->flags.m_storage, 1, true);
         game_engine_simulation_queued_event_set(&event->flags.m_storage, 0, false);
@@ -582,7 +582,7 @@ extern "C" void player_submit_event_response(long player_index, const s_game_eng
                 ::build_multiplayer_string(player_index, (wchar_t const *)(alternate_message.characters),
                     event_data, 256, (wchar_t *)(alternate_text));
                 if (!game_engine_simulation_player_index_out_of_range(perspective)) {
-                    long ticks = (long)((float)tls_game_time_globals()->ticks_per_second * (float)response->delay_seconds + 0.5f);
+                    long ticks = (long)((float)tls_game_time_globals()->ticks_per_second * (float)response->primary_string_duration_in_seconds + 0.5f);
                     chud_messaging_set_text(
                         (s_chud_text_block *)&chud_persistent_user_data()[perspective].m_messaging_manager,
                         alternate_text, ticks, -1, 3);
@@ -611,7 +611,7 @@ extern "C" void player_submit_event_response_sounds(long player, const s_game_en
     bool localized = (response->sound_flags & 1) != 0;
     long language = localized ? get_current_language() : 0;
     long sound = response->sounds[language].index;
-    long delay = response->sound_delay == 0.0f ? 0 : game_engine_simulation_seconds_to_ticks_round(response->sound_delay);
+    long delay = response->announcer_sound_delay_in_seconds == 0.0f ? 0 : game_engine_simulation_seconds_to_ticks_round(response->announcer_sound_delay_in_seconds);
     if (response->sound_permutation_count > 0) {
         float random = _real_random_range(get_local_random_seed_address(), 0.0f, 1.0f);
         float cumulative = 0.0f;

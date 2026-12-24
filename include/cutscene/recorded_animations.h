@@ -13,7 +13,7 @@ struct recorded_animation_definition
 {
     char name[32];
     unsigned char version;
-    unsigned char raw_animation_data;
+    unsigned char flags;
     unsigned char unit_control_data_version;
     char pad;
     short ticks;

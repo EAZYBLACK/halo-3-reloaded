@@ -308,11 +308,11 @@ bool valid_point_ref(long point_reference)
     bool result = false;
     if (point_reference != -1) {
         scenario *globals = global_scenario;
-        if (globals->script_data.count > 0) {
+        if (globals->cs_script_data.count > 0) {
             int block_index = (point_reference >> 16) & 0xffff;
             if (block_index >= 0 && block_index < cs_scenario_get_script_data(globals)->point_sets.count) {
                 short element_index = (short)point_reference;
-                result = element_index >= 0 && element_index < cs_get_point_set(block_index)->points.count;
+                result = element_index >= 0 && element_index < cs_get_point_set(block_index)->point_data.count;
             }
         }
     }
@@ -324,16 +324,16 @@ bool valid_point_ref(long point_reference)
 bool valid_point_set(long point_set_reference)
 {
     bool result = false;
-    if (point_set_reference != -1 && global_scenario->script_data.count > 0) {
+    if (point_set_reference != -1 && global_scenario->cs_script_data.count > 0) {
         scenario *globals = global_scenario;
         long group = (point_set_reference >> 16) & 0xffff;
-        if (group >= 0 && group < ((cs_script_data * volatile &)globals->script_data.address)->point_sets.count) {
+        if (group >= 0 && group < ((cs_script_data * volatile &)globals->cs_script_data.address)->point_sets.count) {
             short index = (short)point_set_reference;
             if (index == -1) {
                 result = 1;
             } else {
                 bool ok = index < 0 ? false
-                    : index < ((cs_point_set *)((cs_script_data * volatile &)globals->script_data.address)->point_sets.address)[group].points.count;
+                    : index < ((cs_point_set *)((cs_script_data * volatile &)globals->cs_script_data.address)->point_sets.address)[group].point_data.count;
                 result = ok;
             }
         }
@@ -692,7 +692,7 @@ extern "C" bool point_ref_get_position_and_orientation(long point_reference, rea
     if (valid_point_ref(point_reference))
     {
         cs_point *point =
-            TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((point_reference >> 16) & 0xffff)->points, point_reference & 0xffff, cs_point);
+            TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((point_reference >> 16) & 0xffff)->point_data, point_reference & 0xffff, cs_point);
         ::ai_point_get_position(&point->position, position);
         vector3d_from_euler_angles2d(forward, &point->facing);
         ai_reference_frame_transform_vector(point->position.location[0], forward, forward);
@@ -1268,8 +1268,8 @@ bool cs_cast(long thread_index, long ai_index, bool mandatory, short priority, l
 static __forceinline void ai_globals_dialogue_suppress(float seconds)
 {
     short ticks = (short)game_seconds_to_ticks_round(seconds);
-    if (ticks > tls_actor_globals()->dialogue_disabled)
-        tls_actor_globals()->dialogue_disabled = ticks;
+    if (ticks > tls_actor_globals()->dialogue_suppression_ticks)
+        tls_actor_globals()->dialogue_suppression_ticks = ticks;
 }
 
 
@@ -1314,7 +1314,7 @@ void cs_apply_persistent_state(long actor_index)
                     break;
                 case 2:
                     if (valid_point_ref(script->look_target.index)) {
-                        cs_point *point = TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((script->look_target.index >> 16) & 0xffff)->points,
+                        cs_point *point = TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((script->look_target.index >> 16) & 0xffff)->point_data,
                             script->look_target.index & 0xffff, cs_point);
                         real_point3d position;
                         ai_point_get_position(&point->position, &position);
@@ -1344,7 +1344,7 @@ void cs_apply_persistent_state(long actor_index)
                         break;
                     case 2:
                         if (valid_point_ref(script->aim_target.index)) {
-                            cs_point *point = TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((script->aim_target.index >> 16) & 0xffff)->points,
+                            cs_point *point = TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((script->aim_target.index >> 16) & 0xffff)->point_data,
                                 script->aim_target.index & 0xffff, cs_point);
                             real_point3d position;
                             ai_point_get_position(&point->position, &position);
@@ -1382,7 +1382,7 @@ void cs_apply_persistent_state(long actor_index)
                     break;
                 case 2:
                     if (valid_point_ref(script->aim_target.index)) {
-                        cs_point *point = TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((script->aim_target.index >> 16) & 0xffff)->points,
+                        cs_point *point = TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((script->aim_target.index >> 16) & 0xffff)->point_data,
                             script->aim_target.index & 0xffff, cs_point);
                         real_point3d position;
                         ai_point_get_position(&point->position, &position);

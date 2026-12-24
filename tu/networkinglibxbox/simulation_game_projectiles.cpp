@@ -230,7 +230,7 @@ long c_simulation_vehicle_entity_definition::create_object(long p1, const void *
   {
     ::c_simulation_object_entity_definition::object_setup_placement_data((s_simulation_object_creation_data const *)p2,
         (s_simulation_object_state_data const *)p5, (unsigned long *)(p3), &local);
-    local.model_variant_index = ((const s_simulation_projectile_creation_data *)p2)->owner_player_index;
+    local.variant_name = ((const s_simulation_projectile_creation_data *)p2)->owner_player_index;
     result = object_create_object(
         (s_simulation_object_creation_data const *)p2, (s_simulation_object_state_data const *)p5, (unsigned long *)(p3),
         &local);
@@ -774,8 +774,8 @@ long c_simulation_projectile_entity_definition::create_object(long creation_data
             {
                 long player_index = simulation_game_projectiles_player_index_from_absolute(player_data, creation->owner_player_index);
                 placement.creator_object_index = player->unit_index;
-                placement.player_index = player_index;
-                placement.team_index = player->configuration.host.team_index;
+                placement.creator_player_index = player_index;
+                placement.creator_team_index = player->configuration.host.team_index;
                 placement.damage_owner.set(player->unit_index, player_index, player->configuration.host.team_index);
             }
         }

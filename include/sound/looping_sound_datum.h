@@ -32,24 +32,24 @@ enum e_looping_sound_playback_state
 };
 struct looping_sound_track_datum
 {
-    long sound;
-    unsigned long range_permutation_flags;
-    unsigned long random_seed;
-    c_enum<e_looping_sound_playback_state, char, 0, 7> test_kind;
-    c_enum<e_looping_sound_playback_state, char, 0, 7> check_kind;
+    long primary_sound_index;
+    unsigned long deterministic_range_permutation_flags;
+    unsigned long deterministic_random_seed;
+    c_enum<e_looping_sound_playback_state, char, 0, 7> current_playback_state;
+    c_enum<e_looping_sound_playback_state, char, 0, 7> queued_playback_state;
     unsigned char playing_sound_count;
     signed char applying_fixed_fade;
-    float pitch;
-    float gains[4];
+    float pitch_scale;
+    float override_speaker_gains[4];
 };
 typedef looping_sound_track_datum looping_sound_track;
 STATIC_ASSERT(sizeof(looping_sound_track_datum) == 0x24, looping_sound_track_datum_size);
-STATIC_ASSERT(offsetof(looping_sound_track_datum, test_kind) == 0xc, looping_sound_track_current_offset);
-STATIC_ASSERT(offsetof(looping_sound_track_datum, check_kind) == 0xd, looping_sound_track_queued_offset);
+STATIC_ASSERT(offsetof(looping_sound_track_datum, current_playback_state) == 0xc, looping_sound_track_current_offset);
+STATIC_ASSERT(offsetof(looping_sound_track_datum, queued_playback_state) == 0xd, looping_sound_track_queued_offset);
 
 struct looping_sound_datum                    // 0x124 bytes
 {
-    short salt;
+    short identifier;
     unsigned short playback_flags;
     long definition_index;
     long loop_identifier;
@@ -67,10 +67,10 @@ struct looping_sound_datum                    // 0x124 bytes
     short inner, outer;
     real_decibel outer_cone_gain;
     looping_sound_flags8 state_flags;
-    signed char components;
+    signed char component_sound_count;
     unsigned char last_refresh_state;
     unsigned char flip_flop;
-    long controller;
+    long playback_controller_index;
     long detail_times[12];
     looping_sound_track tracks[4];
 public:

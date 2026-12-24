@@ -35,7 +35,7 @@ public:
 
     bool (*activate)(long object_index);
     void (*deactivate)(long object_index);
-    void (*dispose)(long object_index);                                                     // mover_delete
+    void (*program_delete)(long object_index);                                                     // mover_delete
     e_motor_result (*submit)(long object_index, const c_motor_request *request);
     bool (*update)(long object_index, s_animation_control_data *animation_control);
     e_motor_program (*move)(long object_index, c_motor_request *request);
@@ -48,10 +48,10 @@ public:
         real_orientation *orientations);
     void (*preprocess_root_node_matrix)(long object_index, real_matrix4x3 *matrix);
     void (*reset_program)(long object_index);
-    bool (*state_change)(long object_index, s_animation_state_change_settings *settings);
+    bool (*validate_state_change)(long object_index, s_animation_state_change_settings *settings);
     void (*render_debug)(long object_index);
-    s_motor_task_definition **tasks;
-    short task_count;
+    s_motor_task_definition **m_task_definition_list;
+    short m_num_tasks;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
@@ -61,7 +61,7 @@ typedef char motor_program_definition_from_physics_offset[(sizeof(void *) != 4
     || (offsetof(c_motor_program_definition, fix_transform_from_physics) == 0x28)) ? 1 : -1];
 typedef char motor_program_definition_root_offset[(sizeof(void *) != 4
     || (offsetof(c_motor_program_definition, preprocess_root_node_matrix) == 0x30)) ? 1 : -1];
-typedef char motor_program_definition_tasks_offset[(sizeof(void *) != 4 || (offsetof(c_motor_program_definition, tasks) == 0x40)) ? 1 : -1];
+typedef char motor_program_definition_m_task_definition_list_offset[(sizeof(void *) != 4 || (offsetof(c_motor_program_definition, m_task_definition_list) == 0x40)) ? 1 : -1];
 #endif
 
 #endif // MOTOR_MOTOR_PROGRAM_DEFINITION_H

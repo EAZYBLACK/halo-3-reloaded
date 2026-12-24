@@ -35,7 +35,7 @@ static inline const char *cache_file_mod_layout_error(const s_cache_file_header 
     if (!cache_file_mod_terminated(header.build) || !cache_file_mod_terminated(header.tag_path) ||
         !cache_file_mod_terminated(header.name))
         return "unterminated build, scenario path or name";
-    if (header.file_size < (long)sizeof(header))
+    if (header.size < (long)sizeof(header))
         return "declared size smaller than the cache header";
     if (bytes < 0 || (bytes & 0xfff) != 0)
         return "tag size must be a nonnegative multiple of 4096";
@@ -44,7 +44,7 @@ static inline const char *cache_file_mod_layout_error(const s_cache_file_header 
         // tags_offset is virtual. cache_file_read_ex adds the section's signed delta.
         const long long offset = (long long)header.map_file_offsets[2] + header.tags_offset;
         if (header.map_file_offsets[2] == -1 || offset < (long long)sizeof(header) ||
-            offset + bytes > header.file_size)
+            offset + bytes > header.size)
             return "tag section outside the declared file";
     }
 

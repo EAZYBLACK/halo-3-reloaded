@@ -43,7 +43,7 @@ struct s_muffin_datum
     short identifier;
     unsigned char flags;
     unsigned char muffin_count;
-    s_muffin_piece pieces[32];
+    s_muffin_piece muffins[32];
     long definition_index;
     long object_index;
     float time_accumulator;

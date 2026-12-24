@@ -199,7 +199,7 @@ static bool campaign_seek_seat(long user, long self, const unit_datum *me, const
             if (!unit_can_enter_seat(self, s.unit_index, s.seat_index, &evict, &board, &extra) || evict != NONE)
                 continue;
             object_marker markers[4];
-            short n = internal_object_get_markers_by_string_id(s.unit_index, def->entry_marker_name, markers, 4, false);
+            short n = internal_object_get_markers_by_string_id(s.unit_index, def->entry_marker, markers, 4, false);
             for (short k = 0; k < n && k < 4; ++k) {
                 const real_point3d &m = markers[k].matrix.position;
                 float score = (root == convoy ? 40.0f : 12.0f) + (gunner ? 6.0f : 0.0f) +
@@ -411,10 +411,10 @@ static void campaign_ride(s_bot_brain &b, const unit_datum *me, long self, const
         bot_turn(b, skill, yaw, pitch, !enemy, dt);
     }
     if (shoot && on_target && !leave) {
-        action->primary = 1.0f;
+        action->primary_trigger = 1.0f;
         flags |= 1ul << 18;
     } else {
-        action->primary = 0.0f;
+        action->primary_trigger = 0.0f;
     }
     action->action_flags = 0;
     if (leave && speed < 2.5f && now % 12 == 0) {
@@ -424,15 +424,15 @@ static void campaign_ride(s_bot_brain &b, const unit_datum *me, long self, const
     }
     action->control_context = 1;
     action->control_context_identifier = (unsigned char)(me->unit.control_context_identifier & 0xfu);
-    action->move.x = forward;
-    action->move.y = left;
+    action->throttle.i = forward;
+    action->throttle.j = left;
     action->desired_facing_angles.yaw = b.yaw < 0 ? b.yaw + 2.0f*k_bot_pi : b.yaw;
     if (action->desired_facing_angles.yaw >= 2.0f*k_bot_pi)
         action->desired_facing_angles.yaw = 0.0f;
     action->desired_facing_angles.pitch = b.pitch;
-    action->secondary = 0;
+    action->secondary_trigger = 0;
     action->extra_short = lift;
     action->control_flags = flags;
-    action->zoom = -1;
+    action->desired_zoom_level = -1;
     action->player_velocity_exceeds_motion_sensor_threshold = speed > 1.0f;
 }

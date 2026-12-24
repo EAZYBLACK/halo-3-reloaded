@@ -103,7 +103,7 @@ bool creature_new(long object_index, object_placement_data *placement, bool *out
       creature->creature.ai_state_type = -1;
     }
     if (success) {
-      creature->creature.team = (short)placement->team;
+      creature->creature.team = (short)placement->creator_team_index;
       if (game_is_campaign() && (creature->creature.team == 0 || creature->creature.team == -1))
         creature->creature.team = definition->default_team;
       c_motor_program_state *motor = (c_motor_program_state *)((char *)creature + creature->creature.motor_state.offset);

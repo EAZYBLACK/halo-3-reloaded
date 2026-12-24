@@ -51,7 +51,7 @@ void transport_qos_shutdown(void)
                 data = transport_qos_get_globals().data;
                 index16 = datum_index_to_absolute_index(index);
                 if (index16 < data->first_unallocated) {
-                    datum = (s_transport_qos_attempt *)(data->data + data->element_size * index16);
+                    datum = (s_transport_qos_attempt *)(data->data + data->size * index16);
                     identifier = datum->identifier;
                     if (identifier != 0 && identifier == (index >> 16)) {
                         handle = datum->qos;

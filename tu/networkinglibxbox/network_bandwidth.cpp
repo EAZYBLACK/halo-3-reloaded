@@ -48,10 +48,10 @@ void network_bandwidth_update(void)
   c_network_observer *observer = network_bandwidth_globals.observer;
   if (restricted && !network_bandwidth_globals.in_game) {
     network_bandwidth_globals.in_game = true;
-    observer->m_stream_total_bandwidth_average = -1;
+    observer->m_bandwidth_congestion_bps = -1;
   } else if (!restricted && network_bandwidth_globals.in_game) {
     network_bandwidth_globals.in_game = false;
-    observer->m_stream_total_bandwidth_average = -1;
+    observer->m_bandwidth_congestion_bps = -1;
   }
   if (tracking && !network_bandwidth_globals.tracking) {
     if (network_bandwidth_globals.initialized) {
@@ -94,7 +94,7 @@ void network_bandwidth_notify_live_service_qos_measurement(const s_transport_qos
     ::network_bandwidth_update_estimate();
     if (network_bandwidth_globals.estimate_based_on_measurement &&
         (int64)transport_qos_result->bandwidth_upstream_bps >
-            (int64)network_bandwidth_globals.estimated_bps + (int64)network_bandwidth_globals.configuration->dispute_margin)
+            (int64)network_bandwidth_globals.estimated_bps + (int64)network_bandwidth_globals.configuration->bandwidth_dispute_threshold_bps)
     {
       network_bandwidth_globals.history->disputes++;
       ::network_bandwidth_update_estimate();
@@ -111,7 +111,7 @@ long network_bandwidth_compute_average(long sample_count, const long *samples)
 
     long sorted[128];
     long sorted_count;
-    long trim_count = (long)((float)sample_count * network_bandwidth_globals.configuration->trim_fraction);
+    long trim_count = (long)((float)sample_count * network_bandwidth_globals.configuration->bandwidth_outlier_discard_fraction);
     if (trim_count > 0) {
         sorted_count = 0;
         for (long sample_index = 0; sample_index < sample_count; sample_index++) {
@@ -155,12 +155,12 @@ static __forceinline long network_bandwidth_system_time() {
 
 static __forceinline bool network_bandwidth_sample_get(c_network_observer *observer, float *ratio, long *first, long *second) {
   bool result = false;
-  if (observer->m_stream_peak_bandwidth_bps != -1 && observer->m_stream_total_bandwidth_average != -1 &&
-      observer->m_bandwidth_probe_counts[1] + observer->m_bandwidth_probe_counts[0] > 0) {
-    *first = observer->m_stream_peak_bandwidth_bps;
-    *second = observer->m_stream_total_bandwidth_average;
+  if (observer->m_bandwidth_maximum_throughput_bps != -1 && observer->m_bandwidth_congestion_bps != -1 &&
+      observer->m_bandwidth_satiation_count[1] + observer->m_bandwidth_satiation_count[0] > 0) {
+    *first = observer->m_bandwidth_maximum_throughput_bps;
+    *second = observer->m_bandwidth_congestion_bps;
     result = true;
-    *ratio = (float)observer->m_bandwidth_probe_counts[1] / (float)(observer->m_bandwidth_probe_counts[1] + observer->m_bandwidth_probe_counts[0]);
+    *ratio = (float)observer->m_bandwidth_satiation_count[1] / (float)(observer->m_bandwidth_satiation_count[1] + observer->m_bandwidth_satiation_count[0]);
   }
   return result;
 }
@@ -174,8 +174,8 @@ void network_bandwidth_tracking_end(void)
   if (network_bandwidth_globals.tracking) {
     if (network_bandwidth_sample_get(network_bandwidth_globals.observer, &ratio, &first, &second) && network_bandwidth_globals.history) {
       long start = network_bandwidth_globals.tracking_start_timestamp;
-      bool due = (long)((unsigned long)network_bandwidth_system_time() - (unsigned long)start) >= network_bandwidth_globals.configuration->interval;
-      bool low = ratio < network_bandwidth_globals.configuration->ratio;
+      bool due = (long)((unsigned long)network_bandwidth_system_time() - (unsigned long)start) >= network_bandwidth_globals.configuration->bandwidth_tracking_minimum_duration_msec;
+      bool low = ratio < network_bandwidth_globals.configuration->bandwidth_tracking_maximum_satiation;
       if (due && !low && (first < network_bandwidth_globals.estimated_bps || second < network_bandwidth_globals.estimated_bps))
         due = false;
       if (due) {
@@ -201,16 +201,16 @@ void network_bandwidth_tracking_end(void)
 
 static __forceinline void network_bandwidth_set_estimated_bandwidth(c_network_observer *observer, long bandwidth, bool estimated)
 {
-  if (!observer->m_bandwidth_locked) {
+  if (!observer->m_allow_bandwidth_estimate_override) {
     if (bandwidth == -1) {
-      observer->m_bandwidth_bps = 0x200000; // Conservative 2 Mbps default until measured (still 16p-capable, avoids fake 16 Mbps)
-      observer->m_stream_low_bandwidth = true;
+      observer->m_bandwidth_estimated_bps = 0x200000; // Conservative 2 Mbps default until measured (still 16p-capable, avoids fake 16 Mbps)
+      observer->m_bandwidth_estimate_reliable = true;
     } else {
-      observer->m_bandwidth_bps = MIN(MAX(bandwidth, observer->m_configuration->minimum_bandwidth_bps), 0x1000000);
-      observer->m_stream_low_bandwidth = estimated;
+      observer->m_bandwidth_estimated_bps = MIN(MAX(bandwidth, observer->m_configuration->minimum_bandwidth_bps), 0x1000000);
+      observer->m_bandwidth_estimate_reliable = estimated;
     }
     observer->reset_bandwidth();
-    observer->m_bandwidth_locked = false;
+    observer->m_allow_bandwidth_estimate_override = false;
   }
 }
 
@@ -221,26 +221,26 @@ void network_bandwidth_update_estimate(void)
   bool estimated = false;
   if (network_bandwidth_globals.history && network_bandwidth_globals.online_network_environment) {
     long good = 0, unsafe = 0, qos = 0;
-    if (network_bandwidth_globals.history->measurement_count >= network_bandwidth_globals.configuration->minimum_measurements) {
+    if (network_bandwidth_globals.history->measurement_count >= network_bandwidth_globals.configuration->bandwidth_minimum_measurement_count) {
       good = network_bandwidth_compute_average(network_bandwidth_globals.history->measurement_count, network_bandwidth_globals.history->bandwidth_measurement_successful_bps);
       unsafe = network_bandwidth_compute_average(network_bandwidth_globals.history->measurement_count, network_bandwidth_globals.history->unsafe);
     }
     if (network_bandwidth_globals.history->qos_count > 0)
       qos = network_bandwidth_compute_average(network_bandwidth_globals.history->qos_count, network_bandwidth_globals.history->qos);
     if (good > 0) {
-      int64 safe_unsafe = (int64)unsafe - (int64)network_bandwidth_globals.configuration->safety_margin;
+      int64 safe_unsafe = (int64)unsafe - (int64)network_bandwidth_globals.configuration->bandwidth_safety_margin_bps;
       long safe_unsafe_bps = safe_unsafe > 0x7fffffff ? 0x7fffffff : (long)safe_unsafe;
       bandwidth = (good <= safe_unsafe_bps ? good : safe_unsafe_bps);
-      bandwidth = MAX(bandwidth, network_bandwidth_globals.configuration->minimum_bandwidth);
+      bandwidth = MAX(bandwidth, network_bandwidth_globals.configuration->bandwidth_minimum_known_good_bps);
       estimated = true;
-      if (qos > bandwidth && network_bandwidth_globals.history->disputes > network_bandwidth_globals.configuration->dispute_threshold) {
-        long excess = network_bandwidth_globals.history->disputes - network_bandwidth_globals.configuration->dispute_threshold;
-        int64 disputed_64 = (int64)bandwidth + (int64)excess * (int64)network_bandwidth_globals.configuration->dispute_increment;
+      if (qos > bandwidth && network_bandwidth_globals.history->disputes > network_bandwidth_globals.configuration->bandwidth_dispute_minimum_count) {
+        long excess = network_bandwidth_globals.history->disputes - network_bandwidth_globals.configuration->bandwidth_dispute_minimum_count;
+        int64 disputed_64 = (int64)bandwidth + (int64)excess * (int64)network_bandwidth_globals.configuration->bandwidth_dispute_increase_bps;
         long disputed = disputed_64 > (int64)qos ? qos : (disputed_64 > 0x7fffffff ? 0x7fffffff : (long)disputed_64);
         bandwidth = disputed;
       }
     } else if (qos > 0) {
-      bandwidth = MAX(qos, network_bandwidth_globals.configuration->minimum_bandwidth);
+      bandwidth = MAX(qos, network_bandwidth_globals.configuration->bandwidth_minimum_known_good_bps);
     }
   }
   if (bandwidth != -1)

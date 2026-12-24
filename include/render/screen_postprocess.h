@@ -25,21 +25,21 @@ public:
 
     struct s_settings
     {
-        union { bool resolve_hdr; bool enabled; };
-        long display_alpha;
-        long accum;
-        long bloom_source;
-        long accum_filter;
-        long bloom_mode;
-        long bling;
-        bool persist;
-        long display;
-        float postprocess_exposure;
-        bool debug;
-        bool tone_curve;
-        float tone_curve_white_point;
-        unsigned char auto_exposure_lock;
-        long debug_mode;
+        bool m_postprocess;
+        long m_display_alpha;
+        long m_accum;
+        long m_bloom_source;
+        long m_accum_filter;
+        long m_bloom;
+        long m_bling;
+        bool m_persist;
+        long m_downsample;
+        float m_postprocess_exposure;
+        bool m_allow_debug_display;
+        bool m_tone_curve;
+        float m_tone_curve_white_point;
+        unsigned char m_auto_exposure_lock;
+        long m_debug_mode;
     };
 
     static s_settings x_editable_settings;

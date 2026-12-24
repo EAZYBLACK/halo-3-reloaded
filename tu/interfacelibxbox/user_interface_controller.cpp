@@ -105,8 +105,8 @@ typedef char ui_banhammer_activity_offset[(offsetof(s_network_banhammer_controll
 
 static __forceinline bool user_interface_controller_voice_communications(const c_controller_interface *controller, bool *friends_only)
 {
-  bool voice_enabled = (bool)(_rotl((unsigned long)controller->flags, 26) & 1);
-  bool chat_enabled = (bool)(_rotl((unsigned long)controller->flags, 27) & 1);
+  bool voice_enabled = (bool)(_rotl((unsigned long)controller->m_state_flags, 26) & 1);
+  bool chat_enabled = (bool)(_rotl((unsigned long)controller->m_state_flags, 27) & 1);
   *friends_only = voice_enabled;
   return voice_enabled || chat_enabled;
 }
@@ -130,7 +130,7 @@ static __forceinline long controller_next(long index)
 namespace {
 static __forceinline const wchar_t *controller_display_name(const c_controller_interface *controller)
 {
-  return controller->display_name;
+  return controller->m_display_name;
 }
 }
 
@@ -150,7 +150,7 @@ bool dpad_button_tabbed(e_controller_index controller_index, unsigned char butto
 
 static __forceinline bool user_interface_controller_is_unsigned_in_user(const c_controller_interface *controller)
 {
-  return (_rotl(controller->flags, 30) & 1) != 0;
+  return (_rotl(controller->m_state_flags, 30) & 1) != 0;
 }
 
 extern "C" long controller_index_from_user_index(long user_index)
@@ -162,7 +162,7 @@ extern "C" long controller_index_from_user_index(long user_index)
       c_controller_interface *controller = controller_get((e_controller_index)index);
       bool active = ((const c_controller_interface *)controller)->is_signed_in_to_machine() ||
                     user_interface_controller_is_unsigned_in_user(controller);
-      if (active && controller->user_index == user_index)
+      if (active && controller->m_user_index == user_index)
         break;
     }
     result = index;
@@ -240,7 +240,7 @@ void user_interface_set_last_campaign_level(e_campaign_id campaign_id, e_map_id 
   s_gui_game_setup_storage *last_game_setup = reinterpret_cast<s_gui_game_setup_storage *>(last_game_setup_storage);
   last_game_setup->multiplayer_settings.s_gui_game_setup_storage::s_multiplayer_settings::s_multiplayer_settings();
   last_game_setup->map_editor_settings.map_variant.c_map_variant::c_map_variant();
-  last_game_setup->theater_settings.options.game_options::game_options();
+  last_game_setup->theater_settings.game_options.game_options::game_options();
   global_preferences_get_last_game_setup(last_game_setup);
   last_game_setup->campaign_settings.campaign_id = campaign_id;
   last_game_setup->campaign_settings.map_id = map_id;
@@ -254,7 +254,7 @@ void user_interface_set_last_campaign_level(e_campaign_id campaign_id, e_map_id 
 
 static __forceinline bool user_interface_controller_is_allowed_communications(const c_controller_interface *controller, bool *friends_only)
 {
-  short flags = (short)((const c_controller_interface *)controller)->flags;
+  short flags = (short)((const c_controller_interface *)controller)->m_state_flags;
   *friends_only = (bool)(_rotl(flags, 26) & 1);
   bool allowed = (bool)(_rotl(flags, 26) & 1) || (bool)(_rotl(flags, 27) & 1);
   return allowed;
@@ -262,10 +262,10 @@ static __forceinline bool user_interface_controller_is_allowed_communications(co
 
 static __forceinline unsigned long user_interface_controller_get_ban_flags(e_controller_index controller_index)
 {
-  s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controllers[controller_index];
+  s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[controller_index];
   unsigned long result = 0;
   if (controller->flags & 1)
-    result = controller->ban_flags | g_network_banhammer_globals.ban_flags;
+    result = controller->ban_flags | g_network_banhammer_globals.machine_ban_flags;
   return result;
 }
 
@@ -529,7 +529,7 @@ extern "C" {
 
 static __forceinline void input_abstraction_get_input_state(e_controller_index controller_index, s_game_input_state **input_state)
 {
-  *input_state = &input_abstraction_globals.input_states[controller_index];
+  *input_state = &input_abstraction_globals.input_state[controller_index];
 }
 
 static __forceinline long event_manager_sign(long value)
@@ -564,65 +564,65 @@ void event_manager_update(unsigned long milliseconds)
     point2d vector = { 0 };
     bool input_ignored = false;
     if (!input_ignored) {
-      if (input_state->buttons[k_ui_button_a].down_frames() == 1) {
+      if (input_state->abstract_gamepad_buttons[k_ui_button_a].down_frames() == 1) {
         event_manager_button_pressed(controller_index, k_ui_button_a);
-      } else if (input_state->buttons[k_ui_button_b].down_frames() == 1) {
+      } else if (input_state->abstract_gamepad_buttons[k_ui_button_b].down_frames() == 1) {
         event_manager_button_pressed(controller_index, k_ui_button_b);
-      } else if (input_state->buttons[k_ui_button_x].down_frames() == 1) {
+      } else if (input_state->abstract_gamepad_buttons[k_ui_button_x].down_frames() == 1) {
         event_manager_button_pressed(controller_index, k_ui_button_x);
-      } else if (input_state->buttons[k_ui_button_y].down_frames() == 1) {
+      } else if (input_state->abstract_gamepad_buttons[k_ui_button_y].down_frames() == 1) {
         event_manager_button_pressed(controller_index, k_ui_button_y);
-      } else if (input_state->buttons[k_ui_button_left_shoulder].down_frames() == 1) {
+      } else if (input_state->abstract_gamepad_buttons[k_ui_button_left_shoulder].down_frames() == 1) {
         event_manager_button_pressed(controller_index, k_ui_button_left_shoulder);
-      } else if (input_state->buttons[k_ui_button_right_shoulder].down_frames() == 1) {
+      } else if (input_state->abstract_gamepad_buttons[k_ui_button_right_shoulder].down_frames() == 1) {
         event_manager_button_pressed(controller_index, k_ui_button_right_shoulder);
-      } else if (input_state->buttons[k_ui_button_start].down_frames() == 1) {
+      } else if (input_state->abstract_gamepad_buttons[k_ui_button_start].down_frames() == 1) {
         event_manager_button_pressed(controller_index, k_ui_button_start);
-      } else if (input_state->buttons[k_ui_button_back].down_frames() == 1) {
+      } else if (input_state->abstract_gamepad_buttons[k_ui_button_back].down_frames() == 1) {
         event_manager_button_pressed(controller_index, k_ui_button_back);
-      } else if (input_state->buttons[k_ui_button_left_trigger].down_frames() == 1) {
+      } else if (input_state->abstract_gamepad_buttons[k_ui_button_left_trigger].down_frames() == 1) {
         event_manager_button_pressed(controller_index, k_ui_button_left_trigger);
-      } else if (input_state->buttons[k_ui_button_right_trigger].down_frames() == 1) {
+      } else if (input_state->abstract_gamepad_buttons[k_ui_button_right_trigger].down_frames() == 1) {
         event_manager_button_pressed(controller_index, k_ui_button_right_trigger);
-      } else if (input_state->buttons[k_ui_button_left_thumb].down_frames() == 1) {
+      } else if (input_state->abstract_gamepad_buttons[k_ui_button_left_thumb].down_frames() == 1) {
         event_manager_button_pressed(controller_index, k_ui_button_left_thumb);
-      } else if (input_state->buttons[k_ui_button_right_thumb].down_frames() == 1) {
+      } else if (input_state->abstract_gamepad_buttons[k_ui_button_right_thumb].down_frames() == 1) {
         event_manager_button_pressed(controller_index, k_ui_button_right_thumb);
       } else {
         stop = false;
-        if (input_state->thumbsticks[0].x != 0 || input_state->thumbsticks[0].y != 0) {
-          vector.x = event_manager_abs(input_state->thumbsticks[0].x) >= 15000 ? input_state->thumbsticks[0].x : 0;
-          vector.y = event_manager_abs(input_state->thumbsticks[0].y) >= 15000 ? input_state->thumbsticks[0].y : 0;
+        if (input_state->abstract_sticks[0].x != 0 || input_state->abstract_sticks[0].y != 0) {
+          vector.x = event_manager_abs(input_state->abstract_sticks[0].x) >= 15000 ? input_state->abstract_sticks[0].x : 0;
+          vector.y = event_manager_abs(input_state->abstract_sticks[0].y) >= 15000 ? input_state->abstract_sticks[0].y : 0;
         }
         if (vector.x == 0 && vector.y == 0) {
           long direction_count = 0;
           if (dpad_button_tabbed(_controller1,
-                  input_state->buttons[k_ui_button_dpad_up].down_frames(),
-                  input_state->buttons[k_ui_button_dpad_up].down_msec())) {
+                  input_state->abstract_gamepad_buttons[k_ui_button_dpad_up].down_frames(),
+                  input_state->abstract_gamepad_buttons[k_ui_button_dpad_up].down_msec())) {
             vector.x = 0;
             vector.y = 1;
             component = (e_controller_component)k_ui_component_dpad_up;
             direction_count++;
           }
           if (dpad_button_tabbed(_controller1,
-                  input_state->buttons[k_ui_button_dpad_down].down_frames(),
-                  input_state->buttons[k_ui_button_dpad_down].down_msec())) {
+                  input_state->abstract_gamepad_buttons[k_ui_button_dpad_down].down_frames(),
+                  input_state->abstract_gamepad_buttons[k_ui_button_dpad_down].down_msec())) {
             vector.x = 0;
             vector.y = -1;
             component = (e_controller_component)k_ui_component_dpad_down;
             direction_count++;
           }
           if (dpad_button_tabbed(_controller0,
-                  input_state->buttons[k_ui_button_dpad_right].down_frames(),
-                  input_state->buttons[k_ui_button_dpad_right].down_msec())) {
+                  input_state->abstract_gamepad_buttons[k_ui_button_dpad_right].down_frames(),
+                  input_state->abstract_gamepad_buttons[k_ui_button_dpad_right].down_msec())) {
             vector.x = 1;
             vector.y = 0;
             component = (e_controller_component)k_ui_component_dpad_right;
             direction_count++;
           }
           if (dpad_button_tabbed(_controller0,
-                  input_state->buttons[k_ui_button_dpad_left].down_frames(),
-                  input_state->buttons[k_ui_button_dpad_left].down_msec())) {
+                  input_state->abstract_gamepad_buttons[k_ui_button_dpad_left].down_frames(),
+                  input_state->abstract_gamepad_buttons[k_ui_button_dpad_left].down_msec())) {
             vector.x = -1;
             vector.y = 0;
             component = (e_controller_component)k_ui_component_dpad_left;
@@ -644,9 +644,9 @@ void event_manager_update(unsigned long milliseconds)
           event_manager_tab((e_gamepad_stick)k_ui_left_stick, controller_index, &vector, milliseconds, component);
           g_event_manager_tab_active[controller] = false;
         }
-        if (input_state->thumbsticks[1].x != 0 || input_state->thumbsticks[1].y != 0) {
-          vector.x = event_manager_abs(input_state->thumbsticks[1].x) >= 15000 ? input_state->thumbsticks[1].x : 0;
-          vector.y = event_manager_abs(input_state->thumbsticks[1].y) >= 15000 ? input_state->thumbsticks[1].y : 0;
+        if (input_state->abstract_sticks[1].x != 0 || input_state->abstract_sticks[1].y != 0) {
+          vector.x = event_manager_abs(input_state->abstract_sticks[1].x) >= 15000 ? input_state->abstract_sticks[1].x : 0;
+          vector.y = event_manager_abs(input_state->abstract_sticks[1].y) >= 15000 ? input_state->abstract_sticks[1].y : 0;
           if (vector.x != 0 || vector.y != 0) {
             event_manager_tab((e_gamepad_stick)k_ui_right_stick, controller_index, &vector, milliseconds, component);
             event_manager_stick_moved(controller_index, &vector, component);
@@ -692,15 +692,15 @@ static __forceinline bool user_interface_controller_user_valid(long user_index)
 static __forceinline unsigned long user_interface_controller_cheats(e_controller_index index)
 {
   unsigned long result = 0;
-  s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controllers[index];
+  s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[index];
   if (controller->flags & 1)
-    result = g_network_banhammer_globals.controllers[index].cheats | g_network_banhammer_globals.cheats;
+    result = g_network_banhammer_globals.controller_data[index].cheats | g_network_banhammer_globals.machine_cheat_flags;
   return result;
 }
 static __forceinline long user_interface_controller_repeated_play(e_controller_index index)
 {
   long result = 0;
-  s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controllers[index];
+  s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[index];
   if (controller->flags & 1)
     result = controller->repeated_play_coefficient;
   return result;
@@ -708,7 +708,7 @@ static __forceinline long user_interface_controller_repeated_play(e_controller_i
 static __forceinline bool user_interface_controller_growth_banned(e_controller_index index)
 {
   bool result = 0;
-  s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controllers[index];
+  s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[index];
   if (controller->flags & 1)
     result = (controller->flags >> 1) & 1;
   return result;
@@ -743,8 +743,8 @@ void user_interface_controller_get_player_configuration(
     memset(result, 0, sizeof(result->client.name));
     user_interface_controller_name_copy(result->client.name, controller_display_name(controller));
     profile->get_player_appearance(&result->client.appearance);
-    result->client.gamer_zone = profile->gamer_zone;
-    result->client.gamer_region = profile->gamer_region;
+    result->client.gamer_zone = profile->m_gamer_zone;
+    result->client.gamer_region = profile->m_gamer_region;
     memcpy(&result->client.is_griefer, &ui_controller->griefer, sizeof(result->client.is_griefer));
     result->client.campaign_difficulty_completed = (unsigned char)calculate_campaign_completion(profile);
     result->client.hopper_access_flags = ui_controller->hopper_access_flags;
@@ -757,7 +757,7 @@ void user_interface_controller_get_player_configuration(
       result->client.bungienet_user = (long)((unsigned long)result->client.bungienet_user | 0x80000000ul);
     else
       result->client.bungienet_user = (long)((unsigned long)result->client.bungienet_user & 0x7ffffffful);
-    result->client.is_controller_attached = ((c_controller_interface *)controller)->flags & 1;
+    result->client.is_controller_attached = ((c_controller_interface *)controller)->m_state_flags & 1;
     result->client.user_selected_team_index = -1;
     memcpy(&result->client.desires_veto, &ui_controller->desires_veto, sizeof(result->client.desires_veto));
     memcpy(&result->client.desires_rematch, &ui_controller->desires_rematch, sizeof(result->client.desires_rematch));
@@ -771,8 +771,8 @@ void user_interface_controller_get_player_configuration(
 static __forceinline bool user_interface_controller_progress_test(const c_player_profile_interface *profile, long table, long level, long difficulty)
 {
   bool result = false;
-  if ((level == -1 || level >= 0 && level < sizeof(profile->campaign.map_difficulties_completed[table])) && difficulty >= 0 && difficulty < 4)
-    result = level != -1 ? (profile->campaign.map_difficulties_completed[table][level] & (1 << difficulty)) != 0 : false;
+  if ((level == -1 || level >= 0 && level < sizeof(profile->m_campaign.map_difficulties_completed[table])) && difficulty >= 0 && difficulty < 4)
+    result = level != -1 ? (profile->m_campaign.map_difficulties_completed[table][level] & (1 << difficulty)) != 0 : false;
   return result;
 }
 

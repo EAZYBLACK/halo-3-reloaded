@@ -183,7 +183,7 @@ void c_gui_location_manager::update()
         return;
 #if defined(__clang__)
     // The port places each global on its own, so the networking globals are not 0x120 below the progress.
-    if (g_user_interface_networking_globals.start_pending)
+    if (g_user_interface_networking_globals.start_game_when_ready)
 #else
     // match: 0x9bfb0: start_pending is tested at -0x120 off the matchmaking-progress base the function keeps for the later
     // progress copy; naming the global loads a second base and moves the save range from r26 to r27.
@@ -236,7 +236,7 @@ void c_gui_location_manager::update()
                 if (tls_game_globals()->options.game_mode != 3 && (current_location == 4 || network_location == 1))
                 {
                     main_menu_launch();
-                    m_main_menu_launch_pending = true;
+                    m_show_postgame_stats = true;
                 }
                 else
                 {
@@ -244,10 +244,10 @@ void c_gui_location_manager::update()
                     {
                         g_online_file_manager.stop();
                     }
-                    else if (g_online_file_manager.m_buffer != 0 && !g_online_file_manager.m_active)
+                    else if (g_online_file_manager.m_compression_scratch_buffer != 0 && !g_online_file_manager.m_running)
                     {
-                        g_online_file_manager.m_active = true;
-                        g_online_file_manager.m_refresh_queue = true;
+                        g_online_file_manager.m_running = true;
+                        g_online_file_manager.m_upload_directory_dirty = true;
                         g_online_file_manager.m_active_transfer_tracker.m_need_refresh = true;
                         ++g_online_file_manager.m_active_transfer_tracker.m_file_share_changed_dirty_token;
                     }

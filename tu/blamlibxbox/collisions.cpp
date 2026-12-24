@@ -423,7 +423,7 @@ static __forceinline bool collisions_object_is_boarding(long index)
             const object_datum *parent = object_get(unit->parent_object_index);
             const unit_definition *definition = TAG_GET('unit', unit_definition, parent->definition_index);
             const unit_seat *seat = &((const unit_seat *)definition->seats.address)[((const unit_datum *)unit)->unit.parent_seat_index];
-            result = seat->index != -1;
+            result = seat->boarding_seat != -1;
         }
     }
     return result;
@@ -971,8 +971,8 @@ extern "C" c_global_material_type collision_calculate_structure_global_material_
             if (c_geometry_sampler::geometry_test_collision_result(structure_bsp_index, -1, instance_index,
                     surface_index, position, true, false, on_surface, test_result)) {
                 real_point2d texcoord;
-                texcoord.x = test_result.texcoord.x;
-                texcoord.y = test_result.texcoord.y;
+                texcoord.x = test_result.m_surface_uv.x;
+                texcoord.y = test_result.m_surface_uv.y;
                 real_argb_color color;
                 float best_weight = 0.0f;
                 short best_material = k_global_material_type_invalid.m_index;
@@ -1537,7 +1537,7 @@ inline void collision_bsp_test_context_initialize(long structure_bsp_index, s_co
 {
     context->structure_bsp_index = structure_bsp_index;
     const scenario_structure_bsp_reference *reference =
-        &((const scenario_structure_bsp_reference *)global_scenario->structure_bsps.address)[structure_bsp_index];
+        &((const scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[structure_bsp_index];
     const s_structure_bsp_resource *first = &((structure_bsp *)
         tag_get('sbsp', reference->structure_bsp.index))->resource;
     context->structure_bsp = (structure_bsp *)tag_get('sbsp', reference->structure_bsp.index);
@@ -1626,7 +1626,7 @@ static __forceinline bool collisions_ground_plane_cluster_mark(s_cluster_referen
 static __forceinline const structure_bsp *collisions_ground_plane_structure_bsp_get(long structure_bsp_index)
 {
     const scenario_structure_bsp_reference *reference =
-        &((const scenario_structure_bsp_reference *)global_scenario->structure_bsps.address)[structure_bsp_index];
+        &((const scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[structure_bsp_index];
     return (const structure_bsp *)global_tag_instances[(unsigned short)reference->structure_bsp.index].definition;
 }
 
@@ -1806,7 +1806,7 @@ static __forceinline bool collisions_object_mark(long object_index)
 
 static __forceinline long collisions_cluster_partition_get_next_datum(const cluster_partition *partition, long *iterator)
 {
-    const s_data_array *array = partition->data;
+    const s_data_array *array = partition->data_reference_data;
     long datum_index;
     if (*iterator != -1) {
         long datum_size = array->size;
@@ -1978,7 +1978,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ex
             const structure_bsp *structure_bsp = global_structure_bsp_get(structure_bsp_index);
             const collision_bsp *bsp = collisions_global_bsp_get(structure_bsp_index);
             const s_collision_materials_extant_flags *materials
-                = (const s_collision_materials_extant_flags *)&g_structure_seam_globals->bsp_seam_flags[structure_bsp_index];
+                = (const s_collision_materials_extant_flags *)&g_structure_seam_globals->collision_materials_extant_flags[structure_bsp_index];
             const s_breakable_surface_set *sets = breakable_surface_get_default_set(structure_bsp_index);
             short set_count = (short)global_structure_bsp_get(structure_bsp_index)->breakable_surfaces.count;
             if (collision_bsp_test_vector(bsp_flags, bsp, materials, set_count, sets,

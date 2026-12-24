@@ -123,7 +123,7 @@ extern "C" void game_engine_parse_utf_character(wchar_t *buffer)
     int remainder;
 
     c_static_wchar_string<256> time_text;
-    seconds = tls_game_engine_globals()->timer_seconds;
+    seconds = tls_game_engine_globals()->round_timer_in_seconds;
     if (seconds <= 0)
         seconds = 0;
     c_static_wchar_string<256> minutes_text;

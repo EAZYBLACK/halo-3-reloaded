@@ -18,21 +18,21 @@ struct s_game_preferences_snapshot
 };
 struct s_global_preferences_data
 {
-    __forceinline s_global_preferences_data() : mode_settings(s_gui_game_setup_storage::_file_image) {}
+    __forceinline s_global_preferences_data() : last_game_setup(s_gui_game_setup_storage::_file_image) {}
 
     long version;
     long last_language;
-    long font_language;
-    s_file_last_modification_date font_modification_date;
-    long map_count;
+    long last_font_language;
+    s_file_last_modification_date fonts_modification_date;
+    long build_number;
     long betrayal_count;
-    long ejection_count;
-    long last_menu_selection;
-    s_gui_game_setup_storage mode_settings;
-    e_gui_network_session_advertisement_mode xbox_live_private_privacy_setting;
-    long brightness_setting;
+    long eviction_count;
+    long last_main_menu_item;
+    s_gui_game_setup_storage last_game_setup;
+    e_gui_network_session_advertisement_mode last_xbox_live_private_privacy_setting;
+    long display_brightness;
     long subtitle_setting;
-    long saved_game_file_name_counters[14];
+    long saved_game_unique_name_numeral_seed[14];
 };
 struct s_game_preferences_file_image
 {
@@ -53,7 +53,7 @@ struct s_global_preferences
     c_synchronized_long io_completion;
     bool async_write_pending;
 };
-typedef char preferences_map_count_offset[(offsetof(s_global_preferences_data, map_count) == 0x14) ? 1 : -1];
+typedef char preferences_build_number_offset[(offsetof(s_global_preferences_data, build_number) == 0x14) ? 1 : -1];
 typedef char preferences_data_size[(sizeof(s_global_preferences_data) == 0x2c190) ? 1 : -1];
 typedef char preferences_file_data_offset[(offsetof(s_game_preferences_file_image, data) == 0x18) ? 1 : -1];
 typedef char preferences_file_size[(sizeof(s_game_preferences_file_image) == 0x2d000) ? 1 : -1];

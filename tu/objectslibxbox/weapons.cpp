@@ -389,7 +389,7 @@ static __forceinline float real_floor(float value)
 }
 static __forceinline bool campaign_skull_available(long flavor)
 {
-    unsigned long skulls = game_is_campaign() ? tls_game_globals()->options.active_skulls : 0;
+    unsigned long skulls = game_is_campaign() ? tls_game_globals()->options.campaign_active_primary_skulls : 0;
     return ((skulls >> flavor) & 1) != 0;
 }
 

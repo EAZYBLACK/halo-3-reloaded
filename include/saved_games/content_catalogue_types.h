@@ -29,20 +29,20 @@ public:
     void dispose();
     __forceinline void initialize(long controller_index);
 public:
-    __forceinline s_data_array *get_personal_storage_link() { return m_data; }
-    __forceinline const s_content_item *get_content_item_for_deletion() const { return &m_item_for_deletion; }
+    __forceinline s_data_array *get_personal_storage_link() { return m_content_item_data_array; }
+    __forceinline const s_content_item *get_content_item_for_deletion() const { return &m_content_item_to_delete; }
     __forceinline e_controller_index get_controller_index() const { return (e_controller_index)m_controller_index; }
     __forceinline c_content_item_overlapped_task *get_content_item_task() { return &m_content_item_task; }
     __forceinline void block_until_finished(const s_content_item *item, bool first, bool second)
     { content_catalogue_block_until_finished(this, item, first, second); }
     long m_controller_index;
-    s_data_array *m_data;
-    s_content_item *m_items;
-    s_content_item m_item_for_deletion;
+    s_data_array *m_content_item_data_array;
+    s_content_item *m_content_item_array;
+    s_content_item m_content_item_to_delete;
     c_content_item_overlapped_task m_content_item_task;
     c_content_enumeration_overlapped_task m_enumeration_task;
-    long last_content_index;
-    c_synchronized_long m_lock;
+    long m_enumeration_metadata_task;
+    c_synchronized_long m_enumeration_metadata_complete;
     c_content_catalogue_flags m_flags;
 };
 struct s_content_catalogues_base {
@@ -65,7 +65,7 @@ typedef char content_catalogue_enumeration_task_offset_check[
     (sizeof(void *) != 4 || ((offsetof(c_content_catalogue, m_enumeration_task) == 0x268))) ? 1 : -1];
 typedef char content_catalogues_catalogues_offset_check[(offsetof(s_content_catalogues, catalogues) == 8) ? 1 : -1];
 typedef char content_catalogue_size_check[(sizeof(void *) != 4 || ((sizeof(c_content_catalogue) == 0x2a0))) ? 1 : -1];
-typedef char content_catalogue_last_content_offset_check[(sizeof(void *) != 4 || ((offsetof(c_content_catalogue, last_content_index) == 0x290))) ? 1 : -1];
+typedef char content_catalogue_last_content_offset_check[(sizeof(void *) != 4 || ((offsetof(c_content_catalogue, m_enumeration_metadata_task) == 0x290))) ? 1 : -1];
 typedef char content_catalogue_flags_offset_check[(sizeof(void *) != 4 || ((offsetof(c_content_catalogue, m_flags) == 0x298))) ? 1 : -1];
 
 

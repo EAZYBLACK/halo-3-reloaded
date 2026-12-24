@@ -87,14 +87,14 @@ static __forceinline void network_message_queue_begin_writing(c_bitstream *packe
     long zero = 0;
     packet->m_data_size_alignment = 1;
     packet->m_state = 1;
-    packet->m_current.next_data = packet->m_data;
-    packet->m_current.current_stream_bit_position = zero;
-    packet->m_current.current_memory_bit_position = zero;
+    packet->m_bitstream_data.next_data = packet->m_data;
+    packet->m_bitstream_data.current_stream_bit_position = zero;
+    packet->m_bitstream_data.current_memory_bit_position = zero;
     packet->m_position_stack_depth = zero;
     packet->m_data_error_detected = (bool)zero;
     packet->m_potential_bit_position = zero;
-    packet->m_current.window = zero;
-    packet->m_current.window_bits_used = zero;
+    packet->m_bitstream_data.window = zero;
+    packet->m_bitstream_data.window_bits_used = zero;
     packet->m_number_of_bits_rewound = zero;
     packet->m_number_of_position_resets = zero;
 }
@@ -451,7 +451,7 @@ static __forceinline void network_message_queue_free_incoming_block(void *block)
     heap = NETWORK_MESSAGE_QUEUE_HEAP;
     heap->m_rockall_front_end->Delete(block, -1);
     if (block != 0)
-        --heap->m_allocation_count;
+        --heap->m_extant_allocation_count;
 }
 
 bool c_network_message_queue::retrieve_message(
@@ -646,15 +646,15 @@ bool c_network_message_queue::write_to_packet(long packet_sequence_number, c_bit
                         packet->write_bool("completes-message", false);
                     }
                     packet->write_raw_data("payload", fragment->payload, fragment->bits);
-                    if ((packet->m_data_size_bytes << 3) - packet->m_current.window_bits_used -
-                            packet->m_current.current_stream_bit_position <
+                    if ((packet->m_data_size_bytes << 3) - packet->m_bitstream_data.window_bits_used -
+                            packet->m_bitstream_data.current_stream_bit_position <
                         must_leave_space_bits + 2)
                     {
                         if (previous_sequence == -1)
                             m_connection_lost = true;
                         result = true;
                         --packet->m_position_stack_depth;
-                        XMemCpy(&packet->m_current, &packet->m_position_stack[packet->m_position_stack_depth], sizeof(packet->m_current));
+                        XMemCpy(&packet->m_bitstream_data, &packet->m_position_stack[packet->m_position_stack_depth], sizeof(packet->m_bitstream_data));
                         break;
                     } else {
                         previous_sequence = sequence;

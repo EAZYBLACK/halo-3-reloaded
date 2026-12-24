@@ -8,7 +8,7 @@ struct task_actor_iterator {
  long next_squad_index;
  short objective_index;
  short task_index;
- bool done;
+ bool finished;
 };
 
 #endif // AI_TASK_ACTOR_ITERATOR_TYPES_H

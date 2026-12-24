@@ -175,22 +175,22 @@ static __forceinline structure_bsp *visibility_collection_structure_region_bsp_g
 {
     scenario_structure_bsp_reference *reference =
         (scenario_structure_bsp_reference *)tag_block_get_element_with_size(
-            &global_scenario->structure_bsps, bsp_index, sizeof(scenario_structure_bsp_reference));
+            &global_scenario->structure_bsp_references, bsp_index, sizeof(scenario_structure_bsp_reference));
     return (structure_bsp *)global_tag_instances[datum_index_to_absolute_index(reference->structure_bsp.index)].definition;
 }
 
 static __forceinline void visibility_collection_structure_region_bitvector_add_index(short index, short region_index)
 {
-    c_visible_items::get_global_items().region_cluster_bitvectors[index][region_index >> 5] |= 1 << (region_index & 31);
+    c_visible_items::get_global_items().visibility_region_cluster_bitvector[index][region_index >> 5] |= 1 << (region_index & 31);
 }
 static __forceinline long visibility_collection_structure_region_bitvector_new(short region_index)
 {
-    long index = c_visible_items::get_global_items().visibility_region_cluster_bitvector_count++;
+    long index = c_visible_items::get_global_items().visiblity_region_cluster_bitvector_count++;
     if (index >= 0 && index < 512) {
-        c_visible_items::get_global_items().region_cluster_bitvectors[index][0] =
-        c_visible_items::get_global_items().region_cluster_bitvectors[index][1] =
-        c_visible_items::get_global_items().region_cluster_bitvectors[index][2] =
-        c_visible_items::get_global_items().region_cluster_bitvectors[index][3] = 0;
+        c_visible_items::get_global_items().visibility_region_cluster_bitvector[index][0] =
+        c_visible_items::get_global_items().visibility_region_cluster_bitvector[index][1] =
+        c_visible_items::get_global_items().visibility_region_cluster_bitvector[index][2] =
+        c_visible_items::get_global_items().visibility_region_cluster_bitvector[index][3] = 0;
         visibility_collection_structure_region_bitvector_add_index((short)index, region_index);
     } else {
         index = -1;
@@ -242,9 +242,9 @@ void c_visibility_collection::collect_structure_elements_from_regions()
                             s_render_mesh_subpart *subpart =
                                 (s_render_mesh_subpart *)tag_block_element_at(
                                     &mesh->instance_buckets, subpart_index, sizeof(s_render_mesh_subpart));
-                            long list_index = items.instance_lists.add();
+                            long list_index = items.instance_list.add();
                     if (list_index != -1) {
-                                    s_visible_instance_list *list = &items.instance_lists[list_index];
+                                    s_visible_instance_list *list = &items.instance_list[list_index];
                                     list->cluster_reference = cluster->cluster_reference;
                                     list->zone_index = 0;
                                     list->subpart_index = subpart_index;
@@ -279,11 +279,11 @@ void c_visibility_collection::collect_structure_elements_from_regions()
                                                                     }
                                                                 }
                                                                 visible_instance->flags = (lit ? 1 : 0) | (shadow_casting ? 2 : 0) | (fully_contained ? 4 : 0);
-                                                                visible_instance->instance_index = current_index;
-                                                                visible_instance->bsp_index = (short)bsp_index;
+                                                                visible_instance->structure_bsp_instance_index = current_index;
+                                                                visible_instance->structure_bsp_index = (short)bsp_index;
                                                                 visible_instance->region_cluster_bitvector_start_index = bitvector_index;
                                                                 visible_instance->part_bitvector = 0;
-                                                                visible_instance->alpha = (unsigned char)(alpha * 255.0f);
+                                                                visible_instance->alpha_byte = (unsigned char)(alpha * 255.0f);
                                                                 list->instance_count++;
                                                                 visibility_collection_structure_instance_mark_with_data(
                                                                     bsp_index, current_index, instance_entry_index);
@@ -304,7 +304,7 @@ void c_visibility_collection::collect_structure_elements_from_regions()
                                         }
                                     }
                                     if (list->instance_count == 0) {
-                                        items.instance_lists.count--;
+                                        items.instance_list.count--;
                                     }
                                 }
                             
@@ -329,8 +329,8 @@ void c_visibility_collection::generate_structure_visible_subparts()
         cluster = items.clusters.list_iterator_next(&iterator))
         generate_cluster_visible_parts(cluster);
     for (s_visible_instance_list *list =
-             items.instance_lists.list_iterator_new(&iterator, c_visible_items::get_instance_list_starting_index());
-        list; list = items.instance_lists.list_iterator_next(&iterator))
+             items.instance_list.list_iterator_new(&iterator, c_visible_items::get_instance_list_starting_index());
+        list; list = items.instance_list.list_iterator_next(&iterator))
     {
         long first = list->first_instance;
         long end = first + list->instance_count;
@@ -339,10 +339,10 @@ void c_visibility_collection::generate_structure_visible_subparts()
             s_visible_instances *instance = &items.instances[i];
             if (!(instance->flags & 4))
             {
-                structure_bsp *bsp = visibility_collection_structure_region_bsp_get(instance->bsp_index);
+                structure_bsp *bsp = visibility_collection_structure_region_bsp_get(instance->structure_bsp_index);
                 structure_instanced_geometry_instance *definition =
                     (structure_instanced_geometry_instance *)tag_block_get_element_with_size(
-                    &bsp->instanced_geometry_instances, instance->instance_index, sizeof(structure_instanced_geometry_instance));
+                    &bsp->instanced_geometry_instances, instance->structure_bsp_instance_index, sizeof(structure_instanced_geometry_instance));
                 instance->part_bitvector = 0;
                 if (definition->world_bounding_sphere_radius > 6.0f)
                     generate_instance_visible_parts(instance);
@@ -447,11 +447,11 @@ void c_visibility_collection::generate_cluster_visible_parts(s_visible_clusters 
 void c_visibility_collection::generate_instance_visible_parts(s_visible_instances *visible)
 {
     bool success = false;
-    structure_bsp *bsp = visibility_collection_structure_region_bsp_get(visible->bsp_index);
+    structure_bsp *bsp = visibility_collection_structure_region_bsp_get(visible->structure_bsp_index);
     structure_instanced_geometry_instance *instance = (structure_instanced_geometry_instance *)tag_block_get_element_with_size(
-        &bsp->instanced_geometry_instances, visible->instance_index, sizeof(structure_instanced_geometry_instance));
-    structure_instanced_geometry_definition *definitions = visibility_collection_structure_collision_definitions_get(visible->bsp_index);
-    const s_render_geometry *geometry = g_render_structure_globals.render_geometry[visible->bsp_index];
+        &bsp->instanced_geometry_instances, visible->structure_bsp_instance_index, sizeof(structure_instanced_geometry_instance));
+    structure_instanced_geometry_definition *definitions = visibility_collection_structure_collision_definitions_get(visible->structure_bsp_index);
+    const s_render_geometry *geometry = g_render_structure_globals.render_geometry[visible->structure_bsp_index];
     s_mesh *mesh = (s_mesh *)tag_block_get_element_with_size(
         &geometry->meshes, (unsigned short)definitions[instance->definition_index].mesh_index, sizeof(s_mesh));
     if (mesh->parts.count > 0)
@@ -476,7 +476,7 @@ float c_visibility_collection::compute_instance_alpha(structure_instanced_geomet
  long fade_end=instance_default_fade_end_pixels;
  float alpha=1.0f;
  scenario_structure_bsp_reference *structure = (scenario_structure_bsp_reference *)tag_block_get_element_with_size(
-     &global_scenario->structure_bsps, bsp_index, sizeof(scenario_structure_bsp_reference));
+     &global_scenario->structure_bsp_references, bsp_index, sizeof(scenario_structure_bsp_reference));
  if(structure->fade_start>0 && structure->fade_start>structure->fade_end){fade_start=structure->fade_start;fade_end=structure->fade_end;}
  if(geometry->fade_start>0 && geometry->fade_start>=geometry->fade_end){fade_start=geometry->fade_start;fade_end=geometry->fade_end;}
  if(fade_start>0 && fade_start>=fade_end){

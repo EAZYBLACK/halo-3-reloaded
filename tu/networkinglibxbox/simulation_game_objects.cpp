@@ -391,12 +391,12 @@ bool c_simulation_object_entity_definition::object_build_baseline_state_data(
         {
             long object_type = definition->type;
             const object_type_definition *type_definition = object_type_definitions[object_type];
-            if (type_definition->scenario_datums_offset != -1 && type_definition->palette_tag_block_offset != -1)
+            if (type_definition->placement_tag_block_offset != -1 && type_definition->palette_tag_block_offset != -1)
             {
                 scenario *scenario_data = global_scenario;
                 long datum_size = 0;
-                long datums_offset = (short)object_type_definitions[object_type]->scenario_datums_offset;
-                datum_size = object_type_definitions[object_type]->scenario_datum_size;
+                long datums_offset = (short)object_type_definitions[object_type]->placement_tag_block_offset;
+                datum_size = object_type_definitions[object_type]->placement_tag_block_element_size;
                 const s_tag_block *datums = (s_tag_block *)((char *)scenario_data + datums_offset);
                 if (creation_data->scenario_datum_index >= 0 && creation_data->scenario_datum_index < datums->count)
                 {
@@ -426,7 +426,7 @@ bool c_simulation_object_entity_definition::object_build_baseline_state_data(
                     state_data->body_vitality = 1.0f;
                 if (damage->maximum_shield_vitality > 0.0f)
                     state_data->shield_vitality = 1.0f;
-                state_data->constraint_count = (unsigned char)damage->constraints.count;
+                state_data->constraint_count = (unsigned char)damage->damage_constraint_infos.count;
             }
             if (model->regions.count > 0)
                 state_data->region_count = (unsigned char)model->regions.count;
@@ -598,7 +598,7 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
             const s_model_definition *model = (const s_model_definition *)tag_get(
                 'hlmt', definition->model.index);
             if (model->damage_info.count > 0)
-                constraint_count = ((s_model_damage_info *)model->damage_info.address)->constraints.count;
+                constraint_count = ((s_model_damage_info *)model->damage_info.address)->damage_constraint_infos.count;
         }
         if (state_data->constraint_count == constraint_count)
         {
@@ -826,7 +826,7 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
             const s_model_definition *model = (const s_model_definition *)tag_get(
                 'hlmt', definition->model.index);
             if (model->damage_info.count > 0)
-                constraint_count = ((s_model_damage_info *)model->damage_info.address)->constraints.count;
+                constraint_count = ((s_model_damage_info *)model->damage_info.address)->damage_constraint_infos.count;
         }
         if (state_data->constraint_count == constraint_count && (state_data->destroyed_constraints || state_data->loosened_constraints))
         {

@@ -28,12 +28,12 @@ struct runtime_link_iterator
 {
     unsigned short link_index;
     unsigned short first_link_index;
-    unsigned short next;
+    unsigned short next_link_index;
     long sector_index;
     long vertex_index;
     unsigned char reversed;
-    pathfinding_data *data;
-    short count;
+    pathfinding_data *pf_data;
+    short iteration_count;
 };
 
 c_sector_ref g_sector_none = {-1, 0xffff};
@@ -44,10 +44,10 @@ static __forceinline void runtime_link_iterator_new(runtime_link_iterator *itera
     iterator->sector_index = sector_index;
     iterator->link_index = -1;
     iterator->vertex_index = -1;
-    iterator->next = (unsigned short)link_index;
+    iterator->next_link_index = (unsigned short)link_index;
     iterator->first_link_index = (unsigned short)link_index;
-    iterator->data = (pathfinding_data *)data;
-    iterator->count = 0;
+    iterator->pf_data = (pathfinding_data *)data;
+    iterator->iteration_count = 0;
 }
 }
 
@@ -81,16 +81,16 @@ unsigned short runtime_cw_link(const pathfinding_data *data, long link_index, lo
 sector_link *runtime_link_iterator_next(runtime_link_iterator *__restrict iterator)
 {
     sector_link *link = 0;
-    unsigned short next_link_index = iterator->next;
-    short count = iterator->count + 1;
+    unsigned short next_link_index = iterator->next_link_index;
+    short count = iterator->iteration_count + 1;
     unsigned short current_link_index = next_link_index;
-    iterator->count = count;
+    iterator->iteration_count = count;
     if (current_link_index != -1)
     {
         if (current_link_index != 0xffff)
         {
             iterator->link_index = next_link_index;
-            link = &((sector_link *)iterator->data->links.address)[current_link_index];
+            link = &((sector_link *)iterator->pf_data->links.address)[current_link_index];
             unsigned short following_link_index;
             if (link->right_sector == iterator->sector_index)
             {
@@ -108,7 +108,7 @@ sector_link *runtime_link_iterator_next(runtime_link_iterator *__restrict iterat
                 if (following_link_index == iterator->first_link_index)
                     following_link_index = -1;
             }
-            iterator->next = following_link_index;
+            iterator->next_link_index = following_link_index;
         }
     }
     if (count > 2000)

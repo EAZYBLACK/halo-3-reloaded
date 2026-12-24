@@ -277,7 +277,7 @@ extern "C" long particle_emitter_new(unsigned char type, long location_index, lo
         emitter->m_particle_list_head = -1;
         emitter->m_location_index = location_index;
         emitter->m_definition_index = unit_index;
-        long source = ((c_particle_location *)g_particle_location_data_array->data)[datum_index_to_absolute_index(location_index)].system_index;
+        long source = ((c_particle_location *)g_particle_location_data_array->data)[datum_index_to_absolute_index(location_index)].m_parent_system_index;
         long gpu_index = datum_new(g_particle_emitter_gpu_proxy_data);
         s_particle_emitter_gpu_block *gpu = particle_emitter_gpu_get(gpu_index);
         gpu->system_index = source;
@@ -316,7 +316,7 @@ const real_point3d *c_particle_emitter::get_position_world(
 {
     const real_point3d *emitter_position = &m_matrix.position;
     long location_index = m_location_index & 0xffff;
-    if ((((c_particle_location *)g_particle_location_data_array->data)[location_index].state & 1) != 0
+    if ((((c_particle_location *)g_particle_location_data_array->data)[location_index].m_flags & 1) != 0
         && particle_system_definition->m_coordinate_system != 0) {
         *point = *emitter_position;
         real_matrix4x3 camera;
@@ -525,7 +525,7 @@ void c_particle_emitter::spawn_particle(class c_particle_state_list *state_list,
             }
         }
 
-        if ((bool)((system_definition->flags >> 6) & 1))
+        if ((bool)((system_definition->m_flags >> 6) & 1))
         {
             long effect_index = particle_system->m_effect_index;
             const real_vector3d *effect_velocity;
@@ -584,7 +584,7 @@ extern "C" long particle_emitter_pulse(c_particle_emitter *emitter, float delta,
     long result = 0;
     const c_particle_location *location = particle_emitter_pulse_get_location(
         (c_particle_location *)g_particle_location_data_array->data, emitter->m_location_index);
-    c_particle_system *system = &((c_particle_system *)g_particle_system_data_array->data)[datum_index_to_absolute_index(location->system_index)];
+    c_particle_system *system = &((c_particle_system *)g_particle_system_data_array->data)[datum_index_to_absolute_index(location->m_parent_system_index)];
     // match: 0x1537f0: rotating the tag index keeps the emitter base in the first source operand of the add at 0x14383c.
     const s_effect_definition *effect = (const s_effect_definition *)tag_get(0, _rotl(system->m_definition_index, 0));
     const c_particle_system_definition *system_definition = &(
@@ -601,7 +601,7 @@ extern "C" long particle_emitter_pulse(c_particle_emitter *emitter, float delta,
         previous_position = emitter->m_matrix.position;
     if (particle_emitter_pulse_should_pulse(system))
     {
-        if (!(bool)((location->state >> 4) & 1))
+        if (!(bool)((location->m_flags >> 4) & 1))
         {
             emitter->m_property_values.starting_count = definition->m_starting_count.evaluate(state_list);
             const float &accumulated_count = +emitter->m_particle_accumulator;
@@ -690,10 +690,10 @@ extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_par
     const c_particle_location *location = particle_emitter_pulse_get_location(
         (c_particle_location *)g_particle_location_data_array->data, emitter->m_location_index);
     s_particle_emitter_gpu_block *gpu = particle_emitter_gpu_get(emitter->m_gpu_index);
-    c_particle_system *system = particle_emitter_frame_get_system(location->system_index);
+    c_particle_system *system = particle_emitter_frame_get_system(location->m_parent_system_index);
     const c_particle_system_definition *emitter_def = particle_emitter_frame_get_system_definition(system);
     bool active = particle_emitter_frame_test_flag(emitter->m_flags, 0) || !particle_emitter_frame_test_flag(emitter->m_flags, 1);
-    bool keep = active || !particle_emitter_frame_test_flag(emitter_def->flags, 0);
+    bool keep = active || !particle_emitter_frame_test_flag(emitter_def->m_flags, 0);
     if (keep)
     {
         const c_particle_emitter_definition *unit_array = emitter_def->get_emitter(0);
@@ -745,7 +745,7 @@ extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_par
                     particle->m_physical_rotation -= particle_emitter_frame_floor(particle->m_physical_rotation);
                 }
             }
-            else if (particle_emitter_frame_test_flag(pflags, 6) && particle_emitter_frame_test_long_flag(movement_def->flags, 0))
+            else if (particle_emitter_frame_test_flag(pflags, 6) && particle_emitter_frame_test_long_flag(movement_def->m_main_flags, 0))
             {
                 particle->m_flags = pflags | 8;
             }
@@ -768,7 +768,7 @@ extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_par
                 prev_particle = particle;
             } else {
                 const c_particle_definition *def2 = particle_emitter_frame_get_particle_definition(system);
-                if (particle_emitter_frame_test_long_flag(def2->flags, 8)) {
+                if (particle_emitter_frame_test_long_flag(def2->m_main_flags, 8)) {
                     particle->m_age = 1.0f;
                     particle_state_list_set_particle(state_list, (const c_particle *)particle);
                     particle_play_attachments(particle, 2, -1, 0, state_list);

@@ -119,7 +119,7 @@ extern "C" void saved_film_manager_set_director_state(s_saved_film_manager_user_
             observer_clear((s_observer *)(&g_observer_globals->observers[user_index]));
             director->force_set_camera_mode(state->camera_mode, 0.0f);
             long camera_index = state->desired_camera_mode;
-            director->watched_player_index = -1;
+            director->m_watched_player_index = -1;
             director->m_camera_mode = camera_index;
             director->get_camera()->set_target(-1);
             c_camera *camera = director->get_camera();

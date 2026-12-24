@@ -114,7 +114,7 @@ extern "C" void compute_structure_obstruction(
         collision_result collision;
         vector_from_points3d(&listener->position, &source->position, &vector);
         bool clear = !collision_test_vector(flags, false, &listener->position, &vector, -1, -1, -1, &collision);
-        if (!source->use_audibility)
+        if (!source->use_large_sound_calculation)
         {
             if (!clear)
             {

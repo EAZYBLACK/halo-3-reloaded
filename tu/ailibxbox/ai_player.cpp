@@ -415,7 +415,7 @@ static __forceinline prop_ref_datum *ai_player_prop_ref_iterator_next(actor_prop
     {
         iterator->index = iterator->next_index;
         result = datum_get<prop_ref_datum>(prop_ref_data, iterator->next_index);
-        iterator->next_index = result->prop_next_ref_index;
+        iterator->next_index = result->clump_next_prop_ref_index;
     }
     return result;
 }
@@ -484,7 +484,7 @@ extern "C" void ai_player_state_update()
         clump_datum *clump;
         while ((clump = ai_player_clump_iterator_next(&clumps)) != 0)
         {
-            if (!clump->active || !ai_player_team_is_hostile((e_game_team)clump->team, _game_team_player))
+            if (!clump->active || !ai_player_team_is_hostile((e_game_team)clump->team_index, _game_team_player))
                 continue;
             clump_prop_iterator props;
             clump_prop_iterator_new(&props, datum_get<clump_datum>(clump_data, clumps.index));

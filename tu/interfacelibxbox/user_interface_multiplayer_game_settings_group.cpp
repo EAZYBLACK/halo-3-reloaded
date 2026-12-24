@@ -346,9 +346,9 @@ bool get_text_value_pair_value_from_variant_parameter_value(const c_game_variant
         const s_text_value_pair_definition *def = text_value_pair_definition_try_and_get(template_parameter);
         if (def)
         {
-            for (long i = 0; i < def->values.count; i++)
+            for (long i = 0; i < def->text_value_pair_block.count; i++)
             {
-                const s_text_value_pair *value = &((const s_text_value_pair *)def->values.address)[i];
+                const s_text_value_pair *value = &((const s_text_value_pair *)def->text_value_pair_block.address)[i];
                 bool equal;
                 switch (pair->type)
                 {

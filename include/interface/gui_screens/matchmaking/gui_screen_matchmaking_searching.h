@@ -57,9 +57,9 @@ class c_gui_screen_matchmaking_searching : public c_gui_screen_widget
 {
 public:
     __forceinline c_gui_screen_matchmaking_searching(long name) :
-        c_gui_screen_widget(name), m_statistics_downloader(), m_tip_downloader(), m_tip_time(0), m_tip_index(NONE), m_progress(0.0f)
+        c_gui_screen_widget(name), m_hopper_stats_downloader(), m_tips_downloader(), m_last_tip_update_time(0), m_current_tip_index(NONE), m_assembling_progress_ratio(0.0f)
     {
-        memset(&m_matchmaking_progress, 0, sizeof(m_matchmaking_progress));
+        memset(&m_current_progress, 0, sizeof(m_current_progress));
     }
     virtual void dispose();
     virtual c_gui_list_widget *create_list_widget(const s_list_widget_block *definition);
@@ -76,36 +76,36 @@ protected:
     virtual e_render_data_size get_render_data_size();
 public:
 
-    const s_life_cycle_matchmaking_progress *get_current_matchmaking_progress() const { return &m_matchmaking_progress; }
+    const s_life_cycle_matchmaking_progress *get_current_matchmaking_progress() const { return &m_current_progress; }
     const s_hopper_statistics *get_hopper_statistics() const
     {
         const s_hopper_statistics *statistics = 0;
-        if (m_hopper_identifier != 0xffff && m_hopper_identifier == network_squad_session_get_hopper())
-            statistics = &m_hopper_statistics;
+        if (m_statistics_current_hopper_id != 0xffff && m_statistics_current_hopper_id == network_squad_session_get_hopper())
+            statistics = &m_statistics_current_statistics;
         return statistics;
     }
 
     union
     {
-        s_life_cycle_matchmaking_progress m_matchmaking_progress;
+        s_life_cycle_matchmaking_progress m_current_progress;
         struct
         {
             char progress_prefix[0x8c];
             long m_ping_current;
         };
     };
-    c_http_blf_simple_downloader<s_dynamic_matchmaking_hopper_statistics> m_statistics_downloader;
-    gui_screen_matchmaking_searching_tip_downloader m_tip_downloader;
-    unsigned long m_tip_time;
-    long m_tip_index;
-    unsigned short m_hopper_identifier;
-    s_hopper_statistics m_hopper_statistics;
-    long m_previous_state;
-    long m_ping_previous;
-    long m_ping_pending;
-    long m_pong_previous;
-    long m_pong_pending;
-    float m_progress;
+    c_http_blf_simple_downloader<s_dynamic_matchmaking_hopper_statistics> m_hopper_stats_downloader;
+    gui_screen_matchmaking_searching_tip_downloader m_tips_downloader;
+    unsigned long m_last_tip_update_time;
+    long m_current_tip_index;
+    unsigned short m_statistics_current_hopper_id;
+    s_hopper_statistics m_statistics_current_statistics;
+    long m_ping_pong_last_progress_type;
+    long m_last_searching_queries_submitted;
+    long m_last_searching_pings_queued;
+    long m_last_assembling_replies_sent;
+    long m_last_assembling_pongs_queued;
+    float m_assembling_progress_ratio;
 
 private:
     void update_status();

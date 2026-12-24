@@ -1227,7 +1227,7 @@ bool c_simulation_unit_board_vehicle_event_definition::apply_game_event(long ref
                 unit_definition *vehicle_definition = (unit_definition *)tag_get('vehi', vehicle->object.definition_index);
                 if (event_data->boarding_seat_index < vehicle_definition->seats.count()) {
                     unit_seat *seat = &vehicle_definition->seats[event_data->boarding_seat_index];
-                    if ((bool)(_rotl(seat->flags, 21) & 1) && seat->index != -1) {
+                    if ((bool)(_rotl(seat->flags, 21) & 1) && seat->boarding_seat != -1) {
                         bool board = false;
                         if (unit->object.parent_object_index == -1) {
                             board = true;
@@ -1537,7 +1537,7 @@ bool c_simulation_unit_melee_initiate_event_definition::apply_game_event(long re
         long melee_recovery_ticks = 0;
         long minimum_recovery_ticks = game_seconds_to_ticks_round(0.2f);
         if (unit->unit.player_index != -1)
-            melee_recovery_ticks = player_get(unit->unit.player_index)->melee_remaining_ticks;
+            melee_recovery_ticks = player_get(unit->unit.player_index)->melee_suppression_timer;
         if (!unit->object.m_damage_flags.test(_object_dead_bit) && event_data->prediction_type != 1) {
             bool predicted = false;
             if (game_globals->options.game_simulation == 4)
@@ -2263,7 +2263,7 @@ static __forceinline s_global_material_definition *simulation_game_units_melee_g
 {
     s_global_material_definition *result = 0;
     if (material_index != -1 && material_index >= 0 && material_index < global_game_globals->material_count)
-        result = &((s_global_material_definition *)global_game_globals->materials.address)[material_index];
+        result = &((s_global_material_definition *)global_game_globals->global_materials.address)[material_index];
     return result;
 }
 }
@@ -2340,7 +2340,7 @@ bool c_simulation_unit_melee_damage_event_definition::apply_game_event(long refe
                                     long minimum_recovery_ticks = game_seconds_to_ticks_round(0.2f);
                                     long melee_recovery_ticks = 0;
                                     if (unit->unit.player_index != -1)
-                                        melee_recovery_ticks = player_get(unit->unit.player_index)->melee_remaining_ticks;
+                                        melee_recovery_ticks = player_get(unit->unit.player_index)->melee_suppression_timer;
                                     if (melee_recovery_ticks >= minimum_recovery_ticks)
                                         melee_allowed = false;
                                 }
@@ -2443,10 +2443,10 @@ long c_simulation_unit_entity_definition::create_object(long creation_data_size,
         game_engine_get_change_colors(player_index, &creation->appearance, (e_game_team)creation->team_index, change_colors, &use_change_colors);
         if (use_change_colors) {
             placement.change_color_override_mask |= 15;
-            memcpy(placement.change_colors, change_colors, sizeof(change_colors));
+            memcpy(placement.change_color_overrides, change_colors, sizeof(change_colors));
         }
         model_customization_get_overrides_for_placement(&creation->appearance, &placement);
-        placement.model_variant_index = creation->variant_name;
+        placement.variant_name = creation->variant_name;
         object_index = object_create_object(creation, state, update_mask, &placement);
         if (object_index != -1) {
             unit_delete_all_weapons(object_index);

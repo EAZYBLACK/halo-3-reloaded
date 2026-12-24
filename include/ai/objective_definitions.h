@@ -19,11 +19,11 @@ typedef char task_area_index_offset[(offsetof(squads_area_zone_set_entry, area_i
 // Scenario objective/tag task layouts shared by objectives.cpp and actors.cpp.
 struct s_task
 {
-    union { unsigned short flags; short signed_flags; };
+    short flags;
     short inhibitions;
     short inhibit_difficulty;
     short movement;
-    union { unsigned short type; short follow_mode; short signed_type; };
+    union { short follow_mode; short follow_type; };
     short follow_squad_index;
     float follow_radius;
     char entry_script[32];
@@ -46,13 +46,13 @@ struct s_task
     short lifetime_count;
     short filter_flags;
     short filter;
-    short minimum_squad_count;
-    short capacity;
+    short minimum_count;
+    short maximum_count;
     short max_body_count;
     short style_index;
     float minimum_strength;
     s_tag_block areas;
-    s_tag_block points;
+    s_tag_block direction;
 };
 
 struct s_objective

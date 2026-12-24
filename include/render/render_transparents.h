@@ -25,7 +25,7 @@ struct s_transparent_types
     real_point3d anchor_points[9];
     float importance;
     void (*render_callback)(const void *, long);
-    const void *render_data;
+    const void *user_data;
     long user_context;
 };
 

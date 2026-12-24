@@ -25,7 +25,7 @@ private:
             ;
     }
 public:
-    struct s_connection_incoming_packet { unsigned short data; };
+    struct s_connection_incoming_packet { unsigned short flags; };
     struct s_connection_outgoing_packet
     {
         unsigned long timestamp;

@@ -18,11 +18,11 @@ struct s_toruqe_curve_definition
 struct s_vehicle_gear_definition
 {
     s_toruqe_curve_definition curves[2];
-    float up_time;
-    float up_scale;
-    float ratio;
-    float down_time;
-    float down_scale;
+    float minimum_time_above_threshold_to_upshift;
+    float up_shift_engine_scale;
+    float gear_ratio;
+    float minimum_time_below_threshold_to_downshift;
+    float down_shift_engine_scale;
 };
 
 struct s_vehicle_engine_definition

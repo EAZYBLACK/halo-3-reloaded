@@ -492,7 +492,7 @@ bool giant_find_ground_point(long giant_index, union real_point3d const *foot_po
 
 static __forceinline short giants_game_difficulty_level_get(void)
 {
-    return game_globals->options.game_mode == 1 ? game_globals->options.campaign_difficulty_level : 1;
+    return game_globals->options.game_mode == 1 ? game_globals->options.campaign_difficulty : 1;
 }
 
 // 0x35f948: the giant's variant scale: by difficulty while its state is 2, or its mixing board slider's move while it is 3

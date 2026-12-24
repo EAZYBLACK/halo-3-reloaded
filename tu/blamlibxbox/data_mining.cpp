@@ -5,10 +5,10 @@
 // @address 0x22a290 ??0c_datamine@@QAA@JPBDJZZ
 c_datamine::c_datamine(long level, const char *event_name, long category_count, ...)
 {
-    this->level = level;
-    this->category_count = 0;
+    this->m_priority = level;
+    this->m_category_count = 0;
     format = 0;
     output = 0;
-    event = 0;
+    m_event_buffer = 0;
     position = 0;
 }

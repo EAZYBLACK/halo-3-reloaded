@@ -18,55 +18,47 @@ union s_prop_search_area
 
 // A single AI prop: salience, ownership, dialogue, and search state.
 struct prop_datum {
-    short salt;
+    short identifier;
     short type;
     short status;
     short pad06;
     long object_index;
     float importance;
-    float maximum_salience;
+    float salience;
     short prop_class;
     short pad16;
     long forced_retention_time;
-    long next_prop;
+    long next_prop_index;
     long first_prop_ref_index;
     long actor_index;
-    short team;                                   // (clump_new_prop_init, actor_select_prop)
+    short team_index;                                   // (clump_new_prop_init, actor_select_prop)
     bool swarm;
-    union {
-        bool valid;
-        bool active;
-        bool dead;
-    };
+    bool enemy;
     bool ally;
-    union {
-        unsigned char flag;
-        bool hostile;
-        bool player;
-    };
+    bool player;
     bool ignore;
     char pad2f;
     short flags;
-    unsigned char dialogue_flags;
+    unsigned char dialogue_ability_flags;
     unsigned char dialogue_completed_flags;
     short magic_sight_ticks;                     // (prop_status_get_ineffability)
-    short comment_ticks;
+    short comment_timer;
     short remind_timer;
-    s_prop_search_area discarded_areas[5];
+    s_prop_search_area discarded_pursuit_areas[5];
     signed char current_pursuit_index;
-    signed char discarded_area_count;
-    s_prop_search_area search_area;
+    signed char num_discarded_areas;
+    s_prop_search_area pursuit_area;
     prop_state state;
 };
 typedef prop_datum s_prop_datum;
 
 typedef char prop_datum_size[(sizeof(prop_datum) == 0xc4) ? 1 : -1];
 typedef char prop_datum_off_type[(offsetof(prop_datum, type) == 2) ? 1 : -1];
-typedef char prop_datum_off_team[(offsetof(prop_datum, team) == 0x28) ? 1 : -1];
+typedef char prop_datum_off_team_index[(offsetof(prop_datum, team_index) == 0x28) ? 1 : -1];
 typedef char prop_datum_off_magic_sight_ticks[(offsetof(prop_datum, magic_sight_ticks) == 0x34) ? 1 : -1];
 
-typedef char prop_datum_discarded_areas_offset[(offsetof(prop_datum, discarded_areas) == 0x3a) ? 1 : -1];
-typedef char prop_datum_search_area_offset[(offsetof(prop_datum, search_area) == 0x50) ? 1 : -1];
+typedef char prop_datum_discarded_pursuit_areas_offset[(offsetof(prop_datum, discarded_pursuit_areas) == 0x3a) ? 1 : -1];
+typedef char prop_datum_pursuit_area_offset[(offsetof(prop_datum, pursuit_area) == 0x50) ? 1 : -1];
 
 // March: c_game_state_consumer_datum_array<tracking_datum> over props.obj's tracking_data (TLS 0x831df768, 0x100-byte
 // datums). prop_state_get returns &state when the prop ref has a view; prop_view_get returns the view bytes after it

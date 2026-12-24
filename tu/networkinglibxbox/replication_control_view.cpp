@@ -55,10 +55,10 @@ void c_replication_control_view::write_to_packet(
     packet->write_integer("control-index", (long)packet_index, 5);
     packet->write_bool("motion-exists", (m_motion_available_send & control_mask) != 0);
     if (m_motion_available_send & control_mask)
-        player_motion_encode(packet, &m_motions[packet_index]);
+        player_motion_encode(packet, &m_motion[packet_index]);
     packet->write_bool("prediction-exists", (m_prediction_available_send & control_mask) != 0);
     if (m_prediction_available_send & control_mask)
-        player_prediction_encode(packet, &m_predictions[packet_index], true);
+        player_prediction_encode(packet, &m_prediction[packet_index], true);
     if (packet->get_space_left_in_bits() < space_bits)
     {
         packet->pop_position(true);
@@ -175,11 +175,11 @@ void c_replication_control_view::process_incoming_request(s_replication_incoming
             PD_EVENT(PD_ARRIVAL, entity_index, us, request->blocks[1].block_data != 0, 0);
         }
 #endif
-        memcpy(&m_motions[entity_index], request->blocks[0].block_data, sizeof(s_player_motion));
+        memcpy(&m_motion[entity_index], request->blocks[0].block_data, sizeof(s_player_motion));
         m_motion_available_receive |= (1 << entity_index);
     }
     if (request->blocks[1].block_data != 0) {
-        memcpy(&m_predictions[entity_index], request->blocks[1].block_data, sizeof(s_player_prediction));
+        memcpy(&m_prediction[entity_index], request->blocks[1].block_data, sizeof(s_player_prediction));
         m_prediction_available_receive |= (1 << entity_index);
     }
 }

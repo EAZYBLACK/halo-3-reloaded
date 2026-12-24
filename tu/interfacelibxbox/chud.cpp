@@ -349,7 +349,7 @@ extern "C" long chud_get_active_skin_index(long id)
     if (key != 0) {
         s_chud_globals_definition *table = chud_globals;
         for (long i = 0; i < table->row_count; ++i) {
-            if (table->rows[i].key == key) {
+            if (table->skins[i].key == key) {
                 result = i;
                 break;
             }
@@ -553,7 +553,7 @@ long c_chud_equipment_effect_manager::sensor_get_noisemaker_zone(const real_poin
 // @address 0x144dd8 chud_compute_curvature_info
 extern "C" chud_table_entry *chud_compute_curvature_info(long id, long flag_index)
 {
-    chud_table_row *row = &chud_globals->rows[chud_get_active_skin_index(id)];
+    chud_table_row *row = &chud_globals->skins[chud_get_active_skin_index(id)];
     long index = 0;
     for (; index < row->entry_count; ++index) {
         if ((row->entries[index].resolution_flags & (1 << flag_index)) != 0)
@@ -739,7 +739,7 @@ extern "C" float chud_get_scoreboard_fade(long user_index)
     float one = real_constant_pool_one();
     game_globals_storage *globals = game_globals;
     bool game_active = false;
-    if (globals != 0 && globals->in_progress && !globals->initializing && globals->map_active)
+    if (globals != 0 && globals->game_in_progress && !globals->initializing && globals->map_active)
         game_active = true;
     if (game_active && globals->options.game_mode != 3)
     {
@@ -1306,7 +1306,7 @@ extern "C" void cortana_effect_play(long index)
     long flag_count = global_scenario->cutscene_flags.count();
     long flag_index = 0;
     if (flag_count > 0) {
-        long flag_id = definition->anchor_name;
+        long flag_id = definition->cinematic_anchor_name;
         do {
             if (global_scenario->cutscene_flags.begin()[flag_index].name == flag_id)
                 break;
@@ -1796,9 +1796,9 @@ extern "C" float cortana_effect_get_fov_scale(void)
     {
         s_cortana_effect_definition *definition =
             (s_cortana_effect_definition *)tag_get('crte', cinematic->index);
-        if (definition->postprocessing.s_tag_block::count != 0)
+        if (definition->background_effect_params.s_tag_block::count != 0)
         {
-            s_cortana_effect_postprocessing *reference = (s_cortana_effect_postprocessing *)definition->postprocessing.address;
+            s_cortana_effect_postprocessing *reference = (s_cortana_effect_postprocessing *)definition->background_effect_params.address;
             if (reference != 0 && reference->fov_effect.count != 0)
             {
                 real_point2d position;
@@ -1822,9 +1822,9 @@ extern "C" float chud_get_cinematic_fade(void)
     {
         s_cortana_effect_definition *definition =
             (s_cortana_effect_definition *)tag_get('crte', cinematic->index);
-        if (definition->postprocessing.s_tag_block::count != 0)
+        if (definition->background_effect_params.s_tag_block::count != 0)
         {
-            s_cortana_effect_postprocessing *reference = (s_cortana_effect_postprocessing *)definition->postprocessing.address;
+            s_cortana_effect_postprocessing *reference = (s_cortana_effect_postprocessing *)definition->background_effect_params.address;
             if (reference != 0 && reference->chud_alpha_effect.count != 0)
             {
                 real_point2d position;
@@ -1898,7 +1898,7 @@ extern "C" void cortana_effect_render_tentacles(void)
                 real_point3d scratch;
                 chud_compute_follower_value_2d((s_chud_curve_follower_2d *)reference->channels[2].address, cinematic->ticks, &position,
                     &scratch, &scratch);
-                if (position.y > 0.0f && chud_globals != 0 && chud_globals->cinematic_strip_bitmap.index != -1 &&
+                if (position.y > 0.0f && chud_globals != 0 && chud_globals->flood_texture.index != -1 &&
                     chud_globals->cinematic_strip_resource.index != -1)
                 {
                     for (long strip_index = 0; strip_index < 50; strip_index++)
@@ -2048,7 +2048,7 @@ __forceinline long c_chud_persistent_user_data::get_active_chud_definition_index
     long result = -1;
     for (long i = 0; i < 8; i++)
     {
-        if (m_weapons[i].chud_definition_index == definition_index && m_weapons[i].weapon_index == weapon_index)
+        if (m_persistent_definitions[i].chud_definition_index == definition_index && m_persistent_definitions[i].weapon_index == weapon_index)
         {
             result = i;
             break;
@@ -2063,7 +2063,7 @@ __forceinline long c_chud_persistent_user_data::add_active_chud_definition_index
     long i;
     for (i = 0; i < 8; i++)
     {
-        if (m_weapons[i].chud_definition_index == -1 && m_weapons[i].weapon_index == -1)
+        if (m_persistent_definitions[i].chud_definition_index == -1 && m_persistent_definitions[i].weapon_index == -1)
             break;
     }
     if (i >= 8)
@@ -2073,29 +2073,29 @@ __forceinline long c_chud_persistent_user_data::add_active_chud_definition_index
         *reset_required = true;
         i = 0;
     }
-    m_weapons[i].chud_definition_index = definition_index;
-    m_weapons[i].weapon_index = weapon_index;
+    m_persistent_definitions[i].chud_definition_index = definition_index;
+    m_persistent_definitions[i].weapon_index = weapon_index;
     return i;
 }
 
 __forceinline void c_chud_persistent_user_data::active_chud_definition_notify_widget_created(long active_definition_index)
 {
-    m_weapons[active_definition_index].active_widget_count++;
+    m_persistent_definitions[active_definition_index].active_widget_count++;
 }
 
 __forceinline void c_chud_persistent_user_data::active_chud_definition_notify_widget_deleted(long active_definition_index)
 {
-    if (--m_weapons[active_definition_index].active_widget_count == 0)
+    if (--m_persistent_definitions[active_definition_index].active_widget_count == 0)
     {
-        m_weapons[active_definition_index].chud_definition_index = -1;
-        m_weapons[active_definition_index].weapon_index = -1;
+        m_persistent_definitions[active_definition_index].chud_definition_index = -1;
+        m_persistent_definitions[active_definition_index].weapon_index = -1;
     }
 }
 
 __forceinline void c_chud_persistent_user_data::update_sounds(long user_index, c_chud_update_user_data *update_data)
 {
     unsigned long sound_flags = update_data->get_sound_flags();
-    chud_table_row *row = &chud_globals->rows[chud_get_active_skin_index(user_index)];
+    chud_table_row *row = &chud_globals->skins[chud_get_active_skin_index(user_index)];
     if (((1UL << ((s_controllers *)g_director_globals)->slots[user_index].perspective) & 3) == 0)
         sound_flags = 0;
     chud_play_sound(user_index, sound_flags, &row->sounds, m_last_sound_handles, &m_sound_flags);
@@ -2110,7 +2110,7 @@ void chud_dispose_from_old_map(void)
 {
     for (long user_index = 0; user_index < 4; ++user_index) {
         g_chud_widget_data[user_index]->valid = false;
-        s_chud_persistent_display_state *user_data = &c_chud_manager::x_persistent_user_data[user_index].m_display_state;
+        s_chud_persistent_display_state *user_data = &c_chud_manager::x_persistent_user_data[user_index].m_shared_data;
         user_data->cortana_effect.m_desired_power = 0.0f;
         user_data->cortana_effect.m_current_power = 0.0f;
         user_data->cortana_effect.m_sounds[0] = -1;
@@ -2137,7 +2137,7 @@ typedef char chud_persistent_user_size[(sizeof(c_chud_persistent_user_data) == 0
 typedef char chud_persistent_fade_offset[(offsetof(c_chud_persistent_user_data, m_cinematic_fade) == 0x238) ? 1 : -1];
 typedef char chud_persistent_sensor_offset[(offsetof(c_chud_persistent_user_data, m_motion_sensor) == 0x244) ? 1 : -1];
 typedef char chud_persistent_widget_head_offset[(offsetof(c_chud_persistent_user_data,
-    m_display_state.widget_list_heads) == 0x1580) ? 1 : -1];
+    m_shared_data.widget_list_heads) == 0x1580) ? 1 : -1];
 typedef char chud_persistent_navpoint_offset[(offsetof(c_chud_persistent_user_data, m_navpoint_manager) == 0x1634) ? 1 : -1];
 typedef char chud_persistent_messaging_offset[(offsetof(c_chud_persistent_user_data, m_messaging_manager) == 0x1fb0) ? 1 : -1];
 
@@ -2150,7 +2150,7 @@ __forceinline c_chud_impulse_manager *c_chud_impulse_manager::get(long user_inde
 extern "C" void chud_set_campaign_objective(const wchar_t *text, float seconds)
 {
     for (long user_index = inl_players_first_active_user(); user_index != -1; user_index = players_next_active_user(user_index)) {
-        s_chud_persistent_display_state *update = &c_chud_manager::x_persistent_user_data[user_index].m_display_state;
+        s_chud_persistent_display_state *update = &c_chud_manager::x_persistent_user_data[user_index].m_shared_data;
         if (text != 0) {
             update->campaign_objective_timer = game_seconds_to_ticks_round(seconds);
             nl_3193::ustrnzcpy(update->campaign_objective_text, text, 256);
@@ -2192,7 +2192,7 @@ void chud_set_player_training_text(long player_index, wchar_t *text)
 {
     if (player_index >= 0 && player_index < 4) {
         s_chud_persistent_display_state *persistent_data;
-        persistent_data = &c_chud_manager::x_persistent_user_data[player_index].m_display_state;
+        persistent_data = &c_chud_manager::x_persistent_user_data[player_index].m_shared_data;
         if (text != 0) {
             persistent_data->player_training_available = true;
             nl_3193::ustrnzcpy(persistent_data->player_training_text, text, 256);
@@ -2208,7 +2208,7 @@ typedef char chud_update_hud_state_offset[(offsetof(c_chud_update_user_data, hud
 typedef char chud_runtime_widget_size[(sizeof(s_chud_runtime_widget_datum) == 0x18) ? 1 : -1];
 typedef char chud_persistent_display_size[(sizeof(s_chud_persistent_display_state) == 0x72c) ? 1 : -1];
 typedef char chud_persistent_user_size[(sizeof(c_chud_persistent_user_data) == 0x2880) ? 1 : -1];
-typedef char chud_persistent_display_offset[(offsetof(c_chud_persistent_user_data, m_display_state) == 0xf08) ? 1 : -1];
+typedef char chud_persistent_display_offset[(offsetof(c_chud_persistent_user_data, m_shared_data) == 0xf08) ? 1 : -1];
 typedef char chud_display_tracker_offset[(offsetof(s_chud_persistent_display_state, lockable_target_tracker) == 0x524) ? 1 : -1];
 typedef char chud_display_constants_offset[(offsetof(s_chud_persistent_display_state, saved_film_data) == 0x6e8) ? 1 : -1];
 typedef char chud_display_resolution_offset[(offsetof(s_chud_persistent_display_state, resolution) == 0x728) ? 1 : -1];
@@ -2238,7 +2238,7 @@ void c_chud_persistent_user_data::update(long user_index, float dt)
 {
     long elapsed_msec = (long)(dt * 1000.0f);
     c_chud_update_user_data update_data;
-    chud_update_user_data_build(&update_data, user_index, m_unit_index, m_flags[2]);
+    chud_update_user_data_build(&update_data, user_index, m_active_unit_index, m_flags[2]);
     m_flags[2] = false;
 
     c_static_array<unsigned long, 8> widget_flags[8];
@@ -2252,14 +2252,14 @@ void c_chud_persistent_user_data::update(long user_index, float dt)
     if (controller_index == -1)
         controller_index = controller_get_first_signed_in_controller();
     if (controller_index != -1)
-        m_player_hash_bits = user_interface_get_player_hash_bits((e_controller_index)controller_index, 30);
+        m_alpha_watermark = user_interface_get_player_hash_bits((e_controller_index)controller_index, 30);
 
     m_directional_damage.update(user_index, dt);
     m_cinematic_fade.update();
     m_navpoint_manager.update(user_index);
     m_motion_sensor.update(true, &m_navpoint_manager);
     m_messaging_manager.update(user_index);
-    chud_persistent_user_data_get(user_index)->m_display_state.cortana_effect.update(user_index);
+    chud_persistent_user_data_get(user_index)->m_shared_data.cortana_effect.update(user_index);
     const s_chud_widget_conditions conditions(update_data);
 
     long widget_list_heads[16];
@@ -2270,7 +2270,7 @@ void c_chud_persistent_user_data::update(long user_index, float dt)
     unsigned long active_definition_flags = 0;
     for (long i = 0; i < 8; i++)
     {
-        long definition_index = chud_persistent_user_data_get(user_index)->m_weapons[i].chud_definition_index;
+        long definition_index = chud_persistent_user_data_get(user_index)->m_persistent_definitions[i].chud_definition_index;
         if (definition_index != -1 && update_data.contains_chud_definition_index(definition_index))
             active_definition_flags |= FLAG(i);
     }
@@ -2284,7 +2284,7 @@ void c_chud_persistent_user_data::update(long user_index, float dt)
     while (widget_index != NONE)
     {
         s_chud_runtime_widget_datum *widget = chud_widget_datum_get(user_index, widget_index);
-        chud_persistent_weapon_entry *definition_entry = &chud_persistent_user_data_get(user_index)->m_weapons[widget->runtime_hud_num];
+        chud_persistent_weapon_entry *definition_entry = &chud_persistent_user_data_get(user_index)->m_persistent_definitions[widget->runtime_hud_num];
         long anchor = 3;
         bool hidden = false;
         long desired_state = 0;
@@ -2433,7 +2433,7 @@ void c_chud_persistent_user_data::update(long user_index, float dt)
                             }
                         }
 
-                        chud_persistent_weapon_entry *definition_entry = &chud_persistent_user_data_get(user_index)->m_weapons[active_definition_index];
+                        chud_persistent_weapon_entry *definition_entry = &chud_persistent_user_data_get(user_index)->m_persistent_definitions[active_definition_index];
                         s_chud_widget_collection *widget_collection;
                         s_chud_widget_base *widget_definition;
                         bool text;
@@ -2495,7 +2495,7 @@ void c_chud_persistent_user_data::update(long user_index, float dt)
         }
     }
 
-    s_chud_persistent_display_state *display_state = &chud_persistent_user_data_get(m_user_index)->m_display_state;
+    s_chud_persistent_display_state *display_state = &chud_persistent_user_data_get(m_user_index)->m_shared_data;
     long head = -1;
     long tail = -1;
     long anchor7_head = -1;
@@ -2530,9 +2530,9 @@ void c_chud_persistent_user_data::reset()
 {
     for (long i = 0; i < 8; i++)
     {
-        m_weapons[i].active_widget_count = 0;
-        m_weapons[i].chud_definition_index = -1;
-        m_weapons[i].weapon_index = -1;
+        m_persistent_definitions[i].active_widget_count = 0;
+        m_persistent_definitions[i].chud_definition_index = -1;
+        m_persistent_definitions[i].weapon_index = -1;
     }
     chud_directional_damage_reset(&m_directional_damage);
     m_cinematic_fade.set_fade(1.0f, 0.0f);
@@ -2543,7 +2543,7 @@ void c_chud_persistent_user_data::reset()
     m_flags[0] = false;
     m_flags[1] = false;
     m_flags[2] = false;
-    s_chud_persistent_display_state *update_data = &m_display_state;
+    s_chud_persistent_display_state *update_data = &m_shared_data;
     chud_persistent_display_state_reset(update_data);
     update_data->first_person_theta = ((s_controllers *)g_director_globals)->slots[m_user_index].perspective == 0 ? 1.0f : 0.0f;
     update_data->firebomb_before_spike = false;
@@ -2553,7 +2553,7 @@ void c_chud_persistent_user_data::reset()
 extern "C" void chud_persistent_user_data_initialize(c_chud_persistent_user_data *data, long user_index)
 {
     data->m_user_index = user_index;
-    data->m_unit_index = -1;
+    data->m_active_unit_index = -1;
     c_chud_motion_sensor *sensor = &data->m_motion_sensor;
     sensor->m_user_index = user_index;
     sensor->m_tracking_distance = 10.0f;
@@ -2588,8 +2588,8 @@ void chud_initialize_for_new_map(void)
 {
     s_game_globals *game_globals = global_game_globals;
     s_game_globals_interface_tags *interface_tags =
-        game_globals->interface_tags.count != 0
-            ? (s_game_globals_interface_tags *)game_globals->interface_tags.address
+        game_globals->interface_tag_references.count != 0
+            ? (s_game_globals_interface_tags *)game_globals->interface_tag_references.address
             : 0;
     if (interface_tags->chud_globals.index != -1)
         chud_globals = (s_chud_globals_definition *)tag_get('chgd', interface_tags->chud_globals.index);
@@ -2621,19 +2621,19 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
 {
     long unit_index = update_data->unit_index;
     bool hud_changed = false;
-    s_chud_persistent_display_state *display = &c_chud_manager::x_persistent_user_data[user_index].m_display_state;
+    s_chud_persistent_display_state *display = &c_chud_manager::x_persistent_user_data[user_index].m_shared_data;
 
-    if (m_unit_index != unit_index)
+    if (m_active_unit_index != unit_index)
     {
         s_chud_globals_definition *table = chud_globals;
         if (table && user_index >= 0 && user_index < 4)
         {
-            chud_table_row *row = &table->rows[chud_get_active_skin_index(user_index)];
+            chud_table_row *row = &table->skins[chud_get_active_skin_index(user_index)];
             chud_play_sound(user_index, 0, &row->sounds, m_last_sound_handles, &m_sound_flags);
         }
         reset();
         data_delete_all((s_data_array *)g_chud_widget_data[m_user_index]);
-        m_unit_index = unit_index;
+        m_active_unit_index = unit_index;
         hud_changed = true;
         update_data->fresh_unit = true;
     }
@@ -2698,7 +2698,7 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
 
     if (update_data->unit_index != -1)
     {
-        chud_table_row *row = &chud_globals->rows[chud_get_active_skin_index(user_index)];
+        chud_table_row *row = &chud_globals->skins[chud_get_active_skin_index(user_index)];
         if (update_data->is_dual_wielding)
             display->backpack_and_equipment_vertical_offset = row->alternate_value;
         else if (update_data->has_no_secondary_weapons())
@@ -2843,7 +2843,7 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
 static __forceinline unsigned long chud_game_campaign_skulls()
 {
     game_options *options = &game_globals->options;
-    return options->game_mode == 1 ? options->campaign_skulls : 0;
+    return options->game_mode == 1 ? options->campaign_active_primary_skulls : 0;
 }
 
 static __forceinline bool chud_game_skull_is_active(long skull)
@@ -2962,8 +2962,8 @@ static __forceinline bool chud_campaign_metagame_enabled()
 static __forceinline const s_campaign_metagame_definition *chud_campaign_metagame_definition_get()
 {
     const s_campaign_metagame_definition *definition = 0;
-    if (global_game_globals && global_game_globals->campaign_metagame.count() == 1)
-        definition = global_game_globals->campaign_metagame.begin();
+    if (global_game_globals && global_game_globals->campaign_metagame_block.count() == 1)
+        definition = global_game_globals->campaign_metagame_block.begin();
     return definition;
 }
 
@@ -3095,7 +3095,7 @@ extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, chud_
 
 static __forceinline real_euler_angles2d *chud_player_control_get_facing_angles(long user_index)
 {
-    return &player_control_globals->states[user_index].action.look;
+    return &player_control_globals->output_state[user_index].action.look;
 }
 static __forceinline c_chud_persistent_user_data *chud_external_user_state_get(long user_index)
 {
@@ -3140,7 +3140,7 @@ static __forceinline long chud11_persistent_user_data_get_widget_anchor_type(s_c
 void c_chud_persistent_user_data::update_widget_external_inputs(long user_index, s_chud_runtime_widget_datum *widget,
     c_chud_update_user_data *update_data)
 {
-    chud_persistent_weapon_entry *entry = &c_chud_manager::x_persistent_user_data[user_index].m_weapons[widget->runtime_hud_num];
+    chud_persistent_weapon_entry *entry = &c_chud_manager::x_persistent_user_data[user_index].m_persistent_definitions[widget->runtime_hud_num];
     s_chud_definition *definition = (s_chud_definition *)tag_get(1667785844, entry->chud_definition_index);
     s_chud_widget_collection *collection = &definition->widget_collections[widget->collection_index];
     s_chud_widget_base *widget_entry = chud11_widget_definition_collection_get_widget(collection, widget->definition_index);
@@ -3395,7 +3395,7 @@ void c_chud_equipment_effect_manager::noisemaker_zone_make_fake_directional_dama
             s_chud_globals_definition *table = chud_globals;
             if (table)
             {
-                chud_table_row *row = &table->rows[chud_get_active_skin_index(user_index)];
+                chud_table_row *row = &table->skins[chud_get_active_skin_index(user_index)];
                 if (row->damage_flash_effect.index != -1)
                 {
                     real_euler_angles2d angles;
@@ -3541,9 +3541,9 @@ extern "C" void cortana_effect_set_constants(void)
     constants[15].vector = origin;
     enabled = 0;
 
-    if (definition->postprocessing.s_tag_block::count != 0)
+    if (definition->background_effect_params.s_tag_block::count != 0)
     {
-        s_cortana_effect_postprocessing *reference = (s_cortana_effect_postprocessing *)definition->postprocessing.address;
+        s_cortana_effect_postprocessing *reference = (s_cortana_effect_postprocessing *)definition->background_effect_params.address;
         if (reference != 0)
         {
             if (reference->hsv_effect.count != 0)
@@ -3601,7 +3601,7 @@ extern "C" void set_texture_proc_render_composite(void)
     c_rasterizer::set_aliased_surface_as_texture(1, (c_rasterizer::e_surface)17);
     c_rasterizer::set_sampler_address_mode(
         1, (c_rasterizer::e_sampler_address_mode)(3), (c_rasterizer::e_sampler_address_mode)(3), (c_rasterizer::e_sampler_address_mode)(3));
-    long tag_index = chud_globals->cinematic_strip_bitmap.index;
+    long tag_index = chud_globals->flood_texture.index;
     if (tag_index != -1) {
         c_rasterizer_texture_ref texture_ref;
         void *entry;
@@ -3676,9 +3676,9 @@ extern "C" void cortana_effect_render_composite_pass(void)
     filter.green = 1.0f;
     filter.blue = 1.0f;
     real_rgb_color offset = { 0.0f, 0.0f, 0.0f };
-    if (definition->postprocessing.s_tag_block::count)
+    if (definition->background_effect_params.s_tag_block::count)
     {
-        s_cortana_effect_postprocessing *reference = (s_cortana_effect_postprocessing *)definition->postprocessing.address;
+        s_cortana_effect_postprocessing *reference = (s_cortana_effect_postprocessing *)definition->background_effect_params.address;
         if (reference)
         {
             if (reference->hsv_effect.count)
@@ -3691,8 +3691,8 @@ extern "C" void cortana_effect_render_composite_pass(void)
     }
     hue_saturation_control_set_hue_saturaton_and_color_filters(g_screenshot_hue_saturation, adjustments.x, adjustments.y, adjustments.z, &filter,
         &offset);
-    float screen_width = g_chud_draw_globals.width;
-    float screen_height = g_chud_draw_globals.height;
+    float screen_width = g_chud_draw_globals.virtual_width;
+    float screen_height = g_chud_draw_globals.virtual_height;
     chud_screen_set_point3d(&position, screen_width * 0.5f, screen_height * 0.5f, 0.0f);
     real_rectangle2d bounds;
     float horizontal_radius = screen_width * 0.8f;
@@ -3813,7 +3813,7 @@ extern "C" bool chud_should_draw_motion_sensor(long user_index)
     if ((unsigned long)user_index <= 3 && user_index != -1) {
         long player_index = player_mapping_globals->output_user_player_mapping[user_index];
         if (player_index != -1) {
-            if ((unsigned short)player_control_globals->states[user_index].action.zoom == 0xffff
+            if ((unsigned short)player_control_globals->output_state[user_index].action.zoom == 0xffff
                 || ((s_controllers *)g_director_globals)->slots[user_index].perspective != 0) {
                 if (c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.scripting_class_is_active(6, user_index))
                     result = true;
@@ -3938,7 +3938,7 @@ extern "C" void chud_draw_turbulence(long user_index)
             s_chud_runtime_widget_datum *widget =
                 &((s_chud_runtime_widget_datum *)((s_data_array *)g_chud_widget_data[user_index])->data)[(unsigned short)index];
             long tag_index =
-                c_chud_manager::x_persistent_user_data[user_index].m_weapons[widget->runtime_hud_num].chud_definition_index;
+                c_chud_manager::x_persistent_user_data[user_index].m_persistent_definitions[widget->runtime_hud_num].chud_definition_index;
             chud_draw_widget(user_index, widget, tag_index, 1);
             index = data_next_index((s_data_array *)g_chud_widget_data[user_index], index);
         } while (index != -1);
@@ -3958,7 +3958,7 @@ extern "C" void chud_draw_curved_hud(int user_index)
         && chud_draw_begin(user_index, 1.0f, 0, 1) != 0)
     {
         c_chud_persistent_user_data *persistent = c_chud_manager::x_persistent_user_data + user_index;
-        long index = persistent->m_display_state.widget_list_heads[1];
+        long index = persistent->m_shared_data.widget_list_heads[1];
         if (index != -1)
         {
             do
@@ -3966,7 +3966,7 @@ extern "C" void chud_draw_curved_hud(int user_index)
                 s_chud_runtime_widget_datum *widget =
                     &((s_chud_runtime_widget_datum *)((s_data_array *)g_chud_widget_data[user_index])->data)[(unsigned short)index];
                 long tag_index =
-                    c_chud_manager::x_persistent_user_data[user_index].m_weapons[widget->runtime_hud_num].chud_definition_index;
+                    c_chud_manager::x_persistent_user_data[user_index].m_persistent_definitions[widget->runtime_hud_num].chud_definition_index;
                 chud_draw_widget(user_index, widget, tag_index, 0);
                 index = widget->next_index;
             } while (index != -1);
@@ -4038,7 +4038,7 @@ static __forceinline c_game_engine *chud_game_engine_get_validated()
 static __forceinline bool chud_game_session_active()
 {
     game_globals_storage *game = game_globals;
-    return game && (game->initializing || game->map_initialized);
+    return game && (game->initializing || game->map_active);
 }
 static __forceinline bool chud_voice_available()
 {
@@ -4113,7 +4113,7 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
         update_data->definitions[i].chud_definition_index = -1;
         update_data->definitions[i].weapon_index = -1;
     }
-    chud_table_row *row = &chud_globals->rows[chud_get_active_skin_index(user_index)];
+    chud_table_row *row = &chud_globals->skins[chud_get_active_skin_index(user_index)];
     update_data->player_index = player_index_from_user_index_render(user_index);
     if (update_data->player_index != -1)
     {
@@ -4185,7 +4185,7 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
             unit_datum *parent = OBJECT_GET(unit->object.parent_object_index, unit_datum, _object_mask_unit);
             unit_definition *parent_definition = (unit_definition *)tag_get('unit', parent->object.definition_index);
             unit_seat *seat = &parent_definition->seats.begin()[unit->unit.parent_seat_index];
-            update_data->definitions[6].chud_definition_index = chud_hud_interface_index(&seat->hud_interfaces);
+            update_data->definitions[6].chud_definition_index = chud_hud_interface_index(&seat->seat_huds);
             update_data->definitions[6].weapon_index = -1;
             if (!(bool)((seat->flags >> 5) & 1))
                 weapons_hidden = true;
@@ -4375,8 +4375,8 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
     if (update_data->zoom_level != -1 && update_data->targeted_object_index != -1)
         update_data->active_flags[5] |= 2;
     c_chud_persistent_user_data *user_persistent = &persistent[update_data->user_index];
-    SET_BIT(update_data->active_flags[5], 4, user_persistent->m_display_state.player_training_available);
-    SET_BIT(update_data->active_flags[5], 5, user_persistent->m_display_state.campaign_objective_timer > 0);
+    SET_BIT(update_data->active_flags[5], 4, user_persistent->m_shared_data.player_training_available);
+    SET_BIT(update_data->active_flags[5], 5, user_persistent->m_shared_data.campaign_objective_timer > 0);
 
     game_globals_storage *game = game_globals;
     float motion_tracker_range;
@@ -4530,7 +4530,7 @@ void chud_draw_screen(long user_index)
         float fade = chud_get_scoreboard_fade(user_index) * chud_get_cinematic_fade() * fade_scale;
         if (chud_draw_begin(user_index, fade, 1, 0) != 0)
         {
-            long widget_index = c_chud_manager::x_persistent_user_data[user_index].m_display_state.widget_list_heads[0];
+            long widget_index = c_chud_manager::x_persistent_user_data[user_index].m_shared_data.widget_list_heads[0];
             if (widget_index != -1)
             {
                 do
@@ -4539,7 +4539,7 @@ void chud_draw_screen(long user_index)
                         (s_chud_runtime_widget_datum *)((s_data_array *)g_chud_widget_data[user_index])->data)[(unsigned short)widget_index];
                     chud_draw_widget(user_index, widget,
                         c_chud_manager::x_persistent_user_data[user_index]
-                        .m_weapons[widget->runtime_hud_num].chud_definition_index, 0);
+                        .m_persistent_definitions[widget->runtime_hud_num].chud_definition_index, 0);
                     widget_index = widget->next_index;
                 } while (widget_index != -1);
             }
@@ -4551,7 +4551,7 @@ void chud_draw_screen(long user_index)
             if (draw_widgets)
                 chud_navpoint_manager_draw(&c_chud_manager::x_persistent_user_data[user_index].m_navpoint_manager, user_index);
             c_chud_manager::x_persistent_user_data[user_index].m_messaging_manager.draw(user_index);
-            c_chud_manager::x_persistent_user_data[user_index].m_display_state.cortana_effect.render_debug(user_index);
+            c_chud_manager::x_persistent_user_data[user_index].m_shared_data.cortana_effect.render_debug(user_index);
         }
     }
     if (g_chud_cinematic_state->index != -1 && chud_globals != 0 && (unsigned int)user_index <= 3
@@ -4650,58 +4650,58 @@ extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha
 {
     if (!chud_globals)
         return false;
-    chud_table_row *skin = &chud_globals->rows[chud_get_active_skin_index(user_index)];
+    chud_table_row *skin = &chud_globals->skins[chud_get_active_skin_index(user_index)];
     if (skin->entry_count < 1)
         return false;
 
     s_chud_persistent_display_state *persistent_user_data =
-        &c_chud_manager::x_persistent_user_data[user_index].m_display_state;
+        &c_chud_manager::x_persistent_user_data[user_index].m_shared_data;
     const c_player_view *view = c_player_view::get_current();
     const render_camera *rasterizer_camera = view->get_rasterizer_camera();
 
     g_chud_draw_globals.user_index = user_index;
-    g_chud_draw_globals.skin_index = chud_get_active_skin_index(user_index);
-    g_chud_draw_globals.resolution = persistent_user_data->resolution;
-    g_chud_draw_globals.curvature_info = chud_compute_curvature_info(user_index, g_chud_draw_globals.resolution);
-    g_chud_draw_globals.origin = g_chud_draw_globals.curvature_info->origin;
-    g_chud_draw_globals.pixel_bounds = rasterizer_camera->window_title_safe_pixel_bounds;
+    g_chud_draw_globals.user_skin_index = chud_get_active_skin_index(user_index);
+    g_chud_draw_globals.current_resolution = persistent_user_data->resolution;
+    g_chud_draw_globals.current_curvature_info = chud_compute_curvature_info(user_index, g_chud_draw_globals.current_resolution);
+    g_chud_draw_globals.current_sensor_origin = g_chud_draw_globals.current_curvature_info->origin;
+    g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds = rasterizer_camera->window_title_safe_pixel_bounds;
 
-    real inset_x = (real)(g_chud_draw_globals.pixel_bounds.x1 - g_chud_draw_globals.pixel_bounds.x0) *
-        g_chud_draw_globals.curvature_info->pixel_bounds_inset.i * 0.5f;
-    real inset_y = (real)(g_chud_draw_globals.pixel_bounds.y1 - g_chud_draw_globals.pixel_bounds.y0) *
-        g_chud_draw_globals.curvature_info->pixel_bounds_inset.j * 0.5f;
-    g_chud_draw_globals.pixel_bounds.x0 += (long)inset_x;
-    g_chud_draw_globals.pixel_bounds.y0 += (long)inset_y;
-    g_chud_draw_globals.pixel_bounds.x1 -= (long)inset_x;
-    g_chud_draw_globals.pixel_bounds.y1 -= (long)inset_y;
+    real inset_x = (real)(g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x1 - g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x0) *
+        g_chud_draw_globals.current_curvature_info->pixel_bounds_inset.i * 0.5f;
+    real inset_y = (real)(g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y1 - g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y0) *
+        g_chud_draw_globals.current_curvature_info->pixel_bounds_inset.j * 0.5f;
+    g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x0 += (long)inset_x;
+    g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y0 += (long)inset_y;
+    g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x1 -= (long)inset_x;
+    g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y1 -= (long)inset_y;
 
-    set_real_rectangle2d(&g_chud_draw_globals.display_bounds,
+    set_real_rectangle2d(&g_chud_draw_globals.displayed_global_bounds,
         (real)rasterizer_camera->display_pixel_bounds.x0,
         (real)rasterizer_camera->display_pixel_bounds.x1,
         (real)rasterizer_camera->display_pixel_bounds.y0,
         (real)rasterizer_camera->display_pixel_bounds.y1);
     const rectangle2d *fullscreen_pixel_bounds = &rasterizer_camera->render_pixel_bounds;
     const rectangle2d *fullscreen_title_safe_pixel_bounds = &rasterizer_camera->render_title_safe_pixel_bounds;
-    set_real_rectangle2d(&g_chud_draw_globals.display_safe_bounds,
-        g_chud_draw_globals.display_bounds.x1 *(
+    set_real_rectangle2d(&g_chud_draw_globals.displayed_global_safe_bounds,
+        g_chud_draw_globals.displayed_global_bounds.x1 *(
             (real)rasterizer_camera->render_title_safe_pixel_bounds.x0 / (real)rasterizer_camera->render_pixel_bounds.x1),
-        g_chud_draw_globals.display_bounds.x1 *(
+        g_chud_draw_globals.displayed_global_bounds.x1 *(
             (real)rasterizer_camera->render_title_safe_pixel_bounds.x1 / (real)rasterizer_camera->render_pixel_bounds.x1),
-        g_chud_draw_globals.display_bounds.y1 *(
+        g_chud_draw_globals.displayed_global_bounds.y1 *(
             (real)rasterizer_camera->render_title_safe_pixel_bounds.y0 / (real)rasterizer_camera->render_pixel_bounds.y1),
-        g_chud_draw_globals.display_bounds.y1 * ((real)rasterizer_camera->render_title_safe_pixel_bounds.y1 /
+        g_chud_draw_globals.displayed_global_bounds.y1 * ((real)rasterizer_camera->render_title_safe_pixel_bounds.y1 /
             (real)rasterizer_camera->render_pixel_bounds.y1));
-    set_real_rectangle2d(&g_chud_draw_globals.display_window_bounds,
-        g_chud_draw_globals.display_bounds.x1 *((real)(rasterizer_camera->window_pixel_bounds.x0 + rasterizer_camera->window_final_location.x) /
+    set_real_rectangle2d(&g_chud_draw_globals.displayed_window_bounds,
+        g_chud_draw_globals.displayed_global_bounds.x1 *((real)(rasterizer_camera->window_pixel_bounds.x0 + rasterizer_camera->window_final_location.x) /
             (real)rasterizer_camera->render_pixel_bounds.x1),
-        g_chud_draw_globals.display_bounds.x1 *((real)(rasterizer_camera->window_pixel_bounds.x1 + rasterizer_camera->window_final_location.x) /
+        g_chud_draw_globals.displayed_global_bounds.x1 *((real)(rasterizer_camera->window_pixel_bounds.x1 + rasterizer_camera->window_final_location.x) /
             (real)rasterizer_camera->render_pixel_bounds.x1),
-        g_chud_draw_globals.display_bounds.y1 *((real)(rasterizer_camera->window_pixel_bounds.y0 + rasterizer_camera->window_final_location.y) /
+        g_chud_draw_globals.displayed_global_bounds.y1 *((real)(rasterizer_camera->window_pixel_bounds.y0 + rasterizer_camera->window_final_location.y) /
             (real)rasterizer_camera->render_pixel_bounds.y1),
-        g_chud_draw_globals.display_bounds.y1 * ((real)
+        g_chud_draw_globals.displayed_global_bounds.y1 * ((real)
             (rasterizer_camera->window_pixel_bounds.y1 + rasterizer_camera->window_final_location.y) / (real)rasterizer_camera->render_pixel_bounds.y1));
-    chud_draw_scale_bounds(&g_chud_draw_globals.display_window_safe_bounds, &g_chud_draw_globals.pixel_bounds, fullscreen_pixel_bounds,
-        &g_chud_draw_globals.display_bounds);
+    chud_draw_scale_bounds(&g_chud_draw_globals.displayed_window_safe_bounds, &g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds, fullscreen_pixel_bounds,
+        &g_chud_draw_globals.displayed_global_bounds);
     set_real_rectangle2d(&g_chud_draw_globals.rendered_global_bounds,
         (real)rasterizer_camera->render_pixel_bounds.x0,
         (real)rasterizer_camera->render_pixel_bounds.x1,
@@ -4709,7 +4709,7 @@ extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha
         (real)rasterizer_camera->render_pixel_bounds.y1);
     chud_draw_scale_camera_bounds(&g_chud_draw_globals.rendered_global_safe_bounds, fullscreen_title_safe_pixel_bounds, rasterizer_camera,
         &g_chud_draw_globals.rendered_global_bounds);
-    set_real_rectangle2d(&g_chud_draw_globals.virtual_window_bounds,
+    set_real_rectangle2d(&g_chud_draw_globals.rendered_window_bounds,
         g_chud_draw_globals.rendered_global_bounds.x1 *((real)(rasterizer_camera->window_pixel_bounds.x0 + rasterizer_camera->window_final_location.x) /
             (real)rasterizer_camera->render_pixel_bounds.x1),
         g_chud_draw_globals.rendered_global_bounds.x1 *((real)(rasterizer_camera->window_pixel_bounds.x1 + rasterizer_camera->window_final_location.x) /
@@ -4718,45 +4718,45 @@ extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha
             (real)rasterizer_camera->render_pixel_bounds.y1),
         g_chud_draw_globals.rendered_global_bounds.y1 * ((real)
             (rasterizer_camera->window_pixel_bounds.y1 + rasterizer_camera->window_final_location.y) / (real)rasterizer_camera->render_pixel_bounds.y1));
-    chud_draw_scale_camera_bounds(&g_chud_draw_globals.rendered_window_safe_bounds, &g_chud_draw_globals.pixel_bounds, rasterizer_camera,
+    chud_draw_scale_camera_bounds(&g_chud_draw_globals.rendered_window_safe_bounds, &g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds, rasterizer_camera,
         &g_chud_draw_globals.rendered_global_bounds);
 
-    g_chud_draw_globals.width = (real)g_chud_draw_globals.curvature_info->virtual_width;
-    g_chud_draw_globals.height = (real)g_chud_draw_globals.curvature_info->virtual_height;
-    g_chud_draw_globals.global_hud_alpha = global_hud_alpha;
+    g_chud_draw_globals.virtual_width = (real)g_chud_draw_globals.current_curvature_info->virtual_width;
+    g_chud_draw_globals.virtual_height = (real)g_chud_draw_globals.current_curvature_info->virtual_height;
+    g_chud_draw_globals.global_alpha = global_hud_alpha;
 
     // Split-screen camera bounds already include the per-view HUD margin. Only the retail layout
     // clips them again against the HUD tag's fullscreen TV safe area.
-    if (g_chud_draw_globals.curvature_info->safe_bounds_scale.i != 0.0f &&
-        g_chud_draw_globals.curvature_info->safe_bounds_scale.j != 0.0f &&
+    if (g_chud_draw_globals.current_curvature_info->safe_bounds_scale.i != 0.0f &&
+        g_chud_draw_globals.current_curvature_info->safe_bounds_scale.j != 0.0f &&
         (view->window_count <= 1 || !port_config_splitscreen_symmetric_hud()))
     {
-        real margin_x = (1.0f - g_chud_draw_globals.curvature_info->safe_bounds_scale.i) * 0.5f;
-        real margin_y = (1.0f - g_chud_draw_globals.curvature_info->safe_bounds_scale.j) * 0.5f;
+        real margin_x = (1.0f - g_chud_draw_globals.current_curvature_info->safe_bounds_scale.i) * 0.5f;
+        real margin_y = (1.0f - g_chud_draw_globals.current_curvature_info->safe_bounds_scale.j) * 0.5f;
 
-        real display_width = g_chud_draw_globals.display_bounds.x1 - g_chud_draw_globals.display_bounds.x0;
-        real display_height = g_chud_draw_globals.display_bounds.y1 - g_chud_draw_globals.display_bounds.y0;
-        set_real_rectangle2d(&g_chud_draw_globals.display_safe_bounds,
+        real display_width = g_chud_draw_globals.displayed_global_bounds.x1 - g_chud_draw_globals.displayed_global_bounds.x0;
+        real display_height = g_chud_draw_globals.displayed_global_bounds.y1 - g_chud_draw_globals.displayed_global_bounds.y0;
+        set_real_rectangle2d(&g_chud_draw_globals.displayed_global_safe_bounds,
             display_width * margin_x,
             display_width * (1.0f - margin_x),
             display_height * margin_y,
             display_height * (1.0f - margin_y));
-        g_chud_draw_globals.display_window_safe_bounds.x0 = g_chud_draw_globals.display_window_bounds.x0 >
-                g_chud_draw_globals.display_safe_bounds.x0
-            ? g_chud_draw_globals.display_window_bounds.x0
-            : g_chud_draw_globals.display_safe_bounds.x0;
-        g_chud_draw_globals.display_window_safe_bounds.y0 = g_chud_draw_globals.display_window_bounds.y0 >
-                g_chud_draw_globals.display_safe_bounds.y0
-            ? g_chud_draw_globals.display_window_bounds.y0
-            : g_chud_draw_globals.display_safe_bounds.y0;
-        g_chud_draw_globals.display_window_safe_bounds.x1 = g_chud_draw_globals.display_window_bounds.x1 >
-                g_chud_draw_globals.display_safe_bounds.x1
-            ? g_chud_draw_globals.display_safe_bounds.x1
-            : g_chud_draw_globals.display_window_bounds.x1;
-        g_chud_draw_globals.display_window_safe_bounds.y1 = g_chud_draw_globals.display_window_bounds.y1 >
-                g_chud_draw_globals.display_safe_bounds.y1
-            ? g_chud_draw_globals.display_safe_bounds.y1
-            : g_chud_draw_globals.display_window_bounds.y1;
+        g_chud_draw_globals.displayed_window_safe_bounds.x0 = g_chud_draw_globals.displayed_window_bounds.x0 >
+                g_chud_draw_globals.displayed_global_safe_bounds.x0
+            ? g_chud_draw_globals.displayed_window_bounds.x0
+            : g_chud_draw_globals.displayed_global_safe_bounds.x0;
+        g_chud_draw_globals.displayed_window_safe_bounds.y0 = g_chud_draw_globals.displayed_window_bounds.y0 >
+                g_chud_draw_globals.displayed_global_safe_bounds.y0
+            ? g_chud_draw_globals.displayed_window_bounds.y0
+            : g_chud_draw_globals.displayed_global_safe_bounds.y0;
+        g_chud_draw_globals.displayed_window_safe_bounds.x1 = g_chud_draw_globals.displayed_window_bounds.x1 >
+                g_chud_draw_globals.displayed_global_safe_bounds.x1
+            ? g_chud_draw_globals.displayed_global_safe_bounds.x1
+            : g_chud_draw_globals.displayed_window_bounds.x1;
+        g_chud_draw_globals.displayed_window_safe_bounds.y1 = g_chud_draw_globals.displayed_window_bounds.y1 >
+                g_chud_draw_globals.displayed_global_safe_bounds.y1
+            ? g_chud_draw_globals.displayed_global_safe_bounds.y1
+            : g_chud_draw_globals.displayed_window_bounds.y1;
 
         real virtual_width = g_chud_draw_globals.rendered_global_bounds.x1 - g_chud_draw_globals.rendered_global_bounds.x0;
         real virtual_height = g_chud_draw_globals.rendered_global_bounds.y1 - g_chud_draw_globals.rendered_global_bounds.y0;
@@ -4765,35 +4765,35 @@ extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha
             virtual_width * (1.0f - margin_x),
             virtual_height * margin_y,
             virtual_height * (1.0f - margin_y));
-        g_chud_draw_globals.rendered_window_safe_bounds.x0 = g_chud_draw_globals.virtual_window_bounds.x0 >
+        g_chud_draw_globals.rendered_window_safe_bounds.x0 = g_chud_draw_globals.rendered_window_bounds.x0 >
                 g_chud_draw_globals.rendered_global_safe_bounds.x0
-            ? g_chud_draw_globals.virtual_window_bounds.x0
+            ? g_chud_draw_globals.rendered_window_bounds.x0
             : g_chud_draw_globals.rendered_global_safe_bounds.x0;
-        g_chud_draw_globals.rendered_window_safe_bounds.y0 = g_chud_draw_globals.virtual_window_bounds.y0 >
+        g_chud_draw_globals.rendered_window_safe_bounds.y0 = g_chud_draw_globals.rendered_window_bounds.y0 >
                 g_chud_draw_globals.rendered_global_safe_bounds.y0
-            ? g_chud_draw_globals.virtual_window_bounds.y0
+            ? g_chud_draw_globals.rendered_window_bounds.y0
             : g_chud_draw_globals.rendered_global_safe_bounds.y0;
-        g_chud_draw_globals.rendered_window_safe_bounds.x1 = g_chud_draw_globals.virtual_window_bounds.x1 >
+        g_chud_draw_globals.rendered_window_safe_bounds.x1 = g_chud_draw_globals.rendered_window_bounds.x1 >
                 g_chud_draw_globals.rendered_global_safe_bounds.x1
             ? g_chud_draw_globals.rendered_global_safe_bounds.x1
-            : g_chud_draw_globals.virtual_window_bounds.x1;
-        g_chud_draw_globals.rendered_window_safe_bounds.y1 = g_chud_draw_globals.virtual_window_bounds.y1 >
+            : g_chud_draw_globals.rendered_window_bounds.x1;
+        g_chud_draw_globals.rendered_window_safe_bounds.y1 = g_chud_draw_globals.rendered_window_bounds.y1 >
                 g_chud_draw_globals.rendered_global_safe_bounds.y1
             ? g_chud_draw_globals.rendered_global_safe_bounds.y1
-            : g_chud_draw_globals.virtual_window_bounds.y1;
+            : g_chud_draw_globals.rendered_window_bounds.y1;
 
         real pixel_x0 = g_chud_draw_globals.rendered_global_safe_bounds.x0 - (real)rasterizer_camera->window_final_location.x;
-        g_chud_draw_globals.pixel_bounds.x0 =
-            (short)((real)g_chud_draw_globals.pixel_bounds.x0 > pixel_x0 ? (real)g_chud_draw_globals.pixel_bounds.x0 : pixel_x0);
+        g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x0 =
+            (short)((real)g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x0 > pixel_x0 ? (real)g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x0 : pixel_x0);
         real pixel_y0 = g_chud_draw_globals.rendered_global_safe_bounds.y0 - (real)rasterizer_camera->window_final_location.y;
-        g_chud_draw_globals.pixel_bounds.y0 =
-            (short)((real)g_chud_draw_globals.pixel_bounds.y0 > pixel_y0 ? (real)g_chud_draw_globals.pixel_bounds.y0 : pixel_y0);
+        g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y0 =
+            (short)((real)g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y0 > pixel_y0 ? (real)g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y0 : pixel_y0);
         real pixel_x1 = g_chud_draw_globals.rendered_global_safe_bounds.x1 - (real)rasterizer_camera->window_final_location.x;
-        g_chud_draw_globals.pixel_bounds.x1 =
-            (short)((real)g_chud_draw_globals.pixel_bounds.x1 > pixel_x1 ? pixel_x1 : (real)g_chud_draw_globals.pixel_bounds.x1);
+        g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x1 =
+            (short)((real)g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x1 > pixel_x1 ? pixel_x1 : (real)g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x1);
         real pixel_y1 = g_chud_draw_globals.rendered_global_safe_bounds.y1 - (real)rasterizer_camera->window_final_location.y;
-        g_chud_draw_globals.pixel_bounds.y1 =
-            (short)((real)g_chud_draw_globals.pixel_bounds.y1 > pixel_y1 ? pixel_y1 : (real)g_chud_draw_globals.pixel_bounds.y1);
+        g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y1 =
+            (short)((real)g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y1 > pixel_y1 ? pixel_y1 : (real)g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y1);
     }
 
     g_chud_draw_globals.global_first_person_theta = curved_hud ? 0.0f : persistent_user_data->first_person_theta;
@@ -4812,8 +4812,8 @@ extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha
         real height = g_chud_projection_bottom_right.y - g_chud_projection_top_left.y;
         real height_divisor = height < 0.0001f ? 0.0001f : height;
         g_chud_projection_normalized_scale.y = (g_chud_projection_top_center.y - g_chud_projection_top_left.y) / height_divisor;
-        g_chud_draw_globals.curvature_pixel_scale.i = g_chud_projection_normalized_scale.x * g_chud_draw_globals.width;
-        g_chud_draw_globals.curvature_pixel_scale.j = g_chud_projection_normalized_scale.y * g_chud_draw_globals.height;
+        g_chud_draw_globals.saved_film_bar_position.i = g_chud_projection_normalized_scale.x * g_chud_draw_globals.virtual_width;
+        g_chud_draw_globals.saved_film_bar_position.j = g_chud_projection_normalized_scale.y * g_chud_draw_globals.virtual_height;
         g_chud_draw_globals.global_first_person_theta = 0.0f;
     }
 

@@ -151,7 +151,7 @@ void actor_stimulus_allegiance_update(long actor_index, long prop_ref_index)
         prop_datum *prop = actor_stimulus_prop_get(prop_ref->prop_index);
         if (!state->dead && prop->ally && (prop->flags & 0x40)) {
             prop_view *view = prop_view_get(prop_ref);
-            bool dead = prop->dead;
+            bool dead = prop->enemy;
             bool respond = prop_ref->distance < (dead ? 15.0f : (view && view->quantized_facing <= 2 ? 10.0f : 3.0f));
             if (dead && prop_ref->stimulus == 3)
                 respond = true;
@@ -268,7 +268,7 @@ void actor_stimulus_prop_acknowledged(long actor_index, long prop_ref_index, boo
         actor_stimulus_acknowledged_danger_zone(actor_index, prop_ref_index, new_prop);
     else if (prop_ref->line_of_sight > 0)
         actor_stimulus_prop_sighted(actor_index, prop_ref_index, new_prop);
-    if (prop_ref->type == 1 && new_prop && (prop_ref->flags & 1)) {
+    if (prop_ref->type == 1 && new_prop && (prop_ref->flags.m_storage & 1)) {
         character_perception_properties *perception = actor_perception_properties_get(actor_index);
         if (perception && (prop_ref->distance < perception->surprise_distance || actor->combat_status == 0)) {
             prop_state *state = prop_state_get(prop_ref);
@@ -369,7 +369,7 @@ extern "C" {
 
 static __forceinline unsigned long actor_stimulus_campaign_flags()
 {
-    return tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.campaign_skulls : 0;
+    return tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.campaign_active_primary_skulls : 0;
 }
 
 static __forceinline actor_stimulus_projectile_definition *actor_stimulus_projectile_definition_get(long tag_index)
@@ -481,11 +481,11 @@ void actor_stimulus_damage(long actor_index, short, long flags, long prop_index,
     }
     if (flags & 2)
         stimulus_register(actor_index, _behavior_stimulus_shield_depleted, 1, 3);
-    if (!prop_ref || actor_stimulus_prop_get(prop_ref->prop_index)->dead) {
+    if (!prop_ref || actor_stimulus_prop_get(prop_ref->prop_index)->enemy) {
         if (actor->behavior_mode < 4)
             actor_stimulus_surprise(actor_index, 2, prop_index, direction);
     }
-    if (prop_ref && actor_stimulus_prop_get(prop_ref->prop_index)->dead)
+    if (prop_ref && actor_stimulus_prop_get(prop_ref->prop_index)->enemy)
         actor_initiate_combat(actor_index);
 }
 
@@ -495,7 +495,7 @@ void actor_stimulus_heard_shooting(long actor_index, long prop_ref_index, long s
     if (prop_ref_index != NONE)
         prop_ref = datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index);
     actor_initiate_combat(actor_index);
-    if (prop_ref && datum_get<prop_datum>(prop_data, prop_ref->prop_index)->dead) {
+    if (prop_ref && datum_get<prop_datum>(prop_data, prop_ref->prop_index)->enemy) {
         ::prop_perceive(actor_index, prop_ref->object_index, 3, _prop_stimulus_shooting,
             (short)game_seconds_to_ticks_round(1.0f), prop_ref_index, NONE, NONE);
         prop_ref = datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index);
@@ -513,14 +513,14 @@ void actor_stimulus_heard_shooting(long actor_index, long prop_ref_index, long s
         if (unit) {
             if (unit->unit.player_index != NONE) {
                 player_datum *player = player_get(unit->unit.player_index);
-                if (player->last_shot_at_object_index != NONE) {
-                    if (player->last_shot_at_time + game_seconds_to_ticks_round(3.0f) >= game_time_get()
-                        && object_try_and_get_and_verify_type(player->last_shot_at_object_index, NONE)
-                        && ((1 << object_get_type(player->last_shot_at_object_index)) & 0x1003)) {
+                if (player->aim_assist_object_index != NONE) {
+                    if (player->aim_assist_timestamp + game_seconds_to_ticks_round(3.0f) >= game_time_get()
+                        && object_try_and_get_and_verify_type(player->aim_assist_object_index, NONE)
+                        && ((1 << object_get_type(player->aim_assist_object_index)) & 0x1003)) {
                         actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-                        unit_datum *target_unit = (unit_datum *)object_get_and_verify_type(player->last_shot_at_object_index, 0x1003);
+                        unit_datum *target_unit = (unit_datum *)object_get_and_verify_type(player->aim_assist_object_index, 0x1003);
                         if (game_team_is_enemy((e_game_team)actor->team, (e_game_team)target_unit->unit.team))
-                            ::prop_perceive(actor_index, player->last_shot_at_object_index, 1, (e_prop_stimulus)NONE, 0, NONE, NONE, NONE);
+                            ::prop_perceive(actor_index, player->aim_assist_object_index, 1, (e_prop_stimulus)NONE, 0, NONE, NONE, NONE);
                     }
                 }
             } else if (unit->unit.actor_index != NONE) {
@@ -623,8 +623,8 @@ void prop_orphan(long actor_index, long prop_ref_index, bool force)
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index);
     prop_state *state = actor_stimulus_state_get(prop_ref);
     prop_view *view = prop_view_get(prop_ref);
-    bool already_sighted = prop_ref->sighting_state >= 3;
-    prop_ref->sighting_state = 3;
+    bool already_sighted = prop_ref->status >= 3;
+    prop_ref->status = 3;
     if (view && (!already_sighted || force)) {
         view->orphan_inspection_ticks = 0;
         view->flags |= 0x80;

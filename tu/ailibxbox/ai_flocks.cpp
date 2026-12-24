@@ -281,9 +281,9 @@ extern "C" void flocks_dispose_from_bsp_mask(unsigned long mask)
   while ((flock = flock_iterator_next(&iterator)) != 0) {
     bool dispose = false;
     short bsp_index = flock->instance_index;
-    if (bsp_index >= 0 && bsp_index < globals->flocks.count) {
-      short value = ((s_flock_instance *)globals->flocks.address)[bsp_index].bsp_index;
-      if (value >= 0 && value < globals->structure_bsps.count) {
+    if (bsp_index >= 0 && bsp_index < globals->ai_flock_instances.count) {
+      short value = ((s_flock_instance *)globals->ai_flock_instances.address)[bsp_index].bsp_index;
+      if (value >= 0 && value < globals->structure_bsp_references.count) {
         if ((mask & (1 << value)) != 0)
           dispose = true;
       } else
@@ -454,7 +454,7 @@ bool flock_volume_test_point(long flock_index, real_point3d *point, float radius
 {
   flock_datum *flock = datum_get<flock_datum>(g_flocks_data, flock_index);
   scenario *scenario = global_scenario;
-  s_flock_instance *definition = &((s_flock_instance *)scenario->flocks.address)[flock->instance_index];
+  s_flock_instance *definition = &((s_flock_instance *)scenario->ai_flock_instances.address)[flock->instance_index];
   bool result = false;
   real_matrix4x3 matrix;
   if (definition->bounding_volume_index >= 0 && definition->bounding_volume_index < scenario->trigger_volumes.count &&
@@ -483,8 +483,8 @@ long flock_get_by_name(long name)
   flock_iterator_new(&iterator);
   flock_datum *flock;
   while ((flock = flock_iterator_next(&iterator)) != 0) {
-    if (flock->instance_index >= 0 && flock->instance_index < scenario->flocks.count) {
-      s_flock_instance *definition = &((s_flock_instance *)scenario->flocks.address)[flock->instance_index];
+    if (flock->instance_index >= 0 && flock->instance_index < scenario->ai_flock_instances.count) {
+      s_flock_instance *definition = &((s_flock_instance *)scenario->ai_flock_instances.address)[flock->instance_index];
       if (definition->name == name) {
         result = iterator.current_index;
         break;
@@ -514,8 +514,8 @@ bool flock_update_activation_status(long index)
   }
   if (f->emitting) {
     f->active_sources = 0;
-    if (f->instance_index >= 0 && f->instance_index < s->flocks.count) {
-      s_flock_instance *def = &((s_flock_instance *)s->flocks.address)[f->instance_index];
+    if (f->instance_index >= 0 && f->instance_index < s->ai_flock_instances.count) {
+      s_flock_instance *def = &((s_flock_instance *)s->ai_flock_instances.address)[f->instance_index];
       for (short source_index = 0; source_index < def->source_count; ++source_index) {
         ai_flocks_spawn_source *src = &def->sources[source_index];
         if (game_test_cluster_activation(&src->cluster)) {
@@ -606,9 +606,9 @@ void boid_state_initialize(long flock_index, boid_state *state, short p2, float 
   tail->random_offset_total_ticks = -1;
   tail->previous = *zero;
   long definition_index = datum_get<flock_datum>(g_flocks_data, flock_index)->instance_index;
-  s_flock_instance *definition = (s_flock_instance *)&((s_flock_instance *)global_scenario->flocks.address)[definition_index];
-  if (definition->random_count > 0) {
-    state->sink_index = ai_flocks_short_random_range(0, (short)definition->random_count);
+  s_flock_instance *definition = (s_flock_instance *)&((s_flock_instance *)global_scenario->ai_flock_instances.address)[definition_index];
+  if (definition->sink_count > 0) {
+    state->sink_index = ai_flocks_short_random_range(0, (short)definition->sink_count);
   }
   unsigned short mflags = definition->flags;
   if ((((unsigned short)mflags >> 3) & 1) != 0)
@@ -717,10 +717,10 @@ extern "C" void flock_set_spewing(flock_datum *flock, const s_flock_instance *in
     flock->spew_threshold = -1;
     flock->spewing = active;
   } else {
-    const short &minimum = instance->minimum_boid_count;
+    const short &minimum = instance->boid_count_min;
     if (minimum > 0)
       flock->spew_threshold = ai_flocks_short_random_range(minimum,
-          (short)((instance->maximum_boid_count + minimum) / 2));
+          (short)((instance->boid_count_max + minimum) / 2));
     else
       flock->spew_threshold = 0;
     flock->spewing = active;
@@ -767,14 +767,14 @@ extern "C" long flock_create_creature(long flock_index, unsigned short source_in
   scenario *scenario = global_scenario;
   flock_datum *flock = datum_get<flock_datum>(g_flocks_data, flock_index);
   long object_index = -1;
-  if (flock->instance_index >= 0 && flock->instance_index < scenario->flocks.count) {
-    s_flock_instance *instance = (s_flock_instance *)&((s_flock_instance *)scenario->flocks.address)[flock->instance_index];
+  if (flock->instance_index >= 0 && flock->instance_index < scenario->ai_flock_instances.count) {
+    s_flock_instance *instance = (s_flock_instance *)&((s_flock_instance *)scenario->ai_flock_instances.address)[flock->instance_index];
     object_placement_data placement;
-    if (instance->creature >= 0 && instance->creature < scenario->creature_palette.count) {
+    if (instance->creature_index >= 0 && instance->creature_index < scenario->creature_palette.count) {
       if ((short)source_index == -1)
         source_index = flock_choose_source((flock_datum *)flock, (s_flock_instance *)instance);
       if ((short)source_index >= 0 && (short)source_index < instance->source_count) {
-        scenario_object_palette_entry *creature = &((scenario_object_palette_entry *)scenario->creature_palette.address)[instance->creature];
+        scenario_object_palette_entry *creature = &((scenario_object_palette_entry *)scenario->creature_palette.address)[instance->creature_index];
         if (creature->object.index != -1) {
           creature_definition *definition =
               (creature_definition *)tag_get(NONE, creature->object.index);
@@ -785,8 +785,8 @@ extern "C" long flock_create_creature(long flock_index, unsigned short source_in
           placement.ai_state_type = 1;
           placement.ai_state_size = 68;
           placement.ai_state_alignment_bits = 2;
-          if (instance->minimum_scale > 0.0f && instance->maximum_scale > 0.0f)
-            placement.scale = ai_flocks_spawn_random_range(tls_random_seed(), instance->minimum_scale, instance->maximum_scale);
+          if (instance->scale_min > 0.0f && instance->scale_max > 0.0f)
+            placement.scale = ai_flocks_spawn_random_range(tls_random_seed(), instance->scale_min, instance->scale_max);
           placement.position.x = source->position.x + ai_flocks_spawn_random_range(tls_random_seed(), -source->radius, source->radius);
           placement.position.y = source->position.y + ai_flocks_spawn_random_range(tls_random_seed(), -source->radius, source->radius);
           if (planar) {
@@ -832,15 +832,15 @@ void flock_update(long index)
     flock_datum *flock = datum_get<flock_datum>(g_flocks_data, index);
     scenario *s = global_scenario;
     short definition = flock->instance_index;
-    if (definition < 0 || definition >= s->flocks.count)
+    if (definition < 0 || definition >= s->ai_flock_instances.count)
         return;
-    s_flock_instance *instance = &((s_flock_instance *)s->flocks.address)[definition];
+    s_flock_instance *instance = &((s_flock_instance *)s->ai_flock_instances.address)[definition];
     if (((1 << instance->bsp_index) & (short)g_active_structure_bsp_mask) != 0) {
     if (flock_update_activation_status(index)) {
         if (flock->boid_creation_delay_ticks > 0)
             flock->boid_creation_delay_ticks--;
         if ((short)flock->active_sources > 0 && flock->boid_creation_delay_ticks <= 0 && flock->emitting) {
-            if (flock->boid_count < instance->maximum_boid_count) {
+            if (flock->boid_count < instance->boid_count_max) {
                 if (!flock->spewing && (flock->spew_threshold == -1 || flock->boid_count < flock->spew_threshold))
                     flock_set_spewing((flock_datum *)flock, (const s_flock_instance *)instance, true);
             } else if (flock->spewing) {
@@ -912,7 +912,7 @@ static __forceinline long ai_flocks_record_new(short scenario_index,long definit
   f->emitting=true;
   f->used_source_mask=0;
   flock_set_spewing((flock_datum *)f,
-      (const s_flock_instance *)tag_block_get_element_with_size(&global_scenario->flocks, scenario_index, sizeof(s_flock_instance)), true);
+      (const s_flock_instance *)tag_block_get_element_with_size(&global_scenario->ai_flock_instances, scenario_index, sizeof(s_flock_instance)), true);
   memset(&f->bounding_box,0,sizeof(f->bounding_box));
  }
  return i;
@@ -920,14 +920,14 @@ static __forceinline long ai_flocks_record_new(short scenario_index,long definit
 // @address 0x574f70 flock_place
 bool flock_place(long scenario_index) {
  scenario *s=global_scenario;
- s_flock_instance *instance=(s_flock_instance *)tag_block_get_element_with_size(&s->flocks,scenario_index, sizeof(s_flock_instance));
+ s_flock_instance *instance=(s_flock_instance *)tag_block_get_element_with_size(&s->ai_flock_instances,scenario_index, sizeof(s_flock_instance));
  bool result=false;
- if(instance->creature>=0 && instance->creature<s->creature_palette.count) {
+ if(instance->creature_index>=0 && instance->creature_index<s->creature_palette.count) {
   scenario_object_palette_entry *creature=(scenario_object_palette_entry *)tag_block_get_element_with_size(
-      &s->creature_palette, instance->creature, sizeof(scenario_object_palette_entry));
+      &s->creature_palette, instance->creature_index, sizeof(scenario_object_palette_entry));
   if(creature->object.index!=-1) {
-   if(instance->flock_palette_index>=0 && instance->flock_palette_index<s->flock_definitions.count) {
-    s_tag_reference *definition=(s_tag_reference *)tag_block_get_element_with_size(&s->flock_definitions,instance->flock_palette_index,sizeof(s_tag_reference));
+   if(instance->flock_palette_index>=0 && instance->flock_palette_index<s->ai_flock_palette.count) {
+    s_tag_reference *definition=(s_tag_reference *)tag_block_get_element_with_size(&s->ai_flock_palette,instance->flock_palette_index,sizeof(s_tag_reference));
     if(definition->index!=-1) {
      long i=ai_flocks_record_new((short)scenario_index,definition->index);
      if(i!=-1) {
@@ -981,7 +981,7 @@ extern "C" void flocks_update(void)
   while ((flock = flock_iterator_next(&iterator)) != 0) {
     if (flock->spewing == 0 && flock->boid_count == 0) {
       short definition = flock->instance_index;
-      if (definition >= 0 && definition < scenario->flocks.count && ((s_flock_instance *)scenario->flocks.address)[definition].minimum_boid_count == 0)
+      if (definition >= 0 && definition < scenario->ai_flock_instances.count && ((s_flock_instance *)scenario->ai_flock_instances.address)[definition].boid_count_min == 0)
         flocks_dispose_from_old_structure_bsp(iterator.current_index);
     }
   }
@@ -1069,7 +1069,7 @@ extern "C" void boid_update_target(long flock_index, long object_index)
     boid_flock_definition *definition = (boid_flock_definition *)tag_get(NONE, flock->definition_index);
     boid_state *link = object->creature.ai_state_type == 1 ? (boid_state *)((char *)object + object->creature.ai_state_storage.offset) : 0;
     scenario *scenario = global_scenario;
-    s_flock_instance *instance = (s_flock_instance *)&((s_flock_instance *)scenario->flocks.address)[flock->instance_index];
+    s_flock_instance *instance = (s_flock_instance *)&((s_flock_instance *)scenario->ai_flock_instances.address)[flock->instance_index];
     if (instance->enemy_flock == -1) return;
     real_point3d origin;
     real_vector3d forward;
@@ -1173,7 +1173,7 @@ void boid_update(long flock_index, long boid_index)
   flock_datum *flock = datum_get<flock_datum>(g_flocks_data, flock_index);
   creature_datum *object = (creature_datum *)object_get_and_verify_type(boid_index, NONE);
   boid_flock_definition *definition = (boid_flock_definition *)tag_get(NONE, flock->definition_index);
-  s_flock_instance *instance = (s_flock_instance *)&((s_flock_instance *)global_scenario->flocks.address)[flock->instance_index];
+  s_flock_instance *instance = (s_flock_instance *)&((s_flock_instance *)global_scenario->ai_flock_instances.address)[flock->instance_index];
   if (object->creature.ai_state_type != 1)
     return;
   boid_state *state = (boid_state *)((char *)object + object->creature.ai_state_storage.offset);
@@ -1211,8 +1211,8 @@ void boid_update(long flock_index, long boid_index)
   }
   if (perch_scale_b > ai_flocks_boid_scale_threshold) {
     short perch = state->sink_index;
-    if (perch >= 0 && perch < instance->random_count) {
-      boid_perch_entry_b *entry = &instance->perch_b[perch];
+    if (perch >= 0 && perch < instance->sink_count) {
+      boid_perch_entry_b *entry = &instance->sinks[perch];
       float dx = position.x - entry->x;
       float dy = position.y - entry->y;
       float dz = position.z - entry->z;
@@ -1465,9 +1465,9 @@ void boid_update(long flock_index, long boid_index)
     }
   }
   short perch_target = state->sink_index;
-  if (perch_target >= 0 && perch_target < instance->random_count && state->perched == 0) {
+  if (perch_target >= 0 && perch_target < instance->sink_count && state->perched == 0) {
     float pull = 0.0f;
-    boid_perch_entry_b *target_entry = &instance->perch_b[perch_target];
+    boid_perch_entry_b *target_entry = &instance->sinks[perch_target];
     real_vector3d to_perch;
     to_perch.i = target_entry->x - position.x;
     to_perch.j = target_entry->y - position.y;

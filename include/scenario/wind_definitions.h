@@ -5,7 +5,7 @@
 
 struct s_wind_values
 {
-    long seconds;
+    long wind_time_ticks;
     long fractional_wind_time;
     long wind_x;
     long wind_y;
@@ -21,13 +21,13 @@ struct s_wind_values
 
 struct s_wind_definition
 {
-    c_function_definition direction;
-    c_function_definition speed;
-    c_function_definition bend;
-    c_function_definition turbulence;
-    c_function_definition decorator_frequency;
-    float decorator_gust_size;
-    s_tag_reference decorator_gust_bitmap;
+    c_function_definition m_direction;
+    c_function_definition m_speed;
+    c_function_definition m_decorator_bend;
+    c_function_definition m_decorator_oscillation;
+    c_function_definition m_decorator_frequency;
+    float m_decorator_gust_size;
+    s_tag_reference m_decorator_gust_bitmap;
 
     void update(s_wind_values *values) const;
 };

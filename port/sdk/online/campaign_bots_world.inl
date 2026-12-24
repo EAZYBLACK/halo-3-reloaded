@@ -35,14 +35,14 @@ static void bot_posts_refresh(void)
         return;
     }
     if (level == g_posts_scenario && g_active_structure_bsp_mask == g_posts_bsp_mask &&
-        level->zones.count == g_posts_zone_count)
+        level->ai_zones.count == g_posts_zone_count)
         return;
     g_posts_scenario = level;
     g_posts_bsp_mask = g_active_structure_bsp_mask;
-    g_posts_zone_count = level->zones.count;
+    g_posts_zone_count = level->ai_zones.count;
     g_post_count = 0;
-    const zone_definition *zones = (const zone_definition *)level->zones.address;
-    for (long z = 0; zones && z < level->zones.count && g_post_count < BOT_POST_MAX; z++) {
+    const zone_definition *zones = (const zone_definition *)level->ai_zones.address;
+    for (long z = 0; zones && z < level->ai_zones.count && g_post_count < BOT_POST_MAX; z++) {
         const zone_definition &zone = zones[z];
         const firing_position_definition *positions = (const firing_position_definition *)zone.firing_positions.address;
         for (long i = 0; positions && i < zone.firing_positions.count && g_post_count < BOT_POST_MAX; i++) {

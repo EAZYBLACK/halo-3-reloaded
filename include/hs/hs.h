@@ -39,7 +39,7 @@ struct s_hs_global_definition
 struct hs_global_external
 {
     int type;
-    void *value;
+    void *pointer;
 };
 
 typedef char hs_global_definition_size[(sizeof(s_hs_global_definition) == 40) ? 1 : -1];

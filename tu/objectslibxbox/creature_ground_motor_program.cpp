@@ -202,20 +202,20 @@ void creature_update_movement_desires(long object_index, s_animation_control_dat
       creature->object.parent_object_index == -1)
   {
     if (creature->object.translational_velocity.k > 0.0f)
-      animation_control_data->state = 77;
+      animation_control_data->state_desired = 77;
     else
-      animation_control_data->state = 31;
+      animation_control_data->state_desired = 31;
     handled = true;
   }
   if (!handled)
   {
     switch (animation_state)
     {
-    case 1: animation_control_data->state = 12; break;
-    case 2: animation_control_data->state = 24; break;
-    case 3: animation_control_data->state = 23; break;
-    case 4: animation_control_data->state = 21; break;
-    case 5: animation_control_data->state = 22; break;
+    case 1: animation_control_data->state_desired = 12; break;
+    case 2: animation_control_data->state_desired = 24; break;
+    case 3: animation_control_data->state_desired = 23; break;
+    case 4: animation_control_data->state_desired = 21; break;
+    case 5: animation_control_data->state_desired = 22; break;
     }
   }
 }
@@ -425,14 +425,14 @@ static __forceinline bool creature_ground_update_control(long object_index, s_an
   c_animation_manager *animation = (c_animation_manager *)object_header_block_get(creature, &creature->object.animation);
   s_creature_ground_motor_state *motor_state = creature_ground_motor_program_motor_state(creature);
   bool result = false;
-  animation_control->mode = 226;
-  animation_control->state = 226;
+  animation_control->mode_desired = 226;
+  animation_control->state_desired = 226;
   motor_state->allow_movement_animation = false;
   bool dead = (creature->object.damage_flags >> 2) & 1;
   if (!dead)
   {
-    animation_control->mode = creature->creature.control.animation_mode;
-    animation_control->state = creature->creature.control.animation;
+    animation_control->mode_desired = creature->creature.control.animation_mode;
+    animation_control->state_desired = creature->creature.control.animation;
     if (creature->creature.control.control_flags & 1)
     {
       creature->creature.flags |= 2;
@@ -441,7 +441,7 @@ static __forceinline bool creature_ground_update_control(long object_index, s_an
     {
       bool marker_active = (creature->creature.flags >> 1) & 1;
       if (marker_active && (creature->creature.control.control_flags & 4) == 0)
-        animation_control->state = animation->get_state_name();
+        animation_control->state_desired = animation->get_state_name();
       else
         motor_state->allow_movement_animation = true;
     }

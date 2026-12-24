@@ -238,35 +238,35 @@ long find_worst_object_in_group(long flags,struct group *recycling_group,long th
 void object_recycling_reset_volume_list()
 {
     s_recycling_volumes *recycling = recycling_volumes_get();
-    recycling->free = 0;
+    recycling->recycling_volume_free_list_top = 0;
     recycling->recycling_volume_list_top = -1;
     for (long volume_index = 0; volume_index < 16; volume_index++)
     {
-        s_recycling_volume *volume = &recycling->volumes[volume_index];
-        recycling->volumes[volume_index].previous = volume_index - 1;
-        recycling->volumes[volume_index].next = volume_index + 1;
+        s_recycling_volume *volume = &recycling->recycling_volume_members[volume_index];
+        recycling->recycling_volume_members[volume_index].previous = volume_index - 1;
+        recycling->recycling_volume_members[volume_index].next = volume_index + 1;
         volume->volume_index = -1;
     }
-    recycling->volumes[0].previous = -1;
-    recycling->volumes[15].next = -1;
+    recycling->recycling_volume_members[0].previous = -1;
+    recycling->recycling_volume_members[15].next = -1;
 }
 
 // @address 0x379f50 ?object_recycling_switch_lists@@YAXJPAJ0@Z
 void object_recycling_switch_lists(long volume_index, long *top_of_source_list, long *top_of_dest_list)
 {
-    s_recycling_volume *volume = &recycling_volumes_get()->volumes[volume_index];
+    s_recycling_volume *volume = &recycling_volumes_get()->recycling_volume_members[volume_index];
     if (volume->previous != -1) {
-        recycling_volumes_get()->volumes[volume->previous].next = volume->next;
+        recycling_volumes_get()->recycling_volume_members[volume->previous].next = volume->next;
     } else {
         *top_of_source_list = -1;
     }
     if (volume->next != -1) {
-        recycling_volumes_get()->volumes[volume->next].previous = volume->previous;
+        recycling_volumes_get()->recycling_volume_members[volume->next].previous = volume->previous;
     }
     volume->previous = -1;
     volume->next = *top_of_dest_list;
     if (volume->next != -1) {
-        recycling_volumes_get()->volumes[volume->next].previous = volume_index;
+        recycling_volumes_get()->recycling_volume_members[volume->next].previous = volume_index;
     }
     *top_of_dest_list = volume_index;
 }
@@ -276,28 +276,28 @@ extern "C" void object_recycling_system_add_volume(long value, long context, lon
 {
     if (value != -1) {
         s_recycling_volumes *queue = recycling_volumes_get();
-        long *free_list = &queue->free;
-        if (queue->free == -1) {
+        long *free_list = &queue->recycling_volume_free_list_top;
+        if (queue->recycling_volume_free_list_top == -1) {
             long best = queue->recycling_volume_list_top;
-            long best_due = queue->volumes[best].ending_tick;
-            long index = queue->volumes[best].next;
+            long best_due = queue->recycling_volume_members[best].ending_tick;
+            long index = queue->recycling_volume_members[best].next;
             while (index != -1) {
-                long due = queue->volumes[index].ending_tick;
+                long due = queue->recycling_volume_members[index].ending_tick;
                 if (due < best_due) {
                     best_due = due;
                     best = index;
                 }
-                index = queue->volumes[index].next;
+                index = queue->recycling_volume_members[index].next;
             }
             object_recycling_switch_lists(best, &queue->recycling_volume_list_top, free_list);
         }
         long slot = *free_list;
         object_recycling_switch_lists(slot, free_list, &queue->recycling_volume_list_top);
         game_time_globals_definition *time = tls_game_time_globals();
-        long *due_slot = &queue->volumes[slot].ending_tick;
-        queue->volumes[slot].volume_index = value;
+        long *due_slot = &queue->recycling_volume_members[slot].ending_tick;
+        queue->recycling_volume_members[slot].volume_index = value;
         *due_slot = time->ticks_per_second * length + time->time;
-        queue->volumes[slot].max_object_count = context;
+        queue->recycling_volume_members[slot].max_object_count = context;
     }
 }
 
@@ -573,7 +573,7 @@ static __forceinline bool object_recycling_is_distributed(long index, const game
 {
     bool distributed = false;
     bool distributed_game = false;
-    if (game->options.simulation == 4)
+    if (game->options.game_simulation == 4)
         distributed_game = true;
     if (distributed_game)
         distributed = object_get(index)->gamestate_index != -1;
@@ -744,7 +744,7 @@ void update_active_recycling_volumes(s_recycling_workspace *workspace)
         if (workspace->count > 0) {
             long time = tls_game_time_globals()->time;
             for (long index = recycling_volumes_get()->recycling_volume_list_top; index != -1; ) {
-                s_recycling_volume *volume = &recycling_volumes_get()->volumes[index];
+                s_recycling_volume *volume = &recycling_volumes_get()->recycling_volume_members[index];
                 long next = volume->next;
                 long maximum = volume->max_object_count;
                 const scenario_trigger_volume *definition = &((const scenario_trigger_volume *)global_scenario->trigger_volumes.address)[volume->volume_index];
@@ -803,7 +803,7 @@ void update_active_recycling_volumes(s_recycling_workspace *workspace)
                     }
                 }
                 if (remaining <= 0)
-                    object_recycling_switch_lists(index, &recycling_volumes_get()->recycling_volume_list_top, &recycling_volumes_get()->free);
+                    object_recycling_switch_lists(index, &recycling_volumes_get()->recycling_volume_list_top, &recycling_volumes_get()->recycling_volume_free_list_top);
                 index = next;
             }
         }

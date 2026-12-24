@@ -85,8 +85,8 @@ typedef char gui_service_record_motd_tag_offset[(sizeof(void *) != 4 || ((offset
 static __forceinline unsigned __int64 get_controller_player_xuid(const c_controller_interface *controller)
 {
     unsigned __int64 xuid = 0;
-    if (controller->user_index >= 0 && controller->user_index < 4)
-        xuid = g_network_session_interface_local_users[controller->user_index].xuid;
+    if (controller->m_user_index >= 0 && controller->m_user_index < 4)
+        xuid = g_network_session_interface_local_users[controller->m_user_index].xuid;
     return xuid;
 }
 

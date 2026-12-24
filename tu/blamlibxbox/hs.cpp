@@ -26,7 +26,7 @@ short hs_global_get_type(short global_index)
   if ((global_index & 0x8000) != 0) {
     return (short)hs_external_globals[global_index & 0x7fff]->type;
   }
-  return ((s_hs_global_definition *)global_scenario->globals.address)[global_index & 0x7fff].type;
+  return ((s_hs_global_definition *)global_scenario->hs_globals.address)[global_index & 0x7fff].type;
 }
 
 namespace {
@@ -2310,7 +2310,7 @@ static __forceinline void hs_object_lists_initialize_for_new_map()
 
 static __forceinline bool hs_scenario_has_only_source_files(const scenario *definition)
 {
-    return definition->scripts.count == 0 && definition->source_files.count > 0;
+    return definition->hs_scripts.count == 0 && definition->hs_source_files.count > 0;
 }
 
 // @address 0x2524f0 ?hs_initialize_for_new_map@@YAXXZ
@@ -2325,7 +2325,7 @@ void hs_initialize_for_new_map(bool, bool)
     scenario *definition = global_scenario;
     if (definition != 0) {
         if ((g_hs_syntax_data->flags & 2) != 0)
-            ::data_connect(g_hs_syntax_data, definition->syntax_nodes.count, (void *)(definition->syntax_nodes.address));
+            ::data_connect(g_hs_syntax_data, definition->hs_syntax_datums.count, (void *)(definition->hs_syntax_datums.address));
         if (!hs_scenario_has_only_source_files(definition)) {
             hs_compile_postprocess_fast();
             ai_handle_script_verification(true);

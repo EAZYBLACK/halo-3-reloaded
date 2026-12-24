@@ -29,9 +29,9 @@
 // @address 0x4eeb60 ?start_timeout@c_gui_screen_alpha_legal@@QAAXXZ
 void c_gui_screen_alpha_legal::start_timeout()
 {
-    m_timeout_time = GetTickCount() + 2000;
-    m_bink_active = bink_globals.active && bink_globals.enabled;
-    if (m_bink_active) {
+    m_allow_dismissal_milliseconds = GetTickCount() + 2000;
+    m_bink_was_active = bink_globals.active && bink_globals.enabled;
+    if (m_bink_was_active) {
         g_window_manager.m_fade_in = true;
         g_window_manager.m_fade = 1.0f;
     }
@@ -45,13 +45,13 @@ void c_gui_screen_alpha_legal::update(unsigned long current_milliseconds)
     long zero = 0;
     unsigned long motion_active = bink_globals.active != 0 && bink_globals.enabled != 0;
     if ((unsigned char)motion_active != 0) {
-        m_timeout_time = now + 2000;
-        m_bink_active = 1;
-    } else if (m_bink_active != 0) {
+        m_allow_dismissal_milliseconds = now + 2000;
+        m_bink_was_active = 1;
+    } else if (m_bink_was_active != 0) {
         g_window_manager.m_fade_in = false;
-        m_bink_active = zero;
+        m_bink_was_active = zero;
     }
-    if (now >= m_timeout_time) {
+    if (now >= m_allow_dismissal_milliseconds) {
         c_gui_widget *spinner = get_child_widget(_gui_group_widget, _string_id_in_progress);
         if (spinner != 0)
             spinner->set_visible(false);
@@ -62,11 +62,11 @@ void c_gui_screen_alpha_legal::update(unsigned long current_milliseconds)
             spinner->set_visible(true);
         gui_screen_widget_load_display_group_by_name(this, _display_group_type_button_key, _start_menu_string_empty);
     }
-    if (m_dismissed != 0) {
+    if (m_exiting != 0) {
         unsigned long scale_ready = g_window_manager.m_fade == 1.0f;
         if ((unsigned char)scale_ready != 0) {
             transition_out_with_transition_type(0, _screen_transition_normal);
-            m_dismissed = zero;
+            m_exiting = zero;
             g_eula_accepted = 1;
         }
     }
@@ -77,11 +77,11 @@ bool c_gui_screen_alpha_legal::handle_controller_input_message(const c_controlle
 {
     bool handled = false;
     long now = (long)GetTickCount();
-    if (!m_dismissed && message->get_event_type() == 13 &&
-        (unsigned long)message->get_component() < 2 && now >= m_timeout_time) {
+    if (!m_exiting && message->get_event_type() == 13 &&
+        (unsigned long)message->get_component() < 2 && now >= m_allow_dismissal_milliseconds) {
         handled = true;
         g_window_manager.m_fade_in = true;
-        m_dismissed = true;
+        m_exiting = true;
     }
     if (!handled)
         handled = c_gui_screen_widget::handle_controller_input_message(message);

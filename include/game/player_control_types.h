@@ -13,7 +13,7 @@ struct control {
     long flags;
     unsigned short action_flags;
     real_euler_angles2d look;
-    real_point2d move;
+    real_vector2d move;
     float primary, secondary;
     s_unit_weapon_set weapons;
     short grenade, zoom;
@@ -60,9 +60,9 @@ struct s_player_control_globals {
     unsigned long action_test_flags;
     unsigned long testing_for_action_flags;
     unsigned long inhibit_button_flags;
-    union { unsigned long input_released_flags; unsigned long input_disabled_flags; };
-    s_player_control_user_state users[4];
-    s_player_control_state states[4];
+    unsigned long control_flags;
+    s_player_control_user_state input_state[4];
+    s_player_control_state output_state[4];
     bool player_input_scale_in_progress;
     float current_input_scale, current_input_scale_target, current_input_scale_time_remaining, maximum_down_pitch_allowed, maximum_up_pitch_allowed;
     bool machinima_camera_enabled;
@@ -82,15 +82,15 @@ typedef char player_control_globals_size[(sizeof(s_player_control_globals) == 0x
 
 
 struct s_player_control_input {
-    real_point2d throttle;
+    real_vector2d throttle;
     float primary_trigger;
     float secondary_trigger;
     float yaw_delta;
     float pitch_delta;
-    unsigned long action_flags;
-    unsigned long control_flags;
-    unsigned short button_flags;
-    float vehicle_pitch;
+    unsigned long unit_control_flags;
+    unsigned long player_control_flags;
+    unsigned short player_action_flags;
+    float lookstick_pitch;
     union {
         long suppressed_actions[9];
         s_aim_assist_targeting_result aim_assist;

@@ -105,7 +105,7 @@ long get_bsp_surface_count(const collision_bsp *list)
 // @address 0x2704e8 havok_shape_get_source_count
 extern "C" int havok_shape_get_source_count(const c_collision_surface_shape *shape)
 {
-    return shape->m_vertex_count;
+    return shape->m_point_count;
 }
 
 // @address 0x636d78 ?get_collision_filter_info@phys_shape_container@@UBAII@Z
@@ -147,7 +147,7 @@ const phys_sphere *c_collision_surface_shape::get_collision_spheres_impl(phys_sp
 
 static __forceinline scenario_structure_bsp_reference *surface_shape_bsp_get(long index)
 {
-    return &((scenario_structure_bsp_reference *)global_scenario->structure_bsps.address)[index];
+    return &((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[index];
 }
 
 c_global_material_type c_collision_surface_shape::get_global_material_type(void) const
@@ -170,9 +170,9 @@ c_global_material_type c_collision_surface_shape::get_global_material_type(void)
 void c_collision_surface_shape::get_aabb_impl(const phys_transform &transform, float tolerance, phys_aabb &out) const
 {
     phys_vec4 blocks[8];
-    for (int i = 0; i < m_vertex_count; i++)
-        blocks[i].vec_set_transformed_pos(transform, m_vertices[i]);
-    phys_aabb_util::compute_bounds((const float *)blocks, m_vertex_count, 16, out);
+    for (int i = 0; i < m_point_count; i++)
+        blocks[i].vec_set_transformed_pos(transform, m_points[i]);
+    phys_aabb_util::compute_bounds((const float *)blocks, m_point_count, 16, out);
 }
 
 // @address 0x270b78 ?get_child_shape@c_collision_geometry_shape@@UBAPBVphys_shape@@IAAY0CAA@D@Z
@@ -457,7 +457,7 @@ static __forceinline bool havok_shapes_all_greater_or_equal3(__vector4 a, __vect
 }
 void c_collision_surface_shape::get_first_vertex(phys_vec4 &vertex) const
 {
-    vertex.m_simd_quad = m_vertices[0].m_simd_quad;
+    vertex.m_simd_quad = m_points[0].m_simd_quad;
 }
 // Reached through the vtable; callers pass 3 to 8 vertices.
 void c_collision_surface_shape::get_support_vertex_impl(const phys_vec4 &direction, phys_hull_vertex &vertex) const
@@ -466,48 +466,48 @@ void c_collision_surface_shape::get_support_vertex_impl(const phys_vec4 &directi
     __vector4 best_dot = k_negative_flt_max_vector;
     __vector4 best;
     __vector4 dot;
-    switch (m_vertex_count) {
+    switch (m_point_count) {
     case 8:
-        best = m_vertices[7].m_simd_quad;
+        best = m_points[7].m_simd_quad;
         best_dot = havok_shapes_dot3(best, d);
     case 7:
-        dot = havok_shapes_dot3(m_vertices[6].m_simd_quad, d);
+        dot = havok_shapes_dot3(m_points[6].m_simd_quad, d);
         if (havok_shapes_all_greater_or_equal3(dot, best_dot)) {
-            best = m_vertices[6].m_simd_quad;
+            best = m_points[6].m_simd_quad;
             best_dot = dot;
         }
     case 6:
-        dot = havok_shapes_dot3(m_vertices[5].m_simd_quad, d);
+        dot = havok_shapes_dot3(m_points[5].m_simd_quad, d);
         if (havok_shapes_all_greater_or_equal3(dot, best_dot)) {
-            best = m_vertices[5].m_simd_quad;
+            best = m_points[5].m_simd_quad;
             best_dot = dot;
         }
     case 5:
-        dot = havok_shapes_dot3(m_vertices[4].m_simd_quad, d);
+        dot = havok_shapes_dot3(m_points[4].m_simd_quad, d);
         if (havok_shapes_all_greater_or_equal3(dot, best_dot)) {
-            best = m_vertices[4].m_simd_quad;
+            best = m_points[4].m_simd_quad;
             best_dot = dot;
         }
     case 4:
-        dot = havok_shapes_dot3(m_vertices[3].m_simd_quad, d);
+        dot = havok_shapes_dot3(m_points[3].m_simd_quad, d);
         if (havok_shapes_all_greater_or_equal3(dot, best_dot)) {
-            best = m_vertices[3].m_simd_quad;
+            best = m_points[3].m_simd_quad;
             best_dot = dot;
         }
     case 3:
-        dot = havok_shapes_dot3(m_vertices[2].m_simd_quad, d);
+        dot = havok_shapes_dot3(m_points[2].m_simd_quad, d);
         if (havok_shapes_all_greater_or_equal3(dot, best_dot)) {
-            best = m_vertices[2].m_simd_quad;
+            best = m_points[2].m_simd_quad;
             best_dot = dot;
         }
-        dot = havok_shapes_dot3(m_vertices[1].m_simd_quad, d);
+        dot = havok_shapes_dot3(m_points[1].m_simd_quad, d);
         if (havok_shapes_all_greater_or_equal3(dot, best_dot)) {
-            best = m_vertices[1].m_simd_quad;
+            best = m_points[1].m_simd_quad;
             best_dot = dot;
         }
-        dot = havok_shapes_dot3(m_vertices[0].m_simd_quad, d);
+        dot = havok_shapes_dot3(m_points[0].m_simd_quad, d);
         if (havok_shapes_all_greater_or_equal3(dot, best_dot)) {
-            best = m_vertices[0].m_simd_quad;
+            best = m_points[0].m_simd_quad;
             best_dot = dot;
         }
     }
@@ -521,13 +521,13 @@ c_collision_surface_shape::c_collision_surface_shape(unsigned long user_data, lo
 {
     m_surface_index = surface_index;
     m_structure_bsp_index = (short)structure_bsp_index;
-    m_vertex_count = 0;
+    m_point_count = 0;
     m_flags.set_unsafe(collidable | (unpooled << 1));
     m_model_definition_index = instance_index;
     m_scale = matrix ? 0.0f : scale;
 
     const collision_surface *surface = &((collision_surface *)bsp->surfaces.address)[surface_index];
-    const s_scenario_soft_surface_sink_depths *sink_depths = &global_scenario->soft_surfaces[0];
+    const s_scenario_soft_surface_sink_depths *sink_depths = &global_scenario->soft_surfaces_block[0];
     long first_edge = surface->first_edge;
     m_best_plane_calculation_vertex_index = surface->best_plane_calculation_vertex_index;
     long edge_index = first_edge;
@@ -546,13 +546,13 @@ c_collision_surface_shape::c_collision_surface_shape(unsigned long user_data, lo
         if (sink_depth > sink_depths->maximum_sink_depth[sink_class]) {
             sink_depth = sink_depths->maximum_sink_depth[sink_class];
         }
-        m_vertices[m_vertex_count].set(point->x, point->y, point->z - sink_depth, 0.0f);
-        m_vertices[m_vertex_count].set_int24_w(m_vertex_count);
-        m_vertex_count++;
+        m_points[m_point_count].set(point->x, point->y, point->z - sink_depth, 0.0f);
+        m_points[m_point_count].set_int24_w(m_point_count);
+        m_point_count++;
         edge_index = edge->edges[side];
     } while (edge_index != first_edge);
     m_material_index = surface->material;
-    m_surface_flags = surface->flags;
+    m_collision_surface_flags = surface->flags;
     set_user_data(user_data);
 }
 
@@ -678,7 +678,7 @@ static __forceinline short havok_shapes_projection(const real_vector3d *normal)
 }
 static __forceinline const phys_vec4 *havok_shapes_get_vertex(const c_collision_surface_shape *shape, long index)
 {
-    return &shape->m_vertices[index];
+    return &shape->m_points[index];
 }
 static __forceinline void havok_shapes_cross_product(const real_vector3d *a, const real_vector3d *b, real_vector3d *result)
 {
@@ -692,8 +692,8 @@ static __forceinline const phys_vec4 *havok_shapes_plane_vertex(const c_collisio
 {
     unsigned char first = shape->m_best_plane_calculation_vertex_index;
     if (index != 0)
-        return &shape->m_vertices[(first + index) % shape->m_vertex_count];
-    return &shape->m_vertices[first];
+        return &shape->m_points[(first + index) % shape->m_point_count];
+    return &shape->m_points[first];
 }
 // @address 0x2704f8 ?trace_ray_impl@c_collision_surface_shape@@UBA?AVphys_bool@@ABUphys_ray_input@@AAUphys_ray_output@@@Z
 phys_bool c_collision_surface_shape::trace_ray_impl(const phys_ray_input &input, phys_ray_output &output) const
@@ -725,9 +725,9 @@ phys_bool c_collision_surface_shape::trace_ray_impl(const phys_ray_input &input,
             real_point2d projected;
             havok_shapes_project_point(&point, (short)projection, sign, &projected);
             real_point2d vertices[8];
-            for (long i = 0; i < m_vertex_count; ++i)
+            for (long i = 0; i < m_point_count; ++i)
                 havok_shapes_project_point(havok_shapes_get_vertex(this, i), (short)projection, sign, &vertices[i]);
-            if (convex_hull2d_test_point(m_vertex_count, vertices, &projected, 0.0f)) {
+            if (convex_hull2d_test_point(m_point_count, vertices, &projected, 0.0f)) {
                 output.m_hit_frac = fraction;
                 output.m_normal.set(plane.normal.i, plane.normal.j, plane.normal.k, 0.0f);
                 result = true;

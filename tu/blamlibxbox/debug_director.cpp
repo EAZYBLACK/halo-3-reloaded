@@ -84,8 +84,8 @@ void c_debug_director::update(float dt)
     long controller_index = controller_index_from_user_index(m_user_index);
     if (controller_index != -1 && camera_input_inhibited((e_controller_index)controller_index) == 0)
     {
-        s_game_input_state *input_state = &input_abstraction_globals.input_states[controller_index];
-        c_abstract_button *buttons = input_state->buttons;
+        s_game_input_state *input_state = &input_abstraction_globals.input_state[controller_index];
+        c_abstract_button *buttons = input_state->abstract_gamepad_buttons;
         c_abstract_button *mode_button = &buttons[12];
         if (buttons[0].m_button_locked_index != -1)
             buttons[0].m_button_locked_index = -1;

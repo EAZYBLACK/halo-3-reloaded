@@ -963,12 +963,12 @@ extern "C" void beam_gpu_initialize_targets(void)
     unsigned long offset = 0;
     for (unsigned long i = 0; i < 4; i++) {
         s_gpu_storage_interface *entry = targets->entries[i];
-        entry->owner = &g_beam_gpu_buffer;
+        entry->m_gpu_buffer = &g_beam_gpu_buffer;
         entry->layout(stride, offset);
         offset += entry->size();
         real_point2d size;
-        size.x = (float)entry->stride;
-        size.y = (float)entry->offset;
+        size.x = (float)entry->m_stride;
+        size.y = (float)entry->m_offset;
         targets->bounds[i].size = size;
     }
     unsigned long padding = stride - offset;
@@ -1001,10 +1001,10 @@ extern "C" void beam_gpu_initialize_targets(void)
     for (unsigned long i = 0; i < 4; i++) {
         s_gpu_storage_interface *entry = targets->entries[i];
         rasterizer_vertex_register_mapping *register_mapping = &vertex_declaration->register_mappings[i];
-        register_mapping->attribute = (signed char)entry->semantic;
+        register_mapping->attribute = (signed char)entry->m_decl_usage;
         register_mapping->format = entry->kind();
-        register_mapping->usage = (unsigned char)k_vertex_semantic_usages[entry->semantic];
-        register_mapping->usage_index = (unsigned char)entry->usage_index;
+        register_mapping->usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
+        register_mapping->usage_index = (unsigned char)entry->m_decl_usage_index;
     }
     long count = 4;
     if (padding != 0) {
@@ -1025,11 +1025,11 @@ extern "C" void beam_gpu_initialize_targets(void)
             s_gpu_storage_interface *entry = targets->entries[i];
             s_declaration_element *element = &end[i];
             element->Stream = 1;
-            element->Offset = (unsigned short)(entry->size() * entry->offset);
+            element->Offset = (unsigned short)(entry->size() * entry->m_offset);
             element->Type = entry->declaration_type();
             element->Method = 0;
-            element->Usage = (unsigned char)k_vertex_semantic_usages[entry->semantic];
-            element->UsageIndex = (unsigned char)entry->usage_index;
+            element->Usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
+            element->UsageIndex = (unsigned char)entry->m_decl_usage_index;
         }
         long element_count = 4;
         if (padding != 0) {

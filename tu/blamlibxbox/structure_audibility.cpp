@@ -94,7 +94,7 @@ extern "C" float structure_get_cluster_distance(const structure_bsp *structure, 
 
 bool structure_audibility_is_valid(const structure_bsp *structure)
 {
-    return (global_scenario == 0 || global_scenario->structure_bsps.count == 1 ||
+    return (global_scenario == 0 || global_scenario->structure_bsp_references.count == 1 ||
                count_bits<unsigned long>(g_active_structure_bsp_mask) == 1) &&
         structure->audibility.count > 0;
 }

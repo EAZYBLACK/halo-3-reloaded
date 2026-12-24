@@ -168,14 +168,14 @@ void biped_flying_update_moving(long object_index, s_animation_control_data *ani
     biped_datum *biped = biped_flying_unit_get(object_index);
     biped_flying_motor_state *motor = (biped_flying_motor_state *)biped_flying_block_get(object_index, &biped->unit.motor_offset);
     c_animation_manager *animation = (c_animation_manager *)biped_flying_block_get(object_index, &biped->object.animation.offset);
-    biped_update_choose_seat_and_state_from_physics_animation_state(object_index, output->animation_state, output->moving,
-        &animation_control->mode, &animation_control->state, &animation_control->state_is_urgent);
+    biped_update_choose_seat_and_state_from_physics_animation_state(object_index, output->animation_state, output->animation_state_urgent,
+        &animation_control->mode_desired, &animation_control->state_desired, &animation_control->state_is_urgent);
     if (biped->unit.player_index != -1) {
-        long state = animation_control->state;
+        long state = animation_control->state_desired;
         if (state == 12 && motor->state == 1) {
             if (motor->last_desired_biped_state) motor->idle_enter_ticks = 0;
             else ++motor->idle_enter_ticks;
-            if (biped_flying_ticks_to_seconds(motor->idle_enter_ticks) < 0.1f) animation_control->state = animation->m_current_goal.state;
+            if (biped_flying_ticks_to_seconds(motor->idle_enter_ticks) < 0.1f) animation_control->state_desired = animation->m_current_goal.state;
         }
         motor->last_desired_biped_state = get_biped_state_index_from_string(animation, state);
     }

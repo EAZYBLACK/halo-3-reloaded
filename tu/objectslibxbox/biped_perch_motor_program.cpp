@@ -456,7 +456,7 @@ void biped_perch_update_moving(long object_index, struct s_animation_control_dat
     s_biped_perch_motor_block *perch = (s_biped_perch_motor_block *)((char *)unit + unit->unit.motor_offset);
     biped_update_perch_state(object_index, character_physics_update_output_datum);
     biped_update_perch_animation(object_index, (e_animation_state)character_physics_update_output_datum->animation_state,
-        character_physics_update_output_datum->value, &animation_control_data->mode, &animation_control_data->state,
+        character_physics_update_output_datum->animation_state_urgent, &animation_control_data->mode_desired, &animation_control_data->state_desired,
         &animation_control_data->state_is_urgent);
     if (character_physics_update_output_datum->flags & 4) {
         perch->evicted = 1;
@@ -530,18 +530,18 @@ bool biped_bunker_update(long biped_index, struct s_animation_control_data *anim
                 &output, false, false, 0.0f, false, false))
         {
             s_biped_bunker_motor_block *bunker = (s_biped_bunker_motor_block *)((char *)biped + biped->unit.motor_offset);
-            control.state = 12;
+            control.state_desired = 12;
             control.state_is_urgent = false;
             switch (bunker->variant)
             {
             case 1:
-                control.mode = bunker->open ? 260 : 272;
+                control.mode_desired = bunker->open ? 260 : 272;
                 break;
             case 2:
-                control.mode = bunker->open ? 261 : 273;
+                control.mode_desired = bunker->open ? 261 : 273;
                 break;
             case 3:
-                control.mode = bunker->open ? 726 : 727;
+                control.mode_desired = bunker->open ? 726 : 727;
                 break;
             }
             if (output.flags & 4)

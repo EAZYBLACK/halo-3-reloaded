@@ -73,34 +73,34 @@ struct s_scenario_multiplayer_object_properties;
 struct s_multiplayer_object_properties
 {
     c_flags_no_init<e_multiplayer_object_data_flags, short, 12> flags;
-    c_enum<e_multiplayer_object_type, char, 0, 24> object_type;
-    c_enum<e_multiplayer_object_boundary_shape, char, 0, 4> boundary_shape;
-    c_enum<e_multiplayer_object_remapping_policy, char, 0, 3> remapping_policy;
+    c_enum<e_multiplayer_object_type, char, 0, 24> type;
+    c_enum<e_multiplayer_object_boundary_shape, char, 0, 4> shape;
+    c_enum<e_multiplayer_object_remapping_policy, char, 0, 3> remapping;
     c_enum<e_teleporter_channel, unsigned char, 0, 26> teleporter_channel;
-    c_flags_no_init<e_multiplayer_object_boundary_passability, unsigned char, 5> passability;
+    c_flags_no_init<e_multiplayer_object_boundary_passability, unsigned char, 5> teleporter_passability;
     c_enum<e_game_engine_symmetric_placement, unsigned char, 0, 3> game_engine_symmetric_placement;
-    c_flags_no_init<e_scenario_game_engine, unsigned short, 10> game_engine_flags;
+    c_flags_no_init<e_scenario_game_engine, unsigned short, 10> game_engine_placement_flags;
     c_enum<e_multiplayer_team_designator, unsigned short, 0, 9> team_designator;
     signed char spawn_order;
     unsigned char quota_minimum;
     signed char quota_maximum;
     c_enum<e_multiplayer_object_spawn_timer_mode, char, 0, 2> spawn_timer_type;
-    short spawn_time;
-    unsigned short abandon_time;
+    short spawn_time_seconds;
+    unsigned short abandoned_time_seconds;
     float boundary_width_or_radius;
-    float box_length;
+    float boundary_box_length;
     float boundary_positive_height;
     float boundary_negative_height;
-    union { float boundary_size; float initial_spawn_weight; };
-    union { float boundary_rotation; float spawn_weight_adjustment; };
+    float respawn_weight;
+    float respawn_weight_randomness;
     float flag_away_respawn_influencer_weight;
     float flag_at_home_respawn_influencer_weight;
-    long boundary_center_marker;
-    long spawn_marker_name;
+    long boundary_center_marker_name;
+    long spawned_object_marker_name;
     long spawned_object_definition_index;
-    long boundary_material;
-    long standard_shader;
-    long opaque_shader;
+    long boundary_material_name;
+    long boundary_standard_shader_index;
+    long boundary_opaque_shader_index;
 
     void initialize_from_object_definition_and_scenario_placement(long definition_index,
         const s_multiplayer_object_properties_definition *definition,
@@ -109,8 +109,8 @@ struct s_multiplayer_object_properties
 };
 
 
-typedef char multiplayer_object_initial_spawn_weight_offset[(offsetof(s_multiplayer_object_properties, initial_spawn_weight) == 0x24) ? 1 : -1];
-typedef char multiplayer_object_spawn_adjustment_offset[(offsetof(s_multiplayer_object_properties, spawn_weight_adjustment) == 0x28) ? 1 : -1];
+typedef char multiplayer_object_respawn_weight_offset[(offsetof(s_multiplayer_object_properties, respawn_weight) == 0x24) ? 1 : -1];
+typedef char multiplayer_object_spawn_adjustment_offset[(offsetof(s_multiplayer_object_properties, respawn_weight_randomness) == 0x28) ? 1 : -1];
 
 struct s_multiplayer_object_properties_definition
 {

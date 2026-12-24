@@ -191,8 +191,8 @@ void record_runtime()
             ++r.peers;
             if (r.ping_ms < ch->average_rtt_msec) r.ping_ms = ch->average_rtt_msec;
             if (r.jitter_ms < ch->average_rtt_fast_deviation_msec) r.jitter_ms = ch->average_rtt_fast_deviation_msec;
-            if (ch->receive_window.window_size()) {
-                int loss = (int)(ch->receive_window.average_values_in_window() * 1000.0f + 0.5f);
+            if (ch->packet_loss_statistics.window_size()) {
+                int loss = (int)(ch->packet_loss_statistics.average_values_in_window() * 1000.0f + 0.5f);
                 if (loss > r.loss_permille) r.loss_permille = loss;
             }
             r.saturated += ch->stream_saturated ? 1 : 0;
@@ -323,12 +323,12 @@ void sample_peers(const c_simulation_world *world)
             continue;
         peer->seen = true;
         long ping = channel->average_rtt_msec;
-        float loss = channel->receive_window.window_size() ? channel->receive_window.average_values_in_window() * 100.0f : 0.0f;
+        float loss = channel->packet_loss_statistics.window_size() ? channel->packet_loss_statistics.average_values_in_window() * 100.0f : 0.0f;
         if (!peer->counted) {
             peer->counted = true;
-            peer->in_bytes = channel->packet_statistics.total_values();
-            peer->in_packets = channel->packet_statistics.total_events();
-            peer->out_bytes = channel->acknowledged_statistics.total_values();
+            peer->in_bytes = channel->packet_round_trip_statistics.total_values();
+            peer->in_packets = channel->packet_round_trip_statistics.total_events();
+            peer->out_bytes = channel->acknowledged_bytes_statistics.total_values();
         }
         peer->ping_last = ping;
         peer->loss_last = loss;
@@ -455,9 +455,9 @@ void report(unsigned long now)
         c_network_observer::s_channel_observer *channel =
             g_network_observer ? g_network_observer->get_observer((e_network_observer_owner)0, peer.observer_index) : 0;
         if (channel && channel->is_established() && peer.counted && elapsed_msec > 0) {
-            unsigned __int64 in_bytes = channel->packet_statistics.total_values();
-            unsigned __int64 packets = channel->packet_statistics.total_events();
-            unsigned __int64 out_bytes = channel->acknowledged_statistics.total_values();
+            unsigned __int64 in_bytes = channel->packet_round_trip_statistics.total_values();
+            unsigned __int64 packets = channel->packet_round_trip_statistics.total_events();
+            unsigned __int64 out_bytes = channel->acknowledged_bytes_statistics.total_values();
             if (in_bytes >= peer.in_bytes && out_bytes >= peer.out_bytes && packets >= peer.in_packets) {
                 in_kbps = (long)((in_bytes - peer.in_bytes) * 8 / (unsigned __int64)elapsed_msec);
                 out_kbps = (long)((out_bytes - peer.out_bytes) * 8 / (unsigned __int64)elapsed_msec);

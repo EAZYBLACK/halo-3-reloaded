@@ -330,7 +330,7 @@ void c_map_variant::initialize_for_scenario()
     if (scenario_map_variant_collect_object_type(object_type))
     {
       object_type_definition *definition = object_type_definitions[object_type];
-      if (definition->scenario_datums_offset != -1 && definition->palette_tag_block_offset != -1)
+      if (definition->placement_tag_block_offset != -1 && definition->palette_tag_block_offset != -1)
       {
         long element_size;
         s_tag_block *datums = scenario_get_object_type_scenario_datums(scenario, object_type, &element_size);
@@ -357,17 +357,17 @@ void c_map_variant::initialize_for_scenario()
       quota.price = entry->price; \
       quotas[m_number_of_placeable_object_quotas++] = quota; \
     }
-    ADD_PALETTE_QUOTAS(sandbox_vehicles)
-    ADD_PALETTE_QUOTAS(sandbox_weapons)
-    ADD_PALETTE_QUOTAS(sandbox_equipment)
-    ADD_PALETTE_QUOTAS(sandbox_scenery)
-    ADD_PALETTE_QUOTAS(sandbox_machines)
-    ADD_PALETTE_QUOTAS(sandbox_sound_scenery)
-    ADD_PALETTE_QUOTAS(sandbox_crates)
+    ADD_PALETTE_QUOTAS(map_variant_vehicle_palette)
+    ADD_PALETTE_QUOTAS(map_variant_weapon_palette)
+    ADD_PALETTE_QUOTAS(map_variant_equipment_palette)
+    ADD_PALETTE_QUOTAS(map_variant_scenery_palette)
+    ADD_PALETTE_QUOTAS(map_variant_teleporter_palette)
+    ADD_PALETTE_QUOTAS(map_variant_spawn_objects_palette)
+    ADD_PALETTE_QUOTAS(map_variant_goal_palette)
 #undef ADD_PALETTE_QUOTAS
   }
 
-  m_maximum_budget = global_scenario->budget;
+  m_maximum_budget = global_scenario->sandbox_budget_limit;
 }
 
 
@@ -555,9 +555,9 @@ void c_map_variant::apply_multiplayer_properties(struct s_variant_multiplayer_ob
   s_object_datum *object = object_get(object_index);
   if ((unsigned short)object->multiplayer_data_offset != 0xffff) {
     s_multiplayer_object_properties *data = (s_multiplayer_object_properties *)object_header_block_get(object, &object->multiplayer_properties);
-    data->boundary_shape = (e_multiplayer_object_boundary_shape)properties->boundary_shape;
-    data->spawn_time = properties->spawn_time_in_seconds;
-    data->box_length = properties->boundary_box_length;
+    data->shape = (e_multiplayer_object_boundary_shape)properties->boundary_shape;
+    data->spawn_time_seconds = properties->spawn_time_in_seconds;
+    data->boundary_box_length = properties->boundary_box_length;
     data->boundary_negative_height = properties->boundary_negative_height;
     data->boundary_positive_height = properties->boundary_positive_height;
     data->boundary_width_or_radius = properties->boundary_width;
@@ -598,8 +598,8 @@ void c_map_variant::setup_object_properties(s_variant_object_datum *variant_obje
     s_object_datum *object = object_get(variant_object->object_index);
     s_multiplayer_object_properties *data = (s_multiplayer_object_properties *)object_header_block_get(object, &object->multiplayer_properties);
     variant_object->properties.initialize_to_default();
-    variant_object->properties.game_engine_flags.set_unsafe(data->game_engine_flags.get_unsafe());
-    variant_object->properties.boundary_shape = (e_multiplayer_object_boundary_shape)data->boundary_shape;
+    variant_object->properties.game_engine_flags.set_unsafe(data->game_engine_placement_flags.get_unsafe());
+    variant_object->properties.boundary_shape = (e_multiplayer_object_boundary_shape)data->shape;
     variant_object->properties.placement_flags.set(_map_variant_unique_spawn_bit, data->flags.test(_multiplayer_object_unique_spawn_bit));
     variant_object->properties.placement_flags.set(_map_variant_not_initially_placed_bit, data->flags.test(_multiplayer_object_not_initially_placed_bit));
     variant_object->properties.placement_flags.set(_variant_placement_asymmetric_bit, true);
@@ -609,19 +609,19 @@ void c_map_variant::setup_object_properties(s_variant_object_datum *variant_obje
     else if (data->game_engine_symmetric_placement == _game_engine_symmetric_placement_asymmetric)
       variant_object->properties.placement_flags.set(_variant_placement_symmetric_bit, false);
     variant_object->properties.team_affiliation = (e_variant_team_designator)(e_multiplayer_team_designator)data->team_designator;
-    if (data->spawn_time >= 0 && data->spawn_time < 255)
-      variant_object->properties.spawn_time_in_seconds = (unsigned char)data->spawn_time;
+    if (data->spawn_time_seconds >= 0 && data->spawn_time_seconds < 255)
+      variant_object->properties.spawn_time_in_seconds = (unsigned char)data->spawn_time_seconds;
     else
       variant_object->properties.spawn_time_in_seconds = 0;
     if (variant_object->properties.boundary_shape != _multiplayer_object_boundary_shape_unused) {
-      variant_object->properties.boundary_box_length = (float)fabs(data->box_length);
+      variant_object->properties.boundary_box_length = (float)fabs(data->boundary_box_length);
       variant_object->properties.boundary_negative_height = (float)fabs(data->boundary_negative_height);
       variant_object->properties.boundary_positive_height = (float)fabs(data->boundary_positive_height);
       variant_object->properties.boundary_width = (float)fabs(data->boundary_width_or_radius);
     } else {
       memset(&variant_object->properties.boundary_width, 0, 4 * sizeof(variant_object->properties.boundary_width));
     }
-    variant_object->properties.cached_object_type = data->object_type;
+    variant_object->properties.cached_object_type = data->type;
     if (object_get_type(variant_object->object_index) == 2) {
       weapon_definition *definition = TAG_GET('weap', weapon_definition, object->definition_index);
       if (definition->magazines.count() > 0) {
@@ -633,7 +633,7 @@ void c_map_variant::setup_object_properties(s_variant_object_datum *variant_obje
         }
       }
     } else {
-      if (data->object_type == 9 || data->object_type == 10 || data->object_type == 11)
+      if (data->type == 9 || data->type == 10 || data->type == 11)
         variant_object->properties.shared_storage = data->teleporter_channel;
       else
         variant_object->properties.shared_storage = data->spawn_order;
@@ -775,9 +775,9 @@ const s_scenario_multiplayer_object_properties *scenario_multiplayer_object_prop
   const s_scenario_multiplayer_object_properties *result = NULL;
   if ((unsigned int)type <= _object_type_effect_scenery) {
     object_type_definition *definition = object_type_definitions[type];
-    s_tag_block *block = (s_tag_block *)((char *)global_scenario + (short)definition->scenario_datums_offset);
+    s_tag_block *block = (s_tag_block *)((char *)global_scenario + (short)definition->placement_tag_block_offset);
     if (index >= 0 && index < block->count) {
-      const void *placement = tag_block_get_element_with_size(block, index, definition->scenario_datum_size);
+      const void *placement = tag_block_get_element_with_size(block, index, definition->placement_tag_block_element_size);
       if (placement) {
         switch (type) {
         case _object_type_vehicle:
@@ -1112,11 +1112,11 @@ extern "C" unsigned char map_variant_is_equal_to(const c_map_variant *map_varian
   second_packet.reset(0);
   first_packet.begin_writing();
   map_variant->encode(&first_packet);
-  long first_size = (first_packet.m_current.current_stream_bit_position + first_packet.m_current.window_bits_used + 7) / 8;
+  long first_size = (first_packet.m_bitstream_data.current_stream_bit_position + first_packet.m_bitstream_data.window_bits_used + 7) / 8;
   first_packet.finish_writing(0);
   second_packet.begin_writing();
   map_variant->encode(&second_packet);
-  long second_size = (second_packet.m_current.current_stream_bit_position + second_packet.m_current.window_bits_used + 7) / 8;
+  long second_size = (second_packet.m_bitstream_data.current_stream_bit_position + second_packet.m_bitstream_data.window_bits_used + 7) / 8;
   second_packet.finish_writing(0);
   long result;
   if (first_size == second_size && memcmp(first_buffer, second_buffer, first_size) == 0)

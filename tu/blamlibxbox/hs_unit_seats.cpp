@@ -30,7 +30,7 @@ bool hs_match_unit_seat_internal(long unit_index, long seat_index, long seat_set
         long mapping_count = (unsigned long)seat_set >> 16;
         for (long mapping_offset = 0; mapping_offset < mapping_count; mapping_offset++)
         {
-            const s_hs_unit_seat_mapping *mapping = TAG_BLOCK_GET_ELEMENT(&global_scenario->seat_mappings,
+            const s_hs_unit_seat_mapping *mapping = TAG_BLOCK_GET_ELEMENT(&global_scenario->hs_unit_seats,
                 mapping_start_index + mapping_offset, const s_hs_unit_seat_mapping);
             if (mapping->unit_definition_tag_index == unit_definition_index)
             {

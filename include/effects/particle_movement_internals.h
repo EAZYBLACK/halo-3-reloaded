@@ -31,7 +31,7 @@ public:
     }
 
 private:
-    long m_parameter_id;
+    long m_do_not_use_me_in_cache_builds;
     c_editable_property<c_particle_state_list> m_property;
 };
 

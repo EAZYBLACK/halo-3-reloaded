@@ -227,9 +227,9 @@ extern "C" bool havok_collision_damage_collision_damage_definition_get(long obje
   }
   if (collision != -1) {
     *out = *(s_collision_damage_definition *)tag_get(0, collision);
-    if (havok_collision_damage_get_game_globals()->collision_damage.index != -1) {
+    if (havok_collision_damage_get_game_globals()->collision_damage_reference.index != -1) {
       const s_collision_damage_definition *defaults = (const s_collision_damage_definition *)tag_get(0,
-          havok_collision_damage_get_game_globals()->collision_damage.index);
+          havok_collision_damage_get_game_globals()->collision_damage_reference.index);
       if (!(out->v[0] > 0.0f)) out->v[0] = defaults->v[0];
       if (!(out->v[1] > 0.0f)) out->v[1] = defaults->v[1];
       if (!(out->v[2] > 0.0f)) out->v[2] = defaults->v[2];
@@ -242,8 +242,8 @@ extern "C" bool havok_collision_damage_collision_damage_definition_get(long obje
       if (!(out->v[9] > 0.0f)) out->v[9] = defaults->v[9];
     }
     result = true;
-  } else if (havok_collision_damage_get_game_globals()->collision_damage.index != -1) {
-    *out = *(s_collision_damage_definition *)tag_get(0, havok_collision_damage_get_game_globals()->collision_damage.index);
+  } else if (havok_collision_damage_get_game_globals()->collision_damage_reference.index != -1) {
+    *out = *(s_collision_damage_definition *)tag_get(0, havok_collision_damage_get_game_globals()->collision_damage_reference.index);
     result = true;
   }
   if (result) {
@@ -406,7 +406,7 @@ bool havok_collision_damage_apply_breakable_surface_damage(long object_index, s_
     default:
       UNREACHABLE();
     }
-    long damage_effect_index = havok_collision_damage_get_game_globals()->breakable_surface_damage.index;
+    long damage_effect_index = havok_collision_damage_get_game_globals()->collision_damage_effect_reference.index;
     if (damage_effect_index != NONE)
     {
       damage_data_new(&breakable_surface_damage_cache->damage_data, damage_effect_index);
@@ -494,7 +494,7 @@ bool havok_collision_damage_apply_absolute_damage(const s_collision_damage_defin
   object_datum *object = object_get(object_index);
   s_object_definition *definition = (s_object_definition *)tag_get(0,
       object->definition_index);
-  long damage_effect_index = havok_collision_damage_get_game_globals()->breakable_surface_damage.index;
+  long damage_effect_index = havok_collision_damage_get_game_globals()->collision_damage_effect_reference.index;
   float maximum_speed = MAX(relative_speed, speed);
   bool result = false;
   if (object->havok_component_index != NONE && damage_effect_index != NONE && impulse > 4.0f &&
@@ -602,7 +602,7 @@ extern "C" bool havok_collision_damage_apply_game_damage(const s_collision_damag
   object_datum *other_object = object_get(other_object_index);
   s_object_definition *definition = (s_object_definition *)tag_get(0,
       object->definition_index);
-  long damage_effect_index = havok_collision_damage_get_game_globals()->breakable_surface_damage.index;
+  long damage_effect_index = havok_collision_damage_get_game_globals()->collision_damage_effect_reference.index;
   bool result = false;
   if (havok_collision_damage_index_is_valid(damage_effect_index) &&
       havok_collision_damage_index_is_valid(other_object->havok_component_index) &&

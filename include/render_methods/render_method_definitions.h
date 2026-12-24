@@ -75,23 +75,23 @@ struct s_render_method_postprocess_definition
     __forceinline bool query_sprite_bitmap(const s_render_method_texture **reference) const;
     bool sample_texture(e_runtime_queryable_property property, real_point2d point, long sampler, real_argb_color *color) const;
     bool query_texture_transform(e_runtime_queryable_property property, real_vector4d *transform, long *bitmap_index, long *mipmap) const;
-    s_tag_reference template_reference;
-    s_tag_block textures;
-    c_typed_tag_block<real_vector4d> real_constants;
-    s_tag_block integer_values;
-    unsigned long boolean_values;
-    s_tag_block entry_points;
-    c_typed_tag_block<s_rm_postprocess_pass> passes;
-    c_typed_tag_block<s_rm_constant_route> routing_info;
-    c_typed_tag_block<s_render_method_animated_parameter> animations;
-    long alpha_blend_mode;
-    long flags;
+    s_tag_reference m_template;
+    s_tag_block m_textures;
+    c_typed_tag_block<real_vector4d> m_real_constants;
+    s_tag_block m_int_constants;
+    unsigned long m_bool_constants;
+    s_tag_block m_entry_points;
+    c_typed_tag_block<s_rm_postprocess_pass> m_passes;
+    c_typed_tag_block<s_rm_constant_route> m_routing_info;
+    c_typed_tag_block<s_render_method_animated_parameter> m_overlays;
+    long m_blend_mode;
+    long m_flags;
     unsigned long : 32;
     short query_constants[6];
 };
 
 typedef char render_method_postprocess_size[(sizeof(s_render_method_postprocess_definition) == 0x80) ? 1 : -1];
-typedef char render_method_flags_offset_check[(offsetof(s_render_method_postprocess_definition, flags) == 0x6c) ? 1 : -1];
-typedef char render_method_alpha_blend_offset[(offsetof(s_render_method_postprocess_definition, alpha_blend_mode) == 0x68) ? 1 : -1];
+typedef char render_method_m_flags_offset_check[(offsetof(s_render_method_postprocess_definition, m_flags) == 0x6c) ? 1 : -1];
+typedef char render_method_alpha_blend_offset[(offsetof(s_render_method_postprocess_definition, m_blend_mode) == 0x68) ? 1 : -1];
 
 #endif // RENDER_METHODS_RENDER_METHOD_DEFINITIONS_H

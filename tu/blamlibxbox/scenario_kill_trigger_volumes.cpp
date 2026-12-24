@@ -24,12 +24,12 @@ bool scenario_kill_trigger_volume_test_object(long object_index, bool *always_ki
     scenario *scenario = global_scenario;
     bool result = false;
 
-    if (scenario->kill_trigger_volume_indices.count > 0)
+    if (scenario->kill_trigger_volumes.count > 0)
     {
-        long index = (tls_game_time_globals()->time + (unsigned short)object_index) % scenario->kill_trigger_volume_indices.count;
+        long index = (tls_game_time_globals()->time + (unsigned short)object_index) % scenario->kill_trigger_volumes.count;
         if (!(g_scenario_kill_trigger_volumes_state->inactive_volumes_bit_vector[index >> 5] & (1 << (index & 31))))
         {
-            const short *indices = (const short *)scenario->kill_trigger_volume_indices.address;
+            const short *indices = (const short *)scenario->kill_trigger_volumes.address;
             short trigger_volume_index = indices[index];
             if (trigger_volume_index != -1)
                 result = scenario_trigger_volume_test_object(trigger_volume_index, object_index);
@@ -39,13 +39,13 @@ bool scenario_kill_trigger_volume_test_object(long object_index, bool *always_ki
     if (always_kill)
     {
         *always_kill = true;
-        if (scenario->trigger_volume_indices.count > 0
-            && (tls_game_time_globals()->time + (unsigned short)object_index) % scenario->trigger_volume_indices.count == 0)
+        if (scenario->safe_zone_trigger_volumes.count > 0
+            && (tls_game_time_globals()->time + (unsigned short)object_index) % scenario->safe_zone_trigger_volumes.count == 0)
         {
             *always_kill = false;
-            for (long i = 0; i < scenario->trigger_volume_indices.count; i++)
+            for (long i = 0; i < scenario->safe_zone_trigger_volumes.count; i++)
             {
-                const short *indices = (const short *)scenario->trigger_volume_indices.address;
+                const short *indices = (const short *)scenario->safe_zone_trigger_volumes.address;
                 short trigger_volume_index = indices[i];
                 if (trigger_volume_index != -1 && scenario_trigger_volume_test_object(trigger_volume_index, object_index))
                 {

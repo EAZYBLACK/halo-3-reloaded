@@ -536,7 +536,7 @@ extern "C" void ai_object_match_change_colors(long object_index, object_placemen
         short count = (short)((int)(object->change_colors.size / sizeof(real_rgb_color)) / 2);
         for (short i = 0; i < count; i++)
         {
-            out->change_colors[i] = colors[i];
+            out->change_color_overrides[i] = colors[i];
             out->change_color_override_mask |= 1 << i;
         }
     }
@@ -1070,7 +1070,7 @@ bool ai_handle_resurrection(long unit_index)
                 object_placement_data_new(&placement, character->unit.index, -1, 0);
                 object_get_origin(old_unit_index, &placement.position);
                 object_get_orientation(old_unit_index, &placement.forward, &placement.up);
-                placement.model_variant_index = 0;
+                placement.variant_name = 0;
                 ai_object_match_change_colors(old_unit_index, &placement);
                 new_unit_index = object_new(&placement);
                 if (new_unit_index != -1)

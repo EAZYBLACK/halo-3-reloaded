@@ -32,12 +32,12 @@ struct s_checkpoint_array_owners
             return;
         for (unsigned i = 0; i < count; ++i) {
             if (entries[i].array == array) {
-                entries[i].owner = array->allocator;
+                entries[i].owner = array->allocation;
                 return;
             }
         }
         if (count < sizeof(entries) / sizeof(entries[0]))
-            entries[count++] = {array, array->allocator};
+            entries[count++] = {array, array->allocation};
     }
 
     void forget(s_data_array *array)
@@ -55,7 +55,7 @@ struct s_checkpoint_array_owners
     void restore() const
     {
         for (unsigned i = 0; i < count; ++i)
-            entries[i].array->allocator = entries[i].owner;
+            entries[i].array->allocation = entries[i].owner;
     }
 };
 

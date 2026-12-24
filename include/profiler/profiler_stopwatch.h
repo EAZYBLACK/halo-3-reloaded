@@ -16,7 +16,7 @@ private:
     __int64 get_current_delta() const;
     static __forceinline __int64 get_absolute_time();
 
-    __int64 m_accumulated;
+    __int64 m_total_time;
     __int64 m_start_time;
     bool m_paused;
 };

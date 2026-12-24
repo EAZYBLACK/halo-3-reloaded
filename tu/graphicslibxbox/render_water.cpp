@@ -1084,12 +1084,12 @@ void c_water_renderer::render_cluster_parts(e_entry_point entry_point, long)
 #else
         unsigned short sorted_index = (unsigned short)g_water_render_structure_part_indices[part_list_index];
 #endif
-        s_render_cluster_part *part = &g_render_structure_globals.cluster_parts[sorted_index];
-        if ((part->pass & 3) != 0)
+        s_render_cluster_part *part = &g_render_structure_globals.render_cluster_parts[sorted_index];
+        if ((part->flags & 3) != 0)
         {
             long bsp_index = part->cluster_reference.bsp_index;
             const scenario_structure_bsp_reference *scenario_bsp = (const scenario_structure_bsp_reference *)tag_block_get_element_with_size(
-                &global_scenario->structure_bsps, bsp_index, sizeof(scenario_structure_bsp_reference));
+                &global_scenario->structure_bsp_references, bsp_index, sizeof(scenario_structure_bsp_reference));
             // match: 0x462f88: tag_get changes constant-base register allocation.
             const structure_bsp *definition = (const structure_bsp *)
                 global_tag_instances[datum_index_to_absolute_index(scenario_bsp->structure_bsp.index)].definition;
@@ -1891,7 +1891,7 @@ bool c_water_renderer::update_water_part_list()
         const void *const &scenario_address = global_scenario;
         g_water_underwater_murkiness.i = RENDER_WATER_POOLED_REAL(0.8f, 0x82022510);
         g_water_underwater_color = *default_color;
-        long water_index = static_cast<const scenario *>(scenario_address)->sky_parameters.index;
+        long water_index = static_cast<const scenario *>(scenario_address)->global_atmosphere_settings.index;
         if (water_index != -1)
         {
             const s_sky_atm_parameters_definition *definition =

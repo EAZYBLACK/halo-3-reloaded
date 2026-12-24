@@ -84,18 +84,18 @@ class c_gui_start_menu_hq_service_record_file_share_choose_item : public c_gui_s
 public:
     __forceinline c_gui_start_menu_hq_service_record_file_share_choose_item(long name) :
         c_gui_screen_widget(name),
-        m_datasource(0),
+        m_content_item_datasource(0),
         m_pending_action(0),
-        m_file_name(),
-        m_task("..\\interface\\gui_screens\\start_menu\\panes\\hq_service_record_file_share\\"
+        m_upload_filename(),
+        m_string_verify_task("..\\interface\\gui_screens\\start_menu\\panes\\hq_service_record_file_share\\"
             "gui_start_menu_hq_service_record_file_share_choose_item.cpp", 219),
-        m_keyboard(c_virtual_keyboard_task::get_instance(
+        m_keyboard_task(c_virtual_keyboard_task::get_instance(
             "..\\interface\\gui_screens\\start_menu\\panes\\hq_service_record_file_share\\"
             "gui_start_menu_hq_service_record_file_share_choose_item.cpp",
             223, _controller_index_none, 0, 0, 0, 256, 0)),
         m_async_task_id(NONE),
         m_async_task_done(),
-        m_async_succeeded(),
+        m_async_task_success(),
         m_async_task_saved_game_result(0)
     {
     }
@@ -119,7 +119,7 @@ public:
         m_slot_index = a;
         m_quota_used = b;
         m_quota_total = c;
-        m_file_type = file_type;
+        m_item_type = file_type;
     }
     long get_quota_used() { return m_quota_used; }
     long get_quota_total() { return m_quota_total; }
@@ -129,27 +129,27 @@ public:
     long m_slot_index;
     long m_quota_used;
     long m_quota_total;
-    int m_file_type;
-    c_gui_content_item_datasource *m_datasource;
+    int m_item_type;
+    c_gui_content_item_datasource *m_content_item_datasource;
     long m_pending_action;
-    s_online_file_description m_description;
-    c_static_string<256> m_file_name;
-    c_string_verify_task m_task;
-    long m_element_handle;
-    c_virtual_keyboard_task *m_keyboard;
-    wchar_t m_new_name[256];
-    long m_selected_item_index;
+    s_online_file_description m_upload_description;
+    c_static_string<256> m_upload_filename;
+    c_string_verify_task m_string_verify_task;
+    long m_rename_element_handle;
+    c_virtual_keyboard_task *m_keyboard_task;
+    wchar_t m_virtual_keyboard_results_buffer[256];
+    long m_game_content_type;
     long m_async_task_id;
     c_synchronized_long m_async_task_done;
-    c_synchronized_long m_async_succeeded;
+    c_synchronized_long m_async_task_success;
     long m_async_task_saved_game_result;
 };
 typedef char file_share_choose_item_file_name_offset[(sizeof(void *) != 4
-    || offsetof(c_gui_start_menu_hq_service_record_file_share_choose_item, m_file_name) == 0x1bb8) ? 1 : -1];
+    || offsetof(c_gui_start_menu_hq_service_record_file_share_choose_item, m_upload_filename) == 0x1bb8) ? 1 : -1];
 typedef char file_share_choose_item_task_offset[(sizeof(void *) != 4
-    || offsetof(c_gui_start_menu_hq_service_record_file_share_choose_item, m_task) == 0x1cb8) ? 1 : -1];
+    || offsetof(c_gui_start_menu_hq_service_record_file_share_choose_item, m_string_verify_task) == 0x1cb8) ? 1 : -1];
 typedef char file_share_choose_item_keyboard_offset[(sizeof(void *) != 4
-    || offsetof(c_gui_start_menu_hq_service_record_file_share_choose_item, m_keyboard) == 0x2500) ? 1 : -1];
+    || offsetof(c_gui_start_menu_hq_service_record_file_share_choose_item, m_keyboard_task) == 0x2500) ? 1 : -1];
 typedef char file_share_choose_item_size[(sizeof(void *) != 4
     || sizeof(c_gui_start_menu_hq_service_record_file_share_choose_item) == 0x2718) ? 1 : -1];
 

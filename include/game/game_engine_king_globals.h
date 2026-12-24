@@ -23,7 +23,7 @@ struct s_king_globals
 
 __forceinline s_king_globals &s_game_engine_globals::king()
 {
-    return *reinterpret_cast<s_king_globals *>(variant_globals);
+    return *reinterpret_cast<s_king_globals *>(multiplayer_globals_storage);
 }
 
 typedef char king_globals_size[(sizeof(s_king_globals) == 0x480) ? 1 : -1];

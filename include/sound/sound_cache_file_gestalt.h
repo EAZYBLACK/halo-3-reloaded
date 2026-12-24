@@ -44,8 +44,8 @@ struct s_sound_extra_info {
 struct s_sound_encoded_dialogue_section
 {
     s_tag_data encoded_data;
-    c_typed_tag_block<s_sound_permutation_dialogue_info> dialogue_info;
-    c_typed_tag_block<s_sound_extra_info> facial_animation;
+    c_typed_tag_block<s_sound_permutation_dialogue_info> permutation_dialogue_info;
+    c_typed_tag_block<s_sound_extra_info> new_permutation_dialogue_info;
 };
 struct s_cache_file_sound_definition_extra_info
 {
@@ -68,7 +68,7 @@ typedef char sound_language_block_size[
 typedef char sound_language_counts_offset[
     (offsetof(s_sound_language_permutation_info, permutations_info) + offsetof(s_tag_block, address) == 8) ? 1 : -1];
 typedef char sound_dialogue_info_offset[
-    (offsetof(s_sound_encoded_dialogue_section, dialogue_info) == 20) ? 1 : -1];
+    (offsetof(s_sound_encoded_dialogue_section, permutation_dialogue_info) == 20) ? 1 : -1];
 
 struct s_cache_file_sound_definition;
 

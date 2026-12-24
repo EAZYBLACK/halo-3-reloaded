@@ -162,7 +162,7 @@ extern "C" void font_load(s_font_cache_file *file, long font_index, const char *
     file->started.set(1);
     s_async_task task;
     memset(&task, 0, sizeof(task));
-    task.font_loading_task.file = file;
+    task.font_loading_task.loading_state = file;
     file->task_id = async_task_add_ex(priority, &task, _async_category_fonts,
         font_load_callback, &file->finished, true);
     if (block)
@@ -366,7 +366,7 @@ static __forceinline font_cache_swap_definition *font_group_entry_swap_definitio
 // @address 0x1b0bc8 font_load_callback
 extern "C" e_async_completion font_load_callback(s_async_task *task)
 {
-    s_font_cache_file *file = task->font_loading_task.file;
+    s_font_cache_file *file = task->font_loading_task.loading_state;
     bool finished = false;
     if (!file->open)
     {
@@ -383,7 +383,7 @@ extern "C" e_async_completion font_load_callback(s_async_task *task)
     {
         s_font_globals *font_globals = &g_font_globals;
         bool success = false;
-        if (file_read(&file->reference, sizeof(font_globals->package_file_header), false, font_globals->package_file_header))
+        if (file_read(&file->reference, sizeof(font_globals->header_storage), false, font_globals->header_storage))
         {
             s_font_package_header &package = font_globals->package_header;
 #if !defined(_XBOX) || defined(__clang__)
@@ -402,7 +402,7 @@ extern "C" e_async_completion font_load_callback(s_async_task *task)
                     if (offset >= sizeof(s_font_package_header) &&
                         offset + sizeof(s_font_header) <= package.header_data_offset + package.header_data_size)
                     {
-                        s_font_header *header = (s_font_header *)(font_globals->package_file_header + offset);
+                        s_font_header *header = (s_font_header *)(font_globals->header_storage + offset);
                         if (header)
                         {
                             element_type_t *const &header_type = &font_group_get_swap_storage()->font_header.type;
@@ -422,11 +422,11 @@ extern "C" e_async_completion font_load_callback(s_async_task *task)
                         invalid = true;
                 }
                 byte_swap_array(&font_group_entry_swap_definition()->type,
-                    font_globals->package_file_header + package.package_table_offset, package.package_table_count);
+                    font_globals->header_storage + package.package_table_offset, package.package_table_count);
                 if (!invalid)
                 {
                     success = true;
-                    font_globals->package = &package;
+                    font_globals->package_file_header = &package;
                 }
             }
         }
@@ -573,7 +573,7 @@ void cache_files_copy_fonts()
     file_reference_create_from_path(&destination_directory, "cache0:\\maps\\cached_fonts\\", true);
     if (!global_preferences_should_use_defaults()) {
         c_thread_globals_lock lock;
-        previous_date = thread_global_preferences->primary_file.data.font_modification_date;
+        previous_date = thread_global_preferences->primary_file.data.fonts_modification_date;
     }
     s_file_last_modification_date source_date;
     long previous_language = global_preferences_get_last_font_language();
@@ -634,7 +634,7 @@ void cache_files_copy_fonts()
             c_thread_globals_lock lock;
             // match: 0x1b0408: retain one preferences pointer for both stores after TLS unification.
             s_global_preferences *preferences = thread_global_preferences;
-            preferences->primary_file.data.font_modification_date = source_date;
+            preferences->primary_file.data.fonts_modification_date = source_date;
             preferences->dirty = true;
         }
     }

@@ -137,7 +137,7 @@ extern "C" {
 static __forceinline bool network_storage_cache_generate_file_name(char *file_name,const s_network_storage_cache_key *key)
 {
  s_network_http_request_hash hash;
- bool result=security_calculate_hash(key->path,strlen(key->path),true,&hash);
+ bool result=security_calculate_hash(key->value,strlen(key->value),true,&hash);
  if(result) {
   c_static_string41 name;
   name.s[0]=0;
@@ -207,7 +207,7 @@ bool c_network_storage_cache::add_buffer(
 {
  c_network_storage_cache_add_buffer_scope_lock lock;
  bool result=false;
- if(m_initialized && strlen(key->path)<80 && resize_cache(buffer_size)) {
+ if(m_initialized && strlen(key->value)<80 && resize_cache(buffer_size)) {
   long index=contains_internal(key,hash);
   if(index!=-1) {
    cancel_io_internal(index);
@@ -220,7 +220,7 @@ bool c_network_storage_cache::add_buffer(
     }
    }
    if(index!=-1) {
-    strcpy_s(m_storage.entries[index].key.path,80,key->path);
+    strcpy_s(m_storage.entries[index].key.value,80,key->value);
     result=network_storage_cache_generate_file_name(m_storage.entries[index].file_name,key);
    }
   }
@@ -307,10 +307,10 @@ static __forceinline long network_storage_cache_async_delete_file(
         network_storage_cache_synchronized_set(success, 0);
     s_async_task task;
     memset(&task, 0, sizeof(task));
-    strncpy(task.delete_file.path, file_path, sizeof(task.delete_file.path));
-    task.delete_file.path[sizeof(task.delete_file.path) - 1] = 0;
+    strncpy(task.delete_file.file_name, file_path, sizeof(task.delete_file.file_name));
+    task.delete_file.file_name[sizeof(task.delete_file.file_name) - 1] = 0;
     task.delete_file.is_directory = is_directory;
-    task.delete_file.success_out = success;
+    task.delete_file.success = success;
     return ::async_task_add_ex(static_cast<e_async_priority>(priority), &task, _async_category_online_files,
         delete_file_callback, done, true);
 }
@@ -367,9 +367,9 @@ bool c_network_storage_cache::remove(const s_network_storage_cache_key *key)
 // @address 0x41bcf0 ?contains_internal@c_network_storage_cache@@AAAJPBUs_network_storage_cache_key@@PBUs_network_http_request_hash@@@Z
 long c_network_storage_cache::contains_internal(const s_network_storage_cache_key *key,const s_network_http_request_hash *hash) {
  long result=-1;
- c_static_string<80> key_string(key->path);
+ c_static_string<80> key_string(key->value);
  for(unsigned int i=0;i<128;i++) {
-  if(m_storage.entries[i].state==1 && key_string.is_equal(m_storage.entries[i].key.path)) {
+  if(m_storage.entries[i].state==1 && key_string.is_equal(m_storage.entries[i].key.value)) {
    if(!hash || memcmp(&m_storage.entries[i].hash,hash,sizeof(*hash))==0) result=i;
   }
  }
@@ -510,7 +510,7 @@ bool c_network_storage_cache::read_cache_entries()
                             result = false;
                             break;
                         }
-                        m_storage.entries[i].key.path[79] = 0;
+                        m_storage.entries[i].key.value[79] = 0;
                         m_storage.entries[i].file_name[40] = 0;
                         if (!network_storage_cache_cache_entries_filename_valid(m_storage.entries[i].file_name))
                         {

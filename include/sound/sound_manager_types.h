@@ -72,7 +72,7 @@ struct s_sound_manager_globals
     bool recursion_lock;
     bool sound_completed_frame;
     bool custom_music_playing;
-    union { unsigned char update_flags; unsigned char flip_flop; };
+    unsigned char flip_flop;
     long system_render_time;
     long render_time;
     s_sound_listener listeners[4];

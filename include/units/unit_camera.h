@@ -26,7 +26,7 @@ struct s_unit_camera_acceleration_axis
 
 struct s_unit_camera_acceleration
 {
-    s_unit_camera_acceleration_axis axes[3];
+    s_unit_camera_acceleration_axis velocity_displacements[3];
     float maximum_displacement_velocity;
 };
 

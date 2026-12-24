@@ -192,13 +192,13 @@ c_runtime_node_to_physics_model_rigid_body_index_mapping::c_runtime_node_to_phys
             {
                 s_physics_model_rigid_body *body = (s_physics_model_rigid_body *)tag_block_get_element_with_size(
                     (const s_tag_block *)&physics->rigid_bodies, body_index, sizeof(s_physics_model_rigid_body));
-                long node_index = body->node;
+                long node_index = body->node_index;
                 s_runtime_node_rigid_body_indices *mapping = node_index == -1 ? &entries[256] : &entries[node_index];
                 bool include = true;
                 if (!include_all)
                 {
                     calculate_model_region_and_permutation_from_physics_model_region_and_permutation(
-                        object_index, model_index, body->region, body->permutation, &model_region_index, &model_permutation_index);
+                        object_index, model_index, body->region_index, body->permutation_index, &model_region_index, &model_permutation_index);
                     include = model_region_index != -1 && model_permutation_index != -1;
                 }
                 if (include)
@@ -229,7 +229,7 @@ c_runtime_node_to_havok_component_rigid_body_index_mapping::c_runtime_node_to_ha
                 for (long child = 0; child < component->get_physics_model_rigid_body_index_count(body); child++) {
                     long physics_body = component->get_physics_model_rigid_body_index(body, child);
                     if (physics_body != -1) {
-                        long node = physics->rigid_bodies.begin()[physics_body].node;
+                        long node = physics->rigid_bodies.begin()[physics_body].node_index;
                         if (node != -1) m_node_to_rigid_body_mapping[node] = (signed char)body;
                         else m_object_space_node_to_rigid_body_mapping = (signed char)body;
                     }
@@ -302,7 +302,7 @@ void c_collector::add_ray_hit(const phys_collision_proxy &body, const phys_ray_c
 {
     if (output.has_hit()) {
         float fraction = output.m_hit_frac;
-        if (fraction < m_ray_test->fraction && havok_utilities_get_rigid_body(body.get_root_collider())) {
+        if (fraction < m_ray_test->t && havok_utilities_get_rigid_body(body.get_root_collider())) {
             phys_rigid_body *ignored_body = m_context != -1 ? havok_utilities_get_rigid_body(body.get_root_collider()) : 0;
             long ignored_component =
                 ignored_body ? ::havok_entity_get_havok_component_index(ignored_body) : -1;
@@ -315,9 +315,9 @@ void c_collector::add_ray_hit(const phys_collision_proxy &body, const phys_ray_c
                 if (havok_utilities_ray_dot_product3d(&m_ray_test->vector, &normal) < 0.0f) {
                     phys_rigid_body *rigid_body = havok_utilities_get_rigid_body(body.get_root_collider());
                     m_hit_found = true;
-                    m_ray_test->fraction = fraction;
-                    m_ray_test->normal = normal;
-                    m_ray_test->flags = 0;
+                    m_ray_test->t = fraction;
+                    m_ray_test->collision_normal = normal;
+                    m_ray_test->surface_flags = 0;
                     m_ray_test->object_index = -1;
                     m_early_out_hit_frac = fraction;
                     if (rigid_body) {
@@ -325,7 +325,7 @@ void c_collector::add_ray_hit(const phys_collision_proxy &body, const phys_ray_c
                         if (component_index != -1) m_ray_test->object_index = havok_component_get(component_index)->m_object_index;
                     }
                     if (body.get_shape()->get_type_id() == 30)
-                        m_ray_test->flags = ((const c_collision_surface_shape *)body.get_shape())->m_surface_flags;
+                        m_ray_test->surface_flags = ((const c_collision_surface_shape *)body.get_shape())->m_collision_surface_flags;
                 }
             }
         }
@@ -338,8 +338,8 @@ bool havok_ray_cast(s_havok_ray_test *ray_test, e_havok_group group, long contex
     real_point3d ray_end;
     input.m_compound_filter_enabled = true;
     input.m_filter_info = group;
-    phys_vec4_from_real_point3d(&input.m_ray_from, &ray_test->start);
-    point_from_line3d(&ray_test->start, &ray_test->vector, 1.0f, &ray_end);
+    phys_vec4_from_real_point3d(&input.m_ray_from, &ray_test->start_point);
+    point_from_line3d(&ray_test->start_point, &ray_test->vector, 1.0f, &ray_end);
     phys_vec4_from_real_point3d(&input.m_ray_to, &ray_end);
     c_collector collector(ray_test, context, hit_index);
     g_havok_world->trace_ray(input, collector);
@@ -361,9 +361,9 @@ bool havok_ray_cast_in_aabb_phantom(phys_box_volume *aabb_phantom, s_havok_ray_t
     const phys_aabb &aabb = aabb_phantom->get_handle_aabb();
     phys_world_ray_input input;
     real_point3d ray_end;
-    point_from_line3d(&ray_test->start, &ray_test->vector, 1.0f, &ray_end);
+    point_from_line3d(&ray_test->start_point, &ray_test->vector, 1.0f, &ray_end);
     c_collector collector(ray_test, context, -1);
-    phys_vec4_from_real_point3d(&input.m_ray_from, &ray_test->start);
+    phys_vec4_from_real_point3d(&input.m_ray_from, &ray_test->start_point);
     phys_vec4_from_real_point3d(&input.m_ray_to, &ray_end);
     input.m_compound_filter_enabled = true;
     input.m_filter_info = aabb_phantom->get_collider()->get_collision_filter_info();
@@ -558,8 +558,8 @@ long havok_object_compute_rigid_body_index_of_node(long object_index, long node_
                             for (long child = 0; child < component->get_physics_model_rigid_body_index_count(body); child++) {
                                 long physics_body = component->get_physics_model_rigid_body_index(body, child);
                                 s_physics_model_rigid_body *rigid_body = &physics->rigid_bodies.begin()[physics_body];
-                                if (rigid_body->node != -1 && (best_node == -1 || (rigid_body->node <= node_index && rigid_body->node > best_node))) {
-                                    best_node = rigid_body->node;
+                                if (rigid_body->node_index != -1 && (best_node == -1 || (rigid_body->node_index <= node_index && rigid_body->node_index > best_node))) {
+                                    best_node = rigid_body->node_index;
                                     result = body;
                                 }
                             }
@@ -1068,15 +1068,15 @@ bool calculate_shape_fixed_position(const phys_shape *shape, long object_index, 
         test_point = *position;
         point_from_line3d(&test_point, velocity, 1.0f, &test_point);
         sink_point = test_point;
-        sink_point.z += ((s_scenario_soft_surface_sink_depths *)global_scenario->soft_surfaces.address)
+        sink_point.z += ((s_scenario_soft_surface_sink_depths *)global_scenario->soft_surfaces_block.address)
             ->maximum_sink_depth[havok_group_soft_surface_sink_class_get((e_havok_group)group)];
         if (collision_test_point(flags, &test_point, object_index, -1, 0) && collision_test_point(flags, &sink_point, object_index, -1, 0))
             continue;
         if (aabb_phantom) {
-            ray_test.start = *raycast_origin;
-            ray_test.vector.i = test_point.x - ray_test.start.x;
-            ray_test.vector.j = test_point.y - ray_test.start.y;
-            ray_test.vector.k = test_point.z - ray_test.start.z;
+            ray_test.start_point = *raycast_origin;
+            ray_test.vector.i = test_point.x - ray_test.start_point.x;
+            ray_test.vector.j = test_point.y - ray_test.start_point.y;
+            ray_test.vector.k = test_point.z - ray_test.start_point.z;
             if (!havok_ray_cast_in_aabb_phantom((phys_box_volume *)aabb_phantom, &ray_test, raycast_component_index, -1))
                 found = true;
         } else {
@@ -1256,12 +1256,12 @@ bool havok_calculate_sphere_vs_triangle_collision(const real_point3d *center, fl
     phys_convex_xform_shape translated(&sphere, transform);
     bool result;
     {
-        phys_triangle_shape triangle(g_havok_constants.collision_tolerance);
+        phys_triangle_shape triangle(g_havok_constants.havok_shape_radius);
         triangle.set_triangle_vertex(0, vertices[0]);
         triangle.set_triangle_vertex(1, vertices[1]);
         triangle.set_triangle_vertex(2, vertices[2]);
         result = havok_convex_shapes_collide(&translated,
-            &triangle, g_havok_constants.collision_tolerance, normal, distance);
+            &triangle, g_havok_constants.havok_shape_radius, normal, distance);
     }
     return result;
 }
@@ -1305,10 +1305,10 @@ void havok_object_keyframed_rigid_bodies_to_node_transforms(long object_index, b
                             global_zero_vector3d);
                         component->set_rigid_body_angular_velocity(body_index,
                             global_zero_vector3d);
-                        phys_transform_from_matrix4x3(&reset_transform, instance.get_node_matrix(physics_body->node));
+                        phys_transform_from_matrix4x3(&reset_transform, instance.get_node_matrix(physics_body->node_index));
                         component->set_rigid_body_transform_internal(body_index, &reset_transform);
                     } else {
-                        const real_matrix4x3 *matrix = instance.get_node_matrix(physics_body->node);
+                        const real_matrix4x3 *matrix = instance.get_node_matrix(physics_body->node_index);
                         float ticks_per_second = (float)tls_game_time_globals()->ticks_per_second;
                         phys_transform_from_matrix4x3(&hard_transform, matrix);
                         orientation.set(hard_transform.m_rotation);
@@ -1560,8 +1560,8 @@ static __forceinline const s_global_material_definition *havok_surface_material_
     const s_global_material_definition *entry = 0;
     if (material_index != -1 && material_index >= 0) {
         const s_game_globals *globals = global_game_globals;
-        if (material_index < globals->materials.count())
-            entry = &globals->materials.begin()[material_index];
+        if (material_index < globals->global_materials.count())
+            entry = &globals->global_materials.begin()[material_index];
     }
     return entry;
 }
@@ -1703,7 +1703,7 @@ bool calculate_havok_shape_properties_recursive(const phys_shape *shape, const p
 static __forceinline const structure_bsp *havok_utilitiestructure_bsp_get(long structure_bsp_index)
 {
     const scenario_structure_bsp_reference *reference = &(
-        (const scenario_structure_bsp_reference *)global_scenario->structure_bsps.address)[structure_bsp_index];
+        (const scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[structure_bsp_index];
     return (const structure_bsp *)tag_get('sbsp', reference->structure_bsp.index);
 }
 static __forceinline const collision_bsp *havok_utilities_collision_bsp_get(long structure_bsp_index)
@@ -1790,7 +1790,7 @@ extern "C" bool calculate_havok_surface_collision(bool ignore_surface_side, bool
                 const c_collision_surface_shape *surface_shape = (const c_collision_surface_shape *)body_b->get_shape();
                 const collision_bsp *bsp = 0;
                 unsigned long shape_key = surface_shape->get_user_data();
-                *out_surface_flags = surface_shape->m_surface_flags;
+                *out_surface_flags = surface_shape->m_collision_surface_flags;
                 if (shape_key != -1) {
                     long index;
                     long surface_index;

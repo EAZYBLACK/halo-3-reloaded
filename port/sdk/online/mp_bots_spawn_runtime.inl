@@ -23,10 +23,10 @@ static s_spawn_audit g_spawn_audit;
 
 static bool spawn_next_marker(s_spawn_audit &audit, real_point3d &out)
 {
-    if (global_scenario && global_scenario->player_starting_locations.address &&
-        audit.locations < global_scenario->player_starting_locations.count) {
+    if (global_scenario && global_scenario->players.address &&
+        audit.locations < global_scenario->players.count) {
         const auto *list = (const s_scenario_player_starting_location *)
-            global_scenario->player_starting_locations.address;
+            global_scenario->players.address;
         out = list[audit.locations++].position;
         return true;
     }
@@ -40,7 +40,7 @@ static bool spawn_next_marker(s_spawn_audit &audit, real_point3d &out)
         if (obj->multiplayer_data_offset == NONE) continue;
         const auto *mp = (const s_multiplayer_object_properties *)((const char *)obj +
             obj->multiplayer_properties.offset);
-        if (mp->object_type != _multiplayer_object_type_spawn_point) continue;
+        if (mp->type != _multiplayer_object_type_spawn_point) continue;
         out = obj->relative_position;
         return true;
     }

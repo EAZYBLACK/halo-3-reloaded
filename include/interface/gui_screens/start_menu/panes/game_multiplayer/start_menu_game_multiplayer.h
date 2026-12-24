@@ -10,8 +10,8 @@ public:
     __forceinline c_start_menu_game_multiplayer(long name) : c_start_menu_pane_screen_widget(name)
     {
         m_automatic_button_key = 0x10047; // a_confirm_b_cancel
-        m_translation = 0.0f;
-        m_rotation = 0.0f;
+        m_appearance_camera_zoom = 0.0f;
+        m_appearance_camera_yaw = 0.0f;
     }
     virtual ~c_start_menu_game_multiplayer() {}
     virtual void initialize();

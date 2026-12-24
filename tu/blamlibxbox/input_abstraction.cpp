@@ -74,7 +74,7 @@ static e_kbm_context input_abstraction_keyboard_context(unsigned *weapons, long 
     if (window_manager_controller_input_should_be_suppressed(&g_window_manager, _controller0))
         return k_kbm_menu;
 
-    long user = controller_get(_controller0)->user_index;
+    long user = controller_get(_controller0)->m_user_index;
     if ((unsigned long)user >= 4 || !tls_director_globals())
         return k_kbm_menu;
     long director = tls_director_globals()->slots[user].mode;
@@ -150,7 +150,7 @@ bool input_abstraction_modern_look(long controller, bool aircraft, float *yaw, f
 static const long k_input_abstraction_frame_rate = 60;
 static bool g_input_abstraction_frame_advanced = true;
 static __int64 g_input_abstraction_last_frame = -1;
-static unsigned char g_input_abstraction_button_frames[k_number_of_controllers][NUMBEROF(input_abstraction_globals.input_states[0].buttons)];
+static unsigned char g_input_abstraction_button_frames[k_number_of_controllers][NUMBEROF(input_abstraction_globals.input_state[0].abstract_gamepad_buttons)];
 
 // GAME-CHANGES "Keyboard and mouse": the keyboard and mouse's own button per game action
 // (input_abstraction_keyboard.h), controller 0's, updated each frame from what its bindings hold
@@ -215,7 +215,7 @@ unsigned char input_abstraction_button_down_input_frames(long controller_index, 
     const unsigned char frames = button.get_down_frames();
     if (!frames || g_input_abstraction_last_frame < 0)
         return frames;
-    const c_abstract_button *buttons = input_abstraction_globals.input_states[controller_index].buttons;
+    const c_abstract_button *buttons = input_abstraction_globals.input_state[controller_index].abstract_gamepad_buttons;
     return g_input_abstraction_button_frames[controller_index][&button - buttons];
 }
 
@@ -273,7 +273,7 @@ c_input_action c_input_actions::get_button(long action, long keyboard_action)
 
 unsigned char input_abstraction_action_down_input_frames(long controller_index, long action)
 {
-    s_game_input_state *input_state = &input_abstraction_globals.input_states[controller_index];
+    s_game_input_state *input_state = &input_abstraction_globals.input_state[controller_index];
     const unsigned char pad =
         input_abstraction_button_down_input_frames(controller_index, input_state->get_button(action));
     if (controller_index != 0)
@@ -290,13 +290,13 @@ void input_abstraction_trace_actions(long controller_index)
 {
     if (controller_index != 0 || !port_input_keyboard_trace())
         return;
-    const s_game_input_state *input_state = &input_abstraction_globals.input_states[controller_index];
+    const s_game_input_state *input_state = &input_abstraction_globals.input_state[controller_index];
     unsigned long keys = 0, pad = 0;
     for (long action_index = 0; action_index < k_input_action_count; action_index++)
     {
         if (g_input_abstraction_keyboard_buttons[action_index].m_down_frames)
             keys |= 1ul << action_index;
-        if (input_state->buttons[input_state->button_remap[action_index]].m_down_frames)
+        if (input_state->abstract_gamepad_buttons[input_state->button_remap[action_index]].m_down_frames)
             pad |= 1ul << action_index;
     }
     if (keys == g_input_abstraction_trace_keys && pad == g_input_abstraction_trace_pad)
@@ -304,7 +304,7 @@ void input_abstraction_trace_actions(long controller_index)
     g_input_abstraction_trace_keys = keys;
     g_input_abstraction_trace_pad = pad;
     const s_gamepad_input_preferences *preferences =
-        &input_abstraction_globals.look_settings[controller_index].preferences;
+        &input_abstraction_globals.player_controller_settings[controller_index].preferences;
     port_input_keyboard_trace_actions(keys, pad, preferences->buttons, k_input_action_count);
 }
 #endif
@@ -322,12 +322,12 @@ void input_abstraction_initialize(void)
         controller_index != _controller_index_none;
         controller_index = next_controller(controller_index))
     {
-        input_abstraction_get_default_preferences(&input_abstraction_globals.look_settings[controller_index].preferences);
-        input_abstraction_globals.controller_active[controller_index] = input_globals.gamepad_connected[(short)controller_index];
+        input_abstraction_get_default_preferences(&input_abstraction_globals.player_controller_settings[controller_index].preferences);
+        input_abstraction_globals.controller_available[controller_index] = input_globals.gamepad_connected[(short)controller_index];
         for (long button_index = 0; button_index < 16; button_index++)
-            input_abstraction_globals.input_states[controller_index].buttons[button_index].unlock();
+            input_abstraction_globals.input_state[controller_index].abstract_gamepad_buttons[button_index].unlock();
     }
-    input_abstraction_globals.last_update_milliseconds = GetTickCount();
+    input_abstraction_globals.device_enumeration_startup_timer = GetTickCount();
     input_abstraction_globals.initialized = true;
 }
 
@@ -347,7 +347,7 @@ void input_abstraction_initialize_for_new_map(void)
         controller_index = next_controller(controller_index))
     {
         for (long button_index = 0; button_index < 16; button_index++)
-            input_abstraction_globals.input_states[controller_index].buttons[button_index].unlock();
+            input_abstraction_globals.input_state[controller_index].abstract_gamepad_buttons[button_index].unlock();
     }
 }
 
@@ -385,8 +385,8 @@ void input_abstraction_update(void)
         controller_index = next_controller(controller_index))
     {
         const gamepad_state *gamepad = input_get_gamepad_state((short)controller_index);
-        s_controller_look_settings *settings = &input_abstraction_globals.look_settings[controller_index];
-        s_game_input_state *input = &input_abstraction_globals.input_states[controller_index];
+        s_controller_look_settings *settings = &input_abstraction_globals.player_controller_settings[controller_index];
+        s_game_input_state *input = &input_abstraction_globals.input_state[controller_index];
         for (long action_index = 0; action_index < k_input_action_count; action_index++)
         {
             long button_index = settings->preferences.buttons[action_index];
@@ -403,8 +403,8 @@ void input_abstraction_update(void)
 #endif
         if (gamepad)
         {
-            input->thumbsticks[0] = gamepad->sticks[0];
-            input->thumbsticks[1] = gamepad->sticks[1];
+            input->abstract_sticks[0] = gamepad->sticks[0];
+            input->abstract_sticks[1] = gamepad->sticks[1];
             input->aim_instantaneously = false;
             real_vector2d left_stick;
             real_vector2d right_stick;
@@ -427,7 +427,7 @@ void input_abstraction_update(void)
                 unsigned char amount = gamepad->button_frames[button_index] ? 255 : 0;
                 if (button_index >= 0 && button_index < 2)
                     amount = gamepad->analog_buttons[button_index];
-                input->buttons[button_index].update(gamepad->button_milliseconds[button_index], gamepad->button_frames[button_index], amount);
+                input->abstract_gamepad_buttons[button_index].update(gamepad->button_milliseconds[button_index], gamepad->button_frames[button_index], amount);
 #if !defined(_XBOX) || defined(__clang__)
                 input_abstraction_count_button_frames(controller_index, button_index, gamepad->button_frames[button_index]);
 #endif
@@ -533,8 +533,8 @@ void input_abstraction_update(void)
                 input->look.j = right_stick.j;
                 break;
             }
-            input->look.j *= settings->preferences.look_inverted ? -1.0f : 1.0f;
-            if (!settings->preferences.look_inverted && settings->preferences.flight_stick)
+            input->look.j *= settings->preferences.invert_look ? -1.0f : 1.0f;
+            if (!settings->preferences.invert_look && settings->preferences.invert_aircraft_control)
                 input->aircraft_pitch = input->look.j * -1.0f;
             else
                 input->aircraft_pitch = input->look.j;
@@ -566,8 +566,8 @@ void input_abstraction_update(void)
                 modern_look->valid = true;
                 modern_look->yaw = -look_right;
                 PD_EVENT(PD_PAD, 1, joystick_preset, stick_looking, pd_scaled(look_right*look_right + look_up*look_up, 1000));
-                modern_look->pitch = settings->preferences.look_inverted ? -look_up : look_up;
-                modern_look->aircraft_pitch = !settings->preferences.look_inverted && settings->preferences.flight_stick
+                modern_look->pitch = settings->preferences.invert_look ? -look_up : look_up;
+                modern_look->aircraft_pitch = !settings->preferences.invert_look && settings->preferences.invert_aircraft_control
                     ? -modern_look->pitch : modern_look->pitch;
             }
             // ... and the mouse without raw look: a right stick in that layout, in a frame it moved (invert_mouse_y
@@ -596,21 +596,21 @@ void input_abstraction_update(void)
                 input->aircraft_pitch = input->look.j;
             }
 #endif
-            if (!input_abstraction_globals.controller_active[controller_index])
-                input_abstraction_globals.controller_active[controller_index] = true;
+            if (!input_abstraction_globals.controller_available[controller_index])
+                input_abstraction_globals.controller_available[controller_index] = true;
         }
         else
         {
-            if (input_abstraction_globals.controller_active[controller_index])
+            if (input_abstraction_globals.controller_available[controller_index])
             {
 #if !defined(_XBOX) || defined(__clang__)
                 memset(g_input_abstraction_button_frames[controller_index], 0, sizeof(g_input_abstraction_button_frames[controller_index]));
 #endif
                 for (long button_index = 0; button_index < 16; button_index++)
-                    input->buttons[button_index].update(0, 0, 0);
+                    input->abstract_gamepad_buttons[button_index].update(0, 0, 0);
                 for (long stick_index = 0; stick_index < 2; stick_index++)
                 {
-                    input_abstraction_set_point(&input->thumbsticks[stick_index], 0, 0);
+                    input_abstraction_set_point(&input->abstract_sticks[stick_index], 0, 0);
                 }
                 input->throttle.i = 0.0f;
                 input->throttle.j = 0.0f;
@@ -619,7 +619,7 @@ void input_abstraction_update(void)
                 input->aircraft_pitch = 0.0f;
                 input->lookstick_pitch = 0.0f;
             }
-            input_abstraction_globals.controller_active[controller_index] = false;
+            input_abstraction_globals.controller_available[controller_index] = false;
         }
     }
 }
@@ -660,8 +660,8 @@ void input_abstraction_get_default_preferences(s_gamepad_input_preferences *pref
     {
     }
     preferences->joystick_preset = 0;
-    preferences->look_inverted = false;
-    preferences->flight_stick = false;
+    preferences->invert_look = false;
+    preferences->invert_aircraft_control = false;
 }
 
 c_abstract_button::c_abstract_button()

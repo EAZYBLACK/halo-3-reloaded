@@ -219,20 +219,20 @@ const char *c_managed_session_overlapped_task::get_context_string() const
 
 void c_managed_session_overlapped_task::success(unsigned long return_result)
 {
-    m_complete = true;
-    m_result = return_result;
+    m_result = true;
+    m_return_result = return_result;
 }
 
 void c_managed_session_overlapped_task::failure(unsigned long calling_result, unsigned long overlapped_error,
     unsigned long overlapped_extended_error)
 {
-    m_complete = false;
-    m_result = overlapped_extended_error;
+    m_result = false;
+    m_return_result = overlapped_extended_error;
 }
 
 void c_managed_session_overlapped_task::complete()
 {
-    m_callback(m_context, m_complete, m_result);
+    m_completion_routine(m_managed_session_index, m_result, m_return_result);
 }
 
 
@@ -428,7 +428,7 @@ bool managed_session_synchronize_to_player_list(long index, c_network_session_me
         player_index = (membership)->get_next_player(player_index))
     {
         s_network_session_player *player = membership->get_player(player_index);
-        unsigned __int64 xuid = player->configuration.client.xuid;
+        unsigned __int64 xuid = player->player_data.client.xuid;
         if (xuid == 0)
             continue;
 #if !defined(_XBOX) || defined(__clang__)
@@ -438,7 +438,7 @@ bool managed_session_synchronize_to_player_list(long index, c_network_session_me
         long duplicate = 0;
         if (count > 0)
         {
-            const unsigned __int64 *scan = &players->identifier;
+            const unsigned __int64 *scan = &players->xuid;
             do
             {
                 if (xuid == *scan)
@@ -449,9 +449,9 @@ bool managed_session_synchronize_to_player_list(long index, c_network_session_me
             if (duplicate < count)
                 continue;
         }
-        players[count].identifier = xuid;
+        players[count].xuid = xuid;
         player_flag_set(players[count].flags.m_storage, 0, true);
-        player_flag_set(players[count].flags.m_storage, 2, player->configuration.client.is_online_enabled);
+        player_flag_set(players[count].flags.m_storage, 2, player->player_data.client.is_online_enabled);
         player_flag_set(players[count].flags.m_storage, 1, !player->player_occupies_a_public_slot);
         count++;
     }
@@ -824,11 +824,11 @@ static __forceinline void network_managed_session_process_host_migration(c_manag
 {
     task->m_task_type = 2;
     task->m_session = session;
-    task->m_description = description;
-    task->m_context = context;
-    task->m_callback = callback;
-    task->m_complete = false;
-    task->m_result = 0;
+    task->m_host_migration_description = description;
+    task->m_managed_session_index = context;
+    task->m_completion_routine = callback;
+    task->m_result = false;
+    task->m_return_result = 0;
     task->m_is_host = is_host;
     if (!overlapped_task_start_internal(task, "..\\networking\\online\\online_session_xenon.cpp", 362))
         task->complete();
@@ -856,10 +856,10 @@ static __forceinline void network_managed_session_process_delete(c_managed_sessi
 {
     task->m_task_type = 1;
     task->m_session = session;
-    task->m_context = context;
-    task->m_callback = callback;
-    task->m_complete = false;
-    task->m_result = 0;
+    task->m_managed_session_index = context;
+    task->m_completion_routine = callback;
+    task->m_result = false;
+    task->m_return_result = 0;
     if (!overlapped_task_start_internal(task, "..\\networking\\online\\online_session_xenon.cpp", 339))
         task->complete();
 }
@@ -868,11 +868,11 @@ static __forceinline void network_managed_session_process_create(c_managed_sessi
 {
     task->m_task_type = 0;
     task->m_session = session;
-    task->m_context = context;
-    task->m_callback = callback;
-    task->m_complete = false;
-    task->m_result = 0;
-    task->m_creation_flags = creation_flags;
+    task->m_managed_session_index = context;
+    task->m_completion_routine = callback;
+    task->m_result = false;
+    task->m_return_result = 0;
+    task->m_mask = creation_flags;
     if (!overlapped_task_start_internal(task, "..\\networking\\online\\online_session_xenon.cpp", 320))
         task->complete();
 }
@@ -1055,7 +1055,7 @@ bool managed_session_build_removal_xuid_list(long index)
             for (unsigned long j = 0; j < 16; j++)
             {
                 s_online_session_player *player = &entry->desired.players[j];
-                if (test_bit16(player->flags.m_storage, 0) && memcmp(&player->identifier, &request->identifier, sizeof(player->identifier)) == 0
+                if (test_bit16(player->flags.m_storage, 0) && memcmp(&player->xuid, &request->xuid, sizeof(player->xuid)) == 0
                     && test_bit16(request->flags, 1) == test_bit16(player->flags.m_storage, 1))
                 {
                     found = true;
@@ -1064,7 +1064,7 @@ bool managed_session_build_removal_xuid_list(long index)
             }
             if (!found)
             {
-                entry->queued_player_xuids[entry->queued_player_count] = request->identifier;
+                entry->queued_player_xuids[entry->queued_player_count] = request->xuid;
                 entry->queued_player_filter[entry->queued_player_count] = test_bit16(request->flags, 2);
                 entry->queued_player_count++;
             }
@@ -1085,7 +1085,7 @@ bool managed_session_build_add_xuid_list(long index)
             for (unsigned long j = 0; j < 16; j++)
             {
                 s_online_session_player *request = &entry->actual.players[j];
-                if (test_bit16(request->flags, 0) && memcmp(&player->identifier, &request->identifier, sizeof(player->identifier)) == 0)
+                if (test_bit16(request->flags, 0) && memcmp(&player->xuid, &request->xuid, sizeof(player->xuid)) == 0)
                 {
                     found = true;
                     break;
@@ -1093,7 +1093,7 @@ bool managed_session_build_add_xuid_list(long index)
             }
             if (!found)
             {
-                entry->queued_player_xuids[entry->queued_player_count] = player->identifier;
+                entry->queued_player_xuids[entry->queued_player_count] = player->xuid;
                 entry->queued_player_filter[entry->queued_player_count] = test_bit16(player->flags.m_storage, 2);
                 entry->queued_player_private_slots[entry->queued_player_count] = test_bit16(player->flags.m_storage, 1);
                 entry->queued_player_count++;
@@ -1117,13 +1117,13 @@ extern "C" void add_to_player_list(s_online_session_player *players, long player
                 s_online_session_player *p = &players[j];
                 if (!(p->flags.m_storage & 1) && empty_index == -1)
                     empty_index = j;
-                else if (memcmp(&xuids[i], &p->identifier, sizeof(p->identifier)) == 0)
+                else if (memcmp(&xuids[i], &p->xuid, sizeof(p->xuid)) == 0)
                     break;
             }
             if (j == 16)
             {
                 s_online_session_player *p = &players[empty_index];
-                p->identifier = xuids[i];
+                p->xuid = xuids[i];
                 p->flags.m_storage |= 1;
                 if (private_flags[i])
                     p->flags.m_storage |= 2;
@@ -1145,7 +1145,7 @@ extern "C" void remove_from_player_list(s_online_session_player *players, long p
             long j;
             for (j = 0, player = players; j < 16; j++, player++)
             {
-                if ((player->flags.m_storage & 1) && memcmp(&player->identifier, &identifiers[i], sizeof(player->identifier)) == 0)
+                if ((player->flags.m_storage & 1) && memcmp(&player->xuid, &identifiers[i], sizeof(player->xuid)) == 0)
                 {
                     player->flags.m_storage &= ~1;
                     memset(player, 0, sizeof(*player));
@@ -1525,10 +1525,10 @@ __forceinline void c_managed_session_overlapped_task::process_modify(long contex
     m_session = session;
     m_desired_session = desired_session;
     m_actual_session = actual_session;
-    m_context = context;
-    m_callback = callback;
-    m_complete = false;
-    m_result = 0;
+    m_managed_session_index = context;
+    m_completion_routine = callback;
+    m_result = false;
+    m_return_result = 0;
     if (!overlapped_task_start_internal(this, "..\\networking\\online\\online_session_xenon.cpp", 385))
         complete();
 }
@@ -1538,14 +1538,14 @@ __forceinline void c_managed_session_overlapped_task::process_add_players(long c
 {
     m_task_type = 4;
     m_session = session;
-    m_context = context;
-    m_callback = callback;
-    m_complete = false;
-    m_result = 0;
+    m_managed_session_index = context;
+    m_completion_routine = callback;
+    m_result = false;
+    m_return_result = 0;
     filter_local_users(player_count, player_xuids, player_filter, player_private_slots);
     if (m_player_count == 0)
     {
-        m_complete = true;
+        m_result = true;
         complete();
     }
     else if (!overlapped_task_start_internal(this, "..\\networking\\online\\online_session_xenon.cpp", 415))
@@ -1559,10 +1559,10 @@ __forceinline void c_managed_session_overlapped_task::process_game_start(long co
 {
     m_task_type = 6;
     m_session = session;
-    m_context = context;
-    m_callback = callback;
-    m_complete = false;
-    m_result = 0;
+    m_managed_session_index = context;
+    m_completion_routine = callback;
+    m_result = false;
+    m_return_result = 0;
     if (!overlapped_task_start_internal(this, "..\\networking\\online\\online_session_xenon.cpp", 569))
         complete();
 }
@@ -1572,10 +1572,10 @@ __forceinline void c_managed_session_overlapped_task::process_game_end(long cont
 {
     m_task_type = 7;
     m_session = session;
-    m_context = context;
-    m_callback = callback;
-    m_complete = false;
-    m_result = 0;
+    m_managed_session_index = context;
+    m_completion_routine = callback;
+    m_result = false;
+    m_return_result = 0;
     if (!overlapped_task_start_internal(this, "..\\networking\\online\\online_session_xenon.cpp", 590))
         complete();
 }

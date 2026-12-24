@@ -62,7 +62,7 @@ namespace
     static __forceinline const structure_bsp *structure_bsp_get(long bsp_index)
     {
         return (const structure_bsp *)tag_get('sbsp', TAG_BLOCK_GET_ELEMENT(
-            &global_scenario->structure_bsps, bsp_index, scenario_structure_bsp_reference)->structure_bsp.index);
+            &global_scenario->structure_bsp_references, bsp_index, scenario_structure_bsp_reference)->structure_bsp.index);
     }
     static __forceinline s_portal_reference device_machines_door_portal_reference_get(long zone_set_index, long bsp_index, long portal_index)
     {

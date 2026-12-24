@@ -609,14 +609,14 @@ void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_da
     text = get_text_internal();
     text_render_data->justification = text->get_justification();
     text = get_text_internal();
-    text_render_data->shadow_style = text->get_drop_shadow_style();
+    text_render_data->drop_shadow_style = text->get_drop_shadow_style();
     text_render_data->color = real_a_rgb_color_to_pixel32(color.alpha, &color.rgb);
     text_render_data->shadow_color = real_a_rgb_color_to_pixel32(shadow_alpha, &shadow_color.rgb);
 #if !defined(_XBOX) || defined(__clang__)
     // An offset black shadow doubles the strokes of black roster text.
     if ((m_name == 668 || m_name == 0x10000 + 949 || m_name == 0x10000 + 973) &&
         !(text_render_data->color & 0xffffff)) {
-        text_render_data->shadow_style = 0;
+        text_render_data->drop_shadow_style = 0;
         text_render_data->shadow_color = 0;
     }
 #endif
@@ -624,13 +624,13 @@ void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_da
     text_render_data->wrap_horizontally = text->get_wrap_horizontally();
     text = get_text_internal();
     text_render_data->align_vertically = text->get_align_vertically();
-    text_render_data->tab_count = 16;
-    text_render_data->rotation = m_animated_state.rotation_angle;
-    get_text_internal()->get_tab_stops(text_render_data->tabs, &text_render_data->tab_count);
+    text_render_data->tab_stop_count = 16;
+    text_render_data->rotation_angle_radians = m_animated_state.rotation_angle;
+    get_text_internal()->get_tab_stops(text_render_data->tab_stops, &text_render_data->tab_stop_count);
     compute_text_bounds(window_bounds, m_animated_state.local_rotation_origin, m_animated_state.position.x,
         m_animated_state.position.y, m_animated_state.position.z,
-        m_animated_state.scale.i, m_animated_state.scale.j, &text_render_data->rotation_origin, &text_render_data->bounds,
-        &text_render_data->clip_bounds, &text_render_data->glyph_scale);
+        m_animated_state.scale.i, m_animated_state.scale.j, &text_render_data->rotation_origin, &text_render_data->bounds_rect,
+        &text_render_data->clip_rect, &text_render_data->glyph_scale);
     wchar_t *render_text = text_render_data->text;
     long text_length = get_text_buffer_size();
     ustrnzcpy(render_text, get_text(), text_length);

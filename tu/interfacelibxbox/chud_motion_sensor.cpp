@@ -410,7 +410,7 @@ long c_chud_motion_sensor::new_tracked_entity(long object_index) {
             if (((unit_datum *)unit)->unit.player_index != -1 && viewer_index != -1) {
                 player_datum *target = player_get(((unit_datum *)unit)->unit.player_index);
                 player_datum *viewer = player_get(viewer_index);
-                if (target->grace_ticks > 0 &&
+                if (target->recently_spawned_timer > 0 &&
                     !(unsigned char)::game_engine_team_is_enemy((e_game_team)viewer->configuration.host.team_index,
                         (e_game_team)target->configuration.host.team_index))
                     entity->ping_timer = game_tick_rate();
@@ -558,7 +558,7 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
     if (!have_position)
         return;
     long contact_index = (m_recent_history_index + 1) % 10;
-    float yaw = player_control_globals->states[m_user_index].action.look.yaw + 1.5707964f;
+    float yaw = player_control_globals->output_state[m_user_index].action.look.yaw + 1.5707964f;
     float sin_forward = (float)sin((double)-yaw);
     float cos_forward = (float)cos((double)-yaw);
     s_motion_sensor_contact *contact = &m_histories[contact_index];

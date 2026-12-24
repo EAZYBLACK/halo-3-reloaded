@@ -433,7 +433,7 @@ void saved_game_files_initialize(void)
             c_thread_globals_lock lock(_inline_thread_globals_lock);
             if ((unsigned long)index <= 13) {
                 s_global_preferences *globals = global_preferences_thread_storage();
-                value = globals->primary_file.data.saved_game_file_name_counters[index];
+                value = globals->primary_file.data.saved_game_unique_name_numeral_seed[index];
             }
         }
         g_saved_game_files_name_counters[index] = value;
@@ -504,7 +504,7 @@ void saved_film_manager_initialize_for_new_map(void)
             }
         }
     }
-    saved_films_get_globals().snippet_start_tick = tls_game_globals()->options.playback_start_in_ticks;
+    saved_films_get_globals().snippet_start_tick = tls_game_globals()->options.playback_start_tick;
     saved_film_history_initialize_internal();
     saved_film_history_globals.estimated_length_in_ticks = tls_game_globals()->options.playback_length_in_ticks;
     saved_film_snippet_initialize_state();
@@ -545,8 +545,8 @@ void saved_game_files_update(void)
                 if ((unsigned long)index <= 13) {
                     c_thread_globals_lock lock;
                     s_global_preferences *globals = global_preferences_thread_storage();
-                    globals->dirty = value != globals->primary_file.data.saved_game_file_name_counters[index];
-                    globals->primary_file.data.saved_game_file_name_counters[index] = value;
+                    globals->dirty = value != globals->primary_file.data.saved_game_unique_name_numeral_seed[index];
+                    globals->primary_file.data.saved_game_unique_name_numeral_seed[index] = value;
                 }
             }
         }
@@ -1053,7 +1053,7 @@ bool saved_game_files_get_default_film_save_name(long controller_index, unsigned
     context.game_variant_name = second_string;
     context.campaign_map_name = first_string;
     context.campaign_difficulty = campaign_difficulty;
-    short user_index = controller_globals().controllers[controller_index].user_index;
+    short user_index = controller_globals().controllers[controller_index].m_user_index;
     context.user_index = user_index;
     saved_game_files_register_text_parsers(&context);
 
@@ -1090,7 +1090,7 @@ bool saved_game_files_get_default_film_save_description(long controller_index, u
     context.game_variant_name = second_string;
     context.campaign_map_name = first_string;
     context.campaign_difficulty = campaign_difficulty;
-    short user_index = controller_globals().controllers[controller_index].user_index;
+    short user_index = controller_globals().controllers[controller_index].m_user_index;
     context.user_index = user_index;
     saved_game_files_register_text_parsers(&context);
 
@@ -1163,9 +1163,9 @@ void saved_game_item_metadata_initialize(s_saved_game_item_metadata_record *out,
     } else if (player) {
         if (((c_controller_interface *)player)->in_use()) {
             if (((c_controller_interface *)player)->is_signed_in_to_live())
-                short_name = player->display_name;
+                short_name = player->m_display_name;
             unsigned __int64 xuid = 0;
-            short slot = player->user_index;
+            short slot = player->m_user_index;
             if (slot >= 0 && slot < 4)
                 xuid = g_network_session_interface_local_users[slot].xuid;
             author_id = xuid;
@@ -3674,7 +3674,7 @@ extern "C" bool saved_game_files_create_saved_game_file_reference(long controlle
         unknown_flag = true;
         maximum_size = 0xa00000;
     }
-    if (!saved_game_files_requests_blocked() || catalogue->last_content_index == -1) {
+    if (!saved_game_files_requests_blocked() || catalogue->m_enumeration_metadata_task == -1) {
         content_item_index = content_catalogue_content_item_overwrite(
             (c_content_catalogue *)catalogue, display_name, name, content_type, unknown_flag, maximum_size, 0);
         if (content_item_index != -1) {

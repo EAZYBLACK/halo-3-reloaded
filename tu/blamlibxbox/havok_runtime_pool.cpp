@@ -138,7 +138,7 @@ extern "C" bool havok_runtime_pool_is_surface_enabled(long structure_bsp_index, 
                 short seam_index = ((s_structure_bsp_seam_link *)bsp->collision_materials.address)[surface->material_index].seam_index;
                 if (seam_index != -1)
                 {
-                    s_seam_mapping &mapping = g_structure_seam_globals->mappings[seam_index];
+                    s_seam_mapping &mapping = g_structure_seam_globals->seam_mappings[seam_index];
                     bool above = mapping.bsp_indices[1] == structure_bsp_index;
                     if (mapping.bsp_indices[above] == structure_bsp_index && mapping.bsp_indices[!above] != -1)
                         enabled = false;
@@ -190,7 +190,7 @@ void c_collision_surface_shape::vertex_ids_to_vertices_impl(const unsigned short
 {
 #ifdef HALO3_64BIT
     for (int i = count - 1; i >= 0; i--)
-        dst[i].m_simd_quad = m_vertices[indices[i]].m_simd_quad;
+        dst[i].m_simd_quad = m_points[indices[i]].m_simd_quad;
 #else
     const __vector4 *src = (const __vector4 *)this;
     for (int i = count - 1; i >= 0; i--)
@@ -220,7 +220,7 @@ const phys_shape *c_environment_surface_shape::get_child_shape(unsigned int key,
     if (type == 1)
     {
         void *storage = buffer;
-        if (g_havok_constants.cache_environment_shapes && havok_runtime_pool_cache_try_and_get(m_structure_bsp_index, key, &storage))
+        if (g_havok_constants.havok_shape_cache && havok_runtime_pool_cache_try_and_get(m_structure_bsp_index, key, &storage))
         {
             c_collision_surface_shape *surface_shape = (c_collision_surface_shape *)storage;
             surface_shape->m_flags.set(1, !enabled);
@@ -247,7 +247,7 @@ const phys_shape *c_environment_surface_shape::get_child_shape(unsigned int key,
     else if (type == 3)
     {
         void *storage = buffer;
-        if (g_havok_constants.cache_environment_shapes && havok_runtime_pool_cache_try_and_get(m_structure_bsp_index, key, &storage))
+        if (g_havok_constants.havok_shape_cache && havok_runtime_pool_cache_try_and_get(m_structure_bsp_index, key, &storage))
         {
             c_collision_surface_shape *surface_shape = (c_collision_surface_shape *)storage;
             surface_shape->m_flags.set(1, !enabled);

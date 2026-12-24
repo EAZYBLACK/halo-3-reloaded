@@ -21,15 +21,15 @@ struct actor_nearby_actors_iterator
         s_data_iterator iterator;
         long index;
     } clump_iter;
-    clump_actor_iterator actor_iter;
-    short filter;
-    short team;
-    float radius;
-    float radius_squared;
-    long clump_index;
-    real_point3d point;
-    long actor_index;
+    clump_actor_iterator clump_actor_iterator;
+    short type;
+    short team_index;
+    float distance;
     float distance_squared;
+    long clump_index;
+    real_point3d origin;
+    long actor_index;
+    float actor_distance_squared;
 };
 
 typedef char actor_nearby_iterator_size[(sizeof(void *) != 4 || ((sizeof(actor_nearby_actors_iterator) == 0x50))) ? 1 : -1];

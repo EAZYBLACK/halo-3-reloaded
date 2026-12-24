@@ -69,11 +69,11 @@ static __forceinline void particle_location_add_emitter(c_particle_location *loc
 {
     long emitter_index = particle_location_emitter_get_index(emitter);
     emitter->m_next_sibling_index = -1;
-    if (location->emitter_list_head == -1)
-        location->emitter_list_head = emitter_index;
-    if (location->emitter_list_tail != -1)
-        datum_get<c_particle_emitter>(g_particle_emitter_data, location->emitter_list_tail)->m_next_sibling_index = emitter_index;
-    location->emitter_list_tail = emitter_index;
+    if (location->m_emitter_list_head == -1)
+        location->m_emitter_list_head = emitter_index;
+    if (location->m_emitter_list_tail != -1)
+        datum_get<c_particle_emitter>(g_particle_emitter_data, location->m_emitter_list_tail)->m_next_sibling_index = emitter_index;
+    location->m_emitter_list_tail = emitter_index;
 }
 // @address 0x153120 particle_location_create
 extern "C" long particle_location_create(unsigned char type, long system_index, unsigned long flags)
@@ -83,16 +83,16 @@ extern "C" long particle_location_create(unsigned char type, long system_index, 
     if (locations->actual_count + 1 <= g_effect_budget_limits->table->blocks[_particle_location_budget].limits[type].budget) {
         result = datum_new((s_data_array *)g_particle_location_data_array);
         c_particle_location *location = particle_location_get(result);
-        location->emitter_list_head = -1;
-        location->emitter_list_tail = -1;
-        location->next_sibling_index = -1;
-        location->matrix = *global_identity4x3;
+        location->m_emitter_list_head = -1;
+        location->m_emitter_list_tail = -1;
+        location->m_next_sibling_index = -1;
+        location->m_matrix = *global_identity4x3;
         location->velocity = *global_zero_vector3d;
-        location->age = 0.0f;
-        location->state = 0;
-        location->lod_amount = 1.0f;
-        location->system_index = system_index;
-        location->random_seed = (unsigned char)flags;
+        location->m_bounding_sphere_radius = 0.0f;
+        location->m_flags = 0;
+        location->m_lod_amount = 1.0f;
+        location->m_parent_system_index = system_index;
+        location->m_random_seed = (unsigned char)flags;
         const c_particle_system *system = &((c_particle_system *)g_particle_system_data_array->data)[datum_index_to_absolute_index(system_index)];
         const c_particle_system_definition *definition = get_location_system_definition(system);
         for (long i = 0; i < definition->get_emitter_count(); ++i) {
@@ -113,14 +113,14 @@ extern "C" int particle_location_pulse(s_particle_location_datum *location, floa
 {
     long count = 0;
     c_particle_system *system =
-        &((c_particle_system *)g_particle_system_data_array->data)[datum_index_to_absolute_index(location->system_index)];
+        &((c_particle_system *)g_particle_system_data_array->data)[datum_index_to_absolute_index(location->m_parent_system_index)];
     const c_particle_system_definition *definition = get_location_system_definition(system);
-    bool flag = particle_location_test_long_flag(location->state, 2) || !particle_location_test_long_flag(location->state, 3);
-    bool update_emitters = location->lod_amount > 0.0f
-        && (flag || flag_test(definition->flags, 1));
-    bool remove_emitters = location->lod_amount == 0.0f
-        || (!flag && (definition->flags & 1) == 0);
-    long emitter_index = location->emitter_list_head;
+    bool flag = particle_location_test_long_flag(location->m_flags, 2) || !particle_location_test_long_flag(location->m_flags, 3);
+    bool update_emitters = location->m_lod_amount > 0.0f
+        && (flag || flag_test(definition->m_flags, 1));
+    bool remove_emitters = location->m_lod_amount == 0.0f
+        || (!flag && (definition->m_flags & 1) == 0);
+    long emitter_index = location->m_emitter_list_head;
     if (emitter_index != -1) {
         do {
             c_particle_emitter *emitter =
@@ -132,19 +132,19 @@ extern "C" int particle_location_pulse(s_particle_location_datum *location, floa
             emitter_index = emitter->m_next_sibling_index;
         } while (emitter_index != -1);
     }
-    unsigned long flags = location->state | 16;
-    location->state = flags;
+    unsigned long flags = location->m_flags | 16;
+    location->m_flags = flags;
     if (!update_emitters)
         return count;
     if (!particle_location_test_long_flag(flags, 1)) {
-        location->state = flags | 2;
-        location->bounding_sphere_center = location->matrix.position;
+        location->m_flags = flags | 2;
+        location->m_bounding_sphere_center = location->m_matrix.position;
         return count;
     }
     if (definition->get_coordinate_system() != 1) {
-        float radius = location->bounding_sphere_radius;
-        const real_point3d *sphere_center = &location->bounding_sphere_center;
-        const real_point3d *sphere_point = &location->matrix.position;
+        float radius = location->m_bounding_sphere_radius;
+        const real_point3d *sphere_center = &location->m_bounding_sphere_center;
+        const real_point3d *sphere_point = &location->m_matrix.position;
         float sphere_dy = sphere_center->y - sphere_point->y;
         float sphere_dx = sphere_center->x - sphere_point->x;
         float sphere_dz = sphere_center->z - sphere_point->z;
@@ -153,12 +153,12 @@ extern "C" int particle_location_pulse(s_particle_location_datum *location, floa
             inside_sphere = false;
         if (!inside_sphere) {
             real_vector3d offset;
-            vector_from_points3d(&location->bounding_sphere_center, &location->matrix.position, &offset);
+            vector_from_points3d(&location->m_bounding_sphere_center, &location->m_matrix.position, &offset);
             float length = normalize3d(&offset);
             float scale = (length - radius) * 0.5f;
-            point_from_line3d(&location->bounding_sphere_center, &offset, scale,
-                &location->bounding_sphere_center);
-            location->bounding_sphere_radius += scale;
+            point_from_line3d(&location->m_bounding_sphere_center, &offset, scale,
+                &location->m_bounding_sphere_center);
+            location->m_bounding_sphere_radius += scale;
         }
     }
     return count;
@@ -167,7 +167,7 @@ extern "C" int particle_location_pulse(s_particle_location_datum *location, floa
 extern "C" void particle_location_destroy(unsigned long location_index)
 {
     c_particle_location *location = datum_get<c_particle_location>(g_particle_location_data_array, location_index);
-    long emitter_index = location->emitter_list_head;
+    long emitter_index = location->m_emitter_list_head;
     while (emitter_index != -1)
     {
         c_particle_emitter *emitter = datum_get<c_particle_emitter>(g_particle_emitter_data, emitter_index);

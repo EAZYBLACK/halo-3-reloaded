@@ -83,8 +83,8 @@ void steering_control(long actor_index, long object_index, real_vector3d *input,
     if (direction_length > 0.0f && normalize2d(&forward2d) != 0.0f)
     {
         yaw = signed_angle_between_vectors2d(&forward2d, &direction.xy);
-        if (properties->steering_angle_scale > 0.0f)
-            yaw *= properties->steering_angle_scale;
+        if (properties->ai_oversteer_scale > 0.0f)
+            yaw *= properties->ai_oversteer_scale;
         float input_pitch = angle_between_vectors3d(&direction, input);
         if (input->k < 0.0f)
             input_pitch = -input_pitch;
@@ -267,8 +267,8 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
             real_vector2d facing2d = actor->facing_vector.xy;
             normalize2d(&facing2d);
             real_vector2d right2d = { -facing2d.j, facing2d.i };
-            float half_deceleration_distance = properties->deceleration_distance / 2.0;
-            float radius = properties->pathfinding_radius <= 0.0f ? object->bounding_radius : properties->pathfinding_radius;
+            float half_deceleration_distance = properties->ai_decel_distance / 2.0;
+            float radius = properties->ai_pathfinding_radius <= 0.0f ? object->bounding_radius : properties->ai_pathfinding_radius;
             float throttle_scale = 1.0f;
             float avoidance_urgency;
 
@@ -287,7 +287,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
             else
             {
                 bool right_side = dot_product2d(&right2d, &movement->xy) > 0.0f;
-                float turning_radius = properties->turning_radius;
+                float turning_radius = properties->ai_turning_radius;
                 real_point2d center;
                 if (right_side)
                     point_from_line2d(&origin.xy, &right2d, turning_radius, &center);
@@ -313,7 +313,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
             }
 
             desired = *movement;
-            if (movement_length < properties->side_slip_distance || !facing_destination ||
+            if (movement_length < properties->ai_sideslip_distance || !facing_destination ||
                 actor->destination_orders.flags.test(_destination_desired_facing_valid_bit) || TEST_BIT(actor->flags, 1))
             {
                 mode = _nondirectional_flying_movement_mode_turn;
@@ -338,11 +338,11 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
                 {
                     mode = _nondirectional_flying_movement_mode_steer;
                     actor->flying_turn_finished = false;
-                    if (!actor->destination_orders.flags.test(_destination_keep_moving_bit) && movement_length < properties->deceleration_distance)
+                    if (!actor->destination_orders.flags.test(_destination_keep_moving_bit) && movement_length < properties->ai_decel_distance)
                     {
                         desired.k *= 1.0f -
-                            MIN((properties->deceleration_distance - movement_length) /
-                                    (properties->deceleration_distance - half_deceleration_distance),
+                            MIN((properties->ai_decel_distance - movement_length) /
+                                    (properties->ai_decel_distance - half_deceleration_distance),
                                 1.0f);
                     }
                     if (normalize3d(&desired) > 0.0f && fabs(desired.k) > k_nondirectional_flying_maximum_vertical)
@@ -370,12 +370,12 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
                 {
                     float movement_length_squared = movement_length * movement_length;
                     float deceleration_scale = 0.5f *
-                        (((properties->deceleration_distance / 2.0f) * (properties->deceleration_distance / 2.0f)) /
+                        (((properties->ai_decel_distance / 2.0f) * (properties->ai_decel_distance / 2.0f)) /
                             MAX(movement_length_squared, 0.001f));
                     float facing_scale = 0.5f * (1.0f - MAX(dot_product2d(&movement2d, &facing2d), 0.0f));
                     urgency = 4.0f * deceleration_scale * facing_scale;
                 }
-                urgency = PIN(urgency, properties->minimum_urgency, 1.0f);
+                urgency = PIN(urgency, properties->min_urgency, 1.0f);
                 urgency = MAX(urgency, avoidance_urgency);
             }
             else if (mode == _nondirectional_flying_movement_mode_hold)
@@ -409,9 +409,9 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
                     {
                         throttle.i = 1.0f;
                         throttle.j = 0.0f;
-                        if (movement_length < properties->deceleration_distance)
-                            throttle.k *= MIN((properties->deceleration_distance - movement_length) /
-                                    (properties->deceleration_distance - half_deceleration_distance),
+                        if (movement_length < properties->ai_decel_distance)
+                            throttle.k *= MIN((properties->ai_decel_distance - movement_length) /
+                                    (properties->ai_decel_distance - half_deceleration_distance),
                                 1.0f);
                         else
                             throttle.k = 0.0f;
@@ -420,7 +420,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
                 speed = speed > throttle_scale ? throttle_scale : speed;
                 scale_vector3d(&throttle, speed, &throttle);
 
-                if (properties->theoretical_maximum_speed > 0.0f)
+                if (properties->theoretical_max_speed > 0.0f)
                 {
                     real_vector3d forward, left, up;
                     real_vector3d_build_axes_from_vectors(&desired, global_up3d, &forward, &left, &up);
@@ -428,18 +428,18 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
                     speed_error.i = dot_product3d(&object->translational_velocity, &desired);
                     speed_error.j = dot_product3d(&object->translational_velocity, &left);
                     speed_error.k = dot_product3d(&object->translational_velocity, &up);
-                    speed_error.i = throttle.i - speed_error.i / properties->theoretical_maximum_speed;
-                    speed_error.j = throttle.j - speed_error.j / properties->theoretical_maximum_speed;
-                    speed_error.k = throttle.k - speed_error.k / properties->theoretical_maximum_speed;
-                    throttle.i += square_root(fabsf(speed_error.i)) * (float)(speed_error.i < 0.0f ? -1 : 1) * properties->error_scale;
-                    throttle.j += square_root(fabsf(speed_error.j)) * (float)(speed_error.j < 0.0f ? -1 : 1) * properties->error_scale;
-                    throttle.k += square_root(fabsf(speed_error.k)) * (float)(speed_error.k < 0.0f ? -1 : 1) * properties->error_scale;
+                    speed_error.i = throttle.i - speed_error.i / properties->theoretical_max_speed;
+                    speed_error.j = throttle.j - speed_error.j / properties->theoretical_max_speed;
+                    speed_error.k = throttle.k - speed_error.k / properties->theoretical_max_speed;
+                    throttle.i += square_root(fabsf(speed_error.i)) * (float)(speed_error.i < 0.0f ? -1 : 1) * properties->throttle_error_scale;
+                    throttle.j += square_root(fabsf(speed_error.j)) * (float)(speed_error.j < 0.0f ? -1 : 1) * properties->throttle_error_scale;
+                    throttle.k += square_root(fabsf(speed_error.k)) * (float)(speed_error.k < 0.0f ? -1 : 1) * properties->throttle_error_scale;
                 }
 
                 real_vector3d previous_throttle;
-                scale_vector3d(&actor->flying_turn_last_throttle, properties->throttle_blend, &previous_throttle);
+                scale_vector3d(&actor->flying_turn_last_throttle, properties->throttle_blending, &previous_throttle);
                 add_vectors3d(&throttle, &avoidance, &throttle);
-                scale_vector3d(&throttle, 1.0f - properties->throttle_blend, &throttle);
+                scale_vector3d(&throttle, 1.0f - properties->throttle_blending, &throttle);
                 add_vectors3d(&throttle, &previous_throttle, &throttle);
                 throttle.i = PIN(throttle.i, -1.0f, 1.0f);
                 throttle.j = PIN(throttle.j, -1.0f, 1.0f);

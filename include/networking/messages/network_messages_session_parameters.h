@@ -17,12 +17,7 @@ struct s_network_message_parameters_request
 {
     s_transport_secure_identifier session_id;
     unsigned __int64 change_request_parameters;
-    union
-    {
-        unsigned char data[6144];
-        unsigned char payload[6144];
-        unsigned char parameters[6144];
-    };
+    unsigned char payload[6144];
 };
 
 class c_network_message_parameters_update

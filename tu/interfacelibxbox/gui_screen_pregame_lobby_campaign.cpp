@@ -310,9 +310,9 @@ long c_gui_screen_pregame_lobby_campaign::get_start_button_name()
     e_controller_index controller = user_interface_networking_get_saved_game_controller();
     const long max_coop_players = saved_game_files_get_max_coop_players();
     if ((unsigned long)controller <= 3 &&
-        m_player_count >= 1 &&
-        m_player_count <= max_coop_players &&
-        user_interface_squad_get_local_player_count() == m_player_count)
+        m_last_player_count >= 1 &&
+        m_last_player_count <= max_coop_players &&
+        user_interface_squad_get_local_player_count() == m_last_player_count)
     {
         resume = true;
     }
@@ -352,8 +352,8 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long milliseconds)
                 players.identifiers[player_index] = *identifier;
             }
         }
-        if (m_player_count != -1 &&
-            (player_count != m_player_count || memcmp(&players, &m_players, sizeof(players)) != 0))
+        if (m_last_player_count != -1 &&
+            (player_count != m_last_player_count || memcmp(&players, &m_players, sizeof(players)) != 0))
         {
             const long max_coop_players = saved_game_files_get_max_coop_players();
             if (player_count >= 1 && player_count <= max_coop_players &&
@@ -362,25 +362,25 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long milliseconds)
                 gui_pregame_setup_manager_restore_from_last(&g_pregame_setup_manager, 0);
                 controller = user_interface_networking_get_saved_game_controller();
                 if (controller == _controller_index_none) {
-                    m_saved_game_controller = _controller_index_none;
+                    m_use_saved_game_from_controller = _controller_index_none;
                     __lwsync();
                     _InterlockedExchange(&g_user_interface_globals.reload_from_persistent_storage_controler_at_next_map_load.value, -1);
                 }
             } else {
-                m_saved_game_controller = _controller_index_none;
+                m_use_saved_game_from_controller = _controller_index_none;
                 __lwsync();
                 _InterlockedExchange(&g_user_interface_globals.reload_from_persistent_storage_controler_at_next_map_load.value, -1);
             }
         }
-        m_player_count = player_count;
+        m_last_player_count = player_count;
         memcpy(&m_players, &players, sizeof(m_players));
     }
     bool loading = false;
-    bool was_loading = m_loading_screen_time != 0;
+    bool was_loading = m_progress_dialog_start_time_milliseconds != 0;
     if ((unsigned long)controller <= 3)
-        m_saved_game_controller = controller;
-    long saved_controller = m_saved_game_controller;
-    if (m_saved_game_controller >= 0 && saved_controller < 4)
+        m_use_saved_game_from_controller = controller;
+    long saved_controller = m_use_saved_game_from_controller;
+    if (m_use_saved_game_from_controller >= 0 && saved_controller < 4)
     {
         const c_content_catalogue *catalogue = &g_content_catalogue_globals.catalogues[saved_controller];
         if (content_catalogue_has_storage_device(catalogue))
@@ -388,7 +388,7 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long milliseconds)
             if (gui_screen_pregame_lobby_campaign_content_ready(catalogue))
             {
                 user_interface_initialize_coop_game_settings(this, (e_controller_index)saved_controller);
-                m_saved_game_controller = _controller_index_none;
+                m_use_saved_game_from_controller = _controller_index_none;
             }
             else
                 loading = true;
@@ -398,7 +398,7 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long milliseconds)
     {
         if (!was_loading)
         {
-            e_controller_index loading_controller = m_saved_game_controller;
+            e_controller_index loading_controller = m_use_saved_game_from_controller;
             void *memory = user_interface_malloc_tracked(sizeof(c_load_in_progress_screen_message), 0, 0);
             if (memory)
             {
@@ -409,7 +409,7 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long milliseconds)
                 {
                     message->m_parent_screen_index = m_screen_index;
                     ::user_interface_messaging_post((c_message const *)message);
-                    m_loading_screen_time = gui_screen_pregame_lobby_campaign_milliseconds();
+                    m_progress_dialog_start_time_milliseconds = gui_screen_pregame_lobby_campaign_milliseconds();
                 }
             }
             __lwsync();
@@ -419,10 +419,10 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long milliseconds)
     else if (was_loading)
     {
         c_gui_screen_widget *screen = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen_widget, _pregame_lobby_campaign_string_in_progress));
-        if (screen && !screen->transitioning_out() && gui_screen_pregame_lobby_campaign_milliseconds() - m_loading_screen_time >= 3000)
+        if (screen && !screen->transitioning_out() && gui_screen_pregame_lobby_campaign_milliseconds() - m_progress_dialog_start_time_milliseconds >= 3000)
         {
             screen->transition_out_with_transition_type(0, _screen_transition_normal);
-            m_loading_screen_time = 0;
+            m_progress_dialog_start_time_milliseconds = 0;
         }
     }
 }

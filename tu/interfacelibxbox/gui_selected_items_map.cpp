@@ -155,20 +155,20 @@ bool c_gui_map_selected_item::get_file_path(char *buffer, long size) const
 bool c_gui_map_category_datasource::initialize(long mode) __restrict
 {
     this->m_name = mode;
-    this->m_item_count = 0;
-    this->m_items[this->m_item_count].type = 0;
-    this->m_items[this->m_item_count].id = -1;
-    this->m_items[this->m_item_count].name.set(this->m_recent_item_name);
-    this->m_items[this->m_item_count].text.set(this->m_recent_item_description);
-    this->m_items[this->m_item_count].value = -2;
-    this->m_item_count++;
+    this->m_map_count = 0;
+    this->m_maps[this->m_map_count].type = 0;
+    this->m_maps[this->m_map_count].id = -1;
+    this->m_maps[this->m_map_count].name.set(this->m_recent_item_name);
+    this->m_maps[this->m_map_count].text.set(this->m_recent_item_description);
+    this->m_maps[this->m_map_count].value = -2;
+    this->m_map_count++;
     if (content_file_share_enabled()) {
-        this->m_items[this->m_item_count].type = 1;
-        this->m_items[this->m_item_count].id = -1;
-        this->m_items[this->m_item_count].name.set(this->m_file_share_name);
-        this->m_items[this->m_item_count].text.set(this->m_file_share_description);
-        this->m_items[this->m_item_count].value = -1;
-        this->m_item_count++;
+        this->m_maps[this->m_map_count].type = 1;
+        this->m_maps[this->m_map_count].id = -1;
+        this->m_maps[this->m_map_count].name.set(this->m_file_share_name);
+        this->m_maps[this->m_map_count].text.set(this->m_file_share_description);
+        this->m_maps[this->m_map_count].value = -1;
+        this->m_map_count++;
     }
     long unique_ids[52];
     long unique_id_count = 50;
@@ -178,15 +178,15 @@ bool c_gui_map_category_datasource::initialize(long mode) __restrict
     for (long i = 0; i < count; i++) {
         long id = unique_ids[i];
         if (levels_get_multiplayer_map_is_allowed(id) && levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, id, &level)) {
-            this->m_items[this->m_item_count].type = 2;
-            this->m_items[this->m_item_count].id = id;
-            this->m_items[this->m_item_count].name.set(level.name);
-            this->m_items[this->m_item_count].text.set(level.description);
-            this->m_items[this->m_item_count].value = level.sort_order;
-            this->m_item_count++;
+            this->m_maps[this->m_map_count].type = 2;
+            this->m_maps[this->m_map_count].id = id;
+            this->m_maps[this->m_map_count].name.set(level.name);
+            this->m_maps[this->m_map_count].text.set(level.description);
+            this->m_maps[this->m_map_count].value = level.sort_order;
+            this->m_map_count++;
         }
     }
-    qsort(this->m_items, this->m_item_count, sizeof(s_gui_selected_items_map_category_entry), game_variant_category_sort_proc);
+    qsort(this->m_maps, this->m_map_count, sizeof(s_gui_selected_items_map_category_entry), game_variant_category_sort_proc);
     return 1;
 }
 
@@ -203,20 +203,20 @@ void c_gui_map_category_datasource::get_column_names(long *const names, long *co
 
 long c_gui_map_category_datasource::get_current_item_count_internal()
 {
-    return this->m_item_count;
+    return this->m_map_count;
 }
 
 bool c_gui_map_category_datasource::get_text_value(long context, long string_id, c_static_wchar_string<1024> *value)
 {
     bool found = false;
-    if (context >= 0 && context < m_item_count) {
+    if (context >= 0 && context < m_map_count) {
         switch (string_id) {
         case _string_id_title:
-            value->set(m_items[context].name);
+            value->set(m_maps[context].name);
             found = true;
             break;
         case _string_id_description:
-            value->set(m_items[context].text.m_string);
+            value->set(m_maps[context].text.m_string);
             found = true;
             break;
         }
@@ -236,7 +236,7 @@ bool c_gui_map_category_datasource::get_string_id_value(long context, long strin
 
 // 0x4ec0c8
 c_gui_map_subitem_selectable_item_datasource::c_gui_map_subitem_selectable_item_datasource() :
-    m_map_id(-1),
+    m_enumeration_map_id(-1),
     m_map_count(0),
     m_controller_index(-1),
     m_enumeration_complete(0)
@@ -262,7 +262,7 @@ c_gui_map_selected_item &c_gui_map_selected_item::operator=(const c_gui_map_sele
 // 0x4ec498
 void c_gui_map_subitem_selectable_item_datasource::begin_enumeration(long controller_index, e_map_id map_id)
 {
-    if (m_map_id == -1)
+    if (m_enumeration_map_id == -1)
         update_autosave_enumeration(controller_index, map_id);
     else
         update_content_enumeration(controller_index, map_id);
@@ -333,7 +333,7 @@ const c_gui_selected_item *c_gui_map_subitem_selectable_item_datasource::get_gui
 
     const c_gui_map_selected_item *result = 0;
     if (index >= 0 && index < m_map_count)
-        result = &m_entries[index];
+        result = &m_maps[index];
     return (const c_gui_selected_item *)result;
 }
 
@@ -347,7 +347,7 @@ void c_gui_map_subitem_selectable_item_datasource::update_autosave_enumeration(l
     if (m_enumeration_complete != 0)
         return;
     s_saved_game_queue_item item;
-    while (m_queue.has_items() && autosave_queue_enumerator_dequeue_item(&m_queue, &item)) {
+    while (m_autosave_enumerator.has_items() && autosave_queue_enumerator_dequeue_item(&m_autosave_enumerator, &item)) {
         if (item.state != 1)
             continue;
         if (m_map_count >= 151)
@@ -355,11 +355,11 @@ void c_gui_map_subitem_selectable_item_datasource::update_autosave_enumeration(l
         s_gui_selected_items_block metadata;
         ui_saved_game_item_metadata_set((s_gui_selected_items_block *)(&metadata), &item.metadata);
         long index = m_map_count++;
-        m_entries[index] = c_gui_map_selected_item(&metadata, static_cast<e_gui_selected_item_location>(2),
+        m_maps[index] = c_gui_map_selected_item(&metadata, static_cast<e_gui_selected_item_location>(2),
             m_controller_index, &item.file, 0, -1, item.state == 2, 0);
     }
-    qsort(m_entries, m_map_count, sizeof(m_entries[0]), map_selected_item_sort_proc);
-    if (!m_queue.active() && !m_queue.has_items())
+    qsort(m_maps, m_map_count, sizeof(m_maps[0]), map_selected_item_sort_proc);
+    if (!m_autosave_enumerator.active() && !m_autosave_enumerator.has_items())
         m_enumeration_complete = 1;
 }
 
@@ -448,19 +448,19 @@ void c_gui_map_subitem_selectable_item_datasource::update_content_enumeration(lo
                 s_file_reference file;
                 wchar_t name[192];
                 if (content_catalogue_content_item_get_saved_game_metadata((const c_content_catalogue *)session, handle, &metadata) &&
-                    metadata.file_type == 10 && metadata.map_id == m_map_id &&
+                    metadata.file_type == 10 && metadata.map_id == m_enumeration_map_id &&
                     content_catalogue_content_item_get_game_file_reference((const c_content_catalogue *)session, handle, (s_file_reference *)&file))
                 {
                     ui_saved_game_item_metadata_set((s_gui_selected_items_block *)name, &metadata);
                     int index = m_map_count++;
                     int special_type = content_catalogue_content_item_is_new(session, handle);
-                    m_entries[index] = c_gui_map_selected_item((const s_gui_selected_items_block *)name,
+                    m_maps[index] = c_gui_map_selected_item((const s_gui_selected_items_block *)name,
                         static_cast<e_gui_selected_item_location>(1), m_controller_index, &file, 0, -1,
                         content_catalogue_content_item_is_corrupt(session, handle), (unsigned char)special_type);
                 }
                 handle = content_catalogue_next_content_item_index(session, handle);
             }
-            qsort(m_entries, m_map_count, sizeof(m_entries[0]), map_selected_item_sort_proc);
+            qsort(m_maps, m_map_count, sizeof(m_maps[0]), map_selected_item_sort_proc);
             m_enumeration_complete = 1;
         }
     }
@@ -519,7 +519,7 @@ static __forceinline void gui_selected_items_map_wstring_copy(wchar_t *destinati
 bool c_gui_map_subitem_selectable_item_datasource::initialize(long name, e_map_id map_id, e_controller_index controller_index)
 {
     m_name = name;
-    m_map_id = map_id;
+    m_enumeration_map_id = map_id;
     m_map_count = 0;
     m_controller_index = controller_index;
     bool success = true;
@@ -535,7 +535,7 @@ bool c_gui_map_subitem_selectable_item_datasource::initialize(long name, e_map_i
             s_gui_selected_items_block metadata;
             ui_saved_game_item_metadata_set((s_gui_selected_items_block *)(&metadata), (const s_saved_game_item_metadata_packed *)((const char *)&record));
             gui_selected_items_map_wstring_copy(metadata.description, level.description, 128);
-            c_gui_map_selected_item *entry = &m_entries[m_map_count];
+            c_gui_map_selected_item *entry = &m_maps[m_map_count];
             *entry = c_gui_map_selected_item(&metadata, static_cast<e_gui_selected_item_location>(0),
                 controller_index, 0, level.sort_order, -1, 0, 0);
             m_map_count++;
@@ -547,14 +547,14 @@ bool c_gui_map_subitem_selectable_item_datasource::initialize(long name, e_map_i
     }
     else
     {
-        autosave_queue_enumerator_start(&m_queue, 10);
+        autosave_queue_enumerator_start(&m_autosave_enumerator, 10);
     }
     return success;
 }
 // 0x4ec448
 void c_gui_map_subitem_selectable_item_datasource::cancel()
 {
-    s_gui_map_saved_game_queue *queue = &m_queue;
+    s_gui_map_saved_game_queue *queue = &m_autosave_enumerator;
     queue->cancel.set(1);
     internal_async_yield_until_done(&queue->done, simple_yield_function, 1, 0, 0, 0);
 }
@@ -576,28 +576,28 @@ bool c_gui_map_subitem_selectable_item_datasource::get_integer_value(long elemen
         {
         case _string_id_map_id:
         {
-            const c_gui_map_selected_item *entry = &m_entries[element_handle];
+            const c_gui_map_selected_item *entry = &m_maps[element_handle];
             *value = entry->get_map_id();
             result = true;
             break;
         }
         case _string_id_locked:
         {
-            const c_gui_map_selected_item *entry = &m_entries[element_handle];
+            const c_gui_map_selected_item *entry = &m_maps[element_handle];
             *value = entry->get_location() ? -1 : 0;
             result = true;
             break;
         }
         case _string_id_corrupt_file:
         {
-            const c_gui_map_selected_item *view = &m_entries[element_handle];
+            const c_gui_map_selected_item *view = &m_maps[element_handle];
             *value = -(view->get_corrupt() == 0);
             result = true;
             break;
         }
         case _string_id_item_saved:
         {
-            const c_gui_map_selected_item *entry = &m_entries[element_handle];
+            const c_gui_map_selected_item *entry = &m_maps[element_handle];
             if (entry->get_location() == 2)
             {
                 s_gui_selected_items_block metadata;
@@ -615,7 +615,7 @@ bool c_gui_map_subitem_selectable_item_datasource::get_integer_value(long elemen
         }
         case _string_id_new:
         {
-            const c_gui_map_selected_item *view = &m_entries[element_handle];
+            const c_gui_map_selected_item *view = &m_maps[element_handle];
             *value = -(view->get_is_new() == 0);
             result = true;
             break;
@@ -658,25 +658,25 @@ bool c_gui_map_category_datasource::get_integer_value(long element_handle, long 
 {
     bool result = false;
     *value = -1;
-    if (element_handle >= 0 && element_handle < m_item_count) {
+    if (element_handle >= 0 && element_handle < m_map_count) {
         switch (value_name) {
         case _string_id_category:
         case _string_id_map_id:
-            *value = m_items[element_handle].id;
+            *value = m_maps[element_handle].id;
             _ReadWriteBarrier();
             result = true;
             break;
         case _string_id_image_index:
-            if (m_items[element_handle].type == 0) {
+            if (m_maps[element_handle].type == 0) {
                 *value = 0;
                 result = true;
-            } else if (m_items[element_handle].type == 1) {
+            } else if (m_maps[element_handle].type == 1) {
                 *value = 1;
                 result = true;
             }
             break;
         case _string_id_special_status:
-            *value = m_items[element_handle].type;
+            *value = m_maps[element_handle].type;
             result = true;
             break;
         }

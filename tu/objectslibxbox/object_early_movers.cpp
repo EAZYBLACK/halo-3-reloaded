@@ -535,7 +535,7 @@ extern "C" bool object_early_mover_get_node_and_rigid_body_index(long index, lon
                         long physics_index = c->get_physics_model_rigid_body_index(i, j);
                         s_early_mover_physics_body *body = (s_early_mover_physics_body *)tag_block_get_element_with_size(&p->rigid_bodies,
                             physics_index, sizeof(s_physics_model_rigid_body));
-                        if (body->flags & 16) { *rigid = i; *node = body->node; result = true; break; }
+                        if (body->flags & 16) { *rigid = i; *node = body->node_index; result = true; break; }
                     }
                 }
                 if (!result) {
@@ -544,7 +544,7 @@ extern "C" bool object_early_mover_get_node_and_rigid_body_index(long index, lon
                         long physics_index = c->get_physics_model_rigid_body_index(body_index, 0);
                         s_early_mover_physics_body *body = (s_early_mover_physics_body *)tag_block_get_element_with_size(&p->rigid_bodies,
                             physics_index, sizeof(s_physics_model_rigid_body));
-                        *rigid = body_index; *node = body->node; result = true;
+                        *rigid = body_index; *node = body->node_index; result = true;
                     }
                 }
             }

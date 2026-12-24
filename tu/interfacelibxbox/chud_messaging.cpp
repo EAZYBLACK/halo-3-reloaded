@@ -92,7 +92,7 @@ void chud_get_string(long message_index, long string_index, c_static_wchar_strin
         if (table != 0)
         {
         long row_index = chud_get_active_skin_index(message_index);
-        long string_list_index = table->rows[row_index].string_list.index;
+        long string_list_index = table->skins[row_index].string_list.index;
             if (string_list_index != -1 && string_list_get_normal_string(string_list_index, string_index, string))
             {
                 user_interface_parse_string(message_index, string->m_string, 256);
@@ -439,7 +439,7 @@ static __forceinline bool chud_messaging_medal_sequence_contains(const chud_tabl
 void c_chud_messaging_manager::post_medal(long list_index, long medal_value)
 {
     s_chud_globals_definition *table = chud_globals;
-    const chud_table_row *row = &table->rows[list_index];
+    const chud_table_row *row = &table->skins[list_index];
     if (chud_messaging_medal_sequence_contains(row, medal_value))
     {
         long medal_index = chud_messaging_manager_get_new_medal_index(this);
@@ -628,7 +628,7 @@ void chud_post_action_response(long user_index)
     long player_index = -1;
     if (user_index != -1)
         player_index = player_mapping_globals->output_user_player_mapping[user_index];
-    s_player_interaction *interaction = &player_control_globals->states[user_index].action.action_context.interaction;
+    s_player_interaction *interaction = &player_control_globals->output_state[user_index].action.action_context.interaction;
     player_datum *player = &((player_datum *)player_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index)];
     bool secondary_posted = false;
     short state_message = players_globals->respawn_failure_reason;
@@ -657,9 +657,9 @@ void chud_post_action_response(long user_index)
                 {
                     if (internal_object_get_markers_by_string_id(unit->object.parent_object_index, seat->boarding_grenade_marker,
                         scratch.markers, 1, false) == 1)
-                        marker_string = seat->boarding_grenade_string;
+                        marker_string = seat->boarding_grenade_string_id;
                 }
-                seat_string = seat->boarding_melee_string;
+                seat_string = seat->boarding_melee_string_id;
             }
             enter_string = seat->in_seat_string_id;
         }
@@ -772,7 +772,7 @@ void chud_post_action_response(long user_index)
                 long seat_index = interaction->seat_index;
                 long string = 0;
                 if (seat_index >= 0 && seat_index < definition->seats.count())
-                    string = definition->seats[seat_index].enter_seat_string;
+                    string = definition->seats[seat_index].enter_seat_string_id;
                 chud_set_state_text(user_index, string, -1, 0);
                 primary_posted = true;
             }

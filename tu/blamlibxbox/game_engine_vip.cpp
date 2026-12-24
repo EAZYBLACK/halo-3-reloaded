@@ -777,7 +777,7 @@ void set_team_vip(e_multiplayer_team_designator team_designator, long player_ind
 {
     bool invalid_team = false;
     if (g_game_engine_vip_variant->get_single_vip()) {
-        if (tls_game_engine_globals()->vip().defending_team_index != tls_game_engine_globals()->team_mapping[team_designator])
+        if (tls_game_engine_globals()->vip().defending_team_index != tls_game_engine_globals()->team_designator_to_team_index[team_designator])
             invalid_team = true;
     }
     if (player_index != tls_game_engine_globals()->vip().vip_player_index[team_designator] && !invalid_team) {
@@ -963,7 +963,7 @@ extern "C" void multiplayer_object_submit_boundary(const vip_s_implicit_geometry
         s_multiplayer_object_properties *properties = (s_multiplayer_object_properties *)((char *)object + object->multiplayer_data_offset);
         if (properties)
         {
-            long primitive_object_index = properties->standard_shader;
+            long primitive_object_index = properties->boundary_standard_shader_index;
             if (primitive_object_index != NONE)
             {
                 s_implicit_geometry_primitive *primitive;
@@ -1067,7 +1067,7 @@ void c_vip_engine::player_killed_player(long killer_player_index, long object_in
             s_game_engine_event_data event;
             game_engine_vip_initialize_event(&event, 3);
             event.effect_player_index = victim_player_index;
-            event.effect_team_index = tls_game_engine_globals()->team_mapping[vip_team];
+            event.effect_team_index = tls_game_engine_globals()->team_designator_to_team_index[vip_team];
             end_round = g_game_engine_vip_variant->get_should_end_round_on_vip_death();
             if (killer_player_index != victim_player_index && killer_player_index != NONE)
             {

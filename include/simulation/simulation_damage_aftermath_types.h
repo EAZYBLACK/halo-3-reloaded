@@ -6,8 +6,8 @@
 struct s_simulation_damage_aftermath_event_data
 {
     long damage_definition_index;
-    long damage_owner_object_index;
-    short damage_owner_player_index;
+    long flags;
+    short damage_owner_player_absolute_index;
     bool direction_valid;
     real_vector3d direction;
     bool epicenter_valid;

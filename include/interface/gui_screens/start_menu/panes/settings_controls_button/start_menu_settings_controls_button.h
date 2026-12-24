@@ -12,8 +12,8 @@ class c_start_menu_settings_controls_button : public c_start_menu_pane_screen_wi
 public:
     __forceinline c_start_menu_settings_controls_button(long name) : c_start_menu_pane_screen_widget(name)
     {
-        m_translation = 0.0f;
-        m_rotation = 0.0f;
+        m_appearance_camera_zoom = 0.0f;
+        m_appearance_camera_yaw = 0.0f;
         m_automatic_button_key = NONE;
     }
     virtual ~c_start_menu_settings_controls_button() {}

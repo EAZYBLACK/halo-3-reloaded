@@ -58,8 +58,8 @@ void steering_control(long actor_index, long object_index, float offset, real_ve
     unit_datum *object = (unit_datum *)object_header_get(object_index)->datum;
     character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, object->object.definition_index);
     float angle = signed_angle_between_vectors2d(forward, &desired->xy);
-    if (properties->steering_angle_scale > 0.0f)
-        angle *= properties->steering_angle_scale;
+    if (properties->ai_oversteer_scale > 0.0f)
+        angle *= properties->ai_oversteer_scale;
     float maximum = properties->ai_max_steering_trigger_angle > 0.0f ? 0.017453292f * properties->ai_max_steering_trigger_angle : 1.5707964f;
     angle = PIN(angle, -maximum, maximum);
     float delta = angle - actor->hovering_turn.last_yaw_angle;
@@ -167,7 +167,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
             bool hit = false;
             float radius = 8.0f;
             if (properties != NULL)
-                radius = properties->pathfinding_radius;
+                radius = properties->ai_pathfinding_radius;
             actor_find_pathfinding_location(actor_index);
             pathfinding_test_pill2d_result pill_result;
             hit = pathfinding_test_pill2d(false, NULL, -1, 2, true, &actor->position.body, actor->pathfinding_sector_ref, g_sector_none, &move,
@@ -199,9 +199,9 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
                     dist = normalize3d(&move);
                 }
             }
-            threshold = properties->side_slip_distance;
+            threshold = properties->ai_sideslip_distance;
             bool slowing = (actor->flags & 2) != 0;
-            if (slowing && dist > properties->pathfinding_radius)
+            if (slowing && dist > properties->ai_pathfinding_radius)
             {
                 float limit = actor->hovering_turn.last_mode == 0 ? scarab_properties->snap_forward_angle_max : scarab_properties->snap_forward_angle;
                 limit = PIN(limit, 0.0f, 1.0f);

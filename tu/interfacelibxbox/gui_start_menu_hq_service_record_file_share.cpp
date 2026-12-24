@@ -512,7 +512,7 @@ void c_gui_start_menu_hq_service_record_file_share::initialize()
                 c_magic_string_game_tag_parser(L"<bnet-pro-message", this, parse_xml_bnet_pro_message));
         add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
                 c_magic_string_game_tag_parser(L"<bnet-pro-help", this, parse_xml_file_share_user_name));
-        m_share_xuid = m_target_xuid;
+        m_share_xuid = m_target_player_xuid;
     }
     else if (m_name == _start_menu_string_start_menu_bungie_file_share)
     {

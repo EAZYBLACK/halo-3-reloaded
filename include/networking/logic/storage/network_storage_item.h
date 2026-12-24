@@ -38,22 +38,22 @@ struct s_network_storage_item_definition {
 class c_network_storage_item_interface {
 public:
     s_network_storage_item_definition *m_definition;
-    unsigned short flags;
+    unsigned short m_state_flags;
     unsigned short m_online_action_flags;
-    short valid_state;
-    short current_task;
-    short previous_task;
-    short task_result;
-    e_controller_index value;
-    unsigned __int64 wide;
+    short m_type;
+    short m_current_action;
+    short m_last_action;
+    short m_last_result;
+    e_controller_index m_controller_index;
+    unsigned __int64 m_source_xuid;
     long m_queue_id;
-    s_network_storage_file_header *buffer;
-    long buffer_size;
-    __forceinline bool valid() const { return (short)valid_state != 0; }
-    __forceinline bool ready() const { return valid() && (flags & 2) != 0; }
-    __forceinline short get_current_action() const { return current_task; }
+    s_network_storage_file_header *m_buffer;
+    long m_buffer_size;
+    __forceinline bool valid() const { return (short)m_type != 0; }
+    __forceinline bool ready() const { return valid() && (m_state_flags & 2) != 0; }
+    __forceinline short get_current_action() const { return m_current_action; }
     bool use_default_data_proc();
-    short get_type(void) const { return valid_state; }
+    short get_type(void) const { return m_type; }
     long get_queue_id(void) const { return m_queue_id; }
     void abort_online_task(void)
     {
@@ -63,10 +63,10 @@ public:
     void dispose_temp_buffer(long clear_value)
     {
         const long store_value = (long)clear_value;
-        if (buffer != 0)
+        if (m_buffer != 0)
         {
-            buffer = (s_network_storage_file_header *)(ptrdiff_t)store_value;
-            buffer_size = store_value;
+            m_buffer = (s_network_storage_file_header *)(ptrdiff_t)store_value;
+            m_buffer_size = store_value;
         }
     }
     bool begin_download(e_controller_index controller, unsigned __int64 identifier, long flags);

@@ -102,10 +102,10 @@ long get_leader_player_index_from_session_membership(const c_network_session_mem
     for (long player_index = (membership)->get_first_player(); player_index != -1;
         player_index = (membership)->get_next_player(player_index))
     {
-        const s_network_session_player *player = &membership->m_current_membership.players[player_index];
+        const s_network_session_player *player = &membership->m_shared_network_membership.players[player_index];
         if (player->peer_index == peer_index) {
             if (lowest_controller_index == -1 || player->controller_index < lowest_controller_index) {
-                if (!life_cycle_handler_post_match_is_guest_account(player->configuration.client.xuid)) {
+                if (!life_cycle_handler_post_match_is_guest_account(player->player_data.client.xuid)) {
                     lowest_controller_index = player->controller_index;
                     lowest_player_index = player_index;
                 }
@@ -139,7 +139,7 @@ void c_life_cycle_state_handler_post_match::get_progress(s_life_cycle_matchmakin
     progress->rematch_requested = (_rotl(m_flags, 26) & 1) != 0;
     progress->rematch_enabled = hopper_map->rematch_allowed;
     bool rematch_room = hopper_map->rematch_allowed &&
-        squad_session->get_session_membership()->m_current_membership.player_count < hopper_map->maximum_party_size;
+        squad_session->get_session_membership()->m_shared_network_membership.player_count < hopper_map->maximum_party_size;
 
     long team_player_counts[16];
     for (long team_index = 0; team_index < 16; team_index++)
@@ -155,7 +155,7 @@ void c_life_cycle_state_handler_post_match::get_progress(s_life_cycle_matchmakin
     bool rematch_ready;
     if (local_team_index != -1)
         rematch_ready = rematch_room && team_player_counts[local_team_index] >
-            squad_session->get_session_membership()->m_current_membership.player_count;
+            squad_session->get_session_membership()->m_shared_network_membership.player_count;
     else
         rematch_ready = false;
     progress->rematch_available_to_squad_leader = rematch_ready;
@@ -167,11 +167,11 @@ void c_life_cycle_state_handler_post_match::get_progress(s_life_cycle_matchmakin
         for (long peer_index = (membership)->get_first_peer(); peer_index != -1;
             peer_index = (membership)->get_next_peer(peer_index))
         {
-            if ((_rotl(progress_membership->m_current_membership.peers[peer_index].properties.status_flags.get_unsafe(), 17) & 1) != 0) {
+            if ((_rotl(progress_membership->m_shared_network_membership.peers[peer_index].properties.status_flags.get_unsafe(), 17) & 1) != 0) {
                 long player_index = get_leader_player_index_from_session_membership(membership, peer_index);
                 if (player_index != -1 && local_team_index == get_player_rematch_team_index(player_index)) {
                     SET_BIT(progress->rematch_team_player_mask, player_index, true);
-                    bool rematch_requested_player = progress_membership->m_current_membership.players[player_index].configuration.client.desires_rematch;
+                    bool rematch_requested_player = progress_membership->m_shared_network_membership.players[player_index].player_data.client.desires_rematch;
                     unsigned long *requested_mask = &progress->rematch_requested_player_mask;
                     *requested_mask = rematch_requested_player ? (*requested_mask | FLAG(player_index))
                         : (*requested_mask & ~FLAG(player_index));
@@ -185,13 +185,13 @@ void c_life_cycle_state_handler_post_match::get_progress(s_life_cycle_matchmakin
             unsigned long player_bit = FLAG(player_index);
             if ((player_bit & progress->rematch_requested_player_mask) != 0) {
                 unsigned __int64 party_nonce = progress_membership
-                    ->m_current_membership.peers[progress_membership->m_current_membership.players[player_index].peer_index].party_nonce;
+                    ->m_shared_network_membership.peers[progress_membership->m_shared_network_membership.players[player_index].peer_index].party_nonce;
                 SET_BIT(progress->rematch_party_player_mask, player_index, true);
                 for (long other_player_index = (membership)->get_first_player(); other_player_index != -1;
                      other_player_index = (membership)->get_next_player(other_player_index)) {
                     if (other_player_index != player_index &&
                         party_nonce == progress_membership
-                        ->m_current_membership.peers[progress_membership->m_current_membership.players[other_player_index].peer_index].party_nonce)
+                        ->m_shared_network_membership.peers[progress_membership->m_shared_network_membership.players[other_player_index].peer_index].party_nonce)
                         SET_BIT(progress->rematch_party_player_mask, other_player_index, true);
                 }
             }
@@ -208,8 +208,8 @@ void c_life_cycle_state_handler_post_match::get_progress(s_life_cycle_matchmakin
     }
     progress->hopper_is_ranked = hopper_map->is_ranked;
     progress->hopper_is_team_value = hopper_map->team_game;
-    progress->squad_player_count = squad_session->get_session_membership()->m_current_membership.player_count;
-    progress->current_group_player_count = progress_membership->m_current_membership.player_count;
+    progress->squad_player_count = squad_session->get_session_membership()->m_shared_network_membership.player_count;
+    progress->current_group_player_count = progress_membership->m_shared_network_membership.player_count;
 }
 
 // @address 0x404850 ?update_for_state_transition@c_life_cycle_state_handler_post_match@@UAA?AW4e_life_cycle_state_transition_type@@XZ
@@ -278,7 +278,7 @@ void c_life_cycle_state_handler_post_match::enter(c_life_cycle_state_handler *pr
 void c_life_cycle_state_handler_post_match::exit(c_life_cycle_state_handler *previous_handler)
 {
     if ((_rotl(m_flags, 28) & 1) == 0) {
-        network_leaderboard_globals.refresh_pending = true;
+        network_leaderboard_globals.refresh_requested = true;
         m_flags = m_flags | 16;
     }
 }
@@ -332,7 +332,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
         if (hopper->rematch_allowed) {
             long leader_player_index = get_leader_player_index_from_session_membership(squad_membership, squad_leader_peer_index);
             if (leader_player_index != -1)
-                leader_wants_rematch = squad_membership->m_current_membership.players[leader_player_index].configuration.client.desires_rematch;
+                leader_wants_rematch = squad_membership->m_shared_network_membership.players[leader_player_index].player_data.client.desires_rematch;
         }
 
         if (network_session_interface_test_peer_status_flag(12) != leader_wants_rematch)
@@ -460,7 +460,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
                             = group_parameters->matchmaking_rematch_data.get();
                         const s_network_session_parameter_matchmaking_rematch_team_data *team_data = &rematch_data->teams[team_index];
                         if (!life_cycle_handler_post_match_flag_test(&m_flags, 7)) {
-                            m_pre_rematch_squad_peer_count = squad_membership->m_current_membership.peer_count;
+                            m_pre_rematch_squad_peer_count = squad_membership->m_shared_network_membership.peer_count;
                             life_cycle_handler_post_match_flag_set(&m_flags, 7, true);
                         }
                         if (team_data->host_peer_index == group_membership->local_peer_index()) {
@@ -470,12 +470,12 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
                                      group_peer_index = (group_membership)->get_next_peer(group_peer_index)) {
                                     if (TEST_BIT(team_data->rematch_peer_mask, group_peer_index)) {
                                         const s_transport_secure_address *group_peer_address =
-                                            &group_membership->m_current_membership.peers[group_peer_index]
+                                            &group_membership->m_shared_network_membership.peers[group_peer_index]
                                                  .secure_address;
                                         for (long squad_peer_index = (squad_membership)->get_first_peer(); squad_peer_index != -1;
                                              squad_peer_index = (squad_membership)->get_next_peer(squad_peer_index)) {
                                             const s_transport_secure_address *squad_peer_address =
-                                                &squad_membership->m_current_membership.peers[squad_peer_index]
+                                                &squad_membership->m_shared_network_membership.peers[squad_peer_index]
                                                      .secure_address;
                                             if (transport_secure_address_compare(group_peer_address, squad_peer_address))
                                                 SET_BIT(joined_peer_mask, group_peer_index, true);
@@ -501,7 +501,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
 
         if (ready_for_matchmaking_start) {
             if (life_cycle_handler_post_match_flag_test(&m_flags, 7) &&
-                squad_membership->m_current_membership.peer_count == m_pre_rematch_squad_peer_count) {
+                squad_membership->m_shared_network_membership.peer_count == m_pre_rematch_squad_peer_count) {
                 c_network_session_parameters::s_network_session_parameters_internal *squad_parameters =
                     &get_manager()->get_active_squad_session()->get_session_parameters()->m_parameters;
                 network_session_parameter_matchmaking_messaging_set(&squad_parameters->matchmaking_messaging, 3);
@@ -549,8 +549,8 @@ __forceinline long c_life_cycle_state_handler_post_match::get_player_rematch_tea
     long result;
     if (team_game) {
         const c_network_session_membership *membership = group->get_session_membership();
-        const s_network_session_player *player = &membership->m_current_membership.players[player_index];
-        result = player->configuration.host.team_index;
+        const s_network_session_player *player = &membership->m_shared_network_membership.players[player_index];
+        result = player->player_data.host.team_index;
     } else {
         result = 0;
     }
@@ -567,7 +567,7 @@ long c_life_cycle_state_handler_post_match::get_peer_rematch_team_index(long pee
     for (long player_index = (membership)->get_first_player(); player_index != -1;
         player_index = (membership)->get_next_player(player_index))
     {
-        const s_network_session_player *player = &membership->m_current_membership.players[player_index];
+        const s_network_session_player *player = &membership->m_shared_network_membership.players[player_index];
         if (player->peer_index == peer_index) {
             team_index = get_player_rematch_team_index(player_index);
             if (team_index != -1)
@@ -623,11 +623,11 @@ bool life_cycle_state_handler_post_match_squad_host_ready_for_matchmaking_start(
         all_ready = true;
         now = (squad_membership)->get_first_player();
         while (now != -1) {
-            const s_network_session_player *player = &squad_membership->m_current_membership.players[now];
+            const s_network_session_player *player = &squad_membership->m_shared_network_membership.players[now];
             bool player_ready;
             player_ready = true;
-            if (player->configuration.client.global_statistics.valid == 0 || player->configuration.client.hopper_statistics.valid == 0
-                || player->configuration.host.global_stats_valid == 0 || player->configuration.host.hopper_stats_valid == 0) {
+            if (player->player_data.client.global_statistics.valid == 0 || player->player_data.client.hopper_statistics.valid == 0
+                || player->player_data.host.global_stats_valid == 0 || player->player_data.host.hopper_stats_valid == 0) {
                 player_ready = false;
             }
             if (!player_ready) {
@@ -667,7 +667,7 @@ void c_life_cycle_state_handler_post_match::update_leader_idle_controllers()
         for (long player_index = (membership)->get_first_player(); player_index != -1;
             player_index = (membership)->get_next_player(player_index))
         {
-            const s_network_session_player *player = &membership->m_current_membership.players[player_index];
+            const s_network_session_player *player = &membership->m_shared_network_membership.players[player_index];
             if (player->peer_index == local_peer_index && player->controller_index != -1) {
                 if (network_banhammer_controller_idle_for_too_long((e_controller_index)player->controller_index))
                     idle_controller = true;
@@ -697,7 +697,7 @@ void c_life_cycle_state_handler_post_match::update()
         s_replicated_life_cycle_progress_post_match progress;
         get_state_from_progress(&progress);
         if (progress.countdown_running && progress.countdown <= g_network_configuration.post_match_leaderboard_refresh_countdown) {
-            network_leaderboard_globals.refresh_pending = true;
+            network_leaderboard_globals.refresh_requested = true;
             m_flags |= 16;
         }
     }
@@ -749,7 +749,7 @@ void c_life_cycle_state_handler_post_match::update_group_host()
         for (long i = 0; i < 16; i++)
             team_masks[i] = 0;
         for (long peer_index = membership->get_first_peer(); peer_index != -1; peer_index = membership->get_next_peer(peer_index)) {
-            if ((_rotl(membership->m_current_membership.peers[peer_index].properties.status_flags.get_unsafe(), 20) & 1) != 0) {
+            if ((_rotl(membership->m_shared_network_membership.peers[peer_index].properties.status_flags.get_unsafe(), 20) & 1) != 0) {
                 long team_index = get_peer_rematch_team_index(peer_index);
                 if (team_index != -1)
                     team_masks[team_index] |= 1UL << peer_index;
@@ -766,7 +766,7 @@ void c_life_cycle_state_handler_post_match::update_group_host()
         for (long team_index = 0; team_index < 16; team_index++) {
             long count = (long)count_bits(team_masks[team_index]);
             if (count > 1) {
-                unsigned long valid_peer_mask = membership->m_current_membership.valid_peer_mask.get_bits_direct()[0];
+                unsigned long valid_peer_mask = membership->m_shared_network_membership.peer_valid_flags.get_bits_direct()[0];
                 unsigned long excluded_mask = valid_peer_mask ^ team_masks[team_index];
                 long host_peer_index = group_session->find_good_peer_to_be_host(
                     _host_preference_lobby, false, false, false,

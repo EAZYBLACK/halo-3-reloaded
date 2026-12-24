@@ -88,19 +88,19 @@ void c_gui_model_widget::add_definition_fields(const s_model_widget_definition *
     for (long i = 0; i < definition->camera_settings_block.count(); i++)
     {
         const s_model_widget_tag_element *source = &definition->camera_settings_block[i];
-        m_definition.elements[i].name = source->identifier;
-        m_definition.elements[i].camera_fov_degrees = source->body.bounds4.x0;
-        m_definition.elements[i].initial_camera_radial_offset = source->body.bounds4.x1;
-        m_definition.elements[i].final_camera_radial_offset = source->body.bounds4.y0;
-        m_definition.elements[i].camera_radial_step_size = source->body.bounds4.y1;
-        m_definition.elements[i].initial_camera_vertical_offset = source->body.bounds20.x0;
-        m_definition.elements[i].final_camera_vertical_offset = source->body.bounds20.x1;
-        m_definition.elements[i].camera_vertical_step_size = source->body.bounds20.y0;
-        m_definition.elements[i].camera_rotational_step_size_degrees = source->body.bounds20.y1;
+        m_definition.camera_settings[i].name = source->identifier;
+        m_definition.camera_settings[i].camera_fov_degrees = source->body.bounds4.x0;
+        m_definition.camera_settings[i].initial_camera_radial_offset = source->body.bounds4.x1;
+        m_definition.camera_settings[i].final_camera_radial_offset = source->body.bounds4.y0;
+        m_definition.camera_settings[i].camera_radial_step_size = source->body.bounds4.y1;
+        m_definition.camera_settings[i].initial_camera_vertical_offset = source->body.bounds20.x0;
+        m_definition.camera_settings[i].final_camera_vertical_offset = source->body.bounds20.x1;
+        m_definition.camera_settings[i].camera_vertical_step_size = source->body.bounds20.y0;
+        m_definition.camera_settings[i].camera_rotational_step_size_degrees = source->body.bounds20.y1;
         if (source->body.distance_function_block.count > 0)
-            m_definition.elements[i].distance_function = (const c_function_definition *)source->body.distance_function_block.address;
+            m_definition.camera_settings[i].runtime_radial_transition_function = (const c_function_definition *)source->body.distance_function_block.address;
         if (source->body.height_function_block.count > 0)
-            m_definition.elements[i].height_function = (const c_function_definition *)source->body.height_function_block.address;
+            m_definition.camera_settings[i].runtime_vertical_transition_function = (const c_function_definition *)source->body.height_function_block.address;
     }
 }
 
@@ -164,8 +164,8 @@ bool c_gui_model_widget::handle_camera_input(float angle_delta, float position_f
         bool status = true;
         if (start_menu_pane_is_valid_type(parent) == 0)
             return status;
-        ((c_start_menu_pane_screen_widget *)parent)->m_translation = m_zoom;
-        ((c_start_menu_pane_screen_widget *)parent)->m_rotation = m_yaw;
+        ((c_start_menu_pane_screen_widget *)parent)->m_appearance_camera_zoom = m_zoom;
+        ((c_start_menu_pane_screen_widget *)parent)->m_appearance_camera_yaw = m_yaw;
         return status;
     }
     return true;
@@ -181,8 +181,8 @@ void c_gui_model_widget::post_initialize()
     c_gui_screen_widget *parent = get_parent_screen();
     if (parent != 0 && start_menu_pane_is_valid_type(parent) != 0)
     {
-        position = ((c_start_menu_pane_screen_widget *)parent)->m_translation;
-        angle = ((c_start_menu_pane_screen_widget *)parent)->m_rotation;
+        position = ((c_start_menu_pane_screen_widget *)parent)->m_appearance_camera_zoom;
+        angle = ((c_start_menu_pane_screen_widget *)parent)->m_appearance_camera_yaw;
     }
     m_zoom = position;
     m_yaw = angle;
@@ -204,14 +204,14 @@ void c_gui_model_widget::reset_player_appearance()
             const c_player_profile_interface *profile = controller_get(controller_index)->get_player_profile_interface();
             s_player_appearance appearance;
             memset(&appearance, 0, sizeof(appearance));
-            appearance.primary_color = (signed char)profile->customization.primary_change_color;
-            appearance.secondary_color = (signed char)profile->customization.secondary_change_color;
-            appearance.tertiary_color = (signed char)profile->customization.tertiary_change_color;
-            unsigned int model = profile->customization.player_model_choice;
+            appearance.primary_color = (signed char)profile->m_appearance.primary_change_color;
+            appearance.secondary_color = (signed char)profile->m_appearance.secondary_change_color;
+            appearance.tertiary_color = (signed char)profile->m_appearance.tertiary_change_color;
+            unsigned int model = profile->m_appearance.player_model_choice;
             if (model >= 2)
                 model = 0;
             appearance.model_choice = (signed char)model;
-            appearance.emblem = profile->customization.emblem_info;
+            appearance.emblem = profile->m_appearance.emblem_info;
             int choice = 0;
             do {
                 int index = 0;
@@ -289,8 +289,8 @@ void c_gui_model_widget::assemble_render_data(s_gui_widget_render_data *render_d
         float abs_distance_range = distance_range < 0.0f ? -distance_range : distance_range;
         float zoom_fraction = abs_distance_range > k_model_distance_epsilon ? m_zoom / distance_range : 0.0f;
         const float &unit_range = static_cast<float>(k_model_unit_range);
-        float distance_fraction = slot->distance_function ? slot->distance_function->evaluate_scalar(zoom_fraction, unit_range) : zoom_fraction;
-        float height_fraction = slot->height_function ? slot->height_function->evaluate_scalar(zoom_fraction, unit_range) : zoom_fraction;
+        float distance_fraction = slot->runtime_radial_transition_function ? slot->runtime_radial_transition_function->evaluate_scalar(zoom_fraction, unit_range) : zoom_fraction;
+        float height_fraction = slot->runtime_vertical_transition_function ? slot->runtime_vertical_transition_function->evaluate_scalar(zoom_fraction, unit_range) : zoom_fraction;
         float raw_distance = slot->initial_camera_radial_offset + distance_fraction * distance_range;
         float distance = raw_distance > k_model_minimum_camera_distance ? raw_distance : k_model_minimum_camera_distance;
         float height = slot->initial_camera_vertical_offset + height_fraction * height_range;
@@ -347,16 +347,16 @@ void c_gui_model_widget::assemble_render_data(s_gui_widget_render_data *render_d
         model_render_data->camera_position = camera_position;
         model_render_data->camera_up = camera_up;
         model_render_data->camera_forward = camera_forward;
-        model_render_data->field_of_view = slot->camera_fov_degrees != 0.0f ? slot->camera_fov_degrees * k_model_degrees_to_radians : g_observer_default_field_of_view;
+        model_render_data->fov_radians = slot->camera_fov_degrees != 0.0f ? slot->camera_fov_degrees * k_model_degrees_to_radians : g_observer_default_field_of_view;
 
         real_argb_color tint;
-        model_render_data->tint = c_gui_model_widget_get_pixel_tint(this, &tint);
+        model_render_data->argb_tint = c_gui_model_widget_get_pixel_tint(this, &tint);
 
         if (is_ui_shell)
             c_gui_model_widget_set_biped_change_colors(object_index, (e_game_team)m_team_index, &m_player_appearance);
 
         render_texture_camera_set_position_and_direction(true, &model_render_data->camera_position, &model_render_data->camera_forward,
-            &model_render_data->camera_up, model_render_data->field_of_view *k_model_radians_to_degrees);
+            &model_render_data->camera_up, model_render_data->fov_radians *k_model_radians_to_degrees);
         }
     }
 }

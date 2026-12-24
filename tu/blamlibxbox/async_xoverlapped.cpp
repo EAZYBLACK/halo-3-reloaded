@@ -180,7 +180,7 @@ void overlapped_task_terminate(c_overlapped_task *task)
     c_async_xoverlapped_scope_lock lock;
     s_task_slot *slot = find_task_slot(task);
     if (slot)
-        slot->terminated = true;
+        slot->cancelled = true;
 }
 
 // @address 0x21f0a0 ?overlapped_task_wait_for_all_tasks_to_finish@@YAXXZ
@@ -212,8 +212,8 @@ bool task_is_complete(s_task_slot *task_slot, unsigned long *return_result, unsi
         } else {
             unsigned long current_time = GetTickCount();
             complete = XHasOverlappedIoCompleted(&task_slot->overlapped);
-            g_overlapped_globals.pending_poll = true;
-            g_overlapped_globals.pending_poll_time = current_time;
+            g_overlapped_globals.polled_tasks_this_frame = true;
+            g_overlapped_globals.last_task_polling_time = current_time;
             if (complete) {
                 *overlapped_error = XGetOverlappedResult(&task_slot->overlapped, return_result, FALSE);
                 unsigned long result = *overlapped_error;
@@ -229,7 +229,7 @@ bool task_is_complete(s_task_slot *task_slot, unsigned long *return_result, unsi
 extern "C" void task_now_finished(s_task_slot *slot,unsigned long return_result,unsigned long calling_result,unsigned long error,unsigned long extended_error) {
  bool successful;
  if(slot->task->get_task_state() == 1) successful=false;
- else successful=!slot->terminated && slot->task->is_result_successful(calling_result,error,extended_error);
+ else successful=!slot->cancelled && slot->task->is_result_successful(calling_result,error,extended_error);
  slot->task->set_task_state_internal(_overlapped_task_state_completing);
  e_overlapped_task_state final_state;
  if(successful) {
@@ -237,7 +237,7 @@ extern "C" void task_now_finished(s_task_slot *slot,unsigned long return_result,
   slot->task->success(return_result);
  } else {
   final_state=_overlapped_task_state_failure;
-  if(slot->terminated) error=1223;
+  if(slot->cancelled) error=1223;
   slot->task->failure(calling_result,error,extended_error);
  }
  slot->task->complete();
@@ -329,9 +329,9 @@ void overlapped_update()
                     unsigned long start_time = GetTickCount();
                     slot->calling_result = slot->task->start(&slot->overlapped);
                     slot->task->set_task_state_internal(_overlapped_task_state_pending);
-                    slot->terminated = false;
-                    g_overlapped_globals.task_started = true;
-                    g_overlapped_globals.task_start_time = start_time;
+                    slot->cancelled = false;
+                    g_overlapped_globals.launched_task_this_frame = true;
+                    g_overlapped_globals.last_task_launching_time = start_time;
                 }
             }
             internal_critical_section_leave(24);

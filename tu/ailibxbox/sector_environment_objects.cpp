@@ -160,8 +160,8 @@ static __forceinline s_tag_block *sector_environment_objects_identifier_scenario
     __assume(object_type >= 0 && object_type < 14);
     object_type_definition *const *slot = &object_type_definitions[object_type];
     object_type_definition *definition = *slot;
-    long offset = (short)definition->scenario_datums_offset;
-    long size = definition->scenario_datum_size;
+    long offset = (short)definition->placement_tag_block_offset;
+    long size = definition->placement_tag_block_element_size;
     if (datum_size) *datum_size = size;
     return (s_tag_block *)((char *)global_scenario + offset);
 }
@@ -171,7 +171,7 @@ static __forceinline s_scenario_object *sector_environment_objects_find_scenario
     s_scenario_object *result = 0;
     long source = identifier->m_source;
     if (source == 1 || source == 0) {
-        if (object_type_definitions[identifier->m_type]->scenario_datums_offset != -1) {
+        if (object_type_definitions[identifier->m_type]->placement_tag_block_offset != -1) {
             long datum_size = 0;
             s_tag_block *datums = sector_environment_objects_identifier_scenario_datums(identifier->m_type, &datum_size);
             for (long index = 0; index < datums->count; index++) {
@@ -204,7 +204,7 @@ short pathfinding_object_get_object_ref_index(long object_index, short node_inde
             block = &((s_scenario_crate *)scenario_object)->object_references;
             break;
         case _object_type_machine:
-            block = &((s_scenario_machine *)scenario_object)->pathfinding_object_indices;
+            block = &((s_scenario_machine *)scenario_object)->machine;
             break;
         case _object_type_giant:
             block = &((s_scenario_giant *)scenario_object)->pathfinding_object_indices;

@@ -114,16 +114,16 @@ bool havok_proxy_aquire_internal(long object_index, bool create_record)
                 phys_transform transform;
                 if (create_record) {
                     ASSERT(!object->m_physics_flags.test(_object_physics_has_havok_proxy_bit));
-                    component->get_rigid_body_transform(rigid_body_index, &havok_proxy->matrix);
+                    component->get_rigid_body_transform(rigid_body_index, &havok_proxy->transform);
                     havok_proxy->creation_time = game_time_get();
                 }
-                phys_transform_from_matrix4x3(&transform, &havok_proxy->matrix);
-                havok_proxy->body = 0;
+                phys_transform_from_matrix4x3(&transform, &havok_proxy->transform);
+                havok_proxy->rigid_body = 0;
                 havok_proxy->object_index = object_index;
-                havok_proxy->body = component->construct_proxy_rigid_body(rigid_body_index);
-                havok_proxy->body->set_transform(transform);
+                havok_proxy->rigid_body = component->construct_proxy_rigid_body(rigid_body_index);
+                havok_proxy->rigid_body->set_transform(transform);
                 object->m_physics_flags.set(_object_physics_has_havok_proxy_bit, true);
-                havok_world_add_entity(havok_proxy->body, object->m_physics_flags.test(_object_at_rest_bit));
+                havok_world_add_entity(havok_proxy->rigid_body, object->m_physics_flags.test(_object_at_rest_bit));
                 result = true;
             }
         }
@@ -139,10 +139,10 @@ void havok_proxy_release_internal(long object_index, bool delete_record)
         s_havok_proxy_datum *havok_proxy = datum_get<s_havok_proxy_datum>(g_havok_proxy_data, havok_proxy_index);
         object_datum *object = (object_datum *)object_get_and_verify_type(object_index, -1);
         ASSERT(object_index == havok_proxy->object_index);
-        if (havok_proxy->body) {
-            havok_world_remove_entity(havok_proxy->body);
-            havok_proxy->body->object_remove_ref();
-            havok_proxy->body = 0;
+        if (havok_proxy->rigid_body) {
+            havok_world_remove_entity(havok_proxy->rigid_body);
+            havok_proxy->rigid_body->object_remove_ref();
+            havok_proxy->rigid_body = 0;
         }
         if (delete_record) {
             object->m_physics_flags.set(_object_physics_has_havok_proxy_bit, false);
@@ -294,7 +294,7 @@ void havok_proxies_move() {
  iterator.begin(g_havok_proxy_data);
  while(iterator.next()) {
   s_havok_proxy_datum *proxy=iterator.get_datum();
-  if(proxy->body) havok_proxies_matrix_from_transform(&proxy->matrix,&proxy->body->get_transform());
+  if(proxy->rigid_body) havok_proxies_matrix_from_transform(&proxy->transform,&proxy->rigid_body->get_transform());
  }
 }
 
@@ -500,8 +500,8 @@ void havok_proxies_update()
     while (proxies.next()) {
         s_havok_proxy_datum *proxy = proxies.get_datum();
         object_datum *object = (object_datum *)object_get_and_verify_type(proxy->object_index, -1);
-        if (object->havok_component_index != NONE && proxy->body &&
-            (proxy->body->is_body_active() || !object->m_physics_flags.test(_object_at_rest_bit))) {
+        if (object->havok_component_index != NONE && proxy->rigid_body &&
+            (proxy->rigid_body->is_body_active() || !object->m_physics_flags.test(_object_at_rest_bit))) {
             c_havok_component *component = havok_component_get(object->havok_component_index);
             long rigid_body_index = component->get_object_postion_controlling_rigid_body_index();
             phys_transform transform;
@@ -524,7 +524,7 @@ void havok_proxies_update()
             havok_proxies_transform_from_matrix(&transform, &matrix);
             orientation.set(transform.m_rotation);
             havok_proxies_vector_from_real(&velocity, &linear_velocity);
-            havok_proxies_apply_hard_key_frame(transform.m_translation, orientation, inverse_delta_time, velocity, proxy->body);
+            havok_proxies_apply_hard_key_frame(transform.m_translation, orientation, inverse_delta_time, velocity, proxy->rigid_body);
         }
     }
 }

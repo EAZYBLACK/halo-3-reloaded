@@ -90,9 +90,9 @@ struct hs_cinematic_shot {
     TAG_POINTER(void) camera_block_definition;
 };
 struct s_cinematic_scene {
-    long name_id;
-    char name[32];
-    short scene_type;
+    long name;
+    char anchor[32];
+    short lighting_reset;
     short : 16;
     short type;
     short : 16;
@@ -102,7 +102,7 @@ struct s_cinematic_scene {
     int : 32;
     s_tag_block objects;
     s_tag_block shots;
-    s_tag_block object_shots;
+    s_tag_block extra_cameras;
 };
 typedef char hs_cinematic_shot_exposure_offset[(offsetof(hs_cinematic_shot, exposure) == 0x18) ? 1 : -1];
 typedef char hs_cinematic_shot_lighting_offset[(offsetof(hs_cinematic_shot, lighting) == 0x24) ? 1 : -1];
@@ -128,6 +128,6 @@ typedef char cinematic_shot_functions_offset[(offsetof(hs_cinematic_shot, functi
 typedef char cinematic_shot_footer_offset[(offsetof(hs_cinematic_shot, import_script_footer) == 0x80) ? 1 : -1];
 typedef char s_cinematic_scene_objects_offset[(offsetof(s_cinematic_scene, objects) == 0x3c) ? 1 : -1];
 typedef char s_cinematic_scene_shots_offset[(offsetof(s_cinematic_scene, shots) == 0x48) ? 1 : -1];
-typedef char s_cinematic_scene_name_offset[(offsetof(s_cinematic_scene, name) == 4) ? 1 : -1];
-typedef char s_cinematic_scene_object_shots_offset[(offsetof(s_cinematic_scene, object_shots) == 0x54) ? 1 : -1];
+typedef char s_cinematic_scene_anchor_offset[(offsetof(s_cinematic_scene, anchor) == 4) ? 1 : -1];
+typedef char s_cinematic_scene_extra_cameras_offset[(offsetof(s_cinematic_scene, extra_cameras) == 0x54) ? 1 : -1];
 #endif

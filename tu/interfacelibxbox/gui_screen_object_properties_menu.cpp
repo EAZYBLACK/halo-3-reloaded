@@ -540,7 +540,7 @@ bool c_sandbox_object_properties_screen_widget::handle_controller_input_message(
                 const c_controller_interface *controller = controller_get(message->m_controller);
                 if (controller)
                 {
-                    user_interface_get_number_of_render_windows(controller->user_index, &horizontal, &vertical);
+                    user_interface_get_number_of_render_windows(controller->m_user_index, &horizontal, &vertical);
                     secondary = horizontal > 1 || vertical > 1;
                 }
             }
@@ -556,13 +556,13 @@ bool c_sandbox_object_properties_screen_widget::handle_controller_input_message(
                 long category = 0;
                 if (global_scenario)
                 {
-                    category = object_properties_find_category(&global_scenario->sandbox_vehicles, definition_index);
-                    if (!category) category = object_properties_find_category(&global_scenario->sandbox_weapons, definition_index);
-                    if (!category) category = object_properties_find_category(&global_scenario->sandbox_equipment, definition_index);
-                    if (!category) category = object_properties_find_category(&global_scenario->sandbox_scenery, definition_index);
-                    if (!category) category = object_properties_find_category(&global_scenario->sandbox_machines, definition_index);
-                    if (!category) category = object_properties_find_category(&global_scenario->sandbox_sound_scenery, definition_index);
-                    if (!category) category = object_properties_find_category(&global_scenario->sandbox_crates, definition_index);
+                    category = object_properties_find_category(&global_scenario->map_variant_vehicle_palette, definition_index);
+                    if (!category) category = object_properties_find_category(&global_scenario->map_variant_weapon_palette, definition_index);
+                    if (!category) category = object_properties_find_category(&global_scenario->map_variant_equipment_palette, definition_index);
+                    if (!category) category = object_properties_find_category(&global_scenario->map_variant_scenery_palette, definition_index);
+                    if (!category) category = object_properties_find_category(&global_scenario->map_variant_teleporter_palette, definition_index);
+                    if (!category) category = object_properties_find_category(&global_scenario->map_variant_spawn_objects_palette, definition_index);
+                    if (!category) category = object_properties_find_category(&global_scenario->map_variant_goal_palette, definition_index);
                 }
                 c_load_budget_screen_message *load = new (memory) c_load_budget_screen_message(
                     message->m_controller, window, budget_index, m_name, category, secondary);
@@ -721,7 +721,7 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
         if (controller)
         {
             long player_index = -1;
-            long user_index = controller->user_index;
+            long user_index = controller->m_user_index;
             if (user_index != -1)
                 player_index = tls_player_mapping_globals()->input_user_player_mapping[user_index];
             game_engine_sandbox_variant_properties_change_enqueue(player_index, map_variant_index, (const int *)properties);

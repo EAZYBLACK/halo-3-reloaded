@@ -184,7 +184,7 @@ short pureform_tank_distance_damage_morph_get_impulse(long actor_index, c_behavi
 
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
     prop_datum *prop = datum_get<prop_datum>(tls_ai_prop_data(), prop_ref->prop_index);
-    if (prop->flag == 0)
+    if (prop->player == 0)
         return -1;
 
     short damage_ticks = actor->morph.ticks_getting_damaged_outside_range;

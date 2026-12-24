@@ -163,7 +163,7 @@ bool c_start_menu_pane_screen_widget::handle_list_item_chosen(const c_controller
             if (data->get_string_id_value(element, 0x10011, &name) && name != -1 && name != 0) {
                 c_start_menu_screen_widget *screen = (c_start_menu_screen_widget *)get_parent_screen();
                 if (screen) {
-                    screen->load_pane(name, false, _screen_transition_custom0, -1, -1, m_translation, m_rotation);
+                    screen->load_pane(name, false, _screen_transition_custom0, -1, -1, m_appearance_camera_zoom, m_appearance_camera_yaw);
                     item->start_animation_at_time(_animation_state_custom0, (unsigned long)-1, true);
                 }
                 handled = true;

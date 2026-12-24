@@ -93,8 +93,8 @@ static __forceinline s_global_material_definition *material_effects_global_mater
     s_global_material_definition *result = 0;
     if (material_type.m_index != -1)
     {
-        if (material_type.m_index >= 0 && material_type.m_index < global_game_globals->materials.count())
-            result = &((s_global_material_definition *)global_game_globals->materials.address)[material_type.m_index];
+        if (material_type.m_index >= 0 && material_type.m_index < global_game_globals->global_materials.count())
+            result = &((s_global_material_definition *)global_game_globals->global_materials.address)[material_type.m_index];
     }
     return result;
 }
@@ -106,10 +106,10 @@ void predicted_resources_find_material_index(long material_id, s_index_array arr
     if (n >= array.maximum) return;
     short found = -1;
     s_game_globals *globals = global_game_globals;
-    long total = globals->materials.count();
+    long total = globals->global_materials.count();
     long i = 0;
     if (total > 0) {
-        s_global_material_definition *entry = (s_global_material_definition *)globals->materials.address;
+        s_global_material_definition *entry = (s_global_material_definition *)globals->global_materials.address;
         do {
             if (material_id == entry->material_id) {
                 found = (short)i;
@@ -205,7 +205,7 @@ extern "C" void predicted_resources_add_materials_from_cluster(c_predicted_resou
     signed char bsp_index = key.bsp_index;
     unsigned char cluster_index = key.cluster_index;
     struct scenario *scenario = TAG_GET('scnr', struct scenario, tag_index);
-    scenario_structure_bsp_reference *reference = TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsps, bsp_index, scenario_structure_bsp_reference);
+    scenario_structure_bsp_reference *reference = TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, bsp_index, scenario_structure_bsp_reference);
     structure_bsp *bsp = TAG_GET('sbsp', structure_bsp, reference->structure_bsp.index);
     structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&bsp->clusters, cluster_index, structure_cluster);
     const s_render_geometry *geometry = (const s_render_geometry *)scenario_structure_bsp_get_render_geometry(tag_index, bsp_index);
@@ -278,7 +278,7 @@ void predicted_resources_add_resources_from_cluster_surface_materials(c_visitor 
                     short material = (short)i;
                     short clamped = -1;
                     if (material != -1) {
-                        if (material >= 0 && material < definition->materials.count())
+                        if (material >= 0 && material < definition->global_materials.count())
                             clamped = material;
                     }
                     else

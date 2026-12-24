@@ -112,13 +112,13 @@ bool c_settings_controls_sidebar_items_datasource::get_string_id_value(long elem
                     setting = this->profile->get_controller_look_inverted();
                     break;
                 case _string_id_look_sensitivity:
-                    setting = this->profile->controls.look_sensitivity;
+                    setting = this->profile->m_controls.look_sensitivity;
                     break;
                 case _string_id_look_centering:
-                    setting = ((this->profile->flags >> 2) & 1) != 0;
+                    setting = ((this->profile->m_flags >> 2) & 1) != 0;
                     break;
                 case _string_id_crouch_lock:
-                    setting = ((this->profile->flags >> 3) & 1) != 0;
+                    setting = ((this->profile->m_flags >> 3) & 1) != 0;
                     break;
                 case _string_id_joystick_layout:
                     setting = this->profile->get_joystick_preset();
@@ -380,7 +380,7 @@ extern "C" bool parse_xml_service_tag(void *context, wchar_t *output, long capac
     c_player_profile_interface *profile = controller_get(controller)->get_player_profile_interface();
     if (profile)
     {
-        ((c_static_wchar_string<256> *)text)->set(profile->customization.desired_service_tag);
+        ((c_static_wchar_string<256> *)text)->set(profile->m_appearance.desired_service_tag);
         unsigned int count = capacity;
         if (count > 256)
         {
@@ -498,23 +498,23 @@ void c_start_menu_settings_controls::submenu_invoked(c_gui_list_widget *list_wid
                 {
                     if (name != _string_id_look_inversion)
                         return;
-                    value = (unsigned char)(profile->flags & 1);
+                    value = (unsigned char)(profile->m_flags & 1);
                 }
                 else
                 {
-                    value = profile->controls.look_sensitivity;
+                    value = profile->m_controls.look_sensitivity;
                 }
             }
             else
             {
-                value = (unsigned char)(((unsigned int)profile->flags >> 2) & 1);
+                value = (unsigned char)(((unsigned int)profile->m_flags >> 2) & 1);
             }
         }
         else
         {
             if (name != _string_id_crouch_lock)
                 return;
-            value = (unsigned char)(((unsigned int)profile->flags >> 3) & 1);
+            value = (unsigned char)(((unsigned int)profile->m_flags >> 3) & 1);
         }
         if (value != -1)
             list_widget->set_focused_datasource_element_from_value(_string_id_value, value, false);
@@ -1293,7 +1293,7 @@ bool c_start_menu_settings_film_autosave::handle_controller_input_message(const 
 }
 
 // Typed replacements for the former controls/profile partial views. TU2 (12070) offsets.
-typedef char settings_controls_desired_service_tag_offset[(offsetof(c_player_profile_interface, customization.desired_service_tag) == 0x1ec) ? 1 : -1];
+typedef char settings_controls_desired_service_tag_offset[(offsetof(c_player_profile_interface, m_appearance.desired_service_tag) == 0x1ec) ? 1 : -1];
 typedef char settings_controls_mute_setting_offset[(offsetof(c_player_profile_interface, voice.mute_setting) == 0x1f8) ? 1 : -1];
 typedef char settings_controls_output_setting_offset[(offsetof(c_player_profile_interface, voice.output_setting) == 0x1fc) ? 1 : -1];
 typedef char settings_controls_matchmaking_setting_offset[(offsetof(c_player_profile_interface, voice.matchmaking_setting) == 0x200) ? 1 : -1];

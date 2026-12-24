@@ -121,17 +121,17 @@ extern "C" bool actor_moving_nondirectional_flying_vector_avoidance(long actor_i
         real_point3d points[4];
         {
             real_point3d position = object->bounding_center;
-            point_from_line3d(&position, up, properties->pathfinding_radius, &points[0]);
-            point_from_line3d(&position, left_axis, properties->pathfinding_radius, &points[1]);
-            point_from_line3d(&position, up, -properties->pathfinding_radius, &points[2]);
-            point_from_line3d(&position, left_axis, -properties->pathfinding_radius, &points[3]);
+            point_from_line3d(&position, up, properties->ai_pathfinding_radius, &points[0]);
+            point_from_line3d(&position, left_axis, properties->ai_pathfinding_radius, &points[1]);
+            point_from_line3d(&position, up, -properties->ai_pathfinding_radius, &points[2]);
+            point_from_line3d(&position, left_axis, -properties->ai_pathfinding_radius, &points[3]);
         }
 
         float ray_lengths[4];
-        ray_lengths[0] = sense_distance + properties->pathfinding_radius;
-        ray_lengths[1] = sense_distance + properties->pathfinding_radius;
-        ray_lengths[2] = sense_distance + properties->pathfinding_radius;
-        ray_lengths[3] = sense_distance + properties->pathfinding_radius;
+        ray_lengths[0] = sense_distance + properties->ai_pathfinding_radius;
+        ray_lengths[1] = sense_distance + properties->ai_pathfinding_radius;
+        ray_lengths[2] = sense_distance + properties->ai_pathfinding_radius;
+        ray_lengths[3] = sense_distance + properties->ai_pathfinding_radius;
 
         float distances[4];
         for (short ray_index = 0; ray_index < 4; ray_index++)
@@ -145,7 +145,7 @@ extern "C" bool actor_moving_nondirectional_flying_vector_avoidance(long actor_i
             {
                 float ray_length = ray_lengths[ray_index];
                 float ray_distance = collision.t * ray_length;
-                float distance = ray_distance - properties->pathfinding_radius;
+                float distance = ray_distance - properties->ai_pathfinding_radius;
                 float scaled_distance = distance / sense_distance;
                 if (scaled_distance < 0.1f)
                 {

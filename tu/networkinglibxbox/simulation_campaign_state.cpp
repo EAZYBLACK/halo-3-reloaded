@@ -318,7 +318,7 @@ long entity_from_gamestate(long gamestate_index)
 
 bool encode_string(command &entry, long index, long address)
 {
-    const s_tag_data &strings = global_scenario->script_string_data;
+    const s_tag_data &strings = global_scenario->hs_string_constants;
     const long offset = address - (long)(size_t)(const char *)strings.address;
     if (offset < 0 || offset >= strings.size)
         return false;
@@ -345,7 +345,7 @@ bool argument_valid(short type, long value)
     case _hs_type_trigger_volume: return block_index_valid(map->trigger_volumes, value);
     case _hs_type_cutscene_flag: return block_index_valid(map->cutscene_flags, value);
     case _hs_type_cutscene_camera_point: return block_index_valid(map->cutscene_camera_points, value);
-    case _hs_type_cutscene_title: return block_index_valid(map->cutscene_titles, value);
+    case _hs_type_cutscene_title: return block_index_valid(map->cutscene_chapter_titles, value);
     case _hs_type_device_group: return block_index_valid(map->device_groups, value);
     case _hs_type_zone_set: return block_index_valid(map->zone_sets, value);
     case _hs_type_designer_zone: return block_index_valid(map->designer_zones, value);
@@ -422,7 +422,7 @@ e_result make_call(const command &entry, bool history, long *missing)
         const short type = definition->formal_parameters[i];
         const long value = entry.arguments[i];
         if (type == _hs_type_string) {
-            const s_tag_data &strings = global_scenario->script_string_data;
+            const s_tag_data &strings = global_scenario->hs_string_constants;
             const char *text = (const char *)strings.address;
             if (entry.kind(i) != campaign_protocol::_argument_string || value < 0 || value >= strings.size ||
                 !memchr(text + value, 0, strings.size - value))
@@ -731,7 +731,7 @@ void send_world_updates(c_simulation_view *view, s_recipient &peer)
         const long entity = entity_from_gamestate(o->gamestate_index);
         if (entity == -1) continue;
         const unsigned slot = campaign_gameplay::entity_slot(entity);
-        const auto &entry = view->m_distributed_view->entities.entries[slot];
+        const auto &entry = view->m_distributed_view->entities.m_entity_data[slot];
         if (entry.entity_index != entity || entry.state != _replication_entity_view_state_active) continue;
         auto &history = peer.motion[slot];
         history.observe(entity, now, o->parent_object_index);

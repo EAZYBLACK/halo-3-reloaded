@@ -205,7 +205,7 @@ extern "C" c_simulation_player *simulation_world_find_player_by_machine(
         for (long i = 0; i < 16; i++) {
             if (world->m_players[i].m_player_index != -1) {
                 player_datum *datum = datum_get<player_datum>(player_data, world->m_players[i].m_player_datum_index);
-                if (datum->machine_index == machine_index && datum->user_index == user_index) {
+                if (datum->machine_index == machine_index && datum->machine_user_index == user_index) {
                     result = &world->m_players[i];
                     break;
                 }
@@ -219,7 +219,7 @@ static __forceinline void simulation_world_free_network_memory(void *allocation)
 {
     c_rockall_heap *heap = network_shared_memory_globals.heap;
     heap->m_rockall_front_end->Delete(allocation, -1);
-    heap->m_allocation_count--;
+    heap->m_extant_allocation_count--;
 }
 
 // @address 0x3d31a8 ?reset_world@c_simulation_world@@QAAXXZ
@@ -533,9 +533,9 @@ extern "C" long simulation_world_synchronous_authority_get_maximum_updates(c_sim
                         if (tr11 != -1) {
                             c_network_observer::s_channel_observer *channel = &tr7->m_observer->m_channel_observers[tr11];
                             if (channel->channel.get_state() == _network_channel_state_connected) {
-                                tr10 = channel->message_type_flags;
+                                tr10 = channel->message_backlog_mask;
                                 if ((tr10 & (1ui64 << _network_message_type_synchronous_update)) == 0) {
-                                    channel->message_type_flags = tr10 | (1i64 << _network_message_type_synchronous_update);
+                                    channel->message_backlog_mask = tr10 | (1i64 << _network_message_type_synchronous_update);
                                 }
                             }
                         }
@@ -659,7 +659,7 @@ extern "C" int simulation_world_handle_synchronous_playback_control(c_simulation
         if (mode == 1) {
             bool game_ready = false;
             game_globals_storage *game = tls_game_globals();
-            if (game != 0 && game->in_progress != 0 && game->initializing == 0 && game->map_active != 0)
+            if (game != 0 && game->game_in_progress != 0 && game->initializing == 0 && game->map_active != 0)
                 game_ready = true;
             if (game_ready && game_is_playback() && !game_is_film_playback_active())
                 saved_film_manager_end_film_internal();
@@ -723,7 +723,7 @@ void c_simulation_world::distributed_authority_dispatch_actor_control(unsigned l
             while (iterator_next(&iterator, &view)) {
                 c_replication_control_view *control_view = &view->m_distributed_view->control;
                 if (control_view != 0) {
-                    control_view->m_motions[control_index] = motion;
+                    control_view->m_motion[control_index] = motion;
                     unsigned long pending_mask = control_view->m_motion_available_send;
                     control_view->m_motion_available_send = pending_mask | (1 << control_index);
                 }
@@ -1863,14 +1863,14 @@ static __forceinline void simulation_world_input_begin_writing(c_bitstream *stre
 {
     stream->m_data_size_alignment = 1;
     stream->m_state = 1;
-    stream->m_current.current_stream_bit_position = 0;
-    stream->m_current.current_memory_bit_position = 0;
+    stream->m_bitstream_data.current_stream_bit_position = 0;
+    stream->m_bitstream_data.current_memory_bit_position = 0;
     stream->m_position_stack_depth = 0;
     stream->m_data_error_detected = false;
-    stream->m_current.next_data = stream->m_data;
+    stream->m_bitstream_data.next_data = stream->m_data;
     stream->m_potential_bit_position = 0;
-    stream->m_current.window = 0;
-    stream->m_current.window_bits_used = 0;
+    stream->m_bitstream_data.window = 0;
+    stream->m_bitstream_data.window_bits_used = 0;
     stream->m_number_of_bits_rewound = 0;
     stream->m_number_of_position_resets = 0;
 }
@@ -1891,11 +1891,11 @@ void c_simulation_player::handle_local_input(const player_action *action, unsign
         if (control) {
             long control_index = player->m_player_index;
             if (motion_valid) {
-                control->m_motions[control_index] = motion;
+                control->m_motion[control_index] = motion;
                 control->m_motion_available_send |= 1 << control_index;
             }
             if (player->m_player_type == 1 && prediction_valid) {
-                control->m_predictions[control_index] = prediction;
+                control->m_prediction[control_index] = prediction;
                 control->m_prediction_available_send |= 1 << control_index;
             }
         }
@@ -2153,7 +2153,7 @@ extern "C" void simulation_world_update_authority_active(c_simulation_world *wor
                                 while (player != -1)
                                 {
                                     if (membership->get_player(player)->peer_index == peer)
-                                        player_mask |= membership->get_player(player)->configuration.client.ban_flags;
+                                        player_mask |= membership->get_player(player)->player_data.client.ban_flags;
                                     player = membership->get_next_player(player);
                                 }
                             }
@@ -2435,8 +2435,8 @@ void c_simulation_world::apply_simulation_queue(const c_simulation_queue *simula
 static __forceinline bool simulation_world_distributed_join_initiate(c_simulation_view *view)
 {
     s_simulation_distributed_view *distributed_view = view->m_distributed_view;
-    distributed_view->entities.replication_start_time = network_time_get();
-    distributed_view->entities.replicating = true;
+    distributed_view->entities.m_replication_start_time = network_time_get();
+    distributed_view->entities.m_replicating = true;
     return true;
 }
 

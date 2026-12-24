@@ -13,7 +13,7 @@ class c_weapon_type;
 
 struct s_animation_entry { long name; c_animation_id animation; };
 struct s_animation_damage_entry { long name; s_tag_block directions; };
-struct s_animation_damage_direction { s_tag_block regions; };
+struct s_animation_damage_direction { s_tag_block region; };
 
 struct s_vehicle_suspension {
     long name;
@@ -69,8 +69,8 @@ public:
         if (entry && direction >= 0 && direction < entry->directions.count) {
             const s_animation_damage_direction *damage_direction =
                 animation_definitions_tag_block_get_element<s_animation_damage_direction>(&entry->directions, direction);
-            if (region >= 0 && region < damage_direction->regions.count) {
-                const c_animation_id *animation = animation_definitions_tag_block_get_element<c_animation_id>(&damage_direction->regions, region);
+            if (region >= 0 && region < damage_direction->region.count) {
+                const c_animation_id *animation = animation_definitions_tag_block_get_element<c_animation_id>(&damage_direction->region, region);
                 result = *animation;
             }
         }
@@ -111,7 +111,7 @@ class c_model_animation
 public:
     float get_playback_ratio_from_frame_position(float frame) const;
     float get_frame_position_from_playback_ratio(float fraction) const;
-    __forceinline short get_loop_frame_index() const { return loop_frame_index; }
+    __forceinline short get_loop_frame_index() const { return private_loop_frame_index; }
     __forceinline short get_frame_count() const { return frame_count; }
     __forceinline float get_last_frame_index() const { return (float)(frame_count - 1); }
 
@@ -142,9 +142,9 @@ public:
 
     long name;
     float weight;
-    short loop_frame_index;
+    short private_loop_frame_index;
     unsigned short playback_flags;
-    char blend_screen;
+    char blend_screen_index;
     signed char desired_compression_setting;
     signed char current_compression_setting;
     unsigned char node_count;
@@ -157,16 +157,16 @@ public:
     unsigned long production_checksum;
     unsigned short importer_version;
     unsigned short compressor_version;
-    unsigned short parent_animation_index;
+    unsigned short runtime_parent_animation_index;
     unsigned short next_animation_index;
-    short resource_group;
-    short resource_group_member;
+    short resource_group_index;
+    short resource_group_member_index;
     c_typed_tag_block<s_frame_event> frame_events;
     s_tag_block sound_events;
     s_tag_block effect_events;
     s_tag_block dialogue_events;
-    c_typed_tag_block<s_object_space_correction> object_space_corrections;
-    c_typed_tag_block<s_foot_tracking_foot> feet;
+    c_typed_tag_block<s_object_space_correction> object_space_nodes;
+    c_typed_tag_block<s_foot_tracking_foot> foot_tracking_data;
     real_vector3d movement_heading;
     float average_translation_magnitude;
     float average_pivot_magnitude;

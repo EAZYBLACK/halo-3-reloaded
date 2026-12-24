@@ -348,9 +348,9 @@ static __forceinline long gui_terminal_impulse_sound_new(long sound_index, float
     parameters.source.gain_db = 0;
     parameters.object_index = -1;
     parameters.playback_designator = -1;
-    parameters.tracking_data = 0;
+    parameters.attachment_data = 0;
     parameters.tracker = 0;
-    parameters.permutation = 0;
+    parameters.deterministic_permutation = 0;
     return game_sound_impulse_new_internal(sound_index, &parameters);
 }
 
@@ -798,12 +798,12 @@ void c_load_start_menu_pane_message::apply_initial_state(c_gui_screen_widget *sc
     c_start_menu_pane_screen_widget *pane = static_cast<c_start_menu_pane_screen_widget *>(screen_widget);
     float rotation = m_appearance_camera_yaw;
     float translation = m_appearance_camera_zoom;
-    pane->m_owner_player_identifier = m_owner_player_id;
-    pane->m_target_player_identifier = m_target_player_id;
-    pane->m_target_xuid = m_target_player_xuid;
+    pane->m_owner_player_id = m_owner_player_id;
+    pane->m_target_player_id = m_target_player_id;
+    pane->m_target_player_xuid = m_target_player_xuid;
     pane->m_service_record_identity = m_service_record_identity;
-    pane->m_translation = translation;
-    pane->m_rotation = rotation;
+    pane->m_appearance_camera_zoom = translation;
+    pane->m_appearance_camera_yaw = rotation;
 }
 
 void c_gui_screen_terminal::update(unsigned long current_milliseconds)

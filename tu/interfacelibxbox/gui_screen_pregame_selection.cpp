@@ -184,14 +184,14 @@ c_gui_screen_pregame_selection::c_gui_screen_pregame_selection(long name) :
     m_progress_dialog_show_time_milliseconds(0)
 {
     memset(&m_autosave_queue_source_file, 0, sizeof(m_autosave_queue_source_file));
-    m_virtual_keyboard_task = ::c_virtual_keyboard_task::get_instance(
+    m_keyboard_task = ::c_virtual_keyboard_task::get_instance(
         "..\\interface\\gui_screens\\pregame_lobby\\gui_screen_pregame_selection.cpp" /* __FILE__ */, 60,
         (e_controller_index)(long)k_no_controller, (wchar_t const *)(0), (wchar_t const *)(0), (wchar_t const *)(0), 256, 0);
-    memset(m_keyboard_text, 0, sizeof(m_keyboard_text));
-    m_pending_name_edit = 0;
-    m_pending_description_edit = 0;
-    m_content_type = -1;
-    m_network_join_busy = 0;
+    memset(m_virtual_keyboard_results_buffer, 0, sizeof(m_virtual_keyboard_results_buffer));
+    m_edit_title_in_progress = 0;
+    m_edit_description_in_progress = 0;
+    m_edit_title_game_content_type = -1;
+    m_last_was_enumerating = 0;
 }
 
 // @address 0x4df9a8 ?initialize@c_gui_screen_pregame_selection@@UAAXXZ
@@ -505,7 +505,7 @@ void c_gui_screen_pregame_selection::begin_selected_item_text_edit(e_controller_
     if (asynchronous_operation_in_progress()) {
         return;
     }
-    if (m_virtual_keyboard_task == 0 || m_virtual_keyboard_task->busy()) {
+    if (m_keyboard_task == 0 || m_keyboard_task->busy()) {
         return;
     }
     if (!content_catalogue_has_storage_device(&content_catalogues().catalogues[(controller_index * 0x9d0) / 0x9d0])) {
@@ -531,22 +531,22 @@ void c_gui_screen_pregame_selection::begin_selected_item_text_edit(e_controller_
     }
     get_string_by_string_id(title_id, &title);
     get_string_by_string_id(description_id, &description);
-    m_virtual_keyboard_task->set_controller_index(controller_index);
-    m_virtual_keyboard_task->set_default_text(default_text.m_string);
-    m_virtual_keyboard_task->set_title_text(title.m_string);
-    m_virtual_keyboard_task->set_description_text(description.m_string);
-    m_virtual_keyboard_task->set_maximum_input_characters(maximum_input_characters);
-    m_virtual_keyboard_task->set_character_flags(0x4001);
+    m_keyboard_task->set_controller_index(controller_index);
+    m_keyboard_task->set_default_text(default_text.m_string);
+    m_keyboard_task->set_title_text(title.m_string);
+    m_keyboard_task->set_description_text(description.m_string);
+    m_keyboard_task->set_maximum_input_characters(maximum_input_characters);
+    m_keyboard_task->set_character_flags(0x4001);
     m_keyboard_text_length = 0;
-    if (overlapped_task_start_internal(m_virtual_keyboard_task,
+    if (overlapped_task_start_internal(m_keyboard_task,
         "..\\interface\\gui_screens\\pregame_lobby\\gui_screen_pregame_selection.cpp" /* __FILE__ */, 0x663)) {
         if (edit_name) {
-            m_pending_name_edit = true;
+            m_edit_title_in_progress = true;
         } else if (edit_description) {
-            m_pending_description_edit = true;
+            m_edit_description_in_progress = true;
         }
     } else {
-        m_virtual_keyboard_task->reset();
+        m_keyboard_task->reset();
     }
 }
 
@@ -657,7 +657,7 @@ __forceinline c_gui_map_category_datasource::c_gui_map_category_datasource(const
     m_recent_item_name(title), m_recent_item_description(description),
     m_file_share_name(default_title), m_file_share_description(default_description)
 {
-    m_item_count = 0;
+    m_map_count = 0;
 }
 
 __forceinline c_gui_game_variant_category_datasource::c_gui_game_variant_category_datasource(
@@ -1203,12 +1203,12 @@ extern "C" void gui_screen_pregame_selection_update_async_tasks(c_gui_screen_pre
     if (network_join_is_busy() && (screen->m_selection_type == 2 || screen->m_selection_type == 3 || screen->m_selection_type == 5))
         blocked = true;
     if (blocked) {
-        if (!screen->m_network_join_busy) {
+        if (!screen->m_last_was_enumerating) {
             if ((unsigned long)screen->m_progress_dialog_start_time_milliseconds == 0)
                 screen->m_progress_dialog_start_time_milliseconds = gui_screen_pregame_selection_clock_now();
             screen->m_progress_title = _string_id_pregame_selection_enumeration_in_progress_title;
             screen->m_progress_message = _string_id_pregame_selection_enumeration_in_progress_message;
-            screen->m_network_join_busy = network_join_is_busy();
+            screen->m_last_was_enumerating = network_join_is_busy();
             return;
         }
     } else if (screen->m_delete_file_async_task_id != -1) {
@@ -1223,7 +1223,7 @@ extern "C" void gui_screen_pregame_selection_update_async_tasks(c_gui_screen_pre
                     (screen)
                         ->transfer_focus_to_list(list,
                             (list)->get_element_handle_from_list_item_index(index), true, false);
-                    screen->m_network_join_busy = network_join_is_busy();
+                    screen->m_last_was_enumerating = network_join_is_busy();
                     return;
                 }
             }
@@ -1236,31 +1236,31 @@ extern "C" void gui_screen_pregame_selection_update_async_tasks(c_gui_screen_pre
             screen->restore_focus_to_selected_category();
             if (list && element_handle != -1) {
                 (screen)->transfer_focus_to_list(list, element_handle, false, false);
-                screen->m_network_join_busy = network_join_is_busy();
+                screen->m_last_was_enumerating = network_join_is_busy();
                 return;
             }
         }
-    } else if (screen->m_pending_name_edit) {
-        c_virtual_keyboard_task *task = screen->m_virtual_keyboard_task;
+    } else if (screen->m_edit_title_in_progress) {
+        c_virtual_keyboard_task *task = screen->m_keyboard_task;
         bool finished = false;
         if (task) {
             if (!task->busy()) {
                 finished = true;
-                if (screen->m_virtual_keyboard_task->get_task_state() == _overlapped_task_state_success) {
+                if (screen->m_keyboard_task->get_task_state() == _overlapped_task_state_success) {
                     c_content_catalogue *catalogue = &content_catalogues().catalogues[screen->get_any_responding_controller()];
                     wchar_t name[256];
-                    ((c_static_wchar_string<256> *)name)->set(screen->m_virtual_keyboard_task->get_keyboard_results());
+                    ((c_static_wchar_string<256> *)name)->set(screen->m_keyboard_task->get_keyboard_results());
                     content_catalogue_trim_whitespace((unsigned short *)name);
                     if (content_catalogue_has_storage_device(catalogue)) {
                         e_controller_index controller = screen->get_any_responding_controller();
-                        if (content_catalogue_verify_name_or_show_error(catalogue, controller, name, screen->m_content_type)) {
-                            ustrnzcpy(screen->m_keyboard_text, name, 256);
-                            screen->begin_saved_game_file_save_changes(screen->m_virtual_keyboard_task->get_controller_index(), screen->m_keyboard_text, 0);
+                        if (content_catalogue_verify_name_or_show_error(catalogue, controller, name, screen->m_edit_title_game_content_type)) {
+                            ustrnzcpy(screen->m_virtual_keyboard_results_buffer, name, 256);
+                            screen->begin_saved_game_file_save_changes(screen->m_keyboard_task->get_controller_index(), screen->m_virtual_keyboard_results_buffer, 0);
                         }
                     }
                 }
-                screen->m_virtual_keyboard_task->reset();
-                screen->m_virtual_keyboard_task->set_controller_index(k_no_controller);
+                screen->m_keyboard_task->reset();
+                screen->m_keyboard_task->set_controller_index(k_no_controller);
             }
         } else {
             e_controller_index controller_index = screen->get_any_responding_controller();
@@ -1268,22 +1268,22 @@ extern "C" void gui_screen_pregame_selection_update_async_tasks(c_gui_screen_pre
             finished = true;
         }
         if (finished) {
-            screen->m_pending_name_edit = false;
-            screen->m_network_join_busy = network_join_is_busy();
+            screen->m_edit_title_in_progress = false;
+            screen->m_last_was_enumerating = network_join_is_busy();
             return;
         }
-    } else if (screen->m_pending_description_edit) {
-        c_virtual_keyboard_task *task = screen->m_virtual_keyboard_task;
+    } else if (screen->m_edit_description_in_progress) {
+        c_virtual_keyboard_task *task = screen->m_keyboard_task;
         bool finished = false;
         if (task) {
             if (!task->busy()) {
                 finished = true;
-                if (screen->m_virtual_keyboard_task->get_task_state() == _overlapped_task_state_success) {
-                    ustrnzcpy_inline(screen->m_keyboard_text, task->get_keyboard_results(), 256);
-                    screen->begin_saved_game_file_save_changes(screen->m_virtual_keyboard_task->get_controller_index(), 0, screen->m_keyboard_text);
+                if (screen->m_keyboard_task->get_task_state() == _overlapped_task_state_success) {
+                    ustrnzcpy_inline(screen->m_virtual_keyboard_results_buffer, task->get_keyboard_results(), 256);
+                    screen->begin_saved_game_file_save_changes(screen->m_keyboard_task->get_controller_index(), 0, screen->m_virtual_keyboard_results_buffer);
                 }
-                screen->m_virtual_keyboard_task->reset();
-                screen->m_virtual_keyboard_task->set_controller_index(k_no_controller);
+                screen->m_keyboard_task->reset();
+                screen->m_keyboard_task->set_controller_index(k_no_controller);
             }
         } else {
             e_controller_index controller_index = screen->get_any_responding_controller();
@@ -1291,8 +1291,8 @@ extern "C" void gui_screen_pregame_selection_update_async_tasks(c_gui_screen_pre
             finished = true;
         }
         if (finished) {
-            screen->m_pending_description_edit = false;
-            screen->m_network_join_busy = network_join_is_busy();
+            screen->m_edit_description_in_progress = false;
+            screen->m_last_was_enumerating = network_join_is_busy();
             return;
         }
     } else if (screen->m_copy_to_autosave_task != -1) {
@@ -1300,13 +1300,13 @@ extern "C" void gui_screen_pregame_selection_update_async_tasks(c_gui_screen_pre
             if (screen->m_async_task_success.peek() == 0)
                 screen->post_error_for_save_game_item_failure();
             screen->m_copy_to_autosave_task = -1;
-            screen->m_network_join_busy = network_join_is_busy();
+            screen->m_last_was_enumerating = network_join_is_busy();
             return;
         }
     } else {
         screen->dispose_progress_ui(false);
     }
-    screen->m_network_join_busy = network_join_is_busy();
+    screen->m_last_was_enumerating = network_join_is_busy();
 }
 
 // @address 0x4e1c90 ?handle_controller_input_message@c_gui_screen_pregame_selection@@UAA_NPBVc_controller_input_message@@@Z
@@ -1356,7 +1356,7 @@ bool c_gui_screen_pregame_selection::handle_controller_input_message(const c_con
                                 : _string_id_pregame_selection_item_options;
                             item->get_metadata(&metadata);
                             saved_game_item_metadata_set(&dialog_compact, &metadata);
-                            m_content_type = saved_game_file_type_to_game_content_type((e_saved_game_file_type)dialog_compact.file_type);
+                            m_edit_title_game_content_type = saved_game_file_type_to_game_content_type((e_saved_game_file_type)dialog_compact.file_type);
                             e_controller_index controller = message->get_controller();
                             void *storage = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
                             if (storage) {
@@ -1424,8 +1424,8 @@ static __forceinline c_gui_pregame_setup_manager *gui_screen_pregame_selection_s
 static __forceinline unsigned __int64 gui_screen_pregame_selection_controller_get_player_xuid(const c_controller_interface *controller)
 {
     unsigned __int64 xuid = 0;
-    if (controller->user_index >= 0 && controller->user_index < 4)
-        xuid = g_network_session_interface_local_users[controller->user_index].xuid;
+    if (controller->m_user_index >= 0 && controller->m_user_index < 4)
+        xuid = g_network_session_interface_local_users[controller->m_user_index].xuid;
     return xuid;
 }
 

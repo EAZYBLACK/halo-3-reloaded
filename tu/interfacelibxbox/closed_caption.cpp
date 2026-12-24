@@ -23,7 +23,7 @@ namespace {
 static __forceinline void closed_caption_reset() {
     g_closed_caption_globals.font = 9;
     g_closed_caption_globals.justification = 0;
-    memset(g_closed_caption_globals.captions, 0, sizeof(g_closed_caption_globals.captions));
+    memset(g_closed_caption_globals.entries, 0, sizeof(g_closed_caption_globals.entries));
 }
 }
 // @address 0x1a1468 ?draw_string_get_line_height@@YAFPAVc_draw_string@@@Z
@@ -32,7 +32,7 @@ short draw_string_get_line_height(c_draw_string *draw) {
     int line_height = 10;
     if (header != 0)
         line_height = header->ascending_height + header->descending_height + header->leading_height;
-    return (short)(draw->m_display_scale * draw->m_scale * (float)line_height);
+    return (short)(draw->m_display_resolution_scale_adjustment * draw->m_scale * (float)line_height);
 }
 // @address 0x4881b8 ?closed_caption_initialize@@YAXXZ
 void closed_caption_initialize() {
@@ -52,10 +52,10 @@ void closed_caption_dispose_from_old_map() {
 }
 // @address 0x4881e0 ?closed_caption_scroll_one_entry@@YAXXZ
 void closed_caption_scroll_one_entry() {
-    memmove(&g_closed_caption_globals.captions[0], &g_closed_caption_globals.captions[1], 4 * sizeof(s_closed_caption_entry));
-    memset(&g_closed_caption_globals.captions[4], 0, sizeof(s_closed_caption_entry));
+    memmove(&g_closed_caption_globals.entries[0], &g_closed_caption_globals.entries[1], 4 * sizeof(s_closed_caption_entry));
+    memset(&g_closed_caption_globals.entries[4], 0, sizeof(s_closed_caption_entry));
     for (unsigned int i = 0; i < 5; i++) {
-        g_closed_caption_globals.captions[i].vertical_position = 0;
+        g_closed_caption_globals.entries[i].vertical_position = 0;
     }
 }
 
@@ -111,7 +111,7 @@ void closed_caption_render()
     bounds.x1=(short)(bounds.x1-(caption_width>>1));
     for (unsigned long i = 0; i < 5; ++i)
     {
-        s_closed_caption_entry *entry = &g_closed_caption_globals.captions[i];
+        s_closed_caption_entry *entry = &g_closed_caption_globals.entries[i];
         if (entry->flags & 1)
         {
             if (overflow) { closed_caption_scroll_one_entry(); break; }

@@ -88,8 +88,8 @@ static __forceinline bool object_name_traversable(long name_index)
   bool result = true;
   if (name_index >= 0 && name_index < global_scenario->machines.count) {
     s_object_globals *list = tls_object_runtime_globals();
-    if (list->first_name_index[7] != -1) {
-      long object_index = list->object_indices[list->first_name_index[7] + name_index];
+    if (list->scenario_object_to_object_index_type_start_index[7] != -1) {
+      long object_index = list->scenario_object_to_object_index[list->scenario_object_to_object_index_type_start_index[7] + name_index];
       if (object_index != -1) {
         s_machine_datum *object = (s_machine_datum *)object_get_and_verify_type(object_index, NONE);
 #if defined(_XBOX) && !defined(__clang__)
@@ -211,13 +211,13 @@ bool pathfinding_find_seam_link(short structure_bsp_index, long marker_index, sh
     bool result = false;
     short active_mask = (short)g_active_structure_bsp_mask;
     if (marker->type == 9) {
-        for (short i = 0; i < scenario->structure_bsps.count; i++) {
+        for (short i = 0; i < scenario->structure_bsp_references.count; i++) {
             if (i != structure_bsp_index && (active_mask & (1 << i)) != 0) {
                 pathfinding_data *other = (pathfinding_data *)pathfinding_data_get(i);
                 if (other) {
                     long group_index = marker->jump.data[0];
-                    if (group_index >= 0 && group_index < other->seam_link_indices.count) {
-                        s_tag_block *group = &((s_tag_block *)other->seam_link_indices.address)[marker->jump.data[0]];
+                    if (group_index >= 0 && group_index < other->seams.count) {
+                        s_tag_block *group = &((s_tag_block *)other->seams.address)[marker->jump.data[0]];
                         long element_index = marker->jump.data[1];
                         if (element_index >= 0 && element_index < group->count) {
                             long *element = &((long *)group->address)[element_index];
@@ -248,7 +248,7 @@ bool pathfinding_find_seam_link(short structure_bsp_index, long marker_index, sh
 long pathfinding_find_jump_seam(pathfinding_data *exclude_data, short seam_index, float distance, short *out_structure_bsp_index)
 {
     long jump_index = -1;
-    long structure_bsp_count = global_scenario->structure_bsps.count;
+    long structure_bsp_count = global_scenario->structure_bsp_references.count;
     for (short structure_bsp_index = 0; structure_bsp_index < structure_bsp_count; structure_bsp_index++)
     {
         if (structure_bsp_is_active(structure_bsp_index))
@@ -256,9 +256,9 @@ long pathfinding_find_jump_seam(pathfinding_data *exclude_data, short seam_index
             pathfinding_data *data = pathfinding_data_get(structure_bsp_index);
             if (data && data != exclude_data)
             {
-                for (short seam = 0; seam < data->seams.count; seam++)
+                for (short seam = 0; seam < data->jump_seams.count; seam++)
                 {
-                    s_jump_seam *jump_seam = (s_jump_seam *)tag_block_get_element_with_size(&data->seams, seam,
+                    s_jump_seam *jump_seam = (s_jump_seam *)tag_block_get_element_with_size(&data->jump_seams, seam,
                         sizeof(s_jump_seam));
                     if (jump_seam->user_jump_index == seam_index)
                     {
@@ -320,7 +320,7 @@ static __forceinline float ai_hint_definitions_jump_velocity(short type)
 {
   float velocity = 0.0f;
   if (type >= 0 && type < 6 && global_game_globals != 0 && global_game_globals->ai_globals.count() > 0)
-    velocity = TAG_BLOCK_GET_ELEMENT(&global_game_globals->ai_globals, 0, s_ai_globals_definition)->jump_velocities[type];
+    velocity = TAG_BLOCK_GET_ELEMENT(&global_game_globals->ai_globals, 0, s_ai_globals_definition)->jump_speeds[type];
   return velocity;
 }
 
@@ -328,7 +328,7 @@ static __forceinline float ai_hint_definitions_max_jump_down_height(short type)
 {
   float height = 0.0f;
   if (type >= 0 && type < 6 && global_game_globals != 0 && global_game_globals->ai_globals.count() > 0)
-    height = TAG_BLOCK_GET_ELEMENT(&global_game_globals->ai_globals, 0, s_ai_globals_definition)->max_jump_down_heights[type];
+    height = TAG_BLOCK_GET_ELEMENT(&global_game_globals->ai_globals, 0, s_ai_globals_definition)->jump_down_heights[type];
   return height;
 }
 
@@ -362,16 +362,16 @@ bool ai_hint_test_jump(union real_point3d * start, union real_point3d * start2, 
 // @address 0x543cf0 ?ai_hint_find_closest_point@@YA_NPAUobject_marker@@PBTreal_point3d@@MPAT2@@Z
 bool ai_hint_find_closest_point(object_marker *marker, const real_point3d *point, float radius, real_point3d *closest_point)
 {
-    if (marker->length > 0.0f)
+    if (marker->radius > 0.0f)
     {
         real_vector3d vector;
         vector_from_points3d(&marker->matrix.position, point, &vector);
         float t = dot_product3d(&vector, &marker->matrix.up);
-        t = PIN(t, 0.0f, marker->length);
-        if (marker->length > 2.0f * radius)
-            t = PIN(t, radius, marker->length - radius);
+        t = PIN(t, 0.0f, marker->radius);
+        if (marker->radius > 2.0f * radius)
+            t = PIN(t, radius, marker->radius - radius);
         else
-            t = PIN(t, 0.0f, marker->length);
+            t = PIN(t, 0.0f, marker->radius);
         point_from_line3d(&marker->matrix.position, &marker->matrix.up, t, closest_point);
     }
     else
@@ -411,7 +411,7 @@ extern "C" bool ai_hint_find_hoist_marker(
             if (ai_hint_definitions_marker_valid(&markers[marker_index]))
             {
                 real_vector3d vector;
-                scale_vector3d(&markers[marker_index].matrix.up, markers[marker_index].length, &vector);
+                scale_vector3d(&markers[marker_index].matrix.up, markers[marker_index].radius, &vector);
                 float distance = point_to_line_distance_squared3d(&actor->position.body,
                     &markers[marker_index].matrix.position, &vector);
                 if (distance < best_distance)
@@ -440,7 +440,7 @@ extern "C" bool ai_hint_find_hoist_marker(
 long pathfinding_find_jump_seam(pathfinding_data *data, hint_jump_data *jump, const real_point3d *point,
     short *out_structure_bsp_index)
 {
-    s_jump_seam *seam = (s_jump_seam *)tag_block_get_element_with_size(&data->seams, (unsigned short)jump->data[1],
+    s_jump_seam *seam = (s_jump_seam *)tag_block_get_element_with_size(&data->jump_seams, (unsigned short)jump->data[1],
         sizeof(s_jump_seam));
     float distance = 0.0f;
     if (point && seam->jump_index_count > 0 && seam->length > 0.0001f)

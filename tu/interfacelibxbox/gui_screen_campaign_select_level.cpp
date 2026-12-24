@@ -125,7 +125,7 @@ static __forceinline bool gui_screen_campaign_select_level_insertion_unlocked(
         if (insertion_index >= 0 && insertion_index < 4)
         {
             long index = level_index * 4 + insertion_index;
-            unlocked = (profile->campaign.insertion_point_flags[index >> 5] & (1 << (index & 31))) != 0;
+            unlocked = (profile->m_campaign.insertion_point_flags[index >> 5] & (1 << (index & 31))) != 0;
         }
     return unlocked;
 }
@@ -152,7 +152,7 @@ short c_gui_campaign_insertion_datasource::set_campaign_level_id(long campaign_i
                 controller_index = next_controller(controller_index))
             {
                 s_controller *controller = controller_get(controller_index);
-                bool signed_in = ((const c_controller_interface *)controller)->is_signed_in_to_machine() || TEST_BIT16(controller->flags, 2);
+                bool signed_in = ((const c_controller_interface *)controller)->is_signed_in_to_machine() || TEST_BIT16(controller->m_state_flags, 2);
                 if (signed_in)
                 {
                     const c_player_profile_interface *profile = controller->get_player_profile_interface();
@@ -375,7 +375,7 @@ extern "C" void gui_screen_campaign_select_level_level_chosen_immediate(c_gui_sc
                     {
                         c_load_campaign_select_difficulty_screen_message *message = new (memory) c_load_campaign_select_difficulty_screen_message(
                             (e_controller_index)controller_index, screen->get_render_window(), screen->m_name,
-            1, campaign_id, map_id, profile->campaign.current_difficulty);
+            1, campaign_id, map_id, profile->m_campaign.current_difficulty);
                         message->set_parent_screen_index(screen->m_screen_index);
                         ::user_interface_messaging_post(message);
                     }
@@ -534,7 +534,7 @@ void c_gui_screen_campaign_select_level::update(unsigned long milliseconds)
                 short index = (short)handle;
                 bool bit = false;
                 if (index >= 0 && index < 32)
-                    bit = ((1 << (index & 31)) & profile->campaign.map_flags[index >> 5]) != 0;
+                    bit = ((1 << (index & 31)) & profile->m_campaign.map_flags[index >> 5]) != 0;
                 enabled = bit || (long)handle == 0;
             }
             item->set_enabled(enabled);
@@ -576,7 +576,7 @@ void c_gui_screen_campaign_select_level::update(unsigned long milliseconds)
                     bool visible = false;
                     if ((level == -1 || (level >= 0 && (unsigned long)level < 32)) && (unsigned long)difficulty <= 3)
                     {
-                        visible = (level != -1) ? ((profile->campaign.map_difficulties_completed[row][level] & (1 << difficulty)) != 0) : false;
+                        visible = (level != -1) ? ((profile->m_campaign.map_difficulties_completed[row][level] & (1 << difficulty)) != 0) : false;
                     }
                     icon->set_visible(visible);
                     ((c_gui_bitmap_widget *)icon)->set_sprite_frame(difficulty);
@@ -585,8 +585,8 @@ void c_gui_screen_campaign_select_level::update(unsigned long milliseconds)
         }
         c_gui_widget *date0 = screen->get_child_widget(_gui_text_widget, _campaign_select_level_string_solo_last_played);
         c_gui_widget *date1 = screen->get_child_widget(_gui_text_widget, _campaign_select_level_string_coop_last_played);
-        unsigned __int64 time0 = profile->campaign.last_campaign_played_time[0];
-        unsigned __int64 time1 = profile->campaign.last_campaign_played_time[1];
+        unsigned __int64 time0 = profile->m_campaign.last_campaign_played_time[0];
+        unsigned __int64 time1 = profile->m_campaign.last_campaign_played_time[1];
         c_static_wchar_string<1024> text;
         text.m_string[0] = 0;
         if (date0 != 0)

@@ -53,7 +53,7 @@ struct s_cache_file_runtime_interop_block
 struct s_cache_file_tag_resource_data
 {
     s_tag_reference owner_tag;
-    short salt;
+    short resource_handle_salt;
     signed char cache_file_build_time_type_index;
     char control_alignment_bits;
     long control_offset_offset;
@@ -61,7 +61,7 @@ struct s_cache_file_tag_resource_data
     long optional_control_offset_offset;
     unsigned short flags;
     short location_index;
-    s_cache_file_runtime_location root_address_fixup;
+    s_cache_file_runtime_location memory_layout;
     s_cache_file_runtime_block fixups;
     TAG_POINTER(void) fixups_definition;
     s_cache_file_runtime_interop_block interop_locations;
@@ -77,11 +77,11 @@ struct s_cache_file_resource_shared_file
 struct s_cache_file_tag_resource_cursor_source_slot;
 struct s_cache_file_resource_layout_table
 {
-    c_typed_tag_block<s_tag_persistent_identifier> codecs;
+    c_typed_tag_block<s_tag_persistent_identifier> codec_definitions;
     c_typed_tag_block<s_cache_file_resource_shared_file> shared_files;
-    c_typed_tag_block<long> pages;
-    c_typed_tag_block<s_cache_file_tag_resource_cursor_source_slot> sizes;
-    c_typed_tag_block<long> segments;
+    c_typed_tag_block<long> file_locations;
+    c_typed_tag_block<s_cache_file_tag_resource_cursor_source_slot> streaming_sublocation_tables;
+    c_typed_tag_block<long> default_locations;
 };
 // the 'play' tag
 struct s_cache_file_resource_layout_table_definition

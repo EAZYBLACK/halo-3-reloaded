@@ -25,14 +25,14 @@ struct style_definition
     short status_decay_option;
     short attitude;
     unsigned long control_flags;
-    s_style_flags style;
+    s_style_flags behavior_flags;
     c_typed_tag_block<long> special_movement;
     s_tag_block behavior_names;
 };
 
 typedef char style_definition_movement_offset[(offsetof(style_definition, special_movement) == 0x44) ? 1 : -1];
 
-typedef char style_definition_style_offset[(offsetof(style_definition, style) == 0x28) ? 1 : -1];
+typedef char behavior_flags_definition_behavior_flags_offset[(offsetof(style_definition, behavior_flags) == 0x28) ? 1 : -1];
 
 typedef char character_general_leader_distance_offset[(offsetof(character_general_properties, leader_distance) == 0xc) ? 1 : -1];
 

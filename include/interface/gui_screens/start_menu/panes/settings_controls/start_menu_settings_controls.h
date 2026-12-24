@@ -99,8 +99,8 @@ public:
     __forceinline c_start_menu_settings_controls(long name) : c_start_menu_pane_screen_widget(name)
     {
         m_automatic_button_key = _string_id_a_confirm_b_cancel;
-        m_translation = 0.0f;
-        m_rotation = 0.0f;
+        m_appearance_camera_zoom = 0.0f;
+        m_appearance_camera_yaw = 0.0f;
     }
     virtual ~c_start_menu_settings_controls() {}
 #if !defined(_XBOX) || defined(__clang__)
@@ -123,8 +123,8 @@ public:
     __forceinline c_start_menu_settings_voice(long name) : c_start_menu_pane_screen_widget(name)
     {
         m_automatic_button_key = _string_id_a_confirm_b_cancel;
-        m_translation = 0.0f;
-        m_rotation = 0.0f;
+        m_appearance_camera_zoom = 0.0f;
+        m_appearance_camera_yaw = 0.0f;
     }
     virtual void initialize();
     virtual void update(unsigned long current_milliseconds);
@@ -142,8 +142,8 @@ public:
     __forceinline c_start_menu_settings_film_autosave(long name) : c_start_menu_pane_screen_widget(name)
     {
         m_automatic_button_key = _string_id_a_confirm_b_cancel;
-        m_translation = 0.0f;
-        m_rotation = 0.0f;
+        m_appearance_camera_zoom = 0.0f;
+        m_appearance_camera_yaw = 0.0f;
     }
     virtual void initialize();
     virtual void initialize_datasource();

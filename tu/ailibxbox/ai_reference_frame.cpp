@@ -56,8 +56,8 @@ bool object_refresh_reference_frames(long object_index)
         scenario *globals = global_scenario;
         object_datum *object = object_get(object_index);
         bool set_flag = object->identifier.m_type == 12;
-        for (short index = 0; index < globals->object_reference_frames.count; index++) {
-            s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->object_reference_frames.address)[index];
+        for (short index = 0; index < globals->ai_reference_frames.count; index++) {
+            s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->ai_reference_frames.address)[index];
             if (attachment->identifier.is_equal(&object->identifier)) {
                 ai_reference_frame *state = &g_ai_reference_frame_data[index];
                 state->object_index = object_index;
@@ -102,8 +102,8 @@ static __forceinline short ai_reference_frame_find_by_node_index(const c_object_
 {
     const scenario *globals = global_scenario;
     short result = -1;
-    for (short index = 0; index < globals->object_reference_frames.count; index++) {
-        const s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->object_reference_frames.address)[index];
+    for (short index = 0; index < globals->ai_reference_frames.count; index++) {
+        const s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->ai_reference_frames.address)[index];
         if (attachment->identifier.is_equal(identifier) && attachment->node_index == node_index) {
             result = index;
             break;
@@ -123,9 +123,9 @@ bool ai_reference_frame_transform_point(short index, const real_point3d *point, 
     bool transformed = false;
     scenario *globals = global_scenario;
 
-    if (index >= 0 && index < globals->object_reference_frames.count) {
+    if (index >= 0 && index < globals->ai_reference_frames.count) {
         ai_reference_frame *reference_frame = &g_ai_reference_frame_data[index];
-        s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->object_reference_frames.address)[index];
+        s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->ai_reference_frames.address)[index];
         if (reference_frame->object_index != -1) {
             int node_index = attachment->node_index;
             object_datum *object = object_get(reference_frame->object_index);
@@ -249,9 +249,9 @@ bool ai_reference_frame_transform_vector(short index, const real_vector3d *vecto
     bool transformed = false;
     scenario *globals = global_scenario;
 
-    if (index >= 0 && index < globals->object_reference_frames.count) {
+    if (index >= 0 && index < globals->ai_reference_frames.count) {
         ai_reference_frame *reference_frame = &g_ai_reference_frame_data[index];
-        s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->object_reference_frames.address)[index];
+        s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->ai_reference_frames.address)[index];
         if (reference_frame->object_index != -1) {
             int node_index = attachment->node_index;
             object_datum *object = object_get(reference_frame->object_index);
@@ -281,9 +281,9 @@ bool ai_reference_frame_inverse_transform_vector(short index, const real_vector3
     bool transformed = false;
     scenario *globals = global_scenario;
 
-    if (index >= 0 && index < globals->object_reference_frames.count) {
+    if (index >= 0 && index < globals->ai_reference_frames.count) {
         ai_reference_frame *reference_frame = &g_ai_reference_frame_data[index];
-        s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->object_reference_frames.address)[index];
+        s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->ai_reference_frames.address)[index];
         if (reference_frame->object_index != -1) {
             int node_index = attachment->node_index;
             object_datum *object = object_get(reference_frame->object_index);
@@ -338,9 +338,9 @@ bool ai_reference_frame_inverse_transform_point(short index, const real_point3d 
     bool transformed = false;
     scenario *globals = global_scenario;
 
-    if (index >= 0 && index < globals->object_reference_frames.count) {
+    if (index >= 0 && index < globals->ai_reference_frames.count) {
         ai_reference_frame *reference_frame = &g_ai_reference_frame_data[index];
-        s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->object_reference_frames.address)[index];
+        s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->ai_reference_frames.address)[index];
         if (reference_frame->object_index != -1) {
             int node_index = attachment->node_index;
             object_datum *object = object_get(reference_frame->object_index);

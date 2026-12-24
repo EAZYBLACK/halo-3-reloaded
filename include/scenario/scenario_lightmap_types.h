@@ -22,12 +22,12 @@ struct s_scenario_lightmap_bsp_data
 {
     unsigned short flags;
     short bsp_reference_index;
-    long structure_checksum;
+    long structure_bsp_import_checksum;
     s_lightmap_luminance_scale coefficients_map_scale[9];
     s_tag_reference lightprobe_textures_bitmap_group_reference;
-    s_tag_reference dominant_light_bitmap;
+    s_tag_reference dominant_light_intensity_bitmap_group_reference;
     s_tag_block bsp_pervertex_blocks;
-    s_tag_block cluster_static_per_vertex_lighting;
+    s_tag_block clusters;
     s_tag_block instances;
     s_tag_block single_probes;
     s_render_geometry imported_geometry;

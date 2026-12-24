@@ -559,7 +559,7 @@ extern "C" long user_interface_get_player_appearance_biped(const s_player_appear
                                 datum_index_to_absolute_index(biped->unit.actor_index) * sizeof(actor_datum));
                             if (actor->squad_index != NONE && actor->fire_team_index != NONE && actor->starting_location_index != NONE)
                             {
-                                const squad_definition *squad = &((const squad_definition *)global_scenario->squads.address)[
+                                const squad_definition *squad = &((const squad_definition *)global_scenario->ai_squads.address)[
                                     datum_index_to_absolute_index(actor->squad_index)];
                                 const fire_team_definition *cell = &((const fire_team_definition *)squad->fire_team_block.address)[actor->fire_team_index];
                                 const actor_starting_location_definition *starting_location = &(
@@ -592,9 +592,9 @@ void user_interface_update_main_menu_character_model(const s_player_appearance *
             {
                 const s_scenario_object *scenario_object = 0;
                 object_type_definition *definition = object_type_definitions[_object_type_biped];
-                s_tag_block *datums = (s_tag_block *)((char *)scenario + definition->scenario_datums_offset);
+                s_tag_block *datums = (s_tag_block *)((char *)scenario + definition->placement_tag_block_offset);
                 if (placement_index >= 0 && placement_index < datums->count)
-                    scenario_object = (const s_scenario_object *)((char *)datums->address + definition->scenario_datum_size * placement_index);
+                    scenario_object = (const s_scenario_object *)((char *)datums->address + definition->placement_tag_block_element_size * placement_index);
                 long palette_offset = definition->palette_tag_block_offset;
                 object_placement_data placement;
                 if (object_placement_data_new_from_scenario_object(
@@ -811,7 +811,7 @@ extern "C" void user_interface_build_local_machine_and_players(
             game_player_options *player = &local_players[player_count++];
             player->valid = true;
             memcpy(&player->machine_identifier, local_machine_identifier, sizeof(s_machine_identifier));
-            player->user_index = (short)(unsigned short)g_controller_globals.controllers[controller_index].user_index;
+            player->user_index = (short)(unsigned short)g_controller_globals.controllers[controller_index].m_user_index;
             player->controller_index = controller_index;
             ::user_interface_controller_get_player_configuration((e_controller_index)controller_index,
                 &player->player_identifier, &player->configuration);

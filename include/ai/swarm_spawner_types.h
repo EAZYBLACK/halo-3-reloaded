@@ -10,11 +10,11 @@ struct s_swarm_spawner {
     short ticks_until_next_creation;
     short flags;
     short pad0a;
-    long definition_index;
+    long character_definition_index;
     long object_index;
-    long marker_name;
+    long marker;
     union {
-        real_matrix4x3 matrix;
+        real_matrix4x3 local_transform;
         struct { float matrix_scale; real_vector3d facing, left, up; real_point3d position; };
     };
     short node_index;
@@ -40,7 +40,7 @@ struct s_swarm_spawner_reference {
 };
 
 
-typedef char swarm_spawner_matrix_offset[(offsetof(s_swarm_spawner, matrix) == 0x18) ? 1 : -1];
+typedef char swarm_spawner_local_transform_offset[(offsetof(s_swarm_spawner, local_transform) == 0x18) ? 1 : -1];
 typedef char swarm_spawner_parameters_offset[(offsetof(s_swarm_spawner, spawn_parameters) == 0x50) ? 1 : -1];
 
 #endif

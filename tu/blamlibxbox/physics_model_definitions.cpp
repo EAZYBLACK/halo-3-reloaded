@@ -245,10 +245,10 @@ phys_shape *physics_model_get_shape_from_type_and_index(const s_physics_model_de
     switch (shape_type) {
     case _physics_model_shape_type_sphere: shape = (phys_shape *)model->spheres[shape_index].shape; break;
     case _physics_model_shape_type_multi_sphere: shape = (phys_shape *)model->multi_spheres[shape_index].shape; break;
-    case _physics_model_shape_type_capsule: shape = (phys_shape *)model->capsules[shape_index].shape; break;
+    case _physics_model_shape_type_capsule: shape = (phys_shape *)model->pills[shape_index].shape; break;
     case _physics_model_shape_type_box: shape = (phys_shape *)model->boxes[shape_index].shape; break;
     case _physics_model_shape_type_triangle: shape = (phys_shape *)model->triangles[shape_index].shape; break;
-    case _physics_model_shape_type_convex_vertices: shape = (phys_shape *)model->convex_vertices[shape_index].shape; break;
+    case _physics_model_shape_type_convex_vertices: shape = (phys_shape *)model->polyhedra[shape_index].shape; break;
     case _physics_model_shape_type_list: shape = (phys_shape *)model->lists[shape_index].shape; break;
     case _physics_model_shape_type_mopp: shape = (phys_shape *)model->mopps[shape_index].shape; break;
     case _physics_model_shape_type_phantom_shape: shape = (phys_shape *)model->phantom_shapes[shape_index].shape; break;
@@ -268,7 +268,7 @@ s_tag_block *physics_model_constraint_reference_get_tag_block(s_physics_model_de
     case 3: block = &model->stiff_spring_constraints; *element_size = 124; break;
     case 4: block = &model->ball_and_socket_constraints; *element_size = 120; break;
     case 5: block = &model->prismatic_constraints; *element_size = 132; break;
-    case 6: block = &model->powered_chains; *element_size = 24; break;
+    case 6: block = &model->powered_chains_block; *element_size = 24; break;
     // match: 0x1d0b58: __assume(0) omits the jump-table bounds check for the unreachable default
     default: __assume(0);
     }
@@ -478,8 +478,8 @@ static __forceinline c_global_material_type physics_model_definitions_material_i
 {
     c_global_material_type material;
     material.m_index = -1;
-    for (long i = 0; i < global_game_globals->materials.count(); i++) {
-        if (name == global_game_globals->materials[i].material_id) {
+    for (long i = 0; i < global_game_globals->global_materials.count(); i++) {
+        if (name == global_game_globals->global_materials[i].material_id) {
             material.m_index = (short)i;
             break;
         }
@@ -490,8 +490,8 @@ static __forceinline s_global_material_definition *physics_model_definitions_mat
 {
     s_global_material_definition *material = 0;
     short index = (short)type.m_index;
-    if (index != -1 && index >= 0 && index < global_game_globals->materials.count())
-        material = &global_game_globals->materials[index];
+    if (index != -1 && index >= 0 && index < global_game_globals->global_materials.count())
+        material = &global_game_globals->global_materials[index];
     return material;
 }
 static __forceinline s_global_material_definition *physics_model_definitions_material(long name)
@@ -598,7 +598,7 @@ static void physics_model_unpack_shapes_64(s_physics_model_definition *physics_m
     }
     // 3. capsules: 0x60 -> sizeof(s_character_physics_capsule) (0x70)
     {
-        s_tag_block *block = &physics_model->capsules;
+        s_tag_block *block = &physics_model->pills;
         if (block->count > 0 && block->address && !tag_block_is_unpacked_64(block))
         {
             const unsigned char *src_base = (const unsigned char *)block->address;
@@ -661,7 +661,7 @@ static void physics_model_unpack_shapes_64(s_physics_model_definition *physics_m
     }
     // 6. convex_vertices: 0x80 -> sizeof(physics_fixup_convex) (0xA0)
     {
-        s_tag_block *block = &physics_model->convex_vertices;
+        s_tag_block *block = &physics_model->polyhedra;
         if (block->count > 0 && block->address && !tag_block_is_unpacked_64(block))
         {
             const unsigned char *src_base = (const unsigned char *)block->address;
@@ -803,9 +803,9 @@ void physics_model_fixup(long physics_model_index, bool vtables_only)
         new (&multi_sphere->shape) c_multi_sphere_shape(phys_fixup_tag(), (phys_ulong)multi_sphere);
     }
     // match: 0x1d00c8: identity rotations shift temp numbering; keeps this loop's element-address add register pairing.
-    for (long capsule_index = 0; capsule_index < (long)_rotl(_rotl(physics_model->capsules.s_tag_block::count, 0), 0); capsule_index++)
+    for (long capsule_index = 0; capsule_index < (long)_rotl(_rotl(physics_model->pills.s_tag_block::count, 0), 0); capsule_index++)
     {
-        s_character_physics_capsule *capsule = TAG_BLOCK_GET_ELEMENT(&physics_model->capsules, capsule_index, s_character_physics_capsule);
+        s_character_physics_capsule *capsule = TAG_BLOCK_GET_ELEMENT(&physics_model->pills, capsule_index, s_character_physics_capsule);
         new (&capsule->shape) c_capsule_shape(phys_fixup_tag(), (phys_ulong)capsule);
     }
     // match: 0x1d00c8: identity rotations shift temp numbering; keeps this loop's element-address add register pairing.
@@ -814,30 +814,30 @@ void physics_model_fixup(long physics_model_index, bool vtables_only)
         physics_fixup_box *box = TAG_BLOCK_GET_ELEMENT(&physics_model->boxes, box_index, physics_fixup_box);
         new (&box->shape) c_box_shape(phys_fixup_tag(), (phys_ulong)box);
         new (&box->transform) c_convex_transform_shape(phys_fixup_tag(), 0, (phys_shape *)&box->shape);
-        if (physics_model->version < 1)
+        if (physics_model->import_version < 1)
             box->shape.set_shape_radius(phys_convex_shape_default_radius * 0.328f);
     }
     for (long triangle_index = 0; triangle_index < physics_model->triangles.s_tag_block::count; triangle_index++)
     {
         physics_fixup_triangle *triangle = TAG_BLOCK_GET_ELEMENT(&physics_model->triangles, triangle_index, physics_fixup_triangle);
         new (&triangle->shape) c_triangle_shape(phys_fixup_tag(), (phys_ulong)triangle);
-        if (physics_model->version < 1)
+        if (physics_model->import_version < 1)
             triangle->shape.set_shape_radius(phys_convex_shape_default_radius * 0.328f);
     }
     long vertices_index = 0;
     long planes_index = 0;
     // match: 0x1d00c8: identity rotations shift temp numbering; keeps this loop's element-address add register pairing.
-    for (long convex_index = 0; convex_index < (long)_rotl(physics_model->convex_vertices.s_tag_block::count, 0); convex_index++)
+    for (long convex_index = 0; convex_index < (long)_rotl(physics_model->polyhedra.s_tag_block::count, 0); convex_index++)
     {
         phys_convex_hull_shape::four_vecs *vertices = TAG_BLOCK_GET_ELEMENT(&physics_model->polyhedron_vertices,
             vertices_index, phys_convex_hull_shape::four_vecs);
-        physics_fixup_convex *convex_vertices = TAG_BLOCK_GET_ELEMENT(&physics_model->convex_vertices, convex_index, physics_fixup_convex);
+        physics_fixup_convex *convex_vertices = TAG_BLOCK_GET_ELEMENT(&physics_model->polyhedra, convex_index, physics_fixup_convex);
         c_convex_vertices_shape *shape = &convex_vertices->shape;
         phys_vec4 *planes = TAG_BLOCK_GET_ELEMENT(&physics_model->polyhedron_planes, planes_index, phys_vec4);
         new (shape) c_convex_vertices_shape(phys_fixup_tag(), (phys_ulong)convex_vertices, vertices, planes);
         vertices_index += shape->m_rotated_vertices.getSize();
         planes_index += shape->m_plane_equations.getSize();
-        if (physics_model->version < 1)
+        if (physics_model->import_version < 1)
             shape->set_shape_radius(phys_convex_shape_default_radius * 0.328f);
     }
     long shapes_index = 0;

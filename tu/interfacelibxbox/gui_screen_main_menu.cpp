@@ -135,18 +135,18 @@ void c_main_menu_screen_widget::post_initialize()
         if (!eula_accepted)
             mode = 0;
     }
-    this->mode = mode;
+    this->m_last_ui_lockdown_level = mode;
     main_menu_screen_widget_compute_active_players(this, this->block);
     if (found) {
         long id = 0;
         bool skip = g_thread_system_initialized.value == 0 || get_current_thread_index() == 3;
         if (!skip) {
             c_thread_globals_lock lock;
-            id = thread_global_preferences->primary_file.data.last_menu_selection;
+            id = thread_global_preferences->primary_file.data.last_main_menu_item;
         }
         this->c_main_menu_screen_widget::set_list_elements();
         bool active = bink_globals.active && bink_globals.enabled;
-        this->active = active;
+        this->m_bink_was_active = active;
         if (active) {
             g_window_manager.m_fade_in = 1;
             g_window_manager.m_fade = 1.0f;
@@ -318,11 +318,11 @@ static __forceinline bool gui_screen_main_menu_input_suppressed();
 void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
 {
     bool dirty = false;
-    unsigned char old_flag = this->m_catalogues_busy;
+    unsigned char old_flag = this->m_content_enumeration_active;
     unsigned long busy_catalogue_mask;
     s_player_identifier identifiers[4];
     unsigned char flag = content_catalogue_enumeration_active_on_controllers(&busy_catalogue_mask);
-    this->m_catalogues_busy = flag;
+    this->m_content_enumeration_active = flag;
     if (old_flag != flag)
         dirty = true;
 
@@ -372,7 +372,7 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
         if (!eula_accepted)
             mode = 0;
     }
-    if (this->mode != mode)
+    if (this->m_last_ui_lockdown_level != mode)
         dirty = true;
 
     bool waiting_for_intro = ((unsigned long)g_user_interface_globals.flags.peek() >> 3) & 1;
@@ -383,7 +383,7 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
     }
     if (dirty)
         this->c_main_menu_screen_widget::set_list_elements();
-    if (this->m_catalogues_busy && !g_user_interface_is_alternate_title) { // TU2 (12070) 0x4c0820: not on Mythic
+    if (this->m_content_enumeration_active && !g_user_interface_is_alternate_title) { // TU2 (12070) 0x4c0820: not on Mythic
         c_gui_widget *child = this->get_child_widget(_gui_list_widget, _main_menu_string_main_menu);
         if (child) {
             c_gui_widget *target = gui_widget_get_first_child_widget_by_type(child, 5);
@@ -431,7 +431,7 @@ static __forceinline bool gui_screen_main_menu_input_suppressed()
 }
 static __forceinline bool gui_screen_main_menu_unsigned_in_user(e_controller_index controller)
 {
-    return (_rotl(g_controller_globals.controllers[controller].flags, 30) & 1) != 0;
+    return (_rotl(g_controller_globals.controllers[controller].m_state_flags, 30) & 1) != 0;
 }
 
 // @address 0x4c0c08 ?handle_controller_input_message@c_main_menu_screen_widget@@UAA_NPBVc_controller_input_message@@@Z
@@ -544,7 +544,7 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                 handled = true;
                 break;
             case _main_menu_string_start_new_campaign:
-                if (!this->m_catalogues_busy) {
+                if (!this->m_content_enumeration_active) {
                     global_preferences_set_last_main_menu_item(value);
                     if (gui_screen_main_menu_signed_in_count() == 1) {
                         c_player_profile_interface *profile =
@@ -556,7 +556,7 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                                     (c_load_campaign_select_difficulty_screen_message *)::user_interface_malloc_tracked(
                                         sizeof(c_load_campaign_select_difficulty_screen_message), (char const *)(0), 0);
                                 if (load) {
-                                    long difficulty = profile->campaign.current_difficulty;
+                                    long difficulty = profile->m_campaign.current_difficulty;
                                     long name = this->m_name;
                                     e_controller_index controller = message->m_controller;
                                     e_window_index window = this->get_render_window();
@@ -576,7 +576,7 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                 handled = true;
                 break;
             case _main_menu_string_resume_campaign:
-                if (!this->m_catalogues_busy) {
+                if (!this->m_content_enumeration_active) {
                     global_preferences_set_last_main_menu_item(value);
                     const long max_coop_players = saved_game_files_get_max_coop_players();
                     long active_count = gui_screen_main_menu_signed_in_count();
@@ -604,9 +604,9 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                                     global_preferences_set_last_game_setup(&setup);
                                     gui_screen_main_menu_set_campaign_controller(save_controller);
                                     if (user_interface_networking_enter_pregame_location(0)) {
-                                        g_user_interface_networking_globals.start_pending = true;
-                                        g_user_interface_networking_globals.start_controller = start_controller;
-                                        g_user_interface_networking_globals.start_state = 1;
+                                        g_user_interface_networking_globals.start_game_when_ready = true;
+                                        g_user_interface_networking_globals.start_game_when_ready_controller_index = start_controller;
+                                        g_user_interface_networking_globals.last_game_was_started_from_main_menu_mode = 1;
                                     }
                                 }
                             } else {

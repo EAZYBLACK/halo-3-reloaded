@@ -38,8 +38,8 @@
 #include "effects/particle_definitions_globals.h"
 #include "visibility/visibility_projections_and_volumes.h"
 typedef char particle_location_size[(sizeof(s_particle_location_datum) == 0x60) ? 1 : -1];
-typedef char particle_location_matrix_offset[(offsetof(s_particle_location_datum, matrix) == 0x18) ? 1 : -1];
-typedef char particle_location_radius_offset[(offsetof(s_particle_location_datum, bounding_sphere_radius) == 0x5c) ? 1 : -1];
+typedef char particle_location_m_matrix_offset[(offsetof(s_particle_location_datum, m_matrix) == 0x18) ? 1 : -1];
+typedef char particle_location_radius_offset[(offsetof(s_particle_location_datum, m_bounding_sphere_radius) == 0x5c) ? 1 : -1];
 
 // @address 0x192788 particle_emitter_gpu_render_callback
 extern "C" void particle_emitter_gpu_render_callback(const void *data, long user_data)
@@ -56,7 +56,7 @@ extern "C" void particle_emitter_gpu_render_callback(const void *data, long user
 extern "C" void particle_emitter_render(c_particle_emitter *emitter, long pass)
 {
     s_particle_location_datum *location = datum_get<s_particle_location_datum>(g_particle_location_data_array, emitter->m_location_index);
-    c_particle_system *system = datum_get<c_particle_system>(g_particle_system_data_array, location->system_index);
+    c_particle_system *system = datum_get<c_particle_system>(g_particle_system_data_array, location->m_parent_system_index);
     const c_particle_system_definition *definition = system->get_particle_system_definition();
     const c_particle_definition *particle = system->get_particle_definition();
     const c_particle_emitter_definition *emitter_definition = definition->get_emitter(emitter->m_definition_index);
@@ -66,7 +66,7 @@ extern "C" void particle_emitter_render(c_particle_emitter *emitter, long pass)
     s_visibility_input *collection_input = g_visibility_globals.collection_input;
     real_point3d point;
     const real_point3d *position = emitter->get_position_world(&point, system, definition);
-    bool first_person = (location->state & 1) || (bool)((system->m_flags >> 7) & 1);
+    bool first_person = (location->m_flags & 1) || (bool)((system->m_flags >> 7) & 1);
     volatile s_rasterizer_tiling_state *tiling = rasterizer_tiling_get_state();
     if (!first_person && !tiling->enabled) {
         if (visibility_volume_test_sphere_planes((const __vector4 *)&collection_input->storage[160], position,

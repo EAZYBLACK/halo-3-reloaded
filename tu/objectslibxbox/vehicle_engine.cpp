@@ -93,9 +93,9 @@ short vehicle_engine_get_desired_gear(const s_vehicle_engine *engine, const s_ve
     if(!braking) desired=1;
    } else if(engine->gear>=0 && engine->gear<engine_definition->gears.count) {
     const s_vehicle_gear_definition *current_gear=&((const s_vehicle_gear_definition *)engine_definition->gears.address)[engine->gear];
-    if(game_ticks_to_seconds((float)engine->ticks_above_shift_threshold)>current_gear->up_time && effective_throttle>=rpm_scale && rpm_scale>current_gear->up_scale)
+    if(game_ticks_to_seconds((float)engine->ticks_above_shift_threshold)>current_gear->minimum_time_above_threshold_to_upshift && effective_throttle>=rpm_scale && rpm_scale>current_gear->up_shift_engine_scale)
      desired=(short)PIN(engine->gear+1,1,engine_definition->gears.count-1);
-    if(game_ticks_to_seconds((float)engine->ticks_below_shift_threshold)>current_gear->down_time && rpm_scale<current_gear->down_scale)
+    if(game_ticks_to_seconds((float)engine->ticks_below_shift_threshold)>current_gear->minimum_time_below_threshold_to_downshift && rpm_scale<current_gear->down_shift_engine_scale)
      desired=(short)(desired<=0 ? 1 : PIN(engine->gear-1,1,engine_definition->gears.count-1));
    } else desired=-1;
   }
@@ -111,7 +111,7 @@ static __forceinline float vehicle_get_gear_ratio(const s_vehicle_engine *engine
  float ratio = 0.0f;
  if (gear_index != _vehicle_gear_neutral) {
   if (gear_index >= 0 && gear_index < engine_definition->gears.count)
-   ratio = ((const s_vehicle_gear_definition *)engine_definition->gears.address)[gear_index].ratio;
+   ratio = ((const s_vehicle_gear_definition *)engine_definition->gears.address)[gear_index].gear_ratio;
  } else
   ratio = 0.0f;
  return ratio;
@@ -168,11 +168,11 @@ void vehicle_engine_update(long object_index, s_vehicle_engine *engine, const s_
    engine->ticks_in_gear = MIN(engine->ticks_in_gear + 1, 255);
    if (engine->gear >= 0 && engine->gear < engine_definition->gears.count) {
     const s_vehicle_gear_definition *gear_definition = &((const s_vehicle_gear_definition *)engine_definition->gears.address)[engine->gear];
-    if (rpm_scale > gear_definition->up_scale)
+    if (rpm_scale > gear_definition->up_shift_engine_scale)
      engine->ticks_above_shift_threshold = MIN(engine->ticks_above_shift_threshold + 1, 255);
     else
      engine->ticks_above_shift_threshold = 0;
-    if (rpm_scale < gear_definition->down_scale)
+    if (rpm_scale < gear_definition->down_shift_engine_scale)
      engine->ticks_below_shift_threshold = MIN(engine->ticks_below_shift_threshold + 1, 255);
     else
      engine->ticks_below_shift_threshold = 0;

@@ -125,7 +125,7 @@ static __forceinline structure_bsp *structures_bsp_get(long index)
 {
     scenario *current_scenario = (scenario *)global_scenario;
     return TAG_GET('sbsp', structure_bsp,
-        ((const scenario_structure_bsp_reference *)current_scenario->structure_bsps.address)[index].structure_bsp.index);
+        ((const scenario_structure_bsp_reference *)current_scenario->structure_bsp_references.address)[index].structure_bsp.index);
 }
 
 // @address 0xabac0 ?structure_clusters_in_cone@@YAJUs_cluster_reference@@PBTreal_point3d@@PBTreal_vector3d@@MMMJPAU1@PAJ@Z
@@ -261,7 +261,7 @@ static __forceinline structure_bsp *structures_active_bsp_get(long index)
 {
     const scenario *current_scenario = (const scenario *)global_scenario;
     return TAG_GET('sbsp', structure_bsp,
-        ((const scenario_structure_bsp_reference *)current_scenario->structure_bsps.address)[index].structure_bsp.index);
+        ((const scenario_structure_bsp_reference *)current_scenario->structure_bsp_references.address)[index].structure_bsp.index);
 }
 
 static __forceinline bool structures_convex_hull2d_test_circle(short count, const real_point2d *points, const real_point2d *center,

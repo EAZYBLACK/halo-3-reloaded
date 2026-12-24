@@ -30,7 +30,7 @@ class c_gui_screen_pregame_lobby_theater : public c_gui_screen_pregame_lobby
 {
 public:
     __forceinline c_gui_screen_pregame_lobby_theater(long name)
-        : c_gui_screen_pregame_lobby(name), m_initial_film_selected(false) {}
+        : c_gui_screen_pregame_lobby(name), m_recent_film_set(false) {}
 
     virtual void initialize();
     virtual void initialize_datasource();
@@ -48,7 +48,7 @@ protected:
     virtual bool team_switching_allowed() { return false; }
 
 private:
-    bool m_initial_film_selected;
+    bool m_recent_film_set;
 };
 
 typedef char pregame_lobby_theater_size[(sizeof(void *) != 4 || sizeof(c_gui_screen_pregame_lobby_theater) == 0x1a98) ? 1 : -1];

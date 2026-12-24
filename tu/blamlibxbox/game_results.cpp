@@ -577,8 +577,8 @@ void game_results_notify_active_teams_changed()
 void game_results_statistic_increment(long player_absolute_index, e_game_team team_index, e_game_results_statistic statistic, long amount)
 {
     if (g_game_results_globals.recording && !g_game_results_globals.recording_paused) {
-        int minimum = g_game_results_statistic_definitions[statistic].minimum;
-        int maximum = g_game_results_statistic_definitions[statistic].maximum;
+        int minimum = g_game_results_statistic_definitions[statistic].minimum_value;
+        int maximum = g_game_results_statistic_definitions[statistic].maximum_value;
         if (player_absolute_index != NONE && g_current_game_results.players[player_absolute_index].player_exists) {
             s_game_results_statistic *stat = &g_current_game_results.statistics.player[player_absolute_index].statistics[statistic];
             int value = stat->value + amount;
@@ -595,8 +595,8 @@ void game_results_statistic_increment(long player_absolute_index, e_game_team te
 void game_results_statistic_set(long player_absolute_index, e_game_team team_index, e_game_results_statistic statistic, long value)
 {
   if (g_game_results_globals.recording && !g_game_results_globals.recording_paused) {
-    long minimum = g_game_results_statistic_definitions[statistic].minimum;
-    long maximum = g_game_results_statistic_definitions[statistic].maximum;
+    long minimum = g_game_results_statistic_definitions[statistic].minimum_value;
+    long maximum = g_game_results_statistic_definitions[statistic].maximum_value;
     if (player_absolute_index != NONE) {
       unsigned short *entry = &g_current_game_results.statistics.player[player_absolute_index].values[statistic];
       *entry = (*entry & 1) | (MIN(MAX(value, minimum), maximum) << 1);
@@ -641,8 +641,8 @@ void game_results_player_vs_player_statistic_increment(
     long player_absolute_index, long opponent_absolute_index, e_game_results_player_vs_player_statistic statistic, long amount)
 {
   if (g_game_results_globals.recording && !g_game_results_globals.recording_paused) {
-    long minimum = g_game_results_player_vs_player_statistic_definitions[statistic].minimum;
-    long maximum = g_game_results_player_vs_player_statistic_definitions[statistic].maximum;
+    long minimum = g_game_results_player_vs_player_statistic_definitions[statistic].minimum_value;
+    long maximum = g_game_results_player_vs_player_statistic_definitions[statistic].maximum_value;
     unsigned short *entry = &g_current_game_results.statistics.pvp_stats[player_absolute_index][opponent_absolute_index][statistic];
     long value = (*entry >> 1) + 1;
     *entry = (*entry & 1) | (MIN(MAX(value, minimum), maximum) << 1);
@@ -655,9 +655,9 @@ extern "C" void game_results_damage_statistic_increment(long player, long kind, 
     if (g_game_results_globals.recording && !g_game_results_globals.recording_paused) {
         s_game_results_damage_statistics *stats = &g_current_game_results.statistics.player[player].damage_statistics[damage];
         stats->valid = true;
-        s_game_results_statistic *value = &g_current_game_results.statistics.player[player].damage_statistics[damage].values[kind];
-        long minimum = g_game_results_damage_statistic_definitions[kind].minimum;
-        long maximum = g_game_results_damage_statistic_definitions[kind].maximum;
+        s_game_results_statistic *value = &g_current_game_results.statistics.player[player].damage_statistics[damage].statistics[kind];
+        long minimum = g_game_results_damage_statistic_definitions[kind].minimum_value;
+        long maximum = g_game_results_damage_statistic_definitions[kind].maximum_value;
         value->value = MIN(MAX(value->value + 1, minimum), maximum);
     }
 }
@@ -1204,7 +1204,7 @@ extern "C" void game_grant_achievement_to_player(short player_index, e_achieveme
     if (!game_conditions_allow_achievement(index, achievement))
         return;
     if (player_is_on_local_machine(player))
-        game_grant_achievement_to_local_player((e_controller_index)players->controller_index, achievement, true);
+        game_grant_achievement_to_local_player((e_controller_index)players->machine_controller_index, achievement, true);
     if (tls_game_globals()->options.game_mode != 2)
         return;
     bool skip_simulation = false;
@@ -1312,8 +1312,8 @@ extern "C" bool game_results_statistics_decode(c_bitstream *packet, s_game_resul
         statistics[index].flag = packet->read_bool("flag");
         if (statistics[index].flag)
         {
-            long value = definitions[index].minimum + packet->read_integer("statistic-value", definitions[index].bit_count);
-            success = success && value <= definitions[index].maximum;
+            long value = definitions[index].minimum_value + packet->read_integer("statistic-value", definitions[index].encoding_bits);
+            success = success && value <= definitions[index].maximum_value;
             statistics[index].value = value;
         }
     }
@@ -1341,7 +1341,7 @@ static __forceinline long game_results_read_signed_integer(c_bitstream *packet, 
 
 static __forceinline bool &game_results_packet_damage_active(s_game_results_statistic *values)
 {
-    return *(bool *)((char *)values - offsetof(s_game_results_damage_statistics, values));
+    return *(bool *)((char *)values - offsetof(s_game_results_damage_statistics, statistics));
 }
 
 // @address 0x256598 game_results_incremental_update_decode
@@ -1411,7 +1411,7 @@ extern "C" bool game_results_incremental_update_decode(c_bitstream *packet, s_ga
             for (long damage_index = 0; damage_index < 61; ++damage_index)
             {
                 s_game_results_damage_statistics *damage = &player->damage[damage_index];
-                s_game_results_statistic *values = damage->values;
+                s_game_results_statistic *values = damage->statistics;
                 bool &active = game_results_packet_damage_active(values);
                 active = packet->read_bool("active");
                 if (active)
@@ -1597,7 +1597,7 @@ static __forceinline bool game_results_get_view_statistics(c_simulation_view *vi
     if (channel_index != NONE)
     {
         const c_network_observer::s_channel_observer *channel = &view_data->m_observer->m_channel_observers[channel_index];
-        memcpy(bandwidth_event_counters, channel->bandwidth_events, sizeof(channel->bandwidth_events));
+        memcpy(bandwidth_event_counters, channel->bandwidth_event_counters, sizeof(channel->bandwidth_event_counters));
         result = true;
     }
     return result;
@@ -1690,8 +1690,8 @@ void game_results_apply_incremental_update(s_game_results_incremental *results, 
             for (long damage_index = 0; damage_index < 61; ++damage_index)
             {
                 if (player_update->damage[damage_index].valid)
-                    game_results_apply_statistic_update(player_update->damage[damage_index].values, 5,
-                        results->statistics.values.player[index].damage_statistics[damage_index].values, 5);
+                    game_results_apply_statistic_update(player_update->damage[damage_index].statistics, 5,
+                        results->statistics.values.player[index].damage_statistics[damage_index].statistics, 5);
             }
         }
     }
@@ -1703,7 +1703,7 @@ void game_results_apply_incremental_update(s_game_results_incremental *results, 
             const s_game_results_packet_player_vs_player_statistics *player_update = &update->player_vs_player_statistics[index][opponent];
             if (player_update->valid)
                 for (long statistic_index = 0; statistic_index < 2; ++statistic_index)
-                    game_results_apply_statistic_update(player_update->statistics, 2, results->statistics.values.pvp_statistics[index][opponent], 2);
+                    game_results_apply_statistic_update(player_update->statistics, 2, results->statistics.values.player_vs_player[index][opponent], 2);
             player_vs_player_index++;
         }
     }
@@ -1837,11 +1837,11 @@ bool game_results_calculate_incremental_update(const s_game_results_incremental 
         for (long damage_index = 0; damage_index < 61; ++damage_index)
         {
             game_results_calculate_statistics_update(
-                game_results->statistics.player[absolute_player_index].damage_statistics[damage_index].values,
-                previous_state->statistics.values.player[absolute_player_index].damage_statistics[damage_index].values,
+                game_results->statistics.player[absolute_player_index].damage_statistics[damage_index].statistics,
+                previous_state->statistics.values.player[absolute_player_index].damage_statistics[damage_index].statistics,
                 5,
                 &incremental_update->player_statistics[absolute_player_index].damage[damage_index].valid,
-                incremental_update->player_statistics[absolute_player_index].damage[damage_index].values,
+                incremental_update->player_statistics[absolute_player_index].damage[damage_index].statistics,
                 5);
             player_update_needed |= incremental_update->player_statistics[absolute_player_index].damage[damage_index].valid;
         }
@@ -1854,8 +1854,8 @@ bool game_results_calculate_incremental_update(const s_game_results_incremental 
         for (long opponent_index = 0; opponent_index < 16; ++opponent_index)
         {
             game_results_calculate_statistics_update(
-                game_results->statistics.pvp_statistics[player_index][opponent_index],
-                previous_state->statistics.values.pvp_statistics[player_index][opponent_index],
+                game_results->statistics.player_vs_player[player_index][opponent_index],
+                previous_state->statistics.values.player_vs_player[player_index][opponent_index],
                 2,
                 &incremental_update->player_vs_player_statistics[player_index][opponent_index].valid,
                 incremental_update->player_vs_player_statistics[player_index][opponent_index].statistics,
@@ -1922,7 +1922,7 @@ static __forceinline long game_results_medal_count(const s_game_results_player_s
 
 static __forceinline long game_results_damage_kills(const s_game_results_player_statistics *statistics, long damage_type)
 {
-    return statistics->damage_statistics[damage_type].values[0].value;
+    return statistics->damage_statistics[damage_type].statistics[0].value;
 }
 
 // TU2 (12070), guessed name: the Legendary map pack achievements, earned in matchmaking on a Legendary map
@@ -1938,7 +1938,7 @@ static void game_results_update_legendary_achievements(long player_absolute_inde
         return;
 
     const s_game_results_player_statistics *statistics = &results->statistics.player[player_absolute_index];
-    e_controller_index controller_index = (e_controller_index)game_results_player_try_and_get(player_absolute_index)->controller_index;
+    e_controller_index controller_index = (e_controller_index)game_results_player_try_and_get(player_absolute_index)->machine_controller_index;
     if (game_results_medal_count(statistics, 2) >= 2)
         game_grant_achievement_to_local_player(controller_index, _achievement_double_double, true);
     if (game_results_medal_count(statistics, 50) >= 3)
@@ -1986,7 +1986,7 @@ static void game_results_update_mythic_achievements(long player_absolute_index)
     if (!levels_map_is_in_mythic_map_pack(results->map_id))
         return;
 
-    e_controller_index controller_index = (e_controller_index)game_results_player_try_and_get(player_absolute_index)->controller_index;
+    e_controller_index controller_index = (e_controller_index)game_results_player_try_and_get(player_absolute_index)->machine_controller_index;
     if (results->hopper_identifier != 0xffff)
     {
         const s_game_results_player_statistics *statistics = &results->statistics.player[player_absolute_index];
@@ -2064,7 +2064,7 @@ static void game_results_update_dlc_achievements()
         player_datum *player = game_results_player_try_and_get(player_absolute_index);
         if (player &&
             tls_player_mapping_globals()->player_input_controller_mapping[player_absolute_index] != -1 &&
-            player->controller_index != -1)
+            player->machine_controller_index != -1)
         {
             game_results_update_legendary_achievements(player_absolute_index);
             game_results_update_mythic_achievements(player_absolute_index);

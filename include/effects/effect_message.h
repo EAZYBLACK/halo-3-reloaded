@@ -63,20 +63,20 @@ enum e_effect_message_type
 };
 struct s_effect_message {
     long type;
-    long effect_index;
-    c_tag_index effect_definition_index;
-    long event_index;
-    unsigned char event_block_index;
-    unsigned char priority;
-    unsigned short event_counter;
-    long location_index;
+    long m_effect_datum_index;
+    c_tag_index m_effect_definition_index;
+    long m_event_datum_index;
+    unsigned char m_event_block_index;
+    unsigned char m_priority;
+    unsigned short m_event_counter;
+    long m_flags;
     union {
         struct { long location_index; real_matrix4x3 matrix; } lens_flare;
         s_effects_message_decal decal;
         s_effects_message_location light_volume;
         s_effect_message_system system;
         s_effect_message_particle particle;
-        s_effect_render_location_data render_location;
+        s_effect_render_location_data m_location_relocated;
     };
     s_effect_message() {}
     s_effect_message(long effect_index, long event_index);

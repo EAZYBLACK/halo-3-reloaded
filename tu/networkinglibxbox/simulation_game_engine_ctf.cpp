@@ -1929,10 +1929,10 @@ bool c_simulation_ctf_engine_globals_definition::entity_update_encode(bool initi
         if (helper.make_room_for_update(packet, maximum_bits, 6, 6, update_mask & 0xfc0))
         {
             if (helper.write_component_header(6, "defensive-team-exists"))
-                packet->write_integer("defensive-team", state->defensive_team + 1, 4);
+                packet->write_integer("defensive-team", state->defensive_team_index + 1, 4);
             helper.finish_component();
             if (helper.write_component_header(7, "flag-swap-timer"))
-                packet->write_integer("flag-swap-timer", state->flag_swap_timer, 16);
+                packet->write_integer("flag-swap-timer", state->flag_swap_timer_seconds, 16);
             helper.finish_component();
             if (helper.write_component_header(8, "touch-return-timers"))
             {
@@ -1995,7 +1995,7 @@ bool c_simulation_ctf_engine_globals_definition::entity_update_decode(
     if (packet->read_bool("defensive-team-exists"))
     {
         long defensive_team = packet->read_integer("defensive-team", 4) - 1;
-        state->defensive_team = defensive_team;
+        state->defensive_team_index = defensive_team;
         if (defensive_team != -1)
         {
             success = (success && defensive_team >= 0) ? (defensive_team < 8) : 0;
@@ -2010,7 +2010,7 @@ bool c_simulation_ctf_engine_globals_definition::entity_update_decode(
     if (packet->read_bool("flag-swap-timer"))
     {
         long flag_swap_timer = packet->read_integer("flag-swap-timer", 16);
-        state->flag_swap_timer = flag_swap_timer;
+        state->flag_swap_timer_seconds = flag_swap_timer;
         success = success && flag_swap_timer >= 0;
         mask |= 0x80;
     }

@@ -46,7 +46,7 @@ struct s_game_matchmaking_options {
 // The machines taking part (encoded as one 864-bit block "machines" by game_options_encode/decode, copied whole by
 // life_cycle_state_handler_in_game_begin_load_map; name from the Halo Online build).
 struct game_machine_options {
-    unsigned long valid_machine_mask;
+    unsigned long machine_valid_mask;
     s_machine_identifier machines[16];
     bool local_machine_exists;
     s_machine_identifier local_machine;
@@ -54,10 +54,7 @@ struct game_machine_options {
 
 struct game_options {
     long game_mode;
-    union {
-        signed char game_simulation;
-        signed char simulation;
-    };
+    signed char game_simulation;
     signed char game_network_type;
     short game_tick_rate;
     union {
@@ -81,37 +78,22 @@ struct game_options {
     };
     short game_playback;
     bool record_saved_film;
-    long playback_start_in_ticks;
+    long playback_start_tick;
     long playback_length_in_ticks;
-    union {
-        short campaign_difficulty;
-        short campaign_difficulty_level;
-    };
+    short campaign_difficulty;
     short campaign_insertion_point;
     short campaign_metagame_scoring;
     bool campaign_metagame_enabled;
     bool survival_mode_enabled;
-    union {
-        long primary_skulls;
-        unsigned long active_skulls;
-        unsigned long campaign_skulls;
-    };
-    long secondary_skulls;
+    unsigned long campaign_active_primary_skulls;
+    long campaign_active_secondary_skulls;
     s_campaign_armaments campaign_armaments;
     bool matchmade_game;
     char alignment_1c5[7];
     s_game_matchmaking_options matchmaking_options;
     c_game_variant multiplayer_variant;
     c_map_variant map_variant;
-    union {
-        game_machine_options machine_options;
-        struct {                                            // the flat names units not yet switched use
-            long machine_valid_mask;
-            s_machine_identifier machines[16];
-            bool local_machine_exists;
-            s_machine_identifier local_machine;
-        };
-    };
+    game_machine_options machines;
     game_player_options players[16];
 };
 
@@ -128,7 +110,7 @@ typedef char game_machine_options_size[(sizeof(game_machine_options) == 0x6c) ? 
 typedef char game_options_size_check[(sizeof(game_options) == 0xf810) ? 1 : -1];
 typedef char game_options_off_multiplayer_variant[(offsetof(game_options, multiplayer_variant) == 0x228) ? 1 : -1];
 typedef char game_options_off_map_variant[(offsetof(game_options, map_variant) == 0x490) ? 1 : -1];
-typedef char game_options_off_machines[(offsetof(game_options, machine_valid_mask) == 0xe520) ? 1 : -1];
+typedef char game_options_off_machines[(offsetof(game_options, machines) == 0xe520) ? 1 : -1];
 typedef char game_options_off_players[(offsetof(game_options, players) == 0xe590) ? 1 : -1];
 
 // Functions defined in tu/blamlibxbox/game_options.cpp that other units call.

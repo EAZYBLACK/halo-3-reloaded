@@ -87,17 +87,17 @@ private:
     __forceinline void update_sounds(long user_index, c_chud_update_user_data *update_data);
 
 public:
-    chud_persistent_weapon_entry m_weapons[8];
+    chud_persistent_weapon_entry m_persistent_definitions[8];
     long m_updates_since_spawn;
     long m_user_index;
-    long m_unit_index;
+    long m_active_unit_index;
     bool m_flags[3];
 
-    unsigned __int64 m_player_hash_bits;
+    unsigned __int64 m_alpha_watermark;
     c_chud_directional_damage m_directional_damage;
     c_chud_cinematic_fade m_cinematic_fade;
     c_chud_motion_sensor m_motion_sensor;
-    s_chud_persistent_display_state m_display_state;
+    s_chud_persistent_display_state m_shared_data;
     c_chud_navpoint_manager m_navpoint_manager;
     c_chud_impulse_manager m_impulse_manager;
     c_chud_messaging_manager m_messaging_manager;
@@ -126,13 +126,13 @@ typedef char chud_persistent_flags_offset[
 typedef char chud_persistent_updates_since_spawn_offset[
     (offsetof(c_chud_persistent_user_data, m_updates_since_spawn) == 0x60) ? 1 : -1];
 typedef char chud_persistent_player_hash_offset[
-    (offsetof(c_chud_persistent_user_data, m_player_hash_bits) == 0x70) ? 1 : -1];
+    (offsetof(c_chud_persistent_user_data, m_alpha_watermark) == 0x70) ? 1 : -1];
 typedef char chud_persistent_directional_damage_offset[
     (offsetof(c_chud_persistent_user_data, m_directional_damage) == 0x78) ? 1 : -1];
 typedef char chud_persistent_motion_sensor_offset[
     (offsetof(c_chud_persistent_user_data, m_motion_sensor) == 0x244) ? 1 : -1];
 typedef char chud_persistent_display_state_offset[
-    (offsetof(c_chud_persistent_user_data, m_display_state) == 0xf08) ? 1 : -1];
+    (offsetof(c_chud_persistent_user_data, m_shared_data) == 0xf08) ? 1 : -1];
 typedef char chud_persistent_navpoint_offset[
     (offsetof(c_chud_persistent_user_data, m_navpoint_manager) == 0x1634) ? 1 : -1];
 typedef char chud_persistent_impulse_offset[

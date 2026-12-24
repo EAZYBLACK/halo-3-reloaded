@@ -72,7 +72,7 @@ __forceinline bool c_vehicle_type_alien_scout::should_override_deactivation(long
 __forceinline bool c_vehicle_type_alien_fighter::kills_riders_at_terminal_velocity(long object_index) { return false; }
 __forceinline bool c_vehicle_type_alien_fighter::should_override_deactivation(long object_index)
 {
-    return speed != 0.0f || slide != 0.0f || vehicle_type_component_get_object(object_index)->unit.throttle_scale != 0.0f;
+    return m_speed != 0.0f || m_slide != 0.0f || vehicle_type_component_get_object(object_index)->unit.throttle_scale != 0.0f;
 }
 __forceinline bool c_vehicle_type_mantis::compute_function_value(long vehicle_index, long function, float *value, bool *active) { return false; }
 __forceinline bool c_vehicle_type_mantis::kills_riders_at_terminal_velocity(long object_index) { return true; }
@@ -294,7 +294,7 @@ __forceinline void c_vehicle_type_human_jeep::adjust_gravity(long vehicle_index,
 __forceinline void c_vehicle_type_alien_fighter::adjust_gravity(long vehicle_index, real_vector3d *gravity)
 {
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
-    scale_vector3d(gravity, 1.0f - vehicle->unit.throttle_scale * speed_anti_gravity_fraction, gravity);
+    scale_vector3d(gravity, 1.0f - vehicle->unit.throttle_scale * m_speed_anti_gravity_fraction, gravity);
 }
 static __forceinline void vehicle_type_component_mantis_adjust_gravity(c_vehicle_type_mantis *self, long vehicle_index, real_vector3d *gravity)
 {
@@ -358,11 +358,11 @@ void c_vehicle_type_component::deplete_function_variables(long object_index)
         vehicle_degrade_variable(&get_type_alien_scout()->m_turn_animation_position);
         return;
     case _vehicle_type_alien_fighter:
-        vehicle_degrade_variable(&get_type_alien_fighter()->thrust);
-        vehicle_degrade_variable(&get_type_alien_fighter()->speed);
-        vehicle_degrade_variable(&get_type_alien_fighter()->turn);
-        vehicle_degrade_variable(&get_type_alien_fighter()->slide);
-        vehicle_degrade_variable(&get_type_alien_fighter()->speed_anti_gravity_fraction);
+        vehicle_degrade_variable(&get_type_alien_fighter()->m_thrust);
+        vehicle_degrade_variable(&get_type_alien_fighter()->m_speed);
+        vehicle_degrade_variable(&get_type_alien_fighter()->m_turn);
+        vehicle_degrade_variable(&get_type_alien_fighter()->m_slide);
+        vehicle_degrade_variable(&get_type_alien_fighter()->m_speed_anti_gravity_fraction);
         return;
     case _vehicle_type_mantis:
         vehicle_degrade_variable(&get_type_mantis()->m_speed);
@@ -574,10 +574,10 @@ void c_vehicle_type_component::reset(long object_index)
     case 4:
     {
         float zero = vehicle_type_component_reset_zero();
-        get_type_alien_fighter()->speed_anti_gravity_fraction = zero;
-        get_type_alien_fighter()->animation_id.clear();
-        get_type_alien_fighter()->type = 0;
-        get_type_alien_fighter()->trick_tick = 255;
+        get_type_alien_fighter()->m_speed_anti_gravity_fraction = zero;
+        get_type_alien_fighter()->m_turn_animation_id.clear();
+        get_type_alien_fighter()->m_trick_type = 0;
+        get_type_alien_fighter()->m_trick_tick = 255;
         return;
     }
     case 5:

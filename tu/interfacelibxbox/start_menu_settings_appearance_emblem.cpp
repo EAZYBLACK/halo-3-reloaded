@@ -44,10 +44,10 @@ static __forceinline c_player_profile_interface *get_player_profile_interface(c_
     return controller->get_player_profile_interface();
 }
 static __forceinline bool get_async_io_busy(const c_player_profile_interface *profile) {
-    return (profile->flags & 0x100) != 0;
+    return (profile->m_flags & 0x100) != 0;
 }
 static __forceinline s_emblem_info get_emblem_info(const c_player_profile_interface *profile) {
-    return profile->customization.emblem_info;
+    return profile->m_appearance.emblem_info;
 }
 static __forceinline bool emblem_foreground_is_alternate(const s_emblem_info *info) {
     bool result = (info->flags & 1) != 0;
@@ -64,7 +64,7 @@ void c_start_menu_settings_appearance_emblem::post_initialize() {
     e_controller_index controller_index = get_any_responding_controller();
     c_controller_interface *controller = controller_get(controller_index);
     c_player_profile_interface *profile = get_player_profile_interface(controller);
-    s_emblem_info emblem = profile->customization.emblem_info;
+    s_emblem_info emblem = profile->m_appearance.emblem_info;
     c_gui_widget *foreground_list = get_child_widget(_gui_list_widget, _emblem_foreground_list);
     c_gui_widget *background_list = get_child_widget(_gui_list_widget, _emblem_background_list);
     if (foreground_list != 0 && background_list != 0) {
@@ -91,8 +91,8 @@ void c_start_menu_settings_appearance_emblem::update_render_state(unsigned long 
     e_controller_index controller_index = get_any_responding_controller();
     c_controller_interface *controller = controller_get(controller_index);
     // match: 0x4d4638: retain the existing field-first indexed load; profile-pointer access shrinks this body by 4 bytes (check 3).
-    long color = *(int *)((char *)g_controller_globals.controllers + offsetof(c_controller_interface, player_profile) +
-        offsetof(c_player_profile_interface, customization.primary_change_color) + controller_index * sizeof(s_controller));
+    long color = *(int *)((char *)g_controller_globals.controllers + offsetof(c_controller_interface, m_player_profile) +
+        offsetof(c_player_profile_interface, m_appearance.primary_change_color) + controller_index * sizeof(s_controller));
     c_gui_widget::update_render_state(current_milliseconds);
     c_gui_widget *child = get_child_widget(_gui_bitmap_widget, _start_menu_string_base_color);
     while (child != 0) {

@@ -53,19 +53,19 @@ struct player_training_chud_entry
 struct s_chud_globals_definition
 {
     long row_count;
-    TAG_POINTER(chud_table_row) rows;
+    TAG_POINTER(chud_table_row) skins;
     long row_definition;
     long shader_count;
     TAG_POINTER(chud_shader_pair) shaders;
     long shader_definition;
     s_tag_block suck_profiles;
     s_tag_block cortana_configs;
-    s_tag_block training_data;
+    s_tag_block player_training_data;
     s_tag_reference metagame_emblems;
     s_tag_reference metagame_medals;
-    s_tag_reference medal_animation;
-    float medal_width;
-    float medal_height;
+    s_tag_reference metagame_medal_animation;
+    float metagame_medal_scale;
+    float metagame_medal_width;
     float metagame_medal_horizontal_offset;
     float metagame_medal_vertical_offset;
     float metagame_sb_primary_height;
@@ -76,12 +76,12 @@ struct s_chud_globals_definition
     s_tag_reference blip_texture_reference;
     s_tag_reference grunt_birthday_party_effect;
     s_tag_reference cinematic_strip_resource;
-    s_tag_reference cinematic_strip_bitmap;
+    s_tag_reference flood_texture;
 };
 typedef char chud_globals_cortana_offset[(offsetof(s_chud_globals_definition, cortana_configs) == 0x24) ? 1 : -1];
 typedef char chud_globals_death_effect_offset[(offsetof(s_chud_globals_definition, grunt_birthday_party_effect) + offsetof(s_tag_reference, index) == 0xcc) ? 1 : -1];
 typedef char chud_globals_strip_bitmap_offset[
-    (offsetof(s_chud_globals_definition, cinematic_strip_bitmap) + offsetof(s_tag_reference, index) == 0xec) ? 1 : -1];
+    (offsetof(s_chud_globals_definition, flood_texture) + offsetof(s_tag_reference, index) == 0xec) ? 1 : -1];
 
 typedef char chud_table_row_string_list_offset[(offsetof(chud_table_row, string_list) + offsetof(s_tag_reference, index) == 0x168) ? 1 : -1];
 typedef char chud_table_row_sequence_offset[(offsetof(chud_table_row, medal_bitmap) + offsetof(s_tag_reference, index) == 0x178) ? 1 : -1];
@@ -103,7 +103,7 @@ typedef char chud_row_anchor_spacing_offset[(offsetof(chud_table_row, grenade_an
 typedef char chud_row_anchor_offset[(offsetof(chud_table_row, scoreboard_spacing) == 0x1fc) ? 1 : -1];
 typedef char chud_row_colors_offset[(offsetof(chud_table_row, colors) == 4) ? 1 : -1];
 typedef char chud_row_medal_bitmap_offset[(offsetof(chud_table_row, medal_bitmap) + offsetof(s_tag_reference, index) == 0x178) ? 1 : -1];
-typedef char chud_globals_training_offset[(offsetof(s_chud_globals_definition, training_data) == 0x30) ? 1 : -1];
+typedef char chud_globals_training_offset[(offsetof(s_chud_globals_definition, player_training_data) == 0x30) ? 1 : -1];
 typedef char chud_grenade_pickup_sounds_offset[(offsetof(chud_table_row, grenade_pickup_sounds) == 0x9c) ? 1 : -1];
 
 typedef char chud_equipment_pickup_sound_offset[(offsetof(chud_table_row, equipment_pickup_sound) + offsetof(s_tag_reference, index) == 0x98) ? 1 : -1];

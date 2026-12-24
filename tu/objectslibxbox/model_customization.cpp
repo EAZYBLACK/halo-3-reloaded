@@ -46,7 +46,7 @@ s_multiplayer_customized_model_character *get_multiplayer_customized_model_chara
                 s_multiplayer_customized_model_character *character =
                     (s_multiplayer_customized_model_character *)tag_block_get_element_with_size(
                         &universal->customized_characters, character_index, sizeof(s_multiplayer_customized_model_character));
-                if (character->name == character_name)
+                if (character->character_name == character_name)
                 {
                     result = character;
                     break;
@@ -64,13 +64,13 @@ void model_customization_get_overrides_for_placement(struct s_player_appearance 
     if (model && _sym_p0->player_model_choice >= 0 && (unsigned long)_sym_p0->player_model_choice < 2) {
         const unsigned char *choices = _sym_p0->model_permutations[_sym_p0->player_model_choice];
         for (long region_index = 0; region_index < 4; ++region_index) {
-            s_multiplayer_customized_model_region *region_data = &model->regions[region_index];
+            s_multiplayer_customized_model_region *region_data = &model->customized_areas[region_index];
             if (choices[region_index] < region_data->permutations.count()) {
                 s_multiplayer_customized_model_permutation *choice = &region_data->permutations[choices[region_index]];
                 for (long i = 0; i < choice->customized_bits.count(); ++i) {
                     s_object_region_permutation *override_data = &choice->customized_bits[i];
-                    _sym_p1->region_permutations[_sym_p1->model_customization_override_count].region_name = override_data->region_name;
-                    _sym_p1->region_permutations[_sym_p1->model_customization_override_count].permutation_name = override_data->permutation_name;
+                    _sym_p1->model_customization_overrides[_sym_p1->model_customization_override_count].region_name = override_data->region_name;
+                    _sym_p1->model_customization_overrides[_sym_p1->model_customization_override_count].permutation_name = override_data->permutation_name;
                     ++_sym_p1->model_customization_override_count;
                 }
             }

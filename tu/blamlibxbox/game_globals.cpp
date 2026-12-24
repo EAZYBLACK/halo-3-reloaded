@@ -22,8 +22,8 @@ float game_difficulty_get_value_by_difficulty(short value_type, short difficulty
     float result = 1.0f;
     s_game_globals *globals = global_game_globals;
     if (globals) {
-        float *values = globals->difficulty.count ?
-            (float *)tag_block_get_element_with_size(&globals->difficulty, 0, sizeof(float[16])) : 0;
+        float *values = globals->difficulty_information.count ?
+            (float *)tag_block_get_element_with_size(&globals->difficulty_information, 0, sizeof(float[16])) : 0;
         if (values) {
             difficulty = (difficulty > 0 ? difficulty : 0) < 3 ? (difficulty > 0 ? difficulty : 0) : 3;
             result = values[value_type * 4 + difficulty];

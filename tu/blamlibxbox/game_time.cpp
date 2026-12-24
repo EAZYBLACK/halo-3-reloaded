@@ -356,7 +356,7 @@ extern "C" void game_time_update_paused_flags(void)
     do {
         c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
         // match: 0x1e6fa0: unsigned-short read keeps the controller flag test an unsigned compare (cmplwi).
-        if (controller_in_use(controller) && !((unsigned short)controller->flags.m_storage & 1) && can_pause && controller->user_index != -1) {
+        if (controller_in_use(controller) && !((unsigned short)controller->m_state_flags.m_storage & 1) && can_pause && controller->m_user_index != -1) {
             game_time_set_paused(1, pause_reasons[controller_index]);
         } else if (game_time_pause_reason_mask_test(pause_reasons[controller_index])) {
             game_time_set_paused(0, pause_reasons[controller_index]);
@@ -402,7 +402,7 @@ static __forceinline bool game_time_saved_film_in_progress()
     // match: 0x1f1d00: preserve the original volatile TLS read in the saved-film predicate.
     game_globals_storage *globals = static_cast<game_globals_storage *volatile &>(game_globals);
     bool result = false;
-    if (globals && globals->in_progress && !globals->initializing && globals->map_active)
+    if (globals && globals->game_in_progress && !globals->initializing && globals->map_active)
         result = true;
     return result;
 }
@@ -458,7 +458,7 @@ static __forceinline long game_time_simulation_time_get_maximum_available(bool *
 static __forceinline bool game_time_update_in_progress(const game_globals_storage *globals)
 {
     bool result = false;
-    if (globals && globals->in_progress && !globals->initializing && globals->map_active)
+    if (globals && globals->game_in_progress && !globals->initializing && globals->map_active)
         result = true;
     return result;
 }

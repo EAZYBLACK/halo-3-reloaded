@@ -180,7 +180,7 @@ void c_content_item_overlapped_task::complete()
 unsigned long c_content_item_overlapped_task::start_content_create(void *overlapped)
 {
     unsigned long creation_flags = m_content_creation_flags;
-    long maximum_content_size = m_flush_completed;
+    long maximum_content_size = m_maximum_content_size_bytes;
     s_content_item *content_item = m_content_item;
     unsigned long content_flags = ((creation_flags & 1) << 1) | ((creation_flags & 0x1c) << 2) | ((creation_flags & 2) != 0 ? 3 : 0);
     if (maximum_content_size < 0)
@@ -207,7 +207,7 @@ unsigned long c_content_enumeration_overlapped_task::start(void *overlapped)
     result = 1223;
     int remaining_count;
     long *content_count;
-    content_count = &m_content_count;
+    content_count = &m_user_content_data_count;
     int other_content_count;
     other_content_count = m_dlc_content_data_count;
     remaining_count = 151 - other_content_count - *content_count;
@@ -233,7 +233,7 @@ unsigned long c_content_enumeration_overlapped_task::start(void *overlapped)
             if ((unsigned int)enumerator_result == 0) {
                 int enumeration_size;
                 enumeration_size = remaining_count * sizeof(_XCONTENT_DATA);
-                if (m_content_data == 0 && m_content_origin == 0) {
+                if (m_xcontent_data_array == 0 && m_content_origin == 0) {
                     s_content_item_array *array = (s_content_item_array *)::overlapped_malloc_tracked(
                         sizeof(s_content_item_array), 0, 0);
                     s_content_item *items = (s_content_item *)array;
@@ -250,12 +250,12 @@ unsigned long c_content_enumeration_overlapped_task::start(void *overlapped)
                             ++item;
                         } while ((unsigned int)item_count != 0);
                     }
-                    m_content_data = (_XCONTENT_DATA *)items;
+                    m_xcontent_data_array = (_XCONTENT_DATA *)items;
                 }
-                if (m_content_data != 0) {
+                if (m_xcontent_data_array != 0) {
                     int other_count;
                     other_count = m_dlc_content_data_count;
-                    result = XEnumerate(*(void **)enumeration_handle, &m_content_data[other_count + m_content_count],
+                    result = XEnumerate(*(void **)enumeration_handle, &m_xcontent_data_array[other_count + m_user_content_data_count],
                         (unsigned long)enumeration_size, 0, overlapped);
                 }
             }
@@ -301,8 +301,8 @@ void c_content_enumeration_overlapped_task::success(unsigned long return_result)
     if ((unsigned long)stage >= 1)
         m_dlc_content_data_count = return_result;
     else
-        m_content_count = return_result;
-    if (stage < 1 && m_dlc_content_data_count + m_content_count < 151) {
+        m_user_content_data_count = return_result;
+    if (stage < 1 && m_dlc_content_data_count + m_user_content_data_count < 151) {
         volatile long *stage_pointer = &m_content_origin;
         *stage_pointer = *stage_pointer + 1;
         reset();
@@ -318,17 +318,17 @@ void c_content_enumeration_overlapped_task::success(unsigned long return_result)
         finished = true;
     }
     if (finished) {
-        if (m_content_data != 0)
-            m_catalogue->content_enumeration_success(m_content_data, m_content_count, m_dlc_content_data_count);
-        m_content_data = 0;
-        m_content_count = 0;
+        if (m_xcontent_data_array != 0)
+            m_content_catalogue->content_enumeration_success(m_xcontent_data_array, m_user_content_data_count, m_dlc_content_data_count);
+        m_xcontent_data_array = 0;
+        m_user_content_data_count = 0;
         m_dlc_content_data_count = 0;
     }
 }
 // @address 0x30d578 ?failure@c_content_enumeration_overlapped_task@@UAAXKKK@Z
 void c_content_enumeration_overlapped_task::failure(unsigned long calling_result, unsigned long overlapped_error, unsigned long overlapped_extended_error)
 {
-    m_catalogue->dispose_content_item_array();
+    m_content_catalogue->dispose_content_item_array();
 }
 // TU2 calls the out-of-line copy in content_catalogue.cpp (0x296e08)
 extern "C" void content_catalogue_delete_item_array(s_content_item *items);
@@ -336,7 +336,7 @@ extern "C" void content_catalogue_delete_item_array(s_content_item *items);
 void c_content_enumeration_overlapped_task::complete()
 {
     if (!(bool)(_rotl(m_flags, 31) & 1)) {
-        c_content_catalogue *catalogue = m_catalogue;
+        c_content_catalogue *catalogue = m_content_catalogue;
         if (content_catalogue_has_storage_device(catalogue))
             catalogue->m_flags.value |= 1;
         else
@@ -345,9 +345,9 @@ void c_content_enumeration_overlapped_task::complete()
             CloseHandle(m_enumeration_handle);
             m_enumeration_handle = 0;
         }
-        if (m_content_data != 0)
-            content_catalogue_delete_item_array((s_content_item *)m_content_data);
-        m_content_data = 0;
+        if (m_xcontent_data_array != 0)
+            content_catalogue_delete_item_array((s_content_item *)m_xcontent_data_array);
+        m_xcontent_data_array = 0;
         m_enumeration_handle = 0;
         reset();
         g_level_globals.enumerate_dlc_files = true;

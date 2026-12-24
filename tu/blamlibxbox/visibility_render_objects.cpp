@@ -65,12 +65,12 @@ extern "C" void render_visibility_add_first_person_object_to_items(long p0, long
     if (!ready)
         return;
     bool ok = true;
-    long hierarchy_count = c_visible_items::m_items.hierarchies.count;
+    long hierarchy_count = c_visible_items::m_items.root_objects.count;
     long saved_object_count = c_visible_items::m_items.objects.count;
-    if ((unsigned long)hierarchy_count < c_visible_items::m_items.hierarchies.unknown) {
-        c_visible_items::m_items.hierarchies.count = (unsigned short)(hierarchy_count + 1);
+    if ((unsigned long)hierarchy_count < c_visible_items::m_items.root_objects.unknown) {
+        c_visible_items::m_items.root_objects.count = (unsigned short)(hierarchy_count + 1);
         if (hierarchy_count != -1) {
-            s_object_hierarchy *hierarchy = &c_visible_items::m_items.hierarchies.entries[hierarchy_count];
+            s_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.entries[hierarchy_count];
             long added = 0;
             hierarchy->flags |= 15;
             hierarchy->region_cluster_bitvector_index = -1;
@@ -188,7 +188,7 @@ extern "C" void render_visibility_add_first_person_object_to_items(long p0, long
         ok = false;
     }
     if (!ok) {
-        c_visible_items::m_items.hierarchies.count = (unsigned short)hierarchy_count;
+        c_visible_items::m_items.root_objects.count = (unsigned short)hierarchy_count;
         c_visible_items::m_items.objects.count = saved_object_count;
     }
 }
@@ -307,7 +307,7 @@ int visibility_render_objects_compute_level_of_detail(long object_index, int vie
                     unit_index = unit_get_aiming_unit_index(unit_index);
                     if (unit_index != -1) {
                         zoom_magnification = ::unit_get_zoom_magnification(unit_index,
-                            (unsigned short)(player_control_globals)->states[current_view_index].action.zoom);
+                            (unsigned short)(player_control_globals)->output_state[current_view_index].action.zoom);
                     }
                 }
             }
@@ -390,5 +390,5 @@ static __forceinline void *visibility_render_objects_reset_memory_get(long handl
 
 typedef char visibility_view_index_offset[(sizeof(void *) != 4 || ((offsetof(c_player_view, view_index) == 10688))) ? 1 : -1];
 typedef char visibility_zoom_offset[(
-    (offsetof(s_player_control_globals, states) + offsetof(s_player_control_state, action) +
+    (offsetof(s_player_control_globals, output_state) + offsetof(s_player_control_state, action) +
         offsetof(control, zoom) == 1002)) ? 1 : -1];

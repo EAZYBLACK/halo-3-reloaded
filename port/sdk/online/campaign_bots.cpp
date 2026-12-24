@@ -832,7 +832,7 @@ static void bot_brain_reset(s_bot_brain &brain, long user_index, long unit_index
 static bool bot_player_is_bot(const player_datum *player)
 {
     s_players_globals *globals = players_globals;
-    return globals && player->machine_index == globals->local_machine_index && port_campaign_bot_user(player->user_index);
+    return globals && player->machine_index == globals->local_machine_index && port_campaign_bot_user(player->machine_user_index);
 }
 
 // Whether someone on our side stands in the line of fire, nearer than the target.
@@ -1342,7 +1342,7 @@ static void bot_think(long user_index, long player_index, player_action *action)
     if (in_vehicle) {
         campaign_ride(brain, my_unit, my_unit_index, leader_unit, ready ? enemy : 0, enemy && !ready, eye, tracker_yaw,
             marked ? &objective : 0, action, now, dt);
-        bot_aim_assist(user_index, player_index, action->desired_facing_angles.yaw, action->desired_facing_angles.pitch, action->zoom, &action->aim_assist);
+        bot_aim_assist(user_index, player_index, action->desired_facing_angles.yaw, action->desired_facing_angles.pitch, action->desired_zoom_level, &action->aim_assist);
         return;
     }
     const int flank = campaign_flank(user_index, brain, now);
@@ -2179,18 +2179,18 @@ static void bot_think(long user_index, long player_index, player_action *action)
         yaw -= 2.0f * k_bot_pi;
     action->desired_facing_angles.yaw = yaw;
     action->desired_facing_angles.pitch = clampf(brain.pitch, -1.48f, 1.48f);
-    action->move.x = clampf(forward, -1.0f, 1.0f);
-    action->move.y = clampf(left, -1.0f, 1.0f);
-    action->primary = primary;
-    action->secondary = 0.0f;
+    action->throttle.i = clampf(forward, -1.0f, 1.0f);
+    action->throttle.j = clampf(left, -1.0f, 1.0f);
+    action->primary_trigger = primary;
+    action->secondary_trigger = 0.0f;
     action->control_flags = flags;
     action->action_flags = buttons;
-    action->weapons = weapons;
+    action->desired_weapon_set = weapons;
     if (desired_grenade >= 0 && desired_grenade < 4 && my_unit->unit.grenade_counts[desired_grenade] > 0)
-        action->grenade = desired_grenade;
+        action->desired_grenade_index = desired_grenade;
     action->player_velocity_exceeds_motion_sensor_threshold = move_speed > 0.5f;
     // The game's aim assist, for where the bot looks, as any player has it.
-    bot_aim_assist(user_index, player_index, action->desired_facing_angles.yaw, action->desired_facing_angles.pitch, action->zoom, &action->aim_assist);
+    bot_aim_assist(user_index, player_index, action->desired_facing_angles.yaw, action->desired_facing_angles.pitch, action->desired_zoom_level, &action->aim_assist);
     (void)firing_wanted;
 }
 
@@ -2201,15 +2201,15 @@ static void bot_apply_controls(const player_action &from, player_action *to)
     to->control_context = from.control_context;
     to->control_context_identifier = from.control_context_identifier;
     to->desired_facing_angles = from.desired_facing_angles;
-    to->move = from.move;
-    to->primary = from.primary;
-    to->secondary = from.secondary;
+    to->throttle = from.throttle;
+    to->primary_trigger = from.primary_trigger;
+    to->secondary_trigger = from.secondary_trigger;
     to->extra_short = from.extra_short;
-    to->zoom = from.zoom;
+    to->desired_zoom_level = from.desired_zoom_level;
     to->control_flags = from.control_flags;
     to->action_flags = from.action_flags;
-    to->weapons = from.weapons;
-    to->grenade = from.grenade;
+    to->desired_weapon_set = from.desired_weapon_set;
+    to->desired_grenade_index = from.desired_grenade_index;
     to->aim_assist = from.aim_assist;
     to->player_velocity_exceeds_motion_sensor_threshold = from.player_velocity_exceeds_motion_sensor_threshold;
 }

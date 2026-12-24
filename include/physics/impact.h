@@ -11,54 +11,54 @@ public:
     enum e_type { _type_friction,_type_contact,_type_constraint,_type_water };
     struct s_contact_description;
     bool includes_point(const s_contact_description *contact_description, bool test_space);
-    unsigned short salt;
-    unsigned char flags;
-    signed char score_sorted_order;
+    unsigned short identifier;
+    unsigned char m_flags;
+    signed char m_score_sorted_order;
     e_type type;
-    float score;
-    short physics_reference_count;
+    float m_score;
+    short m_reference_count;
     // Unreferenced ticks saturate at 126.
-    union { unsigned char active; signed char unreferenced_ticks; };
-    signed char sweetener_size;
-    signed char activation_state;
-    union { signed char contact_type; signed char vehicle_friction_point_index; };
-    union { unsigned char vehicle_friction_point_sound_only; unsigned char use_marker; unsigned char sound_only; };
-    union { bool effect_pending; bool vehicle_impact; };
-    long last_time_in_collision_state;
-    signed char ticks_at_collision_state;
-    char queued_collision;
-    float best_collision_scale;
-    float queued_collision_scale;
-    unsigned char ticks_at_impulse_effect_state;
-    union { signed char looping_effect_state_signed; unsigned char looping_effect_state; };
-    unsigned char ticks_at_looping_effect_state;
-    signed char desired_looping_effect_state;
-    unsigned char ticks_desiring_looping_effect_state;
-    long object_index_a;
-    long object_index_b;
-    c_global_material_type material_a;
-    c_global_material_type material_b;
-    long looping_sound_index_a;
-    long looping_sound_definition_index_a;
-    long looping_sound_index_b;
-    long looping_sound_definition_index_b;
-    long managed_effect_index_a;
-    long effect_secondary_index_a;
-    long effect_index_b;
-    float collision_magnitude;
-    float grinding_magnitude;
-    float grinding_scale, rolling_scale;
-    real_vector3d effect_direction;
-    real_vector3d normal;
-    real_point3d world_space_position;
-    real_point3d space_position_a;
-    real_point3d space_position_b;
-    float last_pre_simulation_velocity_squared_maximum;
-    signed char last_pre_simulation_velocity_squared_age;
-    signed char ticks_at_looping_state;
-    long last_collision_effect_game_time;
-    float last_collision_effect_scale;
-    union { unsigned short constraint_type; s_physics_model_constraint_reference constraint_reference; };
+    signed char m_ticks_unreferenced;
+    signed char m_sweetener_size;
+    signed char m_state;
+    signed char m_vehicle_friction_point_index;
+    unsigned char m_vehicle_friction_point_sound_only;
+    bool m_vehicle_friction_point_breaking;
+    long m_last_time_in_collision_state;
+    signed char m_ticks_at_collision_state;
+    char m_queued_collision;
+    float m_best_collision_scale;
+    float m_queued_collision_scale;
+    unsigned char m_ticks_at_impulse_effect_state;
+    signed char m_looping_effect_state;
+    unsigned char m_ticks_at_looping_effect_state;
+    signed char m_desired_looping_effect_state;
+    unsigned char m_ticks_desiring_looping_effect_state;
+    long m_object_index_a;
+    long m_object_index_b;
+    c_global_material_type m_global_material_index_a;
+    c_global_material_type m_global_material_index_b;
+    long m_looping_sound_index_a;
+    long m_looping_sound_definition_index_a;
+    long m_looping_sound_index_b;
+    long m_looping_sound_definition_index_b;
+    long m_effect_index_a;
+    long m_effect_secondary_index_a;
+    long m_effect_index_b;
+    float m_collision_magnitude;
+    float m_grinding_magnitude;
+    float m_grinding_scale, m_rolling_scale;
+    real_vector3d m_effect_direction;
+    real_vector3d m_normal;
+    real_point3d m_world_space_position;
+    real_point3d m_rigid_body_space_position_a;
+    real_point3d m_rigid_body_space_position_b;
+    float m_last_pre_simulation_velocity_squared_maximum;
+    signed char m_last_pre_simulation_velocity_squared_age;
+    signed char m_ticks_at_looping_state;
+    long m_last_collision_effect_game_time;
+    float m_last_collision_effect_scale;
+    union { unsigned short constraint_type; s_physics_model_constraint_reference m_constraint_reference; };
     enum e_states
     {
         _state_collision,
@@ -70,11 +70,11 @@ public:
     static __forceinline long create(const s_contact_description *description, e_states state);
     bool is_managing_effect() const;
     friend void impact_delete(long);
-    long get_object_index_a() const { return object_index_a; }
-    long get_object_index_b() const { return object_index_b; }
-    __forceinline c_global_material_type get_global_material_index_a() const { return material_a; }
-    __forceinline c_global_material_type get_global_material_index_b() const { return material_b; }
-    __forceinline const real_point3d *get_world_space_position() const { return &world_space_position; }
+    long get_object_index_a() const { return m_object_index_a; }
+    long get_object_index_b() const { return m_object_index_b; }
+    __forceinline c_global_material_type get_global_material_index_a() const { return m_global_material_index_a; }
+    __forceinline c_global_material_type get_global_material_index_b() const { return m_global_material_index_b; }
+    __forceinline const real_point3d *get_world_space_position() const { return &m_world_space_position; }
     __forceinline bool is_between_pair_of_dynamic_rigid_bodies() const { return get_object_index_b() != -1; }
     void queue_collision(float score);
     void update_state(long impact_index, long rigid_body_a, long rigid_body_b);
@@ -86,11 +86,11 @@ public:
         const real_vector3d *effect_direction, float volume, bool vehicle);
     void update_looping_sound(struct s_sound_location *location, float *volume);
     __forceinline e_type get_type() const { return type; }
-    __forceinline long get_reference_count() const { return physics_reference_count; }
+    __forceinline long get_reference_count() const { return m_reference_count; }
     __forceinline void disconnect_from_physics()
     {
         if (get_type() != 3 && get_type() != 0)
-            physics_reference_count = 0;
+            m_reference_count = 0;
     }
     static __forceinline void initialize_contact_description(s_contact_description *description, e_type type, bool use_marker,
         long object_index_a, long node_index_a, c_global_material_type material_a,
@@ -100,7 +100,7 @@ public:
     static float calculate_score(const real_point3d *point, e_states state);
     __forceinline void add_reference(long impact_index)
     {
-        physics_reference_count++;
+        m_reference_count++;
     }
 private:
     static inline float get_impact_state_score_scale(e_states state);
@@ -116,10 +116,10 @@ public:
 };
 
 typedef char impact_size[(sizeof(c_impact) == 180) ? 1 : -1];
-typedef char impact_sweetener_offset[(offsetof(c_impact, sweetener_size) == 0x0f) ? 1 : -1];
-typedef char impact_reference_score_offset[(offsetof(c_impact, best_collision_scale) == 0x1c) ? 1 : -1];
-typedef char impact_object_a_offset[(offsetof(c_impact, object_index_a) == 0x2c) ? 1 : -1];
-typedef char impact_last_collision_effect_game_time_offset[(offsetof(c_impact, last_collision_effect_game_time) == 0xa8) ? 1 : -1];
+typedef char impact_sweetener_offset[(offsetof(c_impact, m_sweetener_size) == 0x0f) ? 1 : -1];
+typedef char impact_reference_score_offset[(offsetof(c_impact, m_best_collision_scale) == 0x1c) ? 1 : -1];
+typedef char impact_object_a_offset[(offsetof(c_impact, m_object_index_a) == 0x2c) ? 1 : -1];
+typedef char impact_m_last_collision_effect_game_time_offset[(offsetof(c_impact, m_last_collision_effect_game_time) == 0xa8) ? 1 : -1];
 
 struct c_impact::s_contact_description
 {

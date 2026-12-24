@@ -73,7 +73,7 @@ enum e_render_texture_camera_target_type
 
 
 
-typedef char texture_camera_offset_check_129[(sizeof(void *) != 4 || ((offsetof(c_texture_camera_view, lights_view) == 0xbe0))) ? 1 : -1];
+typedef char texture_camera_offset_check_129[(sizeof(void *) != 4 || ((offsetof(c_texture_camera_view, m_lights_view) == 0xbe0))) ? 1 : -1];
 typedef char texture_camera_offset_check_130[(sizeof(void *) != 4 || ((offsetof(c_texture_camera_view, user_index) == 0x29b4))) ? 1 : -1];
 typedef char texture_camera_offset_check_131[(sizeof(void *) != 4 || ((offsetof(c_texture_camera_view, m_texture) == 0x29e0))) ? 1 : -1];
 typedef char texture_camera_offset_check_132[(sizeof(void *) != 4 || ((offsetof(c_texture_camera_view, m_flags) == 0x2a04))) ? 1 : -1];
@@ -140,9 +140,9 @@ void c_lightmap_shadows_view::render_setup_internal() const
 struct render_structure_globals;
 static __forceinline void render_texture_camera_structure_reset()
 {
-    g_render_structure_globals.current_a = 0;
-    g_render_structure_globals.current_b = 0;
-    g_render_structure_globals.depth = -1;
+    g_render_structure_globals.render_cluster_part_count = 0;
+    g_render_structure_globals.render_instance_part_count = 0;
+    g_render_structure_globals.marker_index = -1;
     g_cluster_sorted_order.m_count = 0;
     g_render_structure_globals.stack_b[5] = -1;
     g_render_structure_globals.cached_definition_index = -1;
@@ -150,42 +150,42 @@ static __forceinline void render_texture_camera_structure_reset()
 }
 static __forceinline void render_texture_camera_structure_push()
 {
-    ++g_render_structure_globals.depth;
-    g_render_structure_globals.cluster_markers[g_render_structure_globals.depth] =
-        g_render_structure_globals.current_a;
-    g_render_structure_globals.instance_markers[g_render_structure_globals.depth] =
-        g_render_structure_globals.current_b;
+    ++g_render_structure_globals.marker_index;
+    g_render_structure_globals.cluster_markers[g_render_structure_globals.marker_index] =
+        g_render_structure_globals.render_cluster_part_count;
+    g_render_structure_globals.instance_markers[g_render_structure_globals.marker_index] =
+        g_render_structure_globals.render_instance_part_count;
 }
 static __forceinline void render_texture_camera_structure_pop()
 {
-    --g_render_structure_globals.depth;
-    g_render_structure_globals.current_a =
-        g_render_structure_globals.cluster_markers[g_render_structure_globals.depth + 1];
-    g_cluster_sorted_order.m_count = (unsigned short)g_render_structure_globals.current_a;
-    g_render_structure_globals.current_b =
-        g_render_structure_globals.instance_markers[g_render_structure_globals.depth + 1];
+    --g_render_structure_globals.marker_index;
+    g_render_structure_globals.render_cluster_part_count =
+        g_render_structure_globals.cluster_markers[g_render_structure_globals.marker_index + 1];
+    g_cluster_sorted_order.m_count = (unsigned short)g_render_structure_globals.render_cluster_part_count;
+    g_render_structure_globals.render_instance_part_count =
+        g_render_structure_globals.instance_markers[g_render_structure_globals.marker_index + 1];
 }
 static __forceinline void render_texture_camera_object_reset()
 {
     s_render_object_globals *g = g_render_object_globals;
-    g->current_a = 0;
-    g->current_b = 0;
-    g->marker = -1;
-    g->active = false;
+    g->object_render_context_count = 0;
+    g->total_context_mesh_part_count = 0;
+    g->marker_index = -1;
+    g->currently_adding_to_context = false;
 }
 static __forceinline void render_texture_camera_object_push()
 {
     s_render_object_globals *g = g_render_object_globals;
-    ++g->marker;
-    g->stack_a[g->marker] = g->current_a;
-    g->stack_b[g->marker] = g->current_b;
+    ++g->marker_index;
+    g->object_render_context_starting_index[g->marker_index] = g->object_render_context_count;
+    g->context_mesh_part_starting_index[g->marker_index] = g->total_context_mesh_part_count;
 }
 static __forceinline void render_texture_camera_object_pop()
 {
     s_render_object_globals *g = g_render_object_globals;
-    --g->marker;
-    g->current_a = g->stack_a[g->marker + 1];
-    g->current_b = g->stack_b[g->marker + 1];
+    --g->marker_index;
+    g->object_render_context_count = g->object_render_context_starting_index[g->marker_index + 1];
+    g->total_context_mesh_part_count = g->context_mesh_part_starting_index[g->marker_index + 1];
 }
 
 
@@ -257,7 +257,7 @@ static const float k_render_texture_camera_zero = 0.0f;
 
 static __forceinline void render_texture_camera_build_simple_lights(c_lights_view *lights)
 {
-    render_lights_iterate_lights(lights, lights->user_index, 0, g_player_render_tuning.gpu_dynamic_light_max_count, 0, 1, lights->exposure,
+    render_lights_iterate_lights(lights, lights->m_user_index, 0, g_player_render_tuning.gpu_dynamic_light_max_count, 0, 1, lights->exposure,
         add_simple_light_callback);
 }
 
@@ -269,14 +269,14 @@ static __forceinline void render_texture_camera_restore_viewport_and_scissor()
 
 static __forceinline void render_texture_camera_clear_simple_lights(c_lights_view *lights, long user_index)
 {
-    lights->simple_light_count = 0;
+    lights->m_simple_light_count = 0;
     memset(lights->simple_light_data, 0, sizeof(lights->simple_light_data));
-    lights->user_index = user_index;
+    lights->m_user_index = user_index;
 }
 
 static __forceinline void render_texture_camera_submit_simple_lights(c_lights_view *lights)
 {
-    render_lights_submit_simple_light_draw_list_to_shader(lights->simple_light_data, lights->simple_light_count);
+    render_lights_submit_simple_light_draw_list_to_shader(lights->simple_light_data, lights->m_simple_light_count);
 }
 
 static __forceinline void render_texture_camera_set_albedo_buffer_source_texture(c_rasterizer_texture_ref albedo, c_rasterizer_texture_ref normal)
@@ -290,11 +290,11 @@ static __forceinline void render_texture_camera_render_lights(c_lights_view *lig
 {
     lights->render_target1 = surface_b;
     lights->render_target0 = surface_a;
-    lights->user_index = user_index;
+    lights->m_user_index = user_index;
     lights->depth_stencil = surface_c;
     const s_performance_throttles &settings = g_player_render_tuning;
     render_lights_iterate_lights(
-        lights, lights->user_index, window_index, settings.cpu_dynamic_light_max_count, 1, 0, lights->exposure, (void (*)(int, int, float,
+        lights, lights->m_user_index, window_index, settings.cpu_dynamic_light_max_count, 1, 0, lights->exposure, (void (*)(int, int, float,
         void *))render_cpu_light_callback);
 }
 
@@ -342,10 +342,10 @@ void c_texture_camera_view::render()
     c_rasterizer::set_render_target(3, (c_rasterizer::e_surface)0);
     if (view->m_flags & 0x20)
     {
-        render_texture_camera_clear_simple_lights(&view->lights_view, 0);
-        view->lights_view.exposure = camera_fx_globals->exposure_scale;
+        render_texture_camera_clear_simple_lights(&view->m_lights_view, 0);
+        view->m_lights_view.exposure = camera_fx_globals->exposure_scale;
         if (view->m_flags & 0x200)
-            render_texture_camera_build_simple_lights(&view->lights_view);
+            render_texture_camera_build_simple_lights(&view->m_lights_view);
         c_rasterizer::end_high_quality_blend();
         D3DDevice_SetRenderTarget_External(c_rasterizer::get_device(), 0, view->m_albedo_surface);
         D3DDevice_SetRenderTarget_External(c_rasterizer::get_device(), 1, view->m_normal_surface);
@@ -378,7 +378,7 @@ void c_texture_camera_view::render()
         else
             rasterizer_setup_render_target_globals_with_exposure(g_texture_camera_exposure, g_texture_camera_exposure_multiplier, 7.0f, false);
         c_rasterizer::end_high_quality_blend();
-        render_texture_camera_submit_simple_lights(&view->lights_view);
+        render_texture_camera_submit_simple_lights(&view->m_lights_view);
         c_rasterizer::set_using_albedo_sampler(true);
         if (view->m_flags & 8)
             player_view_render_opaque_objects(1);
@@ -402,12 +402,12 @@ void c_texture_camera_view::render()
     }
 
     if (view->m_flags & 0x200)
-        render_texture_camera_render_lights(&view->lights_view, view->view_index, view->user_index, view->m_render_surface, 0, view->m_depth_surface);
+        render_texture_camera_render_lights(&view->m_lights_view, view->view_index, view->user_index, view->m_render_surface, 0, view->m_depth_surface);
     if (view->m_flags & 0x100)
         player_view_render_lightmap_shadows(this);
     if ((view->m_flags & 0x20) && (view->m_flags & 0x80))
     {
-        render_texture_camera_submit_simple_lights(&view->lights_view);
+        render_texture_camera_submit_simple_lights(&view->m_lights_view);
         c_rasterizer::set_using_albedo_sampler(false);
         unsigned int window_index = view->user_index;
         unsigned short count = (unsigned short)c_transparency_renderer::m_total_transparent_count;

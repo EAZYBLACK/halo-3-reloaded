@@ -789,8 +789,8 @@ static __forceinline void havok_dispose_proxies_dispose_rigid_bodies_fast()
     iterator.begin((s_data_array *)g_havok_proxy_data);
     while (iterator.next())
     {
-        if (iterator.get_datum()->body != 0)
-            iterator.get_datum()->body = 0;
+        if (iterator.get_datum()->rigid_body != 0)
+            iterator.get_datum()->rigid_body = 0;
     }
 }
 static __forceinline void havok_dispose_base_system_quit()
@@ -851,7 +851,7 @@ void havok_load_from_game_state(long flags)
     while (iterator.next()) {
         c_impact *impact = iterator.get_datum();
         if (impact->type != c_impact::_type_water && impact->type != c_impact::_type_friction)
-            impact->physics_reference_count = 0;
+            impact->m_reference_count = 0;
     }
     data_delete_all(TLS_IMPACT_ARRAY_DATA);
     havok_initialize_all_allocated_state((flags & 1) != 0);
@@ -1265,7 +1265,7 @@ extern "C" long havok_cull_objects_filter_rigid_body(long level, phys_entity *en
 // @address 0x71db18 havok_initialize_collision_tolerance
 extern "C" void havok_initialize_collision_tolerance(void)
 {
-    g_havok_constants.collision_tolerance = phys_convex_shape_default_radius * 0.328f;
+    g_havok_constants.havok_shape_radius = phys_convex_shape_default_radius * 0.328f;
 }
 
 // @address 0x1cafe8 ?havok_initialize_object_rigid_bodies@@YAXXZ
@@ -1294,7 +1294,7 @@ void havok_initialize_object_rigid_bodies()
     iterator.begin((s_data_array *)g_havok_proxy_data);
     while (iterator.next())
     {
-        iterator.get_datum()->body = 0;
+        iterator.get_datum()->rigid_body = 0;
         if (!havok_proxy_aquire_internal(iterator.get_datum()->object_index, false))
             havok_proxy_release_internal(iterator.get_datum()->object_index, true);
     }
@@ -1751,8 +1751,8 @@ extern "C" void havok_batch_add_entities()
         proxy_iterator.begin((s_data_array *)g_havok_proxy_data);
         while (proxy_iterator.next())
         {
-            if (proxy_iterator.get_datum()->body)
-                proxy_entities[proxy_count++] = (phys_entity *)proxy_iterator.get_datum()->body;
+            if (proxy_iterator.get_datum()->rigid_body)
+                proxy_entities[proxy_count++] = (phys_entity *)proxy_iterator.get_datum()->rigid_body;
         }
         for (long proxy_index = 0; proxy_index < proxy_count; proxy_index++)
             deactivated_entities[deactivated_count++] = proxy_entities[proxy_index];
@@ -1961,7 +1961,7 @@ extern "C" void havok_cleanup_large_simulation_islands()
                     if (best_object_index != -1)
                     {
                         s_damage_globals_definition *damage_globals =
-                            (s_damage_globals_definition *)global_game_globals->damage_globals.address;
+                            (s_damage_globals_definition *)global_game_globals->havok_cleanup_resources.address;
                         s_object_header *header = object_header_get(best_object_index);
                         object_datum *object = header->datum;
                         if (damage_globals->large_island_cull_effect.index != -1)
@@ -2010,7 +2010,7 @@ void __cdecl havok_error_stub(char const *, void *)
 // @address 0x1caa68 ?havok_initialize_for_new_structure_bsp@@YAXK@Z
 void havok_initialize_for_new_structure_bsp(unsigned long /*structure_bsp_mask*/)
 {
-    if (!g_havok_constants.batch_add_entities_disabled)
+    if (!g_havok_constants.havok_batch_add_entities_disabled)
         g_havok_monitor_globals.broadphase_attachment_disabled = true;
     g_havok_monitor_globals.can_modify_state++;
     phys_bool use_aabb_caching;
@@ -2064,9 +2064,9 @@ void havok_initialize_for_new_structure_bsp(unsigned long /*structure_bsp_mask*/
         body++;
     }
     havok_initialize_object_rigid_bodies();
-    if (!g_havok_constants.batch_add_entities_disabled)
+    if (!g_havok_constants.havok_batch_add_entities_disabled)
     {
-        g_havok_monitor_globals.broadphase_attachment_disabled = g_havok_constants.batch_add_entities_disabled;
+        g_havok_monitor_globals.broadphase_attachment_disabled = g_havok_constants.havok_batch_add_entities_disabled;
         havok_batch_add_entities();
     }
     if (g_impacts_globals->disconnected_from_physics)
@@ -2174,17 +2174,17 @@ void havok_initialize_havok_world()
     info.m_broadphase_bounds.m_min_limit.sub4(margin);
     info.m_broadphase_bounds.m_max_limit.add4(margin);
     info.setup_solver_info(phys_world_desc::SOLVER_PRESET_8ITER_SOFT);
-    info.m_collision_tolerance = havok_initialize_constants_get()->minimum_radius;
-    info.m_expected_max_lin_vel = havok_initialize_constants_get()->expected_max_linear_velocity;
-    info.m_iter_cast_early_out_dist = havok_initialize_constants_get()->linear_cast_early_out_distance;
+    info.m_collision_tolerance = havok_initialize_constants_get()->havok_collision_tolerance;
+    info.m_expected_max_lin_vel = havok_initialize_constants_get()->havok_maximum_linear_velocity;
+    info.m_iter_cast_early_out_dist = havok_initialize_constants_get()->havok_iterative_linear_cast_early_out_distance;
     info.m_wake_on_body_move = false;
     info.m_simulation_type = phys_world_desc::SIMULATION_TYPE_CONTINUOUS;
     info.m_contact_point_gen = phys_world_desc::CONTACT_POINT_REJECT_MANY;
     info.m_border_behaviour = phys_world_desc::BROADPHASE_BORDER_DO_NOTHING;
     info.m_expected_min_psi_dt = game_tick_length();
     info.m_contact_resting_vel = havok_maximum_contact_resting_velocity;
-    info.m_legacy_edge_weld = havok_initialize_constants_get()->weld_environment;
-    info.m_sleep_ref_distance = havok_initialize_constants_get()->deactivation_reference_distance;
+    info.m_legacy_edge_weld = havok_initialize_constants_get()->havok_weld_environment;
+    info.m_sleep_ref_distance = havok_initialize_constants_get()->havok_deactivation_reference_distance;
     g_havok_world = new phys_world(info, 0x9e35);
     {
         phys_bool enabled;
@@ -2241,7 +2241,7 @@ static __forceinline float havok_impact_game_ticks_to_seconds(float ticks)
 static __forceinline float havok_impact_unreferenced_seconds(const c_impact *impact)
 {
     float seconds = game_time_globals->tick_length;
-    seconds *= (float)impact->unreferenced_ticks;
+    seconds *= (float)impact->m_ticks_unreferenced;
     // The saturating age starts at zero; initialized game time has a positive tick period.
     // match: 0x122c20: non-negative range keeps f0/f13 colors on the seconds-vs-threshold fcmpu at +0x390; without it the two colors swap (3 words)
     __assume(seconds >= 0.0f);
@@ -2249,14 +2249,14 @@ static __forceinline float havok_impact_unreferenced_seconds(const c_impact *imp
 }
 static __forceinline bool havok_impact_recently_played_impulse_effect(const c_impact *impact)
 {
-    return impact->last_collision_effect_game_time != -1 &&
-        game_time_globals->time - impact->last_collision_effect_game_time <= havok_impact_game_seconds_to_ticks_round(k_impact_impulse_effect_recent_seconds);
+    return impact->m_last_collision_effect_game_time != -1 &&
+        game_time_globals->time - impact->m_last_collision_effect_game_time <= havok_impact_game_seconds_to_ticks_round(k_impact_impulse_effect_recent_seconds);
 }
 static __forceinline void havok_impact_update_score(c_impact *impact)
 {
-    impact->score = c_impact::calculate_score(impact->get_world_space_position(), (c_impact::e_states)impact->activation_state);
+    impact->m_score = c_impact::calculate_score(impact->get_world_space_position(), (c_impact::e_states)impact->m_state);
     if (impact->is_managing_effect())
-        impact->score *= k_impact_managing_effect_score_scale;
+        impact->m_score *= k_impact_managing_effect_score_scale;
 }
 
 // @address 0x122c20 ?impacts_update@@YAXXZ
@@ -2297,20 +2297,20 @@ void impacts_update(void)
         while (iterator.next())
         {
             c_impact *impact = iterator.get_datum();
-            object_datum *object = ((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(impact->object_index_a)].datum;
+            object_datum *object = ((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(impact->m_object_index_a)].datum;
             // match: 0x122c20: value range assumption guides branch lowering
             __assume(object != 0);                          /* March ASSERT(object_a) use: keeps the header load above the branch */
             bool delete_impact = false;
             long impact_index = iterator.get_index();
-            if (impact->physics_reference_count != 0 &&
+            if (impact->m_reference_count != 0 &&
                 (havok_component_is_active(havok_velocity_component_get(object->havok_component)) || impact->type == 3))
             {
-                impact->unreferenced_ticks = 0;
+                impact->m_ticks_unreferenced = 0;
                 impact->update(impact_index);
             }
             else
             {
-                impact->unreferenced_ticks = (signed char)(impact->unreferenced_ticks + 1 < 126 ? impact->unreferenced_ticks + 1 : 126);
+                impact->m_ticks_unreferenced = (signed char)(impact->m_ticks_unreferenced + 1 < 126 ? impact->m_ticks_unreferenced + 1 : 126);
                 delete_impact = !((impact->is_managing_effect() || havok_impact_recently_played_impulse_effect(impact)) &&
                     havok_impact_unreferenced_seconds(impact) < k_impact_unreferenced_delete_seconds);
             }

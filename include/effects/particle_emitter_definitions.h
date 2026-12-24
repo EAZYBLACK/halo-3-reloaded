@@ -117,7 +117,7 @@ public:
 
 __forceinline const c_particle_emitter_definition *c_particle_system_definition::get_emitter(long index) const
 {
-    return &emitters[index];
+    return &m_emitters[index];
 }
 
 typedef char particle_emitter_definition_size[(sizeof(void *) != 4 || sizeof(c_particle_emitter_definition) == 0x2f0) ? 1 : -1];

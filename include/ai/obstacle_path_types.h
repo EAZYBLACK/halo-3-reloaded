@@ -24,10 +24,10 @@ struct obstacle_path
 {
     float radius;
     bool ignore_broken_surfaces;
-    const obstacles *obstacles_ref;
+    const obstacles *obstacles;
     real_point3d goal;
-    c_sector_ref goal_sector;
-    short goal_obstacle;
+    c_sector_ref goal_sector_ref;
+    short goal_obstacle_index;
     short goal_step_index;
     short best_goal_blocked_step_index;
     float best_goal_blocked_distance;
@@ -36,12 +36,12 @@ struct obstacle_path
     bool goal_found_exactly;
     bool ignore_optional;
     short step_count;
-    obstacle_node nodes[64];
+    obstacle_node steps[64];
     short heap_count;
     short heap[64];
-    union { unsigned short partial; short blocking_obstacle_index; };
+    short blocking_obstacle_index;
 };
 typedef char obstacle_node_size[(sizeof(obstacle_node) == 0x38) ? 1 : -1];
-typedef char obstacle_path_nodes_offset[(sizeof(void *) != 4 || ((offsetof(obstacle_path, nodes) == 0x30))) ? 1 : -1];
+typedef char obstacle_path_steps_offset[(sizeof(void *) != 4 || ((offsetof(obstacle_path, steps) == 0x30))) ? 1 : -1];
 typedef char obstacle_path_size[(sizeof(void *) != 4 || ((sizeof(obstacle_path) == 0xeb4))) ? 1 : -1];
 #endif

@@ -30,7 +30,7 @@ struct s_action_state
     long player_melee_state;
     union {
         char target_storage[28];
-        bool prediction_active;
+        bool morph_propagate;
         struct {
             char target_prefix_storage[8];
             short emit_ai_ticks;
@@ -56,7 +56,7 @@ struct s_action_state
     long last_player_melee_resolved_time;
 };
 
-typedef char mover_prediction_active_offset[(offsetof(s_action_state, prediction_active) == 64) ? 1 : -1];
+typedef char mover_morph_propagate_offset[(offsetof(s_action_state, morph_propagate) == 64) ? 1 : -1];
 
 // Layout checks for the action-specific views of the shared unions.
 typedef char mover_action_size[(sizeof(s_action_state) == 0x6c) ? 1 : -1];

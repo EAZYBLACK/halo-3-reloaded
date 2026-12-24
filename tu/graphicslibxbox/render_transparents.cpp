@@ -69,13 +69,13 @@ void c_transparency_renderer::render(bool set_z_buffer)
         ::c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)1);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 7);
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), D3DCULL_CW);
-    if (!g_render_structure_globals.lightmap_geometry_valid)
+    if (!g_render_structure_globals.lightmaps_available_on_all_active_bsps)
         c_lighting_interface::setup_default_lighting();
     long first_transparent = m_markers[m_current_marker_index].starting_transparent_index;
     long total_transparent_count = m_total_transparent_count;
     for (long transparent_index = first_transparent; transparent_index < total_transparent_count; ++transparent_index) {
         s_transparent_types *transparent = &transparents[transparent_sorted_order.get_order_entry(transparent_index)];
-        transparent->render_callback(transparent->render_data, transparent->user_context);
+        transparent->render_callback(transparent->user_data, transparent->user_context);
     }
 }
 

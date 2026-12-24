@@ -319,7 +319,7 @@ static __forceinline void cinematics1_projectiles_delete_all()
         }
     }
 }
-static __forceinline void cinematics1_game_pvs_enable_scripted_camera_pvs() { game_globals->scripted_camera_pvs = true; }
+static __forceinline void cinematics1_game_pvs_enable_scripted_camera_pvs() { game_globals->pvs_use_scripted_camera = true; }
 static __forceinline void cinematics1_hs_disable_cinematic_lightmap_shadow() { g_cinematic_lightmap_shadow_enabled = false; }
 static __forceinline void cinematics1_scripting_game_sound_enable_ambience_details(bool enable)
 {
@@ -353,7 +353,7 @@ extern "C" void cinematic_stop(void)
     s_cinematic_globals_definition *cinematic = cinematic_globals;
     object_globals->custom_animations_prevent_lipsync_head_movement = false;
     object_globals->custom_animations_hold_on_last_frame = false;
-    game_globals->scripted_camera_pvs = false;
+    game_globals->pvs_use_scripted_camera = false;
     players_globals->input_inhibited = false;
     ai_globals->dialogue_enabled = true;
     if (cinematic->in_progress) {
@@ -523,7 +523,7 @@ void hs_subtitle(long string_id, float delay_seconds)
 {
     bool found = false;
     if (global_scenario) {
-        long string_list_index = ((scenario *)global_scenario)->cinematic_subtitles.index;
+        long string_list_index = ((scenario *)global_scenario)->subtitles.index;
         s_cinematics_wchar_string string;
         string.characters[0] = 0;
         string_list_get_normal_string_by_language(string_list_index, string_id, get_current_language(), &string);
@@ -682,7 +682,7 @@ void cinematic_destroy()
     cinematic_new_globals->object_count = 0;
     cinematic_new_globals->cinematic_tag_index = -1;
     cinematic_new_globals->scene_tag_index = -1;
-    cinematic_new_globals->current_shot = 0;
+    cinematic_new_globals->shot_index = 0;
 }
 
 // @address 0x251d98 cinematic_reset
@@ -690,9 +690,9 @@ extern "C" void cinematic_reset(void)
 {
     cinematic_new_globals->clip_count = 0;
     for (long group_index = 0; group_index < 32; ++group_index) {
-        cinematic_new_globals->groups[group_index].count = 0;
+        cinematic_new_globals->clip[group_index].count = 0;
         for (long slot = 0; slot < 24; ++slot) {
-            cinematic_new_globals->groups[group_index].object_indices[slot] = -1;
+            cinematic_new_globals->clip[group_index].object_indices[slot] = -1;
         }
     }
     if (cinematic_new_globals->scene_tag_index != -1) {
@@ -719,7 +719,7 @@ extern "C" void cinematic_iterate_shots(long ticks, cinematics_shot_proc_t shot_
     if (scene_tag_index == -1) {
         return;
     }
-    long current_shot = cinematic_new_globals->current_shot;
+    long current_shot = cinematic_new_globals->shot_index;
     s_cinematic *cinematic = (s_cinematic *)global_tag_instances[(unsigned short)cinematic_tag_index].definition;
     if (current_shot < 0 || current_shot >= ((s_cinematic_scene *)tag_get('cisc', scene_tag_index))->shots.count) {
         return;
@@ -833,7 +833,7 @@ extern "C" void cinematic_scripting_create_cinematic_object(long cinematic_index
 
 bool c_controller_interface::in_use() const
 {
-    return is_signed_in_to_machine() || TEST_BIT16(flags, 2);
+    return is_signed_in_to_machine() || TEST_BIT16(m_state_flags, 2);
 }
 
 static __forceinline int cinematics_subtitle_range_0(int x)
@@ -867,9 +867,9 @@ bool subtitle_should_render(void)
         if (should_render)
             break;
         controller_entry = &g_controller_globals.controllers[controller_slot];
-        controller_in_use = controller_entry->is_signed_in_to_machine() || TEST_BIT16((unsigned short)controller_entry->flags, 2);
+        controller_in_use = controller_entry->is_signed_in_to_machine() || TEST_BIT16((unsigned short)controller_entry->m_state_flags, 2);
         if (!((((unsigned char)controller_in_use) == 0))) {
-            subtitle_setting = global_preferences_get_subtitle_setting(&controller_entry->player_profile);
+            subtitle_setting = global_preferences_get_subtitle_setting(&controller_entry->m_player_profile);
             if (!(((unsigned int)subtitle_setting < 1))) {
                 if ((unsigned int)subtitle_setting == 1)
                     should_render = true;
@@ -1284,7 +1284,7 @@ extern "C" void cinematic_reset_scene_and_show_chud(void)
     // match: 0x49eb00: pointer __restrict qualifier prevents alias reload
     s_cinematic_new_globals_definition * __restrict globals = cinematic_new_globals;
     globals->scene_tag_index = -1;
-    globals->current_shot = 0;
+    globals->shot_index = 0;
     for (long user_index = cinematics_first_active_user(); user_index != -1; user_index = players_next_active_user(user_index)) {
         c_chud_manager::x_persistent_user_data[user_index].m_flags[2] = true;
     }
@@ -1402,7 +1402,7 @@ extern "C" void cinematic_clips_initialize_for_shot(long scene_index)
     long time = game_time_globals->time;
     for (long group_index = 0; group_index < scene->group_count; ++group_index) {
         s_cinematics_group_source *source = &scene->groups[group_index];
-        s_cinematics_new_group *group = &new_globals->groups[group_index];
+        s_cinematics_new_group *group = &new_globals->clip[group_index];
         group->start = source->start;
         group->end = source->end;
         group->frame0 = source->frame0 + time;
@@ -1462,9 +1462,9 @@ extern "C" void cinematic_update(void)
         }
         for (long index = 0; index < 4; ++index) {
             s_cinematic_title *title = &cinematic_globals->titles[index];
-            if (title->title_index >= 0 && title->title_index < scenario->cutscene_titles.count) {
+            if (title->title_index >= 0 && title->title_index < scenario->cutscene_chapter_titles.count) {
                 title->title_timer = (short)(title->title_timer + 1);
-                s_scenario_cutscene_title *definition = &((s_scenario_cutscene_title *)scenario->cutscene_titles.address)[title->title_index];
+                s_scenario_cutscene_title *definition = &((s_scenario_cutscene_title *)scenario->cutscene_chapter_titles.address)[title->title_index];
                 if (!(game_time_globals->tick_length * (float)(__int64)title->title_timer < definition->fade_out_time + definition->up_time)) {
                     title->title_index = -1;
                     title->title_timer = -1;
@@ -1479,7 +1479,7 @@ extern "C" void cinematic_update(void)
     if (in_progress && cinematic_new_globals->cinematic_tag_index != -1) {
         long scene_tag_index = cinematic_new_globals->scene_tag_index;
         if (scene_tag_index != -1) {
-            long shot_index = cinematic_new_globals->current_shot;
+            long shot_index = cinematic_new_globals->shot_index;
             s_cinematic_scene *definition = (s_cinematic_scene *)tag_get('cisc', scene_tag_index);
             hs_cinematic_shot *shot = &((hs_cinematic_shot *)definition->shots.address)[shot_index];
             long frame;
@@ -1795,13 +1795,13 @@ void subtitle_render()
     if (subtitle_should_render())
     {
         const scenario *scenario = global_scenario;
-        if (scenario && scenario->cinematic_subtitles.index != -1)
+        if (scenario && scenario->subtitles.index != -1)
         {
             c_rasterizer_draw_string draw_storage;
             c_draw_string &draw = draw_storage;
             c_font_cache cache;
             draw.m_font_id = _subtitle_font;
-            draw.m_font_header = font_get_header(_subtitle_font);
+            draw.m_styled_font_header = font_get_header(_subtitle_font);
             draw.m_justification = _text_justification_center;
             draw.m_flags.set(c_draw_string::_text_flag_wrap_horizontally, true);
             const s_cinematic_subtitle *subtitle = &cinematic_globals->subtitle;
@@ -1838,7 +1838,7 @@ void subtitle_render()
             {
                 c_static_wchar_string<256> text;
                 c_static_wchar_string<1024> full_text;
-                string_list_get_interface_string(scenario->cinematic_subtitles.index, subtitle->string_id, &full_text);
+                string_list_get_interface_string(scenario->subtitles.index, subtitle->string_id, &full_text);
                 long line_count = 0;
                 long length = full_text.length();
                 if (length - 1 > 0)
@@ -1994,9 +1994,9 @@ extern "C" void cinematic_render(bool unused, bool render_titles)
                 const s_cinematic_title *title = &cinematic_globals->titles[title_index];
                 if (title->title_index != -1)
                 {
-                    long string_list_index = cinematics_title_scenario_get()->cutscene_title_strings.index;
+                    long string_list_index = cinematics_title_scenario_get()->chapter_title_text.index;
                     const s_scenario_cutscene_title *definition =
-                        &((const s_scenario_cutscene_title *)cinematics_title_scenario_get()->cutscene_titles.address)[title->title_index];
+                        &((const s_scenario_cutscene_title *)cinematics_title_scenario_get()->cutscene_chapter_titles.address)[title->title_index];
                     if (string_list_index != -1)
                     {
                         c_rasterizer_draw_string draw_storage;
@@ -2124,7 +2124,7 @@ long cinematic_object_create(const char *name, long variant_name, long definitio
             object_placement_data placement;
             object_placement_data_new(&placement, definition_index, -1, 0);
             placement.position = *global_origin3d;
-            placement.model_variant_index = variant_name;
+            placement.variant_name = variant_name;
             s_cinematics_name_entry *entry = &globals->entries[index];
             // match: 0x251490: value range assumption guides branch lowering
             __assume(entry != 0);

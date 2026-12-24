@@ -39,9 +39,9 @@ protected:
 public:
   __forceinline c_gui_game_details(long name) :
     c_gui_screen_widget(name),
-    m_game_details()
+    m_game_data()
   {
-    csmemset(&m_game_details, 0, sizeof(m_game_details));
+    csmemset(&m_game_data, 0, sizeof(m_game_data));
   }
   virtual bool try_and_get_render_data_emblem_info(c_gui_widget *widget, s_emblem_info *player_id);
   virtual void initialize();
@@ -51,15 +51,15 @@ public:
   virtual bool handle_controller_input_message(const c_controller_input_message *message);
   virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *item, c_gui_data *data);
 
-  long m_initial_state;
-  s_network_squad_status_data m_game_details;
-  s_player_configuration m_configurations[16];
+  long m_selected_player_index;
+  s_network_squad_status_data m_game_data;
+  s_player_configuration m_player_configuration_storage[16];
   c_invite_task m_invite_task;
 };
 
-typedef char game_details_selected_player_offset[(sizeof(void *) != 4 || (offsetof(c_gui_game_details, m_initial_state) == 0x1a88)) ? 1 : -1];
-typedef char game_details_status_offset[(sizeof(void *) != 4 || (offsetof(c_gui_game_details, m_game_details) == 0x1a90)) ? 1 : -1];
-typedef char game_details_configurations_offset[(sizeof(void *) != 4 || (offsetof(c_gui_game_details, m_configurations) == 0x2e58)) ? 1 : -1];
+typedef char game_details_selected_player_offset[(sizeof(void *) != 4 || (offsetof(c_gui_game_details, m_selected_player_index) == 0x1a88)) ? 1 : -1];
+typedef char game_details_status_offset[(sizeof(void *) != 4 || (offsetof(c_gui_game_details, m_game_data) == 0x1a90)) ? 1 : -1];
+typedef char game_details_configurations_offset[(sizeof(void *) != 4 || (offsetof(c_gui_game_details, m_player_configuration_storage) == 0x2e58)) ? 1 : -1];
 
 typedef char game_details_invite_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_game_details, m_invite_task) == 0x3f58))) ? 1 : -1];
 typedef char game_details_screen_size[(sizeof(void *) != 4 || sizeof(c_gui_game_details) == 0x4170) ? 1 : -1];

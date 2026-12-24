@@ -13,10 +13,10 @@ class c_life_cycle_state_handler_matchmaking_start : public c_life_cycle_state_h
 public:
     c_life_cycle_state_handler_matchmaking_start() : m_flags(0) {}
     unsigned char m_flags;
-    long m_search_count;
+    long m_matchmaking_find_match_role;
     union { long m_start_mode; s_matchmaking_start_data m_entry_data; };
-    long m_desperation_search_count;
-    long m_last_nat_warning_time;
+    long m_waiting_to_start_timer;
+    long m_last_warning_toast_time;
 public:
     virtual const char *get_state_string();
     virtual void enter(c_life_cycle_state_handler *from, long size, void *data);

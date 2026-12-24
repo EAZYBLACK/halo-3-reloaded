@@ -412,7 +412,7 @@ extern "C" long global_preferences_get_xbox_live_private_privacy_setting(void)
     bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 3;
     if (!skip) {
         c_thread_globals_lock lock;
-        result = thread_global_preferences->primary_file.data.xbox_live_private_privacy_setting;
+        result = thread_global_preferences->primary_file.data.last_xbox_live_private_privacy_setting;
         if (get_alpha_is_internal_beta())
             result = 0;
     }
@@ -772,7 +772,7 @@ void saved_film_manager_get_director_state(void *output)
                     o->observer_result = g_observer_globals->observers[i].camera_result;
                     o->camera_mode = p->get_camera()->get_type();
                     o->desired_camera_mode = p->m_camera_mode;
-                    o->player.camera_target_player_absolute_index = (unsigned short)p->watched_player_index;
+                    o->player.camera_target_player_absolute_index = (unsigned short)p->m_watched_player_index;
                     o->player.valid = 1;
                 }
             }
@@ -1203,7 +1203,7 @@ extern "C" int screenshots_uploader_begin_screenshot_upload(
                         // TU2: the upload names the title first
                         headers.append_print("title: \"%s\"\r\n", online_url_get_title_id());
                         __int64 xuid = 0;
-                        short user_index = ((s_controller *)controller)->user_index;
+                        short user_index = ((s_controller *)controller)->m_user_index;
                         if (user_index >= 0 && user_index < 4)
                             xuid = g_network_session_interface_local_users[user_index].xuid;
                         headers.append_print("userID: \"%016I64x\"\r\n", xuid);
@@ -1358,7 +1358,7 @@ bool c_saved_film::write_game_state_internal(long zone_set_index, void *buffer, 
         && saved_film_write_data(this, &header, sizeof(header))
         && saved_film_write_data(this, buffer, size)) {
         success = true;
-        m_film_header.m_header.contains_gamestate = true;
+        m_film_header.film_header.contains_gamestate = true;
     }
     if (!success)
         m_fatal_error_encountered_during_write = true;
@@ -1381,7 +1381,7 @@ bool c_saved_film::restore_variant_vtable()
 {
     // Accept both older address-bearing headers and new blank slots.
     // Only the current process can supply the dispatch pointer.
-    c_game_variant &variant = m_film_header.m_header.options.multiplayer_variant;
+    c_game_variant &variant = m_film_header.film_header.options.multiplayer_variant;
     long engine_type = variant.get_game_engine_index();
     if ((unsigned long)engine_type >= k_game_engine_type_count)
         return false;
@@ -1509,18 +1509,18 @@ bool c_saved_film::write_finish()
         if (success && !m_fatal_error_encountered_during_write) {
             s_blf_saved_film *film = &m_film_header;
             long ticks = m_current_tick;
-            film->m_header.length_in_ticks = ticks;
+            film->film_header.length_in_ticks = ticks;
             float seconds;
             if (game_time_initialized())
                 seconds = game_time_globals->tick_length * (float)ticks;
             else
                 seconds = (float)ticks * (1.0f / 30.0f);
             film->m_start.m_content_header.metadata.length_seconds = (long)seconds;
-            film->m_start.m_content_header.metadata.map_id = film->m_header.options.map_id;
-            film->m_start.m_content_header.metadata.game_engine_index = film->m_header.options.multiplayer_variant.get_game_engine_index();
+            film->m_start.m_content_header.metadata.map_id = film->film_header.options.map_id;
+            film->m_start.m_content_header.metadata.game_engine_index = film->film_header.options.multiplayer_variant.get_game_engine_index();
             film->m_start.m_content_header.metadata.size_in_bytes = file_size;
-            film->m_start.m_content_header.metadata.file_type = (film->m_header.is_snippet != 0) + 11;
-            film->m_data.header.chunk_size = current_offset - m_start_of_film_data_offset + 12;
+            film->m_start.m_content_header.metadata.file_type = (film->film_header.is_snippet != 0) + 11;
+            film->film_data.header.chunk_size = current_offset - m_start_of_film_data_offset + 12;
             success = header_valid(film, false);
             if (success) {
                 success = m_async_double_buffer.set_position(0);
@@ -1555,7 +1555,7 @@ bool c_saved_film::read_data(void *data, long size)
 bool c_saved_film::header_valid(const s_blf_saved_film *film, bool ignore_version)
 {
     bool valid = true;
-    long payload_size = film->m_data.header.chunk_size;
+    long payload_size = film->film_data.header.chunk_size;
 #if !defined(_XBOX) || defined(__clang__)
     if (payload_size < 12)
         return false; // the data chunk size includes its own BLF header
@@ -1563,18 +1563,18 @@ bool c_saved_film::header_valid(const s_blf_saved_film *film, bool ignore_versio
     if (payload_size < 0 || payload_size + sizeof(s_blf_saved_film) > 0x6400000)
         valid = false;
     if (valid && !ignore_version) {
-        if (film->m_header.executable_type != 5 || !saved_film_determinism_version_compatible(film->m_header.options.determinism_version))
+        if (film->film_header.executable_type != 5 || !saved_film_determinism_version_compatible(film->film_header.options.determinism_version))
             valid = false;
     }
     char error_string[512];
-    if (valid && !game_options_verify(&film->m_header.options, error_string, sizeof(error_string)))
+    if (valid && !game_options_verify(&film->film_header.options, error_string, sizeof(error_string)))
         valid = false;
-    if (valid && film->m_header.length_in_ticks <= 0)
+    if (valid && film->film_header.length_in_ticks <= 0)
         valid = false;
-    if (valid && film->m_header.is_snippet) {
-        if (!film->m_header.contains_gamestate)
+    if (valid && film->film_header.is_snippet) {
+        if (!film->film_header.contains_gamestate)
             valid = false;
-        else if (film->m_header.snippet_start_tick < 0)
+        else if (film->film_header.snippet_start_tick < 0)
             valid = false;
     }
     return valid;
@@ -2216,7 +2216,7 @@ extern "C" int content_catalogue_first_content_item_index(const c_content_catalo
     int result = -1;
     internal_critical_section_enter(21);
     if (content_catalogue_has_storage_device(content_catalogue) && content_catalogue_enumeration_is_complete(content_catalogue))
-        result = ::data_next_index(content_catalogue->m_data, -1);
+        result = ::data_next_index(content_catalogue->m_content_item_data_array, -1);
     // match: volatile pointer cast preserves memory access order
     _InterlockedDecrement(&g_synch_globals.critical_sections[21].lock_count.value);
     RtlLeaveCriticalSection(&g_synch_globals.critical_sections[21].critical_section);
@@ -2250,7 +2250,7 @@ extern "C" bool saved_film_encode_simulation_update(const simulation_update *upd
     bool result = false;
     simulation_update_encode(&packet, update);
     packet.finish_writing(0);
-    long size = (packet.m_current.current_stream_bit_position + packet.m_current.window_bits_used + 7) / 8;
+    long size = (packet.m_bitstream_data.current_stream_bit_position + packet.m_bitstream_data.window_bits_used + 7) / 8;
     if (!packet.overflowed())
         result = true;
     if (result)
@@ -2670,48 +2670,48 @@ extern "C" bool saved_film_open_for_write(c_saved_film *film, const char *file_p
             (s_saved_game_item_metadata_record *)(&content_header->metadata), controller_index, 11,
             name, description, 0);
         saved_film_copy_header_string(header->m_start.m_start_of_file.file_type, "halo 3 saved film", 32);
-        saved_film_copy_header_string(header->m_author.program_name, "", 16);
-        header->m_author.program_build_number = 0x100002e4fui64;
-        saved_film_copy_header_string(header->m_author.build_string, "12070.08.09.05.2031.halo3_ship", 28);
-        saved_film_copy_header_string(header->m_author.user, "", 16);
-        saved_film_copy_header_string(header->m_header.build_compatibility, "12070.08.09.05.2031.halo3_ship", 32);
-        saved_film_network_build_identifiers(&header->m_header.executable_type, &header->m_header.network_executable_version, &header->m_header.compatible_version);
+        saved_film_copy_header_string(header->author.program_name, "", 16);
+        header->author.program_build_number = 0x100002e4fui64;
+        saved_film_copy_header_string(header->author.build_string, "12070.08.09.05.2031.halo3_ship", 28);
+        saved_film_copy_header_string(header->author.user, "", 16);
+        saved_film_copy_header_string(header->film_header.build_compatibility, "12070.08.09.05.2031.halo3_ship", 32);
+        saved_film_network_build_identifiers(&header->film_header.executable_type, &header->film_header.network_executable_version, &header->film_header.compatible_version);
         unsigned long content_name_size = 0;
         const void *content_name = 0;
-        header->m_header.map_signature_size = 0;
-        memset(header->m_header.map_signature_bytes, 0, sizeof(header->m_header.map_signature_bytes));
+        header->film_header.map_signature_size = 0;
+        memset(header->film_header.map_signature_bytes, 0, sizeof(header->film_header.map_signature_bytes));
         if (cache_file_get_content_signature(&content_name_size, &content_name))
         {
             unsigned long size = content_name_size;
-            if (size > sizeof(header->m_header.map_signature_bytes))
-                size = sizeof(header->m_header.map_signature_bytes);
-            header->m_header.map_signature_size = size;
-            memcpy(header->m_header.map_signature_bytes, content_name, size);
+            if (size > sizeof(header->film_header.map_signature_bytes))
+                size = sizeof(header->film_header.map_signature_bytes);
+            header->film_header.map_signature_size = size;
+            memcpy(header->film_header.map_signature_bytes, content_name, size);
         }
         long language = 0;
         if (global_scenario && global_game_globals->language >= 0 &&
             global_game_globals->language < 12)
             language = global_game_globals->language;
-        header->m_header.language = language;
+        header->film_header.language = language;
         long minor_version = -1;
         if (global_scenario)
-            minor_version = cache_files_get_header()->minor_version;
-        header->m_header.minor_version = minor_version;
+            minor_version = cache_files_get_header()->minor_version_number;
+        header->film_header.minor_version = minor_version;
         long tracked_version = -1;
         if (global_scenario)
-            tracked_version = cache_files_get_header()->minor_version;
-        header->m_header.minor_version_tracked = tracked_version != -1;
-        header->m_header.recorded_time = (unsigned long)_time64(0);
-        header->m_header.length_in_ticks = 0;
-        header->m_header.is_host_film = saved_film_options_valid() && !saved_film_is_authoritative();
-        header->m_header.contains_gamestate = false;
-        header->m_header.is_snippet = false;
-        header->m_header.snippet_start_tick = -1;
+            tracked_version = cache_files_get_header()->minor_version_number;
+        header->film_header.minor_version_tracked = tracked_version != -1;
+        header->film_header.recorded_time = (unsigned long)_time64(0);
+        header->film_header.length_in_ticks = 0;
+        header->film_header.is_host_film = saved_film_options_valid() && !saved_film_is_authoritative();
+        header->film_header.contains_gamestate = false;
+        header->film_header.is_snippet = false;
+        header->film_header.snippet_start_tick = -1;
         const char *session_id = "UNINIT_SESSIONID";
-        if (g_netdebug_globals.enabled)
-            session_id = g_netdebug_globals.session_id;
-        saved_film_copy_header_string(header->m_header.session_id, session_id, 128);
-        memcpy(&header->m_header.options, options, sizeof(header->m_header.options));
+        if (g_netdebug_globals.initialized)
+            session_id = g_netdebug_globals.sessionid;
+        saved_film_copy_header_string(header->film_header.session_id, session_id, 128);
+        memcpy(&header->film_header.options, options, sizeof(header->film_header.options));
         film->m_film_state = 1;
         success = saved_film_write_data(film, header, 0x10000);
         if (success)
@@ -2751,7 +2751,7 @@ extern "C" void saved_film_manager_load_pending_gamestate()
             {
                 in_progress = loaded;
                 loaded = 1;
-                if (game_globals != 0 && game_globals->in_progress != 0 && game_globals->initializing == 0 && game_globals->map_active != 0)
+                if (game_globals != 0 && game_globals->game_in_progress != 0 && game_globals->initializing == 0 && game_globals->map_active != 0)
                     in_progress = loaded;
                 if (in_progress != 0)
                 {
@@ -3227,7 +3227,7 @@ extern "C" bool saved_film_history_revert_internal(long index)
                     long maximum_updates = 0;
                     long updates_read = 0;
                     if (saved_film_manager_globals.saved_film.m_film_state == 0)
-                        maximum_updates = saved_film_manager_globals.saved_film.m_film_header.m_header.length_in_ticks -
+                        maximum_updates = saved_film_manager_globals.saved_film.m_film_header.film_header.length_in_ticks -
                                           saved_film_manager_globals.saved_film.m_current_tick;
                     if (simulation_film_retrieve_updates(maximum_updates, &updates_read))
                         success = true;

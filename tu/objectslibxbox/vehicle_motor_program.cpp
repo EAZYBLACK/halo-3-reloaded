@@ -449,11 +449,11 @@ static __forceinline bool vehicle_motor_program_suspension_ray_cast(long compone
 static __forceinline void vehicle_motor_program_suspension_ray(const real_point3d *position, const real_vector3d *up,
     float extension, float compression, s_havok_ray_test *ray)
 {
-    ray->start = *position;
+    ray->start_point = *position;
     ray->vector = *up;
-    ray->start.x += ray->vector.i * extension;
-    ray->start.y += ray->vector.j * extension;
-    ray->start.z += ray->vector.k * extension;
+    ray->start_point.x += ray->vector.i * extension;
+    ray->start_point.y += ray->vector.j * extension;
+    ray->start_point.z += ray->vector.k * extension;
     float scale = -compression;
     ray->vector.i *= scale;
     ray->vector.j *= scale;
@@ -515,11 +515,11 @@ bool update_suspension(long object_index, bool update)
                         if (fabsf(range) < vehicle_motor_program_suspension_epsilon) {
                             value = 0.0f;
                         } else {
-                            value = 1.0f - (ray.fraction * compression - limit) / range;
+                            value = 1.0f - (ray.t * compression - limit) / range;
                             value = PIN(value, 0.0f, 1.0f);
                         }
                     } else {
-                        value = collision_test_point(k_collision_test_camera, &ray.start, object_index, NONE, 0) ? 1.0f : 0.0f;
+                        value = collision_test_point(k_collision_test_camera, &ray.start_point, object_index, NONE, 0) ? 1.0f : 0.0f;
                     }
                     vehicle->vehicle.suspension_last_measurement[index] = quantize_real_to_byte_lower_bound(0.0f, 1.0f, value);
                 } else {
@@ -876,7 +876,7 @@ void compute_airborne_ticks(long vehicle_index, s_havok_vehicle_physics_instance
         for (long point_index = 0; point_index < physics->friction_points.count; point_index++)
         {
             const s_friction_vehicle_physics_point_datum *point = &instance->friction_points[point_index];
-            if (point->grounded)
+            if (point->on_ground)
             {
                 grounded = true;
                 break;
@@ -1150,8 +1150,8 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *contro
         object_set_requires_motion(vehicle_index);
     }
     control.set_defaults();
-    control.mode = 226;
-    control.state = 0x341;
+    control.mode_desired = 226;
+    control.state_desired = 0x341;
     s_animation_state_change_settings settings;
     s_state_changes_requested changes;
     motor_animation_build_state_change_settings_from_control_data(vehicle_index, &control, &changes, &settings);

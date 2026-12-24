@@ -205,7 +205,7 @@ extern "C" bool cache_file_read_single_request_initiate(c_asynchronous_io_arena 
 {
  s_indirect_cache_file_read_request partial_request=*request;
  partial_request.offset+=offset;
- partial_request.buffer=override_buffer?*override_buffer:request->buffer.slice(offset,limit);
+ partial_request.storage=override_buffer?*override_buffer:request->storage.slice(offset,limit);
  unsigned long bytes_to_read=limit>request->size-offset?request->size-offset:limit;
  partial_request.size=bytes_to_read;
  if(override_buffer) *out_size=bytes_to_read;
@@ -290,7 +290,7 @@ static __forceinline c_asynchronous_io_marker *xbox_sound_cache_datum_marker(s_c
 }
 static __forceinline long &xbox_sound_cache_datum_tag_index(s_cache_sound_datum *cache_sound)
 {
-    return cache_sound->data_offset;
+    return cache_sound->owner_tag_index;
 }
 static __forceinline bool xbox_sound_cache_sound_class_is_dialog(long sound_class)
 {

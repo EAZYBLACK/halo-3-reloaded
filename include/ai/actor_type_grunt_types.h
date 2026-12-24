@@ -44,20 +44,12 @@ struct joint_state_datum {
     union { long header; struct { short identifier; short datum_padding; }; };
     union { joint_member members[10]; joint_member participants[10]; };
     short behavior_index;
-    union { short member_count; short participant_count; };
-    union
-    {
-        // PC port: status/phase store 0..3; bool folds status==3 into 1 under Clang !range !{0, 2}.
-        unsigned char active;
-        unsigned char phase;
-        struct
-        {
-            signed char status;
-            long joint_type;
-            long clump_index;
-            short pending_timer;
-        };
-    };
+    short num_members;
+    // PC port: stores 0..3; bool folds status==3 into 1 under Clang !range !{0, 2}.
+    signed char status;
+    long joint_type;
+    long clump_index;
+    short pending_timer;
     union {
         joint_vehicle_flip_data vehicle_flip;
         struct { long start_time; short min_presearch_time, max_presearch_time; long prop_ref_index; bool vocalized_end; } presearch;
@@ -96,7 +88,7 @@ struct joint_state_datum {
 
 typedef char joint_state_datum_size[(sizeof(joint_state_datum) == 204) ? 1 : -1];
 typedef char joint_state_members_offset[(offsetof(joint_state_datum, members) == 4) ? 1 : -1];
-typedef char joint_state_count_offset[(offsetof(joint_state_datum, member_count) == 0x7e) ? 1 : -1];
+typedef char joint_state_count_offset[(offsetof(joint_state_datum, num_members) == 0x7e) ? 1 : -1];
 typedef char joint_state_payload_offset[(offsetof(joint_state_datum, formation_started) == 0x90) ? 1 : -1];
 
 typedef char joint_state_first_point_offset[(offsetof(joint_state_datum, formation_point_ref) == 0x94) ? 1 : -1];

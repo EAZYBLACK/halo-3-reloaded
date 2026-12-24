@@ -55,13 +55,13 @@ typedef char structure_camera_fx_palette_entry_size[(sizeof(structure_camera_fx_
 
 class c_camera_fx_values : public c_exposure {
 public:
-    float exposure_boost;
-    float exposure_sensitivity, white_point, bloom_intensity, bloom_threshold, bloom_brightness;
-    float bling_intensity, bling_size, bling_angle;
-    unsigned short bling_count;
+    float m_exposure_boost;
+    float m_auto_exposure_sensitivity, m_exposure_anti_bloom, m_bloom_point, m_bloom_inherent, m_bloom_intensity;
+    float m_bling_intensity, m_bling_size, m_bling_angle;
+    unsigned short m_bling_count;
     unsigned short reserved302;
-    real_rgb_color color_balance, color_contrast, color_saturation;
-    float exposure_offset, exposure_scale, exposure_result;
+    real_rgb_color m_bloom_large_color, m_bloom_medium_color, m_bloom_small_color;
+    float m_self_illum_preferred, m_self_illum_scale, m_self_illum_exposure;
 
     static float g_HDR_target_stops;
 

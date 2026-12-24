@@ -113,7 +113,7 @@ void collision_features_from_polygon(short point_count, const real_point3d *poin
 
 static __forceinline long collision_features_structure_seams_connected_structure_bsp_get(long structure_bsp_index, long seam_index)
 {
-    s_seam_mapping *mapping = &tls_structure_seam_globals()->mappings[seam_index];
+    s_seam_mapping *mapping = &tls_structure_seam_globals()->seam_mappings[seam_index];
     bool above = structure_bsp_index - mapping->bsp_indices[1] == 0;
     long connected_structure_bsp_index = -1;
     if (mapping->bsp_indices[above] == structure_bsp_index)

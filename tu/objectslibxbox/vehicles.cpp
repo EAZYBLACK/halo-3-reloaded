@@ -297,7 +297,7 @@ static __forceinline const c_model_animation *vehicles_channel_get_animation(con
 static __forceinline bool vehicles_channel_aiming_screen_attached(const c_animation_channel *channel)
 {
     const c_model_animation *animation = vehicles_channel_get_animation(channel);
-    return animation->blend_screen != -1;
+    return animation->blend_screen_index != -1;
 }
 // @address 0x369c90 vehicle_impulse_channel_node_preprocess_callback
 extern "C" void vehicle_impulse_channel_node_preprocess_callback(
@@ -504,8 +504,8 @@ void vehicle_reset(long object_index)
     vehicle->vehicle.upending_type = 0;
     vehicle->vehicle.upending_ticks = 0;
     vehicle->vehicle.on_ground_ticks = 0;
-    vehicle->unit.vehicle_steering = 0.0f;
-    vehicle->unit.vehicle_throttle = 0.0f;
+    vehicle->unit.boost_time = 0.0f;
+    vehicle->unit.boost_dead_time = 0.0f;
     vehicle->vehicle.slipping_wheels_bit_vector = 0;
     vehicles_reset_clear_longs(reinterpret_cast<long *>(vehicle->vehicle.suspension_weights), sizeof(vehicle->vehicle.suspension_weights) / sizeof(long));
     vehicles_reset_clear_longs(reinterpret_cast<long *>(vehicle->vehicle.suspension_last_measurement), sizeof(vehicle->vehicle.suspension_last_measurement) / sizeof(long));

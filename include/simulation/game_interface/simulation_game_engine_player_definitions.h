@@ -36,8 +36,8 @@ struct s_simulation_game_engine_player_creation_data
 };
 struct s_player_respawn_target_request_event_data
 {
-    short request_player_index;
-    short desired_respawn_player;
+    short requesting_player_absolute_index;
+    short dead_camera_target_player_absolute_index;
 };
 class c_simulation_game_engine_player_entity_definition : public c_simulation_entity_definition
 {

@@ -53,7 +53,7 @@ const s_game_cluster_bit_vectors *c_scenerio_sky_objects_helper::calculate_sky_o
 // @address 0x237138 ?create_sky_object@c_scenerio_sky_objects_helper@@SAJJ@Z
 long c_scenerio_sky_objects_helper::create_sky_object(long sky_index)
 {
-    scenario_sky_reference *sky = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->skies, sky_index, scenario_sky_reference);
+    scenario_sky_reference *sky = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->sky_references, sky_index, scenario_sky_reference);
     long object_index = NONE;
 
     if (sky->sky_reference.group_tag == 'scen')

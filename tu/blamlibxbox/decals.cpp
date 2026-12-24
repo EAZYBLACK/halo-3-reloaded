@@ -167,8 +167,8 @@ struct s_decal_collision_result;
 
 
 typedef char decal_layout_check_1[(sizeof(c_decal) == 0xc4) ? 1 : -1];
-typedef char decal_layout_check_2[(offsetof(c_decal, m_half_size) == 0x2c) ? 1 : -1];
-typedef char decal_layout_check_3[(offsetof(c_decal, m_vertices) == 0x44) ? 1 : -1];
+typedef char decal_layout_check_2[(offsetof(c_decal, m_texture_scale) == 0x2c) ? 1 : -1];
+typedef char decal_layout_check_3[(offsetof(c_decal, m_floating_vertices) == 0x44) ? 1 : -1];
 typedef char decal_layout_check_4[(sizeof(c_decal_system) == 0x50) ? 1 : -1];
 
 // @address 0x7a3100 g_decal_preplaced_vertex_allocator
@@ -350,7 +350,7 @@ inline
 c_decal::c_vertex_allocator *c_decal::get_vertex_allocator() const
 {
     s_data_array *array = g_decal_system_data;
-    const c_decal_system *entry = (const c_decal_system *)(array->data + (unsigned short)m_system_index * sizeof(c_decal_system));
+    const c_decal_system *entry = (const c_decal_system *)(array->data + (unsigned short)m_parent_system_index * sizeof(c_decal_system));
     if (entry->m_flags & 1)
         return &g_decal_preplaced_vertex_allocator;
     return &g_decal_runtime_vertex_allocator;
@@ -364,7 +364,7 @@ inline
 c_decal::c_index_allocator *c_decal::get_index_allocator() const
 {
     s_data_array *array = g_decal_system_data;
-    const c_decal_system *entry = (const c_decal_system *)(array->data + (unsigned short)m_system_index * sizeof(c_decal_system));
+    const c_decal_system *entry = (const c_decal_system *)(array->data + (unsigned short)m_parent_system_index * sizeof(c_decal_system));
     if (entry->m_flags & 1)
         return &g_decal_preplaced_index_allocator;
     return &g_decal_runtime_index_allocator;
@@ -716,14 +716,14 @@ void c_decal_system::frame_advance_all(float dt)
             if (child->m_age > child->m_lifespan)
                 child->m_flags &= ~1;
             long current_child = child_index;
-            child_index = child->m_next_decal_index;
+            child_index = child->m_next_sibling_index;
             if (child->m_flags & 1) {
                 prev = child;
             } else {
                 if (prev)
-                    prev->m_next_decal_index = child->m_next_decal_index;
+                    prev->m_next_sibling_index = child->m_next_sibling_index;
                 else
-                    parent->m_first_child_index = child->m_next_decal_index;
+                    parent->m_first_child_index = child->m_next_sibling_index;
                 decal_destroy(current_child);
             }
         }
@@ -836,7 +836,7 @@ void c_decal_system::destroy(long parent_index)
         while (child_index != -1) {
             long deleted_index = child_index;
             c_decal *child = (c_decal *)(g_decal_array->data + (child_index & 0xffff) * sizeof(c_decal));
-            child_index = child->m_next_decal_index;
+            child_index = child->m_next_sibling_index;
             decal_destroy(deleted_index);
         }
         (g_decal_counts + (parent->m_flags & 1))->system_count--;
@@ -964,8 +964,8 @@ void t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), static
 extern "C" void decals_dispose_gpu_buffer(t_decal_vertex_allocator *buffer)
 {
     s_lruv_cache *block = buffer->get_cache();
-    c_allocation_base *allocator = block->allocator;
-    data_dispose((s_data_array *)block->header.block_data);
+    c_allocation_base *allocator = block->allocation;
+    data_dispose((s_data_array *)block->blocks.block_data);
     allocator->deallocate(block);
     buffer->clear_cache();
     if (buffer->get_buffer()->m_d3d_buffer)
@@ -975,8 +975,8 @@ extern "C" void decals_dispose_gpu_buffer(t_decal_vertex_allocator *buffer)
 template<class t_buffer, class t_vertex>
 __forceinline void c_decal::c_mesh_allocator<t_buffer, t_vertex>::dispose_gpu_block(s_lruv_cache *block)
 {
-    c_allocation_base *allocator = block->allocator;
-    data_dispose((s_data_array *)block->header.block_data);
+    c_allocation_base *allocator = block->allocation;
+    data_dispose((s_data_array *)block->blocks.block_data);
     allocator->deallocate(block);
     clear_cache();
 }
@@ -1070,21 +1070,21 @@ extern "C" void decal_destroy(long child_index)
     c_decal *child = (c_decal *)(g_decal_array->data + (child_index & 0xffff) * sizeof(c_decal));
     c_decal_system *parent;
     s_decals_pass_counts *counts;
-    if (child->m_first_cache_handle != -1) {
+    if (child->m_vertex_allocation_index != -1) {
         lruv_block_delete(((c_decal::c_mesh_allocator<c_rasterizer_vertex_buffer,
-            rasterizer_vertex_world> *)child->get_vertex_allocator())->get_cache(), child->m_first_cache_handle, false);
-        parent = (c_decal_system *)((g_decal_system_data)->data + (child->m_system_index & 0xffff) * sizeof(c_decal_system));
+            rasterizer_vertex_world> *)child->get_vertex_allocator())->get_cache(), child->m_vertex_allocation_index, false);
+        parent = (c_decal_system *)((g_decal_system_data)->data + (child->m_parent_system_index & 0xffff) * sizeof(c_decal_system));
         counts = g_decal_counts + (parent->m_flags & 1);
-        counts->vertex_count -= child->m_first_cache_count;
+        counts->vertex_count -= child->m_vertex_count;
     }
-    if (child->m_second_cache_handle != -1) {
+    if (child->m_index_allocation_index != -1) {
         lruv_block_delete(((c_decal::c_mesh_allocator<c_rasterizer_index_buffer,
-            unsigned short> *)child->get_index_allocator())->get_cache(), child->m_second_cache_handle, false);
-        parent = (c_decal_system *)((g_decal_system_data)->data + (child->m_system_index & 0xffff) * sizeof(c_decal_system));
+            unsigned short> *)child->get_index_allocator())->get_cache(), child->m_index_allocation_index, false);
+        parent = (c_decal_system *)((g_decal_system_data)->data + (child->m_parent_system_index & 0xffff) * sizeof(c_decal_system));
         counts = g_decal_counts + (parent->m_flags & 1);
-        counts->index_count -= child->m_second_cache_count;
+        counts->index_count -= child->m_index_count;
     }
-    parent = (c_decal_system *)((g_decal_system_data)->data + (child->m_system_index & 0xffff) * sizeof(c_decal_system));
+    parent = (c_decal_system *)((g_decal_system_data)->data + (child->m_parent_system_index & 0xffff) * sizeof(c_decal_system));
     counts = g_decal_counts + (parent->m_flags & 1);
     counts->decal_count -= 1;
     ::datum_delete((s_data_array *)(g_decal_array), child_index);
@@ -1164,7 +1164,7 @@ template<> void t_restricted_allocation_manager<4, static_cast<void (*)(void *)>
 // @address 0x23dff0 ?get_fade@c_decal@@ABAMXZ
 float c_decal::get_fade() const
 {
-    return DECALS_MIN(DECALS_MAX((m_lifespan - m_age) / m_fade_time, 0.0f), 1.0f);
+    return DECALS_MIN(DECALS_MAX((m_lifespan - m_age) / m_decay_period, 0.0f), 1.0f);
 }
 
 __forceinline const s_decals_system_definition *c_decal_system::get_definition() const
@@ -1224,20 +1224,20 @@ template<class t_buffer, class t_vertex>
 static __forceinline unsigned long decals_block_offset(const c_decal::c_mesh_allocator<t_buffer, t_vertex> *allocator, long block_index)
 {
     const s_lruv_cache *cache = allocator->get_cache();
-    const s_lruv_block *block = &((s_lruv_block *)((s_data_array *)cache->header.block_data)->data)[datum_index_to_absolute_index(block_index)];
+    const s_lruv_block *block = &((s_lruv_block *)((s_data_array *)cache->blocks.block_data)->data)[datum_index_to_absolute_index(block_index)];
     return block->page_index << cache->page_size_bits;
 }
 // @address 0x241108 ?get_vertex_start@c_decal@@ABAJXZ
 long c_decal::get_vertex_start() const
 {
     const t_decal_vertex_allocator *allocator = get_vertex_allocator();
-    return decals_block_offset(allocator, m_first_cache_handle) >> 5;
+    return decals_block_offset(allocator, m_vertex_allocation_index) >> 5;
 }
 // @address 0x241190 ?get_index_start@c_decal@@ABAJXZ
 long c_decal::get_index_start() const
 {
     const t_decal_index_allocator *allocator = get_index_allocator();
-    return decals_block_offset(allocator, m_second_cache_handle) >> 1;
+    return decals_block_offset(allocator, m_index_allocation_index) >> 1;
 }
 
 
@@ -1327,11 +1327,11 @@ void render_mesh_part_no_material(const s_render_geometry *container, long item_
         (const s_render_geometry *)container, (unsigned short)item->vertex_buffer_indices[0]);
     if (c_rasterizer::set_vertex_stream((c_rasterizer_vertex_buffer const *)(info))) {
         if (!mask) {
-            c_rasterizer::draw_indexed_primitive((c_rasterizer_index_buffer const *)(buffer), 0, info->m_vertex_count, group->start, group->count);
+            c_rasterizer::draw_indexed_primitive((c_rasterizer_index_buffer const *)(buffer), 0, info->m_vertex_count, group->index_start, group->index_count);
         } else {
             long start = -1;
             long end = -1;
-            for (long i = group->first_subpart; i < group->first_subpart + group->subpart_count; i++) {
+            for (long i = group->subpart_start; i < group->subpart_start + group->subpart_count; i++) {
                 if (mask[i >> 5] & (1 << (i & 31))) {
                     const s_subpart *range = &((s_subpart *)item->subparts.address)[i];
                     if (start == -1) {
@@ -1378,7 +1378,7 @@ extern "C" void decals_add_visible_system_decals(const s_decals_cluster_request 
         for (long child_index = system->m_first_child_index; child_index != -1; ) {
             const c_decal *child = (const c_decal *)(g_decal_array->data + (child_index & 0xffff) * sizeof(c_decal));
             decals_add_decal_to_render_list((const c_decal *)child);
-            child_index = child->m_next_decal_index;
+            child_index = child->m_next_sibling_index;
         }
     }
 }
@@ -1387,14 +1387,14 @@ extern "C" void decals_add_visible_system_decals(const s_decals_cluster_request 
 extern "C" void decals_add_decal_to_render_list(const c_decal *decal)
 {
     c_decal_system *datum =
-        (c_decal_system *)((g_decal_system_data)->data + (unsigned short)decal->m_system_index * sizeof(c_decal_system));
-    float fade = DECALS_MIN(DECALS_MAX((decal->m_lifespan - decal->m_age) / decal->m_fade_time, 0.0f), 1.0f);
+        (c_decal_system *)((g_decal_system_data)->data + (unsigned short)decal->m_parent_system_index * sizeof(c_decal_system));
+    float fade = DECALS_MIN(DECALS_MAX((decal->m_lifespan - decal->m_age) / decal->m_decay_period, 0.0f), 1.0f);
     if (decals_system_get_distance_fade((const c_decal_system *)datum) * fade > 0.0f) {
         const c_decal_system *recomputed = (const c_decal_system *)((g_decal_system_data)->data +
-            (unsigned short)decal->m_system_index * sizeof(c_decal_system));
+            (unsigned short)decal->m_parent_system_index * sizeof(c_decal_system));
         const s_decals_system_definition *definition
             = (const s_decals_system_definition *)global_tag_instances[datum_index_to_absolute_index(recomputed->m_definition_index)].definition;
-        long visual_index = definition->decals[decal->m_definition_index].visual_index;
+        long visual_index = definition->decals[decal->m_definition_block_index].visual_index;
         if (datum->m_flags & 1) {
             long count = g_decal_preplaced_render_counts[visual_index];
             g_decal_preplaced_render_counts[visual_index] = count + 1;
@@ -1418,11 +1418,11 @@ void c_decal_system::change_pvs(const s_game_cluster_bit_vectors *old_pvs, const
             long active_mask = global_structure_bsp_active_mask_get();
             c_decal_message_union message;
             long structure_bsp_index;
-            for (structure_bsp_index = 0; structure_bsp_index < scenario->structure_bsps.count; structure_bsp_index++) {
+            for (structure_bsp_index = 0; structure_bsp_index < scenario->structure_bsp_references.count; structure_bsp_index++) {
                 if (active_mask & (1 << structure_bsp_index)) {
                     scenario_structure_bsp_reference *reference =
                         TAG_BLOCK_GET_ELEMENT(
-                            &((struct scenario *)global_scenario)->structure_bsps, structure_bsp_index, scenario_structure_bsp_reference);
+                            &((struct scenario *)global_scenario)->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference);
                     const long &tag_index = datum_index_to_absolute_index(reference->structure_bsp.index);
                     structure_bsp *structure_bsp = (struct structure_bsp *)global_tag_instances[tag_index].definition;
                     for (short cluster_index = 0; cluster_index < structure_bsp->clusters.count; cluster_index++) {
@@ -1443,7 +1443,7 @@ void c_decal_system::change_pvs(const s_game_cluster_bit_vectors *old_pvs, const
                     }
                 }
             }
-            for (structure_bsp_index = 0; structure_bsp_index < scenario->structure_bsps.count; structure_bsp_index++) {
+            for (structure_bsp_index = 0; structure_bsp_index < scenario->structure_bsp_references.count; structure_bsp_index++) {
                 if (active_mask & (1 << structure_bsp_index)) {
                     structure_bsp *structure_bsp = global_structure_bsp_get(structure_bsp_index);
                     for (short cluster_index = 0; cluster_index < structure_bsp->clusters.count; cluster_index++) {
@@ -1485,7 +1485,7 @@ __forceinline bool s_render_method_postprocess_definition::query_sprite_bitmap(c
     bool result = false;
     if (query_constants[1] != NONE)
     {
-        *reference = &((s_render_method_texture *)textures.address)[query_constants[1]];
+        *reference = &((s_render_method_texture *)m_textures.address)[query_constants[1]];
         result = true;
     }
     return result;
@@ -1535,22 +1535,22 @@ long c_decal::create(unsigned char type, long system_index, long definition_inde
         (*decals_get_current_count_modifiable(preplaced))++;
         long decal_index = datum_new(g_decal_array);
         c_decal *decal = &((c_decal *)g_decal_array->data)[datum_index_to_absolute_index(decal_index)];
-        decal->m_system_index = system_index;
-        decal->m_definition_index = definition_index;
+        decal->m_parent_system_index = system_index;
+        decal->m_definition_block_index = definition_index;
         const c_decal_definition *definition = decals_get_decal_definition(system_index, definition_index);
-        decal->m_next_decal_index = NONE;
+        decal->m_next_sibling_index = NONE;
         decal->m_flags = 0;
         decal->m_age = 0.0f;
         decal->set_alive(true);
         decal->m_radius = decals_real_random_range_rotl(get_local_random_seed_address(), definition->radius_min, definition->radius_max);
         decal->m_width = decal->m_radius * definition->bitmap_aspect;
-        decal->m_fade_time = _real_random_range(get_local_random_seed_address(), definition->decay_min, definition->decay_max);
+        decal->m_decay_period = _real_random_range(get_local_random_seed_address(), definition->decay_min, definition->decay_max);
         decal->m_lifespan = _real_random_range(get_local_random_seed_address(), definition->lifespan_min, definition->lifespan_max);
-        decal->m_first_cache_handle = NONE;
-        decal->m_second_cache_handle = NONE;
-        decal->m_texture_origin = k_real_math_origin3d.xy;
-        decal->m_texture_size.y = 1.0f;
-        decal->m_texture_size.x = 1.0f;
+        decal->m_vertex_allocation_index = NONE;
+        decal->m_index_allocation_index = NONE;
+        decal->m_sprite_corner = k_real_math_origin3d.xy;
+        decal->m_sprite_size.y = 1.0f;
+        decal->m_sprite_size.x = 1.0f;
         decal->choose_sprite();
         g_decal_allocation_available[type] = true;
         return decal_index;
@@ -1561,10 +1561,10 @@ long c_decal::create(unsigned char type, long system_index, long definition_inde
 // @address 0x241478 ?choose_sprite@c_decal@@QAAXXZ
 void c_decal::choose_sprite()
 {
-    const c_decal_system *system = &((c_decal_system *)(g_decal_system_data)->data)[(unsigned short)m_system_index];
+    const c_decal_system *system = &((c_decal_system *)(g_decal_system_data)->data)[(unsigned short)m_parent_system_index];
     const s_decals_system_definition *system_definition =
         (const s_decals_system_definition *)global_tag_instances[datum_index_to_absolute_index(system->m_definition_index)].definition;
-    const c_decal_definition *definition = &system_definition->decals[m_definition_index];
+    const c_decal_definition *definition = &system_definition->decals[m_definition_block_index];
     if (definition->get_has_sprite())
     {
         const s_render_method_postprocess_definition *postprocess = definition->shader.get_postprocess_definition();
@@ -1583,10 +1583,10 @@ void c_decal::choose_sprite()
             {
                 const bitmap_sprite *sprite = decals_bitmap_get_element<bitmap_sprite>(
                     &sequence->sprites, _random_range(get_local_random_seed_address(), 0, 0, 0, 0, (unsigned long)sequence->sprites.count));
-                m_texture_origin.x = sprite->bounds.x0;
-                m_texture_origin.y = sprite->bounds.y0;
-                m_texture_size.x = sprite->bounds.x1 - sprite->bounds.x0;
-                m_texture_size.y = sprite->bounds.y1 - sprite->bounds.y0;
+                m_sprite_corner.x = sprite->bounds.x0;
+                m_sprite_corner.y = sprite->bounds.y0;
+                m_sprite_size.x = sprite->bounds.x1 - sprite->bounds.x0;
+                m_sprite_size.y = sprite->bounds.y1 - sprite->bounds.y0;
             }
         }
     }
@@ -1704,14 +1704,14 @@ static __forceinline bool decals_definition_needs_normals(const c_decal_definiti
 extern "C" void decal_build_floating_quad(
     c_decal *decal, const real_plane3d *plane, const real_matrix4x3 *transform, const real_matrix4x3 *projection)
 {
-    const c_decal_system *system = &((c_decal_system *)(g_decal_system_data)->data)[(unsigned short)decal->m_system_index];
+    const c_decal_system *system = &((c_decal_system *)(g_decal_system_data)->data)[(unsigned short)decal->m_parent_system_index];
     const s_decals_system_definition *system_definition =
         (const s_decals_system_definition *)global_tag_instances[(unsigned short)system->m_definition_index].definition;
-    const c_decal_definition *definition = &system_definition->decals[decal->m_definition_index];
-    const real_point2d *half_size = &decal->m_half_size;
+    const c_decal_definition *definition = &system_definition->decals[decal->m_definition_block_index];
+    const real_point2d *half_size = &decal->m_texture_scale;
     for (long i = 0; i < 4; ++i)
     {
-        rasterizer_vertex_world *vertex = &decal->m_vertices[i];
+        rasterizer_vertex_world *vertex = &decal->m_floating_vertices[i];
         vertex->texcoord.y = (float)(i & 1);
         vertex->texcoord.x = (float)(long)((unsigned long)i >> 1);
         real_point3d point = { 0.0f, (vertex->texcoord.x - 0.5f) * half_size->x * 2.0f, (vertex->texcoord.y - 0.5f) * half_size->y * 2.0f };
@@ -1770,13 +1770,13 @@ static __forceinline void decals_normalize_weld_normal(real_vector3d *normal)
 extern "C" void decal_write_mesh_fragment(const c_decal *decal, rasterizer_vertex_world *vertices,
                              unsigned short *indices, const s_decals_weld_buffers *buffers, const s_decals_weld_batch *batch)
 {
-    unsigned short system_index = (unsigned short)decal->m_system_index;
+    unsigned short system_index = (unsigned short)decal->m_parent_system_index;
     const s_data_array *systems = g_decal_system_data;
     const c_decal_system *system = &((const c_decal_system *)systems->data)[system_index];
     long system_definition_index = datum_index_to_absolute_index(system->m_definition_index);
     const s_decals_system_definition *system_definition =
         (const s_decals_system_definition *)global_tag_instances[system_definition_index].definition;
-    const c_decal_definition *definition = &system_definition->decals[decal->m_definition_index];
+    const c_decal_definition *definition = &system_definition->decals[decal->m_definition_block_index];
     unsigned long vertex_index = batch->vertex_base;
     unsigned long group_index = vertex_index;
     if (vertex_index < batch->vertex_base + batch->group_count)
@@ -2170,7 +2170,7 @@ static __forceinline void decals_vertex_iterator_advance(c_collision_surface_ver
 static __forceinline const c_decal_system *decals_quad_get_system(const c_decal *decal)
 {
     const s_data_array *systems = g_decal_system_data;
-    return &((const c_decal_system *)systems->data)[(unsigned short)decal->m_system_index];
+    return &((const c_decal_system *)systems->data)[(unsigned short)decal->m_parent_system_index];
 }
 static __forceinline bool decals_system_get_left_handed(const c_decal_system *system)
 {
@@ -2187,7 +2187,7 @@ extern "C" bool decal_build_mesh_fragment_recursive(const c_decal *decal, s_deca
         (const s_decals_system_definition *)global_tag_instances[datum_index_to_absolute_index(system->m_definition_index)].definition;
     const c_decal_definition *definition = &(
         (const s_decals_system_definition *)global_tag_instances[datum_index_to_absolute_index(system->m_definition_index)].definition)
-                                                ->decals[decal->m_definition_index];
+                                                ->decals[decal->m_definition_block_index];
     if (flags_test(system_definition->flags, 3))
         return true;
 
@@ -2209,8 +2209,8 @@ extern "C" bool decal_build_mesh_fragment_recursive(const c_decal *decal, s_deca
                 projection->projection.rotation.up.k);
             real_point3d local_point;
             matrix4x3_inverse_transform_point(&projection->projection, item->position, &local_point);
-            item->texcoord.x = local_point.y / (decal->m_half_size.x * 2.0f) + 0.5f;
-            item->texcoord.y = local_point.z / (decal->m_half_size.y * 2.0f) + 0.5f;
+            item->texcoord.x = local_point.y / (decal->m_texture_scale.x * 2.0f) + 0.5f;
+            item->texcoord.y = local_point.z / (decal->m_texture_scale.y * 2.0f) + 0.5f;
             decals_vertex_iterator_advance(&iterator);
         }
 
@@ -2258,7 +2258,7 @@ extern "C" bool decal_build_mesh_fragment_recursive(const c_decal *decal, s_deca
 static __forceinline const c_decal_system *decals_quad_get_parent_system(const c_decal *decal)
 {
     const s_data_array *systems = g_decal_system_data;
-    return &((const c_decal_system *)systems->data)[datum_index_to_absolute_index(decal->m_system_index)];
+    return &((const c_decal_system *)systems->data)[datum_index_to_absolute_index(decal->m_parent_system_index)];
 }
 // @address 0x242100 decal_build_mesh_fragment
 extern "C" bool decal_build_mesh_fragment(c_decal *decal, s_decals_weld_buffers *buffers, s_decals_weld_batch *batch, bool allow_floating)
@@ -2267,7 +2267,7 @@ extern "C" bool decal_build_mesh_fragment(c_decal *decal, s_decals_weld_buffers 
     const c_decal_system *system = decals_quad_get_parent_system(decal);
     const c_decal_definition *definition = &(
         (const s_decals_system_definition *)global_tag_instances[datum_index_to_absolute_index(system->m_definition_index)].definition)
-                                                ->decals[decal->m_definition_index];
+                                                ->decals[decal->m_definition_block_index];
     const s_decal_collision_result *collision = batch->collision;
     batch->start = buffers->item_count;
     batch->index_start = buffers->index_count;
@@ -2361,37 +2361,37 @@ extern "C" bool decal_build_mesh(
     }
     if (result && !flags_test(decal->m_flags, 1))
     {
-        decal->m_first_cache_count = (unsigned short)buffers.vertex_count;
-        decal->m_second_cache_count = (unsigned short)buffers.group_count;
-        if (decal->m_first_cache_count > 0 && decal->m_second_cache_count > 0)
+        decal->m_vertex_count = (unsigned short)buffers.vertex_count;
+        decal->m_index_count = (unsigned short)buffers.group_count;
+        if (decal->m_vertex_count > 0 && decal->m_index_count > 0)
         {
             bool preplaced = (decals_quad_get_system(decal)->m_flags & 1) != 0;
             if (preplaced
-                || (g_decal_counts[preplaced].vertex_count + decal->m_first_cache_count
+                || (g_decal_counts[preplaced].vertex_count + decal->m_vertex_count
                     <= g_effect_budget_limits->table->blocks[15].limits[type].budget
                     && g_decal_counts[preplaced].index_count
-                        + decal->m_second_cache_count <= g_effect_budget_limits->table->blocks[16].limits[type].budget))
+                        + decal->m_index_count <= g_effect_budget_limits->table->blocks[16].limits[type].budget))
             {
-                decal->m_first_cache_handle = ((c_decal::c_mesh_allocator<c_rasterizer_vertex_buffer,
+                decal->m_vertex_allocation_index = ((c_decal::c_mesh_allocator<c_rasterizer_vertex_buffer,
                     rasterizer_vertex_world> *)decal->get_vertex_allocator())
-                                          ->new_elements(decal->m_first_cache_count);
-                decal->m_second_cache_handle = ((c_decal::c_mesh_allocator<c_rasterizer_index_buffer, unsigned short> *)decal->get_index_allocator())
-                                         ->new_elements(decal->m_second_cache_count);
-                if (decal->m_first_cache_handle != NONE)
-                    g_decal_counts[preplaced].vertex_count += decal->m_first_cache_count;
-                if (decal->m_second_cache_handle != NONE)
-                    g_decal_counts[preplaced].index_count += decal->m_second_cache_count;
-                if (decal->m_first_cache_handle != NONE && decal->m_second_cache_handle != NONE)
+                                          ->new_elements(decal->m_vertex_count);
+                decal->m_index_allocation_index = ((c_decal::c_mesh_allocator<c_rasterizer_index_buffer, unsigned short> *)decal->get_index_allocator())
+                                         ->new_elements(decal->m_index_count);
+                if (decal->m_vertex_allocation_index != NONE)
+                    g_decal_counts[preplaced].vertex_count += decal->m_vertex_count;
+                if (decal->m_index_allocation_index != NONE)
+                    g_decal_counts[preplaced].index_count += decal->m_index_count;
+                if (decal->m_vertex_allocation_index != NONE && decal->m_index_allocation_index != NONE)
                 {
-                    const c_decal_system *system = &((c_decal_system *)g_decal_system_data->data)[(unsigned short)decal->m_system_index];
+                    const c_decal_system *system = &((c_decal_system *)g_decal_system_data->data)[(unsigned short)decal->m_parent_system_index];
                     const t_decal_vertex_allocator *vertex_allocator =
                         system->m_flags & 1 ? &g_decal_preplaced_vertex_allocator : &g_decal_runtime_vertex_allocator;
                     rasterizer_vertex_world *vertices = (rasterizer_vertex_world *)vertex_allocator->get_locked_data() +
-                        (decals_block_offset(vertex_allocator, decal->m_first_cache_handle) >> 5);
+                        (decals_block_offset(vertex_allocator, decal->m_vertex_allocation_index) >> 5);
                     const t_decal_index_allocator *index_allocator =
                         system->m_flags & 1 ? &g_decal_preplaced_index_allocator : &g_decal_runtime_index_allocator;
                     unsigned short *indices = (unsigned short *)index_allocator->get_locked_data() + (decals_block_offset(index_allocator,
-                        decal->m_second_cache_handle) >> 1);
+                        decal->m_index_allocation_index) >> 1);
                     for (long index = 0; index < collisions->count(); index++)
                     {
                         if ((unsigned long)batches[index].group_count > 0)
@@ -2594,7 +2594,7 @@ extern "C" long decal_system_create_at_index(unsigned char type, long system_ind
                 if (decal_index != NONE)
                 {
                     if (last_decal)
-                        last_decal->m_next_decal_index = decal_index;
+                        last_decal->m_next_sibling_index = decal_index;
                     else
                         system->m_first_child_index = decal_index;
                     last_decal = &((c_decal *)g_decal_array->data)[(unsigned short)decal_index];
@@ -2605,7 +2605,7 @@ extern "C" long decal_system_create_at_index(unsigned char type, long system_ind
             {
                 c_decal *decal = &((c_decal *)g_decal_array->data)[(unsigned short)decal_index];
                 built &= decal_build_mesh((c_decal *)decal, (unsigned char)type, &collisions);
-                decal_index = decal->m_next_decal_index;
+                decal_index = decal->m_next_sibling_index;
             }
             if (built)
             {

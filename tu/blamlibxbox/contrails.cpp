@@ -274,8 +274,8 @@ static __forceinline void contrails_destroy_system(long index)
 {
     if (index != -1) {
         c_contrail_system *system = c_contrail_system::get(index);
-        long location_index = system->first_location;
-        system->first_location = -1;
+        long location_index = system->m_first_location_index;
+        system->m_first_location_index = -1;
         if (location_index != -1) {
             c_contrail_location::destroy(location_index);
         }
@@ -306,17 +306,17 @@ long c_contrail_system::create(unsigned char type, long definition_index, long o
         long index = datum_new(g_contrail_system_data);
         c_contrail_system *system = get(index);
         system->definition_index = definition_index;
-        system->priority = type;
-        system->owner = owner;
-        system->event_block_index = priority;
-        system->event_counter = (short)location;
-        system->first_location = -1;
-        system->age = 0.0f;
-        system->pulse_time = 0.0f;
-        system->distance = 0.0f;
-        system->camera_mode = extra;
-        system->bsp_index = -1;
-        system->lod = 0;
+        system->m_priority = type;
+        system->m_effect_index = owner;
+        system->m_event_block_index = priority;
+        system->m_event_counter = (short)location;
+        system->m_first_location_index = -1;
+        system->m_age = 0.0f;
+        system->m_effect_scale_a = 0.0f;
+        system->m_effect_scale_b = 0.0f;
+        system->m_camera_mode = extra;
+        system->m_first_person_user_mask = -1;
+        system->m_lod = 0;
         system->set_flag(1, true);
         system->set_flag(2, true);
         system->set_flag(4, false);
@@ -348,11 +348,11 @@ static __forceinline void contrails_location_add_sibling(c_contrail_location *lo
 long c_contrail_system::add_contrail_location(const real_matrix4x3 *matrix, unsigned long seed)
 {
     long system_index = (this - (c_contrail_system *)g_contrail_system_data->data) | (identifier << 16);
-    long index = c_contrail_location::create(priority, system_index, matrix, seed);
+    long index = c_contrail_location::create(m_priority, system_index, matrix, seed);
     if (index != -1) {
-        if (first_location == -1) first_location = index;
+        if (m_first_location_index == -1) m_first_location_index = index;
         else {
-            c_contrail_location *location = c_contrail_location::get(first_location);
+            c_contrail_location *location = c_contrail_location::get(m_first_location_index);
             contrails_location_add_sibling(location, index);
         }
     }
@@ -365,21 +365,21 @@ void c_contrail_system::query_effect(float delta_time)
 {
     if (!(delta_time <= 0.0f))
         effect_update_contrail_system((s_effect_update_location *)this, delta_time);
-    unsigned long status = effect_get_event_status(owner, event_block_index, event_counter, &age);
+    unsigned long status = effect_get_event_status(m_effect_index, m_event_block_index, m_event_counter, &m_age);
     if (status >= 1) {
         if (status != 1)
-            flags &= ~3;
+            m_flags &= ~3;
         else
-            set_flag(2, age == 0.0f);
+            set_flag(2, m_age == 0.0f);
     } else {
-        flags |= 2;
+        m_flags |= 2;
     }
 }
 void c_contrail_system::pulse(float delta_time, bool force)
 {
     c_contrail_states states;
     states.set_contrail_system(this);
-    long index = first_location;
+    long index = m_first_location_index;
     while (index != -1) {
         c_contrail_location *location = c_contrail_location::get(index);
         contrail_location_pulse(location, delta_time, force || !get_should_pulse(), &states);
@@ -526,8 +526,8 @@ long c_contrail::create(unsigned char type, long parent, long definition_index, 
         contrail->profile_accumulator = 0.0f;
         contrail->length = 0.0f;
         contrail->previous_profile_position = *global_origin3d;
-        contrail->initial0 = (bool)((definition->flags >> 3) & 1) ? contrail->random_seed[0] : 0.0f;
-        contrail->initial1 = (bool)((definition->flags >> 4) & 1) ? contrail->random_seed[1] : 0.0f;
+        contrail->initial0 = (bool)((definition->m_appearance_flags >> 3) & 1) ? contrail->random_seed[0] : 0.0f;
+        contrail->initial1 = (bool)((definition->m_appearance_flags >> 4) & 1) ? contrail->random_seed[1] : 0.0f;
         contrail->property0 = -1;
         contrail->property1 = -1;
         g_contrail_creation_enabled[type] = true;
@@ -774,7 +774,7 @@ void __tls_set_g_tracking_data_allocator(void *object)
 void c_contrail_system::frame_advance(float delta_time)
 {
     bool should_frame_advance = false;
-    for (long location_index = first_location; location_index != -1;) {
+    for (long location_index = m_first_location_index; location_index != -1;) {
         c_contrail_location *location = c_contrail_location::get(location_index);
         location->frame_advance(delta_time);
         should_frame_advance = should_frame_advance || (location->flags & 1) != 0;
@@ -913,13 +913,13 @@ extern "C" void contrail_extend(c_contrail *contrail, unsigned long queue_contex
     float end = contrail->length + delta_distance;
     float current = contrail->length;
     const c_contrail_definition *definition = contrails_profile_definition_get(contrail);
-    if ((bool)((contrail->flags >> 1) & 1) && (bool)((definition->flags >> 5) & 1)) {
-        float first = definition->first_profile_distance;
+    if ((bool)((contrail->flags >> 1) & 1) && (bool)((definition->m_appearance_flags >> 5) & 1)) {
+        float first = definition->m_origin_fade_cutoff;
         if (first > current + k_contrail_profile_epsilon && first < end - k_contrail_profile_epsilon) {
             contrail->create_profile(queue_context, states, false, direction, first - current);
             current = first;
         }
-        float second = definition->first_profile_distance + definition->profile_distance;
+        float second = definition->m_origin_fade_cutoff + definition->m_origin_fade_range;
         if (second > current + k_contrail_profile_epsilon && second < end - k_contrail_profile_epsilon) {
             contrail->create_profile(queue_context, states, false, direction, second - current);
             current = second;
@@ -957,13 +957,13 @@ void c_contrail::pulse(float delta_time, bool force, c_contrail_states *states)
     if ((bool)((flags >> 1) & 1) && length <= k_contrail_profile_epsilon)
         return;
     float remaining_distance = length;
-    unsigned long type = c_contrail_system::get(contrails_profile_location_get(location_index)->system_index)->priority;
+    unsigned long type = c_contrail_system::get(contrails_profile_location_get(location_index)->system_index)->m_priority;
     if (this != states->contrail) {
         states->contrail = this;
         states->valid_states &= ~0x600u;
         states->update_states(0x600);
     }
-    emission_rate = definition->emission_rate.evaluate(states);
+    emission_rate = definition->m_emission_rate.evaluate(states);
     profile_accumulator += emission_rate * delta_time;
     float one = 1.0f;
     if (!(profile_accumulator < one)) {
@@ -1025,7 +1025,7 @@ void c_contrail::initialize_profile(c_contrail_profile *profile, c_contrail_stat
     states->valid_states = state_flags & 0xfffffffeu & 0xffffffc3u;
     states->update_states(0x3d);
 
-    float lifespan = definition->lifespan.evaluate(states);
+    float lifespan = definition->m_profile_lifespan.evaluate(states);
     profile_lifespan = lifespan;
     profile->lifespan = lifespan;
 
@@ -1040,8 +1040,8 @@ void c_contrail::initialize_profile(c_contrail_profile *profile, c_contrail_stat
 
     real_argb_color sampled_tint;
     const real_argb_color *tint;
-    if ((bool)((definition->flags >> 0) & 1)) {
-        long lightprobe_index = system->lightprobe_slot_index;
+    if ((bool)((definition->m_appearance_flags >> 0) & 1)) {
+        long lightprobe_index = system->m_lightprobe_index;
         sampled_tint = effect_get_lightmap_tint(lightprobe_index);
         tint = &sampled_tint;
     } else {
@@ -1049,8 +1049,8 @@ void c_contrail::initialize_profile(c_contrail_profile *profile, c_contrail_stat
     }
     profile->color = *tint;
 
-    if ((bool)((definition->flags >> 2) & 1))
-        profile->initial_alpha = system->pulse_time;
+    if ((bool)((definition->m_appearance_flags >> 2) & 1))
+        profile->initial_alpha = system->m_effect_scale_a;
     else
         profile->initial_alpha = 1.0f;
 

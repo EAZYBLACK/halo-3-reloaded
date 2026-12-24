@@ -180,7 +180,7 @@ static __forceinline void life_cycle_handler_matchmaking_find_match_seeker_searc
 void c_life_cycle_state_handler_matchmaking_find_match::exit(c_life_cycle_state_handler *life_cycle_state_handler)
 {
     if (m_update_flags.m_storage & 1) {
-        unsigned long start_time = m_seeker.m_initial_search_start_time;
+        unsigned long start_time = m_seeker.m_search_start_time;
         c_matchmaking_quality *quality = m_manager->get_matchmaking_quality();
         quality->m_search_time = network_time_since(start_time) / 1000;
         m_seeker.add_session_searches_to_matchmaking_quality((c_matchmaking_quality *)quality);
@@ -202,7 +202,7 @@ bool c_life_cycle_state_handler_matchmaking_find_match::get_search_party_propert
     if (squad->is_host() &&
         network_session_build_matchmaking_composition((c_network_session *)squad, &composition) ==
             _network_session_matchmaking_composition_build_result_success) {
-        long seconds = network_time_since(m_seeker.m_initial_search_start_time) / 1000;
+        long seconds = network_time_since(m_seeker.m_search_start_time) / 1000;
         network_matchmaking_build_search_party_properties(&composition.session_properties, seconds, m_seeker.m_search_preference, properties);
         result = true;
     }
@@ -245,13 +245,13 @@ static __forceinline void life_cycle_handler_matchmaking_find_match_begin_join(c
 {
     s_networking_join_data *join = life_cycle_handler_matchmaking_find_match_join_data();
     join->group_join_result = 1;
-    join->queued_group_join.session_class = _network_session_class_xbox_live;
-    join->queued_group_join.identifier = *secure_identifier;
-    memcpy(&join->queued_group_join.key, key, sizeof(join->queued_group_join.key));
-    memcpy(&join->queued_group_join.address, host_address, sizeof(join->queued_group_join.address));
-    join->queued_group_join.nonce = transport_secure_nonce_generate();
-    join->queued_group_join.timestamp = 0;
-    join->queued_group_join.join_as_friend = true;
+    join->requested_group_join.session_class = _network_session_class_xbox_live;
+    join->requested_group_join.session_id = *secure_identifier;
+    memcpy(&join->requested_group_join.session_key, key, sizeof(join->requested_group_join.session_key));
+    memcpy(&join->requested_group_join.host_secure_address, host_address, sizeof(join->requested_group_join.host_secure_address));
+    join->requested_group_join.join_nonce = transport_secure_nonce_generate();
+    join->requested_group_join.platform = 0;
+    join->requested_group_join.join_to_public_slots = true;
     join->group_join_state = 2;
     memcpy(&join->search_properties, properties, sizeof(*properties));
     join->request_join_squad_to_group = true;

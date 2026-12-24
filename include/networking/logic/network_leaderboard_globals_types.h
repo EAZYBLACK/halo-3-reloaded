@@ -13,7 +13,7 @@ struct s_network_leaderboard_write_slot { long state; long value; };
 // into users[i+1] and breaking multi-player Live stats / Matchmaking playlist loading.
 struct s_network_leaderboard_query_user_statistics
 {
-    union { bool active; bool valid; };
+    bool valid;
     long controller_index;
     qword xuid;
     wchar_t gamertag[16];
@@ -23,7 +23,7 @@ struct s_network_leaderboard_query_user_statistics
     };
     c_http_stored_buffer_downloader<128> downloader;
     union { long retry_count; long highest_skill_state; };
-    union { long state; long highest_skill; };
+    long highest_skill;
 };
 
 struct s_leaderboard_user {
@@ -51,12 +51,12 @@ struct s_leaderboard_user {
 
 struct s_network_leaderboard_globals {
   bool initialized;
-  e_online_leaderboard_id global_leaderboard, custom_leaderboard;
-  bool refresh_pending;
-  unsigned long refresh_time;
-  unsigned short playlist;
-  e_online_leaderboard_id playlist_leaderboard, playlist_skill_leaderboard;
-  s_leaderboard_user users[4];
+  e_online_leaderboard_id global_arbitrated_leaderboard_id, global_unarbitrated_leaderboard_id;
+  bool refresh_requested;
+  unsigned long last_refresh_time;
+  unsigned short hopper_identifier;
+  e_online_leaderboard_id hopper_skill_leaderboard_id, hopper_leaderboard_id;
+  s_leaderboard_user query_user_stats[4];
   s_network_leaderboard_write_slot slots[17];
 };
 
@@ -66,7 +66,7 @@ typedef char leaderboard_query_retry_offset_check[
     (offsetof(s_network_leaderboard_query_user_statistics, retry_count)
     == offsetof(s_leaderboard_user, highest_skill_valid)) ? 1 : -1];
 typedef char leaderboard_query_state_offset_check[
-    (offsetof(s_network_leaderboard_query_user_statistics, state)
+    (offsetof(s_network_leaderboard_query_user_statistics, highest_skill)
     == offsetof(s_leaderboard_user, highest_skill)) ? 1 : -1];
 
 typedef char leaderboard_highest_skill_state_offset[

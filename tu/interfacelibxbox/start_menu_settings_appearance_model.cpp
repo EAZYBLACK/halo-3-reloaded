@@ -132,9 +132,9 @@ long c_model_customization_selections_datasource::get_current_item_count_interna
         get_multiplayer_customized_model_character((e_player_model_choice)m_profile->get_player_model_choice());
 
     if (character != 0) {
-        long count = character->regions.count();
+        long count = character->customized_areas.count();
         for (long i = 0; i < count; i++) {
-            s_multiplayer_customized_model_region *regions = character->regions.begin();
+            s_multiplayer_customized_model_region *regions = character->customized_areas.begin();
             s_multiplayer_customized_model_region *selection = &regions[i];
             if (selection->name == m_name) {
                 for (long j = 0; j < selection->permutations.count(); j++) {
@@ -170,8 +170,8 @@ bool c_model_customization_selections_datasource::get_integer_value(
             get_multiplayer_customized_model_character((e_player_model_choice)m_profile->get_player_model_choice());
 
         if (element_handle != -1 && character != 0) {
-            for (long i = 0; i < character->regions.count(); i++) {
-                s_multiplayer_customized_model_region *regions = character->regions.begin();
+            for (long i = 0; i < character->customized_areas.count(); i++) {
+                s_multiplayer_customized_model_region *regions = character->customized_areas.begin();
                 s_multiplayer_customized_model_region *selection = &regions[i];
                 if (selection->name == m_name && element_handle >= 0 && element_handle < selection->permutations.count()) {
                     long visible_index = 0;
@@ -203,8 +203,8 @@ bool c_model_customization_selections_datasource::get_string_id_value(
         get_multiplayer_customized_model_character((e_player_model_choice)m_profile->get_player_model_choice());
 
     if (element_handle != -1 && character != 0) {
-        for (long i = 0; i < character->regions.count(); i++) {
-            s_multiplayer_customized_model_region *regions = character->regions.begin();
+        for (long i = 0; i < character->customized_areas.count(); i++) {
+            s_multiplayer_customized_model_region *regions = character->customized_areas.begin();
             s_multiplayer_customized_model_region *selection = &regions[i];
             if (selection->name == m_name) {
                 long visible_index = 0;
@@ -287,7 +287,7 @@ void c_start_menu_settings_appearance_model::update(unsigned long current_millis
 void c_start_menu_settings_appearance_model::update_render_state(unsigned long current_milliseconds)
 {
     e_controller_index controller_index = get_any_responding_controller();
-    long color = controller_get(controller_index)->player_profile.customization.primary_change_color;
+    long color = controller_get(controller_index)->m_player_profile.m_appearance.primary_change_color;
     c_gui_widget::update_render_state(current_milliseconds);
     c_gui_widget *child = get_child_widget(_gui_bitmap_widget, _start_menu_string_base_color);
     while (child != 0)

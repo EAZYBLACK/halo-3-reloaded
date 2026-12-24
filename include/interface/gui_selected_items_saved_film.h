@@ -91,7 +91,7 @@ protected:
  virtual long get_current_item_count_internal();
 public:
  int unused;
- c_gui_saved_film_selected_item items[151]; int saved_film_count,category,controller; bool enumeration_complete; s_async_state async;
+ c_gui_saved_film_selected_item items[151]; int m_saved_film_count,m_category,m_controller_index; bool m_enumeration_complete; s_async_state m_autosave_enumerator;
  c_gui_saved_film_subitem_datasource(int,int);
 
 };

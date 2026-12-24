@@ -30,10 +30,10 @@ __forceinline c_restricted_memory::~c_restricted_memory()
 // March 829691f0: destruction enters the region lock before uninitialization.
 __forceinline void c_restricted_memory::destroy()
 {
-    if (m_critical_section != -1)
-        internal_critical_section_enter(m_critical_section);
+    if (m_internal_lock != -1)
+        internal_critical_section_enter(m_internal_lock);
     uninitialize();
-    internal_critical_section_leave(m_critical_section);
+    internal_critical_section_leave(m_internal_lock);
 }
 
 // @address 0x1201e30 g_restricted_address
@@ -54,7 +54,7 @@ bool c_restricted_memory::mirror_locked_for_current_thread()
     bool result = false;
     if (m_mirror_count > 0)
     {
-        long mirror_index = m_mirror_readers.peek() % m_mirror_count;
+        long mirror_index = m_mirror_read_position.peek() % m_mirror_count;
         result = m_mirrors[mirror_index].section->locked_for_current_thread();
     }
     return result;

@@ -27,9 +27,9 @@ public:
 
 struct s_indirect_cache_file_read_request {
  // The caller always assigns the buffer before the request is used; skip the default zero-fill.
- s_indirect_cache_file_read_request() : buffer(c_basic_buffer<void>::_uninitialized) {}
- c_basic_buffer<void> buffer;
- unsigned __int64 position;
+ s_indirect_cache_file_read_request() : storage(c_basic_buffer<void>::_uninitialized) {}
+ c_basic_buffer<void> storage;
+ unsigned __int64 location_identifier;
  unsigned long offset, size;
  unsigned long uncompressed_size;
  long hash_source_index;

@@ -9,8 +9,8 @@ class __declspec(novtable) s_gpu_storage_interface
 {
 public:
     s_gpu_storage_interface(long semantic, long usage_index) :
-        semantic(semantic),
-        usage_index(usage_index)
+        m_decl_usage(semantic),
+        m_decl_usage_index(usage_index)
     {
     }
 
@@ -20,12 +20,12 @@ public:
     virtual long kind() = 0;
     virtual unsigned long declaration_type() = 0;
 
-    long semantic;
-    long usage_index;
-    void *owner;
+    long m_decl_usage;
+    long m_decl_usage_index;
+    void *m_gpu_buffer;
     s_particle_block_bounds bounds;
-    unsigned long stride;
-    unsigned long offset;
+    unsigned long m_stride;
+    unsigned long m_offset;
 };
 
 typedef char gpu_storage_interface_size[(sizeof(void *) != 4 || sizeof(s_gpu_storage_interface) == 0x28) ? 1 : -1];

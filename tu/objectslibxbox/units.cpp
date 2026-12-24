@@ -312,13 +312,13 @@ struct s_seat_acceleration_entry { float seconds; float scale; };
 
 struct euler_axis_plan
 {
-    bool stationary;
-    float position;
-    float velocity;
-    float acceleration;
+    bool stopped;
+    float initial_p;
+    float initial_v;
+    float accel_a;
     float accel_t;
     float coast_t;
-    float deceleration;
+    float decel_a;
     float decel_t;
 };
 
@@ -401,7 +401,7 @@ static __forceinline void units_player_handle_weapon_put_away(long player_index,
 {
     long control_index = player_mapping_globals->player_input_user_mapping[datum_index_to_absolute_index(player_index)];
     if (control_index != NONE) {
-        s_player_control_user_state *control = &((s_player_control_globals *)player_control_globals)->users[control_index];
+        s_player_control_user_state *control = &((s_player_control_globals *)player_control_globals)->input_state[control_index];
         if (control->switch_weapon_held)
             control->switch_weapon_consumed = true;
         control->action.weapons.set_identifier = NONE;
@@ -1288,8 +1288,8 @@ extern "C" void unit_respond_to_emp(long unit_index, bool discharge_shield)
     s_emp_stun_globals *emp_globals = NULL;
     unit_datum *unit = unit_get(unit_index);
     unit_definition *definition = (unit_definition *)tag_get(0, unit->object.definition_index);
-    if (global_game_globals && ((s_game_globals *)global_game_globals)->campaign_metagame.count() == 1)
-        emp_globals = (s_emp_stun_globals *)((s_game_globals *)global_game_globals)->campaign_metagame.address;
+    if (global_game_globals && ((s_game_globals *)global_game_globals)->campaign_metagame_block.count() == 1)
+        emp_globals = (s_emp_stun_globals *)((s_game_globals *)global_game_globals)->campaign_metagame_block.address;
     long stun_ticks = game_seconds_to_ticks_round(definition->emp_disabled_time);
     if (emp_globals && unit->object.maximum_shield_vitality != 0.0f && unit->object.shield_vitality == 0.0f && discharge_shield)
         unit->unit.emp_campaign_metagame_timer = (short)game_seconds_to_ticks_round(emp_globals->shield_stun_time);
@@ -1641,7 +1641,7 @@ bool unit_test_seat_entrance_markers(long unit_index, long target_index, short s
     unit_definition *definition = (unit_definition *)tag_get(0, target->object.definition_index);
     unit_seat *seat = &definition->seats[seat_index];
     object_marker markers[4];
-    long count = internal_object_get_markers_by_string_id(target_index, seat->entry_marker_name, markers, 4, false);
+    long count = internal_object_get_markers_by_string_id(target_index, seat->entry_marker, markers, 4, false);
     for (long index = 0; !found && index < count; index++)
     {
         if (unit_can_use_seat_entry_marker(unit_index, target_index, seat_index, &markers[index].matrix.position,
@@ -1746,7 +1746,7 @@ bool unit_can_use_seat_entry_marker(long unit_index, long target_index, short se
     {
         float unit_angle = angle_between_normals3d(&unit->unit.aiming_vector, &scratch.direction);
         float marker_angle = 3.1415927f - angle_between_normals3d(forward, &scratch.direction);
-        if (unit_angle <= seat->entry_marker_facing_angle && marker_angle <= seat->entry_marker_angle)
+        if (unit_angle <= seat->entry_marker_facing_angle && marker_angle <= seat->entry_marker_cone_angle)
         {
             object_get_velocities(unit_index, &scratch.unit_velocity, 0);
             real_vector3d target_velocity;
@@ -1773,7 +1773,7 @@ bool unit_seat_is_being_boarded(long unit_index, short seat_index)
         if (iterator.m_parent_index == unit_index && iterator.m_seat_index != NONE)
         {
             unit_seat *seat = units_seat_element_get(definition, iterator.m_seat_index);
-            if (FLAG_TEST(seat->flags, 11) && (short)seat->linked_seat == seat_index)
+            if (FLAG_TEST(seat->flags, 11) && (short)seat->boarding_seat == seat_index)
                 result = true;
         }
     }
@@ -2064,9 +2064,9 @@ void unit_update_driver_and_gunner(long unit_index)
                             active = !boarding && !action_executing(child_index, _action_vehicle_ejection);
                         else
                             active = boarding && action_executing(child_index, _action_vehicle_board);
-                        if (boarding && (short)seat->linked_seat != NONE)
+                        if (boarding && (short)seat->boarding_seat != NONE)
                         {
-                            unit_seat *boarded_seat = &definition->seats[(short)seat->linked_seat];
+                            unit_seat *boarded_seat = &definition->seats[(short)seat->boarding_seat];
                             if ((bool)(_rotl(boarded_seat->flags, 30) & 1))
                                 driver = true;
                             if ((bool)(_rotl(boarded_seat->flags, 29) & 1))
@@ -2314,7 +2314,7 @@ static __forceinline s_global_material_definition *units_melee_get_material(c_gl
 {
     s_global_material_definition *result = 0;
     if (material.m_index != NONE && material.m_index >= 0 && material.m_index < ((s_game_globals *)global_game_globals)->material_count)
-        result = &((s_global_material_definition *)((s_game_globals *)global_game_globals)->materials.address)[material.m_index];
+        result = &((s_global_material_definition *)((s_game_globals *)global_game_globals)->global_materials.address)[material.m_index];
     return result;
 }
 
@@ -2470,7 +2470,7 @@ extern "C" void unit_set_player_melee_remaining(long unit_index, long value)
     player_datum *player = (player_datum *)(player_data->data + (player_index & 0xffff) * sizeof(player_datum));
     if (value > 127)
         value = 127;
-    player->melee_remaining_ticks = units_char_max(player->melee_remaining_ticks, (signed char)value);
+    player->melee_suppression_timer = units_char_max(player->melee_suppression_timer, (signed char)value);
 }
 
 // 0x32d1d8 natural source
@@ -2723,9 +2723,9 @@ bool unit_evict_parent_seat_occupant(long unit_index, bool force, bool immediate
             if (unit->unit.parent_seat_index != NONE)
             {
                 unit_seat *seat = &definition->seats[unit->unit.parent_seat_index];
-                if (seat->linked_seat != 0xffff)
+                if (seat->boarding_seat != 0xffff)
                 {
-                    long occupant_index = unit_seat_get_occupant(unit->object.parent_object_index, seat->linked_seat);
+                    long occupant_index = unit_seat_get_occupant(unit->object.parent_object_index, seat->boarding_seat);
                     if (occupant_index != NONE && occupant_index != unit_index)
                     {
                         action_request request;
@@ -3104,7 +3104,7 @@ void unit_euler_axis_couple(struct euler_axis_plan * plan1, struct euler_axis_pl
     euler_axis_plan *adjust_plan = NULL;
     float t_extension;
 
-    if (!plan1->stationary && !plan2->stationary)
+    if (!plan1->stopped && !plan2->stopped)
     {
         float t1 = plan1->accel_t + plan1->coast_t + plan1->decel_t;
         float t2 = plan2->accel_t + plan2->coast_t + plan2->decel_t;
@@ -3124,7 +3124,7 @@ void unit_euler_axis_couple(struct euler_axis_plan * plan1, struct euler_axis_pl
     {
         float a = acceleration;
         float b = acceleration * (adjust_plan->coast_t + t_extension);
-        float c = -t_extension * (float)fabs(adjust_plan->velocity + adjust_plan->acceleration * adjust_plan->accel_t);
+        float c = -t_extension * (float)fabs(adjust_plan->initial_v + adjust_plan->accel_a * adjust_plan->accel_t);
         float disc = b * b - 4.0f * a * c;
         float new_accel_t = (-b + square_root(disc)) / (2.0f * a);
         new_accel_t = new_accel_t > (adjust_plan->accel_t > adjust_plan->decel_t ? adjust_plan->decel_t : adjust_plan->accel_t)
@@ -3132,17 +3132,17 @@ void unit_euler_axis_couple(struct euler_axis_plan * plan1, struct euler_axis_pl
             : new_accel_t;
         if (new_accel_t > 0.0f)
         {
-            float v = adjust_plan->velocity + adjust_plan->acceleration * (adjust_plan->accel_t - new_accel_t);
+            float v = adjust_plan->initial_v + adjust_plan->accel_a * (adjust_plan->accel_t - new_accel_t);
             if ((float)fabs(v) < 0.0001f)
             {
-                adjust_plan->stationary = true;
+                adjust_plan->stopped = true;
                 adjust_plan->accel_t = 0.0f;
                 adjust_plan->decel_t = 0.0f;
                 adjust_plan->coast_t = 0.0f;
             }
             else
             {
-                float distance = 2.0f * v * new_accel_t + adjust_plan->acceleration * new_accel_t * new_accel_t;
+                float distance = 2.0f * v * new_accel_t + adjust_plan->accel_a * new_accel_t * new_accel_t;
                 float coast_t = distance / v;
                 adjust_plan->accel_t -= new_accel_t;
                 adjust_plan->decel_t -= new_accel_t;
@@ -3155,7 +3155,7 @@ void unit_euler_axis_couple(struct euler_axis_plan * plan1, struct euler_axis_pl
 // 0x3243d8 natural source
 bool unit_euler_axis_doplan(euler_axis_plan *plan, float time, float position, float *position_out, float velocity, float *velocity_out)
 {
-    bool done = plan->stationary;
+    bool done = plan->stopped;
     float new_position = position;
     float new_velocity = velocity;
 
@@ -3165,8 +3165,8 @@ bool unit_euler_axis_doplan(euler_axis_plan *plan, float time, float position, f
         if (remaining > 0.0f && plan->accel_t > 0.0f)
         {
             float t = remaining > plan->accel_t ? plan->accel_t : remaining;
-            new_position = new_position + (new_velocity * t + plan->acceleration * t * t / 2.0f);
-            new_velocity = new_velocity + plan->acceleration * t;
+            new_position = new_position + (new_velocity * t + plan->accel_a * t * t / 2.0f);
+            new_velocity = new_velocity + plan->accel_a * t;
             remaining = remaining - t;
         }
         if (remaining > 0.0f && plan->coast_t > 0.0f)
@@ -3178,8 +3178,8 @@ bool unit_euler_axis_doplan(euler_axis_plan *plan, float time, float position, f
         if (remaining > 0.0f && plan->decel_t > 0.0f)
         {
             float t = remaining > plan->decel_t ? plan->decel_t : remaining;
-            new_position = new_position + (new_velocity * t + plan->deceleration * t * t / 2.0f);
-            new_velocity = new_velocity + plan->deceleration * t;
+            new_position = new_position + (new_velocity * t + plan->decel_a * t * t / 2.0f);
+            new_velocity = new_velocity + plan->decel_a * t;
             remaining = remaining - t;
         }
         if (remaining > 0.0f)
@@ -3798,7 +3798,7 @@ void unit_unzoom(long unit_index, bool unknown)
                 user_index = player_mapping_get_next_output_user(player_index, user_index);
             if (user_index == NONE)
                 break;
-            s_player_control_user_state *state = &((s_player_control_globals *)player_control_globals)->users[user_index];
+            s_player_control_user_state *state = &((s_player_control_globals *)player_control_globals)->input_state[user_index];
             any_user = true;
             state->action.zoom = NONE;
             state->zoom_held = false;
@@ -3817,9 +3817,9 @@ void unit_unzoom(long unit_index, bool unknown)
             if (index < 0)
                 return;
             globals = (s_game_globals *)global_game_globals;
-            if (index >= globals->player_representations.count())
+            if (index >= globals->player_representation.count())
                 return;
-            sound = globals->player_representations[index].binoculars_zoom_out_sound.index;
+            sound = globals->player_representation[index].binoculars_zoom_out_sound.index;
         }
         if (sound != NONE) {
             c_game_sound_impulse_parameters request(sound, real_constant_pool_one());
@@ -4030,12 +4030,12 @@ static __forceinline void units_player_notify_of_tracking_or_locking(long player
     int ticks = (int)game_seconds_to_ticks_round(0.666f);
     if (((flags >> 2) & 1))
     {
-        player->locking_warning_ticks = ticks;
+        player->locked_target_timer = ticks;
         return;
     }
     if (!((flags >> 1) & 1))
         return;
-    player->tracking_warning_ticks = ticks;
+    player->tracked_target_timer = ticks;
 }
 void unit_notify_of_tracking_or_locking(long unit_index, long object_index, short flags)
 {
@@ -4637,7 +4637,7 @@ bool unit_new(long unit_index, object_placement_data *placement, bool *out_of_me
             if (definition->grenade_type >= 0 && definition->grenade_type < 4 && definition->grenade_count >= 0)
                 unit->unit.grenade_counts[definition->grenade_type] = (signed char)definition->grenade_count;
             units_object_flags_set(&unit->object.object_flags, 12, true);
-            unit->unit.team = (e_game_team)placement->owner_team;
+            unit->unit.team = (e_game_team)placement->creator_team_index;
             if (game_is_campaign() && (unit->unit.team == 0 || unit->unit.team == NONE))
                 unit->unit.team = (e_game_team)definition->default_team;
             motor_animation_set_mode_weapons_and_state(unit_index, 1, 0xe2, 0xe2, 1, 0.0f, 2, 0x1d, false);
@@ -4699,7 +4699,7 @@ const char k_units_datamine_multiplayer[] = "multiplayer";
 
 static __forceinline bool unit_secondary_skull_test(long flavor)
 {
-    unsigned long skulls = game_globals->options.game_mode == 1 ? game_globals->options.secondary_skulls : 0;
+    unsigned long skulls = game_globals->options.game_mode == 1 ? game_globals->options.campaign_active_secondary_skulls : 0;
     return ((skulls >> flavor) & 1) != 0;
 }
 static __forceinline void units_object_get_damage_owner(long object_index, s_damage_owner *owner)
@@ -5337,36 +5337,36 @@ void unit_add_starting_profile_equipment(long p0, short p1, bool p2, bool p3)
 // match: 0x339e20: pointer __restrict qualifier prevents alias reload
 void unit_euler_axis_buildplan(float position, float velocity, float maximum_velocity, float acceleration, euler_axis_plan *__restrict plan)
 {
-    plan->position = position;
-    plan->velocity = velocity;
-    plan->stationary = fabs(plan->position) < 0.001f && fabs(plan->velocity) < 0.001f;
-    if (plan->stationary)
+    plan->initial_p = position;
+    plan->initial_v = velocity;
+    plan->stopped = fabs(plan->initial_p) < 0.001f && fabs(plan->initial_v) < 0.001f;
+    if (plan->stopped)
     {
-        plan->acceleration = 0.0f;
+        plan->accel_a = 0.0f;
         plan->accel_t = 0.0f;
         plan->coast_t = 0.0f;
-        plan->deceleration = 0.0f;
+        plan->decel_a = 0.0f;
         plan->decel_t = 0.0f;
         return;
     }
-    float stop_time = fabs(plan->velocity) / acceleration;
-    bool positive_velocity = plan->velocity > 0.0f;
-    if (plan->position + (stop_time / 2.0f) * plan->velocity / 2.0f < 0.0f)
+    float stop_time = fabs(plan->initial_v) / acceleration;
+    bool positive_velocity = plan->initial_v > 0.0f;
+    if (plan->initial_p + (stop_time / 2.0f) * plan->initial_v / 2.0f < 0.0f)
     {
         unit_euler_axis_buildplan(-position, -velocity, maximum_velocity, acceleration, plan);
-        plan->position *= -1.0f;
-        plan->velocity *= -1.0f;
-        plan->acceleration *= -1.0f;
-        plan->deceleration *= -1.0f;
+        plan->initial_p *= -1.0f;
+        plan->initial_v *= -1.0f;
+        plan->accel_a *= -1.0f;
+        plan->decel_a *= -1.0f;
         return;
     }
-    float distance = plan->position + stop_time * (plan->velocity / 2.0f);
+    float distance = plan->initial_p + stop_time * (plan->initial_v / 2.0f);
     if (distance < 0.0f)
     {
-        plan->acceleration = 0.0f;
+        plan->accel_a = 0.0f;
         plan->accel_t = 0.0f;
-        plan->deceleration = plan->velocity * plan->velocity / (2.0f * plan->position);
-        plan->decel_t = -plan->velocity / plan->deceleration;
+        plan->decel_a = plan->initial_v * plan->initial_v / (2.0f * plan->initial_p);
+        plan->decel_t = -plan->initial_v / plan->decel_a;
     }
     else
     {
@@ -5376,7 +5376,7 @@ void unit_euler_axis_buildplan(float position, float velocity, float maximum_vel
         else
         {
             float negative_acceleration = -acceleration;
-            float b = 2.0f * plan->velocity;
+            float b = 2.0f * plan->initial_v;
             float c = distance;
             float discriminant = b * b - 4.0f * negative_acceleration * c;
             float first_root = (-b - square_root(discriminant)) / (2.0f * negative_acceleration);
@@ -5392,14 +5392,14 @@ void unit_euler_axis_buildplan(float position, float velocity, float maximum_vel
         {
             if (positive_velocity)
                 limited_time = maximum_velocity / acceleration;
-            else limited_time = (maximum_velocity + plan->velocity) / acceleration;
+            else limited_time = (maximum_velocity + plan->initial_v) / acceleration;
             limited_time = 0.0f > limited_time ? 0.0f : limited_time;
             if (time <= limited_time) limited_time = time;
         }
         else limited_time = time;
         float initial_acceleration = -acceleration;
-        plan->deceleration = acceleration;
-        plan->acceleration = initial_acceleration;
+        plan->decel_a = acceleration;
+        plan->accel_a = initial_acceleration;
         if (positive_velocity)
         {
             plan->accel_t = limited_time + stop_time;
@@ -5412,7 +5412,7 @@ void unit_euler_axis_buildplan(float position, float velocity, float maximum_vel
         }
         if (limited_time < time)
         {
-            float coasting_velocity = plan->velocity + plan->acceleration * plan->accel_t;
+            float coasting_velocity = plan->initial_v + plan->accel_a * plan->accel_t;
             float coasting_distance = 2.0f * coasting_velocity * (time - limited_time) - acceleration * (time - limited_time) * (time - limited_time);
             plan->coast_t = coasting_distance / coasting_velocity;
             return;
@@ -5851,7 +5851,7 @@ static __forceinline long units_weapon_update_grenade_sound_index(s_chud_globals
         return NONE;
     if ((unsigned long)grenade_index > 3 || !chud)
         return NONE;
-    chud_table_row *skin = &chud->rows[chud_get_active_skin_index(user_index)];
+    chud_table_row *skin = &chud->skins[chud_get_active_skin_index(user_index)];
     return skin->grenade_pickup_sounds[grenade_index].index;
 }
 static __forceinline bool units_weapon_update_positive(signed char ticks)
@@ -5887,9 +5887,9 @@ static __forceinline void units_weapon_update_zoom_sound(long unit_index, unit_d
         if (representation < 0)
             return;
         s_game_globals *globals = (s_game_globals *)global_game_globals;
-        if (representation < globals->player_representations.count())
+        if (representation < globals->player_representation.count())
         {
-            s_player_representation *player_representation = &globals->player_representations[representation];
+            s_player_representation *player_representation = &globals->player_representation[representation];
             s_player_information_definition *information = (s_player_information_definition *)globals->player_information.address;
             if (unit->unit.zoom_level == NONE)
                 sound_index = player_representation->binoculars_zoom_out_sound.index;
@@ -6091,8 +6091,8 @@ bool unit_update_weapons(long unit_index)
                 if (unit->unit.player_index != NONE)
                 {
                     player_datum *player = player_get(unit->unit.player_index);
-                    bool primary_fire = units_weapon_update_positive(player->primary_fire_ticks);
-                    bool secondary_fire = units_weapon_update_positive(player->secondary_fire_ticks);
+                    bool primary_fire = units_weapon_update_positive(player->melee_suppression_timer);
+                    bool secondary_fire = units_weapon_update_positive(player->grenade_suppression_timer);
                     autofire = primary_fire | secondary_fire;
                 }
                 if (busy)
@@ -6338,7 +6338,7 @@ bool unit_can_enter_seat(long unit_index, long parent_index, short seat_index, l
     long occupant = NONE;
     bool can_enter = true;
     bool linked = FLAG_TEST(seat->flags, 11);
-    long linked_seat_index = linked ? (short)seat->linked_seat : NONE;
+    long linked_seat_index = linked ? (short)seat->boarding_seat : NONE;
     bool enemy_in_linked = false;
     bool linked_action = false;
     bool linked_boarding = false;
@@ -6860,7 +6860,7 @@ bool unit_can_access_object(long unit_index, long object_index)
 {
     bool can_access = true;
     if (((1 << object_get_type(unit_index)) & 1) && ((1 << object_get_type(object_index)) & 0xC) != 0) {
-        float sink_depth = ((scenario *)global_scenario)->soft_surfaces[0].maximum_sink_depth[4];
+        float sink_depth = ((scenario *)global_scenario)->soft_surfaces_block[0].maximum_sink_depth[4];
         collision_result collision;
         collision.global_material.m_index = NONE;
         real_point3d pill_points[3];
@@ -7152,7 +7152,7 @@ void unit_cause_player_melee_attack(long unit_index, long animation, short mode,
                     point_from_line3d(&start, &vector, k_units_melee_attack_ray_offset / bounds->k, &start);
                 }
                 if (unit->object.parent_object_index == NONE && ((1 << definition->type) & 1))
-                    biped_fix_position_to_pill(unit_index, &start, (g_havok_constants.minimum_radius));
+                    biped_fix_position_to_pill(unit_index, &start, (g_havok_constants.havok_collision_tolerance));
                 if (collision_test_vector(k_projectiles_collision_test_flags, true, &start, &vector, unit_index, NONE, NONE, &collision))
                 {
                     long original_hit_index = NONE;
@@ -7173,7 +7173,7 @@ void unit_cause_player_melee_attack(long unit_index, long animation, short mode,
                     if (hit_index == NONE || !((1 << object_header_get(hit_index)->object_type) & 0x1003))
                     {
                         s_havok_ray_test ray;
-                        ray.start = start;
+                        ray.start_point = start;
                         ray.vector = vector;
                         if (havok_ray_cast(&ray, _havok_group_bipeds, unit->object.havok_component_index, NONE)
                             && ray.object_index != NONE && ((1 << object_header_get(ray.object_index)->object_type) & 0x1003))
@@ -7181,12 +7181,12 @@ void unit_cause_player_melee_attack(long unit_index, long animation, short mode,
                             hit_index = ray.object_index;
                             collision.object_index = ray.object_index;
                             collision.type = 4;
-                            collision.fraction = ray.fraction;
-                            float normal_j = ray.normal.j;
-                            float normal_k = ray.normal.k;
-                            collision.plane.n = ray.normal;
-                            point_from_line3d(&ray.start, &ray.vector, ray.fraction, &collision.point);
-                            collision.plane.d = ray.normal.i * collision.point.x + (normal_j * collision.point.y + normal_k * collision.point.z);
+                            collision.fraction = ray.t;
+                            float normal_j = ray.collision_normal.j;
+                            float normal_k = ray.collision_normal.k;
+                            collision.plane.n = ray.collision_normal;
+                            point_from_line3d(&ray.start_point, &ray.vector, ray.t, &collision.point);
+                            collision.plane.d = ray.collision_normal.i * collision.point.x + (normal_j * collision.point.y + normal_k * collision.point.z);
                             hit_object = unit_get(hit_index);
                         }
                     }
@@ -7273,8 +7273,8 @@ void unit_cause_player_melee_attack(long unit_index, long animation, short mode,
             {
                 effect_index = definition->eviction_melee_damage.index;
                 response_effect_index = definition->eviction_melee_response.index;
-                if (seat->linked_seat != 0xffff)
-                    target_index = unit_seat_get_occupant(unit->object.parent_object_index, seat->linked_seat);
+                if (seat->boarding_seat != 0xffff)
+                    target_index = unit_seat_get_occupant(unit->object.parent_object_index, seat->boarding_seat);
             }
             else
             {
@@ -7290,7 +7290,7 @@ void unit_cause_player_melee_attack(long unit_index, long animation, short mode,
                     s_model_definition *model = (s_model_definition *)tag_get(0, target_definition->model.index);
                     if (model->damage_info.count != 0)
                         material = unit_override_damage_info_material_type(unit->object.parent_object_index,
-                            ((s_model_damage_info *)model->damage_info.address)->indirect_material_type);
+                            ((s_model_damage_info *)model->damage_info.address)->runtime_global_indirect_material_type);
                 }
             }
         }
@@ -7310,7 +7310,7 @@ void unit_cause_player_melee_attack(long unit_index, long animation, short mode,
                 const s_model_damage_info *info = object_get_damage_info(target_index);
                 if (info)
                 {
-                    material = ((const s_model_damage_info *)info)->shield_material_type;
+                    material = ((const s_model_damage_info *)info)->runtime_global_shield_material_type;
                     scale = shield;
                 }
                 material = unit_override_damage_info_material_type(target_index, material);
@@ -7899,7 +7899,7 @@ static __forceinline void unit_generate_pickup_weapon_event(long unit_index, lon
             event_data.weapon.definition_index = weapon_definition_index;
             event_data.type = 0;
             simulation_event_generate_exclusive(_simulation_event_type_unit_pickup, 1, references, unit->unit.player_index, sizeof(event_data),
-                &event_data, g_network_configuration.event_relevance[_simulation_event_type_unit_pickup].delay_msec);
+                &event_data, g_network_configuration.event_relevance[_simulation_event_type_unit_pickup].cancel_timer_milliseconds);
         }
     }
 }

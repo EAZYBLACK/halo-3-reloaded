@@ -319,12 +319,12 @@ void scenario_initialize_for_new_map()
     g_touched_structure_bsp_mask = 0;
     g_active_cinematic_zone_mask = 0;
     s_structure_seam_globals *globals = g_structure_seam_globals;
-    memset(globals->mappings, 0, sizeof(globals->mappings));
-    memset(&globals->active_seam_flags, 0, sizeof(globals->active_seam_flags));
-    globals->connected_structure_bsp_mask = 0;
+    memset(globals->seam_mappings, 0, sizeof(globals->seam_mappings));
+    memset(&globals->active_seams_mask, 0, sizeof(globals->active_seams_mask));
+    globals->connected_bsps_mask = 0;
     for (long i = 0; i < 64; i++)
     {
-        s_seam_mapping *mapping = &globals->mappings[i];
+        s_seam_mapping *mapping = &globals->seam_mappings[i];
         mapping->bsp_indices[1] = -1;
         mapping->bsp_indices[0] = -1;
         for (long j = 0; j < 32; j++)
@@ -370,7 +370,7 @@ s_cluster_reference scenario_cluster_reference_from_point(long bsp_index, const 
         result.bsp_index = (signed char)bsp_index;
         result.cluster_index = ((unsigned char *)((structure_bsp *)
                                     global_tag_instances[datum_index_to_absolute_index(((scenario_structure_bsp_reference
-                                        *)global_scenario->structure_bsps.address)[bsp_index].structure_bsp.index)]
+                                        *)global_scenario->structure_bsp_references.address)[bsp_index].structure_bsp.index)]
                                         .definition)
                                    ->leaves.address)[leaf];
         return result;
@@ -442,7 +442,7 @@ static __forceinline void scenario_commit_resources(c_cache_file_tag_resource_ru
     if (storage->m_cache_file_resource_gestalt_index != NONE)
     {
         c_tag_resource_cache_new *cache = storage->get_resource_cache();
-        if (cache->m_loaded_query->is_loaded())
+        if (cache->m_zone_set_resource_set->is_loaded())
             tag_resource_cache_new_load_required_data_blocking_internal(cache, 0, synchronous, receiver);
 #if !defined(_XBOX) || defined(__clang__)
         // Leave the zone change pending for the caller's retry. Committing
@@ -451,12 +451,12 @@ static __forceinline void scenario_commit_resources(c_cache_file_tag_resource_ru
             return;
 #endif
         if (!synchronous)
-            storage->m_state_valid = true;
-        if (storage->m_active_zone_changed)
+            storage->m_loaded_any_resources = true;
+        if (storage->m_dirty_prefetch_map_state)
         {
             tag_resource_cache_new_gobble_up_memory(cache);
-            storage->get_resource_cache()->m_page_table.m_include_unreferenced = true;
-            storage->m_active_zone_changed = false;
+            storage->get_resource_cache()->m_cache_page_table.m_include_unreferenced = true;
+            storage->m_dirty_prefetch_map_state = false;
             storage = g_geometry_globals.manager;
         }
         else
@@ -636,9 +636,9 @@ extern "C" bool flock_create_from_key(long key)
 {
     scenario *scenario_definition = global_scenario_get();
     short volume_index = NONE;
-    for (short index = 0; index < scenario_definition->flocks.count; index++)
+    for (short index = 0; index < scenario_definition->ai_flock_instances.count; index++)
     {
-        if (((s_flock_instance *)tag_block_get_element_with_size(&scenario_definition->flocks, index,
+        if (((s_flock_instance *)tag_block_get_element_with_size(&scenario_definition->ai_flock_instances, index,
             sizeof(s_flock_instance)))->name == key)
         {
             volume_index = index;
@@ -648,7 +648,7 @@ extern "C" bool flock_create_from_key(long key)
     bool result = false;
     if (volume_index != NONE)
     {
-        s_flock_instance *volume = (s_flock_instance *)tag_block_get_element_with_size(&scenario_definition->flocks,
+        s_flock_instance *volume = (s_flock_instance *)tag_block_get_element_with_size(&scenario_definition->ai_flock_instances,
             volume_index, sizeof(s_flock_instance));
         if (global_structure_bsp_is_active(volume->bsp_index))
             result = flock_place(volume_index);
@@ -661,8 +661,8 @@ extern "C" bool scenario_modify_zone_activation_internal(long zone_set_index, un
     long touched_structure_bsp_mask, s_scenario_bits_state *state, long touched_cinematic_zone_mask, bool)
 {
     bool result = false;
-    if (new_structure_bsp_mask == 0 || (unsigned long)global_scenario_get()->structure_bsps.count >= 32
-        || (new_structure_bsp_mask & ~((unsigned long)((1i64 << global_scenario_get()->structure_bsps.count) - 1))) == 0)
+    if (new_structure_bsp_mask == 0 || (unsigned long)global_scenario_get()->structure_bsp_references.count >= 32
+        || (new_structure_bsp_mask & ~((unsigned long)((1i64 << global_scenario_get()->structure_bsp_references.count) - 1))) == 0)
     {
         bool force = (new_structure_bsp_mask - old_structure_bsp_mask) != 0;
         scenario_detach_game_from_old_non_bsp_zones(state, force);

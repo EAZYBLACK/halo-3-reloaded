@@ -5,8 +5,8 @@ struct s_data_array;
 
 struct cluster_partition
 {
-    s_data_array *data;
-    s_data_array *references;
+    s_data_array *data_reference_data;
+    s_data_array *cluster_reference_data;
     long *cluster_first_data_references;
 };
 

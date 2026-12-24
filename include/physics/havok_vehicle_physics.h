@@ -121,7 +121,7 @@ struct s_friction_vehicle_physics_point_datum
     unsigned char flag;
     real_vector3d contact_velocity;
     long object_index;
-    bool grounded;
+    bool on_ground;
     bool sliding;
     bool emergency_braking;
     bool braking;
@@ -131,10 +131,10 @@ struct s_friction_vehicle_physics_point_datum
     float ground_friction_velocity;
     float ground_tire_relative_velocity;
     real_vector3d normal_force;
-    real_vector3d normal;
+    real_vector3d ground_plane;
     real_point3d ground_position;
     long plane_object_index;
-    c_global_material_type material;
+    c_global_material_type ground_global_material_type;
     char padc6[1];
     bool disabled;
     char padc8[0xec - 0xc8];
@@ -191,7 +191,7 @@ typedef char havok_vehicle_physics_anti_gravity_offset[
 typedef char havok_vehicle_physics_friction_offset[
     (sizeof(void *) != 4 || offsetof(s_havok_vehicle_physics_instance, friction_points) == 0xb50) ? 1 : -1];
 typedef char havok_vehicle_friction_material_offset[
-    (offsetof(s_friction_vehicle_physics_point_datum, material) == 0xc4) ? 1 : -1];
+    (offsetof(s_friction_vehicle_physics_point_datum, ground_global_material_type) == 0xc4) ? 1 : -1];
 typedef char havok_vehicle_friction_surface_material_offset[
     (offsetof(s_friction_vehicle_physics_point_datum, disabled) == 0xc7) ? 1 : -1];
 typedef char havok_vehicle_friction_reserved_tail_offset[

@@ -65,8 +65,8 @@ bool creature_flying_update(long object_index, s_animation_control_data *animati
 		creature->creature.physics.set_mode(c_character_physics_component::_mode_dead);
 	if (creature->object.havok_component_index != NONE)
 	{
-		control.mode = 226;
-		control.state = 226;
+		control.mode_desired = 226;
+		control.state_desired = 226;
 		creature_datum *object = creature_flying_motor_program_get(object_index);
 		bool control_valid = false;
 		bool object_dead = (object->object.damage_flags >> 2) & 1;
@@ -74,8 +74,8 @@ bool creature_flying_update(long object_index, s_animation_control_data *animati
 		if (!object_dead)
 		{
 			unsigned short flags = object->creature.control.control_flags;
-			control.mode = object->creature.control.animation_mode;
-			control.state = object->creature.control.animation;
+			control.mode_desired = object->creature.control.animation_mode;
+			control.state_desired = object->creature.control.animation;
 			if (flags & 1)
 			{
 				object->creature.flags |= 2;
@@ -84,7 +84,7 @@ bool creature_flying_update(long object_index, s_animation_control_data *animati
 			{
 				bool marker_active = (object->creature.flags >> 1) & 1;
 				if (marker_active && (flags & 4) == 0)
-					control.state = animation->m_current_goal.state;
+					control.state_desired = animation->m_current_goal.state;
 			}
 			control_valid = true;
 		}

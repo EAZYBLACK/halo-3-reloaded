@@ -279,7 +279,7 @@ bool network_message_synchronous_update_decode(c_bitstream *stream, long message
     bool result = false;
     bool game_ready = false;
     game_globals_storage *game = tls_game_globals();
-    if (game != 0 && game->in_progress != 0 && game->initializing == 0 && game->map_active != 0)
+    if (game != 0 && game->game_in_progress != 0 && game->initializing == 0 && game->map_active != 0)
         game_ready = true;
     if (game_ready || main_game_globals.reset_in_progress != 0)
     {

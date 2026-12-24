@@ -177,7 +177,7 @@ public:
         wchar_string_to_utf8_string(query, browser.search, sizeof(browser.search), nullptr);
         browser.request(1);
         auto *menu = (c_start_menu_screen_widget *)get_parent_screen();
-        if (menu) menu->load_pane(BLAM_FILES, false, _screen_transition_custom0, -1, -1, m_translation, m_rotation);
+        if (menu) menu->load_pane(BLAM_FILES, false, _screen_transition_custom0, -1, -1, m_appearance_camera_zoom, m_appearance_camera_yaw);
     }
 
     void keyboard(int start)
@@ -458,7 +458,7 @@ public:
         else if ((unsigned)index < browser->page.count) {
             browser->selected = index;
             auto *menu = (c_start_menu_screen_widget *)get_parent_screen();
-            if (menu) menu->load_pane(BLAM_ACTIONS, false, _screen_transition_custom0, -1, -1, m_translation, m_rotation);
+            if (menu) menu->load_pane(BLAM_ACTIONS, false, _screen_transition_custom0, -1, -1, m_appearance_camera_zoom, m_appearance_camera_yaw);
         }
         return true;
     }

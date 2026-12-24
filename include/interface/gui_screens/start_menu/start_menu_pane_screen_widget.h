@@ -21,8 +21,8 @@ public:
     __forceinline c_start_menu_pane_screen_widget(long name) : c_gui_screen_widget(name) {}
     __forceinline c_start_menu_pane_screen_widget(long name, long automatic_button_key) :
         c_gui_screen_widget(name),
-        m_translation(0.0f),
-        m_rotation(0.0f),
+        m_appearance_camera_zoom(0.0f),
+        m_appearance_camera_yaw(0.0f),
         m_automatic_button_key(automatic_button_key)
     {
     }
@@ -40,28 +40,28 @@ public:
     __forceinline void setup(const s_player_identifier *owner_player_identifier, const s_player_identifier *target_player_identifier,
         const unsigned __int64 *target_xuid, const s_service_record_identity *service_record_identity)
     {
-        m_owner_player_identifier = *owner_player_identifier;
-        m_target_player_identifier = *target_player_identifier;
-        m_target_xuid = *target_xuid;
+        m_owner_player_id = *owner_player_identifier;
+        m_target_player_id = *target_player_identifier;
+        m_target_player_xuid = *target_xuid;
         m_service_record_identity = *service_record_identity;
     }
 
 protected:
     unsigned __int64 get_owner_xuid() const;
     // Accessors for the target identity and automatic button key.
-    __forceinline unsigned __int64 get_target_xuid() const { return m_target_xuid; }
+    __forceinline unsigned __int64 get_target_xuid() const { return m_target_player_xuid; }
     __forceinline const s_service_record_identity *get_service_record_identity() { return &m_service_record_identity; }
     __forceinline void set_service_record_identity(const s_service_record_identity *identity) { m_service_record_identity = *identity; }
     __forceinline void set_automatic_button_key(long automatic_button_key) { m_automatic_button_key = automatic_button_key; }
 
 public:
     // Units read some of these directly; Bungie's access for data members is not attested.
-    s_player_identifier m_owner_player_identifier;          // March: setup()'s first argument
-    s_player_identifier m_target_player_identifier;         // March: setup()'s second argument
-    unsigned __int64 m_target_xuid;                         // March: get_target_xuid
+    s_player_identifier m_owner_player_id;          // March: setup()'s first argument
+    s_player_identifier m_target_player_id;         // March: setup()'s second argument
+    unsigned __int64 m_target_player_xuid;                         // March: get_target_xuid
     s_service_record_identity m_service_record_identity;    // March: get/set_service_record_identity
-    float m_translation;                                    // use: passed to load_pane
-    float m_rotation;                                       // use: passed to load_pane
+    float m_appearance_camera_zoom;                                    // use: passed to load_pane
+    float m_appearance_camera_yaw;                                       // use: passed to load_pane
     long m_automatic_button_key;                            // March: set_automatic_button_key
 };
 

@@ -87,7 +87,7 @@ extern "C" void matrix4x3_rotation_to_angles(const real_matrix4x3 * matrix, real
 // @address 0x2a6ef0 ?set_target@c_following_camera@@UAAXJ@Z
 void c_following_camera::set_target(long target)
 {
-    m_target = target;
+    m_target_object_index = target;
     m_confined = 0;
     m_pitch_offset = 0.0f;
     m_last_unit_index = target;
@@ -183,7 +183,7 @@ void following_camera_update_acceleration(float seconds, real_vector3d *result, 
     matrix4x3_inverse_transform_vector(&matrix, acceleration, &local_acceleration);
     float max_change = settings->maximum_displacement_velocity * seconds;
     for (long i = 0; i < 3; ++i) {
-        const s_unit_camera_acceleration_axis *axis = &settings->axes[i];
+        const s_unit_camera_acceleration_axis *axis = &settings->velocity_displacements[i];
         float aligned_scale = axis->camera_scale_axial;
         float unaligned_scale = axis->camera_scale_perpendicular;
         float value = local_acceleration.n[i];
@@ -215,7 +215,7 @@ void following_camera_update_acceleration(float seconds, real_vector3d *result, 
 
 static __forceinline s_player_control_state *following_camera_player_state(long user_index)
 {
-    return &((s_player_control_globals *)player_control_globals)->states[user_index];
+    return &((s_player_control_globals *)player_control_globals)->output_state[user_index];
 }
 
 
@@ -351,7 +351,7 @@ static __forceinline float following_camera_sine(float angle)
 // @address 0x2a6770 ?update@c_following_camera@@UAAXJMPAUs_observer_command@@@Z
 void c_following_camera::update(long user_index, float seconds, s_observer_command *result)
 {
-    if (m_target == -1)
+    if (m_target_object_index == -1)
         return;
     long controller_unit = -1;
     if (user_index != -1)
@@ -360,14 +360,14 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
     real_euler_angles2d angles;
     real_vector3d forward;
     real_vector3d offset;
-    if (m_target == controller_unit)
+    if (m_target_object_index == controller_unit)
     {
         unit_get_camera_info(following_camera_player_state(user_index)->unit_index, &camera_info);
         angles = following_camera_player_state(user_index)->action.look;
-        object_header_datum *header = object_header_get(m_target);
+        object_header_datum *header = object_header_get(m_target_object_index);
         if (header->object_type == 0)
         {
-            biped_datum *biped = OBJECT_GET(m_target, biped_datum, _object_mask_unit);
+            biped_datum *biped = OBJECT_GET(m_target_object_index, biped_datum, _object_mask_unit);
             float scale =
                 TAG_GET('bipd', biped_definition, biped->object.definition_index)->root_offset_camera_scale;
             camera_info.unit_origin.x += biped->biped.root_offset.x * scale;
@@ -377,7 +377,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
     }
     else
     {
-        unit_get_camera_info(m_target, &camera_info);
+        unit_get_camera_info(m_target_object_index, &camera_info);
         forward = OBJECT_GET(camera_info.unit_index, unit_datum, _object_mask_unit)->unit.aiming_vector;
         euler_angles2d_from_vector3d(&angles, &forward);
     }
@@ -403,7 +403,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
     m_last_unit_index = camera_info.unit_index;
     if (camera_info.seat_index != -1)
     {
-        long parent = m_target;
+        long parent = m_target_object_index;
         long ultimate = -1;
         if (parent != -1)
         {
@@ -507,7 +507,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
         result->flags |= 0x400;
         if (game_is_playback() && tls_game_globals()->options.game_mode == 2 && saved_film_manager_globals.playback_game_speed == 1.0f)
         {
-            if (m_target != -1 && ((1 << object_header_get(m_target)->object_type) & 0x1003) != 0 && !saved_film_director_unit_is_film_recorder(m_target))
+            if (m_target_object_index != -1 && ((1 << object_header_get(m_target_object_index)->object_type) & 0x1003) != 0 && !saved_film_director_unit_is_film_recorder(m_target_object_index))
             {
                 result->parameter_flags[5] = 1;
                 result->parameter_timers[5] = 0.05f;

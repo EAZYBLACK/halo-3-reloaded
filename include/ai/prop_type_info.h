@@ -5,21 +5,21 @@
 
 // Prop type table entry: refresh rate, kind, state-update policy, and tracking policy.
 struct prop_type {
-    short pad0;
-    short refresh_rate;
-    short kind;
-    unsigned short state_update_mode;
-    short tracking_mode;
+    short type;
+    short refresh_weight;
+    short acknowledgement_policy;
+    unsigned short update_policy;
+    short track_policy;
     short pad0a;
     long pad0c;
 };
 extern "C" const prop_type k_prop_type_info[];
 
 #if defined(_XBOX)
-typedef char prop_type_refresh_rate_check[(offsetof(prop_type, refresh_rate) == 2) ? 1 : -1];
-typedef char prop_type_kind_check[(offsetof(prop_type, kind) == 4) ? 1 : -1];
-typedef char prop_type_state_update_mode_check[(offsetof(prop_type, state_update_mode) == 6) ? 1 : -1];
-typedef char prop_type_tracking_mode_check[(offsetof(prop_type, tracking_mode) == 8) ? 1 : -1];
+typedef char prop_type_refresh_weight_check[(offsetof(prop_type, refresh_weight) == 2) ? 1 : -1];
+typedef char prop_type_acknowledgement_policy_check[(offsetof(prop_type, acknowledgement_policy) == 4) ? 1 : -1];
+typedef char prop_type_update_policy_check[(offsetof(prop_type, update_policy) == 6) ? 1 : -1];
+typedef char prop_type_track_policy_check[(offsetof(prop_type, track_policy) == 8) ? 1 : -1];
 typedef char prop_type_size_check[(sizeof(prop_type) == 0x10) ? 1 : -1];
 #endif
 

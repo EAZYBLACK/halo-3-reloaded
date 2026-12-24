@@ -143,7 +143,7 @@ void cs_approach_reset(long script_index)
 // @address 0x57eed8 ?pause_start@@YA_NJJPAUcs_command@@PAUs_atom_control@@J@Z
 bool pause_start(long actor_index, long atom_index, cs_command *command, s_atom_control *control, long command_index)
 {
-    control->timer = (short)command->parameter;
+    control->timer = (short)command->parameter1;
     return true;
 }
 
@@ -167,7 +167,7 @@ bool move_direction_start(long actor_index, long unit_index, cs_command *command
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     object_get_origin(unit_index, &control->directmovement_start_position);
-    vector3d_from_angle(&control->directmovement_vector, command->angle * 0.017453292f);
+    vector3d_from_angle(&control->directmovement_vector, command->parameter2 * 0.017453292f);
     control->simple_control_flags |= 4;
     control->jump_delay_ticks = -1;
     if (command->atom_modifier >= 0 && command->atom_modifier <= 3)
@@ -245,7 +245,7 @@ short move_direction_update(long actor_index, long unit_index, cs_command *comma
     object_get_origin(unit_index, &origin);
     vector_from_points3d(&control->directmovement_start_position, &origin, &displacement);
     float distance = dot_product3d(&displacement, &control->directmovement_vector);
-    if (distance > command->parameter)
+    if (distance > command->parameter1)
         result = 0;
     if (control->simple_control_flags & 8)
         cs_directmovement_update_facing(actor_index, unit_index, control);
@@ -290,7 +290,7 @@ short move_direction_update(long actor_index, long unit_index, cs_command *comma
 bool move_towards_start(long actor_index, long atom_index, cs_command *command, s_atom_control *control, long command_index)
 {
     bool result = false;
-    long object_index = command->object_index;
+    long object_index = command->ref_index;
     if (object_index != -1 && object_try_and_get_and_verify_type(object_index, 0xffffffff) != 0)
     {
         result = true;
@@ -333,8 +333,8 @@ bool jump_targeted_start(long actor_index, long script, cs_command *cmd, s_atom_
     {
         atom->simple_control_flags = (atom->simple_control_flags & ~(7 << 5)) | (5 << 5);
         atom->jump_delay_ticks = 0;
-        atom->directmovement_vector.i = cmd->parameter;
-        atom->directmovement_vector.j = cmd->angle;
+        atom->directmovement_vector.i = cmd->parameter1;
+        atom->directmovement_vector.j = cmd->parameter2;
         atom->timer = (short)ai_atoms_seconds_to_ticks_round(2.0f);
         result = true;
     }
@@ -346,14 +346,14 @@ bool jump_targeted_start(long actor_index, long script, cs_command *cmd, s_atom_
 bool vehicle_atom_start(long actor_index, long script_index, cs_command *command, s_atom_control *control, long command_index)
 {
     bool result = false;
-    if (command->point_ref != -1)
+    if (command->ref_index != -1)
     {
-        actor_attach_to_vehicle(actor_index, command->point_ref, true);
+        actor_attach_to_vehicle(actor_index, command->ref_index, true);
         if (command->ref_index2 != -1)
         {
             actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
             unit_seat_source seats[64];
-            short count = (short)hs_get_unit_seats(command->point_ref, command->ref_index2, _vehicle_seat_desire_any,
+            short count = (short)hs_get_unit_seats(command->ref_index, command->ref_index2, _vehicle_seat_desire_any,
                 _unit_seat_occupancy_empty, seats, 64);
             for (short i = 0; i < count; ++i)
             {
@@ -400,9 +400,9 @@ void vehicle_atom_handle_deleted_object(long actor_index, long script_index, lon
 {
     command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
     cs_command *vehicle = &script->command[0];
-    if (vehicle->object_index != target)
+    if (vehicle->ref_index != target)
         return;
-    vehicle->object_index = -1;
+    vehicle->ref_index = -1;
 }
 
 short recording_update(long actor_index, long object_index, cs_command *command, s_atom_control *control, long command_index)
@@ -670,15 +670,15 @@ short formation_atom_update(long actor_index, long atom_index, cs_command *comma
         result = 0;
     else
     {
-        long point = command->point_ref;
+        long point = command->ref_index;
         if (valid_point_ref(point))
         {
             long seat = command->ref_index2;
             if (valid_point_ref(seat))
             {
                 c_formation_data *state = (c_formation_data *)global_new_state_data;
-                ai_atoms_formation_setup(actor_index, command->atom_modifier, command->formation_index,
-                    command->point_ref, command->ref_index2, state);
+                ai_atoms_formation_setup(actor_index, command->atom_modifier, command->integer_parameter1,
+                    command->ref_index, command->ref_index2, state);
                 control->simple_control_flags |= 0x100;
                 *global_new_behavior = 192;
             }
@@ -698,7 +698,7 @@ short deploy_atom_update(long actor_index, long atom_index, cs_command *command,
         result = 0;
     else
     {
-        long target = command->point_ref;
+        long target = command->ref_index;
         if (valid_point_ref(target))
         {
             deploy_turret_state_data *request = ((deploy_turret_state_data *)global_new_state_data);
@@ -757,13 +757,13 @@ bool cs_movement_perform(long actor_index, cs_command *command, long command_ind
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), command_index);
     bool v = false;
-    if (valid_point_ref(command->point_ref))
+    if (valid_point_ref(command->ref_index))
     {
         long unit = actor->unit_index;
         v = true;
-        long point_index = command->point_ref & 0xffff;
-        cs_point_set *set = cs_get_point_set((command->point_ref >> 16) & 0xffff);
-        cs_point *point = TAG_BLOCK_GET_ELEMENT(&set->points, point_index, cs_point);
+        long point_index = command->ref_index & 0xffff;
+        cs_point_set *set = cs_get_point_set((command->ref_index >> 16) & 0xffff);
+        cs_point *point = TAG_BLOCK_GET_ELEMENT(&set->point_data, point_index, cs_point);
         if (unit != -1)
         {
             c_destination_orders orders;
@@ -795,7 +795,7 @@ bool cs_movement_perform(long actor_index, cs_command *command, long command_ind
             case _ai_atom_fly_to_and_face:
                 orders.to_air_point(&point->position);
                 orders.flags.set(_destination_keep_moving_bit, air);
-                orders.destination_tolerance = command->parameter;
+                orders.destination_tolerance = command->parameter1;
                 break;
             case _ai_atom_go_to:
             case _ai_atom_go_by:
@@ -804,14 +804,14 @@ bool cs_movement_perform(long actor_index, cs_command *command, long command_ind
                 c_sector_ref *sector = &point->sector;
                 if (sector->valid())
                 {
-                    bool set_radius = air | (command->parameter != 0.0f);
+                    bool set_radius = air | (command->parameter1 != 0.0f);
                     orders.to_point(&point->position, sector);
                     if (set_radius)
                         orders.flags.m_storage |= 4;
                     else
                         orders.flags.m_storage &= ~4;
                     if (set_radius)
-                        orders.scripted_goal_throttle = command->parameter;
+                        orders.scripted_goal_throttle = command->parameter1;
                 }
                 else
                     v = false;
@@ -840,7 +840,7 @@ bool cs_movement_perform(long actor_index, cs_command *command, long command_ind
                 if (type >= _ai_atom_go_by && (type <= _ai_atom_go_to_and_face || type == _ai_atom_fly_to_and_face) && valid_point_ref(command->ref_index2))
                 {
                     cs_point_set *seat_set = cs_get_point_set((command->ref_index2 >> 16) & 0xffff);
-                    cs_point *seat_point = TAG_BLOCK_GET_ELEMENT(&seat_set->points, command->ref_index2 & 0xffff, cs_point);
+                    cs_point *seat_point = TAG_BLOCK_GET_ELEMENT(&seat_set->point_data, command->ref_index2 & 0xffff, cs_point);
                     ai_vector_from_points3d(&point->position, &seat_point->position, &orders.m_destination_facing);
                     if (normalize3d(&orders.m_destination_facing) != 0.0f)
                     {
@@ -865,7 +865,7 @@ bool move_atom_start(long actor_index, long unit_index, cs_command *command, s_a
     command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), command_index);
     bool valid = true;
     bool result = false;
-    if (!valid_point_ref(command->point_ref))
+    if (!valid_point_ref(command->ref_index))
         valid = false;
     else if (command->atom_type >= _ai_atom_go_by && (command->atom_type <= _ai_atom_go_to_and_face || command->atom_type == _ai_atom_fly_to_and_face))
     {
@@ -878,9 +878,9 @@ bool move_atom_start(long actor_index, long unit_index, cs_command *command, s_a
         {
             if (command->atom_type == _ai_atom_go_to)
             {
-                long point_index = command->point_ref & 0xffff;
-                cs_point_set *set = cs_get_point_set((command->point_ref >> 16) & 0xffff);
-                control->point = TAG_BLOCK_GET_ELEMENT(&set->points, point_index, cs_point)->position;
+                long point_index = command->ref_index & 0xffff;
+                cs_point_set *set = cs_get_point_set((command->ref_index >> 16) & 0xffff);
+                control->point = TAG_BLOCK_GET_ELEMENT(&set->point_data, point_index, cs_point)->position;
                 control->simple_control_flags |= 512;
                 result = true;
             }
@@ -919,10 +919,10 @@ short swarm_to_update(long actor_index, long unit_index, cs_command *command, s_
 bool swarm_from_start(long actor,long object,cs_command *command,s_atom_control *control,long unused)
 {
  bool result=false;
- if(valid_point_ref(command->point_ref)) {
-  long point_index=command->point_ref&0xffff;
-  cs_point_set *set=cs_get_point_set((command->point_ref>>16)&0xffff);
-  cs_point *point=TAG_BLOCK_GET_ELEMENT(&set->points, point_index, cs_point);
+ if(valid_point_ref(command->ref_index)) {
+  long point_index=command->ref_index&0xffff;
+  cs_point_set *set=cs_get_point_set((command->ref_index>>16)&0xffff);
+  cs_point *point=TAG_BLOCK_GET_ELEMENT(&set->point_data, point_index, cs_point);
   object_get_origin(object,&control->directmovement_start_position);
   ai_vector_from_points3d(&control->directmovement_start_position,&point->position,&control->directmovement_vector);
   scale_vector3d(&control->directmovement_vector,-1.0f,&control->directmovement_vector);
@@ -943,7 +943,7 @@ short swarm_from_update(long actor_index, long object_index, cs_command *command
     real_vector3d vec1;
     object_get_origin(object_index, &origin);
     vector_from_points3d(&control->directmovement_start_position, &origin, &vec1);
-    if (dot_product3d(&control->directmovement_vector, &vec1) > command->parameter)
+    if (dot_product3d(&control->directmovement_vector, &vec1) > command->parameter1)
         result = 0;
     return result;
 }
@@ -958,10 +958,10 @@ bool recording_start(long actor_index, long unit_index, cs_command *command, s_a
 {
     struct scenario *scenario = global_scenario;
     bool result = false;
-    long point_index = command->point_ref;
-    if (point_index >= 0 && point_index < scenario->recording_points.count)
+    long point_index = command->ref_index;
+    if (point_index >= 0 && point_index < scenario->ai_recording_references.count)
     {
-        const char *point_name = ((char *)scenario->recording_points.address) + (command->point_ref) * 40;
+        const char *point_name = ((char *)scenario->ai_recording_references.address) + (command->ref_index) * 40;
         short recording = -1;
         for (short i = 0; i < scenario->recorded_animations.count; i++)
         {
@@ -1170,10 +1170,10 @@ bool jump_start(long actor_index, long unit_index, cs_command *command, s_atom_c
             ? 0
             : (long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * ai_atoms_jump_constant(&ai_atoms_jump_delay_fraction) + 0.5f);
         control->timer = (short)(long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * 2.0f + 0.5f);
-        float cosine = ai_atoms_jump_cosine(ai_atoms_degrees_to_radians * command->parameter);
-        control->directmovement_vector.i = ai_atoms_jump_scale(cosine, command->angle);
-        float sine = ai_atoms_jump_sine(ai_atoms_degrees_to_radians * command->parameter);
-        control->directmovement_vector.j = ai_atoms_jump_scale(sine, command->angle);
+        float cosine = ai_atoms_jump_cosine(ai_atoms_degrees_to_radians * command->parameter1);
+        control->directmovement_vector.i = ai_atoms_jump_scale(cosine, command->parameter2);
+        float sine = ai_atoms_jump_sine(ai_atoms_degrees_to_radians * command->parameter1);
+        control->directmovement_vector.j = ai_atoms_jump_scale(sine, command->parameter2);
         if (control->directmovement_vector.i < 0.0f)
             control->jump_delay_ticks = 0;
         result = true;
@@ -1208,20 +1208,20 @@ static __forceinline float ai_atoms_swarm_random_range(unsigned long *seed, floa
 bool swarm_to_start(long actor_index, long unit_index, cs_command *command, s_atom_control *control, long command_index)
 {
     bool result = false;
-    if (valid_point_set(command->point_ref))
+    if (valid_point_set(command->ref_index))
     {
-        short point_index = (short)command->point_ref;
-        cs_point_set *point_set = cs_get_point_set((command->point_ref >> 16) & 0xffff);
+        short point_index = (short)command->ref_index;
+        cs_point_set *point_set = cs_get_point_set((command->ref_index >> 16) & 0xffff);
         if (point_index == -1)
         {
             float closest_distance = ai_atoms_swarm_max_distance;
             real_point3d origin;
             object_get_origin(unit_index, &origin);
-            long point_count = point_set->points.count;
+            long point_count = point_set->point_data.count;
             short index = 0;
             if (point_count > 0)
             {
-                cs_point *points = (cs_point *)point_set->points.address;
+                cs_point *points = (cs_point *)point_set->point_data.address;
                 do
                 {
                     float distance = ai_distance_squared3d(&points[index].position, &origin);
@@ -1236,10 +1236,10 @@ bool swarm_to_start(long actor_index, long unit_index, cs_command *command, s_at
         }
         if (point_index != -1)
         {
-            const cs_point *point = TAG_BLOCK_GET_ELEMENT(&point_set->points, point_index, cs_point);
+            const cs_point *point = TAG_BLOCK_GET_ELEMENT(&point_set->point_data, point_index, cs_point);
             control->simple_control_flags |= 0x200;
             control->point = point->position;
-            control->directmovement_start_position.x = ai_atoms_swarm_random_range(tls_random_seed(), ai_atoms_swarm_min_radius, command->parameter);
+            control->directmovement_start_position.x = ai_atoms_swarm_random_range(tls_random_seed(), ai_atoms_swarm_min_radius, command->parameter1);
             result = true;
         }
     }
@@ -1284,7 +1284,7 @@ short move_towards_update(long actor_index, long unit_index, cs_command *command
             float distance = normalize3d(&direction);
             actor->override_movement_direction = true;
             actor->override_movement_direction_vector = direction;
-            if (command->push && actor->unit_index != -1)
+            if (command->bool_param2 && actor->unit_index != -1)
             {
                 object_datum *unit = ai_atoms_approach_object_get(actor->unit_index);
                 if (unit->parent_object_index == -1)

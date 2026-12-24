@@ -615,7 +615,7 @@ static __forceinline long weapon_actions_get_default_markers_by_group(
             real_matrix4x3 node_matrix;
             matrix4x3_from_point_and_quaternion(&node_matrix, &node->default_translation, &node->default_rotation);
             matrix4x3_compute_product(&node_matrix, &result->node_matrix, &result->matrix);
-            result->scale = marker->scale;
+            result->radius = marker->scale;
             if (mirror)
             {
                 negate_vector3d(&result->matrix.left, &result->matrix.left);
@@ -977,7 +977,7 @@ void grenade_throw_release(long unit_index, bool release, const real_point3d *po
         {
             player_datum *player = datum_get<player_datum>(player_data, unit->unit.player_index);
             long remaining = MAX(0, block->duration_ticks - block->throw_ticks);
-            player->grenade_recovery_ticks = (signed char)MIN(MAX(remaining, player->grenade_recovery_ticks), 127);
+            player->grenade_suppression_timer = (signed char)MIN(MAX(remaining, player->grenade_suppression_timer), 127);
         }
     }
 }
@@ -1423,7 +1423,7 @@ bool unit_action_throw_grenade_submit(long unit_index, const action_request *req
     if (request->immediate == 0)
     {
         long player_index = unit->unit.player_index;
-        if (player_index != -1 && datum_get<player_datum>(player_data, player_index)->grenade_recovery_ticks > 0)
+        if (player_index != -1 && datum_get<player_datum>(player_data, player_index)->grenade_suppression_timer > 0)
             control = true;
     }
     if (unit->object.object_type == 0)

@@ -168,10 +168,10 @@ void c_gui_screen_postgame_lobby::update(unsigned long current_milliseconds)
   network_life_cycle_get_matchmaking_progress(&progress);
   g_user_interface_matchmaking_progress = progress;
   if (progress.type == 5)
-   m_progress = progress;
+   m_current_progress = progress;
 
-  update_status(hopper_identifier, &hopper_information, &m_progress);
-  update_timer(current_milliseconds, hopper_identifier, &hopper_information, &m_progress);
+  update_status(hopper_identifier, &hopper_information, &m_current_progress);
+  update_timer(current_milliseconds, hopper_identifier, &hopper_information, &m_current_progress);
 
   const c_game_variant *game_variant = user_interface_game_settings_get_game_variant();
   bool teams_enabled = game_variant != 0 && game_variant->has_teams();
@@ -204,7 +204,7 @@ void c_gui_screen_postgame_lobby::update(unsigned long current_milliseconds)
   if (widget)
    widget->set_visible(show_second);
 
-  bool show_timer = m_progress.rematch_requested;
+  bool show_timer = m_current_progress.rematch_requested;
   widget = this->get_child_widget(_gui_group_widget, _postgame_lobby_string_preparing_for_rematch);
   if (widget)
    widget->set_visible(show_timer);
@@ -216,17 +216,17 @@ void c_gui_screen_postgame_lobby::update(unsigned long current_milliseconds)
    string_id = _postgame_lobby_string_hopper_with_population;
   set_text_widget_string_id(_postgame_lobby_string_hopper_name, string_id);
 
-  if (count_bits<unsigned long>(m_progress.rematch_party_player_mask) >
-      count_bits<unsigned long>(previous_requested_player_mask))
+  if (count_bits<unsigned long>(m_current_progress.rematch_party_player_mask) >
+      count_bits<unsigned long>(m_last_seen_party_up_mask))
   {
    ::user_interface_play_sound(_ui_sound_party_up, m_core_definition.sound_override_index);
-   previous_requested_player_mask = m_progress.rematch_party_player_mask;
+   m_last_seen_party_up_mask = m_current_progress.rematch_party_player_mask;
   }
  }
 
  user_interface_matchmaking_update_hopper_statistics_for_screen(
-  &m_statistics_downloader,
-  &m_hopper_identifier, &m_hopper_statistics);
+  &m_downloader,
+  &m_statistics_current_hopper_id, &m_statistics_current_statistics);
  c_gui_screen_widget::update(current_milliseconds);
 }
 
@@ -360,7 +360,7 @@ void c_gui_screen_postgame_lobby::update_timer(unsigned long current_time, unsig
     s_hopper_information *hopper_information, s_life_cycle_matchmaking_progress *progress)
 {
  c_gui_widget *timer = this->get_child_widget(_gui_group_widget, _postgame_lobby_string_progress);
- bool timer_active = m_progress.type == 5 && progress->countdown_started && !m_progress.rematch_requested;
+ bool timer_active = m_current_progress.type == 5 && progress->countdown_started && !m_current_progress.rematch_requested;
  long seconds = timer_active ? progress->countdown_timer : 0;
  c_static_wchar_string<1024> text;
  text.print(L"%d", (seconds - 1) > 0 ? (seconds - 1) : 0);
@@ -375,7 +375,7 @@ void c_gui_screen_postgame_lobby::update_timer(unsigned long current_time, unsig
  widget = this->get_child_widget(_gui_text_widget, _postgame_lobby_string_timer);
  if (widget)
   widget->set_visible(timer_active);
- if (timer_active && seconds != previous_seconds)
+ if (timer_active && seconds != m_last_countdown_value)
  {
   long sound_threshold = get_constants_datasource_integer(60);
   if (seconds <= sound_threshold && seconds > 0)
@@ -383,13 +383,13 @@ void c_gui_screen_postgame_lobby::update_timer(unsigned long current_time, unsig
  }
  if (timer)
  {
-  if (m_progress.type == 5 && timer_active)
+  if (m_current_progress.type == 5 && timer_active)
   {
-   long maximum = m_progress.countdown_timer;
-   long old_maximum = maximum_remaining;
+   long maximum = m_current_progress.countdown_timer;
+   long old_maximum = m_maximum_seen_countdown_timer;
    long remaining = maximum;
    maximum = maximum > old_maximum ? maximum : old_maximum;
-   maximum_remaining = maximum;
+   m_maximum_seen_countdown_timer = maximum;
    if (maximum == 0)
    {
     remaining = 0;
@@ -402,7 +402,7 @@ void c_gui_screen_postgame_lobby::update_timer(unsigned long current_time, unsig
   else
    timer->set_visible(false);
  }
- previous_seconds = seconds;
+ m_last_countdown_value = seconds;
 }
 
 
@@ -469,7 +469,7 @@ bool c_gui_screen_postgame_lobby::handle_controller_input_message(const c_contro
   switch (message->get_component()) {
   case _controller_component_button_b:
    if (::network_life_cycle_squad_local_peer_is_leader()) {
-    if (gui_screen_postgame_lobby_get_local_party_voted_to_party_up(&this->m_progress)) {
+    if (gui_screen_postgame_lobby_get_local_party_voted_to_party_up(&this->m_current_progress)) {
      c_load_dialog_screen_message *dialog;
      void *memory = ::user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), (char const *)(0), 0);
      if (memory) {
@@ -542,4 +542,4 @@ bool c_gui_screen_postgame_lobby::handle_controller_input_message(const c_contro
 
 typedef char gui_postgame_hopper_image_index_offset[(offsetof(s_hopper_information, image_index) == 0x4c) ? 1 : -1];
 typedef char gui_postgame_progress_seconds_offset[(offsetof(s_life_cycle_matchmaking_progress, countdown_timer) == 0x54) ? 1 : -1];
-typedef char gui_postgame_hopper_statistics_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_postgame_lobby, m_hopper_statistics) == 0x2bc8) )) ? 1 : -1];
+typedef char gui_postgame_hopper_statistics_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_postgame_lobby, m_statistics_current_statistics) == 0x2bc8) )) ? 1 : -1];

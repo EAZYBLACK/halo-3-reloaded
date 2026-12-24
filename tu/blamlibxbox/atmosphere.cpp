@@ -92,7 +92,7 @@ void c_atmosphere_fog_interface::populate_atmosphere_parameters(s_cluster_refere
 {
     if (tls_effect_render_globals()->camera_relative)
     {
-        datum_index sky_index = global_scenario->sky_parameters.index;
+        datum_index sky_index = global_scenario->global_atmosphere_settings.index;
         if (sky_index != NONE)
         {
             const s_sky_atm_parameters_definition *definition = TAG_GET('skya', const s_sky_atm_parameters_definition, sky_index);
@@ -211,7 +211,7 @@ extern "C" void atmosphere_fog_interface_get_sun_parameters(s_atmosphere_sky_ind
     {
         if (sky_index.index != -1)
             atmosphere_query_sky_sun_parameters(
-                (long)((scenario_structure_bsp_reference *)global_scenario->structure_bsps.address)[sky_index.index].default_sky_index,
+                (long)((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[sky_index.index].default_sky_index,
                 color, direction);
     }
 }
@@ -229,17 +229,17 @@ void c_atmosphere_fog_interface::set_constant(const s_weighted_atmosphere_parame
             real_vector3d sun_direction = parameters->sun_direction;
             normalize3d_with_default(&sun_direction, &k_negative_identity4x3.up);
             real_vector4d constants[7];
-            float mie_scale = 1.0f - parameters->henyey_greenstein * parameters->henyey_greenstein;
+            float mie_scale = 1.0f - parameters->heyey_greenstein * parameters->heyey_greenstein;
             constants[0].x = sun_direction.i;
             constants[0].w = parameters->distance_bias;
             constants[0].y = sun_direction.j;
-            float red_scattering = parameters->rayleigh_scattering.red + parameters->mie_scattering.red;
+            float red_scattering = parameters->beta_m.red + parameters->beta_p.red;
             constants[0].z = sun_direction.k;
             float green_scattering;
             float blue_scattering;
             if (!(red_scattering <= k_real_epsilon) &&
-                !((green_scattering = parameters->mie_scattering.green + parameters->rayleigh_scattering.green) <= k_real_epsilon) &&
-                !((blue_scattering = parameters->mie_scattering.blue + parameters->rayleigh_scattering.blue) <= k_real_epsilon))
+                !((green_scattering = parameters->beta_p.green + parameters->beta_m.green) <= k_real_epsilon) &&
+                !((blue_scattering = parameters->beta_p.blue + parameters->beta_m.blue) <= k_real_epsilon))
             {
                 constants[1].x = parameters->sun_color.red / red_scattering;
                 constants[1].y = parameters->sun_color.green / green_scattering;
@@ -252,23 +252,23 @@ void c_atmosphere_fog_interface::set_constant(const s_weighted_atmosphere_parame
                 constants[1].z = 0.0f;
             }
             constants[1].w = parameters->max_fog_thickness < 0.1f ? 0.1f : parameters->max_fog_thickness;
-            constants[2].x = parameters->rayleigh_scattering.red * 1.442695f;
-            constants[2].y = parameters->rayleigh_scattering.green * 1.442695f;
-            constants[2].z = parameters->rayleigh_scattering.blue * 1.442695f;
-            constants[2].w = parameters->henyey_greenstein + 1.0f;
-            constants[3].x = parameters->mie_scattering.red * 1.442695f;
-            constants[3].y = parameters->mie_scattering.green * 1.442695f;
-            constants[3].z = parameters->mie_scattering.blue * 1.442695f;
+            constants[2].x = parameters->beta_m.red * 1.442695f;
+            constants[2].y = parameters->beta_m.green * 1.442695f;
+            constants[2].z = parameters->beta_m.blue * 1.442695f;
+            constants[2].w = parameters->heyey_greenstein + 1.0f;
+            constants[3].x = parameters->beta_p.red * 1.442695f;
+            constants[3].y = parameters->beta_p.green * 1.442695f;
+            constants[3].z = parameters->beta_p.blue * 1.442695f;
             constants[3].w = parameters->reference_datum_plane;
-            constants[4].x = parameters->fog_color.red;
-            constants[4].y = parameters->fog_color.green;
-            constants[4].z = parameters->fog_color.blue;
+            constants[4].x = parameters->beta_m_angular.red;
+            constants[4].y = parameters->beta_m_angular.green;
+            constants[4].z = parameters->beta_m_angular.blue;
             constants[4].w = parameters->mie_height;
-            constants[5].x = parameters->mie_color.red * mie_scale;
-            constants[5].y = parameters->mie_color.green * mie_scale;
-            constants[5].z = parameters->mie_color.blue * mie_scale;
+            constants[5].x = parameters->beta_p_angular.red * mie_scale;
+            constants[5].y = parameters->beta_p_angular.green * mie_scale;
+            constants[5].z = parameters->beta_p_angular.blue * mie_scale;
             constants[5].w = parameters->rayleigh_height;
-            constants[6].x = constants[6].y = constants[6].z = constants[6].w = parameters->henyey_greenstein * 2.0f;
+            constants[6].x = constants[6].y = constants[6].z = constants[6].w = parameters->heyey_greenstein * 2.0f;
             if (vertex_shader)
             {
                 c_rasterizer::get_device()->SetVertexShaderConstantF(233, &constants[0].x, 6);
@@ -291,7 +291,7 @@ extern "C" void atmosphere_query_sky_sun_parameters(long index, real_linear_rgb_
     color->red = color->green = color->blue = 1.0f;
     *direction = *global_down3d;
 
-    const s_tag_block *skies = &global_scenario->skies;
+    const s_tag_block *skies = &global_scenario->sky_references;
     if (!VALID_INDEX(index, skies->count))
         return;
 
@@ -379,19 +379,19 @@ void c_atmosphere_fog_interface::change_pvs(const s_game_cluster_bit_vectors *, 
         return;
     if (tls_player_mapping_globals()->active_output_user_count != 1)
         return;
-    datum_index sky_index = sky_scenario->sky_parameters.index;
+    datum_index sky_index = sky_scenario->global_atmosphere_settings.index;
     if (sky_index == NONE)
         return;
     c_static_flags<128> used;
     used.clear();
     const s_sky_atm_parameters_definition *sky = TAG_GET('skya', s_sky_atm_parameters_definition, sky_index);
     long active_mask = g_active_structure_bsp_mask;
-    for (long bsp_index = 0; bsp_index < sky_scenario->structure_bsps.count; bsp_index++)
+    for (long bsp_index = 0; bsp_index < sky_scenario->structure_bsp_references.count; bsp_index++)
     {
         if (((1 << bsp_index) & active_mask) == 0)
             continue;
         const structure_bsp *bsp = TAG_GET('sbsp', structure_bsp,
-            ((const scenario_structure_bsp_reference *)global_scenario->structure_bsps.address)[bsp_index].structure_bsp.index);
+            ((const scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[bsp_index].structure_bsp.index);
         for (short cluster_index = 0; cluster_index < bsp->clusters.count; cluster_index++)
         {
             if (!new_pvs->bit_vectors[bsp_index].test(cluster_index))

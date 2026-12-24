@@ -25,15 +25,15 @@ class c_sandbox_budget_summary_screen_widget : public c_gui_screen_widget
 {
 public:
     __forceinline c_sandbox_budget_summary_screen_widget(long name) :
-        c_gui_screen_widget(name), m_budget_item_string_id(0) {}
+        c_gui_screen_widget(name), m_item_name(0) {}
     virtual void post_initialize();
     virtual void initialize_datasource();
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
     static bool handle_global_messages(const c_controller_input_message *message);
     virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *item, c_gui_data *data);
-    long m_selected_category;
-    long m_invoked_from;
-    long m_budget_item_string_id;
+    long m_object_definition_index;
+    long m_invoked_from_screen;
+    long m_item_name;
 };
 
 typedef char sandbox_budget_summary_screen_size[

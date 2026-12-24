@@ -172,7 +172,7 @@ typedef char life_cycle_globals_leaving_offset[
 typedef char life_cycle_globals_joining_offset[
     (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, joining) == 0x9a40))) ? 1 : -1];
 typedef char life_cycle_start_nat_warning_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_life_cycle_state_handler_matchmaking_start, m_last_nat_warning_time) == 0x40))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_life_cycle_state_handler_matchmaking_start, m_last_warning_toast_time) == 0x40))) ? 1 : -1];
 typedef char life_cycle_globals_matchmaking_start_offset[
     (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, matchmaking_start) == 0x9a78))) ? 1 : -1];
 typedef char life_cycle_globals_matchmaking_find_match_client_offset[
@@ -660,8 +660,8 @@ void network_life_cycle_dispose()
         g_qos_reply_manager_globals.live_service_qos.qos_index = -1;
         g_qos_reply_manager_globals.live_service_qos.flags.bits &= ~1;
     }
-    g_qos_reply_manager_globals.squad_session_qos_reply.initialized = 0;
-    g_qos_reply_manager_globals.group_session_qos_reply.initialized = 0;
+    g_qos_reply_manager_globals.squad_session_qos_reply.m_initialized = 0;
+    g_qos_reply_manager_globals.group_session_qos_reply.m_initialized = 0;
     g_qos_reply_manager_globals.initialized = 0;
     g_network_life_cycle_globals.none.dispose();
     g_network_life_cycle_globals.pre_game.dispose();
@@ -767,7 +767,7 @@ extern "C" bool network_life_cycle_initialize(void *observer, void *session_mana
     s_life_cycle_globals::initialize_handler(globals,&globals->leaving,5,0,0,0);
     s_life_cycle_globals::initialize_handler(globals,&globals->joining,6,4,0,0);
     s_life_cycle_globals::initialize_handler(globals,&globals->matchmaking_start,7,0x25,0x120000000ULL,0);
-    globals->matchmaking_start.m_last_nat_warning_time=-1;
+    globals->matchmaking_start.m_last_warning_toast_time=-1;
     s_life_cycle_globals::initialize_handler(globals,&globals->matchmaking_find_match_client,8,0x25,0x520000000ULL,0);
     s_life_cycle_globals::initialize_handler(globals,&globals->matchmaking_find_match,9,0x25,0x520000000ULL,0);
     s_life_cycle_globals::initialize_handler(globals,&globals->find_and_gather,10,0x2f,0x520000000ULL,0x530002640ULL);
@@ -787,7 +787,7 @@ extern "C" bool network_life_cycle_initialize(void *observer, void *session_mana
     g_qos_reply_manager_globals.live_service_qos.flags.bits = 0;
     g_qos_reply_manager_globals.live_service_qos.qos_index = -1;
     g_qos_reply_manager_globals.live_service_qos.last_attempt = 0;
-    g_qos_reply_manager_globals.squad_session_qos_reply.initialized=1; g_qos_reply_manager_globals.group_session_qos_reply.initialized=1;
+    g_qos_reply_manager_globals.squad_session_qos_reply.m_initialized=1; g_qos_reply_manager_globals.group_session_qos_reply.m_initialized=1;
     g_qos_reply_manager_globals.initialized=1; globals->initialized=true;
     return true;
 }

@@ -749,7 +749,7 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
             if (child)
                 child->transition_out_with_transition_type(0, _screen_transition_normal);
             c_online_file_manager *manager = c_online_file_manager::get();
-            manager->m_refresh_queue = false;
+            manager->m_upload_directory_dirty = false;
             manager->m_active_transfer_tracker.m_need_refresh = true;
             manager->m_active_transfer_tracker.m_file_share_changed_dirty_token++;
             transition_out_with_transition_type(0, _screen_transition_normal);

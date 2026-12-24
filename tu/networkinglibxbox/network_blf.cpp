@@ -50,7 +50,7 @@ s_blf_chunk_content_header::s_blf_chunk_content_header()
     int slot_index = -1;
     if (global_scenario)
     {
-        slot_index = cache_files_get_header()->minor_version;
+        slot_index = cache_files_get_header()->minor_version_number;
     }
     build_minor = (unsigned short)slot_index;
     metadata.display_name[0] = 0;

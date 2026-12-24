@@ -148,8 +148,8 @@ long antenna_new(long tag_index, long object_index, real_matrix4x3 *matrix)
             s_data_array *data = g_antenna_data;
             antenna_datum *antenna = datum_get<antenna_datum>(data, index);
             antenna->first_update = true;
-            antenna->active = definition->vertex_count < 2;
-            antenna->tag_index = tag_index;
+            antenna->invalid = definition->vertex_count < 2;
+            antenna->definition_index = tag_index;
             antenna->object_index = object_index;
             antenna->last_attachment_location.y = 0.0f;
             antenna->last_attachment_location.x = 0.0f;
@@ -263,9 +263,9 @@ extern "C" void antennas_update(void)
     while (antenna_index != -1)
     {
         antenna_datum *antenna = datum_get<antenna_datum>(g_antenna_data, antenna_index);
-        if (!antenna->active && antenna->object_index != 0)
+        if (!antenna->invalid && antenna->object_index != 0)
         {
-            antenna_definition *definition = (antenna_definition *)global_tag_instances[datum_index_to_absolute_index(antenna->tag_index)].definition;
+            antenna_definition *definition = (antenna_definition *)global_tag_instances[datum_index_to_absolute_index(antenna->definition_index)].definition;
             antenna_update(antenna, definition, antenna_update_time_step);
         }
         antenna_index = inl_data_next_index(g_antenna_data, antenna_index);
@@ -282,8 +282,8 @@ void antenna_render_debug(long object_index, long antenna_index)
 extern "C" void antenna_render_transparent(void *user_data, unsigned short antenna_index)
 {
     antenna_datum *antenna = datum_get<antenna_datum>(g_antenna_data, antenna_index);
-    if (!antenna->active)
-        antenna_render_proper(antenna, (antenna_definition *)tag_get(NONE, antenna->tag_index));
+    if (!antenna->invalid)
+        antenna_render_proper(antenna, (antenna_definition *)tag_get(NONE, antenna->definition_index));
 }
 
 static __forceinline float antenna_spring_reach(const antenna_definition *definition)
@@ -332,7 +332,7 @@ extern "C" void antenna_get_hermite_vectors(const antenna_datum *datum, real_poi
     real_vector3d *acceleration, real_vector3d *displacement)
 {
     antenna_copy_endpoint(&datum->vertices[0].position, first);
-    const antenna_definition *definition = (const antenna_definition *)tag_get(NONE, (datum->tag_index));
+    const antenna_definition *definition = (const antenna_definition *)tag_get(NONE, (datum->definition_index));
     antenna_copy_endpoint(&datum->vertices[1].position, second);
     *acceleration = datum->attachment_vector;
     float length = antenna_spring_reach(definition);
@@ -387,7 +387,7 @@ void antenna_update(antenna_datum *antenna, antenna_definition *definition, floa
     real_vector3d attachment_vector;
     antenna_update_attachment(antenna, definition, &location, &attachment_point, &attachment_vector);
     antenna->attachment_vector = attachment_vector;
-    if (!antenna->active && update)
+    if (!antenna->invalid && update)
     {
         real_point3d previous_point;
         real_point3d previous_endpoint;

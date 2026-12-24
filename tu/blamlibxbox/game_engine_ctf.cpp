@@ -617,7 +617,7 @@ void c_ctf_engine::get_hud_interface_state(long player_index, game_engine_interf
         object_get_origin(tracker->weapon_index, &position);
         if (ctf_array_element(ctf_globals_get()->touch_return_timer, (short)team) > 0 &&
             player_within_distance_of_position(player_index, &position,
-                constants->flag_touch_return_radius * constants->flag_touch_return_radius)) {
+                constants->flag_reset_stop_distance * constants->flag_reset_stop_distance)) {
             c_static_wchar_string<256> text;
             string_list_get_normal_string(universal->strings_index, 0x40006, &text);
             usnzprintf(state->arming_meter_string, 64, text.get_string());
@@ -672,7 +672,7 @@ bool c_ctf_engine::update_object(const s_multiplayer_weapon_tracker *tracker) co
             if (!at_home) {
                 if (touch_return_ticks >= 0) {
                     if (team_near_object(tracker->weapon_index,
-                        game_engine_ctf_get_constants()->flag_touch_return_radius, true) && !carried) {
+                        game_engine_ctf_get_constants()->flag_reset_stop_distance, true) && !carried) {
                         ++ctf_array_element(ctf_globals_get()->touch_return_timer, identifier);
                         if (ctf_array_element(ctf_globals_get()->touch_return_timer, identifier) >= touch_return_ticks) {
                             ctf_globals_get()->object_returned_by_player = true;
@@ -1266,10 +1266,10 @@ void c_ctf_engine::build_simulation_baseline(long state_data_size, void *state_d
     s_ctf_engine_state_data *state = (s_ctf_engine_state_data *)state_data;
     memset(state, 0, sizeof(s_ctf_engine_state_data));
     build_global_baseline((s_game_engine_state_data *)state);
-    state->defensive_team = (e_game_team)game_engine_next_active_team(-1);
+    state->defensive_team_index = (e_game_team)game_engine_next_active_team(-1);
     memset(state->flag_reset_timers, -1, sizeof(state->flag_reset_timers));
     memset(state->touch_return_timers, -1, sizeof(state->touch_return_timers));
-    memset(state->flag_emblem_player, -1, sizeof(state->flag_emblem_player));
+    memset(state->absolute_player_that_placed_bomb, -1, sizeof(state->absolute_player_that_placed_bomb));
 }
 // @address 0x2fc080 ?build_simulation_update@c_ctf_engine@@UBAXPAKJPAX@Z
 void c_ctf_engine::build_simulation_update(unsigned long *flags, long state_data_size, void *state_data) const
@@ -1280,8 +1280,8 @@ void c_ctf_engine::build_simulation_update(unsigned long *flags, long state_data
     if (base_flags != 0)
         build_global_update(base_flags, &changed, (s_game_engine_state_data *)state);
     if ((*flags & 64) != 0) {
-        if (state->defensive_team != ctf_globals_get()->defensive_team_index) {
-            state->defensive_team = ctf_globals_get()->defensive_team_index;
+        if (state->defensive_team_index != ctf_globals_get()->defensive_team_index) {
+            state->defensive_team_index = ctf_globals_get()->defensive_team_index;
             changed |= 64;
         }
     }
@@ -1326,8 +1326,8 @@ bool c_ctf_engine::apply_simulation_update(unsigned long update_mask, long state
     if (base_mask)
         success = success && apply_global_update(base_mask, (const s_game_engine_state_data *)state);
     if (update_mask & 0x40) {
-        if (ctf_globals_get()->defensive_team_index != state->defensive_team)
-            side_switch_ctf_switch_sides((e_game_team)state->defensive_team);
+        if (ctf_globals_get()->defensive_team_index != state->defensive_team_index)
+            side_switch_ctf_switch_sides((e_game_team)state->defensive_team_index);
     }
     if (update_mask & 0x200) {
         for (long team = 0; team < 9; team++)
@@ -1743,7 +1743,7 @@ long c_ctf_engine::get_time_left_in_ticks(long time, bool advance, bool sudden_d
                 const s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get(team);
                 if (tracker)
                 {
-                    if (sudden_death_proximity_check(tracker->weapon_index, constants->flag_enemy_contest_radius))
+                    if (sudden_death_proximity_check(tracker->weapon_index, constants->flag_contest_inner_radius))
                     {
                         contested = true;
                         break;
@@ -1755,7 +1755,7 @@ long c_ctf_engine::get_time_left_in_ticks(long time, bool advance, bool sudden_d
                         real_point3d player_position;
                         object_get_origin(player->unit_index, &player_position);
                         collision_result collision;
-                        if (sudden_death_proximity_check(tracker->weapon_index, constants->flag_enemy_contest_fallback_radius))
+                        if (sudden_death_proximity_check(tracker->weapon_index, constants->flag_contest_outer_radius))
                         {
                             s_collision_test_flags flags = { 9, 0x181 };
                             if (collision_test_line(flags, &player_position, &flag_position, player->unit_index,

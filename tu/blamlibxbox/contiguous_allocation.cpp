@@ -77,7 +77,7 @@ unsigned long c_buffer_allocation_description::get_unaligned_size() const
 
 void c_buffer_allocation_description::assign_storage(c_raw_storage_buffer_iterator &iterator) const
 {
-    m_buffer->set_buffer(iterator.get_array_elements_explicit(m_size, m_alignment_bits, 1), m_size);
+    m_destination->set_buffer(iterator.get_array_elements_explicit(m_size, m_alignment_bits, 1), m_size);
 }
 
 unsigned long c_wrapped_flags_allocation_description::get_unaligned_size() const
@@ -101,5 +101,5 @@ void c_data_array_allocation_description::assign_storage(c_raw_storage_buffer_it
     s_data_array *data = (s_data_array *)iterator.get_array_elements_explicit(
         data_allocation_size(m_maximum_count, m_size, m_alignment_bits), 2, 1);
     data_initialize(data, m_name, m_maximum_count, m_size, m_alignment_bits, &g_no_allocation_storage);
-    *m_data = data;
+    *m_out_data_array = data;
 }

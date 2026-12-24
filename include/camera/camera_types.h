@@ -17,15 +17,15 @@ class __declspec(novtable) c_camera
 public:
     c_camera()
     {
-        m_camera_flags.clear();
-        m_target = -1;
-        m_camera_state = 0;
+        m_base_camera_flags.clear();
+        m_target_object_index = -1;
+        m_move_instant_ticks = 0;
     }
 
     virtual e_camera_mode get_type() const = 0;
     virtual e_director_perspective get_perspective() const = 0;
     virtual void update(long user_index, float elapsed_time, s_observer_command *command) = 0;
-    virtual long get_target() const { return m_target; }
+    virtual long get_target() const { return m_target_object_index; }
     virtual void set_target(long target);
     virtual void set_position(const real_point3d *position) {}
     virtual void set_forward(const real_vector3d *forward) {}
@@ -36,9 +36,9 @@ public:
     virtual void handle_deleted_player(long player_index) {}
     virtual void handle_deleted_object(long object_index);
 
-    long m_target;
-    c_flags_no_init<long, unsigned long, 32> m_camera_flags;
-    long m_camera_state;
+    long m_target_object_index;
+    c_flags_no_init<long, unsigned long, 32> m_base_camera_flags;
+    long m_move_instant_ticks;
 };
 
 class c_flying_camera : public c_camera

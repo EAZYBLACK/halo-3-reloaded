@@ -22,7 +22,7 @@ struct s_managed_user_context_data
 struct s_managed_user_property_data
 {
     bool valid;
-    s_online_data data;
+    s_online_data value;
 };
 struct s_managed_user
 {

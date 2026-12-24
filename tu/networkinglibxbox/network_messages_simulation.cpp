@@ -14,13 +14,13 @@ void c_network_message_view_establishment::encode(c_bitstream *stream, long mess
     {
         stream->write_integer("establishment-identifier", message->establishment_identifier, 32);
     }
-    stream->write_bool("has-data", message->has_data);
-    if (message->has_data)
+    stream->write_bool("has-data", message->signature_exists);
+    if (message->signature_exists)
     {
-        stream->write_integer("data-size", message->data_size, 7);
-        if (message->data_size > 0)
+        stream->write_integer("data-size", message->signature_size_bytes, 7);
+        if (message->signature_size_bytes > 0)
         {
-            stream->write_raw_data("data", message->data, message->data_size * 8);
+            stream->write_raw_data("data", message->data, message->signature_size_bytes * 8);
         }
     }
 }
@@ -35,17 +35,17 @@ bool c_network_message_view_establishment::decode(c_bitstream *stream, long mess
         message->establishment_identifier = stream->read_integer("establishment-identifier", 32);
     else
         message->establishment_identifier = -1;
-    message->has_data = stream->read_bool("has-data");
-    if (message->has_data)
+    message->signature_exists = stream->read_bool("has-data");
+    if (message->signature_exists)
     {
-        message->data_size = stream->read_integer("data-size", 7);
-        if (message->data_size > 0 && message->data_size <= 60U)
-            stream->read_raw_data("data", message->data, message->data_size * 8);
+        message->signature_size_bytes = stream->read_integer("data-size", 7);
+        if (message->signature_size_bytes > 0 && message->signature_size_bytes <= 60U)
+            stream->read_raw_data("data", message->data, message->signature_size_bytes * 8);
     }
     success = success && !stream->error_occurred();
     success = success && message->establishment_mode >= 0 && message->establishment_mode < 6;
     success = success && (message->establishment_identifier == -1 || message->establishment_identifier >= 0);
-    success = success && (!message->has_data || (message->data_size >= 0 && message->data_size <= 60U));
+    success = success && (!message->signature_exists || (message->signature_size_bytes >= 0 && message->signature_size_bytes <= 60U));
     return success;
 }
 

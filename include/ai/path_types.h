@@ -9,25 +9,25 @@
 
 struct path_input
 {
-    float radius;
+    float pathfinding_radius;
     long ignore_source_object_index;
     long ignore_target_object_index;
     c_ai_point3d start_point;
     c_sector_ref start_sector_ref;
-    real_point3d attractor;
+    real_point3d attractor_point;
     long attractor_object_index;
     float attractor_radius;
-    union { float attractor_strength; long attractor_type; }; // Attractor strength stored as a float.
+    float attractor_obstacle_radius; // Attractor strength stored as a float.
     float attractor_weight;
-    float maximum_distance;
+    float search_maximum_distance;
     float hint_link_penalty;
     bool start_valid;
-    union { unsigned char allow_broken_sectors; unsigned char pathfinding_type; };
-    bool bounded_search;
+    unsigned char ignore_broken_surfaces;
+    bool search_bounded;
     char obstacle_avoid_attractor;
     bool attractor_valid;
     bool giant;
-    bool allow_vehicle_hints;
+    bool vehicle;
     char : 8;
 };
 

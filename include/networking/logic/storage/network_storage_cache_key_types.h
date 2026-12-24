@@ -1,6 +1,6 @@
 #ifndef NETWORKING_LOGIC_STORAGE_NETWORK_STORAGE_CACHE_KEY_TYPES_H
 #define NETWORKING_LOGIC_STORAGE_NETWORK_STORAGE_CACHE_KEY_TYPES_H
 
-struct s_network_storage_cache_key { char path[80]; };
+struct s_network_storage_cache_key { char value[80]; };
 
 #endif // NETWORKING_LOGIC_STORAGE_NETWORK_STORAGE_CACHE_KEY_TYPES_H

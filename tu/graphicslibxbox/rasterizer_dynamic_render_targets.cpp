@@ -165,7 +165,7 @@ long c_dynamic_render_targets::allocate_target(e_render_target_type target_type,
             rasterizer_dynamic_render_targets_allocate_for_size(req_w, req_h);
         s_dynamic_render_target *existing = get_target(old_index);
         if (existing)
-            existing->reference = reference;
+            existing->frame_allocated = reference;
         return old_index;
     }
     long target_index = -1;
@@ -180,8 +180,8 @@ long c_dynamic_render_targets::allocate_target(e_render_target_type target_type,
         m_used_targets[target_type] = target_index;
         if (target_index != -1) {
             s_dynamic_render_target *target = &((s_dynamic_render_target *)targets->data)[(unsigned short)target_index];
-            target->type = target_type;
-            target->reference = reference;
+            target->target_type = target_type;
+            target->frame_allocated = reference;
             target->accumulation_texture = g_rasterizer_accumulation_texture;
             target->albedo_texture = g_rasterizer_albedo_texture;
             target->normal_texture = g_rasterizer_normal_texture;

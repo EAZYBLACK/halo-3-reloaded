@@ -156,7 +156,7 @@ static __forceinline void gui_custom_bitmap_widget_add_reference(int handle)
         if ((handle & 0xffff) < array->first_unallocated)
         {
             gui_custom_bitmap_storage_slot *datum =
-                (gui_custom_bitmap_storage_slot *)(array->data + array->element_size * (handle & 0xffff));
+                (gui_custom_bitmap_storage_slot *)(array->data + array->size * (handle & 0xffff));
             if (datum->identifier != 0 && datum->identifier == handle >> 16)
                 datum->reference_count = datum->reference_count + 1;
         }
@@ -397,7 +397,7 @@ void c_gui_custom_bitmap_widget::update(unsigned long current_milliseconds)
                                 if ((storage_handle & 0xffff) < array->first_unallocated)
                                 {
                                     gui_custom_bitmap_storage_slot *datum =
-                                        (gui_custom_bitmap_storage_slot *)(array->data + array->element_size * (storage_handle & 0xffff));
+                                        (gui_custom_bitmap_storage_slot *)(array->data + array->size * (storage_handle & 0xffff));
                                     if (datum->identifier != 0 && datum->identifier == storage_handle >> 16)
                                         datum->item.unload_rendered_bitmap();
                                 }

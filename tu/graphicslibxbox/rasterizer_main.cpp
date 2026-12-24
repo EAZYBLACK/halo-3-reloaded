@@ -369,7 +369,7 @@ static bool rasterizer_main_try_render_frame(c_restricted_memory &region, const 
                 c_rasterizer::rasterizer_device_release_thread();
                 c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
                 if (manager->m_cache_file_resource_gestalt_index != -1) {
-                    c_tag_resource_cache_thread_lock_lock_freeish *lock = manager->m_resource_cache.m_render_access.m_resource_thread_access_lock;
+                    c_tag_resource_cache_thread_lock_lock_freeish *lock = manager->m_threaded_tag_resource_cache.m_render_access.m_resource_thread_access_lock;
                     lock->release_access_cache((c_tag_resource_cache_file_access_cache *)cookie);
                 }
                 if (restricted_region_mirror_locked_for_current_thread(3)) {
@@ -442,7 +442,7 @@ void main_loop_body_single_threaded()
                 s_resource_access_cookie *cookie = tag_resources_unlock_render_access();
                 c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
                 if (manager->m_cache_file_resource_gestalt_index != -1) {
-                    c_tag_resource_cache_thread_lock_lock_freeish *lock = manager->m_resource_cache.m_render_access.m_resource_thread_access_lock;
+                    c_tag_resource_cache_thread_lock_lock_freeish *lock = manager->m_threaded_tag_resource_cache.m_render_access.m_resource_thread_access_lock;
                     lock->release_access_cache((c_tag_resource_cache_file_access_cache *)cookie);
                 }
                 if (restricted_region_mirror_locked_for_current_thread(3)) {
@@ -2496,12 +2496,12 @@ void rasterizer_main_initialize_target_table(s_gpu_target_table<11> *table, long
     unsigned long offset = 0;
     for (unsigned long i = 0; i < 11; i++) {
         s_gpu_storage_interface *entry = table->entries[i];
-        entry->owner = owner;
+        entry->m_gpu_buffer = owner;
         entry->layout(stride, offset);
         offset += entry->size();
         real_point2d size;
-        size.x = (float)entry->stride;
-        size.y = (float)entry->offset;
+        size.x = (float)entry->m_stride;
+        size.y = (float)entry->m_offset;
         table->bounds[i].size = size;
     }
     unsigned long padding = stride - offset;
@@ -2534,10 +2534,10 @@ void rasterizer_main_initialize_target_table(s_gpu_target_table<11> *table, long
     for (unsigned long i = 0; i < 11; i++) {
         s_gpu_storage_interface *entry = table->entries[i];
         rasterizer_vertex_register_mapping *register_mapping = &vertex_declaration->register_mappings[i];
-        register_mapping->attribute = (signed char)entry->semantic;
+        register_mapping->attribute = (signed char)entry->m_decl_usage;
         register_mapping->format = entry->kind();
-        register_mapping->usage = (unsigned char)k_vertex_semantic_usages[entry->semantic];
-        register_mapping->usage_index = (unsigned char)entry->usage_index;
+        register_mapping->usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
+        register_mapping->usage_index = (unsigned char)entry->m_decl_usage_index;
     }
     long count = 11;
     if (padding != 0) {
@@ -2557,11 +2557,11 @@ void rasterizer_main_initialize_target_table(s_gpu_target_table<11> *table, long
             s_gpu_storage_interface *entry = table->entries[i];
             s_declaration_element *element = &end[i];
             element->Stream = 1;
-            element->Offset = (unsigned short)(entry->size() * entry->offset);
+            element->Offset = (unsigned short)(entry->size() * entry->m_offset);
             element->Type = entry->declaration_type();
             element->Method = 0;
-            element->Usage = (unsigned char)k_vertex_semantic_usages[entry->semantic];
-            element->UsageIndex = (unsigned char)entry->usage_index;
+            element->Usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
+            element->UsageIndex = (unsigned char)entry->m_decl_usage_index;
         }
         long element_count = 11;
         if (padding != 0) {

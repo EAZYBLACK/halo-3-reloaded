@@ -21,7 +21,7 @@ struct s_game_sound_transmission_source {
     float reverse_obstruction_fraction;
     real_point3d position;
     union {
-        s_sound_environment_parameters environment;
+        s_sound_environment_parameters environment_parameters;
         struct {
             float obstruction;
             float exclusion;
@@ -34,8 +34,8 @@ struct s_game_sound_transmission_source {
     s_location location;
     bool ignore_position;
     bool use_interior_end_points;
-    bool no_obstruction;
-    bool use_audibility;
+    bool ignore_object_obstruction;
+    bool use_large_sound_calculation;
 };
 
 struct s_game_sound_obstruction_parameters
@@ -52,8 +52,8 @@ struct c_game_audibility { const scenario_zone_set_audibility *valid; long clust
 
 
 typedef char game_sound_transmission_source_size[(sizeof(s_game_sound_transmission_source) == 0x50) ? 1 : -1];
-typedef char game_sound_environment_offset[(offsetof(s_game_sound_transmission_source, environment) == 0x30) ? 1 : -1];
+typedef char game_sound_environment_parameters_offset[(offsetof(s_game_sound_transmission_source, environment_parameters) == 0x30) ? 1 : -1];
 typedef char game_sound_multiplier_offset[(offsetof(s_game_sound_transmission_source, transmission_multiplier) == 0x44) ? 1 : -1];
-typedef char game_sound_no_obstruction_offset[(offsetof(s_game_sound_transmission_source, no_obstruction) == 0x4e) ? 1 : -1];
+typedef char game_sound_ignore_object_obstruction_offset[(offsetof(s_game_sound_transmission_source, ignore_object_obstruction) == 0x4e) ? 1 : -1];
 typedef char game_sound_obstruction_size[(sizeof(s_game_sound_obstruction_parameters) == 0x5004) ? 1 : -1];
 #endif

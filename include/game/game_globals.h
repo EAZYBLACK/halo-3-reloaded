@@ -68,28 +68,28 @@ typedef char damage_globals_cull_effect_index_offset[
 struct s_game_globals {
     char pad_000[0xac];
     long language; // Cache language index, validated by its readers.
-    c_typed_tag_block<s_damage_globals_definition> damage_globals;
+    c_typed_tag_block<s_damage_globals_definition> havok_cleanup_resources;
     c_typed_tag_block<sound_globals_reference> sound_globals;  // (64-byte elements)
     c_typed_tag_block<s_ai_globals_definition> ai_globals;  // (428-byte elements)
-    s_tag_block damage_tables;                              // damage_armor_table_lookup, +0xd4
+    s_tag_block damage_table;                              // damage_armor_table_lookup, +0xd4
     s_tag_block unused;
     c_typed_tag_block<s_tag_reference> sounds;
     c_typed_tag_block<s_game_globals_camera> camera;      // following_camera reads element 0
     c_typed_tag_block<s_player_control_constants> player_control;  // (132-byte elements)
-    s_tag_block difficulty;                                 // (644-byte elements)
+    s_tag_block difficulty_information;                                 // (644-byte elements)
     c_typed_tag_block<s_grenade_definition> grenades;       // (68-byte elements)
     s_tag_block unused_grenade_block;
-    s_tag_block interface_tags;
-    c_typed_tag_block<s_tag_reference> cheat_weapons;
+    s_tag_block interface_tag_references;
+    c_typed_tag_block<s_tag_reference> weapon_list_OBSOLETE;
     c_typed_tag_block<s_tag_reference> cheat_powerups;
     c_typed_tag_block<s_player_information_definition> player_information;  // (388-byte elements)
-    c_typed_tag_block<s_player_representation> player_representations;
+    c_typed_tag_block<s_player_representation> player_representation;
     s_tag_block falling_damage;                             // (120-byte elements)
     union {
-        c_typed_tag_block<s_global_material_definition> materials;
+        c_typed_tag_block<s_global_material_definition> global_materials;
         long material_count;
     };
-    c_typed_tag_block<real_rgb_color> player_colors;
+    c_typed_tag_block<real_rgb_color> profile_colors;
     union {
         s_tag_reference multiplayer_globals;
         struct {
@@ -99,51 +99,51 @@ struct s_game_globals {
             long multiplayer_globals_index;
         };
     };
-    c_typed_tag_block<s_game_globals_cinematic_camera> cinematic_camera;
-    c_typed_tag_block<s_campaign_metagame_definition> campaign_metagame;
+    c_typed_tag_block<s_game_globals_cinematic_camera> cinematics_globals;
+    c_typed_tag_block<s_campaign_metagame_definition> campaign_metagame_block;
     c_language_pack language_packs[12];                     // one per e_language
     s_tag_reference rasterizer_globals_ref;
-    s_tag_reference camera_fx;
-    s_tag_reference default_wind;
-    s_tag_reference breakable_surface_damage;
-    s_tag_reference collision_damage;
-    long water_material_name;
-    c_global_material_type water_material_type;
-    s_tag_reference particle_system_limits;
+    s_tag_reference default_camera_fx_settings;
+    s_tag_reference default_wind_settings;
+    s_tag_reference collision_damage_effect_reference;
+    s_tag_reference collision_damage_reference;
+    long global_water_material_name;
+    c_global_material_type global_water_material_type;
+    s_tag_reference effect_globals;
 };
 
 typedef char game_globals_sounds_offset[(offsetof(s_game_globals, sounds) == 0xec) ? 1 : -1];
-typedef char game_globals_cheat_weapons_offset[(offsetof(s_game_globals, cheat_weapons) == 0x140) ? 1 : -1];
+typedef char game_globals_weapon_list_OBSOLETE_offset[(offsetof(s_game_globals, weapon_list_OBSOLETE) == 0x140) ? 1 : -1];
 typedef char game_globals_cheat_powerups_offset[(offsetof(s_game_globals, cheat_powerups) == 0x14c) ? 1 : -1];
-typedef char game_globals_default_wind_offset[(offsetof(s_game_globals, default_wind) == 0x50c) ? 1 : -1];
-typedef char game_globals_water_material_name_offset[(offsetof(s_game_globals, water_material_name) == 0x53c) ? 1 : -1];
+typedef char game_globals_default_wind_settings_offset[(offsetof(s_game_globals, default_wind_settings) == 0x50c) ? 1 : -1];
+typedef char game_globals_global_water_material_name_offset[(offsetof(s_game_globals, global_water_material_name) == 0x53c) ? 1 : -1];
 
-typedef char game_globals_particle_limits_offset[(offsetof(s_game_globals, particle_system_limits) == 0x544) ? 1 : -1];
-typedef char game_globals_camera_fx_offset[(offsetof(s_game_globals, camera_fx) == 0x4fc) ? 1 : -1];
+typedef char game_globals_particle_limits_offset[(offsetof(s_game_globals, effect_globals) == 0x544) ? 1 : -1];
+typedef char game_globals_default_camera_fx_settings_offset[(offsetof(s_game_globals, default_camera_fx_settings) == 0x4fc) ? 1 : -1];
 
-typedef char game_globals_breakable_damage_offset[(offsetof(s_game_globals, breakable_surface_damage) == 0x51c) ? 1 : -1];
-typedef char game_globals_collision_damage_offset[(offsetof(s_game_globals, collision_damage) == 0x52c) ? 1 : -1];
+typedef char game_globals_breakable_damage_offset[(offsetof(s_game_globals, collision_damage_effect_reference) == 0x51c) ? 1 : -1];
+typedef char game_globals_collision_damage_reference_offset[(offsetof(s_game_globals, collision_damage_reference) == 0x52c) ? 1 : -1];
 
-typedef char game_globals_damage_globals_offset[(offsetof(s_game_globals, damage_globals) == 0xb0) ? 1 : -1];
+typedef char game_globals_havok_cleanup_resources_offset[(offsetof(s_game_globals, havok_cleanup_resources) == 0xb0) ? 1 : -1];
 
 typedef char game_globals_off_language[(offsetof(s_game_globals, language) == 0xac) ? 1 : -1];
 typedef char game_globals_off_sound_globals[(offsetof(s_game_globals, sound_globals) == 0xbc) ? 1 : -1];
 typedef char game_globals_off_ai_globals[(offsetof(s_game_globals, ai_globals) == 0xc8) ? 1 : -1];
 typedef char game_globals_off_camera[(offsetof(s_game_globals, camera) == 0xf8) ? 1 : -1];
 typedef char game_globals_off_player_control[(offsetof(s_game_globals, player_control) == 0x104) ? 1 : -1];
-typedef char game_globals_off_damage_tables[(offsetof(s_game_globals, damage_tables) == 0xd4) ? 1 : -1];
+typedef char game_globals_off_damage_table[(offsetof(s_game_globals, damage_table) == 0xd4) ? 1 : -1];
 
-typedef char game_globals_off_difficulty[(offsetof(s_game_globals, difficulty) == 0x110) ? 1 : -1];
+typedef char game_globals_off_difficulty_information[(offsetof(s_game_globals, difficulty_information) == 0x110) ? 1 : -1];
 typedef char game_globals_off_grenades[(offsetof(s_game_globals, grenades) == 0x11c) ? 1 : -1];
-typedef char game_globals_off_interface_tags[(offsetof(s_game_globals, interface_tags) == 0x134) ? 1 : -1];
+typedef char game_globals_off_interface_tag_references[(offsetof(s_game_globals, interface_tag_references) == 0x134) ? 1 : -1];
 typedef char game_globals_off_player_information[(offsetof(s_game_globals, player_information) == 0x158) ? 1 : -1];
-typedef char game_globals_off_player_representations[(offsetof(s_game_globals, player_representations) == 0x164) ? 1 : -1];
+typedef char game_globals_off_player_representation[(offsetof(s_game_globals, player_representation) == 0x164) ? 1 : -1];
 typedef char game_globals_off_falling_damage[(offsetof(s_game_globals, falling_damage) == 0x170) ? 1 : -1];
-typedef char game_globals_off_materials[(offsetof(s_game_globals, materials) == 0x17c) ? 1 : -1];
+typedef char game_globals_off_global_materials[(offsetof(s_game_globals, global_materials) == 0x17c) ? 1 : -1];
 typedef char game_globals_off_mp_globals[(offsetof(s_game_globals, multiplayer_globals) == 0x194) ? 1 : -1];
 typedef char game_globals_off_mp_globals_idx[(offsetof(s_game_globals, multiplayer_globals_index) == 0x1a0) ? 1 : -1];
-typedef char game_globals_off_campaign_metagame[(offsetof(s_game_globals, campaign_metagame) == 0x1b0) ? 1 : -1];
-typedef char game_globals_off_cinematic_camera[(offsetof(s_game_globals, cinematic_camera) == 0x1a4) ? 1 : -1];
+typedef char game_globals_off_campaign_metagame_block[(offsetof(s_game_globals, campaign_metagame_block) == 0x1b0) ? 1 : -1];
+typedef char game_globals_off_cinematics_globals[(offsetof(s_game_globals, cinematics_globals) == 0x1a4) ? 1 : -1];
 typedef char game_globals_off_language_packs[(sizeof(void *) != 4 || (offsetof(s_game_globals, language_packs) == 0x1bc)) ? 1 : -1];
 typedef char game_globals_off_rast_idx[(sizeof(void *) != 4
     || ((offsetof(s_game_globals, rasterizer_globals_ref) + offsetof(s_tag_reference, index)) == 0x4f8)) ? 1 : -1];
@@ -173,5 +173,5 @@ inline long game_globals_get_style_index(s_game_globals *globals, long index)
     return -1;
 }
 
-typedef char game_globals_player_colors_offset[(offsetof(s_game_globals, player_colors) == 0x188) ? 1 : -1];
+typedef char game_globals_profile_colors_offset[(offsetof(s_game_globals, profile_colors) == 0x188) ? 1 : -1];
 #endif // GAME_GAME_GLOBALS_H

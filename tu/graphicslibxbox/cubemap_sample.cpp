@@ -34,7 +34,7 @@ static __forceinline structure_bsp *cubemap_sample_bsp_get(long index)
 {
     const scenario *current_scenario = (const scenario *)global_scenario;
     const scenario_structure_bsp_reference *scenario_bsp = (const scenario_structure_bsp_reference *)cubemap_sample_block_get(
-        &current_scenario->structure_bsps, index, sizeof(scenario_structure_bsp_reference));
+        &current_scenario->structure_bsp_references, index, sizeof(scenario_structure_bsp_reference));
     return TAG_GET(0, structure_bsp, scenario_bsp->structure_bsp.index);
 }
 
@@ -42,7 +42,7 @@ static __forceinline structure_bsp *cubemap_sample_bsp_try_get(long index)
 {
     const scenario *current_scenario = (const scenario *)global_scenario;
     const scenario_structure_bsp_reference *scenario_bsp = (const scenario_structure_bsp_reference *)cubemap_sample_block_get(
-        &current_scenario->structure_bsps, index, sizeof(scenario_structure_bsp_reference));
+        &current_scenario->structure_bsp_references, index, sizeof(scenario_structure_bsp_reference));
     if (scenario_bsp && scenario_bsp->structure_bsp.index != -1)
         return TAG_GET(0, structure_bsp, scenario_bsp->structure_bsp.index);
     return 0;

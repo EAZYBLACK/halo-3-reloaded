@@ -112,7 +112,7 @@ long c_gui_custom_bitmap_storage_manager::allocate_bitmap(long width, long heigh
     {
 #ifdef HALO3_64BIT
         gui_custom_bitmap_storage_slot *slot = (gui_custom_bitmap_storage_slot *)(
-            m_bitmap_storage_items->data + (index & 0xffff) * m_bitmap_storage_items->element_size);
+            m_bitmap_storage_items->data + (index & 0xffff) * m_bitmap_storage_items->size);
 #else
         gui_custom_bitmap_storage_slot *slot = (gui_custom_bitmap_storage_slot *)((m_bitmap_data)->data + (index & 0xffff) * 0x94);
 #endif
@@ -224,14 +224,14 @@ static __forceinline s_async_queue_element *gui_custom_bitmap_storage_free_list_
 long async_task_add_ex(e_async_priority priority, s_async_task *task, e_async_category category,
     e_async_completion (*work_callback)(s_async_task *), c_synchronized_long *done, bool block)
 {
-    g_async_globals.tasks_added++;
+    g_async_globals.cached_tasks_in_queue++;
     done->set(0);
 
     long task_id = NONE;
     s_async_queue_element *element = gui_custom_bitmap_storage_free_list_get_and_remove(block);
     if (element)
     {
-        memcpy(&element->task, task, sizeof(s_async_task));
+        memcpy(&element->work, task, sizeof(s_async_task));
         element->done = done;
         element->priority = priority;
         element->callback = work_callback;

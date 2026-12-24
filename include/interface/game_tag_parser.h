@@ -38,7 +38,7 @@ class c_magic_string_game_tag_parser : public c_game_tag_parser
 public:
     __forceinline c_magic_string_game_tag_parser(const wchar_t *tag_text, void *context,
         bool (*game_data_function)(void *, wchar_t *, long))
-        : c_game_tag_parser(tag_text), m_context(context), m_game_data_function(game_data_function)
+        : c_game_tag_parser(tag_text), m_this_ptr(context), m_game_data_function(game_data_function)
     {
         // March: ASSERT(m_game_data_function != NULL).
     }
@@ -47,7 +47,7 @@ public:
     virtual bool get_magic_string(wchar_t *output, long capacity);
 
 private:
-    void *m_context;
+    void *m_this_ptr;
     bool (*m_game_data_function)(void *, wchar_t *, long);
 };
 

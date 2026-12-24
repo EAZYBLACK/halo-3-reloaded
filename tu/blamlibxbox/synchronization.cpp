@@ -23,7 +23,7 @@ struct s_critical_section_definition
 struct s_mutex_definition
 {
     const char *name;
-    unsigned char initially_owned;
+    unsigned char owned_by_main_thread;
 };
 struct s_event_definition
 {
@@ -334,10 +334,10 @@ void initialize_synchronization_objects()
     const s_mutex_definition *mutex_definitions = g_mutex_definitions;
     for (long mutex_id = 0; mutex_id < 3; ++mutex_id) {
         globals.mutexes[mutex_id].handle
-            = CreateMutexA(0, mutex_definitions[mutex_id].initially_owned, 0);
+            = CreateMutexA(0, mutex_definitions[mutex_id].owned_by_main_thread, 0);
         globals.mutexes[mutex_id].reset();
         synchronization_set_lock_count(&globals.mutexes[mutex_id],
-            get_current_thread_index(), mutex_definitions[mutex_id].initially_owned != 0);
+            get_current_thread_index(), mutex_definitions[mutex_id].owned_by_main_thread != 0);
     }
     const s_event_definition *event_definitions = g_event_definitions;
     for (long event_id = 0; event_id < 7; ++event_id) {

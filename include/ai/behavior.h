@@ -37,13 +37,13 @@ public:
     short child_status;
     short pad6;
     long activation_time;
-    s_behavior_impulse impulse;
+    s_behavior_impulse input;
 };
 
 typedef char behavior_state_size_must_be_0x24[(sizeof(c_behavior_state) == 0x24) ? 1 : -1];
 typedef char behavior_state_offset_activation_time[((offsetof(c_behavior_state, activation_time)) == 0x08) ? 1 : -1];
-typedef char behavior_state_offset_impulse_activity_index[((offsetof(c_behavior_state, impulse.activity_index)) == 0x10) ? 1 : -1];
-typedef char behavior_state_offset_impulse_sector[((offsetof(c_behavior_state, impulse.sector)) == 0x20) ? 1 : -1];
+typedef char behavior_state_offset_input_activity_index[((offsetof(c_behavior_state, input.activity_index)) == 0x10) ? 1 : -1];
+typedef char behavior_state_offset_input_sector[((offsetof(c_behavior_state, input.sector)) == 0x20) ? 1 : -1];
 
 
 // Deploy-turret behavior state, written by the deploy atom (ai_atoms.cpp) and read by the
@@ -69,30 +69,30 @@ typedef char deploy_turret_state_scripted_cs_index_offset[(offsetof(deploy_turre
 
 
 // Behavior inputs, arguments and child tables shared by the behavior callbacks.
-struct s_behavior_input { unsigned char type; unsigned char mode; short pad; short index; };
+struct s_behavior_input { unsigned char type; unsigned char subtype; short pad; short enum_index; };
 
-struct s_behavior_arguments { short script_index; short short_val1; float distance; };
+struct s_behavior_arguments { short short_val0; short short_val1; float real_val0; };
 
 struct child_entry
 {
     unsigned short behavior_index;
-    void (*setup)(c_behavior_state *state, const s_behavior_arguments *arguments);
-    bool interruptible;
-    short test_type;
-    short test_index;
-    float test_seconds;
-    bool has_arguments;
+    void (*behavior_setup)(c_behavior_state *state, const s_behavior_arguments *arguments);
+    bool override;
+    short check_type;
+    short index;
+    float seconds;
+    bool static_args_valid;
     unsigned char : 8;
     unsigned char : 8;
     unsigned char : 8;
-    s_behavior_arguments arguments;
+    s_behavior_arguments static_args;
     unsigned long : 32;
     unsigned long : 32;
 };
 
 struct custom_child_entry { short type; short behavior_index; child_entry entry; };
 
-struct custom_child_list { short parent; custom_child_entry *entries; short count; };
+struct custom_child_list { short parent; custom_child_entry *children; short num_children; };
 
 typedef char child_entry_size[(sizeof(void *) != 4 || sizeof(child_entry) == 0x28) ? 1 : -1];
 typedef char custom_child_list_size[(sizeof(void *) != 4 || sizeof(custom_child_list) == 0xc) ? 1 : -1];

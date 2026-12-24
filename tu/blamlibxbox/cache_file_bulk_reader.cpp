@@ -196,7 +196,7 @@ bool c_asynchronous_io_arena::submit_async_read(
         return false;
     }
 #endif
-    void *handle = files[file_index].handle;
+    void *handle = files[file_index].file;
     marker->offset = offset;
     marker->overlapped_offset_high = 0;
     marker->overlapped_event = 0;
@@ -254,9 +254,9 @@ void c_asynchronous_io_arena::close_file(long file_index)
 #endif
             } while (files[file_index].outstanding_io_count > 0);
         }
-        CloseHandle(files[file_index].handle);
+        CloseHandle(files[file_index].file);
 #if !defined(_XBOX) || defined(__clang__)
-        files[file_index].handle = NULL;
+        files[file_index].file = NULL;
 #endif
         valid_files.set(file_index, false);
     }
@@ -278,7 +278,7 @@ unsigned char c_cache_file_tag_resource_runtime_manager_storage::resource_stream
     {
         s_cache_file_tag_resource_data *entry = (s_cache_file_tag_resource_data *)get_gestalt()->resources.address
             + (index & 0xffff);
-        if (entry->salt == (index >> 16))
+        if (entry->resource_handle_salt == (index >> 16))
         {
             if (m_streaming_enabled)
             {
@@ -302,7 +302,7 @@ unsigned char c_cache_file_tag_resource_runtime_manager_storage::resource_stream
                 {
                     long sel = entry->location_index;
                     s_indirect_cache_file_read_request request;
-                    request.buffer = buffer;
+                    request.storage = buffer;
                     unsigned char alternate;
                     unsigned long result;
                     if (m_element_set.file_location_table->find_with_offset(sel, offset, size, &alternate, &result))
@@ -312,7 +312,7 @@ unsigned char c_cache_file_tag_resource_runtime_manager_storage::resource_stream
                             location = tag_resource_fixed_array_get_second_handle(&m_element_set, sel);
                         else
                             location = cache_file_resource_get_first_handle_datum(&m_element_set, sel);
-                        request.position = m_window_allocator.get_page_position(location);
+                        request.location_identifier = m_window_allocator.get_page_position(location);
                         request.offset = result;
                         request.size = size;
                         request.uncompressed_size = size;
@@ -543,8 +543,8 @@ bool c_asynchronous_io_arena::submit_indirect_async_read(
 {
     s_indirect_cache_file_location location;
     bool result = false;
-    if (atlas->get_location(request->position, &location)) {
-        result = submit_async_read(location.file_index, location.offset + request->offset, request->size, request->buffer, marker);
+    if (atlas->get_location(request->location_identifier, &location)) {
+        result = submit_async_read(location.file_index, location.offset + request->offset, request->size, request->storage, marker);
     }
     return result;
 }

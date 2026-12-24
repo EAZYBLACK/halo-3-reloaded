@@ -168,9 +168,9 @@ class c_gui_screen_carnage_report : public c_gui_screen_widget {
 public:
     c_gui_screen_carnage_report(long name);
 
-    long current_value_name;
+    long m_current_page_element_handle;
     long report_type;
-    long player_index;
+    long m_mvp_index;
 protected:
     void setup_pages(const c_game_results *results);
 public:

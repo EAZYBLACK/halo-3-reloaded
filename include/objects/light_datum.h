@@ -20,23 +20,23 @@ struct light_datum {
     short identifier;
     unsigned short flags;
     long definition_index;
-    long scenario_index;
+    long scenario_light_index;
     long first_cluster_reference_index;
     long creation_time;
-    real_point3d bounding_sphere_center;
-    float bounding_sphere_radius;
-    real_point3d lod_bounding_sphere_center;
-    float lod_bounding_sphere_radius;
+    real_point3d bounding_center;
+    float bounding_radius;
+    real_point3d lod_sphere_center;
+    float lod_sphere_radius;
     real_point3d origin;
     s_location location;
     long attached_object_index;
     long object_function_reference;
-    short attachment_index;
-    short change_color;
+    short object_attachment_index;
+    short object_change_color_reference;
     long unattached_object_index;
     short object_node_index;
     short pad56;
-    real_point3d local_position;
+    real_point3d node_relative_position;
     real_vector3d node_relative_forward;
     real_vector3d node_relative_up;
     union {
@@ -48,7 +48,7 @@ struct light_datum {
             real_vector3d forward;
             real_vector3d up;
         };
-        s_lights_placement placement;
+        s_lights_placement state;
     };
     float size_modifier;
     // Always 0.0 here and never read back. The March 2007 build computed a

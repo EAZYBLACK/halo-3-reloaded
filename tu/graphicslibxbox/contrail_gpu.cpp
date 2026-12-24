@@ -405,12 +405,12 @@ void contrail_gpu_initialize_targets(s_gpu_target_table<8> *table, long unused, 
     unsigned long offset = 0;
     for (unsigned long i = 0; i < 8; i++) {
         s_gpu_storage_interface *entry = table->entries[i];
-        entry->owner = owner;
+        entry->m_gpu_buffer = owner;
         entry->layout(stride, offset);
         offset += entry->size();
         real_point2d size;
-        size.x = (float)entry->stride;
-        size.y = (float)entry->offset;
+        size.x = (float)entry->m_stride;
+        size.y = (float)entry->m_offset;
         table->bounds[i].size = size;
     }
     unsigned long padding = stride - offset;
@@ -443,10 +443,10 @@ void contrail_gpu_initialize_targets(s_gpu_target_table<8> *table, long unused, 
     for (unsigned long i = 0; i < 8; i++) {
         s_gpu_storage_interface *entry = table->entries[i];
         rasterizer_vertex_register_mapping *register_mapping = &vertex_declaration->register_mappings[i];
-        register_mapping->attribute = (signed char)entry->semantic;
+        register_mapping->attribute = (signed char)entry->m_decl_usage;
         register_mapping->format = entry->kind();
-        register_mapping->usage = (unsigned char)k_vertex_semantic_usages[entry->semantic];
-        register_mapping->usage_index = (unsigned char)entry->usage_index;
+        register_mapping->usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
+        register_mapping->usage_index = (unsigned char)entry->m_decl_usage_index;
     }
     long count = 8;
     if (padding != 0) {
@@ -467,11 +467,11 @@ void contrail_gpu_initialize_targets(s_gpu_target_table<8> *table, long unused, 
             s_gpu_storage_interface *entry = table->entries[i];
             s_declaration_element *element = &end[i];
             element->Stream = 1;
-            element->Offset = (unsigned short)(entry->size() * entry->offset);
+            element->Offset = (unsigned short)(entry->size() * entry->m_offset);
             element->Type = entry->declaration_type();
             element->Method = D3DDECLMETHOD_DEFAULT;
-            element->Usage = (unsigned char)k_vertex_semantic_usages[entry->semantic];
-            element->UsageIndex = (unsigned char)entry->usage_index;
+            element->Usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
+            element->UsageIndex = (unsigned char)entry->m_decl_usage_index;
         }
         long element_count = 8;
         if (padding != 0) {
@@ -528,23 +528,23 @@ void c_contrail_gpu::set_shader_state<c_contrail_gpu::s_render_vertex_shader_con
     const c_contrail_definition *definition = get_contrail_definition(contrail);
     const c_contrail_location *location = datum_get<c_contrail_location>(g_contrail_location_data, contrail->location_index);
     s_contrail_gpu_overall_state state;
-    state.first_flag = (float)definition->profile_type;
-    state.second_flag = (float)definition->ngon_sides;
-    state.profile_type = (float)definition->appearance_flags;
+    state.first_flag = (float)definition->m_profile_type;
+    state.second_flag = (float)definition->m_ngon_sides;
+    state.profile_type = (float)definition->m_appearance_flags;
     state.profile_count = (float)profile_count;
-    state.uv_tiling_rate = definition->uv_tiling_rate;
-    state.uv_scroll_rate = definition->uv_scroll_rate;
+    state.uv_tiling_rate = definition->m_uv_tiling_rate;
+    state.uv_scroll_rate = definition->m_uv_scroll_rate;
     state.initial = contrail->uv_offset;
     state.time = (float)tls_game_time_globals()->time * tls_game_time_globals()->tick_length;
     state.origin = location->origin;
-    state.origin_fade_scale = 1.0f / definition->origin_fade_range;
-    state.origin_fade_cutoff = definition->origin_fade_cutoff;
-    state.edge_fade_scale = 1.0f / (definition->edge_fade_range * 0.017453292f);
-    state.edge_fade_cutoff = definition->edge_fade_cutoff * 0.017453292f;
+    state.origin_fade_scale = 1.0f / definition->m_origin_fade_range;
+    state.origin_fade_cutoff = definition->m_origin_fade_cutoff;
+    state.edge_fade_scale = 1.0f / (definition->m_edge_fade_range * 0.017453292f);
+    state.edge_fade_cutoff = definition->m_edge_fade_cutoff * 0.017453292f;
     state.states[0][0] = 0.0f;
     memset(&state.states[1], 0, sizeof(state.states) - sizeof(state.states[0]));
     for (long state_index = 0; state_index < 16; state_index++) {
-        if (((1 << state_index) & definition->used_states & 0xfec0) != 0)
+        if (((1 << state_index) & definition->m_used_states & 0xfec0) != 0)
             state.states[state_index][0] = contrail_states->values[state_index];
     }
     ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
@@ -559,23 +559,23 @@ void c_contrail_gpu::set_shader_state<c_contrail_gpu::s_update_vertex_shader_con
     const c_contrail_definition *definition = get_contrail_definition(contrail);
     const c_contrail_location *location = datum_get<c_contrail_location>(g_contrail_location_data, contrail->location_index);
     s_contrail_gpu_overall_state state;
-    state.first_flag = (float)definition->profile_type;
-    state.second_flag = (float)definition->ngon_sides;
-    state.profile_type = (float)definition->appearance_flags;
+    state.first_flag = (float)definition->m_profile_type;
+    state.second_flag = (float)definition->m_ngon_sides;
+    state.profile_type = (float)definition->m_appearance_flags;
     state.profile_count = (float)profile_count;
-    state.uv_tiling_rate = definition->uv_tiling_rate;
-    state.uv_scroll_rate = definition->uv_scroll_rate;
+    state.uv_tiling_rate = definition->m_uv_tiling_rate;
+    state.uv_scroll_rate = definition->m_uv_scroll_rate;
     state.initial = contrail->uv_offset;
     state.time = (float)tls_game_time_globals()->time * tls_game_time_globals()->tick_length;
     state.origin = location->origin;
-    state.origin_fade_scale = 1.0f / definition->origin_fade_range;
-    state.origin_fade_cutoff = definition->origin_fade_cutoff;
-    state.edge_fade_scale = 1.0f / (definition->edge_fade_range * 0.017453292f);
-    state.edge_fade_cutoff = definition->edge_fade_cutoff * 0.017453292f;
+    state.origin_fade_scale = 1.0f / definition->m_origin_fade_range;
+    state.origin_fade_cutoff = definition->m_origin_fade_cutoff;
+    state.edge_fade_scale = 1.0f / (definition->m_edge_fade_range * 0.017453292f);
+    state.edge_fade_cutoff = definition->m_edge_fade_cutoff * 0.017453292f;
     state.states[0][0] = 0.0f;
     memset(&state.states[1], 0, sizeof(state.states) - sizeof(state.states[0]));
     for (long state_index = 0; state_index < 16; state_index++) {
-        if (((1 << state_index) & definition->used_states & 0xfec0) != 0)
+        if (((1 << state_index) & definition->m_used_states & 0xfec0) != 0)
             state.states[state_index][0] = contrail_states->values[state_index];
     }
     ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
@@ -834,12 +834,12 @@ void light_volume_gpu_initialize_targets(void)
     unsigned long offset = 0;
     for (unsigned long i = 0; i < 3; i++) {
         s_gpu_storage_interface *entry = c_light_volume_gpu::x_layout.entries[i];
-        entry->owner = &g_light_volume_gpu_buffer;
+        entry->m_gpu_buffer = &g_light_volume_gpu_buffer;
         entry->layout(stride, offset);
         offset += entry->size();
         real_point2d size;
-        size.x = (float)entry->stride;
-        size.y = (float)entry->offset;
+        size.x = (float)entry->m_stride;
+        size.y = (float)entry->m_offset;
         c_light_volume_gpu::x_layout.bounds[i].size = size;
     }
     unsigned long padding = stride - offset;
@@ -872,10 +872,10 @@ void light_volume_gpu_initialize_targets(void)
     for (unsigned long i = 0; i < 3; i++) {
         s_gpu_storage_interface *entry = c_light_volume_gpu::x_layout.entries[i];
         rasterizer_vertex_register_mapping *register_mapping = &vertex_declaration->register_mappings[i];
-        register_mapping->attribute = (signed char)entry->semantic;
+        register_mapping->attribute = (signed char)entry->m_decl_usage;
         register_mapping->format = entry->kind();
-        register_mapping->usage = (unsigned char)k_vertex_semantic_usages[entry->semantic];
-        register_mapping->usage_index = (unsigned char)entry->usage_index;
+        register_mapping->usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
+        register_mapping->usage_index = (unsigned char)entry->m_decl_usage_index;
     }
     long count = 3;
     if (padding != 0) {
@@ -896,11 +896,11 @@ void light_volume_gpu_initialize_targets(void)
             s_gpu_storage_interface *entry = c_light_volume_gpu::x_layout.entries[i];
             s_declaration_element *element = &end[i];
             element->Stream = 1;
-            element->Offset = (unsigned short)(entry->size() * entry->offset);
+            element->Offset = (unsigned short)(entry->size() * entry->m_offset);
             element->Type = entry->declaration_type();
             element->Method = D3DDECLMETHOD_DEFAULT;
-            element->Usage = (unsigned char)k_vertex_semantic_usages[entry->semantic];
-            element->UsageIndex = (unsigned char)entry->usage_index;
+            element->Usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
+            element->UsageIndex = (unsigned char)entry->m_decl_usage_index;
         }
         long element_count = 3;
         if (padding != 0) {
@@ -972,7 +972,7 @@ void c_contrail_gpu::set_shader_functions<c_contrail_gpu::s_update_vertex_shader
     const c_contrail_definition *definition = get_contrail_definition(contrail);
     ((c_constant_table *)table)->set_scaled(2, definition->gpu_functions.count, definition->gpu_functions.address);
     ((c_constant_table *)table)->set(3, (unsigned char)definition->gpu_colors.count, definition->gpu_colors.address);
-    ((c_constant_table *)table)->set(4, (unsigned char)definition->gpu_properties.count, definition->gpu_properties.address);
+    ((c_constant_table *)table)->set(4, (unsigned char)definition->m_gpu_data.count, definition->m_gpu_data.address);
 }
 
 // @address 0x720458 ??__Eg_contrail_gpu_allocator@@YAXXZ
@@ -1303,7 +1303,7 @@ void c_contrail_gpu::render(const c_contrail_states *contrail_states) const
     unsigned long doubled_profile = (unsigned long)profile * 2;
     long strip_primitive_count = (long)doubled_profile - 2;
     unsigned long strip_count;
-    switch (definition->profile_type)
+    switch (definition->m_profile_type)
     {
     case 0:
         strip_count = 1;
@@ -1312,20 +1312,20 @@ void c_contrail_gpu::render(const c_contrail_states *contrail_states) const
         strip_count = 2;
         break;
     default:
-        strip_count = definition->ngon_sides;
+        strip_count = definition->m_ngon_sides;
         break;
     }
-    if (((unsigned char)(((unsigned long)definition->appearance_flags >> 7) & 1) != 0) && atmosphere_constants_index != -2)
+    if (((unsigned char)(((unsigned long)definition->m_appearance_flags >> 7) & 1) != 0) && atmosphere_constants_index != -2)
     {
         atmosphere_constants_index = -2;
         c_atmosphere_fog_interface::set_constant(&c_atmosphere_fog_interface::m_default_parameters, true, true);
     }
-    if (((unsigned char)(((unsigned long)definition->appearance_flags >> 1) & 1) != 0))
+    if (((unsigned char)(((unsigned long)definition->m_appearance_flags >> 1) & 1) != 0))
     {
         saved_cull_mode = D3DDevice_GetRenderState_CullMode(c_rasterizer::get_device());
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 0);
     }
-    const c_render_method *render_method = &definition->shader;
+    const c_render_method *render_method = &definition->m_shader;
     if (!g_contrail_render_vertex_shader.is_initialized())
         g_contrail_render_vertex_shader.initialize((const s_tag_reference *)render_method);
     set_shader_state<s_render_vertex_shader_constant_list>(g_contrail_render_vertex_shader.get_constant_table(), contrail_states);
@@ -1350,7 +1350,7 @@ void c_contrail_gpu::render(const c_contrail_states *contrail_states) const
         if (g_contrail_gpu_block_until_idle)
             c_rasterizer::get_device()->BlockUntilIdle();
     }
-    if (((unsigned char)(((unsigned long)definition->appearance_flags >> 1) & 1) != 0))
+    if (((unsigned char)(((unsigned long)definition->m_appearance_flags >> 1) & 1) != 0))
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), saved_cull_mode);
     c_render_method_data::m_valid = false;
     render_method_submit_valid();

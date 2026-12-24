@@ -18,8 +18,8 @@ void network_recruiting_search_update(void)
         }
         for (int i = 0; i < g_recruiting_search_globals.count; i++) {
             s_available_session *entry = &g_recruiting_search_globals.entries[i];
-            if (entry->active) {
-                int entry_time = entry->last_reply_time;
+            if (entry->session_valid) {
+                int entry_time = entry->last_update_timestamp;
                 int now;
                 if (g_network_time_globals.time_locked) {
                     now = g_network_time_globals.time_locked_timestamp;

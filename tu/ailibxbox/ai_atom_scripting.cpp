@@ -120,7 +120,7 @@ static __forceinline long ai_atom_scripting_seconds_to_ticks_round(float seconds
 void cs_pause(long actor_index, bool active, float seconds)
 {
     cs_command *command = cs_initialize_command(actor_index, _ai_atom_pause, active);
-    command->parameter = (float)ai_atom_scripting_seconds_to_ticks_round(seconds);
+    command->parameter1 = (float)ai_atom_scripting_seconds_to_ticks_round(seconds);
 }
 
 
@@ -386,7 +386,7 @@ extern "C" void cs_action(long actor_index, long command_index, bool active, lon
 {
     if (actor_index != -1 && command_index != -1 && valid_point_ref(point_ref))
     {
-        const cs_point *point = TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((unsigned short)(point_ref >> 16))->points,
+        const cs_point *point = TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((unsigned short)(point_ref >> 16))->point_data,
                                                       (unsigned short)point_ref, cs_point);
         c_ai_direction direction = {};
         direction.direction_type = 4;
@@ -448,7 +448,7 @@ long cs_find_player_unit(long actor_index)
     prop_ref_datum *ref;
     while ((ref = actor_prop_ref_iterator_next(&refs)) != 0)
     {
-        if (ref->knowledge_state >= 1 &&
+        if (ref->status >= 1 &&
             (datum_get<prop_datum>(tls_ai_prop_data(), ref->prop_index))->player &&
             ref->distance < closest_distance)
         {
@@ -512,17 +512,17 @@ void cs_go_to_nearest(long actor_index, long command_index, bool active, long po
 {
     if (actor_index != -1) {
         scenario *s = global_scenario_get();
-        if (s->script_data.count > 0) {
+        if (s->cs_script_data.count > 0) {
             actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
             short set_index = (short)(point_set_id >> 16);
             if (set_index >= 0 && set_index < cs_scenario_get_script_data(s)->point_sets.count) {
                 cs_point_set *set = cs_get_point_set(set_index);
                 float best_distance = 3.4028234663852886e38f;
                 short nearest = -1;
-                int count = set->points.count;
+                int count = set->point_data.count;
                 short i = 0;
                 if (count > 0) {
-                    cs_point *points = (cs_point *)set->points.address;
+                    cs_point *points = (cs_point *)set->point_data.address;
                     do {
                     float distance = ::ai_distance_squared3d(&points[i].position, &actor->position.body);
                     if (distance < best_distance) {
@@ -534,8 +534,8 @@ void cs_go_to_nearest(long actor_index, long command_index, bool active, long po
                 }
                 if (nearest != -1 && command_index != -1) {
                     cs_command *command = cs_initialize_command(command_index, _ai_atom_go_to, active);
-                    command->parameter = 0.0f;
-                    command->point_ref = (set_index << 16) | (unsigned short)nearest;
+                    command->parameter1 = 0.0f;
+                    command->ref_index = (set_index << 16) | (unsigned short)nearest;
                 }
             }
         }
@@ -598,11 +598,11 @@ void cs_teleport(long actor_index, long script_index, long from_point_ref, long 
         {
             cs_point_set *point_sets = (cs_point_set *)cs_scenario_get_script_data(global_scenario_get())->point_sets.address;
             cs_point *from_point = TAG_BLOCK_GET_ELEMENT(
-                &point_sets[point_reference_get_point_set_index(from_point_ref)].points, point_reference_get_point_index(from_point_ref), cs_point);
+                &point_sets[point_reference_get_point_set_index(from_point_ref)].point_data, point_reference_get_point_index(from_point_ref), cs_point);
             real_point3d from;
             ai_point_get_position(&from_point->position, &from);
             cs_point *facing_point = TAG_BLOCK_GET_ELEMENT(
-                &point_sets[point_reference_get_point_set_index(facing_point_ref)].points, point_reference_get_point_index(facing_point_ref), cs_point);
+                &point_sets[point_reference_get_point_set_index(facing_point_ref)].point_data, point_reference_get_point_index(facing_point_ref), cs_point);
             union
             {
                 real_point3d to;
@@ -740,9 +740,9 @@ void cs_smash_direction(long actor_index, long script_index, bool blocking, long
 void cs_move_in_direction(long script_index, bool blocking, float angle, float parameter, float direction)
 {
     cs_command *command = cs_initialize_command(script_index, _ai_atom_move_direction, blocking);
-    command->parameter = parameter;
-    command->angle = angle;
-    command->object_index = -1;
+    command->parameter1 = parameter;
+    command->parameter2 = angle;
+    command->ref_index = -1;
     if (!(fabs(direction) > 45.0f))
         command->atom_modifier = 0;
     else if (direction > 0.0f && direction < 135.0f)
@@ -776,7 +776,7 @@ void cs_start_custom_animation_internal(long actor_index, long script_index, boo
             request.custom_animation.hold_last_frame = true;
             if (valid_point_ref(point_ref))
             {
-                cs_point *point = TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((unsigned short)(point_ref >> 16))->points, (unsigned short)point_ref, cs_point);
+                cs_point *point = TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((unsigned short)(point_ref >> 16))->point_data, (unsigned short)point_ref, cs_point);
                 ai_point_get_position(&point->position, &request.custom_animation.position);
                 vector3d_from_euler_angles2d(&request.custom_animation.alignment, &point->facing);
                 request.custom_animation.alignment.k = 0.0f;
@@ -823,7 +823,7 @@ float ai_scripting_play_sound_internal(
     if (script_index != -1)
     {
         cs_command *command = cs_initialize_command(script_index, _ai_atom_play_sound, blocking);
-        command->parameter = (float)ticks;
+        command->parameter1 = (float)ticks;
     }
     else
     {

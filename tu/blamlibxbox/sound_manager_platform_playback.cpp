@@ -63,11 +63,11 @@ const s_platform_sound_playback_definition *game_sound_get_platform_playback_def
         case 2:
         {
             scenario *scenario_data = global_scenario;
-            if (scenario_data->sound_effect_collection.index != -1)
+            if (scenario_data->sound_effect_collection_reference.index != -1)
             {
                 long element = playback_element(playback_index);
                 sound_effect_collection_definition *definition =
-                    TAG_GET('sfx+', sound_effect_collection_definition, scenario_data->sound_effect_collection.index);
+                    TAG_GET('sfx+', sound_effect_collection_definition, scenario_data->sound_effect_collection_reference.index);
                 result = &definition->sound_effects[element].playback;
             }
             break;
@@ -94,7 +94,7 @@ long game_sound_find_platform_playback_by_label(long name)
         else
         {
             scenario *scenario_data = global_scenario;
-            long element = sound_effect_collection_find_playback(scenario_data->sound_effect_collection.index, name);
+            long element = sound_effect_collection_find_playback(scenario_data->sound_effect_collection_reference.index, name);
             if (element != -1)
                 result = make_platform_playback_index(2, element);
         }

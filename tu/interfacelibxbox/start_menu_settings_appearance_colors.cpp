@@ -160,17 +160,17 @@ void c_start_menu_settings_appearance_colors::set_color_values_from_profile()
         if (controller_get(controller_index)->in_use()) {
             c_player_profile_interface *profile = controller_get(controller_index)->get_player_profile_interface();
             start_menu_settings_appearance_colors_set_focused_item(
-                this, _appearance_color_primary, profile->customization.primary_change_color);
+                this, _appearance_color_primary, profile->m_appearance.primary_change_color);
             start_menu_settings_appearance_colors_set_focused_item(
-                this, _appearance_color_secondary, profile->customization.secondary_change_color);
+                this, _appearance_color_secondary, profile->m_appearance.secondary_change_color);
             start_menu_settings_appearance_colors_set_focused_item(
-                this, _appearance_color_tertiary, profile->customization.tertiary_change_color);
+                this, _appearance_color_tertiary, profile->m_appearance.tertiary_change_color);
             start_menu_settings_appearance_colors_set_focused_item(this, _appearance_color_emblem_primary,
-                s_emblem_info(profile->customization.emblem_info).primary_color);
+                s_emblem_info(profile->m_appearance.emblem_info).primary_color);
             start_menu_settings_appearance_colors_set_focused_item(this, _appearance_color_emblem_secondary,
-                s_emblem_info(profile->customization.emblem_info).secondary_color);
+                s_emblem_info(profile->m_appearance.emblem_info).secondary_color);
             start_menu_settings_appearance_colors_set_focused_item(this, _appearance_color_emblem_background,
-                s_emblem_info(profile->customization.emblem_info).background_color);
+                s_emblem_info(profile->m_appearance.emblem_info).background_color);
         }
     }
 }
@@ -294,11 +294,11 @@ void c_start_menu_settings_camera::submenu_invoked(c_gui_list_widget *list_widge
     c_player_profile_interface *profile = controller_get(index)->get_player_profile_interface();
     long value;
     switch (list_widget->m_name - _start_menu_string_camera_horizontal_inversion) {
-    case 0: value = profile->camera.attached_horizontal; break;
-    case 1: value = profile->camera.panning; break;
-    case 2: value = profile->camera.look_sensitivity; break;
-    case 3: value = profile->camera.flying_movement; break;
-    case 4: value = profile->camera.flying_thrust; break;
+    case 0: value = profile->m_camera.attached_horizontal; break;
+    case 1: value = profile->m_camera.panning; break;
+    case 2: value = profile->m_camera.look_sensitivity; break;
+    case 3: value = profile->m_camera.flying_movement; break;
+    case 4: value = profile->m_camera.flying_thrust; break;
     default: return;
     }
     if (value != -1)
@@ -531,7 +531,7 @@ bool c_start_menu_settings_appearance_colors::handle_controller_input_message(co
                 color = (e_player_color_index)swatch_color(color);
 #endif
                 c_player_profile_interface *profile = controller_get(message->get_controller())->get_player_profile_interface();
-                s_emblem_info emblem = profile->customization.emblem_info;
+                s_emblem_info emblem = profile->m_appearance.emblem_info;
                 switch (name)
                 {
                 case _appearance_color_primary: if (color >= 0) profile->set_primary_change_color(color, true); break;

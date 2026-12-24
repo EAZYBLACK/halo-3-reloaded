@@ -56,11 +56,11 @@ public:
     __forceinline c_camera *get_camera() const { return (c_camera *)&m_camera; }
     float m_change_camera_pause;
     long m_user_index;
-    long watched_player_index;
+    long m_watched_player_index;
     union
     {
         long m_output_state;
-        bool scoreboard_animation_started;
+        bool m_player_switch_gui_activated;
     };
 public:
     static long player_get_next_player_with_a_unit(long reference_player_index, long current_player_index,

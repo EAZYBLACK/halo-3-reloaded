@@ -265,8 +265,8 @@ void user_interface_update(float elapsed_seconds)
 const s_user_interface_tag_globals *user_interface_tag_globals_try_and_get(void)
 {
     void *result = 0;
-    if (global_scenario && global_game_globals && global_game_globals->interface_tags.count != 0) {
-        s_game_globals_interface_tags *interface_tags = (s_game_globals_interface_tags *)global_game_globals->interface_tags.address;
+    if (global_scenario && global_game_globals && global_game_globals->interface_tag_references.count != 0) {
+        s_game_globals_interface_tags *interface_tags = (s_game_globals_interface_tags *)global_game_globals->interface_tag_references.address;
         if (interface_tags) {
             int index = -1;
             switch (global_scenario->type) {
@@ -351,10 +351,10 @@ void c_user_interface_main_menu_music::change_state_update()
   if (m_current_state == m_requested_state)
     return;
   int now = g_user_interface_globals.milliseconds.peek();
-  if (m_state_change_time != 0)
+  if (m_last_music_state_set_time != 0)
   {
     int delay = user_interface_main_menu_music_get_delay();
-    if (now - m_state_change_time <= delay)
+    if (now - m_last_music_state_set_time <= delay)
       return;
   }
   if (m_requested_state == 1)
@@ -368,9 +368,9 @@ void c_user_interface_main_menu_music::change_state_update()
     game_looping_sound_datum *datum = datum_get<game_looping_sound_datum>(game_looping_sound_data, m_looping_sound_index);
     datum->flags.set(1, true);
     m_looping_sound_index = -1;
-    m_fade_out_start_time = (int)GetTickCount();
+    m_msecs_when_stopped = (int)GetTickCount();
   }
-  m_state_change_time = now;
+  m_last_music_state_set_time = now;
   m_current_state = m_requested_state;
 }
 
@@ -695,7 +695,7 @@ void user_interface_initialize_for_new_map(void)
     user_interface_update_toast_position();
     if (tls_game_globals()->options.game_mode == 2)
         network_banhammer_test_map_signature(cache_files_get_header()->signature);
-    g_user_interface_networking_globals.start_pending = 0;
+    g_user_interface_networking_globals.start_game_when_ready = 0;
     content_catalogue_initialize_for_new_map();
 }
 
@@ -737,11 +737,11 @@ void user_interface_initialize(void)
     g_user_interface_globals.active_user_count = 0;
     g_user_interface_globals.campaign_custom_music_warning_shown = 0;
     memset(&g_user_interface_networking_globals, 0, sizeof(g_user_interface_networking_globals));
-    g_user_interface_networking_globals.controller = -1;
-    g_user_interface_networking_globals.screen_name = -1;
-    g_user_interface_networking_globals.error = -1;
-    g_user_interface_networking_globals.dialog = -1;
-    g_user_interface_networking_globals.last_join_error = -1;
+    g_user_interface_networking_globals.current_error_controller_index = -1;
+    g_user_interface_networking_globals.current_screen_name = -1;
+    g_user_interface_networking_globals.active_alert = -1;
+    g_user_interface_networking_globals.active_dialog = -1;
+    g_user_interface_networking_globals.previous_join_alert = -1;
     g_user_interface_globals.flags.set_bit(3, true);
 }
 
@@ -813,11 +813,11 @@ void user_interface_dispose(void)
     }
   }
   memset(&g_user_interface_networking_globals, 0, sizeof(g_user_interface_networking_globals));
-  g_user_interface_networking_globals.controller = -1;
-  g_user_interface_networking_globals.screen_name = -1;
-  g_user_interface_networking_globals.error = -1;
-  g_user_interface_networking_globals.dialog = -1;
-  g_user_interface_networking_globals.last_join_error = -1;
+  g_user_interface_networking_globals.current_error_controller_index = -1;
+  g_user_interface_networking_globals.current_screen_name = -1;
+  g_user_interface_networking_globals.active_alert = -1;
+  g_user_interface_networking_globals.active_dialog = -1;
+  g_user_interface_networking_globals.previous_join_alert = -1;
   content_catalogue_dispose();
   internal_critical_section_enter(20);
   if (g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items != 0) {

@@ -28,7 +28,7 @@ typedef char juggernaut_spawn_size[(sizeof(s_juggernaut_spawn_state) == 0x510) ?
 
 __forceinline s_juggernaut_spawn_state &s_game_engine_globals::juggernaut()
 {
-    return *(s_juggernaut_spawn_state *)variant_globals;
+    return *(s_juggernaut_spawn_state *)multiplayer_globals_storage;
 }
 
 struct s_juggernaut_simulation_state {

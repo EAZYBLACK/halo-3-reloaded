@@ -145,7 +145,7 @@ extern "C" void render_mesh_part(const s_render_geometry *geometry,
         const geometry_material *materials)
 {
     const c_tag_resource_cache_file_access_cache *cache =
-        g_geometry_globals.manager->m_resource_cache.m_geometry_storage.m_per_thread_access_cache[get_current_thread_index()];
+        g_geometry_globals.manager->m_threaded_tag_resource_cache.m_geometry_storage.m_per_thread_access_cache[get_current_thread_index()];
     const s_geometry_block *block = static_cast<const s_geometry_block *>(
         cache->m_cached_resources[datum_index_to_absolute_index(geometry->api_resource_handle)]);
     const c_rasterizer_index_buffer *buffer = block->entries[(unsigned short)mesh->index_buffer_indices[0]].index_buffer;
@@ -175,13 +175,13 @@ extern "C" void render_mesh_part(const s_render_geometry *geometry,
                 mode = _entry_point_static_sh;
         }
     }
-    long tag_index = materials[part->material_index].render_method.index;
+    long tag_index = materials[part->render_method_index].render_method.index;
     const c_render_method *tag = TAG_GET('rm  ', c_render_method, tag_index);
     bool enabled = false;
     if (::render_method_submit(tag_index, (c_render_method const *)(const c_render_method *)tag, (e_vertex_type)mesh->vertex_type,
             (e_transfer_vector_vertex_types)kind, (e_entry_point)mode, 0))
     {
-        if (tag->get_postprocess_definition()->flags & 2) {
+        if (tag->get_postprocess_definition()->m_flags & 2) {
             rasterizer_set_alpha_test_enabled(1, (intptr_t)part >> 4);
             enabled = true;
         }
@@ -198,7 +198,7 @@ extern "C" void render_mesh_part(const s_render_geometry *geometry,
                 if (part->subpart_count > 0)
                 do {
                     if ((1 << (i & 31)) & selection[i >> 5]) {
-                        const s_subpart *range = &static_cast<const s_subpart *>(mesh->subparts.address)[part->first_subpart + i];
+                        const s_subpart *range = &static_cast<const s_subpart *>(mesh->subparts.address)[part->subpart_start + i];
                         if (start == -1) {
                             start = range->index_start;
                             last = range->index_count + start - 1;
@@ -234,14 +234,14 @@ extern "C" void render_mesh_part(const s_render_geometry *geometry,
 static __forceinline c_decal_system *render_mesh_decal_get_parent_system(const c_decal *decal)
 {
     s_data_array *array = (s_data_array *)g_decal_system_data;
-    return datum_get<c_decal_system>(array, decal->m_system_index);
+    return datum_get<c_decal_system>(array, decal->m_parent_system_index);
 }
 
 static __forceinline const c_decal_definition *render_mesh_decal_get_definition(const c_decal *decal)
 {
     const s_decals_system_definition *system = (const s_decals_system_definition *)
         TAG_GET('decs', s_decals_system_definition, render_mesh_decal_get_parent_system(decal)->m_definition_index);
-    return &system->decals[decal->m_definition_index];
+    return &system->decals[decal->m_definition_block_index];
 }
 
 // @address 0x241218 ?render@c_decal@@QBAXXZ
@@ -279,18 +279,18 @@ void c_decal::render() const
 
     float fade = decals_system_get_distance_fade(system) * get_fade();
     ::c_rasterizer::set_pixel_shader_constant(32, 1, (real_vector4d const *)&fade);
-    ::c_rasterizer::set_vertex_shader_constant(228, 1, (real_vector4d const *)&m_texture_origin);
+    ::c_rasterizer::set_vertex_shader_constant(228, 1, (real_vector4d const *)&m_sprite_corner);
     if ((unsigned char)((m_flags >> 1) & 1)) {
-        D3DDevice_DrawVerticesUP(c_rasterizer::get_device(), D3DPT_TRIANGLESTRIP, 4, m_vertices, 32);
+        D3DDevice_DrawVerticesUP(c_rasterizer::get_device(), D3DPT_TRIANGLESTRIP, 4, m_floating_vertices, 32);
     } else {
         c_rasterizer::set_vertex_stream(&((const c_mesh_allocator<c_rasterizer_vertex_buffer,
         rasterizer_vertex_world> *)get_vertex_allocator())->m_buffer);
         c_rasterizer::draw_indexed_primitive(
             &((const c_mesh_allocator<c_rasterizer_index_buffer, unsigned short> *)get_index_allocator())->m_buffer,
             get_vertex_start(),
-            m_first_cache_count,
+            m_vertex_count,
             get_index_start(),
-            m_second_cache_count);
+            m_index_count);
     }
 }
 

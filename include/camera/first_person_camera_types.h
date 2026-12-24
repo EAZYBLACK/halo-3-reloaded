@@ -12,7 +12,7 @@ public:
     c_first_person_camera(long target)
     {
         m_allow_controled_facing = false;
-        m_target = target;
+        m_target_object_index = target;
         m_field_of_view = 0.0f;
         m_orientation_offset.yaw = 0.0f;
         m_orientation_offset.pitch = 0.0f;

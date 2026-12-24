@@ -212,8 +212,8 @@ struct _unit_datum {
     long killing_spree_time;
     s_unit_damage_record attackers[4];
     unsigned char attacker_damage_reporting_infos[4];
-    union { float boost_time; float vehicle_steering; };
-    union { float boost_dead_time; float vehicle_throttle; };
+    float boost_time;
+    float boost_dead_time;
     long last_enemies_moving_nearby_tick;
     long last_damaged_tick;
     // First contact tick in the current soft-ceiling damage interval.
@@ -291,8 +291,8 @@ typedef char unit_types_offset_animation_throttle[(offsetof(unit_datum, unit.ani
 
 typedef char unit_flags_words_offset[(offsetof(unit_datum, unit.unit_flags_words) == 0x174) ? 1 : -1];
 
-typedef char unit_vehicle_steering_offset[(offsetof(unit_datum, unit.vehicle_steering) == 0x3e0) ? 1 : -1];
-typedef char unit_vehicle_throttle_offset[(offsetof(unit_datum, unit.vehicle_throttle) == 0x3e4) ? 1 : -1];
+typedef char unit_boost_time_offset[(offsetof(unit_datum, unit.boost_time) == 0x3e0) ? 1 : -1];
+typedef char unit_boost_dead_time_offset[(offsetof(unit_datum, unit.boost_dead_time) == 0x3e4) ? 1 : -1];
 
 #endif // UNITS_UNIT_TYPES_H
 

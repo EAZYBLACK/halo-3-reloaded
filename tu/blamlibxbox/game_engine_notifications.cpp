@@ -151,8 +151,8 @@ static __forceinline player_datum *notifications_player_get(long player_index)
 }
 static __forceinline unsigned short notifications_next_shot_identifier(void)
 {
-    unsigned short identifier = ((s_game_engine_globals *)game_engine_globals)->next_shot_identifier;
-    ++((s_game_engine_globals *)game_engine_globals)->next_shot_identifier;
+    unsigned short identifier = ((s_game_engine_globals *)game_engine_globals)->global_shot_id;
+    ++((s_game_engine_globals *)game_engine_globals)->global_shot_id;
     return identifier;
 }
 // @address 0x287fd0 ?game_engine_notify_shot_fired@@YAFJE@Z
@@ -224,7 +224,7 @@ static __forceinline void notifications_events_notify_player_deleted(long player
 {
     for (long event_index = 0; event_index < 64; ++event_index)
     {
-        s_game_engine_queued_event *queued_event = &((s_game_engine_globals *)game_engine_globals)->queued_events[event_index];
+        s_game_engine_queued_event *queued_event = &((s_game_engine_globals *)game_engine_globals)->game_engine_event_queue[event_index];
         if (queued_event->flags.test(0) && !queued_event->flags.test(1) &&
             (queued_event->event.audience_player_index == player_index ||
              queued_event->event.cause_player_index == player_index ||
@@ -259,7 +259,7 @@ static __forceinline void notifications_events_player_changed_indices(long old_p
 {
     for (long event_index = 0; event_index < 64; ++event_index)
     {
-        s_game_engine_queued_event *queued_event = &((s_game_engine_globals *)game_engine_globals)->queued_events[event_index];
+        s_game_engine_queued_event *queued_event = &((s_game_engine_globals *)game_engine_globals)->game_engine_event_queue[event_index];
         if ((queued_event->flags.get_unsafe() & 1) != 0 && (queued_event->flags.get_unsafe() & 2) == 0)
         {
             if (queued_event->event.audience_player_index == old_player_index)
@@ -345,15 +345,15 @@ static __forceinline long notifications_inherit_respawn_ticks(long player_index,
 void game_engine_setup_player_for_respawn(long player_index)
 {
     player_datum *player = notification_prepare_player_get(player_index);
-    s_player_waypoint_data *waypoint = &((s_game_engine_globals *)game_engine_globals)->player_waypoint_data[(short)player_index];
+    s_player_waypoint_data *waypoint = &((s_game_engine_globals *)game_engine_globals)->player_navpoint_data[(short)player_index];
     long respawn_ticks = game_seconds_to_ticks_round((float)notifications_current_game_variant()->respawn_time_seconds);
     long minimum_ticks = game_seconds_to_ticks_round(1.0f);
-    long earliest_ticks = player->respawn_penalty_ticks > minimum_ticks ? player->respawn_penalty_ticks : minimum_ticks;
-    long ticks = player->respawn_penalty_ticks + respawn_ticks > minimum_ticks ? player->respawn_penalty_ticks + respawn_ticks : minimum_ticks;
+    long earliest_ticks = player->respawn_penalty > minimum_ticks ? player->respawn_penalty : minimum_ticks;
+    long ticks = player->respawn_penalty + respawn_ticks > minimum_ticks ? player->respawn_penalty + respawn_ticks : minimum_ticks;
     if (game_engine_has_teams() && (notifications_current_game_variant()->respawn_option_flags & 1) != 0)
         ticks = notifications_inherit_respawn_ticks(player_index, ticks, earliest_ticks);
     if (notifications_current_game_variant()->respawn_growth_seconds == 0)
-        player->respawn_penalty_ticks = 0;
+        player->respawn_penalty = 0;
     if (player->unit_index != -1)
     {
         waypoint->last_living_location_valid = true;
@@ -368,8 +368,8 @@ void game_engine_setup_player_for_respawn(long player_index)
     if (!notifications_game_is_predicted())
     {
         long time = game_time_get();
-        long *last_time = &((s_game_engine_globals *)game_engine_globals)->last_respawn_time;
-        long *count = &((s_game_engine_globals *)game_engine_globals)->respawn_count;
+        long *last_time = &((s_game_engine_globals *)game_engine_globals)->game_time_at_last_respawn;
+        long *count = &((s_game_engine_globals *)game_engine_globals)->respawn_count_current_tick;
         if (time == *last_time)
             ticks += 2 * *count;
         else
@@ -823,13 +823,13 @@ static __forceinline void notifications_kill_apply_penalties(long killer, long v
         if (killer == victim)
         {
             const c_game_variant *variant = (const c_game_variant *)notifications_current_game_variant();
-            victim_player->respawn_penalty_ticks += notifications_kill_seconds_to_ticks_round((float)variant->suicide_penalty_seconds);
+            victim_player->respawn_penalty += notifications_kill_seconds_to_ticks_round((float)variant->suicide_penalty_seconds);
         }
         else if (!enemy && !victim_player->respawn_timer)
         {
             player_datum *killer_player = notifications_kill_player_get(killer);
             const c_game_variant *variant = (const c_game_variant *)notifications_current_game_variant();
-            killer_player->respawn_penalty_ticks += notifications_kill_seconds_to_ticks_round((float)variant->betrayal_penalty_seconds);
+            killer_player->respawn_penalty += notifications_kill_seconds_to_ticks_round((float)variant->betrayal_penalty_seconds);
         }
     }
 }
@@ -1035,7 +1035,7 @@ extern "C" void game_engine_player_killed(long killer,
         player_datum *killer_player = notifications_kill_player_get(killer);
         if (killer_player->unit_index == -1)
         {
-            if ((float)killer_player->airborne_ticks * game_tick_length() > k_kill_notification_airborne_time && airborne)
+            if ((float)killer_player->dead_timer * game_tick_length() > k_kill_notification_airborne_time && airborne)
             { ::game_engine_award_medal(37, absolute_killer, killer, victim, (int *)((int *)&kill_flags)); message = 51; }
         }
         else if (game_engine_has_teams())

@@ -263,7 +263,7 @@ bool terminal_get_reading_mode(long terminal_index)
 
 static __forceinline bool device_terminals_controller_flag_test(const c_controller_interface *controller, long bit)
 {
-    return (controller->flags & (1 << bit)) != 0;
+    return (controller->m_state_flags & (1 << bit)) != 0;
 }
 
 

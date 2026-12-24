@@ -131,14 +131,14 @@ void biped_vehicle_board_end(long object_index)
         unit_datum *parent = OBJECT_GET(parent_object_index, unit_datum, _object_mask_unit);
         unit_definition *definition = (unit_definition *)tag_get('unit', parent->object.definition_index);
         unit_seat *seat = &definition->seats[object->unit.parent_seat_index];
-        if (seat->linked_seat != 0xffff)
+        if (seat->boarding_seat != 0xffff)
         {
             bool exit_to_linked_seat = ((seat->flags >> 13) & 1) != 0;
             if (exit_to_linked_seat)
             {
                 unit_evict_parent_seat_occupant(object_index, false, true);
                 motor_animation_exit_seat_immediate(object_index, 1, 0, false, 0, 0);
-                if (motor_task_enter_seat_internal(object_index, parent_object_index, seat->linked_seat, true, 16, 0, false))
+                if (motor_task_enter_seat_internal(object_index, parent_object_index, seat->boarding_seat, true, 16, 0, false))
                 {
                     motor_animation_unit_entry_finished(object_index, 16);
                     return;
@@ -166,16 +166,16 @@ bool biped_vehicle_update(long object_index, s_animation_control_data *control_d
     if (object->object.havok_component_index != -1)
     {
         s_object_header *parent_header = &headers[datum_index_to_absolute_index(parent_object_index)];
-        control.mode = 226;
-        control.state = 12;
+        control.mode_desired = 226;
+        control.state_desired = 12;
         if (((1 << parent_header->object_type) & 0x1003) != 0)
         {
             unit_datum *parent = (unit_datum *)headers[datum_index_to_absolute_index(parent_object_index)].datum;
             unit_definition *definition = (unit_definition *)tag_get('unit', parent->object.definition_index);
             unit_seat *seat = &definition->seats[object->unit.parent_seat_index];
             bool linked = ((seat->flags >> 11) & 1) != 0;
-            if (linked && seat->linked_seat != 0xffff)
-                control.flags |= 4;
+            if (linked && seat->boarding_seat != 0xffff)
+                control.animation_flags |= 4;
         }
     }
     s_animation_state_change_settings settings;

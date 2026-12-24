@@ -152,7 +152,7 @@ template<> void c_static_wchar_string<48>::set(const wchar_t *source)
 // @address 0x4a54d8 ?get_current_item_count_internal@c_gui_scoreboard_data@@UAAJXZ
 long c_gui_scoreboard_data::get_current_item_count_internal()
 {
- return count;
+ return m_player_count;
 }
 
 // @address 0x4a54e0 gui_scoreboard_data_add_player_internal
@@ -161,26 +161,26 @@ extern "C" bool gui_scoreboard_data_add_player_internal(c_gui_scoreboard_data *d
     long controller, long voice, long rating, const wchar_t *text_104, const wchar_t *text_164, const wchar_t *text_1c4,
     unsigned char dead, unsigned char alternate_state)
 {
- bool added = data->count < 25;
+ bool added = data->m_player_count < 25;
  if (added) {
-  data->rows[data->count].type = type;
-  data->rows[data->count].player_index = player_index;
-  data->rows[data->count].session_player_index = team_index;
-  memcpy(&data->rows[data->count].appearance, block, sizeof(*block));
-  data->rows[data->count].text_2a.set(text_2a);
-  data->rows[data->count].text_8a.set(text_8a);
-  data->rows[data->count].rank = rank;
-  data->rows[data->count].team_index = score;
-  data->rows[data->count].flag = flag;
-  data->rows[data->count].controller = controller;
-  data->rows[data->count].voice = voice;
-  data->rows[data->count].rating = rating;
-  data->rows[data->count].text_104.set(text_104);
-  data->rows[data->count].text_164.set(text_164);
-  data->rows[data->count].text_1c4.set(text_1c4);
-  data->rows[data->count].dead = dead;
-  data->rows[data->count].alternate_state = alternate_state;
-  ++data->count;
+  data->m_players[data->m_player_count].type = type;
+  data->m_players[data->m_player_count].player_index = player_index;
+  data->m_players[data->m_player_count].session_player_index = team_index;
+  memcpy(&data->m_players[data->m_player_count].appearance, block, sizeof(*block));
+  data->m_players[data->m_player_count].text_2a.set(text_2a);
+  data->m_players[data->m_player_count].text_8a.set(text_8a);
+  data->m_players[data->m_player_count].rank = rank;
+  data->m_players[data->m_player_count].team_index = score;
+  data->m_players[data->m_player_count].flag = flag;
+  data->m_players[data->m_player_count].controller = controller;
+  data->m_players[data->m_player_count].voice = voice;
+  data->m_players[data->m_player_count].rating = rating;
+  data->m_players[data->m_player_count].text_104.set(text_104);
+  data->m_players[data->m_player_count].text_164.set(text_164);
+  data->m_players[data->m_player_count].text_1c4.set(text_1c4);
+  data->m_players[data->m_player_count].dead = dead;
+  data->m_players[data->m_player_count].alternate_state = alternate_state;
+  ++data->m_player_count;
  }
  return added;
 }
@@ -219,8 +219,8 @@ void c_gui_scoreboard_data::get_column_names(long *const columns, long *count) {
 
 bool c_gui_scoreboard_data::get_integer_value(long index, long column, long *value) {
  bool result=false;
- if(index>=0 && index<count) {
-  const s_gui_scoreboard_player_row *row=&rows[index];
+ if(index>=0 && index<m_player_count) {
+  const s_gui_scoreboard_player_row *row=&m_players[index];
   switch(column) {
    case _scoreboard_column_type: *value=row->type; result=true; break;
    case _scoreboard_column_team: *value=row->team_index; result=true; break;
@@ -240,8 +240,8 @@ bool c_gui_scoreboard_data::get_integer_value(long index, long column, long *val
 
 bool c_gui_scoreboard_data::get_text_value(long index, long column, c_static_wchar_string<1024> *string) {
  bool result=false;
- if(index>=0 && index<count) {
-  const s_gui_scoreboard_player_row *row=&rows[index];
+ if(index>=0 && index<m_player_count) {
+  const s_gui_scoreboard_player_row *row=&m_players[index];
   switch(column) {
    case _scoreboard_column_name: string->set(row->text_2a); result=true; break;
    case _scoreboard_column_service_tag: string->set(row->text_8a); result=true; break;
@@ -255,8 +255,8 @@ bool c_gui_scoreboard_data::get_text_value(long index, long column, c_static_wch
 
 bool c_gui_scoreboard_data::get_player_appearance(long element_handle, s_player_appearance *appearance) {
  bool result = false;
- if (element_handle >= 0 && element_handle < count) {
-  const s_gui_scoreboard_player_row *row = &rows[element_handle];
+ if (element_handle >= 0 && element_handle < m_player_count) {
+  const s_gui_scoreboard_player_row *row = &m_players[element_handle];
   if (row->type == 0) {
    *appearance = row->appearance;
    result = true;
@@ -340,7 +340,7 @@ void c_gui_screen_scoreboard::initialize_datasource()
     c_gui_screen_widget::initialize_datasource();
     c_gui_scoreboard_data *child = new (static_cast<const char *>(0), 0, _ui_allocation_marker_dummy) c_gui_scoreboard_data(get_driving_controller());
     if (child) {
-        memset(child->rows, 0, sizeof(child->rows));
+        memset(child->m_players, 0, sizeof(child->m_players));
         if (child->initialize(_string_id_scoreboard)) {
             add_datasource(child);
         } else {
@@ -531,12 +531,12 @@ void c_gui_screen_scoreboard::update_score_message()
     int user_index;
     if (this->get_driving_controller() != k_any_controller) {
         long controller_index = this->get_any_responding_controller();
-        user_index = g_controller_globals.controllers[controller_index].user_index;
+        user_index = g_controller_globals.controllers[controller_index].m_user_index;
         if (user_index == -1)
             return;
     } else {
         for (long controller = 0; controller < 4; controller++) {
-            user_index = g_controller_globals.controllers[controller].user_index;
+            user_index = g_controller_globals.controllers[controller].m_user_index;
             if (user_index != -1)
                 break;
         }
@@ -561,7 +561,7 @@ void c_gui_screen_scoreboard::show_scoreboard(e_controller_index controller_inde
         if (controller_index == k_any_controller) {
             single_window = true;
         } else {
-            short user_index = g_controller_globals.controllers[controller_index].user_index;
+            short user_index = g_controller_globals.controllers[controller_index].m_user_index;
             if (user_index != -1) {
                 long window_count = 0;
                 long player_window_count = 0;
@@ -673,7 +673,7 @@ extern "C" bool gui_screen_scoreboard_should_show_round_score(c_gui_screen_score
 {
     bool show = gui_screen_scoreboard_has_multiple_rounds() && gui_screen_scoreboard_should_show_score(mode);
     if ((unsigned long)controller <= 3) {
-        short user_index = g_controller_globals.controllers[controller].user_index;
+        short user_index = g_controller_globals.controllers[controller].m_user_index;
         if (user_index != -1) {
             long window_count = 0;
             long player_window_count = 0;
@@ -1006,7 +1006,7 @@ c_gui_scoreboard_data::e_voice_talking_state c_gui_scoreboard_data::get_voice_fo
         bool audible;
         {
             c_gui_scoreboard_data *self = this;
-            audible = gui_screen_scoreboard_voice_can_communicate(self->m_driving_controler, player_index);
+            audible = gui_screen_scoreboard_voice_can_communicate(self->m_driving_controller, player_index);
         }
         if (audible) {
             if (gui_screen_scoreboard_voice_private_chat(player_index))
@@ -1015,7 +1015,7 @@ c_gui_scoreboard_data::e_voice_talking_state c_gui_scoreboard_data::get_voice_fo
                 if (state == _voice_none)
                     state = (voice_player_is_talking(player_index) ? _voice_talking : _voice_state_has_voice);
                 c_gui_scoreboard_data *self = this;
-                e_controller_index const &controller = self->m_driving_controler;
+                e_controller_index const &controller = self->m_driving_controller;
                 if (controller == k_any_controller && voice_any_local_player_muting(player_index))
                     state = _voice_muted;
                 else if (controller >= 0 && controller < 4) {
@@ -1207,8 +1207,8 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool teams, bool round)
     c_static_wchar_string<256> score_string(L" ");
     c_static_wchar_string<256> round_score_string(L" ");
 
-    count = 0;
-    memset(rows, 0, sizeof(rows));
+    m_player_count = 0;
+    memset(m_players, 0, sizeof(m_players));
 
     if (teams) {
         for (long session_player_index = 0; session_player_index < 16; ++session_player_index) {
@@ -1370,9 +1370,9 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool teams, bool round)
     }
 
     if (teams)
-        qsort(rows, count, sizeof(rows[0]), (int (*)(const void *, const void *))gui_scoreboard_data_compare_names);
+        qsort(m_players, m_player_count, sizeof(m_players[0]), (int (*)(const void *, const void *))gui_scoreboard_data_compare_names);
     else
-        qsort(rows, count, sizeof(rows[0]), scoreboard_sort_proc);
+        qsort(m_players, m_player_count, sizeof(m_players[0]), scoreboard_sort_proc);
 }
 
 // @address 0x4a5698 ?update@c_gui_scoreboard_data@@UAAXXZ

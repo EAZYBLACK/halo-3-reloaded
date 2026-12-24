@@ -119,7 +119,7 @@ static __forceinline void set_all_controller_teams(long (&teams)[8], const long 
 static __forceinline s_territories_globals *territories_globals()
 {
     // match: 0x306f50: the member accessor adds an inline this copy that reverses the indexed add.
-    return (s_territories_globals *)game_engine_globals->variant_globals;
+    return (s_territories_globals *)game_engine_globals->multiplayer_globals_storage;
 }
 static __forceinline const c_game_variant *territories_game_variant_get()
 {
@@ -605,7 +605,7 @@ float blink(float minimum, float maximum, float frequency)
 
 static __forceinline e_game_team territories_game_engine_team_designator_to_team_index(e_multiplayer_team_designator designator)
 {
-    return (e_game_team)game_engine_globals->team_mapping[designator];
+    return (e_game_team)game_engine_globals->team_designator_to_team_index[designator];
 }
 
 static __forceinline void territories_game_engine_get_team_color(e_game_team team_index, real_rgb_color *color)
@@ -656,8 +656,8 @@ void capture_territory(long territory_index, e_multiplayer_team_designator team_
     bool create_flag = true;
     if (territory->team_designator != 8)
     {
-        adjust_statborg_team_stat((e_game_team)game_engine_globals->team_mapping[territory->team_designator], _statborg_entry_score, -1, 6);
-        adjust_statborg_team_stat((e_game_team)game_engine_globals->team_mapping[territory->team_designator], _statborg_entry_territories_owned, -1, 44);
+        adjust_statborg_team_stat((e_game_team)game_engine_globals->team_designator_to_team_index[territory->team_designator], _statborg_entry_score, -1, 6);
+        adjust_statborg_team_stat((e_game_team)game_engine_globals->team_designator_to_team_index[territory->team_designator], _statborg_entry_territories_owned, -1, 44);
         event1.cause_team_index = -1;
         event1.effect_team_index = -1;
         event1.territory_index = -1;
@@ -668,15 +668,15 @@ void capture_territory(long territory_index, e_multiplayer_team_designator team_
         event1.cause_player_index = -1;
         event1.effect_player_index = -1;
         event1.event_quantity = 0;
-        event1.effect_team_index = game_engine_globals->team_mapping[territory->team_designator];
-        event1.cause_team_index = game_engine_globals->team_mapping[team_designator];
+        event1.effect_team_index = game_engine_globals->team_designator_to_team_index[territory->team_designator];
+        event1.cause_team_index = game_engine_globals->team_designator_to_team_index[team_designator];
         event1.territory_index = (short)territory_index;
         game_engine_send_event(&event1);
         create_flag = false;
     }
-    adjust_statborg_team_stat((e_game_team)game_engine_globals->team_mapping[team_designator], _statborg_entry_score, 1, 6);
-    adjust_statborg_team_stat((e_game_team)game_engine_globals->team_mapping[team_designator], _statborg_entry_territories_owned, 1, 44);
-    adjust_statborg_team_stat((e_game_team)game_engine_globals->team_mapping[team_designator], _statborg_entry_territories_captures, 1, 45);
+    adjust_statborg_team_stat((e_game_team)game_engine_globals->team_designator_to_team_index[team_designator], _statborg_entry_score, 1, 6);
+    adjust_statborg_team_stat((e_game_team)game_engine_globals->team_designator_to_team_index[team_designator], _statborg_entry_territories_owned, 1, 44);
+    adjust_statborg_team_stat((e_game_team)game_engine_globals->team_designator_to_team_index[team_designator], _statborg_entry_territories_captures, 1, 45);
     event2.cause_team_index = -1;
     event2.event_type = 9;
     event2.event = 1;
@@ -687,9 +687,9 @@ void capture_territory(long territory_index, e_multiplayer_team_designator team_
     event2.effect_team_index = -1;
     event2.event_quantity = 0;
     event2.territory_index = -1;
-    event2.cause_team_index = game_engine_globals->team_mapping[team_designator];
+    event2.cause_team_index = game_engine_globals->team_designator_to_team_index[team_designator];
     if (territory->team_designator != 8)
-        event2.effect_team_index = game_engine_globals->team_mapping[territory->team_designator];
+        event2.effect_team_index = game_engine_globals->team_designator_to_team_index[territory->team_designator];
     event2.territory_index = (short)territory_index;
     game_engine_send_event(&event2);
     territory->team_designator = team_designator;
@@ -724,7 +724,7 @@ void capture_territory(long territory_index, e_multiplayer_team_designator team_
             event3.effect_team_index = -1;
             event3.event_quantity = 0;
             event3.territory_index = -1;
-            event3.cause_team_index = game_engine_globals->team_mapping[team_designator];
+            event3.cause_team_index = game_engine_globals->team_designator_to_team_index[team_designator];
             event3.territory_index = (short)territory_index;
             game_engine_send_event(&event3);
         }
@@ -765,7 +765,7 @@ void capture_territory(long territory_index, e_multiplayer_team_designator team_
                             simulation_action_game_engine_player_update((short)iterator.get_index(), 0x200);
                         }
                         player->respawn_timer = 0;
-                        player->respawn_seconds = 0;
+                        player->respawn_timer_seconds = 0;
                         simulation_action_game_engine_player_update((short)iterator.get_index(), 0x800);
                     }
                 }
@@ -1017,14 +1017,14 @@ static __forceinline long territories_game_engine_get_game_object_definition_ind
 long create_territory_flag(long territory_index)
 {
     s_game_engine_globals *engine_globals = game_engine_globals;
-    e_game_team team_index = (e_game_team)engine_globals->team_mapping[engine_globals->territories().areas[territory_index].team_designator];
+    e_game_team team_index = (e_game_team)engine_globals->team_designator_to_team_index[engine_globals->territories().areas[territory_index].team_designator];
     object_placement_data placement;
     object_placement_data_new(&placement, territories_game_engine_get_game_object_definition_index(3), -1, 0);
     placement.parent_object_index = engine_globals->territories().areas[territory_index].get_object_index();
     placement.parent_marker = 0x40004;
     placement.child_marker = 0x40004;
     placement.change_color_override_mask = 1;
-    territories_game_engine_get_team_color(team_index, &placement.change_colors[0]);
+    territories_game_engine_get_team_color(team_index, &placement.change_color_overrides[0]);
     long object_index = object_new(&placement);
     if (object_index != -1)
     {
@@ -1258,13 +1258,13 @@ bool c_territories_engine::should_end_round(long *winner) const
             if (team_designator != 8)
             {
                 if (best_team == 8 ||
-                    statborg->get_team_stat(game_engine_globals->team_mapping[team_designator], 0) >
-                        statborg->get_team_stat(game_engine_globals->team_mapping[best_team], 0))
+                    statborg->get_team_stat(game_engine_globals->team_designator_to_team_index[team_designator], 0) >
+                        statborg->get_team_stat(game_engine_globals->team_designator_to_team_index[best_team], 0))
                     best_team = team_designator;
             }
         }
         if (winner)
-            *winner = game_engine_globals->team_mapping[best_team];
+            *winner = game_engine_globals->team_designator_to_team_index[best_team];
     }
     return result;
 }

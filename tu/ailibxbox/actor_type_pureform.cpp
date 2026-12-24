@@ -432,7 +432,7 @@ static __forceinline void actor_type_pureform_squad_actor_iterator_new(squad_act
         iterator->index = -1;
         iterator->active_only = active_only;
         if (squad_index == -1) {
-            iterator->next_index = ai_globals->first_actor_index;
+            iterator->next_index = ai_globals->first_squadless_actor_index;
         } else {
             squad_datum *squad = datum_get<squad_datum>(squad_data, squad_index);
             iterator->next_index = squad->first_actor_index;
@@ -611,7 +611,7 @@ bool pureform_pathfind_to_firing_position(long actor_index, e_pureform pureform,
                 if (use_former_position) {
                     if (!fp_ref_equals(actor->current_position_index, FP_REF_NONE)) {
                         context.former_position_valid = true;
-                        context.former_strongly = true;
+                        context.former_position_prefer_strongly = true;
                         context.former_position_index = actor->current_position_index;
                     }
                 }
@@ -698,7 +698,7 @@ bool actor_handle_morph(long actor_index, long object_index, long character_inde
         object_placement_data_new(&placement, tag_definition->unit.index, -1, 0);
         object_get_origin(object_index, &placement.position);
         object_get_orientation(object_index, &placement.forward, &placement.up);
-        placement.model_variant_index = 0;
+        placement.variant_name = 0;
         ai_object_match_change_colors(object_index, &placement);
         new_object = object_new(&placement);
     }

@@ -241,7 +241,7 @@ void c_network_connection::retire_incoming_packets()
         {
             long sequence_number = m_incoming_window.oldest_sequence_number();
             s_connection_incoming_packet *packet = connection_incoming_packet(this, sequence_number);
-            if (packet->data & 1) m_incoming_window.close(sequence_number);
+            if (packet->flags & 1) m_incoming_window.close(sequence_number);
             else break;
         }
     }
@@ -321,7 +321,7 @@ bool c_network_connection::write_to_packet(long packet_sequence_number, c_bitstr
             for (long sequence_number = latest_sequence_number; sequence_number > m_incoming_window.trailing_edge(); sequence_number--)
             {
                 s_connection_incoming_packet *incoming_packet = get_incoming_packet(sequence_number);
-                if (!(incoming_packet->data & 1))
+                if (!(incoming_packet->flags & 1))
                 {
                     long packet_offset = latest_sequence_number - sequence_number;
                     bitmask |= 1 << packet_offset;
@@ -353,7 +353,7 @@ bool c_network_connection::write_to_packet(long packet_sequence_number, c_bitstr
             packet->write_bool("bit2", false);
             packet->write_integer("window-size", m_incoming_window.current_size() - 1, 7);
             for (long sequence_number = latest_sequence_number; sequence_number > m_incoming_window.trailing_edge(); sequence_number--)
-                packet->write_bool("bitmask", !(get_incoming_packet(sequence_number)->data & 1));
+                packet->write_bool("bitmask", !(get_incoming_packet(sequence_number)->flags & 1));
         }
     }
     else
@@ -439,8 +439,8 @@ void c_network_connection::notify_packet_received(long incoming_packet_sequence_
             memset(packet, 0, sizeof(*packet));
         }
         s_connection_incoming_packet *packet = get_incoming_packet(incoming_packet_sequence_number);
-        if (!(packet->data & 1))
-            packet->data |= 1;
+        if (!(packet->flags & 1))
+            packet->flags |= 1;
     }
 }
 e_network_read_result c_network_connection::read_from_packet(long *packet_sequence_number, c_bitstream *packet)

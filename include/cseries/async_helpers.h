@@ -27,14 +27,14 @@ class c_synchronized_long;
 // a 256-byte path, directory flag at +0x100, completion pointer at +0x104.
 struct s_delete_file_task
 {
-    char path[256];
+    char file_name[256];
     bool is_directory;
-    c_synchronized_long *success_out;
+    c_synchronized_long *success;
 };
 
 struct s_font_loading_task
 {
-    s_font_cache_file *file;
+    s_font_cache_file *loading_state;
 };
 
 struct s_work_item_transfer_task {
@@ -220,7 +220,7 @@ typedef char s_async_task_size[(sizeof(void *) != 4 || ((sizeof(s_async_task) ==
 #if defined(_XBOX)
 typedef char s_delete_file_task_size[(sizeof(void *) != 4 || ((sizeof(s_delete_file_task) == 0x108) )) ? 1 : -1];
 typedef char s_delete_file_task_directory_offset[(offsetof(s_delete_file_task, is_directory) == 0x100) ? 1 : -1];
-typedef char s_delete_file_task_success_offset[(sizeof(void *) != 4 || ((offsetof(s_delete_file_task, success_out) == 0x104) )) ? 1 : -1];
+typedef char s_delete_file_task_success_offset[(sizeof(void *) != 4 || ((offsetof(s_delete_file_task, success) == 0x104) )) ? 1 : -1];
 typedef char s_async_callback_task_size[(sizeof(void *) != 4 || ((sizeof(s_async_callback_task) == 8) )) ? 1 : -1];
 typedef char s_async_callback_task_handle_offset[(offsetof(s_async_callback_task, handle) == 0) ? 1 : -1];
 typedef char s_async_callback_task_file_size_out_offset[(sizeof(void *) != 4 || ((offsetof(s_async_callback_task, file_size_out) == 4) )) ? 1 : -1];

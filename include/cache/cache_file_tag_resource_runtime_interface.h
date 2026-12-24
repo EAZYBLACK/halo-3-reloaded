@@ -225,25 +225,25 @@ public:
         __forceinline void initialize_for_new_map(tag_header *header, long zone_tag_index, c_wrapped_array<s_cache_file_resource_runtime_data_new> runtime_data,
             bool streaming, s_cache_file_resource_element_set *element_set)
         {
-            m_header = header;
-            m_resource_gestalt_index = zone_tag_index;
-            m_data = runtime_data;
-            m_streaming = streaming;
+            m_tags_header = header;
+            m_cache_file_resource_gestalt_index = zone_tag_index;
+            m_resource_runtime_data = runtime_data;
+            m_cache_streaming_data = streaming;
             m_file_location_table = element_set;
         }
         __forceinline void dispose_from_old_map()
         {
-            m_streaming = false;
-            m_data.set_elements(NULL, 0);
-            m_resource_gestalt_index = -1;
+            m_cache_streaming_data = false;
+            m_resource_runtime_data.set_elements(NULL, 0);
+            m_cache_file_resource_gestalt_index = -1;
         }
 
     private:
         __forceinline const s_cache_file_tag_resource_data *get_entry(long resource_handle) const;
-        tag_header *m_header;
-        long m_resource_gestalt_index;
-        c_wrapped_array<s_cache_file_resource_runtime_data_new> m_data;
-        bool m_streaming;
+        tag_header *m_tags_header;
+        long m_cache_file_resource_gestalt_index;
+        c_wrapped_array<s_cache_file_resource_runtime_data_new> m_resource_runtime_data;
+        bool m_cache_streaming_data;
         s_cache_file_resource_element_set *m_file_location_table;
     };
 
@@ -251,27 +251,27 @@ public:
         c_wrapped_array<const s_cache_file_tag_resource_vtable *> vtables, s_cache_file_tag_resource_codec_resolver *resolver);
     __forceinline s_resource_access_cookie *unlock_for_render_access();
     void commit_active_zones();
-    __forceinline c_tag_resource_cache_new *get_resource_cache() { return &m_resource_cache.m_geometry_storage; }
+    __forceinline c_tag_resource_cache_new *get_resource_cache() { return &m_threaded_tag_resource_cache.m_geometry_storage; }
     void *m_runtime_interfaces[5];
-    tag_header *m_header;
+    tag_header *m_active_tags_header;
     long m_cache_file_resource_gestalt_index;
-    s_cache_file_tag_resource_zone_state m_zone_state;
+    s_cache_file_tag_resource_zone_state m_active_zone_state;
     s_cache_file_tag_resource_zone_names m_zone_names;
-    bool m_state_valid;
-    bool m_required_resource_state_changed;
-    bool m_active_resource_state_changed;
-    bool m_active_zone_changed;
-    s_cache_file_tag_resource_buffer m_listener_buffer;
-    c_tag_resource_cache_precompiled_predictor m_external_access;
+    bool m_loaded_any_resources;
+    bool m_dirty_active_resource_mask;
+    bool m_dirty_pending_resource_mask;
+    bool m_dirty_prefetch_map_state;
+    s_cache_file_tag_resource_buffer m_dynamic_resource_predictor;
+    c_tag_resource_cache_precompiled_predictor m_precomputed_resource_predictor;
     unsigned long m_required_resource_flags[1024];
     unsigned char m_active_resource_flags[4096];
     unsigned long m_active_tag_flags[625];
-    const s_cache_file_tag_resource_vtable *m_resource_vtables[16];
+    const s_cache_file_tag_resource_vtable *m_vtable_mapping[16];
     c_wrapped_array<s_cache_file_resource_runtime_data_new> m_resource_runtime_data;
-    c_basic_buffer<void> m_interop_buffer;
-    c_cache_file_tag_resource_datum_handler m_datum_handler;
-    c_cache_file_tag_resource_runtime_window_allocator_storage m_window_allocator;
-    c_basic_buffer<void> m_buffer;
+    c_basic_buffer<void> m_resource_interop_buffer;
+    c_cache_file_tag_resource_datum_handler m_resource_datum_handler;
+    c_cache_file_tag_resource_runtime_window_allocator_storage m_resource_location_handler;
+    c_basic_buffer<void> m_resource_storage_range;
     union {
         struct {
             c_basic_buffer<void> m_requested_buffer;
@@ -293,72 +293,72 @@ public:
             };
             struct { s_geometry_storage_member m_geometry_storage; };
         };
-    } m_resource_cache;
+    } m_threaded_tag_resource_cache;
     c_cache_file_tag_resource_runtime_listener_storage m_listener_storage;
-    c_basic_buffer<void> m_region;
-    s_cache_file_runtime_handle_stack m_handles;
+    c_basic_buffer<void> m_cache_file_resource_allocation_region;
+    s_cache_file_runtime_handle_stack m_shared_file_datum_indices;
     s_data_array *m_shared_file_handles;
-    c_wrapped_array<const s_cache_file_tag_resource_cursor_source_slot> m_shared_files;
+    c_wrapped_array<const s_cache_file_tag_resource_cursor_source_slot> m_file_location_table;
     c_wrapped_array<const long> m_shared_pages;
     c_wrapped_array<const long> m_shared_requests;
     s_data_array *m_runtime_locations;
     s_data_array *m_pending_locations;
-    s_cache_file_resource_element_set m_element_set;
-    long m_previous_game_mode;
-    s_cache_file_tag_resource_named_value m_first_cursor;
-    s_cache_file_tag_resource_named_value m_second_cursor;
-    s_cache_file_tag_resource_relocation_list m_relocations;
-    s_cache_file_tag_resource_page_state m_page_storage;
+    s_cache_file_resource_element_set m_uber_location_table;
+    long m_last_game_mode;
+    s_cache_file_tag_resource_named_value m_last_ui_prefetch_state;
+    s_cache_file_tag_resource_named_value m_last_game_prefetch_state;
+    s_cache_file_tag_resource_relocation_list m_rollover_table;
+    s_cache_file_tag_resource_page_state m_codec_service;
     s_cache_file_tag_resource_page_request m_page_cursor;
     c_cache_file_resource_optional_cache_backend m_file_slots;
-    long m_game_mode;
-    bool m_streaming_enabled;
-    bool m_locked;
+    long m_active_game_mode;
+    bool m_cache_streaming_data;
+    bool m_cache_pages_for_next_map;
 };
 
 #ifndef HALO3_64BIT
 #pragma pack(pop)
 #endif
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_external_access) == 0x270, runtime_external_access_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_precomputed_resource_predictor) == 0x270, runtime_external_access_offset);
 STATIC_ASSERT_ABI32(sizeof(c_tag_resource_cache_precompiled_predictor) == 0x28024, runtime_external_access_size);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_required_resource_flags) == 0x28294, runtime_required_flags_offset);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_cache_file_resource_gestalt_index) == 0x28, runtime_manager_gestalt_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_resource_cache.m_cache) == 0x2ad00, runtime_manager_cache_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_threaded_tag_resource_cache.m_cache) == 0x2ad00, runtime_manager_cache_offset);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_resource_runtime_data) == 0x2ac98, runtime_manager_runtime_data_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_interop_buffer) == 0x2aca0, runtime_manager_interop_buffer_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_datum_handler) == 0x2aca8, runtime_manager_datum_handler_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_window_allocator) == 0x2acc4,
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_resource_interop_buffer) == 0x2aca0, runtime_manager_interop_buffer_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_resource_datum_handler) == 0x2aca8, runtime_manager_datum_handler_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_resource_location_handler) == 0x2acc4,
     runtime_manager_window_allocator_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_buffer) == 0x2accc, runtime_manager_buffer_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_resource_cache.m_render_access) == 0x2b020, runtime_manager_render_access_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_resource_storage_range) == 0x2accc, runtime_manager_buffer_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_threaded_tag_resource_cache.m_render_access) == 0x2b020, runtime_manager_render_access_offset);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_listener_storage) == 0x2b0a0, runtime_manager_listener_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_region) == 0x2b0b4, runtime_manager_region_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_relocations) == 0x2b30c, runtime_manager_relocations_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_page_storage) == 0x8b31c, runtime_manager_page_storage_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_cache_file_resource_allocation_region) == 0x2b0b4, runtime_manager_region_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_rollover_table) == 0x2b30c, runtime_manager_relocations_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_codec_service) == 0x8b31c, runtime_manager_page_storage_offset);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_map_initialized) == 0x2acec, runtime_map_initialized_offset);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_locked_window) == 0x2acf0, runtime_locked_window_offset);
 STATIC_ASSERT(sizeof(s_cache_file_tag_resource_zone_state) == 0x24, runtime_zone_state_size);
 STATIC_ASSERT(sizeof(s_cache_file_tag_resource_zone_names) == 0x20c, runtime_zone_names_size);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_zone_state) == 0x2c, runtime_zone_state_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_active_zone_state) == 0x2c, runtime_zone_state_offset);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_zone_names) == 0x50, runtime_zone_names_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_state_valid) == 0x25c, runtime_zone_valid_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_required_resource_state_changed) == 0x25d,
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_loaded_any_resources) == 0x25c, runtime_zone_valid_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_dirty_active_resource_mask) == 0x25d,
     runtime_required_resource_state_changed_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_active_resource_state_changed) == 0x25e,
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_dirty_pending_resource_mask) == 0x25e,
     runtime_active_resource_state_changed_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_active_zone_changed) == 0x25f,
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_dirty_prefetch_map_state) == 0x25f,
     runtime_active_zone_changed_offset);
 STATIC_ASSERT_ABI32(
-    offsetof(c_cache_file_tag_resource_runtime_manager, m_resource_cache.m_geometry_storage) == 0x2ad00, runtime_manager_geometry_storage_offset);
+    offsetof(c_cache_file_tag_resource_runtime_manager, m_threaded_tag_resource_cache.m_geometry_storage) == 0x2ad00, runtime_manager_geometry_storage_offset);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_listener_storage.m_second) == 0x2b0ac,
     runtime_manager_remaining_geometry_buffer_offset);
 STATIC_ASSERT(offsetof(s_cache_file_tag_resource_zone_names, m_first) == 4, runtime_zone_names_first_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_first_cursor) == 0x2b104, runtime_manager_first_cursor_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_second_cursor) == 0x2b208, runtime_manager_second_cursor_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_last_ui_prefetch_state) == 0x2b104, runtime_manager_first_cursor_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_last_game_prefetch_state) == 0x2b208, runtime_manager_second_cursor_offset);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_result_buffer) == 0x2acdc, runtime_manager_result_buffer_offset);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_file_slots) == 0x8b58c, runtime_manager_file_slots_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_game_mode) == 0x8b618, runtime_manager_game_mode_offset);
-STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_locked) == 0x8b61d, runtime_manager_locked_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_active_game_mode) == 0x8b618, runtime_manager_game_mode_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_cache_pages_for_next_map) == 0x8b61d, runtime_manager_locked_offset);
 
 
 

@@ -211,15 +211,15 @@ bool director_dispose_controller_screen(c_director *director)
 // 0x2026e0
 void c_camera::set_target(long target)
 {
-    m_target = target;
+    m_target_object_index = target;
 }
 
 // @address 0x2a9df8 ?handle_deleted_object@c_camera@@UAAXJ@Z
 void c_camera::handle_deleted_object(long object_index)
 {
-    if (m_target == object_index)
+    if (m_target_object_index == object_index)
     {
-        m_target = -1;
+        m_target_object_index = -1;
     }
 }
 
@@ -444,9 +444,9 @@ __forceinline c_authored_camera::c_authored_camera() :
     m_last_update_first_person(false)
 {
     m_camera.m_field_of_view = k_real_zero_storage;
-    m_camera.m_target = -1;
-    m_camera.m_camera_flags.clear();
-    m_camera.m_camera_state = 0;
+    m_camera.m_target_object_index = -1;
+    m_camera.m_base_camera_flags.clear();
+    m_camera.m_move_instant_ticks = 0;
     s_director_zero_facing zero;
     zero.facing.yaw = k_real_zero_storage;
     zero.facing.pitch = k_real_zero_storage;
@@ -786,11 +786,11 @@ long g_director_watched_players[4];
 extern "C" void director_set_watched_player(c_director *director, long player_index)
 {
     long user_index = director->m_user_index;
-    director->watched_player_index = player_index;
+    director->m_watched_player_index = player_index;
     if (player_index != -1) {
         if (game_is_playback())
             player_mapping_attach_output_user(user_index, player_index);
-        g_director_watched_players[user_index] = director->watched_player_index;
+        g_director_watched_players[user_index] = director->m_watched_player_index;
     }
 }
 
@@ -948,7 +948,7 @@ void cinematic_object_create_cinematic_anchor(const char *name, long flag_index)
         scenario_cutscene_flag *flag = &global_scenario->cutscene_flags[flag_index];
         s_game_globals *globals =
             (s_game_globals *)global_tag_instances[datum_index_to_absolute_index(global_scenario_game_globals_index)].definition;
-        s_tag_reference *camera = globals->cinematic_camera.s_tag_block::count ? (s_tag_reference *)globals->cinematic_camera.address : 0;
+        s_tag_reference *camera = globals->cinematics_globals.s_tag_block::count ? (s_tag_reference *)globals->cinematics_globals.address : 0;
         long object_index = cinematic_object_create(name, 0, camera->index, (e_scene_object_type)'scen');
         if (object_index != -1 && cinematic_new_object_entry(object_index)->object_index != -1) {
             real_vector3d forward;
@@ -975,7 +975,7 @@ void c_observer_director::select_fallback_target()
 // @address 0x293788 ?select_fallback_target@c_saved_film_director@@UAAXXZ
 void c_saved_film_director::select_fallback_target()
 {
-    long player_index = watched_player_index;
+    long player_index = m_watched_player_index;
     get_saved_film_recorder_player_index(m_user_index, &player_index);
     if (player_index != -1)
     {
@@ -1026,7 +1026,7 @@ extern "C" bool get_saved_film_recorder_player_index(long user_index, long *out_
                     game_options *options = &game_globals->options;
                     // match: 0x293940: pinned intermediate keeps the two-step address form
                     __assume(options != 0);
-                    const s_machine_identifier *local_machine = &options->local_machine;
+                    const s_machine_identifier *local_machine = &options->machines.local_machine;
                     do {
                         memcpy(&machine, local_machine, sizeof(machine));
                         player_datum *player = player_get(player_iterator.m_iterator.index);
@@ -1047,7 +1047,7 @@ extern "C" bool get_saved_film_recorder_player_index(long user_index, long *out_
             game_options *options = &game_globals->options;
             // match: 0x293940: pinned intermediate keeps the two-step address form
             __assume(options != 0);
-            const s_machine_identifier *local_machine = &options->local_machine;
+            const s_machine_identifier *local_machine = &options->machines.local_machine;
             do {
                 memcpy(&machine, local_machine, sizeof(machine));
                 player_datum *player = player_get(player_iterator.m_iterator.index);
@@ -1115,12 +1115,12 @@ void c_director::update(float dt)
     c_camera *camera = (c_camera *)&this->m_camera;
     (void)camera->get_target();
     ((c_camera *)&this->m_camera)->update(m_user_index, dt, &command);
-    if (camera->m_camera_flags.test(0)) {
+    if (camera->m_base_camera_flags.test(0)) {
         command.timer = 0.0f;
-        if (--camera->m_camera_state == 0)
-            camera->m_camera_flags.set(0, false);
+        if (--camera->m_move_instant_ticks == 0)
+            camera->m_base_camera_flags.set(0, false);
     }
-    if (watched_player_index == -1) {
+    if (m_watched_player_index == -1) {
         long player_index = g_director_watched_players[m_user_index];
         if (player_index != -1) {
             void *player = datum_try_and_get((struct s_data_array *)*(void **)&player_data, player_index);
@@ -1128,7 +1128,7 @@ void c_director::update(float dt)
                 director_set_watched_player(this, player_index);
         }
     }
-    if (watched_player_index == -1) {
+    if (m_watched_player_index == -1) {
         long player_index = -1;
         if (m_user_index != -1)
             player_index = ((s_player_mapping_globals *)*(void **)&player_mapping_globals)->output_user_player_mapping[m_user_index];
@@ -1249,7 +1249,7 @@ extern "C" void director_draw_fade_and_camera_debug(void)
         }
         bounds.y0 += 80;
         draw_string.m_font_id = _large_body_font;
-        draw_string.m_font_header = font_get_header(_large_body_font);
+        draw_string.m_styled_font_header = font_get_header(_large_body_font);
         draw_string.m_style = _text_style_plain;
         draw_string.m_justification = _text_justification_left;
         ((c_draw_string *)&draw_string)->set_bounds(&bounds);

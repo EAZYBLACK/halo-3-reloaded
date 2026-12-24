@@ -232,7 +232,7 @@ struct s_transparent_sort_workspace {
     unsigned short after_back[c_transparency_renderer::k_maximum_transparent_count];
     unsigned short after_front_count, after_back_count;
 };
-typedef char render_view_zoom_offset[(offsetof(s_player_control_globals, states) + offsetof(s_player_control_state, action) + offsetof(control,
+typedef char render_view_zoom_offset[(offsetof(s_player_control_globals, output_state) + offsetof(s_player_control_state, action) + offsetof(control,
     zoom) == 0x3ea) ? 1 : -1];
 
 // @address 0x162680 particle_system_begin_view
@@ -424,9 +424,9 @@ float camera_fx_values_get_render_exposure(c_camera_fx_values *camera_fx_values)
     float blend = camera_fx_globals->current_b;
     double power = pow(2.0,
         (double)((1.0f - blend) * camera_fx_values->current + camera_fx_globals->current_a * blend + camera_fx_globals->exposure_offset +
-            camera_fx_values->exposure_boost + g_postprocess_exposure_offset));
+            camera_fx_values->m_exposure_boost + g_postprocess_exposure_offset));
     float scale = (float)power;
-    return c_screen_postprocess::x_editable_settings.tone_curve_white_point * scale * 0.66943294f;
+    return c_screen_postprocess::x_editable_settings.m_tone_curve_white_point * scale * 0.66943294f;
 }
 
 // @address 0x1891b8 ?setup_targets_static_lighting@c_rasterizer@@SAXMM_NM0@Z
@@ -527,7 +527,7 @@ float render_player_view_compute_exposure_multiplier(c_camera_fx_values *camera_
 {
     float blend = camera_fx_globals->current_b;
     float exposure = (1.0f - blend) * camera_fx_values->current + camera_fx_globals->current_a * blend + camera_fx_globals->exposure_offset;
-    return (float)pow(2.0, (double)(camera_fx_values->exposure_result - exposure));
+    return (float)pow(2.0, (double)(camera_fx_values->m_self_illum_exposure - exposure));
 }
 
 void __tls_set_g_render_texture_camera_globals_allocator(void *allocator)
@@ -700,9 +700,9 @@ extern "C" c_render_surface *render_texture_slot_get_surface(const c_render_surf
 
 static __forceinline void render_player_view_structure_reset()
 {
-    g_render_structure_globals.current_a = 0;
-    g_render_structure_globals.current_b = 0;
-    g_render_structure_globals.depth = -1;
+    g_render_structure_globals.render_cluster_part_count = 0;
+    g_render_structure_globals.render_instance_part_count = 0;
+    g_render_structure_globals.marker_index = -1;
     g_cluster_sorted_order.m_count = 0;
     g_render_structure_globals.stack_b[5] = -1;
     g_render_structure_globals.cached_definition_index = -1;
@@ -710,31 +710,31 @@ static __forceinline void render_player_view_structure_reset()
 }
 static __forceinline void render_player_view_structure_push()
 {
-    ++g_render_structure_globals.depth;
-    g_render_structure_globals.cluster_markers[g_render_structure_globals.depth] = g_render_structure_globals.current_a;
-    g_render_structure_globals.instance_markers[g_render_structure_globals.depth] = g_render_structure_globals.current_b;
+    ++g_render_structure_globals.marker_index;
+    g_render_structure_globals.cluster_markers[g_render_structure_globals.marker_index] = g_render_structure_globals.render_cluster_part_count;
+    g_render_structure_globals.instance_markers[g_render_structure_globals.marker_index] = g_render_structure_globals.render_instance_part_count;
 }
 static __forceinline void render_object_markers_reset()
 {
     s_render_object_globals *g = g_render_object_globals;
-    g->current_a = 0;
-    g->current_b = 0;
-    g->marker = -1;
-    g->active = false;
+    g->object_render_context_count = 0;
+    g->total_context_mesh_part_count = 0;
+    g->marker_index = -1;
+    g->currently_adding_to_context = false;
 }
 static __forceinline void render_player_view_object_push()
 {
     s_render_object_globals *g = g_render_object_globals;
-    ++g->marker;
-    g->stack_a[g->marker] = g->current_a;
-    g->stack_b[g->marker] = g->current_b;
+    ++g->marker_index;
+    g->object_render_context_starting_index[g->marker_index] = g->object_render_context_count;
+    g->context_mesh_part_starting_index[g->marker_index] = g->total_context_mesh_part_count;
 }
 static __forceinline void render_player_view_object_pop()
 {
     s_render_object_globals *g = g_render_object_globals;
-    --g->marker;
-    g->current_a = g->stack_a[g->marker + 1];
-    g->current_b = g->stack_b[g->marker + 1];
+    --g->marker_index;
+    g->object_render_context_count = g->object_render_context_starting_index[g->marker_index + 1];
+    g->total_context_mesh_part_count = g->context_mesh_part_starting_index[g->marker_index + 1];
 }
 
 
@@ -836,8 +836,8 @@ extern "C" void player_view_draw_static_lighting_composite(const c_player_view *
         D3DDevice_FlushHiZStencil(g_rasterizer_device, D3DFHZS_SYNCHRONOUS);
         rasterizer_rebuild_hierarchical_z_buffer();
     }
-    bool hdr_alpha_blend = c_screen_postprocess::x_editable_settings.enabled || rasterizer_tiling_get_state()->enabled;
-    c_rasterizer::setup_targets_static_lighting(params->exposure, params->exposure_multiplier, hdr_alpha_blend, c_camera_fx_values::g_HDR_target_stops, false);
+    bool hdr_alpha_blend = c_screen_postprocess::x_editable_settings.m_postprocess || rasterizer_tiling_get_state()->enabled;
+    c_rasterizer::setup_targets_static_lighting(params->m_render_exposure, params->m_illum_render_scale, hdr_alpha_blend, c_camera_fx_values::g_HDR_target_stops, false);
     ::c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)0);
 }
 
@@ -895,11 +895,11 @@ void c_player_view::setup_camera(long user, long count, long index, long control
     if (observer)
     {
         const render_player_view_observer_flags *const &source = &observer->flags;
-        render_player_view_observer_flags *const &destination = &observer_flags;
+        render_player_view_observer_flags *const &destination = &m_observer_depth_of_field;
         *destination = *source;
     }
     else
-        observer_flags.depth_of_field[0] = 0;
+        m_observer_depth_of_field.depth_of_field[0] = 0;
     real_rectangle2d bounds;
     render_camera_build_viewport_frustum_bounds(camera, &bounds);
     render_projection *projection = &rasterizer_projection;
@@ -911,7 +911,7 @@ void c_player_view::setup_camera(long user, long count, long index, long control
     window_index = index;
     view_index = controller;
     controller_index = controller_index_from_user_index(view_index);
-    camera_settings = &g_player_view_camera_settings[user];
+    m_window_game_state = &g_player_view_camera_settings[user];
 }
 // @address 0x17ad80 ?setup_camera_fx_parameters@c_player_view@@QAAXM@Z
 void c_player_view::setup_camera_fx_parameters(float value)
@@ -919,26 +919,26 @@ void c_player_view::setup_camera_fx_parameters(float value)
     struct scenario *scenario = global_scenario;
     const cache_file_tag_instance *instances = global_tag_instances;
     const c_camera_fx_settings *scenario_settings = 0;
-    if (scenario && scenario->camera_fx.index != -1)
-        scenario_settings = (const c_camera_fx_settings *)instances[DATUM_INDEX_TO_ABSOLUTE_INDEX(scenario->camera_fx.index)].definition;
+    if (scenario && scenario->camera_effects.index != -1)
+        scenario_settings = (const c_camera_fx_settings *)instances[DATUM_INDEX_TO_ABSOLUTE_INDEX(scenario->camera_effects.index)].definition;
     s_cluster_reference cluster;
     this->get_starting_cluster(&cluster);
     const structure_bsp *structure = (const structure_bsp *)instances[DATUM_INDEX_TO_ABSOLUTE_INDEX(
-        ((scenario_structure_bsp_reference *)scenario->structure_bsps.address)[cluster.bsp_index].structure_bsp.index)].definition;
+        ((scenario_structure_bsp_reference *)scenario->structure_bsp_references.address)[cluster.bsp_index].structure_bsp.index)].definition;
     short palette_index = ((structure_cluster *)structure->clusters.address)[cluster.cluster_index].camera_fx_index;
     const structure_camera_fx_palette_entry *palette = 0;
     if (palette_index != -1)
         palette = (const structure_camera_fx_palette_entry *)((const structure_camera_fx_palette_entry *)structure->camera_fx_palette.address + palette_index);
     const c_camera_fx_settings *game_settings = 0;
-    if (global_game_globals && global_game_globals->camera_fx.index != -1)
+    if (global_game_globals && global_game_globals->default_camera_fx_settings.index != -1)
         game_settings = (const c_camera_fx_settings *)instances[DATUM_INDEX_TO_ABSOLUTE_INDEX(
-            global_game_globals->camera_fx.index)].definition;
-    this->camera_settings->values.update(
-        (const c_camera_fx_settings *)this->camera_settings, palette, scenario_settings, game_settings, value);
-    float range = render_player_view_compute_exposure_multiplier(&this->camera_settings->values);
-    this->lights_view.exposure = camera_fx_globals->exposure_scale * range;
-    this->exposure = camera_fx_values_get_render_exposure(&this->camera_settings->values);
-    this->exposure_multiplier = render_player_view_compute_exposure_multiplier(&this->camera_settings->values);
+            global_game_globals->default_camera_fx_settings.index)].definition;
+    this->m_window_game_state->values.update(
+        (const c_camera_fx_settings *)this->m_window_game_state, palette, scenario_settings, game_settings, value);
+    float range = render_player_view_compute_exposure_multiplier(&this->m_window_game_state->values);
+    this->m_lights_view.exposure = camera_fx_globals->exposure_scale * range;
+    this->m_render_exposure = camera_fx_values_get_render_exposure(&this->m_window_game_state->values);
+    this->m_illum_render_scale = render_player_view_compute_exposure_multiplier(&this->m_window_game_state->values);
 }
 
 
@@ -1235,7 +1235,7 @@ extern "C" void player_view_render_first_person_albedo(c_first_person_view *firs
 extern "C" void atmosphere_fog_interface_set_atmosphere_constants_by_index(long atmosphere_index)
 {
     if (atmosphere_constants_index != atmosphere_index) {
-        long sky_index = global_scenario->sky_parameters.index;
+        long sky_index = global_scenario->global_atmosphere_settings.index;
         if (sky_index != -1) {
             const s_sky_atm_parameters_definition *definition =
                 (const s_sky_atm_parameters_definition *)tag_get('skya', sky_index);
@@ -1447,7 +1447,7 @@ bool render_lightmap_shadows_enabled = true;
 // @address 0x18be90 player_view_render_lightmap_shadows
 extern "C" void player_view_render_lightmap_shadows(c_player_view *p0)
 {
-    bool use_second = c_screen_postprocess::x_editable_settings.enabled || (rasterizer_tiling_get_state()->enabled != 0);
+    bool use_second = c_screen_postprocess::x_editable_settings.m_postprocess || (rasterizer_tiling_get_state()->enabled != 0);
     rasterizer_setup_targets_static_lighting_alpha_blend(use_second, true);
     if (render_lightmap_shadows_enabled)
     {
@@ -1461,9 +1461,9 @@ extern "C" void player_view_render_lightmap_shadows(c_player_view *p0)
                 first_person_unit_index = player_mapping_globals->output_user_unit_mapping[r];
             unit_index = first_person_unit_index;
             if (first_person_unit_index != -1)
-                lightmap_shadows_view_render_first_person(&p0->lightmap_shadows_view, first_person_unit_index, p0->user_index);
+                lightmap_shadows_view_render_first_person(&p0->m_lightmap_shadows_view, first_person_unit_index, p0->user_index);
         }
-        p0->lightmap_shadows_view.render(unit_index);
+        p0->m_lightmap_shadows_view.render(unit_index);
     }
     D3DDevice_FlushHiZStencil(g_rasterizer_device, static_cast<D3DFHZS_FLUSHTYPE>(0));
 }
@@ -1473,9 +1473,9 @@ void c_player_view::render_patchy_fog()
 {
     const render_camera *camera = get_rasterizer_camera();
     const render_projection *projection = get_rasterizer_projection();
-    patchy_fog.render_patchy_fog(&camera->position, &camera->forward, &camera->up, &camera->window_pixel_bounds,
+    m_patchy_fog.render_patchy_fog(&camera->position, &camera->forward, &camera->up, &camera->window_pixel_bounds,
         &camera->window_pixel_bounds, &projection->world_to_view, camera->z_near, projection->projection_matrix);
-    lights_view.submit_simple_light_draw_list_to_shader();
+    m_lights_view.submit_simple_light_draw_list_to_shader();
 }
 
 
@@ -1491,10 +1491,10 @@ void c_player_view::submit_attachments()
         ::c_object_renderer::submit_object_attachments(view, item->render_setup.object_index);
         item = c_visible_items::m_items.objects.list_iterator_next(&iterator);
     }
-    long object_count = c_visible_items::m_items.objects_to_render.count;
+    long object_count = c_visible_items::m_items.lights.count;
     for (long i = c_visible_items::get_light_starting_index(); i < object_count; ++i)
     {
-        long object = c_visible_items::m_items.objects_to_render.entries[i];
+        long object = c_visible_items::m_items.lights.entries[i];
         if (object != -1)
             light_submit_lens_flares(object, g_visibility_globals.collection_input->user_index);
     }
@@ -1925,16 +1925,16 @@ void c_player_view::render_first_person()
 {
     short zoom = -1;
     if (view_index != -1)
-        zoom = player_control_globals->states[view_index].action.zoom;
+        zoom = player_control_globals->output_state[view_index].action.zoom;
     if (zoom == -1)
     {
         g_render_first_person_active = true;
         c_visible_items::push_marker();
         render_player_view_object_push();
 
-        first_person_view.default_rasterizer_camera = &rasterizer_camera;
-        first_person_view.render_camera_state = render_camera_state;
-        first_person_view.rasterizer_camera = rasterizer_camera;
+        m_first_person_view.default_rasterizer_camera = &rasterizer_camera;
+        m_first_person_view.render_camera_state = render_camera_state;
+        m_first_person_view.rasterizer_camera = rasterizer_camera;
 
         long user = view_index;
         s_controllers *g = g_director_globals;
@@ -1945,8 +1945,8 @@ void c_player_view::render_first_person()
                 render_visibility_add_first_person_object_to_items(user, unit, true, true);
         }
         c_object_renderer::submit_visibility(8);
-        c_view::begin(&first_person_view);
-        c_first_person_view *first_person = &first_person_view;
+        c_view::begin(&m_first_person_view);
+        c_first_person_view *first_person = &m_first_person_view;
         render_player_view_setup_first_person_camera(first_person, true);
         c_object_renderer::render_albedo(0x500);
         render_player_view_setup_first_person_camera(first_person, false);
@@ -2158,7 +2158,7 @@ static __forceinline bool render_player_view_get_distortion_visible() { return g
 // @address 0x188928 player_view_submit_distortions
 extern "C" void player_view_submit_distortions(c_player_view *player_view)
 {
-    if (!render_player_view_get_distortion_active() || !c_screen_postprocess::x_editable_settings.enabled)
+    if (!render_player_view_get_distortion_active() || !c_screen_postprocess::x_editable_settings.m_postprocess)
         return;
     c_transparency_renderer::push_marker();
     long window_index = player_view->view_index;
@@ -2233,7 +2233,7 @@ void render_player_view_build_lighting(
 {
     lights->render_target0 = surface0;
     lights->render_target1 = surface1;
-    lights->user_index = user;
+    lights->m_user_index = user;
     lights->depth_stencil = surface2;
     render_lights_iterate_lights(lights, user, window, g_player_render_tuning.cpu_dynamic_light_max_count, true, false, lights->exposure,
         reinterpret_cast<void (*)(int, int, float, void *)>(&render_cpu_light_callback));
@@ -2270,12 +2270,12 @@ static __forceinline void render_player_view_submit_albedo_lights(c_lights_view 
 {
     c_lights_view *const *lights_ref = &lights;
     int constants[4];
-    constants[0] = (*lights_ref)->simple_light_count;
+    constants[0] = (*lights_ref)->m_simple_light_count;
     constants[1] = 0;
     constants[2] = 5;
     constants[3] = 0;
     g_rasterizer_device->SetVertexShaderConstantI(0, constants, 1);
-    if (lights->simple_light_count > 0)
+    if (lights->m_simple_light_count > 0)
     {
         render_player_view_set_vertex_shader_constant_owned(start_register, 80, lights->simple_light_data);
     }
@@ -2300,8 +2300,8 @@ bool c_player_view::render_albedo()
         g_rasterizer_device->SetShaderGPRAllocation(0, 75, 53);
         g_rasterizer_gpr_allocation = 5;
     }
-    rasterizer_setup_render_target_globals_with_exposure(exposure, exposure_multiplier, c_camera_fx_values::g_HDR_target_stops, false);
-    render_player_view_submit_albedo_lights(&lights_view, 16);
+    rasterizer_setup_render_target_globals_with_exposure(m_render_exposure, m_illum_render_scale, c_camera_fx_values::g_HDR_target_stops, false);
+    render_player_view_submit_albedo_lights(&m_lights_view, 16);
     bool &decorator_albedo = g_decorator_albedo_active;
     if (g_motion_blur_enabled)
     {
@@ -2411,11 +2411,11 @@ void c_player_view::render_static_lighting()
 {
     real_matrix4x3 camera;
     get_player_render_camera_orientation(&camera);
-    bool hdr_alpha_blend = c_screen_postprocess::x_editable_settings.enabled || rasterizer_tiling_get_state()->enabled;
-    c_rasterizer::setup_targets_static_lighting(exposure, exposure_multiplier, hdr_alpha_blend, c_camera_fx_values::g_HDR_target_stops, true);
+    bool hdr_alpha_blend = c_screen_postprocess::x_editable_settings.m_postprocess || rasterizer_tiling_get_state()->enabled;
+    c_rasterizer::setup_targets_static_lighting(m_render_exposure, m_illum_render_scale, hdr_alpha_blend, c_camera_fx_values::g_HDR_target_stops, true);
     if (inl_cinematic_in_progress())
         cinematic_clear_letterbox_bars(hdr_alpha_blend);
-    lights_view.submit_simple_light_draw_list_to_shader();
+    m_lights_view.submit_simple_light_draw_list_to_shader();
     c_rasterizer::end_high_quality_blend();
     render_player_view_set_static_lighting_gprs_allocation();
 
@@ -2491,10 +2491,10 @@ static __forceinline void render_player_view_first_person_begin_alpha_blend()
 static __forceinline void render_player_view_first_person_push_objects()
 {
     s_render_object_globals *globals = g_render_object_globals;
-    long *marker = &globals->marker;
+    long *marker = &globals->marker_index;
     ++*marker;
-    globals->stack_a[*marker] = globals->current_a;
-    globals->stack_b[*marker] = globals->current_b;
+    globals->object_render_context_starting_index[*marker] = globals->object_render_context_count;
+    globals->context_mesh_part_starting_index[*marker] = globals->total_context_mesh_part_count;
 }
 
 // @address 0x18f508 player_view_render_first_person_effects
@@ -2502,31 +2502,31 @@ extern "C" void player_view_render_first_person_effects(c_player_view *view, uns
 {
     short zoom = -1;
     if (view->view_index != -1)
-        zoom = player_control_globals->states[view->view_index].action.zoom;
+        zoom = player_control_globals->output_state[view->view_index].action.zoom;
     if (zoom != -1)
         return;
 
     c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)3);
     c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
-    view->lights_view.submit_simple_light_draw_list_to_shader();
+    view->m_lights_view.submit_simple_light_draw_list_to_shader();
 
     c_transparency_renderer::push_marker();
     c_visible_items::push_marker();
     render_player_view_first_person_push_objects();
 
     render_camera *rasterizer_camera = &view->rasterizer_camera;
-    view->first_person_view.default_rasterizer_camera = rasterizer_camera;
-    view->first_person_view.render_camera_state = view->render_camera_state;
-    view->first_person_view.rasterizer_camera = *rasterizer_camera;
+    view->m_first_person_view.default_rasterizer_camera = rasterizer_camera;
+    view->m_first_person_view.render_camera_state = view->render_camera_state;
+    view->m_first_person_view.rasterizer_camera = *rasterizer_camera;
 
-    c_view::begin(&view->first_person_view);
+    c_view::begin(&view->m_first_person_view);
 
     if (!render_effects)
     {
         rasterizer_set_global_shader_parameter(1);
         rasterizer_set_global_shader_parameter(2);
     }
-    c_first_person_view *first_person_view = &view->first_person_view;
+    c_first_person_view *first_person_view = &view->m_first_person_view;
     render_player_view_setup_first_person_camera(first_person_view, true);
 
     long user_index = view->view_index;

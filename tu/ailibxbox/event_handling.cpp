@@ -152,7 +152,7 @@ void clump_handle_sound(long clump_index, long sound_index, long object_index, b
     s_game_cluster_bit_vectors *bits, ai_sound_data *sound) {
  clump_datum *clump = datum_get<clump_datum>(clump_data, clump_index);
  unit_datum *object = (unit_datum *)object_get(object_index);
- ai_information_data *information = &sound->information_data;
+ ai_information_data *information = &sound->comm;
  bool handle = true;
  if (sound->type == 0) {
   switch (information->information_type) {
@@ -180,7 +180,7 @@ void clump_handle_sound(long clump_index, long sound_index, long object_index, b
       if (!test_audibility || test_actor_audibility(ref->actor_index, sound_index, bits, &origin, where, sound))
        actor_handle_sound(ref->actor_index, sound_index, object_index, ref_index, sound);
      }
-     ref_index = ref->prop_next_ref_index;
+     ref_index = ref->clump_next_prop_ref_index;
     }
    }
   } else {
@@ -202,20 +202,20 @@ void clump_handle_sound(long clump_index, long sound_index, long object_index, b
 s_game_cluster_bit_vectors *calculate_pas(s_cluster_reference cluster_reference)
 {
  ai_globals_type *ai_globals = ::ai_globals;
- if (cluster_reference.value() != ai_globals->pas_cluster_reference.value()) {
+ if (cluster_reference.value() != ai_globals->cached_cluster_ref.value()) {
   audibility_table table;
   actor_perception_initialize_audibility_table(&table, global_scenario_index, global_zone_set_index);
   unsigned long active_mask = g_active_structure_bsp_mask;
   const ::scenario *scenario = global_scenario;
-  memset(&ai_globals->bit_vectors, 0, sizeof(ai_globals->bit_vectors));
-  for (long bsp_index = 0; bsp_index < scenario->structure_bsps.count; bsp_index++) {
+  memset(&ai_globals->cached_pas, 0, sizeof(ai_globals->cached_pas));
+  for (long bsp_index = 0; bsp_index < scenario->structure_bsp_references.count; bsp_index++) {
    if ((1 << bsp_index) & active_mask) {
     s_cluster_reference other_cluster;
     cluster_reference_set(&other_cluster, bsp_index, 0);
     structure_bsp *bsp =
      (structure_bsp *)global_tag_instances[
          datum_index_to_absolute_index(
-             ((scenario_structure_bsp_reference *)scenario->structure_bsps.address)[bsp_index].structure_bsp.index)].definition;
+             ((scenario_structure_bsp_reference *)scenario->structure_bsp_references.address)[bsp_index].structure_bsp.index)].definition;
     for (; other_cluster.cluster_index < bsp->clusters.count; other_cluster.cluster_index++) {
      if (!structure_get_cluster_ai_deafening((s_structure_cluster_mapping *)&table, cluster_reference, other_cluster) &&
          !(structure_audibility_get_distance((s_structure_cluster_mapping *)&table,
@@ -223,14 +223,14 @@ s_game_cluster_bit_vectors *calculate_pas(s_cluster_reference cluster_reference)
          {
       s_cluster_reference hit_cluster;
       cluster_reference_set(&hit_cluster, bsp_index, other_cluster.cluster_index);
-      ai_globals->bit_vectors.bit_vectors[hit_cluster.bsp_index].set(hit_cluster.cluster_index, true);
+      ai_globals->cached_pas.bit_vectors[hit_cluster.bsp_index].set(hit_cluster.cluster_index, true);
      }
     }
    }
   }
-  ai_globals->pas_cluster_reference = cluster_reference;
+  ai_globals->cached_cluster_ref = cluster_reference;
  }
- return &ai_globals->bit_vectors;
+ return &ai_globals->cached_pas;
 }
 
 
@@ -302,10 +302,10 @@ void handle_sound(long actor_index, long object_index, short clump_count, bool t
   event_handling_clump_iterator_new(&iterator);
   clump_datum *clump;
   while ((clump = event_handling_clump_iterator_next(&iterator)) != 0) {
-   if (actor_index != -1 && clump_count < 2 && team != clump->team && game_team_is_enemy((e_game_team)team,
-       (e_game_team)clump->team))
+   if (actor_index != -1 && clump_count < 2 && team != clump->team_index && game_team_is_enemy((e_game_team)team,
+       (e_game_team)clump->team_index))
     continue;
-   if (distance3d(&clump->position, &origin) < clump->radius + range)
+   if (distance3d(&clump->position, &origin) < clump->membership_radius + range)
     clump_handle_sound(iterator.index, actor_index, object_index, test_audibility, pas, sound);
   }
  }
@@ -313,7 +313,7 @@ void handle_sound(long actor_index, long object_index, short clump_count, bool t
   flocks_handle_weapon_detonation(&origin);
  } else if (sound->type == 1) {
   if (((1 << object->object.object_type) & 0x1003) && object->unit.player_index != -1)
-   ai_globals->last_player_sound_time = game_time_get();
+   ai_globals->last_player_shooting_time = game_time_get();
  }
 }
 

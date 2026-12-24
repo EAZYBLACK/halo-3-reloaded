@@ -9,8 +9,8 @@ class c_start_menu_settings_display : public c_start_menu_pane_screen_widget
 public:
     __forceinline c_start_menu_settings_display(long name) : c_start_menu_pane_screen_widget(name)
     {
-        m_translation = 0.0f;
-        m_rotation = 0.0f;
+        m_appearance_camera_zoom = 0.0f;
+        m_appearance_camera_yaw = 0.0f;
         m_pending_value = NONE;
         m_automatic_button_key = _string_id_a_confirm_b_cancel;
     }

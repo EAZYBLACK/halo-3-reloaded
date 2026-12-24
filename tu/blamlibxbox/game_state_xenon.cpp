@@ -143,7 +143,7 @@ extern "C" long cache_files_individual_map_size(const char *path)
     long result = 0;
     long file_index = cached_map_files_find_map(path);
     if (file_index != -1 && game_state_xenon_file_index_valid(file_index))
-        result = xenon_game_state_globals.files[file_index].header.file_size;
+        result = xenon_game_state_globals.files[file_index].header.size;
     else if (cache_files_get_file_status(path) == 2 &&
         g_cache_files_windows_pending_load.copy_state >= _cache_file_copy_create_destination)
         result = g_cache_files_windows_pending_load.source_file_size;
@@ -186,7 +186,7 @@ bool cached_map_file_read_header(long file_index)
                 _async_priority_blocking_generic, &size_done) == -1)
             return false;
         internal_async_yield_until_done(&size_done, simple_yield_function, false, false, 0, 0);
-        if (length == 0xffffffffu || length < (unsigned long)file->header.file_size)
+        if (length == 0xffffffffu || length < (unsigned long)file->header.size)
         {
             cache_file_mod_log("direct read", "file shorter than declared size");
             return false;
@@ -286,10 +286,10 @@ void game_state_create_or_open_file(void)
         memset(&task, 0, sizeof(task));
         strncpy(task.file_name, filename, sizeof(task.file_name));
         task.file_name[sizeof(task.file_name) - 1] = 0;
-        task.access = 0xc0000000;
-        task.share_mode = 0;
-        task.disposition = 4;
-        task.flags = 0;
+        task.access_mode = 0xc0000000;
+        task.sharing_mode = 0;
+        task.creation_flags = 4;
+        task.file_attributes = 0;
         task.file = (s_file_handle *)handle_ptr;
         task.create_directories = false;
         async_task_add_ex(_async_priority_blocking_generic, (s_async_task *)&task,

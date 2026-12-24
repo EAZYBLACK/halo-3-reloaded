@@ -36,7 +36,7 @@ struct ai_index_actor_iterator
     long actor_index;
     bool one_time_return;
     bool done;
-    ai_index_squad_iterator squad_iterator;
+    ai_index_squad_iterator iterator;
     squad_actor_iterator actor_iterator;
 };
 

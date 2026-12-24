@@ -103,7 +103,7 @@ bool parse_xml_playlist_name(void *context, wchar_t *buffer, long count)
     if (context != 0)
     {
         wchar_t string[256];
-        s_life_cycle_matchmaking_progress *block = &((c_gui_screen_matchmaking_match_found *)context)->m_matchmaking_progress;
+        s_life_cycle_matchmaking_progress *block = &((c_gui_screen_matchmaking_match_found *)context)->m_current_progress;
         string[0] = 0;
         if (block != 0)
             ((c_static_wchar_string<256> *)string)->set((const wchar_t *)block->hopper_name);
@@ -126,7 +126,7 @@ static bool parse_xml_current_players(void *context, wchar_t *buffer, long count
     if (context != 0)
     {
         c_static_wchar_string<256> string;
-        s_life_cycle_matchmaking_progress *block = &((c_gui_screen_matchmaking_match_found *)context)->m_matchmaking_progress;
+        s_life_cycle_matchmaking_progress *block = &((c_gui_screen_matchmaking_match_found *)context)->m_current_progress;
         string.clear();
         if (block != 0)
             string.print(L"%d", block->current_group_player_count);
@@ -148,8 +148,8 @@ bool parse_xml_current_veto_count(void *context, wchar_t *buffer, long count)
         c_static_wchar_string<256> string;
         c_gui_screen_matchmaking_match_found *veto = (c_gui_screen_matchmaking_match_found *)context;
         string.clear();
-        if (veto->m_matchmaking_progress.type == 4)
-            string.print(L"%d", veto->m_matchmaking_progress.configuring_match.current_veto_count);
+        if (veto->m_current_progress.type == 4)
+            string.print(L"%d", veto->m_current_progress.configuring_match.current_veto_count);
         if (string.length() > 0)
         {
             string.copy_to(buffer, count);
@@ -168,8 +168,8 @@ bool parse_xml_max_veto_count(void *context, wchar_t *buffer, long count)
         c_static_wchar_string<256> string;
         c_gui_screen_matchmaking_match_found *veto = (c_gui_screen_matchmaking_match_found *)context;
         string.clear();
-        if (veto->m_matchmaking_progress.type == 4)
-            string.print(L"%d", veto->m_matchmaking_progress.configuring_match.max_veto_count);
+        if (veto->m_current_progress.type == 4)
+            string.print(L"%d", veto->m_current_progress.configuring_match.max_veto_count);
         if (string.length() > 0)
         {
             string.copy_to(buffer, count);
@@ -187,9 +187,9 @@ bool parse_xml_local_veto_indicators(void *context, wchar_t *buffer, long count)
     {
         wchar_t string[256];
         c_gui_screen_matchmaking_match_found *veto = (c_gui_screen_matchmaking_match_found *)context;
-        unsigned long *flags = &veto->m_matchmaking_progress.ready_player_mask;
+        unsigned long *flags = &veto->m_current_progress.ready_player_mask;
         string[0] = 0;
-        if (veto->m_matchmaking_progress.type == 4)
+        if (veto->m_current_progress.type == 4)
         {
             c_static_wchar_string<1024> tag_string;
             if (((c_gui_screen_widget *)context)->get_string_by_string_id(13, &tag_string))
@@ -231,10 +231,10 @@ bool parse_xml_game_start_countdown_seconds(void *context, wchar_t *buffer, long
         c_static_wchar_string<256> string;
         c_gui_screen_matchmaking_match_found *veto = (c_gui_screen_matchmaking_match_found *)context;
         string.clear();
-        if (veto->m_matchmaking_progress.type == 4)
+        if (veto->m_current_progress.type == 4)
         {
-            long seconds = veto->m_matchmaking_progress.configuring_match.countdown_timer - 1 > 0
-                ? veto->m_matchmaking_progress.configuring_match.countdown_timer - 1 : 0;
+            long seconds = veto->m_current_progress.configuring_match.countdown_timer - 1 > 0
+                ? veto->m_current_progress.configuring_match.countdown_timer - 1 : 0;
             string.print(L"%d", seconds);
         }
         if (string.length() > 0)
@@ -255,8 +255,8 @@ bool parse_xml_game_start_map_load_progress_percentage(void *context, wchar_t *b
         c_static_wchar_string<256> string;
         c_gui_screen_matchmaking_match_found *veto = (c_gui_screen_matchmaking_match_found *)context;
         string.clear();
-        if (veto->m_matchmaking_progress.type == 4)
-            string.print(L"%d", veto->m_matchmaking_progress.configuring_match.map_load_progress_percentage);
+        if (veto->m_current_progress.type == 4)
+            string.print(L"%d", veto->m_current_progress.configuring_match.map_load_progress_percentage);
         if (string.length() > 0)
         {
             string.copy_to(buffer, count);
@@ -273,7 +273,7 @@ bool parse_xml_game_variant_name(void *context, wchar_t *buffer, long count)
     if (context != 0)
     {
         wchar_t string[256];
-        s_life_cycle_matchmaking_progress *block = &((c_gui_screen_matchmaking_match_found *)context)->m_matchmaking_progress;
+        s_life_cycle_matchmaking_progress *block = &((c_gui_screen_matchmaking_match_found *)context)->m_current_progress;
         string[0] = 0;
         if (block->type == 4)
             ((c_static_wchar_string<256> *)string)->set(block->game_variant_name);
@@ -296,7 +296,7 @@ bool parse_xml_map_variant_name(void *context, wchar_t *buffer, long count)
     if (context != 0)
     {
         wchar_t string[256];
-        s_life_cycle_matchmaking_progress *block = &((c_gui_screen_matchmaking_match_found *)context)->m_matchmaking_progress;
+        s_life_cycle_matchmaking_progress *block = &((c_gui_screen_matchmaking_match_found *)context)->m_current_progress;
         string[0] = 0;
         if (block->type == 4)
         {
@@ -391,7 +391,7 @@ void c_gui_screen_matchmaking_match_found::update(unsigned long current_millisec
     network_life_cycle_get_matchmaking_progress(&progress);
     *(s_life_cycle_matchmaking_progress *)((char *)&g_user_interface_matchmaking_progress) = progress;
     if (progress.type == 4)
-        veto->m_matchmaking_progress = progress;
+        veto->m_current_progress = progress;
     if (match_list != 0)
         ((c_gui_roster_list_widget *)match_list)->m_show_party_bar_internal = true;
     update_status();
@@ -400,25 +400,25 @@ void c_gui_screen_matchmaking_match_found::update(unsigned long current_millisec
     if (progress_list != 0)
     {
         long load_progress = 0;
-        if (veto->m_matchmaking_progress.type == 4)
+        if (veto->m_current_progress.type == 4)
         {
-            load_progress = veto->m_matchmaking_progress.configuring_match.map_load_progress_percentage;
+            load_progress = veto->m_current_progress.configuring_match.map_load_progress_percentage;
             if (load_progress != 0)
                 progress_list->start_animation_at_time((e_animation_state)k_map_load_progress_animation,
                     current_milliseconds - load_progress * 10, true);
         }
         progress_list->set_visible(load_progress != 0);
     }
-    if (veto->m_matchmaking_progress.type == 4)
+    if (veto->m_current_progress.type == 4)
     {
-        long veto_count = count_bits<unsigned long>(veto->m_matchmaking_progress.ready_player_mask);
-        if (veto_count > veto->previous_veto_count)
+        long veto_count = count_bits<unsigned long>(veto->m_current_progress.ready_player_mask);
+        if (veto_count > veto->m_last_local_veto_count)
             ::user_interface_play_sound((e_user_interface_sound_effect)k_veto_added_sound, m_core_definition.sound_override_index);
-        veto->previous_veto_count = veto_count;
+        veto->m_last_local_veto_count = veto_count;
     }
     else
     {
-        veto->previous_veto_count = 0;
+        veto->m_last_local_veto_count = 0;
     }
     bool show_first;
     if (user_interface_squad_get_player_count() > 1)
@@ -465,13 +465,13 @@ void c_gui_screen_matchmaking_match_found::update_status()
     if (text_a == 0 || text_b == 0 || text_e == 0 || text_f == 0 || text_c == 0 || text_d == 0
         || bitmap_a == 0 || text_g == 0 || bitmap_b == 0 || map_image == 0)
         return;
-    if (veto->m_matchmaking_progress.type != 4)
+    if (veto->m_current_progress.type != 4)
         return;
 
-    bitmap_b->set_sprite_frame(veto->m_matchmaking_progress.game_engine_index);
-    map_image->set_map_image(_custom_map_image_type_normal, (e_map_id)veto->m_matchmaking_progress.lobby_type, false);
+    bitmap_b->set_sprite_frame(veto->m_current_progress.game_engine_index);
+    map_image->set_map_image(_custom_map_image_type_normal, (e_map_id)veto->m_current_progress.lobby_type, false);
 
-    switch (veto->m_matchmaking_progress.configuring_match.state)
+    switch (veto->m_current_progress.configuring_match.state)
     {
     case 0:
         text_a->set_text_from_string_id(this, 0x10405);
@@ -487,7 +487,7 @@ void c_gui_screen_matchmaking_match_found::update_status()
             for (long player_index = 0; player_index < 16; player_index++)
             {
                 if (user_interface_group_is_player_valid(player_index) && user_interface_group_is_local_player(player_index))
-                    all_local_players_vetoed = all_local_players_vetoed & ((veto->m_matchmaking_progress.ready_player_mask & (1 << player_index)) != 0);
+                    all_local_players_vetoed = all_local_players_vetoed & ((veto->m_current_progress.ready_player_mask & (1 << player_index)) != 0);
             }
             text_a->set_text_from_string_id(this, 0x10406);
             text_b->set_text_from_string_id(this, 0x10407);
@@ -526,8 +526,8 @@ void c_gui_screen_matchmaking_match_found::update_timer()
     c_gui_screen_matchmaking_match_found *veto = (c_gui_screen_matchmaking_match_found *)this;
     bool counting = false;
     bool starting = false;
-    long state = veto->m_matchmaking_progress.configuring_match.state;
-    long countdown = veto->m_matchmaking_progress.configuring_match.countdown_timer;
+    long state = veto->m_current_progress.configuring_match.state;
+    long countdown = veto->m_current_progress.configuring_match.countdown_timer;
 
     if (state == 1)
         counting = true;
@@ -537,7 +537,7 @@ void c_gui_screen_matchmaking_match_found::update_timer()
         counting = true;
     }
 
-    if (counting && countdown != veto->previous_countdown)
+    if (counting && countdown != veto->m_last_countdown_value)
     {
         long start_threshold = get_constants_datasource_integer(0x10023);
         if (countdown <= get_constants_datasource_integer(60) + 1 && countdown != -1 && countdown != 0)
@@ -549,32 +549,32 @@ void c_gui_screen_matchmaking_match_found::update_timer()
         }
         if (starting)
         {
-            if (!veto->countdown_started || countdown <= start_threshold)
+            if (!veto->m_is_fading || countdown <= start_threshold)
             {
                 if (countdown == start_threshold)
                 {
                     g_window_manager.m_fade_in = true;
-                    veto->countdown_started = true;
+                    veto->m_is_fading = true;
                 }
             }
             else
             {
                 g_window_manager.m_fade_in = false;
-                veto->countdown_started = false;
+                veto->m_is_fading = false;
             }
         }
         else
         {
             g_window_manager.m_fade_in = false;
-            veto->countdown_started = false;
+            veto->m_is_fading = false;
         }
-        veto->previous_countdown = countdown;
+        veto->m_last_countdown_value = countdown;
     }
-    else if (!counting && veto->countdown_started)
+    else if (!counting && veto->m_is_fading)
     {
         g_window_manager.m_fade_in = false;
-        veto->previous_countdown = 0;
-        veto->countdown_started = false;
+        veto->m_last_countdown_value = 0;
+        veto->m_is_fading = false;
     }
 }
 
@@ -596,7 +596,7 @@ bool c_gui_screen_matchmaking_match_found::handle_controller_input_message(const
 {
     c_gui_screen_matchmaking_match_found *veto = (c_gui_screen_matchmaking_match_found *)this;
     if (message->get_event_type() == 13 && message->get_component() == 2
-        && veto->m_matchmaking_progress.type == 4 && veto->m_matchmaking_progress.configuring_match.state == 1)
+        && veto->m_current_progress.type == 4 && veto->m_current_progress.configuring_match.state == 1)
     {
         e_controller_index controller_index = message->get_controller();
         match_found_set_desires_veto(controller_index, &g_user_interface_controller_globals.controllers[controller_index]);

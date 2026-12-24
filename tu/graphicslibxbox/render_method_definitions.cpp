@@ -63,21 +63,21 @@ bool s_render_method_postprocess_definition::query_texture_transform(
     if (texture_index != -1)
     {
         const s_render_method_texture *t = (const s_render_method_texture *)tag_block_get_element_with_size(
-            &textures, texture_index, sizeof(s_render_method_texture));
+            &m_textures, texture_index, sizeof(s_render_method_texture));
         if (bitmap_index != 0)
             *bitmap_index = t->bitmap.index;
         if (mipmap != 0)
             *mipmap = t->bitmap_index;
         if (t->transform != 255)
         {
-            local = *(const real_vector4d *)tag_block_get_element_with_size(&real_constants, t->transform, sizeof(real_vector4d));
+            local = *(const real_vector4d *)tag_block_get_element_with_size(&m_real_constants, t->transform, sizeof(real_vector4d));
             if ((t->texture_transform_overlay_index >> 10) > 0)
             {
                 for (long i = t->texture_transform_overlay_index & 1023; i < (t->texture_transform_overlay_index & 1023) + (t->texture_transform_overlay_index >> 10); i++)
                 {
                     const s_render_method_animated_parameter *p =
                         (const s_render_method_animated_parameter *)tag_block_get_element_with_size(
-                            &animations, i, sizeof(s_render_method_animated_parameter));
+                            &m_overlays, i, sizeof(s_render_method_animated_parameter));
                     float value = evaluate_function(-1, p);
                     switch (p->type)
                     {

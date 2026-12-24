@@ -23,14 +23,14 @@
 void cluster_partition_make_valid(cluster_partition *partition)
 {
     memset(partition->cluster_first_data_references, -1, sizeof(long) * 16 * 256);
-    data_make_valid(partition->references);
-    data_make_valid(partition->data);
+    data_make_valid(partition->cluster_reference_data);
+    data_make_valid(partition->data_reference_data);
 }
 
 long cluster_partition_get_first_datum_and_payload(
     const cluster_partition *partition, long *iterator, s_cluster_reference cluster, long payload_size, const void **payload)
 {
-    s_data_array *array = partition->data;
+    s_data_array *array = partition->data_reference_data;
     long handle = partition->cluster_first_data_references[cluster.bsp_index * 256 + cluster.cluster_index];
     *iterator = handle;
     if (handle != -1) {
@@ -76,11 +76,11 @@ void cluster_partition_update_payload(cluster_partition *partition, long datum_i
     s_cluster_reference cluster;
     while (reference_index != -1) {
         long absolute_index = datum_index_to_absolute_index(reference_index);
-        void *element = datum_get_absolute(partition->references, absolute_index);
+        void *element = datum_get_absolute(partition->cluster_reference_data, absolute_index);
         const s_cluster_partition_reference *reference = (const s_cluster_partition_reference *)element;
         cluster = cluster_partitions_cluster_reference_from_datum_index(reference->cluster_datum);
         reference_list_update_payload(
-            partition->data, cluster_partitions_get_cluster_head(partition, cluster), datum_index, payload_size, payload);
+            partition->data_reference_data, cluster_partitions_get_cluster_head(partition, cluster), datum_index, payload_size, payload);
         reference_index = reference->next;
     }
 }
@@ -91,13 +91,13 @@ void cluster_partition_disconnect(cluster_partition *partition, long key, long *
     if (datum != -1) {
         do {
             s_cluster_partition_reference *element =
-                (s_cluster_partition_reference *)(partition->references->data + partition->references->size * (datum & 0xffff));
+                (s_cluster_partition_reference *)(partition->cluster_reference_data->data + partition->cluster_reference_data->size * (datum & 0xffff));
             unsigned short reference_value = (unsigned short)element->cluster_datum;
             long next = element->next;
             s_cluster_reference reference = cluster_partitions_cluster_reference_from_datum_index(reference_value);
-            ::datum_delete(partition->references, datum);
+            ::datum_delete(partition->cluster_reference_data, datum);
             long reference_index = reference.bsp_index * 256 + reference.cluster_index;
-            ::reference_list_remove(partition->data, (long *)(&partition->cluster_first_data_references[reference_index]), key);
+            ::reference_list_remove(partition->data_reference_data, (long *)(&partition->cluster_first_data_references[reference_index]), key);
             datum = next;
         } while (datum != -1);
     }
@@ -110,10 +110,10 @@ extern "C" void cluster_partition_new(cluster_partition *partition, const char *
 {
     struct { char first[256]; char second[256]; } buf;
     allocator->allocate(0x4000, name);
-    partition->data = reference_list_new(csnzprintf(buf.first, 256, "cluster %s", name), payload_size, 0x800, data_allocator);
+    partition->data_reference_data = reference_list_new(csnzprintf(buf.first, 256, "cluster %s", name), payload_size, 0x800, data_allocator);
     char *cluster_name = csnzprintf(buf.first, 256, "%s cluster", name);
     csnzprintf(buf.second, 256, "%s reference", cluster_name);
-    partition->references = data_new(buf.second, 0x800, 0xc, 0, reference_allocator);
+    partition->cluster_reference_data = data_new(buf.second, 0x800, 0xc, 0, reference_allocator);
 }
 
 struct s_game_cluster_bit_vectors;
@@ -136,7 +136,7 @@ void cluster_partition_reconnect(cluster_partition *partition, long datum_index,
     *overflow = total_count > count;
     for (long cluster_index = 0; cluster_index < count; ++cluster_index) {
         s_cluster_reference cluster = clusters[cluster_index];
-        reference_list_add(partition->references, first_cluster_reference, cluster_partitions_cluster_reference_to_long(cluster), 0, 0);
-        reference_list_add(partition->data, cluster_partitions_get_cluster_head(partition, cluster), datum_index, payload_size, payload);
+        reference_list_add(partition->cluster_reference_data, first_cluster_reference, cluster_partitions_cluster_reference_to_long(cluster), 0, 0);
+        reference_list_add(partition->data_reference_data, cluster_partitions_get_cluster_head(partition, cluster), datum_index, payload_size, payload);
     }
 }

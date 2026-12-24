@@ -73,11 +73,11 @@ public:
     long get_object_index() const { return m_object_index; }
     __forceinline void clear()
     {
-        memset(&m_data, 0, sizeof(m_data));
+        memset(&m_payload, 0, sizeof(m_payload));
         m_handle_id = 0;
         m_object_index = NONE;
     }
-    s_object_broadphase_handle_data m_data;
+    s_object_broadphase_handle_data m_payload;
     long m_object_index;
 };
 
@@ -243,7 +243,7 @@ void object_broadphase_set_handle_data(long object_index, const s_object_broadph
     s_object_broadphase *broadphase = object_broadphase_get();
     if (broadphase->objects_in_broadphase)
     {
-        broadphase->handle_array.m_storage[datum_index_to_absolute_index(object_index)].m_data = *data;
+        broadphase->handle_array.m_storage[datum_index_to_absolute_index(object_index)].m_payload = *data;
     }
 }
 
@@ -353,7 +353,7 @@ void object_broadphase_add_object(long object_index, const s_object_broadphase_h
             object_calculate_broadphase_aabb(object_index, &aabb);
             phys_inline_array<phys_broadphase_handle_pair, 2048> added_pairs(0);
             handle->m_object_index = object_index;
-            handle->m_data = *data;
+            handle->m_payload = *data;
             object_broadphase_get()->get_sweep()->add_broadphase_object(handle, aabb, added_pairs);
         }
         havok_memory_allocator_unlock();
@@ -432,7 +432,7 @@ bool object_broadphase_ray_cast(unsigned __int64 filter, unsigned long collision
 float c_object_broadphase_ray_cast_callback::add_broadphase_handle(const phys_broadphase_handle *broad_phase_handle, int cast_index)
 {
     const c_object_broadphase_handle *handle = static_cast<const c_object_broadphase_handle *>(broad_phase_handle);
-    const s_object_broadphase_handle_data *data = &handle->m_data;
+    const s_object_broadphase_handle_data *data = &handle->m_payload;
     long object_types = (m_flags.object_flags >> 1) & 0x3fff;
     if ((object_types & (1 << data->object_type)) != 0 &&
         (collision_compute_cull_flags(m_flags) & data->cull_flags) == 0 &&
@@ -536,7 +536,7 @@ void object_broadphase_dispose_from_old_map()
 
 static __forceinline void object_broadphase_initialize_handle(c_object_broadphase_handle *handle)
 {
-    memset(&handle->m_data, 0, sizeof(handle->m_data));
+    memset(&handle->m_payload, 0, sizeof(handle->m_payload));
     handle->m_object_index = NONE;
     handle->m_handle_id = 0;
 }
@@ -559,7 +559,7 @@ void object_broadphase_initialize_for_new_structure_bsp(unsigned long activating
         if (structure_bsp_mask & (1UL << bsp_index))
         {
             bounds = real_rectangle3d_enclose_rectangle(bounds,
-                &TAG_GET('sbsp', structure_bsp, ((const scenario_structure_bsp_reference *)global_scenario->structure_bsps.address)[bsp_index]
+                &TAG_GET('sbsp', structure_bsp, ((const scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[bsp_index]
                     .structure_bsp.index)
                     ->world_bounds);
         }

@@ -152,8 +152,8 @@ bool biped_posture_update(long object_index, struct s_animation_control_data *co
             s_character_physics_update_output_datum output;
             if (motor_system_biped_physics_preupdate_moving(object_index, &input, &output, false, false, 0.0f, false, false))
             {
-                control.state = 12;
-                control.mode = 226;
+                control.state_desired = 12;
+                control.mode_desired = 226;
                 short motor_offset = datum->unit.motor_offset;
                 control.state_is_urgent = false;
                 posture_motor_state *state = (posture_motor_state *)((char *)datum + motor_offset);

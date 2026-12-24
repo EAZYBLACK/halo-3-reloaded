@@ -45,9 +45,9 @@ struct s_lruv_cache_hole
 namespace {
 static __forceinline void lruv_reset_block_ages(s_lruv_cache *cache)
 {
-    cache->frame = 0x101;
+    cache->frame_index = 0x101;
     c_data_iterator<s_lruv_block> iterator;
-    iterator.begin(cache->header.block_data);
+    iterator.begin(cache->blocks.block_data);
     while (iterator.next()) {
         unsigned long age = 0x7fffffff - iterator.get_datum()->last_used_frame;
         if (age > 0x100)
@@ -59,15 +59,15 @@ static __forceinline void lruv_reset_block_ages(s_lruv_cache *cache)
 }
 void lruv_idle(s_lruv_cache *cache)
 {
-    long critical_section = cache->critical_section;
+    long critical_section = cache->critical_section_index;
     if (critical_section != -1)
         internal_critical_section_enter(critical_section);
-    if ((unsigned long)cache->frame == 0x7fffffffUL)
+    if ((unsigned long)cache->frame_index == 0x7fffffffUL)
         lruv_reset_block_ages(cache);
     else
-        cache->frame++;
+        cache->frame_index++;
     for (unsigned long index = 0; index < 8; index++)
-        cache->smallest_failed_page_counts[index] = 0x7fffffff;
+        cache->failed_page_sizes[index] = 0x7fffffff;
     internal_critical_section_leave(critical_section);
 }
 
@@ -95,27 +95,27 @@ s_lruv_cache *lruv_new(const char *name, long maximum_size, long page_size_bits,
     data_delete_all(blocks);
     lruv_setup(cache, name, page_size_bits, client_data, delete_proc, locked_proc, usage_proc, allocator, critical_section_index);
     cache->maximum_page_count = maximum_size;
-    s_lruv_block_header *header = &cache->header;
+    s_lruv_block_header *header = &cache->blocks;
     header->block_data = blocks;
     long allocation_ratio = -1;
 #if defined(__clang__)
     // The 64-bit port compares the pointer directly (a long truncates an address there).
-    if (cache->maximum_page_count != 0 && cache->header.block_data != 0)
+    if (cache->maximum_page_count != 0 && cache->blocks.block_data != 0)
 #else
     // match: 0x297aa8: the long-typed null check emits cmpwi; comparing the pointer emits cmplwi
     if (cache->maximum_page_count != 0 && (long)cache->header.block_data != 0)
 #endif
-        allocation_ratio = (cache->maximum_page_count / cache->header.block_data->maximum_count) << 3;
+        allocation_ratio = (cache->maximum_page_count / cache->blocks.block_data->maximum_count) << 3;
     cache->fragmentation_threshold = allocation_ratio;
     for (long index = 0; index < 8; index++)
-        cache->smallest_failed_page_counts[index] = 0x7fffffff;
+        cache->failed_page_sizes[index] = 0x7fffffff;
     return cache;
 }
 void lruv_setup(s_lruv_cache *cache, const char *name, long page_size_bits, void *client_data, void (*delete_proc)(void *, long, bool),
     bool (*locked_proc)(void *, long), unsigned char (*usage_proc)(void *, long), c_allocation_base *allocator, long critical_section_index)
 {
     memset(cache, 0, sizeof(*cache));
-    cache->critical_section = critical_section_index;
+    cache->critical_section_index = critical_section_index;
     csstrnzcpy(cache->name, name, 32);
 
     s_lruv_procs *procs = &cache->procs;
@@ -128,28 +128,28 @@ void lruv_setup(s_lruv_cache *cache, const char *name, long page_size_bits, void
     cache->page_size_bits = page_size_bits;
     cache->fragmentation_threshold = -1;
 
-    s_lruv_block_header *header = &cache->header;
+    s_lruv_block_header *header = &cache->blocks;
     header->block_data = 0;
     header->signature = 0x77656565;
 
     cache->first_block_index = -1;
     cache->last_block_index = -1;
-    cache->frame = 1;
+    cache->frame_index = 1;
     cache->hole_algorithm = 0;
-    cache->allocator = allocator;
+    cache->allocation = allocator;
 }
 
 void lruv_delete(s_lruv_cache *cache)
 {
-    c_allocation_base *allocator = cache->allocator;
-    data_dispose(cache->header.block_data);
+    c_allocation_base *allocator = cache->allocation;
+    data_dispose(cache->blocks.block_data);
     allocator->deallocate(cache);
 }
 
 void lruv_flush(s_lruv_cache *cache)
 {
     c_data_iterator<s_lruv_block> iterator;
-    iterator.begin(cache->header.block_data);
+    iterator.begin(cache->blocks.block_data);
     while (iterator.next())
         lruv_block_delete(cache, iterator.get_index(), false);
 }
@@ -166,8 +166,8 @@ static __forceinline bool should_use_this_hole_age(const s_lruv_cache *cache, co
 static __forceinline bool should_use_this_hole_fragmentation(const s_lruv_cache *cache, const s_lruv_cache_hole *hole_a, const s_lruv_cache_hole *hole_b)
 {
     bool result = false;
-    long age_a = PIN(cache->frame - hole_a->frame, 0, 300);
-    long age_b = PIN(cache->frame - hole_b->frame, 0, 300);
+    long age_a = PIN(cache->frame_index - hole_a->frame, 0, 300);
+    long age_b = PIN(cache->frame_index - hole_b->frame, 0, 300);
     if (age_a + 150 < age_b)
         result = false;
     else if (age_a > age_b + 150)
@@ -179,8 +179,8 @@ static __forceinline bool should_use_this_hole_fragmentation(const s_lruv_cache 
 
 static __forceinline bool should_use_this_hole_blend(const s_lruv_cache *cache, const s_lruv_cache_hole *hole_a, const s_lruv_cache_hole *hole_b)
 {
-    long age_a = MAX(cache->frame - hole_a->frame, 0);
-    long age_b = MAX(cache->frame - hole_b->frame, 0);
+    long age_a = MAX(cache->frame_index - hole_a->frame, 0);
+    long age_b = MAX(cache->frame_index - hole_b->frame, 0);
     return hole_b->page_count * age_a > hole_a->page_count * age_b;
 }
 
@@ -204,7 +204,7 @@ extern "C" bool lruv_should_use_hole(const s_lruv_cache *cache, long unused, con
 
 static __forceinline s_lruv_block *lruv_cache_get_block(s_lruv_cache *cache, long block_index)
 {
-    s_data_array *blocks = cache->header.block_data;
+    s_data_array *blocks = cache->blocks.block_data;
     return &((s_lruv_block *)blocks->data)[(unsigned short)block_index];
 }
 
@@ -222,15 +222,15 @@ long lruv_block_new_at_index(s_lruv_cache *cache, long datum_index, long block_i
         lruv_block_delete(cache, current, true);
     }
 
-    if (cache->header.block_data->actual_count == cache->header.block_data->maximum_count && block_index != -1)
+    if (cache->blocks.block_data->actual_count == cache->blocks.block_data->maximum_count && block_index != -1)
     {
         if (hole->previous_block_index == block_index)
             hole->previous_block_index = lruv_cache_get_block(cache, block_index)->previous_block_index;
         lruv_block_delete(cache, block_index, true);
     }
 
-    long new_block_index = datum_index != -1 ? datum_new_at_index(cache->header.block_data, datum_index)
-                                             : datum_new(cache->header.block_data);
+    long new_block_index = datum_index != -1 ? datum_new_at_index(cache->blocks.block_data, datum_index)
+                                             : datum_new(cache->blocks.block_data);
     lruv_block_initialize(cache, hole, count, new_block_index);
     return new_block_index;
 }
@@ -241,7 +241,7 @@ extern "C" void lruv_block_initialize(s_lruv_cache *cache, const s_lruv_cache_ho
     if (block_index != -1)
     {
         s_lruv_critical_section_scope scope;
-        critical_section_scope_construct(&scope, cache->critical_section);
+        critical_section_scope_construct(&scope, cache->critical_section_index);
         s_lruv_block *block = lruv_cache_get_block(cache, block_index);
         if (hole->previous_block_index == -1)
         {
@@ -285,7 +285,7 @@ extern "C" void lruv_block_initialize(s_lruv_cache *cache, const s_lruv_cache_ho
         }
         block->page_index = hole->page_index;
         block->page_count = count;
-        block->last_used_frame = cache->frame;
+        block->last_used_frame = cache->frame_index;
         if (scope.entered)
             internal_critical_section_leave(scope.section);
     }
@@ -296,7 +296,7 @@ static __forceinline bool lruv_cache_block_is_unavailable(s_lruv_cache *cache, s
     bool result;
     if ((bool)((block->flags >> 1) & 1))
         result = true;
-    else if ((unsigned long)(block->last_used_frame + minimum_age) >= (unsigned long)cache->frame)
+    else if ((unsigned long)(block->last_used_frame + minimum_age) >= (unsigned long)cache->frame_index)
         result = true;
     else
         result = cache->procs.locked_proc && cache->procs.locked_proc(cache->procs.client_data, block_index);
@@ -362,7 +362,7 @@ bool lruv_cache_find_hole(
                 block_index = block->next_block_index;
                 page = tail_block->page_count;
                 page += block->page_index;
-                __dcbt(((unsigned short)block_index) * sizeof(s_lruv_block), cache->header.block_data->data);
+                __dcbt(((unsigned short)block_index) * sizeof(s_lruv_block), cache->blocks.block_data->data);
             }
             else
             {
@@ -411,7 +411,7 @@ bool lruv_cache_find_hole(
 
 extern "C" void lruv_block_delete(s_lruv_cache *cache, long block_index, bool purge)
 {
-    long critical_section = cache->critical_section;
+    long critical_section = cache->critical_section_index;
     if (critical_section != -1)
         internal_critical_section_enter(critical_section);
 
@@ -430,7 +430,7 @@ extern "C" void lruv_block_delete(s_lruv_cache *cache, long block_index, bool pu
     else
         cache->last_block_index = block->previous_block_index;
 
-    ::datum_delete(cache->header.block_data, block_index);
+    ::datum_delete(cache->blocks.block_data, block_index);
     internal_critical_section_leave(critical_section);
 }
 
@@ -473,7 +473,7 @@ static __forceinline bool lruv_cache_datum_is_free(const s_data_array *data, lon
 
 extern "C" long lruv_block_new(s_lruv_cache *cache, long datum_index, unsigned long size_in_bytes, long minimum_age)
 {
-    long critical_section = cache->critical_section;
+    long critical_section = cache->critical_section_index;
     if (critical_section != -1)
         internal_critical_section_enter(critical_section);
     long page_count = size_in_bytes >> cache->page_size_bits;
@@ -483,11 +483,11 @@ extern "C" long lruv_block_new(s_lruv_cache *cache, long datum_index, unsigned l
     long clamped_age = PIN(minimum_age, 0, 7);
     do
     {
-        if (page_count >= cache->smallest_failed_page_counts[clamped_age] && clamped_age > 0)
+        if (page_count >= cache->failed_page_sizes[clamped_age] && clamped_age > 0)
             break;
         if (datum_index != -1)
         {
-            s_data_array *blocks = cache->header.block_data;
+            s_data_array *blocks = cache->blocks.block_data;
             long index = (unsigned short)datum_index;
             bool available = false;
             if (index >= 0 && index < blocks->maximum_count)
@@ -502,10 +502,10 @@ extern "C" long lruv_block_new(s_lruv_cache *cache, long datum_index, unsigned l
             result = lruv_block_new_at_index(cache, datum_index, block_index, &hole, page_count);
         else if (minimum_age == clamped_age)
         {
-            long failed_page_count = cache->smallest_failed_page_counts[clamped_age];
+            long failed_page_count = cache->failed_page_sizes[clamped_age];
             if (failed_page_count > page_count)
                 failed_page_count = page_count;
-            cache->smallest_failed_page_counts[clamped_age] = failed_page_count;
+            cache->failed_page_sizes[clamped_age] = failed_page_count;
         }
     } while (false);
     internal_critical_section_leave(critical_section);
@@ -517,7 +517,7 @@ extern "C" long lruv_block_new(s_lruv_cache *cache, long datum_index, unsigned l
 extern "C" long lruv_block_new_at_index_and_page(s_lruv_cache *cache, long datum_index, long page_index, unsigned long size_in_bytes)
 {
     long result = -1;
-    s_data_array *blocks = cache->header.block_data;
+    s_data_array *blocks = cache->blocks.block_data;
     if (lruv_cache_datum_is_free(blocks, (unsigned short)datum_index))
     {
         long page_count = size_in_bytes >> cache->page_size_bits;

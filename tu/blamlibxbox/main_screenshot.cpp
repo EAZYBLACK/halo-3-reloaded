@@ -241,12 +241,12 @@ extern "C" void screenshot_render_engine_composite_single_tile(s_screenshot_opti
     real_vector4d exposure_constant;
     exposure_constant.i = exposure_constant.j = exposure_constant.k = exposure_constant.l = exposure_scale;
     c_rasterizer::get_device()->SetPixelShaderConstantF(232, exposure_constant.n, 1);
-    long old_composite_mask = c_screen_postprocess::x_editable_settings.accum;
+    long old_composite_mask = c_screen_postprocess::x_editable_settings.m_accum;
     (void)tiling->disabled;
-    c_screen_postprocess::x_editable_settings.accum = 1;
+    c_screen_postprocess::x_editable_settings.m_accum = 1;
     if (tiling->skip_postprocess)
-        c_screen_postprocess::x_editable_settings.accum = 3;
-    long distortion = !tiling->skip_postprocess && !tiling->disabled && c_screen_postprocess::x_editable_settings.tone_curve;
+        c_screen_postprocess::x_editable_settings.m_accum = 3;
+    long distortion = !tiling->skip_postprocess && !tiling->disabled && c_screen_postprocess::x_editable_settings.m_tone_curve;
     long shader = options->depth_of_field && !tiling->skip_postprocess ? 41 : 28;
     screen_postprocess_postprocess_final_composite(shader, target, (c_rasterizer::e_surface)30, 1.0f, distortion, !tiling->skip_postprocess, options->depth_of_field,
         options->view->get_rasterizer_camera()->z_near, options->view->get_rasterizer_camera()->z_far, 0, &bounds, 0);
@@ -284,7 +284,7 @@ extern "C" void screenshot_render_engine_composite_single_tile(s_screenshot_opti
             (c_rasterizer::e_sampler_address_mode)1, 0.5128205f, 1.0f, 1.0f, 1.0f, 0);
         c_rasterizer::resolve_surface((c_rasterizer::e_surface)10, 0, 0, 0, 0);
     }
-    c_screen_postprocess::x_editable_settings.accum = old_composite_mask;
+    c_screen_postprocess::x_editable_settings.m_accum = old_composite_mask;
 }
 
 

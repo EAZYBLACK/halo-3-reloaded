@@ -130,8 +130,8 @@ struct s_gamepad_input_preferences
     float vertical_look_sensitivity;
     unsigned char buttons[k_input_action_count];
     short joystick_preset;
-    bool look_inverted;
-    bool flight_stick;
+    bool invert_look;
+    bool invert_aircraft_control;
 };
 
 // A controller's preferences and the theater camera settings stored beside them (flying_camera.cpp reads the
@@ -146,9 +146,9 @@ struct s_controller_look_settings
 
 struct s_game_input_state
 {
-    c_abstract_button buttons[16];
+    c_abstract_button abstract_gamepad_buttons[16];
     unsigned char button_remap[k_input_action_count];
-    point2d thumbsticks[2];
+    point2d abstract_sticks[2];
     real_vector2d throttle;
     real_vector2d look;
     float aircraft_pitch;
@@ -157,18 +157,18 @@ struct s_game_input_state
 
     c_abstract_button &get_button(long action)
     {
-        buttons[button_remap[action]].set_access(action);
-        return buttons[button_remap[action]];
+        abstract_gamepad_buttons[button_remap[action]].set_access(action);
+        return abstract_gamepad_buttons[button_remap[action]];
     }
 };
 
 struct s_input_abstraction_globals
 {
     __forceinline s_input_abstraction_globals() {}
-    s_controller_look_settings look_settings[k_number_of_controllers];
-    s_game_input_state input_states[k_number_of_controllers];
-    long last_update_milliseconds;
-    bool controller_active[k_number_of_controllers];
+    s_controller_look_settings player_controller_settings[k_number_of_controllers];
+    s_game_input_state input_state[k_number_of_controllers];
+    long device_enumeration_startup_timer;
+    bool controller_available[k_number_of_controllers];
     bool initialized;
 };
 

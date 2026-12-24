@@ -88,20 +88,20 @@ public:
     __forceinline void record_new_resource_state(long handle, long old_state, long new_state);
 public:
     void prepare_for_disposal_from_old_map(c_tag_resource_address_cache_control_interface *old_map);
-    c_allocation_base *m_allocator;
+    c_allocation_base *m_tracking_data_allocator;
     void *m_tracking_allocation_base;
-    union { s_data_array *m_resources; c_smart_data_array<s_tag_resource_control_datum_data> m_control_data; };
-    s_tag_resource_cache_external_access_wrapped_flags m_required;
-    s_tag_resource_cache_external_access_wrapped_flags m_requested;
-    s_tag_resource_cache_external_access_wrapped_flags m_available;
-    s_tag_resource_cache_external_access_wrapped_flags m_pending_release;
+    union { s_data_array *m_resources; c_smart_data_array<s_tag_resource_control_datum_data> m_resource_control_data; };
+    s_tag_resource_cache_external_access_wrapped_flags m_optional_resources;
+    s_tag_resource_cache_external_access_wrapped_flags m_usable_resources;
+    s_tag_resource_cache_external_access_wrapped_flags m_potentially_active_resources;
+    s_tag_resource_cache_external_access_wrapped_flags m_pages_ready_resources;
     s_tag_resource_cache_external_access_wrapped_flags m_pending_resources;
     s_tag_resource_cache_external_access_wrapped_flags m_last_published_deferred_resources;
-    s_tag_resource_cache_external_access_wrapped_flags m_predicted;
-    c_tag_resource_page_table_control_interface *m_page_table;
+    s_tag_resource_cache_external_access_wrapped_flags m_demanded_deferred_resources;
+    c_tag_resource_page_table_control_interface *m_resource_page_table;
     c_tag_resource_runtime_listener *m_resource_listener;
     c_tag_resource_cache_file_datum_handler *m_resource_datum_handler;
-    c_tag_resource_cache_control_datum_info m_cache_controller;
+    c_tag_resource_cache_control_datum_info m_control_datum_info;
     unsigned long m_usage_frame_index;
     unsigned long m_update_since_demand_frame_counter;
     bool m_any_deferred_demands_pending;
@@ -110,14 +110,14 @@ public:
     bool m_can_load_all_desired_resources;
     bool m_throttle_demand_to_io;
     __forceinline void dispose_from_old_map() {
-        m_cache_controller.dispose_from_old_map();
-        m_requested.set_bits((void *)0, 0);
-        m_required.set_bits((void *)0, 0);
-        m_predicted.set_bits((void *)0, 0);
+        m_control_datum_info.dispose_from_old_map();
+        m_usable_resources.set_bits((void *)0, 0);
+        m_optional_resources.set_bits((void *)0, 0);
+        m_demanded_deferred_resources.set_bits((void *)0, 0);
         m_last_published_deferred_resources.set_bits((void *)0, 0);
         m_pending_resources.set_bits((void *)0, 0);
         tag_resource_cache_external_access_data_make_invalid(m_resources);
-        m_allocator->deallocate(m_tracking_allocation_base);
+        m_tracking_data_allocator->deallocate(m_tracking_allocation_base);
         m_resource_listener = 0;
     }
     void begin_tracking_resource(long resource_handle, bool unused);
@@ -145,8 +145,8 @@ typedef char external_controller_prediction_pending_offset[
     (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_controller, m_any_deferred_demands_pending) == 0x5c))) ? 1 : -1];
 typedef char external_controller_busy_offset[(sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_controller, m_prediction_can_occur) == 0x5e))) ? 1 : -1];
 typedef char external_controller_size[(sizeof(void *) != 4 || ((sizeof(c_tag_resource_cache_controller) == 100))) ? 1 : -1];
-typedef char external_controller_required_offset[(sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_controller, m_required) == 12))) ? 1 : -1];
-typedef char external_controller_prediction_offset[(sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_controller, m_predicted) == 60))) ? 1 : -1];
+typedef char external_controller_required_offset[(sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_controller, m_optional_resources) == 12))) ? 1 : -1];
+typedef char external_controller_prediction_offset[(sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_controller, m_demanded_deferred_resources) == 60))) ? 1 : -1];
 class c_tag_resource_cache_new {
     void publish_necessary_resources(bool a, bool b);
     friend void tag_resource_cache_new_gobble_up_memory(c_tag_resource_cache_new *cache);
@@ -166,33 +166,33 @@ public:
     __forceinline void unsetup_bulk_tracked_pages(struct s_cache_file_tag_resource_set_iterator *iterator);
     __forceinline void setup_bulk_tracked_pages(struct s_cache_file_tag_resource_set_iterator *iterator);
     __forceinline void setup_bulk_tracked_resources(class c_cache_file_tag_resource_setup_iterator *iterator);
-    __forceinline void enable_optional_resources(bool enable) { m_allow_optional = enable; }
+    __forceinline void enable_optional_resources(bool enable) { m_enable_optional_resources = enable; }
     bool resource_is_locked_externally(long resource_handle);
     c_tag_resource_cache_new *m_published_interface_owner;
-    c_tag_resource_controller_page_table_io_listener m_page_io_listener_owner;
-    c_tag_resource_page_table m_page_table;
-    c_tag_resource_cache_controller m_controller;
-    c_tag_resource_address_cache m_resource_address_cache;
-    s_tag_resource_cache_external_access_slot_owner m_inverse_page_table;
-    c_tag_resource_cache_file_datum_handler *m_resource_interface;
-    class c_tag_resource_cache_new_loaded_query *m_loaded_query;
-    class c_tag_resource_paging_page_filter *m_page_filter;
-    __declspec(align(32)) c_tag_resource_cache_thread_lock_lock_freeish m_resource_thread_access_lock;
-    __declspec(align(32)) bool m_resources_changed;
-    bool m_resources_valid;
-    bool m_resize_policy_enabled;
-    bool m_flag303;
-    bool m_thread_access_locked;
-    bool m_allow_optional;
-    bool m_resize_succeeded;
-    bool m_full_size;
-    bool m_incremental_publishing;
-    bool m_resource_spam;
-    bool m_use_demand_policy;
-    bool m_per_frame_publishing;
-    long m_unknown30c;
-    long m_resize_flags;
-    c_allocation_base *m_allocator;
+    c_tag_resource_controller_page_table_io_listener m_page_table_io_listener;
+    c_tag_resource_page_table m_cache_page_table;
+    c_tag_resource_cache_controller m_cache_controller;
+    c_tag_resource_address_cache m_cache_address_cache;
+    s_tag_resource_cache_external_access_slot_owner m_cache_inverse_page_table;
+    c_tag_resource_cache_file_datum_handler *m_resource_datum_handler;
+    class c_tag_resource_cache_new_loaded_query *m_zone_set_resource_set;
+    class c_tag_resource_paging_page_filter *m_zone_set_prefetch_set;
+    __declspec(align(32)) c_tag_resource_cache_thread_lock_lock_freeish m_access_cache_thread_lock;
+    __declspec(align(32)) bool m_load_optional_resources_in_idle;
+    bool m_flush_optional_pages_on_load;
+    bool m_can_eat_up_memory;
+    bool m_local_resource_state_changed;
+    bool m_thread_access_state_locked;
+    bool m_enable_optional_resources;
+    bool m_last_resize_result;
+    bool m_can_load_all_optional_resources;
+    bool m_enable_incremental_publish;
+    bool m_publish_every_frame;
+    bool m_use_fast_prediction;
+    bool m_validate_all_pages;
+    long m_idle_signal_flags;
+    long m_do_not_allocate_beyond_size;
+    c_allocation_base *m_tracking_data_allocator;
     void end_tracking_resource(long resource);
 private:
   bool update_active_resources();
@@ -202,18 +202,18 @@ private:
 };
 
 typedef char external_cache_page_io_listener_owner_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_new, m_page_io_listener_owner) == 4))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_new, m_page_table_io_listener) == 4))) ? 1 : -1];
 typedef char external_cache_loaded_query_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_new, m_loaded_query) == 0x130))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_new, m_zone_set_resource_set) == 0x130))) ? 1 : -1];
 typedef char external_cache_page_filter_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_new, m_page_filter) == 0x134))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_new, m_zone_set_prefetch_set) == 0x134))) ? 1 : -1];
 typedef char external_cache_demand_policy_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_new, m_use_demand_policy) == 0x30a))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_new, m_use_fast_prediction) == 0x30a))) ? 1 : -1];
 typedef char external_cache_published_interface_owner_offset[
     (offsetof(c_tag_resource_cache_new, m_published_interface_owner) == 0) ? 1 : -1];
 typedef char external_cache_thread_access_lock_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_new, m_resource_thread_access_lock) == 0x140))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_new, m_access_cache_thread_lock) == 0x140))) ? 1 : -1];
 typedef char external_cache_resources_changed_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_new, m_resources_changed) == 0x300))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_new, m_load_optional_resources_in_idle) == 0x300))) ? 1 : -1];
 
 #endif

@@ -92,7 +92,7 @@ void c_authored_camera::update(long user_index, float elapsed_time, s_observer_c
         }
         else if (metadata.camera_type == 2)
         {
-            m_target = unit_index;
+            m_target_object_index = unit_index;
             m_position = metadata.position;
             m_forward = metadata.forward;
             command->focus_position = m_position;
@@ -128,8 +128,8 @@ void authored_camera_handle_deleted_object(c_authored_camera *camera, long objec
     {
         camera->m_camera.set_target(-1);
     }
-    if (camera->m_target == object_index)
+    if (camera->m_target_object_index == object_index)
     {
-        camera->m_target = -1;
+        camera->m_target_object_index = -1;
     }
 }

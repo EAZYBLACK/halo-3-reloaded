@@ -54,18 +54,15 @@ struct cs_command
     char flags;
     short atom_modifier;                                  // the atom's integer argument (direction, vocalization, formation, grenade mode)
     union {
-        float parameter;
-        long formation_index;
+        float parameter1;
+        long integer_parameter1;
     };
     union {
-        float angle;
-        bool push;                                // approach
+        float parameter2;
+        bool bool_param2;                                // approach
     };
     char spare_after_angle[0x24 - 0x0c];
-    union {
-        long point_ref;
-        long object_index;                        // the target atoms
-    };
+    long ref_index;                        // the target atoms
     long ref_index2;
 };
 
@@ -93,7 +90,7 @@ struct s_atom_control
 };
 
 typedef char cs_command_size_must_be_0x2c[(sizeof(cs_command) == 0x2c) ? 1 : -1];
-typedef char cs_command_offset_point_ref[((offsetof(cs_command, point_ref)) == 0x24) ? 1 : -1];
+typedef char cs_command_offset_ref_index[((offsetof(cs_command, ref_index)) == 0x24) ? 1 : -1];
 typedef char atom_control_size_must_be_0x24[(sizeof(s_atom_control) == 0x24) ? 1 : -1];
 typedef char atom_control_offset_directmovement_start_position[((offsetof(s_atom_control, directmovement_start_position)) == 0x18) ? 1 : -1];
 

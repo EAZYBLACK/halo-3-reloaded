@@ -9,13 +9,13 @@ struct invitation_data
     short behavior_index;
     short slot;
     long joint_type;
-    long handle;
-    long time;
+    long jindex;
+    long expiration_time;
 };
 
 typedef char invitation_data_size[(sizeof(invitation_data) == 0x10) ? 1 : -1];
 typedef char invitation_data_slot_offset[((offsetof(invitation_data, slot)) == 2) ? 1 : -1];
-typedef char invitation_data_handle_offset[((offsetof(invitation_data, handle)) == 8) ? 1 : -1];
-typedef char invitation_data_time_offset[((offsetof(invitation_data, time)) == 0xc) ? 1 : -1];
+typedef char invitation_data_jindex_offset[((offsetof(invitation_data, jindex)) == 8) ? 1 : -1];
+typedef char invitation_data_expiration_time_offset[((offsetof(invitation_data, expiration_time)) == 0xc) ? 1 : -1];
 
 #endif // AI_JOINT_BEHAVIOR_TYPES_H

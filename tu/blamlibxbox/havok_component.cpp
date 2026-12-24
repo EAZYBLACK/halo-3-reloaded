@@ -552,7 +552,7 @@ long c_havok_component::calculate_rigid_body_index_from_node_index(long node_ind
         do {
             s_physics_model_node *node = tag_block_get_element<s_physics_model_node>(&physics_model->nodes, current_node_index);
             for (long index = 0; index < physics_model->rigid_bodies.count(); index++) {
-                if (tag_block_get_element<s_physics_model_rigid_body>(&physics_model->rigid_bodies, index)->node == current_node_index) {
+                if (tag_block_get_element<s_physics_model_rigid_body>(&physics_model->rigid_bodies, index)->node_index == current_node_index) {
                     physics_model_rigid_body_index = index;
                     break;
                 }
@@ -562,7 +562,7 @@ long c_havok_component::calculate_rigid_body_index_from_node_index(long node_ind
     }
     if (physics_model_rigid_body_index == -1) {
         for (long index = 0; index < physics_model->rigid_bodies.count(); index++) {
-            if (tag_block_get_element<s_physics_model_rigid_body>(&physics_model->rigid_bodies, index)->node == -1) {
+            if (tag_block_get_element<s_physics_model_rigid_body>(&physics_model->rigid_bodies, index)->node_index == -1) {
                 physics_model_rigid_body_index = index;
                 break;
             }
@@ -854,7 +854,7 @@ static __forceinline void havok_component_get_instanced_surface_normal(
     long structure_bsp_index, long instance_index, long surface_index, real_plane3d *plane, real_vector3d *surface_normal)
 {
   const structure_bsp *bsp_definition = (const structure_bsp *)tag_get('sbsp',
-      ((const scenario_structure_bsp_reference *)global_scenario->structure_bsps.address)[structure_bsp_index].structure_bsp.index);
+      ((const scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[structure_bsp_index].structure_bsp.index);
   const structure_instanced_geometry_instance *instance =
       &((const structure_instanced_geometry_instance *)bsp_definition->instanced_geometry_instances.address)[instance_index];
   const structure_instanced_geometry_definition *definition =
@@ -1028,7 +1028,7 @@ bool entity_belongs_in_phantom(long havok_component_index, long body_havok_compo
         c_havok_component *body_component = havok_component_get(body_havok_component_index);
         s_object_header *header = object_header_get(body_component->get_object_index());
         long size = body_component->get_maximum_rigid_body_size();
-        if ((size == 0 || (size >= phantom_type->minimum_rigid_body_size && size <= phantom_type->maximum_rigid_body_size)) &&
+        if ((size == 0 || (size >= phantom_type->minimum_physics_size && size <= phantom_type->maximum_physics_size)) &&
             !(phantom_type->flags & (1 << (header->object_type + 5))))
             result = true;
     }
@@ -1117,7 +1117,7 @@ bool c_object_rigid_body_deactivator::should_override_deactivaion()
         should_override = false;
         break;
     }
-    return get_havok_constants()->disable_deactivation || should_override;
+    return get_havok_constants()->havok_disable_deactivation || should_override;
 }
 
 // @address 0x2638a0 entity_should_update_in_phantom
@@ -1170,12 +1170,12 @@ extern "C" void scale_constraint_motor(const s_physics_model_definition *physics
         if (motor_reference.motor_type != 2)
             return;
         const hc_position_definition *definition = tag_block_get_element<hc_position_definition>(
-            &physics_model->position_motors, motor_reference.motor_index);
+            &physics_model->position_motors_block, motor_reference.motor_index);
         maximum_force = definition->max_force;
         minimum_force = definition->minimum_force;
     } else {
         const hc_spring_definition *definition = tag_block_get_element<hc_spring_definition>(
-            &physics_model->spring_motors, motor_reference.motor_index);
+            &physics_model->damped_spring_motors_block, motor_reference.motor_index);
         maximum_force = definition->max_force;
         minimum_force = definition->minimum_force;
     }
@@ -1208,7 +1208,7 @@ phys_motor *build_motor_from_motor_reference(
             break;
         case 1: {
             const hc_spring_definition *definition = (const hc_spring_definition *)havok_component_tag_block_element(
-                &instance->physics_model->spring_motors, reference->motor_index,
+                &instance->physics_model->damped_spring_motors_block, reference->motor_index,
                 sizeof(hc_spring_definition));
             phys_spring_damper_motor *spring = new (havok_component_motor_allocate(sizeof(phys_spring_damper_motor)))
                 phys_spring_damper_motor(definition->spring, definition->damper, definition->max_force);
@@ -1218,7 +1218,7 @@ phys_motor *build_motor_from_motor_reference(
         }
         case 2: {
             const hc_position_definition *definition = (const hc_position_definition *)havok_component_tag_block_element(
-                &instance->physics_model->position_motors, reference->motor_index,
+                &instance->physics_model->position_motors_block, reference->motor_index,
                 sizeof(hc_position_definition));
             phys_position_motor *position = new (havok_component_motor_allocate(sizeof(phys_position_motor))) phys_position_motor(zero);
             position->m_motor_max_force = definition->max_force;
@@ -1528,7 +1528,7 @@ bool c_havok_component::calculate_physics_bounding_box(real_rectangle3d *rectang
             for (long index = 0; index < get_physics_model_rigid_body_index_count(rigid_body_index); index++) {
                 s_physics_model_rigid_body *physics_rigid_body = tag_block_get_element<s_physics_model_rigid_body>(
                     &physics_model->rigid_bodies, get_physics_model_rigid_body_index(rigid_body_index, index));
-                margin = margin > physics_rigid_body->margin ? margin : physics_rigid_body->margin;
+                margin = margin > physics_rigid_body->bounding_sphere_pad ? margin : physics_rigid_body->bounding_sphere_pad;
             }
             g_havok_world->get_broadphase()->get_handle_aabb(collidable->get_broadphase_handle(), rigid_body_aabb);
             if (margin != 0.0f) {
@@ -1681,8 +1681,8 @@ bool c_havok_component::rigid_body_calculate_fixed_position_along_z(
     __declspec(align(16)) char shape_buffer[512];
     if (shape->m_type == 7) {
         const phys_capsule_shape *capsule = (const phys_capsule_shape *)shape;
-        float radius = capsule->get_convex_radius() - 4.0f * get_havok_constants()->collision_tolerance;
-        radius = radius > get_havok_constants()->minimum_radius ? radius : get_havok_constants()->minimum_radius;
+        float radius = capsule->get_convex_radius() - 4.0f * get_havok_constants()->havok_shape_radius;
+        radius = radius > get_havok_constants()->havok_collision_tolerance ? radius : get_havok_constants()->havok_collision_tolerance;
         shape = new (shape_buffer) phys_capsule_shape(capsule->get_vertex(0), capsule->get_vertex(1), radius);
     }
     phys_volume *phantom = new phys_simple_shape_volume(shape, transform,
@@ -1734,10 +1734,10 @@ bool c_havok_component::rigid_body_calculate_fixed_position(long rigid_body_inde
     __declspec(align(16)) char shape_buffer[512];
     if (((1 << object_header_get(get_object_index())->object_type) & 1) != 0 && shape->m_type == 7) {
         const phys_capsule_shape *capsule = (const phys_capsule_shape *)shape;
-        float radius = (capsule->get_convex_radius() - 2.0f * get_havok_constants()->minimum_radius) >
-                get_havok_constants()->minimum_radius
-            ? (capsule->get_convex_radius() - 2.0f * get_havok_constants()->minimum_radius)
-            : get_havok_constants()->minimum_radius;
+        float radius = (capsule->get_convex_radius() - 2.0f * get_havok_constants()->havok_collision_tolerance) >
+                get_havok_constants()->havok_collision_tolerance
+            ? (capsule->get_convex_radius() - 2.0f * get_havok_constants()->havok_collision_tolerance)
+            : get_havok_constants()->havok_collision_tolerance;
         shape = new (shape_buffer) phys_capsule_shape(capsule->get_vertex(0), capsule->get_vertex(1), radius);
     }
     real_matrix4x3 matrix;
@@ -1772,9 +1772,9 @@ void c_havok_component::calculate_transform_between_nodes_on_rigid_body(long rig
         long physics_model_rigid_body_index = get_physics_model_rigid_body_index(rigid_body_index, index);
         s_physics_model_rigid_body *physics_model_rigid_body = tag_block_get_element<s_physics_model_rigid_body>(
             &physics_model->rigid_bodies, physics_model_rigid_body_index);
-        if (physics_model_rigid_body->node == node_index_a && index_a == -1)
+        if (physics_model_rigid_body->node_index == node_index_a && index_a == -1)
             index_a = index;
-        if (physics_model_rigid_body->node == node_index_b && index_b == -1)
+        if (physics_model_rigid_body->node_index == node_index_b && index_b == -1)
             index_b = index;
     }
     const phys_list_shape *shape = (const phys_list_shape *)havok_component_get_rigid_body(rigid_body_index)->get_collider()->get_shape();
@@ -1873,7 +1873,7 @@ c_havok_component::s_powered_chain_link_reference c_havok_component::find_powere
         c_constraint &constraint = m_component_constraints[constraint_index];
         if (constraint.get_constraint_type() == 6) {
             s_physics_model_powered_chain *chain = tag_block_get_element<s_physics_model_powered_chain>(
-                &physics_model->powered_chains, constraint.get_constraint_type_index());
+                &physics_model->powered_chains_block, constraint.get_constraint_type_index());
             for (long link_index = 0; link_index < chain->nodes.count - 1; link_index++) {
                 if (*tag_block_get_element<short>(&chain->nodes, link_index) == node_a &&
                     *tag_block_get_element<short>(&chain->nodes, link_index + 1) == node_b) {
@@ -2202,8 +2202,8 @@ void c_havok_component::deactivator_update_in_local_space(
             s_object_definition *definition = (s_object_definition *)tag_get('obje', object->definition_index);
             s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
             s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get('phmo', model->physics_model_index);
-            if (physics_model->low_frequency_deactivator_scale > 0.001f && physics_model->deactivator_scale_a > 0.001f) {
-                low_scale = high_scale / physics_model->deactivator_scale_a;
+            if (physics_model->low_frequency_deactivator_scale > 0.001f && physics_model->high_frequency_deactivator_scale > 0.001f) {
+                low_scale = high_scale / physics_model->high_frequency_deactivator_scale;
                 high_scale = high_scale / physics_model->low_frequency_deactivator_scale;
             }
         }
@@ -2308,9 +2308,9 @@ void c_havok_component::connect_to_havok_world()
                 s_object_definition *definition = (s_object_definition *)tag_get('obje', (*object_ptr)->definition_index);
                 s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
                 s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get('phmo', model->physics_model_index);
-                if (physics_model->deactivator_scale_a != one || physics_model->low_frequency_deactivator_scale != one) {
-                    deactivator->m_min_high_freq_translation *= physics_model->deactivator_scale_a;
-                    deactivator->m_min_high_freq_rotation *= physics_model->deactivator_scale_a;
+                if (physics_model->high_frequency_deactivator_scale != one || physics_model->low_frequency_deactivator_scale != one) {
+                    deactivator->m_min_high_freq_translation *= physics_model->high_frequency_deactivator_scale;
+                    deactivator->m_min_high_freq_rotation *= physics_model->high_frequency_deactivator_scale;
                     deactivator->m_min_low_freq_pos *= physics_model->low_frequency_deactivator_scale;
                     deactivator->m_min_low_freq_rot *= physics_model->low_frequency_deactivator_scale;
                 }
@@ -2446,8 +2446,8 @@ void c_havok_component::scale_constraint_motor_power(long constraint_index, floa
         s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
         s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get('phmo', model->physics_model_index);
         s_physics_model_node_constraint_edge_constraint *constraint_reference = 0;
-        for (long edge_index = 0; !constraint_reference && edge_index < physics_model->node_edges.count; edge_index++) {
-            s_physics_model_node_constraint_edge *edge = tag_block_get_element<s_physics_model_node_constraint_edge>(&physics_model->node_edges, edge_index);
+        for (long edge_index = 0; !constraint_reference && edge_index < physics_model->node_constraint_edges.count; edge_index++) {
+            s_physics_model_node_constraint_edge *edge = tag_block_get_element<s_physics_model_node_constraint_edge>(&physics_model->node_constraint_edges, edge_index);
             for (long index = 0; !constraint_reference && index < edge->constraints.count; index++) {
                 s_physics_model_node_constraint_edge_constraint *reference =
                     tag_block_get_element<s_physics_model_node_constraint_edge_constraint>(&edge->constraints, index);
@@ -2508,14 +2508,14 @@ void c_havok_component::postprocess_physics_model_havok_component(s_physics_mode
             long physics_model_rigid_body_index = get_physics_model_rigid_body_index(rigid_body_index, 0);
             s_physics_model_rigid_body *physics_model_rigid_body = tag_block_get_element<s_physics_model_rigid_body>(
                 &instance->physics_model->rigid_bodies, physics_model_rigid_body_index);
-            if (physics_model_rigid_body->node == -1) {
+            if (physics_model_rigid_body->node_index == -1) {
                 m_object_postion_controlling_rigid_body_index = (signed char)rigid_body_index;
-                m_object_postion_controlling_node_index = (signed char)physics_model_rigid_body->node;
+                m_object_postion_controlling_node_index = (signed char)physics_model_rigid_body->node_index;
                 break;
             }
-            if (physics_model_rigid_body->node < best_node_index) {
+            if (physics_model_rigid_body->node_index < best_node_index) {
                 m_object_postion_controlling_rigid_body_index = (signed char)rigid_body_index;
-                best_node_index = physics_model_rigid_body->node;
+                best_node_index = physics_model_rigid_body->node_index;
                 m_object_postion_controlling_node_index = (signed char)best_node_index;
             }
         }
@@ -2558,9 +2558,9 @@ c_havok_component::c_rigid_body::c_rigid_body(phys_rigid_body *rigid_body, const
 // @address 0x268a60 ?generate_rigid_edges_bit_vector@c_havok_component@@QAAXPBUs_physics_model_instance@@PAV?$c_static_flags@$0BAAA@@@@Z
 void c_havok_component::generate_rigid_edges_bit_vector(const s_physics_model_instance *instance, c_static_flags<4096> *rigid_physics_model_edges_bit_vector)
 {
-    for (long edge_index = 0; edge_index < instance->physics_model->node_edges.count; edge_index++) {
+    for (long edge_index = 0; edge_index < instance->physics_model->node_constraint_edges.count; edge_index++) {
         s_physics_model_node_constraint_edge *edge = tag_block_get_element<s_physics_model_node_constraint_edge>(
-            &instance->physics_model->node_edges, edge_index);
+            &instance->physics_model->node_constraint_edges, edge_index);
         rigid_physics_model_edges_bit_vector->set(edge_index, false);
         if (edge->constraints.count == 0) {
             rigid_physics_model_edges_bit_vector->set(edge_index, true);
@@ -2954,7 +2954,7 @@ bool c_havok_component::build_physics_model_rigid_body_for_node(const s_physics_
         phys_transform transform;
         if (motion_type >= 1 && motion_type <= 5)
             infinite_inertia_tensor = TEST_BIT(first_rigid_body->flags, 6);
-        phys_transform_from_matrix4x3(&transform, instance->get_node_matrix(first_rigid_body->node));
+        phys_transform_from_matrix4x3(&transform, instance->get_node_matrix(first_rigid_body->node_index));
         phys_rigid_body *rigid_body = havok_component_build_rigid_body(this, shape,
             havok_component_penetration_depth_scale(instance->physics_model->maximum_penetration_depth_scale),
             motion_type == 7 || motion_type == 6, &center_of_mass, 1.0f, 0.0f, &inertia_tensor, mass, motion_type, &transform, havok_group,
@@ -3000,8 +3000,8 @@ e_rigid_body_size c_havok_component::build_physics_model_component(bool fixed, b
             long motion_type = ::rigid_body_motion_type_to_havok_motion_type(rigid_body->motion_type);
             long adjusted = fixed ? 7 : motion_type;
             if (keyframe_unflagged_nodes && adjusted != 7) {
-                if (rigid_body->node == -1 ||
-                    (tag_block_get_element<s_physics_model_node>(&instance.physics_model->nodes, rigid_body->node)->flags & 1) == 0)
+                if (rigid_body->node_index == -1 ||
+                    (tag_block_get_element<s_physics_model_node>(&instance.physics_model->nodes, rigid_body->node_index)->flags & 1) == 0)
                     adjusted = 6;
             }
             rigid_body_motion_types[rigid_body_index] = (char)adjusted;
@@ -3127,7 +3127,7 @@ bool c_havok_component::make_space_for_new_impact(float score, long rigid_body_i
         if (get_impact_count() == 32) {
             for (long index = 0; index < get_impact_count(); index++) {
                 c_impact *impact = impact_get(havok_component_impact_array_impact_get(m_impact_array_index, index));
-                if (impact->score > score)
+                if (impact->m_score > score)
                     lowest_score_index = index;
             }
         }
@@ -3137,7 +3137,7 @@ bool c_havok_component::make_space_for_new_impact(float score, long rigid_body_i
             } else if (tls_impact_data()->actual_count == 32) {
                 long highest_score_datum_index = havok_component_impacts_get_highest_score_datum_index();
                 if (highest_score_datum_index != -1) {
-                    if (havok_component_impact_datum_get(highest_score_datum_index)->score > score) {
+                    if (havok_component_impact_datum_get(highest_score_datum_index)->m_score > score) {
                         impact_delete(highest_score_datum_index);
                         havok_component_impacts_pop_highest_score_datum_index();
                     }
@@ -3484,12 +3484,12 @@ void c_havok_component::calculate_constraint_transforms(const s_physics_model_in
         &physics_model_instance->physics_model->rigid_bodies, get_physics_model_rigid_body_index(rigid_body_index_a, 0));
     for (long index = 0; index < physics_model_rigid_body_index_count_a; index++) {
         if (tag_block_get_element<s_physics_model_rigid_body>(&physics_model_instance->physics_model->rigid_bodies,
-                get_physics_model_rigid_body_index(rigid_body_index_a, index))->node == node_index_a)
+                get_physics_model_rigid_body_index(rigid_body_index_a, index))->node_index == node_index_a)
             break;
     }
-    if (physics_model_rigid_body_a->node != node_index_a) {
+    if (physics_model_rigid_body_a->node_index != node_index_a) {
         real_matrix4x3 transform_matrix;
-        calculate_transform_between_nodes_on_rigid_body(rigid_body_index_a, physics_model_rigid_body_a->node, node_index_a, &transform_matrix);
+        calculate_transform_between_nodes_on_rigid_body(rigid_body_index_a, physics_model_rigid_body_a->node_index, node_index_a, &transform_matrix);
         real_matrix4x3 matrix;
         matrix4x3_compute_product(&transform_matrix, &physics_model_constraint_bodies->transform_a, &matrix);
         havok_component_hkTransform_from_matrix4x3(hk_transform, &matrix);
@@ -3509,12 +3509,12 @@ void c_havok_component::calculate_constraint_transforms(const s_physics_model_in
                 &physics_model_instance->physics_model->rigid_bodies, get_physics_model_rigid_body_index(rigid_body_index_b, 0));
             for (long index = 0; index < physics_model_rigid_body_index_count_b; index++) {
                 if (tag_block_get_element<s_physics_model_rigid_body>(&physics_model_instance->physics_model->rigid_bodies,
-                        rigid_bodies[rigid_body_index_b].m_physics_model_rigid_body_indices[index])->node == node_index_b)
+                        rigid_bodies[rigid_body_index_b].m_physics_model_rigid_body_indices[index])->node_index == node_index_b)
                     break;
             }
-            if (physics_model_rigid_body_b->node != node_index_b) {
+            if (physics_model_rigid_body_b->node_index != node_index_b) {
                 real_matrix4x3 transform_matrix;
-                calculate_transform_between_nodes_on_rigid_body(rigid_body_index_b, physics_model_rigid_body_b->node, node_index_b, &transform_matrix);
+                calculate_transform_between_nodes_on_rigid_body(rigid_body_index_b, physics_model_rigid_body_b->node_index, node_index_b, &transform_matrix);
                 real_matrix4x3 matrix;
                 matrix4x3_compute_product(&physics_model_constraint_bodies->transform_b, &transform_matrix, &matrix);
                 havok_component_hkTransform_from_matrix4x3(hk_transform2, &matrix);
@@ -3669,7 +3669,7 @@ extern "C" void physics_model_rigid_body_shape_list_append_rigid_body(long group
     const phys_shape *wrapper = node->shape;
     if (!unused && wrapper->m_type == 27 && !(flags & 128))
         wrapper = ((const phys_transform_shape *)wrapper)->get_child_shape();
-    if (node->node == group_index) {
+    if (node->node_index == group_index) {
         if (wrapper->m_type != 27 && wrapper->m_type == 10) {
             long i = 0;
             if (((const phys_list_shape *)wrapper)->m_child_info.m_size > 0) {
@@ -3702,9 +3702,9 @@ extern "C" void physics_model_rigid_body_shape_list_append_rigid_body(long group
         }
     }
 
-    if (node->node != group_index) {
+    if (node->node_index != group_index) {
         real_matrix4x3 inverse, relative;
-        const real_matrix4x3 *a = &tag_block_get_element<render_model_node>(&nodes->nodes, node->node)->default_inverse_matrix;
+        const real_matrix4x3 *a = &tag_block_get_element<render_model_node>(&nodes->nodes, node->node_index)->default_inverse_matrix;
         const real_matrix4x3 *b = group_index != -1
             ? &tag_block_get_element<render_model_node>(&nodes->nodes, group_index)->default_inverse_matrix
             : &k_real_math_identity_matrix_storage;
@@ -3879,24 +3879,24 @@ void c_havok_component::body_slam_object_node_matrices(c_static_flags<255> *simu
                 for (long index = 0; index < get_physics_model_rigid_body_index_count(body_index); index++) {
                     const s_physics_model_rigid_body *body = tag_block_get_element<s_physics_model_rigid_body>(
                         &physics_model->rigid_bodies, get_physics_model_rigid_body_index(body_index, index));
-                    long node_index = body->node;
+                    long node_index = body->node_index;
                     if (node_index != -1 && get_rigid_body_is_dynamic(body_index) && !simulation_controlled_nodes->test(node_index)) {
                         long parent_node_index = node_index;
                         bool descendant = false;
                         while (parent_node_index != -1) {
-                            if (parent_node_index == first_body->node) {
+                            if (parent_node_index == first_body->node_index) {
                                 descendant = true;
                                 break;
                             }
                             parent_node_index = tag_block_get_element<s_physics_model_node>(&physics_model->nodes, parent_node_index)->parent_node_index;
                         }
-                        if (!descendant || body->node == first_body->node) {
-                            const s_physics_model_node *node = tag_block_get_element<s_physics_model_node>(&physics_model->nodes, body->node);
+                        if (!descendant || body->node_index == first_body->node_index) {
+                            const s_physics_model_node *node = tag_block_get_element<s_physics_model_node>(&physics_model->nodes, body->node_index);
                             long parent = node->parent_node_index;
-                            real_matrix4x3 *matrix = object_get_node_matrix(get_object_index(), body->node);
+                            real_matrix4x3 *matrix = object_get_node_matrix(get_object_index(), body->node_index);
                             get_rigid_body_transform(body_index, matrix);
                             matrix->position.z += z_offset;
-                            if (body->node != first_body->node) {
+                            if (body->node_index != first_body->node_index) {
                                 __declspec(align(16)) char shape_buffer[512];
                                 const phys_list_shape *list = (const phys_list_shape *)havok_component_get_rigid_body(body_index)->get_collider()->get_shape();
                                 const phys_transform_shape *shape = (const phys_transform_shape *)list->get_child_shape(index, shape_buffer);
@@ -3905,8 +3905,8 @@ void c_havok_component::body_slam_object_node_matrices(c_static_flags<255> *simu
                                 matrix4x3_compute_product(matrix, &local_matrix, matrix);
                             }
                             changed = true;
-                            simulation_controlled_nodes->set(body->node, true);
-                            desired_simulation_controlled_nodes.set(body->node, true);
+                            simulation_controlled_nodes->set(body->node_index, true);
+                            desired_simulation_controlled_nodes.set(body->node_index, true);
                             if (!(node->flags & 1)) {
                                 while (parent != -1) {
                                     const s_physics_model_node *parent_node = tag_block_get_element<s_physics_model_node>(&physics_model->nodes, parent);
@@ -4065,8 +4065,8 @@ extern "C" phys_rigid_body *havok_component_build_rigid_body(c_havok_component *
     info.m_collision_filter_info = (unsigned long)((system_group << 16) | havok_group);
     info.m_linear_damping = linear_damping;
     info.m_ang_damping = angular_damping;
-    info.m_allowed_penetration_depth = allowed_penetration > get_havok_constants()->minimum_velocity_threshold
-        ? allowed_penetration : get_havok_constants()->minimum_velocity_threshold;
+    info.m_allowed_penetration_depth = allowed_penetration > get_havok_constants()->havok_minimum_maximum_penetration_depth
+        ? allowed_penetration : get_havok_constants()->havok_minimum_maximum_penetration_depth;
     info.m_collider_quality = (phys_collider_quality)quality_type;
     if (object->inertia_tensor_scale)
 #if defined(_XBOX) && !defined(__clang__)
@@ -4221,7 +4221,7 @@ const phys_shape *c_havok_component::build_physics_model_rigid_body_shape(const 
             havok_component_body_copy_inertia(inertia_tensor, rigid_body->inertia_tensor);
             effects_disabled_count += TEST_BIT(rigid_body->flags, 2);
             shape = rigid_body->shape;
-            *maximum_rigid_body_size = (e_rigid_body_size)rigid_body->size;
+            *maximum_rigid_body_size = (e_rigid_body_size)rigid_body->rigid_body_size;
             shape->add_object_reference();
             *has_phantom_in_shape |= TEST_BIT(rigid_body->runtime_flags, 0);
             *does_not_interact_with_environment |= TEST_BIT(rigid_body->flags, 3);
@@ -4239,7 +4239,7 @@ const phys_shape *c_havok_component::build_physics_model_rigid_body_shape(const 
                 const s_physics_model_rigid_body *rigid_body = tag_block_get_element<s_physics_model_rigid_body>(
                     &instance->physics_model->rigid_bodies, rigid_body_indexes[index]);
                 phys_transform transform;
-                physics_model_rigid_body_shape_list_append_rigid_body(first_rigid_body->node, keyframed, rigid_body, render_model,
+                physics_model_rigid_body_shape_list_append_rigid_body(first_rigid_body->node_index, keyframed, rigid_body, render_model,
                     &transform, (void **)shapes, &shape_count);
                 *has_phantom_in_shape |= TEST_BIT(rigid_body->runtime_flags, 0);
                 havok_component_copy_transform(&mass_elements[index].m_body_transform, transform);
@@ -4247,7 +4247,7 @@ const phys_shape *c_havok_component::build_physics_model_rigid_body_shape(const 
                 mass_elements[index].m_properties.m_body_mass = rigid_body->mass;
                 mass_elements[index].m_properties.m_center_of_mass.m_simd_quad = rigid_body->center_of_mass.m_simd_quad;
                 havok_component_body_copy_inertia(&mass_elements[index].m_properties.m_inertia_tensor, rigid_body->inertia_tensor);
-                *maximum_rigid_body_size = (e_rigid_body_size)MAX((long)*maximum_rigid_body_size, (long)rigid_body->size);
+                *maximum_rigid_body_size = (e_rigid_body_size)MAX((long)*maximum_rigid_body_size, (long)rigid_body->rigid_body_size);
                 effects_disabled_count += TEST_BIT(rigid_body->flags, 2);
             }
             phys_inertia_util::combine_mass_props(mass_elements, mass_properties);
@@ -4266,10 +4266,10 @@ const phys_shape *c_havok_component::build_physics_model_rigid_body_shape(const 
 void c_havok_component::build_powered_chain_constraints(s_physics_model_instance *instance,
     const c_runtime_node_to_havok_component_rigid_body_index_mapping &mapping)
 {
-    for (long chain_index = 0; chain_index < instance->physics_model->powered_chains.count; ++chain_index)
+    for (long chain_index = 0; chain_index < instance->physics_model->powered_chains_block.count; ++chain_index)
     {
         s_physics_model_powered_chain *chain = tag_block_get_element<s_physics_model_powered_chain>(
-            &instance->physics_model->powered_chains, chain_index);
+            &instance->physics_model->powered_chains_block, chain_index);
         if (chain->nodes.count - 1 == chain->constraints_block.count && chain->constraints_block.count != 0)
         {
             bool valid = true;
@@ -4540,7 +4540,7 @@ void c_havok_component::build_constraints(s_physics_model_instance *instance, co
                     rigid_body_index_b != -1 && !havok_component_get_rigid_body(rigid_body_index_b)->is_fixed_or_keyframed()))
             {
                 const s_physics_model_node_constraint_edge *edge = tag_block_get_element<s_physics_model_node_constraint_edge>(
-                    &instance->physics_model->node_edges, bodies->node_edge_index);
+                    &instance->physics_model->node_constraint_edges, bodies->node_edge_index);
                 bool in_powered_chain = false;
                 for (long constraint_index = 0; !in_powered_chain && constraint_index < get_constraint_count(); constraint_index++)
                 {
@@ -4548,7 +4548,7 @@ void c_havok_component::build_constraints(s_physics_model_instance *instance, co
                     if (constraint.get_constraint_type() == 6)
                     {
                         const s_physics_model_powered_chain *chain = tag_block_get_element<s_physics_model_powered_chain>(
-                            &instance->physics_model->powered_chains, constraint.get_constraint_type_index());
+                            &instance->physics_model->powered_chains_block, constraint.get_constraint_type_index());
                         for (long node = 0; node < chain->nodes.count - 1; node++)
                         {
                             long node_a = *tag_block_get_element<short>(&chain->nodes, node);
@@ -4812,7 +4812,7 @@ static __forceinline s_havok_selected_rigid_shape havok_component_select_rigid_s
     result.alternate_used = false;
     const s_physics_model_rigid_body *body = tag_block_get_element<s_physics_model_rigid_body>(&instance->physics_model->rigid_bodies, rigid_body_index);
     if (body->flags & (1 << 5)) {
-        long alternate = body->alternate_rigid_body;
+        long alternate = body->no_phantom_power_version_rigid_body_index;
         if (alternate >= 0 && alternate < instance->physics_model->rigid_bodies.count()) {
             result.has_alternate = true;
             if (use_alternate) {
@@ -4847,9 +4847,9 @@ void c_havok_component::generate_rigidly_constrained_shape_list_recursive(const 
         }
         if (node_index != -1)
             visited_nodes->set(node_index, true);
-        for (long edge_index = 0; edge_index < instance->physics_model->node_edges.count; ++edge_index) {
+        for (long edge_index = 0; edge_index < instance->physics_model->node_constraint_edges.count; ++edge_index) {
             const s_physics_model_node_constraint_edge *edge = tag_block_get_element<s_physics_model_node_constraint_edge>(
-                &instance->physics_model->node_edges, edge_index);
+                &instance->physics_model->node_constraint_edges, edge_index);
             if (rigid_edges->test(edge_index)) {
                 if (edge->node_a == node_index || edge->node_b == node_index) {
                     long next_node = edge->node_a == node_index ? edge->node_b : edge->node_a;
@@ -5131,7 +5131,7 @@ bool reverse, float &maximum_scale, bool &accelerated, bool &updated, bool &was_
                         if (!affected_component->get_rigid_body_has_infinite_inertia_tensor(affected_body)) {
                             if (type->alignment_marker_name != 1) object_get_markers_by_string_id(object_index, type->alignment_marker_name, &marker, 1);
                             real_vector3d angular_acceleration = *global_zero_vector3d;
-                            if (type->angular_acceleration != 0.0f && type->angular_maximum_velocity != 0.0f) {
+                            if (type->alignment_angular_acceleration != 0.0f && type->maximum_alignment_angular_velocity != 0.0f) {
                                 real_matrix4x3 transform;
                                 real_matrix3x3 rotation;
                                 real_quaternion quaternion;
@@ -5147,11 +5147,11 @@ bool reverse, float &maximum_scale, bool &accelerated, bool &updated, bool &was_
                                 float mass = affected_body == -1 ? 1.0f : affected_component->get_rigid_body_mass(affected_body);
                                 float scale;
                                 float magnitude = calculate_acceleration_magnitude(true, scale_by_mass, mass, angle,
-                                type->angular_acceleration, speed, type->angular_maximum_velocity, 0.0f, type->angular_exponent, instant_angular, &scale);
+                                type->alignment_angular_acceleration, speed, type->maximum_alignment_angular_velocity, 0.0f, type->angular_hookes_law_e, instant_angular, &scale);
                                 havok_component_phantom_scale(&direction, magnitude, &angular_acceleration);
                                 real_vector3d parallel; havok_component_phantom_scale(&direction, speed, &parallel);
                                 real_vector3d transverse; havok_component_phantom_difference(&angular_velocity, &parallel, &transverse);
-                                limit3d(&transverse, game_time_globals->tick_length * type->angular_acceleration);
+                                limit3d(&transverse, game_time_globals->tick_length * type->alignment_angular_acceleration);
                                 real_vector3d negative; havok_component_phantom_scale(&transverse, -1.0f, &negative);
                                 havok_component_phantom_add(&angular_acceleration, &negative, &angular_acceleration);
                                 maximum_scale = maximum_scale > scale ? maximum_scale : scale;
@@ -5196,7 +5196,7 @@ extern "C" void muffin_datum_update(long muffin_index, float time)
     s_muffin_datum *muffin = &((s_muffin_datum *)tls_muffin_data()->data)[(unsigned short)muffin_index];
     const s_muffin_definition *definition = (const s_muffin_definition *)tag_get('mufn', muffin->definition_index);
     for (long index = 0; index < muffin->muffin_count; ++index) {
-        s_muffin_piece *piece = &muffin->pieces[index];
+        s_muffin_piece *piece = &muffin->muffins[index];
         bool destroy = false;
         if (piece->event_delay != 0) {
             if (--piece->event_delay == 0) {

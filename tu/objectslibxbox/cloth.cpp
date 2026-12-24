@@ -378,7 +378,7 @@ extern "C" bool cloth_should_update(long index)
     bool result = false;
     bool game_active = false;
     game_globals_storage *game = game_globals;
-    if (game && game->in_progress && !game->initializing && game->active)
+    if (game && game->game_in_progress && !game->initializing && game->map_active)
         game_active = true;
     if (game_active) {
         long last_update = state->last_update;

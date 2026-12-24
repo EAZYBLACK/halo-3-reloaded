@@ -83,7 +83,7 @@ struct s_scenario_machine : s_scenario_object
     short position_group_index;
     unsigned long device_flags;
     unsigned long flags;
-    c_typed_tag_block<s_scenario_object_reference> pathfinding_object_indices;
+    c_typed_tag_block<s_scenario_object_reference> machine;
     short pathfinding_policy;
 };
 
@@ -126,7 +126,7 @@ typedef char scenario_object_lit_airprobe_name_offset[(offsetof(s_scenario_objec
 typedef char scenario_object_can_connect_to_bsp_flags_offset[(offsetof(s_scenario_object, can_connect_to_bsp_flags) == 0x50) ? 1 : -1];
 typedef char scenario_scenery_object_references_offset[(offsetof(s_scenario_scenery, object_references) == 0x70) ? 1 : -1];
 typedef char scenario_crate_object_references_offset[(offsetof(s_scenario_crate, object_references) == 0x70) ? 1 : -1];
-typedef char scenario_machine_pathfinding_object_indices_offset[(offsetof(s_scenario_machine, pathfinding_object_indices) == 0x60) ? 1 : -1];
+typedef char scenario_machine_machine_offset[(offsetof(s_scenario_machine, machine) == 0x60) ? 1 : -1];
 typedef char scenario_giant_pathfinding_object_indices_offset[(offsetof(s_scenario_giant, pathfinding_object_indices) == 0x78) ? 1 : -1];
 typedef char scenario_crate_policy_offset[(offsetof(s_scenario_crate, pathfinding_policy) == 0x6c) ? 1 : -1];
 typedef char scenario_machine_flags_offset[(offsetof(s_scenario_machine, flags) == 0x5c) ? 1 : -1];

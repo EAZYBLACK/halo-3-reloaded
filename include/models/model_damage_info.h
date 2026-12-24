@@ -61,35 +61,35 @@ struct s_damage_node {
 };
 struct s_model_damage_info {
     long flags;
-    long indirect_material_name;
-    short indirect_damage_section;
+    long global_indirect_material_name;
+    short indirect_damage_section_index;
     char padA[16 - 10];
     char collision_damage_reporting_type;
-    unsigned char reporting_type;
+    unsigned char response_damage_reporting_type;
     char pad12[40 - 18];
     float maximum_body_vitality;
-    float minimum_stun_damage;
-    float stun_time;
+    float minimum_body_stun_damage;
+    float body_stun_time;
     float body_recharge_time;
     float body_recharge_fraction;
     char pad3c[124 - 60];
     float maximum_shield_vitality;
-    long shield_material_name;
+    long global_shield_material_name;
     float minimum_shield_stun_damage;
     float shield_stun_time;
     float shield_recharge_time;
     float shield_damaged_effect_threshold;
     s_tag_reference shield_damaged_effect;
-    s_tag_reference shield_depletion_effect;
-    s_tag_reference shield_recharge_effect;
-    s_tag_block sections;
-    s_tag_block nodes;
-    c_global_material_type shield_material_type;
-    c_global_material_type indirect_material_type;
+    s_tag_reference shield_depleted_effect;
+    s_tag_reference shield_recharging_effect;
+    s_tag_block damage_sections;
+    s_tag_block runtime_nodes;
+    c_global_material_type runtime_global_shield_material_type;
+    c_global_material_type runtime_global_indirect_material_type;
     float runtime_shield_recharge_velocity;
     float runtime_body_recharge_velocity;
-    s_tag_block seats;
-    s_tag_block constraints;
+    s_tag_block damage_seat_infos;
+    s_tag_block damage_constraint_infos;
 };
 
 struct s_damage_object_section_state {
@@ -118,12 +118,12 @@ typedef char damage_section_recharge_time_offset[(offsetof(s_damage_section, rec
 typedef char damage_section_resurrection_region_offset[(offsetof(s_damage_section, resurrection_restored_region_name) == 0x3c) ? 1 : -1];
 typedef char damage_node_size[(sizeof(s_damage_node) == 0x10) ? 1 : -1];
 typedef char model_damage_info_size[(sizeof(s_model_damage_info) == 0x100) ? 1 : -1];
-typedef char model_damage_info_indirect_material_offset[(offsetof(s_model_damage_info, indirect_material_name) == 4) ? 1 : -1];
+typedef char model_damage_info_indirect_material_offset[(offsetof(s_model_damage_info, global_indirect_material_name) == 4) ? 1 : -1];
 typedef char model_damage_info_recharge_time_offset[(offsetof(s_model_damage_info, body_recharge_time) == 0x34) ? 1 : -1];
-typedef char model_damage_info_shield_material_offset[(offsetof(s_model_damage_info, shield_material_name) == 0x80) ? 1 : -1];
+typedef char model_damage_info_shield_material_offset[(offsetof(s_model_damage_info, global_shield_material_name) == 0x80) ? 1 : -1];
 typedef char model_damage_info_shield_recharge_time_offset[(offsetof(s_model_damage_info, shield_recharge_time) == 0x8c) ? 1 : -1];
 typedef char model_damage_info_collision_reporting_offset[(offsetof(s_model_damage_info, collision_damage_reporting_type) == 0x10) ? 1 : -1];
-typedef char model_damage_info_sections_offset[(offsetof(s_model_damage_info, sections) == 0xc4) ? 1 : -1];
+typedef char model_damage_info_damage_sections_offset[(offsetof(s_model_damage_info, damage_sections) == 0xc4) ? 1 : -1];
 typedef char damage_object_section_state_size[(sizeof(s_damage_object_section_state) == 8) ? 1 : -1];
 typedef char damage_object_section_damage_offset[(offsetof(s_damage_object_section_state, damage) == 2) ? 1 : -1];
 typedef char damage_object_section_recharge_delay_offset[

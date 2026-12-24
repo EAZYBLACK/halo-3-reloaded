@@ -418,11 +418,11 @@ extern "C" void actor_emotion_update(unsigned short actor_index)
           second = vitality->extended_shield_damage_threshold;
       }
       if (actor->body_damage > first)
-        actor->instantaneous_danger = ai->danger_extended_body_damage;
+        actor->instantaneous_danger = ai->danger_body_extended_damage;
       else if (actor->body_damage > 0.0f)
         actor->instantaneous_danger = ai->danger_body_damage;
       else if (actor->shield_damage > second)
-        actor->instantaneous_danger = ai->danger_extended_shield_damage;
+        actor->instantaneous_danger = ai->danger_shield_extended_damage;
       else
         actor->instantaneous_danger = ai->danger_shield_damage;
     } else if (level >= 12) {

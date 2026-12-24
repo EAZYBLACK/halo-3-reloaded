@@ -27,7 +27,7 @@ long g_network_storage_manifest_last_version;
 c_network_storage_manifest::e_entry_state c_network_storage_manifest::get_entry_state(const s_network_storage_cache_key *key)
 {
     e_entry_state result = _entry_state_none;
-    c_static_string<80> key_string(key->path);
+    c_static_string<80> key_string(key->value);
     if (m_manifest == 0)
     {
         result = _entry_state_no_manifest;
@@ -36,7 +36,7 @@ c_network_storage_manifest::e_entry_state c_network_storage_manifest::get_entry_
     {
         for (long entry_index = 0; entry_index < network_blf_payload_long(m_manifest->entry_count); ++entry_index)
         {
-            if (key_string.is_equal(m_manifest->entries[entry_index].key.path))
+            if (key_string.is_equal(m_manifest->entries[entry_index].key.value))
             {
                 result = _entry_tracked;
                 break;
@@ -48,7 +48,7 @@ c_network_storage_manifest::e_entry_state c_network_storage_manifest::get_entry_
             {
                 if (m_untracked_entries[entry_index].state != _entry_state_none
                     && m_untracked_entries[entry_index].state != _entry_tracked
-                    && key_string.is_equal(m_untracked_entries[entry_index].key.path))
+                    && key_string.is_equal(m_untracked_entries[entry_index].key.value))
                 {
                     result = m_untracked_entries[entry_index].state;
                     break;
@@ -62,9 +62,9 @@ c_network_storage_manifest::e_entry_state c_network_storage_manifest::get_entry_
 void c_network_storage_manifest::add_untracked_entry(const s_network_storage_cache_key *key, const s_network_http_request_hash *hash, long lifetime_seconds) {
     long entry_to_use_index = -1;
     long oldest_expiration_time = 0x7fffffff;
-    c_static_string<80> key_string(key->path);
+    c_static_string<80> key_string(key->value);
     for (unsigned long entry_index = 0; entry_index < 32; entry_index++) {
-        if (slot_valid(entry_index) && key_string.is_equal(m_untracked_entries[entry_index].key.path)) {
+        if (slot_valid(entry_index) && key_string.is_equal(m_untracked_entries[entry_index].key.value)) {
             entry_to_use_index = entry_index;
             break;
         }
@@ -93,7 +93,7 @@ void c_network_storage_manifest::add_untracked_entry(const s_network_storage_cac
 extern "C" bool network_storage_manifest_get_hash(c_network_storage_manifest *m, const s_network_storage_cache_key *key, s_network_http_request_hash *out)
 {
     bool result = false;
-    c_static_string<80> name(key->path);
+    c_static_string<80> name(key->value);
     long now = GetTickCount();
     c_network_storage_manifest::e_entry_state state = m->get_entry_state(key);
     if (state == c_network_storage_manifest::_entry_tracked)
@@ -102,7 +102,7 @@ extern "C" bool network_storage_manifest_get_hash(c_network_storage_manifest *m,
         {
             for (long i = 0; i < network_blf_payload_long(m->m_manifest->entry_count); i++)
             {
-                if (name.is_equal(m->m_manifest->entries[i].key.path))
+                if (name.is_equal(m->m_manifest->entries[i].key.value))
                 {
                     memcpy(out, &m->m_manifest->entries[i].hash, sizeof(*out));
                     result = true;
@@ -116,7 +116,7 @@ extern "C" bool network_storage_manifest_get_hash(c_network_storage_manifest *m,
         for (unsigned long i = 0; i < 32; i++)
         {
             if (m->slot_valid(i) && now <= m->m_untracked_entries[i].expiration_time
-                && name.is_equal(m->m_untracked_entries[i].key.path))
+                && name.is_equal(m->m_untracked_entries[i].key.value))
             {
                 memcpy(out, &m->m_untracked_entries[i].hash, sizeof(*out));
                 result = true;

@@ -12,11 +12,11 @@ public:
     void add_long(const char *name, long value);
     void add_wchar_string(const char *name, const wchar_t *value);
 
-    long level;
-    long category_count;
+    long m_priority;
+    long m_category_count;
     char *format;
     char *output;
-    void *event;
+    void *m_event_buffer;
     char *position;
 };
 

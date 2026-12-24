@@ -41,14 +41,14 @@ class c_online_files_enqueuer {
 private:
     static e_async_completion async_do_enqueue_for_transfer(s_async_task *task);
 public:
-    __forceinline c_online_files_enqueuer() : m_task_id(-1), m_enqueue_for_transfer_async_task_signal(0), m_success(0)
+    __forceinline c_online_files_enqueuer() : m_enqueue_for_transfer_async_task_id(-1), m_enqueue_for_transfer_async_task_signal(0), m_enqueue_for_transfer_async_task_success(0)
     {
         memset(m_enqueue_queue, 0, sizeof(m_enqueue_queue));
     }
     static __forceinline e_async_completion (*enqueue_callback())(s_async_task *) { return async_do_enqueue_for_transfer; }
     __forceinline void enqueue(const s_queued_work_item *item)
     {
-        if (m_task_id != -1)
+        if (m_enqueue_for_transfer_async_task_id != -1)
             internal_async_yield_until_done(&m_enqueue_for_transfer_async_task_signal, simple_yield_function, true, false, 0, 0);
         for (long index = 0; index < sizeof(m_enqueue_queue) / sizeof(m_enqueue_queue[0]); index++)
         {
@@ -61,10 +61,10 @@ public:
     }
     void update(bool *changed);
     s_queued_work_item m_enqueue_queue[8];
-    long m_task_id;
+    long m_enqueue_for_transfer_async_task_id;
     c_synchronized_long m_enqueue_for_transfer_async_task_signal;
-    c_synchronized_long m_success;
-    s_queued_work_item m_current_item;
+    c_synchronized_long m_enqueue_for_transfer_async_task_success;
+    s_queued_work_item m_enqueue_for_transfer_work_item;
 };
 
 union u_online_file_transfer_data {
@@ -141,7 +141,7 @@ public:
     void stop();
     __forceinline void set_upstream_quota(long quota)
     {
-        if (m_upstream_quota_override == -1)
+        if (m_quota_upstream_bytes_per_second_test_override == -1)
             m_http_client.set_upstream_quota(quota);
     }
     static __forceinline c_online_file_manager *get()
@@ -155,47 +155,47 @@ public:
     void update();
     __forceinline void start()
     {
-        if (m_buffer && !m_active)
+        if (m_compression_scratch_buffer && !m_running)
         {
-            m_active = true;
-            m_refresh_queue = true;
+            m_running = true;
+            m_upload_directory_dirty = true;
             m_active_transfer_tracker.refresh();
         }
     }
     __forceinline const c_online_files_active_transfer_tracker *get_active_transfers() const { return &m_active_transfer_tracker; }
-    bool m_active;
+    bool m_running;
     long m_state;
-    bool m_refresh_queue;
-    bool m_status_known;
-    bool m_error_posted;
-    c_synchronized_long m_upstream_quota;
-    c_synchronized_long m_transfer_priority;
-    long m_next_refresh_time;
-    void *m_buffer;
-    long m_buffer_size;
+    bool m_upload_directory_dirty;
+    bool m_failed_last_attempt;
+    bool m_failed_attempt_message_shown;
+    c_synchronized_long m_highest_priority;
+    c_synchronized_long m_lowest_priority;
+    long m_next_refresh_milliseconds;
+    void *m_compression_scratch_buffer;
+    long m_compression_scratch_buffer_size;
     c_http_client m_http_client;
-    c_http_post_stream m_post_stream;
-    c_http_get_stream m_get_stream;
-    long m_upstream_quota_override;
-    long m_task_id;
-    c_synchronized_long m_task_done;
+    c_http_post_stream m_http_post_stream;
+    c_http_get_stream m_http_get_stream;
+    long m_quota_upstream_bytes_per_second_test_override;
+    long m_current_async_task_id;
+    c_synchronized_long m_current_async_task_signal;
     struct s_sync_word {
         volatile long value;
         __forceinline s_sync_word() : value(0) {}
         __forceinline long *operator&() { return (long *)&value; }
     };
-    s_sync_word m_task_succeeded;
-    s_sync_word m_task_cancelled;
-    bool m_task_error_forced;
-    long m_upload_id;
-    c_synchronized_long m_upload_status;
-    long m_download_id;
-    c_synchronized_long m_download_status;
+    s_sync_word m_current_async_task_success;
+    s_sync_word m_current_async_task_cancelled;
+    bool m_current_async_task_failure_was_fatal;
+    long m_bump_transfer_priority_async_task_id;
+    c_synchronized_long m_bump_transfer_priority_async_task_signal;
+    long m_cancel_transfer_async_task_id;
+    c_synchronized_long m_cancel_transfer_async_task_signal;
     c_online_files_enqueuer m_enqueuer;
-    c_signed_in_users_watcher m_signed_in_users_watcher;
+    c_signed_in_users_watcher m_users_watcher;
     c_online_files_active_transfer_tracker m_active_transfer_tracker;
-    s_online_file_buffered_writer m_writer;
-    u_online_file_transfer_data m_transfer_data;
+    s_online_file_buffered_writer writer;
+    u_online_file_transfer_data m_state_data;
 private:
     void start_enumerate_files();
     void end_enumerate_files();
@@ -217,7 +217,7 @@ public:
 
 typedef char online_file_manager_size_check[(sizeof(void *) != 4 || sizeof(c_online_file_manager) == 0x76f8) ? 1 : -1];
 typedef char online_file_manager_http_offset[(sizeof(void *) != 4 || ((offsetof(c_online_file_manager, m_http_client) == 0x20))) ? 1 : -1];
-typedef char online_file_manager_quota_offset[(sizeof(void *) != 4 || ((offsetof(c_online_file_manager, m_upstream_quota_override) == 0x295c))) ? 1 : -1];
+typedef char online_file_manager_quota_offset[(sizeof(void *) != 4 || ((offsetof(c_online_file_manager, m_quota_upstream_bytes_per_second_test_override) == 0x295c))) ? 1 : -1];
 typedef char online_file_transfer_data_size[(sizeof(void *) != 4 || sizeof(u_online_file_transfer_data) == 0x1410) ? 1 : -1];
 typedef char online_file_compression_work_item_offset[(sizeof(void *) != 4 || offsetof(u_online_file_transfer_data, compression.work_item) == 0x370) ? 1 : -1];
 typedef char online_files_enqueuer_size[(sizeof(void *) != 4 || sizeof(c_online_files_enqueuer) == 0x14e0) ? 1 : -1];

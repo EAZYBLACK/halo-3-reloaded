@@ -529,7 +529,7 @@ bool voice_set_speaker_volume(long player_index, const s_voice_speaker_volume *v
 
 
 void voice_interface_update_controller_network_properties(e_controller_index controller_index) {
-    long user_index = (*controller_get(controller_index)).user_index;
+    long user_index = (*controller_get(controller_index)).m_user_index;
     if (user_index != -1) {
         s_player_configuration configuration;
         e_controller_index network_controller_index;
@@ -722,11 +722,11 @@ extern "C" void voice_interface_update_players(const c_network_session_membershi
         unsigned char *player_status_flags = voice_sync_player_flags(player_index);
         if ((*player_status_flags & 1) != 0)
         {
-            const s_network_session_player *session_player = &session_membership->m_current_membership.players[player_index];
+            const s_network_session_player *session_player = &session_membership->m_shared_network_membership.players[player_index];
             s_voice_player_state *player_state = &g_voice_interface_globals.player_states[player_index];
-            player_state->team_index = (e_game_team)session_player->configuration.host.team_index;
+            player_state->team_index = (e_game_team)session_player->player_data.host.team_index;
             if ((*player_status_flags & 2) == 0)
-                player_state->settings = session_player->voice_settings;
+                player_state->settings = session_player->player_voice_settings;
         }
     }
 }
@@ -767,7 +767,7 @@ extern "C" c_network_session_membership *voice_get_session_membership(void) {
 
 static __forceinline bool voice_register_member_valid(const c_network_session_membership *members, long i)
 {
-    return (members->m_current_membership.valid_player_mask.get_bits_direct()[i >> 5] & (1UL << (i & 31))) != 0;
+    return (members->m_shared_network_membership.player_valid_flags.get_bits_direct()[i >> 5] & (1UL << (i & 31))) != 0;
 }
 static __forceinline unsigned char *voice_register_player_flags(long player_index)
 {
@@ -784,8 +784,8 @@ static __forceinline unsigned char *voice_register_controller_flags(long control
 static __forceinline void voice_register_player(long i, bool local, const s_network_session_player *player)
 {
     s_voice_player_state *state = voice_register_player_state(i);
-    state->team_index = (e_game_team)player->configuration.host.team_index;
-    state->identifier = player->identifier;
+    state->team_index = (e_game_team)player->player_data.host.team_index;
+    state->identifier = player->player_identifier;
     state->session_peer_index = player->peer_index;
 }
 static __forceinline void voice_register_controller(long controller, long player)
@@ -807,7 +807,7 @@ extern "C" void voice_interface_add_players_with_membership(const c_network_sess
         {
             if (!(*flags & 1))
             {
-                const s_network_session_player *player = &members->m_current_membership.players[i];
+                const s_network_session_player *player = &members->m_shared_network_membership.players[i];
                 bool local = player->peer_index == g_voice_interface_globals.local_peer_index;
                 if (local)
                 {
@@ -820,7 +820,7 @@ extern "C" void voice_interface_add_players_with_membership(const c_network_sess
         }
         if (add)
         {
-            const s_network_session_player *player = &members->m_current_membership.players[i];
+            const s_network_session_player *player = &members->m_shared_network_membership.players[i];
             bool local = player->peer_index == g_voice_interface_globals.local_peer_index;
             *flags |= 1;
             voice_register_player(i, local, player);
@@ -1128,9 +1128,9 @@ extern "C" void voice_interface_remove_players_with_membership(const c_network_s
         bool remove = false;
         if (m && voice_register_member_valid(m, i)) {
             if (*flags & 1) {
-                const s_network_session_player *player = &m->m_current_membership.players[i];
+                const s_network_session_player *player = &m->m_shared_network_membership.players[i];
                 s_voice_player_state *state = voice_register_player_state(i);
-                if (memcmp(&state->identifier, &player->identifier, sizeof(state->identifier)) != 0
+                if (memcmp(&state->identifier, &player->player_identifier, sizeof(state->identifier)) != 0
                     || state->session_peer_index != player->peer_index) remove = true;
             }
         } else if (*flags & 1) remove = true;

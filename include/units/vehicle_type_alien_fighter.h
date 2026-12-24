@@ -39,15 +39,15 @@ public:
   void update_control(long object_index);
   void update_physics(long vehicle_index, s_havok_vehicle_physics_instance *instance);
 private:
-  c_animation_id animation_id;
-  float thrust;
-  float speed;
-  union { float turn; float animation_weight; };
-  float slide;
-  float speed_anti_gravity_fraction;
+  c_animation_id m_turn_animation_id;
+  float m_thrust;
+  float m_speed;
+  float m_turn;
+  float m_slide;
+  float m_speed_anti_gravity_fraction;
 public:
-  signed char type;
-  unsigned char trick_tick;
+  signed char m_trick_type;
+  unsigned char m_trick_tick;
 private:
   float compute_trick_t(long object_index);
 public:

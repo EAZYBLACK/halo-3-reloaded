@@ -119,7 +119,7 @@ bool parse_controller0_gamertag(void *context, wchar_t *buffer, long buffer_leng
     c_controller_interface *controller = controller_get(_controller0);
     if (controller->in_use())
     {
-        ustrnzcpy(buffer, controller->display_name, buffer_length);
+        ustrnzcpy(buffer, controller->m_display_name, buffer_length);
         success = true;
     }
     return success;
@@ -132,7 +132,7 @@ bool parse_controller1_gamertag(void *context, wchar_t *buffer, long buffer_leng
     c_controller_interface *controller = controller_get(_controller1);
     if (controller->in_use())
     {
-        ustrnzcpy(buffer, controller->display_name, buffer_length);
+        ustrnzcpy(buffer, controller->m_display_name, buffer_length);
         success = true;
     }
     return success;
@@ -145,7 +145,7 @@ bool parse_controller2_gamertag(void *context, wchar_t *buffer, long buffer_leng
     c_controller_interface *controller = controller_get(_controller2);
     if (controller->in_use())
     {
-        ustrnzcpy(buffer, controller->display_name, buffer_length);
+        ustrnzcpy(buffer, controller->m_display_name, buffer_length);
         success = true;
     }
     return success;
@@ -158,7 +158,7 @@ bool parse_controller3_gamertag(void *context, wchar_t *buffer, long buffer_leng
     c_controller_interface *controller = controller_get(_controller3);
     if (controller->in_use())
     {
-        ustrnzcpy(buffer, controller->display_name, buffer_length);
+        ustrnzcpy(buffer, controller->m_display_name, buffer_length);
         success = true;
     }
     return success;

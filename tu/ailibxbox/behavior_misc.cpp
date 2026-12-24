@@ -140,7 +140,7 @@ bool smash_obstacle_test_direction(long actor_index, const real_point3d *point, 
     pathfinding_test_vector(point, sector, g_sector_none, direction, 1.5f, 0, &collision);
     if (collision.collision && collision.link_index != -1 && collision.link_index != 0xffff)
     {
-        pathfinding_data *data = pathfinding_data_get(collision.sector.structure_bsp_index);
+        pathfinding_data *data = pathfinding_data_get(collision.sector_ref.structure_bsp_index);
         sector_link *link = behavior_misc_link_get(data, collision.link_index);
         if (link->flags & 0x100)
         {

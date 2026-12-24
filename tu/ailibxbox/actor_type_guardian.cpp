@@ -216,16 +216,16 @@ bool behavior_surge_perform(long actor_index, c_behavior_state *behavior_state)
     memset(&c, 0, sizeof(c));
     c.evaluation_mode = 0;
     c.use_straight_line_distance_to_fp = true;
-    c.influences[c.influence_count].reject = true;
-    c.influences[c.influence_count].position = a->position.body;
-    c.influences[c.influence_count].radius = self_radius;
-    c.influence_count++;
+    c.influence_point[c.influence_point_count].reject = true;
+    c.influence_point[c.influence_point_count].position = a->position.body;
+    c.influence_point[c.influence_point_count].radius = self_radius;
+    c.influence_point_count++;
     if (a->target_prop_index != -1) {
       prop_state *p = (prop_state *)prop_state_get_by_index(a->target_prop_index);
-      c.influences[c.influence_count].reject = true;
-      c.influences[c.influence_count].position = p->body_position;
-      c.influences[c.influence_count].radius = target_radius;
-      c.influence_count++;
+      c.influence_point[c.influence_point_count].reject = true;
+      c.influence_point[c.influence_point_count].position = p->body_position;
+      c.influence_point[c.influence_point_count].radius = target_radius;
+      c.influence_point_count++;
     }
     firing_position position;
     long index;

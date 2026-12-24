@@ -291,11 +291,11 @@ static __forceinline bool actor_combat_task_group_grenade_allowed(unsigned short
 {
  bool result = false;
  s_task_record *task = &g_tasks_records[(short)(((s_objective_record *)g_objectives_data->data)[objective_index].first_task + task_index)];
- if (task->grenade_time != -1)
+ if (task->group_grenade_time != -1)
 #if defined(_XBOX) && !defined(__clang__)
   result = TLS_GAME_TIME_GLOBALS->time - task->grenade_time < ai_seconds_to_ticks_round(AI_REAL_CONSTANTS[0x1518 / 4]);
 #else
-  result = TLS_GAME_TIME_GLOBALS->time - task->grenade_time < ai_seconds_to_ticks_round(2.0f);
+  result = TLS_GAME_TIME_GLOBALS->time - task->group_grenade_time < ai_seconds_to_ticks_round(2.0f);
 #endif
  return result;
 }
@@ -412,14 +412,14 @@ bool actor_combat_check_collateral_damage(long actor_index, float radius, float 
   nearby_team = nearby_actor->team;
   actor_team = actor->team;
   if (actor_team != nearby_team && game_team_is_enemy((e_game_team)actor_team, (e_game_team)nearby_team)) {
-   if (!(nearby.distance_squared >= radius_squared)) {
+   if (!(nearby.actor_distance_squared >= radius_squared)) {
     swarm_index = nearby_actor->swarm_index;
     if (swarm_index != -1)
      actor_count = (short)(datum_get<swarm_datum>(g_swarm_data, swarm_index)->member_count + actor_count);
     else
      actor_count = (short)(actor_count + 1);
    }
-  } else if (nearby.distance_squared < distance_squared) {
+  } else if (nearby.actor_distance_squared < distance_squared) {
    result = false;
    break;
   }
@@ -498,7 +498,7 @@ bool actor_combat_allow_special_fire_situation(long actor_index, short situation
    prop_state *state = prop_state_get((const prop_ref_datum *)prop_ref);
    if (state->vehicle_index != -1)
     result = true;
-   else if (datum_get<prop_datum>(prop_data, prop_ref->prop_index)->hostile)
+   else if (datum_get<prop_datum>(prop_data, prop_ref->prop_index)->player)
     result = false;
    else
    {
@@ -516,7 +516,7 @@ bool actor_combat_allow_special_fire_situation(long actor_index, short situation
 static __forceinline bool actor_combat_uninspected_orphan(prop_ref_datum *ref)
 {
  bool result;
- if (ref->knowledge_state >= 3 && ref->tracking_index != -1)
+ if (ref->status >= 3 && ref->tracking_index != -1)
  {
   tracking_datum *orphan = datum_get<tracking_datum>(TLS_PROP_DATA, ref->tracking_index);
   if (orphan)
@@ -551,8 +551,8 @@ bool actor_combat_find_grenade_target(long actor_index, const real_point3d *posi
     prop_ref_datum *ref = actor_combat_prop_ref_get(target_index);
     prop_state *state = prop_state_get((const prop_ref_datum *)ref);
     if (((long)actor->flags & 0x400000) ||
-     (datum_get<prop_datum>(prop_data, ref->prop_index)->valid && !state->dead &&
-      ((ref->knowledge_state >= 1 && ref->knowledge_state <= 2) || actor_combat_uninspected_orphan(ref))))
+     (datum_get<prop_datum>(prop_data, ref->prop_index)->enemy && !state->dead &&
+      ((ref->status >= 1 && ref->status <= 2) || actor_combat_uninspected_orphan(ref))))
     {
      *object_index = state->vehicle_index;
      result = true;
@@ -593,7 +593,7 @@ bool actor_start_first_burst_delay(long actor_index, character_weapon_properties
  if (actor->current_fire_target_type_unsigned == 1)
  {
   prop_ref_datum *ref = actor_combat_prop_ref_get(actor->current_fire_target_prop_index);
-  if (ref->knowledge_state >= 3)
+  if (ref->status >= 3)
    ready = true;
  }
  if (ready || !properties)
@@ -668,7 +668,7 @@ bool actor_combat_build_grenade_trajectory(short grenade_type, const real_point3
 
 static __forceinline bool actor_combat_game_skull_is_active_primary(long skull)
 {
- unsigned long skulls = game_globals->options.game_mode == 1 ? game_globals->options.primary_skulls : 0;
+ unsigned long skulls = game_globals->options.game_mode == 1 ? game_globals->options.campaign_active_primary_skulls : 0;
  return (skulls & (1 << skull)) != 0;
 }
 
@@ -908,7 +908,7 @@ void actor_start_burst(long actor_index, long weapon_object_index, character_wea
     float nearby_target_distance = weapon_properties->bombardment_range;
     if (nearby_target_distance > 0.0f && actor->current_fire_target_type_unsigned == 1) {
         prop_ref_datum *prop_ref = actor_combat_prop_ref_get(actor->current_fire_target_prop_index);
-        find_nearby_target = prop_ref->knowledge_state < 1 || prop_ref->line_of_sight == 0;
+        find_nearby_target = prop_ref->status < 1 || prop_ref->line_of_sight == 0;
     }
     real_point3d target_point;
     ai_point_get_position(&actor->current_fire_target_position, &target_point);
@@ -1032,7 +1032,7 @@ bool actor_aim_projectile(long actor_index, const real_point3d *point, real_vect
   if (actor->current_fire_target_type_unsigned == 1 && actor->current_fire_target_prop_index != -1)
   {
    prop_ref_datum *prop_ref = actor_combat_prop_ref_get(actor->current_fire_target_prop_index);
-   if (prop_ref->knowledge_state >= 1)
+   if (prop_ref->status >= 1)
     target_object = prop_ref->object_index;
   }
   if (!aim_locked)
@@ -1136,9 +1136,9 @@ long actor_aim_grenade(long actor_index, const real_point3d *point, real_vector3
  if (target_index != -1)
  {
   prop_ref_datum *prop_ref = actor_combat_prop_ref_get(target_index);
-  if (prop_ref->knowledge_state >= 1)
+  if (prop_ref->status >= 1)
    result = prop_ref->object_index;
-  if (prop_ref->knowledge_state > 0 && TEST_BIT(actor->flags, 21))
+  if (prop_ref->status > 0 && TEST_BIT(actor->flags, 21))
   {
    prop_state *state = prop_state_get((const prop_ref_datum *)prop_ref);
    prop_find_pathfinding_location(actor_index, target_index);
@@ -1780,7 +1780,7 @@ void actor_combat_update(long actor_index)
     actor->current_fire_target_range = prop_ref->distance;
     actor_target_get_target_point(actor_index, prop_ref_index, &target_position, &actor->current_fire_target_position);
     target_valid = true;
-    if (TEST_BIT(prop_ref->flags, 2))
+    if (TEST_BIT(prop_ref->flags.m_storage, 2))
     {
      actor->current_fire_target_line_of_sight = 4;
     }
@@ -1951,7 +1951,7 @@ fire_decided:
       squad_index = ((vehicle_datum *)vehicle_header->datum)->vehicle.squad_index;
       if (squad_index != -1)
       {
-       squad_team = datum_get<squad_datum>(squad_data, squad_index)->team;
+       squad_team = datum_get<squad_datum>(squad_data, squad_index)->team_index;
        if (actor->team == squad_team || game_team_is_ally((e_game_team)actor->team, (e_game_team)squad_team))
        {
         should_fire = false;
@@ -2178,7 +2178,7 @@ fire_decided:
      {
       prop_ref_datum *hit_ref = actor_combat_prop_ref_get(hit_prop_ref_index);
       prop_datum *hit_prop = actor_combat_prop_get(hit_ref->prop_index);
-      if (hit_prop->hostile && !hit_prop->valid)
+      if (hit_prop->player && !hit_prop->enemy)
       {
        if (actor->last_player_blocking_time != TLS_GAME_TIME_GLOBALS->time - 1)
         actor->player_blocking_ticks = 0;

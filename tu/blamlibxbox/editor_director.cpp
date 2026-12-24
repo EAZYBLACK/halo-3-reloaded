@@ -45,8 +45,8 @@ c_editor_director::c_editor_director(long user_index) : c_director(user_index)
         vector3d_from_euler_angles2d(&forward, &g_editor_saved_angles);
         camera->set_position(&g_editor_saved_position);
         g_editor_saved_camera_valid = false;
-    } else if (global_scenario->player_starting_locations.count != 0 && global_scenario->player_starting_locations.address != 0) {
-        s_scenario_player_starting_location *location = (s_scenario_player_starting_location *)global_scenario->player_starting_locations.address;
+    } else if (global_scenario->players.count != 0 && global_scenario->players.address != 0) {
+        s_scenario_player_starting_location *location = (s_scenario_player_starting_location *)global_scenario->players.address;
         vector3d_from_angle(&forward, location->facing);
         camera->set_position(&location->position);
     }

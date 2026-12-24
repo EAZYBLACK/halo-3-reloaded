@@ -40,33 +40,33 @@ struct s_geometry_sampling_real_rgb_lightprobe {
     float single_sh_lightprobe[27];
 };
 struct s_geometry_test_result {
-    real_point3d collision_point;
-    real_point3d surface_point;
-    real_point2d texcoord;
-    real_point2d lightmap_texcoord;
-    real_vector3d normal;
-    long bsp_index;
-    long cluster_index;
-    long instance_index;
-    long object_index;
-    bool has_vertex_lightprobes;
-    bool has_per_pixel_lightmaps;
-    bool has_lightprobe;
+    real_point3d m_collision_point;
+    real_point3d m_surface_point;
+    real_point2d m_surface_uv;
+    real_point2d m_lightmap_uv;
+    real_vector3d m_surface_normal;
+    long m_structure_bsp_index;
+    long m_cluster_index;
+    long m_instance_index;
+    long m_object_index;
+    bool m_has_per_vertex_lightprobe;
+    bool m_has_per_pixel_lightmaps;
+    bool m_has_single_lightprobe;
     char pad71;
-    s_geometry_sampling_real_rgb_lightprobe lightprobe;
+    s_geometry_sampling_real_rgb_lightprobe m_single_sh_lightprobe;
     float linear_sh[3][4];
     union {
         real_vector3d dominant_light_direction;
-        real_rgb_color dominant_light_color;
+        real_rgb_color m_interpolated_dominant_light_intensity;
     };
-    float u;
-    float v;
-    long triangle_index;
-    real_point3d triangle_vertices[3];
-    real_point2d triangle_uvs[3];
-    real_point2d triangle_lightmap_uvs[3];
-    long render_method_index;
-    c_global_material_type global_material;
+    float m_s;
+    float m_t;
+    long m_triangle_index;
+    real_point3d m_triangle_vertices[3];
+    real_point2d m_triangle_uvs[3];
+    real_point2d m_triangle_lightmap_uvs[3];
+    long m_render_method_index;
+    c_global_material_type m_global_material_type;
 };
 
 

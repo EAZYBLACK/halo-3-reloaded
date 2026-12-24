@@ -86,7 +86,7 @@ bool c_magic_string_game_tag_parser::parse_tag(const wchar_t *text, long *parsed
 // @address 0x49e790 ?get_magic_string@c_magic_string_game_tag_parser@@UAA_NPA_WJ@Z
 bool c_magic_string_game_tag_parser::get_magic_string(wchar_t *output, long capacity)
 {
-    return m_game_data_function(m_context, output, capacity);
+    return m_game_data_function(m_this_ptr, output, capacity);
 }
 
 // @address 0x49e7a8 ?register_parser@c_user_interface_text_parse_manager@@QAAXPAVc_game_tag_parser@@J@Z

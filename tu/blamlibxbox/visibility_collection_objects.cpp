@@ -48,9 +48,9 @@ s_visibility_collection_frame g_visibility_collection_frame = {};
 void c_visibility_collection::generate_objects_visible_subparts()
 {
     long iterator;
-    s_object_hierarchy *hierarchy = c_visible_items::get_global_items().hierarchies.list_iterator_new(
+    s_object_hierarchy *hierarchy = c_visible_items::get_global_items().root_objects.list_iterator_new(
         &iterator, c_visible_items::get_root_objects_starting_index());
-    for (; hierarchy; hierarchy = c_visible_items::get_global_items().hierarchies.list_iterator_next(&iterator))
+    for (; hierarchy; hierarchy = c_visible_items::get_global_items().root_objects.list_iterator_next(&iterator))
     {
         long first_object = hierarchy->first_visibility_object_index;
         long object_end = first_object + hierarchy->visibility_object_index_count;
@@ -109,15 +109,15 @@ void c_visibility_collection::light_try_and_add_to_collection(long light_index, 
     real_point3d center;
     float radius;
     bool inside = false;
-    radius = light->bounding_sphere_radius;
-    center = light->bounding_sphere_center;
+    radius = light->bounding_radius;
+    center = light->bounding_center;
     if (collection_shape == 0)
         visible = visibility_region_test_sphere((s_visibility_region *)input, cluster_index, &center, radius, &inside);
     else if (collection_shape == 1)
         visible = visibility_collection_objects_point_in_sphere_k_first(&input->sphere_center, &center, input->sphere_radius + radius);
     if (!visible && !(this->m_input->flags & (1 << 6)))
         return;
-    simple_list<long, 50> &list = c_visible_items::get_global_items().objects_to_render;
+    simple_list<long, 50> &list = c_visible_items::get_global_items().lights;
     long entry = list.add();
     if (entry == -1)
         return;
@@ -149,7 +149,7 @@ __forceinline e_collection_type c_visibility_collection::get_collection_type()
 }
 __forceinline void c_visibility_collection::region_cluster_bitvector_add_index(short region_index, short cluster_index)
 {
-    c_visible_items::get_global_items().region_cluster_bitvectors[region_index][cluster_index >> 5] |= FLAG(cluster_index & 31);
+    c_visible_items::get_global_items().visibility_region_cluster_bitvector[region_index][cluster_index >> 5] |= FLAG(cluster_index & 31);
 }
 static __forceinline bool visibility_collection_objects_is_object_shadow_visible(long object_index)
 {
@@ -207,7 +207,7 @@ void c_visibility_collection::object_try_and_add_to_collection(long object_index
     {
         long user_data;
         visibility_collection_objects_object_mark_get_user_data(object_index, &user_data);
-        s_object_hierarchy &hierarchy = c_visible_items::get_global_items().hierarchies[user_data];
+        s_object_hierarchy &hierarchy = c_visible_items::get_global_items().root_objects[user_data];
         if (!TEST_BIT(hierarchy.flags, 2) && hierarchy.region_cluster_bitvector_index != 0xffff)
             region_cluster_bitvector_add_index(hierarchy.region_cluster_bitvector_index, (short)cluster_index);
         if (get_collection_type() == _visibility_collection_type_camera && !TEST_BIT(hierarchy.flags, 0))
@@ -292,7 +292,7 @@ static __forceinline const long *visibility_collection_objects_cluster_partition
 static __forceinline long visibility_collection_objects_cluster_partition_get_next_datum(const cluster_partition *partition, long *iterator)
 {
     const void *payload;
-    s_data_array *array = partition->data;
+    s_data_array *array = partition->data_reference_data;
     long datum_index;
     if (*iterator != -1)
     {
@@ -315,7 +315,7 @@ static __forceinline long visibility_collection_objects_cluster_partition_get_fi
 {
     const void *payload;
     *iterator = *visibility_collection_objects_cluster_partition_get_cluster_head(partition, cluster);
-    s_data_array *array = partition->data;
+    s_data_array *array = partition->data_reference_data;
     long datum_index;
     if (*iterator != -1)
     {
@@ -343,7 +343,7 @@ static __forceinline long cluster_get_next_collideable_object_and_payload(long *
 {
     const cluster_partition *partition = &tls_collideable_object_cluster_partition();
     const void *next_payload;
-    s_data_array *array = partition->data;
+    s_data_array *array = partition->data_reference_data;
     long datum_index;
     if (*iterator != -1)
     {
@@ -368,7 +368,7 @@ static __forceinline long cluster_get_first_noncollideable_object_and_payload(
     const cluster_partition *partition = &tls_noncollideable_object_cluster_partition();
     const void *next_payload;
     *iterator = *visibility_collection_objects_cluster_partition_get_cluster_head(partition, cluster);
-    s_data_array *array = partition->data;
+    s_data_array *array = partition->data_reference_data;
     long datum_index;
     if (*iterator != -1)
     {
@@ -391,7 +391,7 @@ static __forceinline long cluster_get_next_noncollideable_object_and_payload(lon
 {
     const cluster_partition *partition = &tls_noncollideable_object_cluster_partition();
     const void *next_payload;
-    s_data_array *array = partition->data;
+    s_data_array *array = partition->data_reference_data;
     long datum_index;
     if (*iterator != -1)
     {

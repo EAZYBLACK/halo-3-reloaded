@@ -71,7 +71,7 @@ long render_model_get_markers_by_group_index(long render_model_definition_index,
                         matrix4x3_from_point_and_quaternion(&default_node_matrix, &node->default_translation, &node->default_rotation);
                         matrix4x3_compute_product(&default_node_matrix, &object_marker->node_matrix, &object_marker->matrix);
                     }
-                    object_marker->scale = marker->scale;
+                    object_marker->radius = marker->scale;
                     if (mirror) {
                         negate_vector3d(&object_marker->matrix.left, &object_marker->matrix.left);
                     }

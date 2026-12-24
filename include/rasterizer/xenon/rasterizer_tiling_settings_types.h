@@ -15,13 +15,13 @@ typedef struct _D3DRECT
 
 struct s_rasterizer_tiling_settings
 {
-    long width;
-    long height;
-    long resolve_width;
-    long resolve_height;
-    long tile_count;
-    long multisample;
-    D3DRECT tile_rects[8];
+    long k_render_resolution_x;
+    long k_render_resolution_y;
+    long k_tiling_resolution_x;
+    long k_tiling_resolution_y;
+    long k_tile_count;
+    long k_multisample_type;
+    D3DRECT k_tiling_rectangles[8];
 };
 
 #endif

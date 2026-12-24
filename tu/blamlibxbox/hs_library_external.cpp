@@ -560,8 +560,8 @@ extern "C" void hs_object_create_folder_internal(int id, s_tag_block *table, s_t
         if (entry->editor_folder != id)
             continue;
         s_object_globals *name_data = tls_object_runtime_globals();
-        long first = name_data->first_name_index[entry->object_identifier.m_type];
-        if (first == -1 || name_data->object_indices[i + first] == -1) {
+        long first = name_data->scenario_object_to_object_index_type_start_index[entry->object_identifier.m_type];
+        if (first == -1 || name_data->scenario_object_to_object_index[i + first] == -1) {
             objects_garbage_collection();
             object_new_from_scenario_internal(entry->object_identifier.m_type, i, entry, palette, -1, true, false, false);
         }
@@ -585,7 +585,7 @@ extern "C" void hs_object_create_folder(int id)
         hs_object_create_folder_internal(id, &scenario_data->sound_scenery, &scenario_data->sound_scenery_palette, 0x70);
         hs_object_create_folder_internal(id, &scenario_data->giants, &scenario_data->giant_palette, 0x84);
         hs_object_create_folder_internal(id, &scenario_data->effect_scenery, &scenario_data->effect_scenery_palette, 0x54);
-        hs_object_create_folder_internal(id, &scenario_data->light_volumes, &scenario_data->light_volume_palette, 0x8c);
+        hs_object_create_folder_internal(id, &scenario_data->lights, &scenario_data->lights_palette, 0x8c);
     }
 }
 
@@ -600,10 +600,10 @@ extern "C" void hs_object_destroy_folder_internal(int id, s_tag_block *table, vo
             continue;
         signed char type = entry->object_identifier.m_type;
         s_object_globals *name_data = tls_object_runtime_globals();
-        long first = name_data->first_name_index[type];
+        long first = name_data->scenario_object_to_object_index_type_start_index[type];
         if (first == -1)
             continue;
-        long object_index = name_data->object_indices[i + first];
+        long object_index = name_data->scenario_object_to_object_index[i + first];
         if (object_index == -1)
             continue;
         long bits = 1 << type;
@@ -773,7 +773,7 @@ extern "C" void hs_object_destroy_folder(int id)
         hs_object_destroy_folder_internal(
             id, &scenario_data->effect_scenery, &scenario_data->effect_scenery_palette, 0x54);
         hs_object_destroy_folder_internal(
-            id, &scenario_data->light_volumes, &scenario_data->light_volume_palette, 0x8c);
+            id, &scenario_data->lights, &scenario_data->lights_palette, 0x8c);
     }
 }
 
@@ -828,7 +828,7 @@ void hs_effect_new_at_ai_point(long effect_index, long point_reference)
     if (valid_point_ref(point_reference)) {
         long point_index = point_reference & 0xffff;
         cs_point_set *point_set = cs_get_point_set((point_reference >> 16) & 0xffff);
-        cs_point *point = (cs_point *)tag_block_get_element_with_size(&point_set->points, point_index, sizeof(cs_point));
+        cs_point *point = (cs_point *)tag_block_get_element_with_size(&point_set->point_data, point_index, sizeof(cs_point));
         unsigned long group_tag = tag_get_group_tag(effect_index);
         real_vector3d forward;
         real_point3d position;

@@ -206,10 +206,10 @@ const s_scenario_object *scenario_object_try_and_get(scenario *scenario, e_objec
     if (type >= 0 && type < 14)
     {
         object_type_definition *definition = object_type_definition_get(type);
-        s_tag_block *datums = (s_tag_block *)((char *)scenario + definition->scenario_datums_offset);
+        s_tag_block *datums = (s_tag_block *)((char *)scenario + definition->placement_tag_block_offset);
         if (index >= 0 && index < datums->count)
         {
-            result = (const s_scenario_object *)((char *)datums->address + index * definition->scenario_datum_size);
+            result = (const s_scenario_object *)((char *)datums->address + index * definition->placement_tag_block_element_size);
         }
     }
     return result;
@@ -277,7 +277,7 @@ void object_placement_initialize(void)
     for (long object_type = 0; object_type < 14; object_type++)
     {
         const object_type_definition *definition = object_type_definition_get((e_object_type)object_type);
-        if ((unsigned short)definition->scenario_datums_offset != 0xffff && (unsigned short)definition->palette_tag_block_offset != 0xffff)
+        if ((unsigned short)definition->placement_tag_block_offset != 0xffff && (unsigned short)definition->palette_tag_block_offset != 0xffff)
         {
             g_scenario_object_offsets[object_type] = offset;
             offset += definition->maximum_placement_count;
@@ -364,7 +364,7 @@ static __forceinline structure_identifier object_placement_structure_identifier(
     if (surface != -1)
     {
         structure.bsp_index = (unsigned char)index;
-        long datum = ((scenario_structure_bsp_reference *)global_scenario->structure_bsps.address)[index].structure_bsp.index;
+        long datum = ((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[index].structure_bsp.index;
         const structure_bsp *bsp = (const structure_bsp *)tag_get(0, datum);
         structure.collision_bsp_index = ((const unsigned char *)bsp->leaves.address)[surface];
     }
@@ -458,7 +458,7 @@ extern "C" long object_placement_create_from_simulation(const s_simulation_objec
     long type = object->type;
     object_type_definition *definition = (object_type_definition *)((object_type_definition **)object_type_definitions)[type];
     long result = -1;
-    if ((unsigned short)definition->scenario_datums_offset != 0xffff && (unsigned short)definition->palette_tag_block_offset != 0xffff)
+    if ((unsigned short)definition->placement_tag_block_offset != 0xffff && (unsigned short)definition->palette_tag_block_offset != 0xffff)
     {
         scenario *s = global_scenario;
         long size = 0;
@@ -583,7 +583,7 @@ static __forceinline const s_scenario_object *object_placement_scenario_object_g
 {
     const s_scenario_object *result = 0;
     object_type_definition *definition = (object_type_definition *)((object_type_definition **)object_type_definitions)[type];
-    if ((unsigned short)definition->scenario_datums_offset != 65535 && (unsigned short)definition->palette_tag_block_offset != 65535)
+    if ((unsigned short)definition->placement_tag_block_offset != 65535 && (unsigned short)definition->palette_tag_block_offset != 65535)
     {
         scenario *s = global_scenario;
         long size;
@@ -680,7 +680,7 @@ void object_placement_prepare_for_new_zone_set(unsigned long old_mask, unsigned 
 
 static __forceinline structure_bsp *object_placement_structure_bsp_definition_get(long bsp_index)
 {
-    scenario_structure_bsp_reference *reference = &((scenario_structure_bsp_reference *)global_scenario->structure_bsps.address)[bsp_index];
+    scenario_structure_bsp_reference *reference = &((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[bsp_index];
     if (reference && reference->structure_bsp.index != -1)
         return (structure_bsp *)tag_get(0, reference->structure_bsp.index);
     return 0;
@@ -744,10 +744,10 @@ extern "C" void scenario_objects_synchronize_parent_placement(unsigned long *bit
 {
     for (long type = 0; type < 14; type++) {
         object_type_definition *definition = (object_type_definition *)((object_type_definition **)object_type_definitions)[type];
-        if ((unsigned short)definition->scenario_datums_offset != 0xffff && (unsigned short)definition->palette_tag_block_offset != 0xffff) {
+        if ((unsigned short)definition->placement_tag_block_offset != 0xffff && (unsigned short)definition->palette_tag_block_offset != 0xffff) {
             object_type_definition *type_definition = object_type_definition_get((e_object_type)type);
-            s_tag_block *block = (s_tag_block *)(scenario_base + type_definition->scenario_datums_offset);
-            long stride = type_definition->scenario_datum_size;
+            s_tag_block *block = (s_tag_block *)(scenario_base + type_definition->placement_tag_block_offset);
+            long stride = type_definition->placement_tag_block_element_size;
             long offset = g_scenario_object_offsets[type];
             for (long l = 0; l < block->count; l++) {
                 unsigned long word = (unsigned long)l + (unsigned long)offset;
@@ -907,15 +907,15 @@ bool object_placement_data_new_from_scenario_object(e_object_type type, long sce
             vectors3d_from_euler_angles3d(&placement->forward, &placement->up, &object->rotation);
             placement->bsp_placement_policy = (char)get_runtime_object_placement_policy(object);
             result = true;
-            if (((1 << type) & 0x1447) && (unsigned short)type_definition->scenario_datum_size >= 108) {
+            if (((1 << type) & 0x1447) && (unsigned short)type_definition->placement_tag_block_element_size >= 108) {
                 const s_scenario_object_permutation *permutation = (const s_scenario_object_permutation *)object;
-                placement->model_variant_index = permutation->model_variant;
+                placement->variant_name = permutation->model_variant;
                 placement->change_color_override_mask = permutation->active_colors;
-                if (!placement->model_variant_index) placement->model_variant_index = 0;
-                object_placement_pixel_to_color(permutation->colors[0], &placement->change_colors[0]);
-                object_placement_pixel_to_color(permutation->colors[1], &placement->change_colors[1]);
-                object_placement_pixel_to_color(permutation->colors[2], &placement->change_colors[2]);
-                object_placement_pixel_to_color(permutation->colors[3], &placement->change_colors[3]);
+                if (!placement->variant_name) placement->variant_name = 0;
+                object_placement_pixel_to_color(permutation->colors[0], &placement->change_color_overrides[0]);
+                object_placement_pixel_to_color(permutation->colors[1], &placement->change_color_overrides[1]);
+                object_placement_pixel_to_color(permutation->colors[2], &placement->change_color_overrides[2]);
+                object_placement_pixel_to_color(permutation->colors[3], &placement->change_color_overrides[3]);
             }
         }
         placement->object_identifier = object->object_identifier;
@@ -1042,7 +1042,7 @@ void object_placement_create_global_objects(long game_mode, bool only_unplaced)
     created_objects.clear();
     for (e_object_type type = _object_type_first; type < k_object_type_count; type = (e_object_type)(type + 1)) {
         object_type_definition *definition = (object_type_definition *)((object_type_definition **)object_type_definitions)[type];
-        if ((unsigned short)definition->scenario_datums_offset != 0xffff && (unsigned short)definition->palette_tag_block_offset != 0xffff) {
+        if ((unsigned short)definition->placement_tag_block_offset != 0xffff && (unsigned short)definition->palette_tag_block_offset != 0xffff) {
             long datum_size;
             s_tag_block *datums = scenario_get_object_type_scenario_datums(scenario_data, type, &datum_size);
             s_tag_block *palette = scenario_get_object_type_scenario_palette(scenario_data, type);
@@ -1086,9 +1086,9 @@ static __forceinline const scenario *object_placement_scenario_tag_get()
 static __forceinline void object_placement_create_sky_objects(unsigned long active_structure_bsp_mask)
 {
     const scenario *scenario_tag = object_placement_scenario_tag_get();
-    for (long sky_index = 0; sky_index < scenario_tag->skies.count; sky_index++) {
+    for (long sky_index = 0; sky_index < scenario_tag->sky_references.count; sky_index++) {
         const scenario_sky_reference *sky = (const scenario_sky_reference *)tag_block_get_element_with_size(
-            &scenario_tag->skies, sky_index, sizeof(scenario_sky_reference));
+            &scenario_tag->sky_references, sky_index, sizeof(scenario_sky_reference));
         if (sky->active_bsps & active_structure_bsp_mask)
             c_scenerio_sky_objects_helper::create_sky_object(sky_index);
     }
@@ -1133,7 +1133,7 @@ void object_placement_create_active_zone_set_objects(long mode)
         }
         for (e_object_type type = _object_type_first; type < k_object_type_count; type = (e_object_type)(type + 1)) {
             object_type_definition *definition = (object_type_definition *)((object_type_definition **)object_type_definitions)[type];
-            if ((unsigned short)definition->scenario_datums_offset != 0xffff && (unsigned short)definition->palette_tag_block_offset != 0xffff) {
+            if ((unsigned short)definition->placement_tag_block_offset != 0xffff && (unsigned short)definition->palette_tag_block_offset != 0xffff) {
                 long datum_size;
                 s_tag_block *datums = scenario_get_object_type_scenario_datums(scenario_data, type, &datum_size);
                 s_tag_block *palette = scenario_get_object_type_scenario_palette(scenario_data, type);

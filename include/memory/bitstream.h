@@ -141,13 +141,13 @@ public:
     void finish_reading() { m_state = 5; }
     void discard_remaining_data()
     {
-        m_current.current_stream_bit_position = m_data_size_bytes << 3;
-        m_current.window = 0;
-        m_current.window_bits_used = 0;
+        m_bitstream_data.current_stream_bit_position = m_data_size_bytes << 3;
+        m_bitstream_data.window = 0;
+        m_bitstream_data.window_bits_used = 0;
     }
     long get_space_used_in_bytes() const
     {
-        return (m_current.current_stream_bit_position + m_current.window_bits_used + 7) / 8;
+        return (m_bitstream_data.current_stream_bit_position + m_bitstream_data.window_bits_used + 7) / 8;
     }
     void write_logarithmic_quantized_real(const char *name,
         float value,
@@ -243,40 +243,40 @@ public:
         m_data_size_alignment = data_size_alignment;
         if (m_data_size_alignment != 1 && m_data_size_alignment != 2 && m_data_size_alignment != 4)
             m_data_size_alignment = 1;
-        m_state = 1; m_current.current_stream_bit_position = 0; m_current.current_memory_bit_position = 0;
-        m_position_stack_depth = 0; m_data_error_detected = false; m_current.next_data = m_data; m_potential_bit_position = 0;
-        m_current.window = 0; m_current.window_bits_used = 0; m_number_of_bits_rewound = 0; m_number_of_position_resets = 0;
+        m_state = 1; m_bitstream_data.current_stream_bit_position = 0; m_bitstream_data.current_memory_bit_position = 0;
+        m_position_stack_depth = 0; m_data_error_detected = false; m_bitstream_data.next_data = m_data; m_potential_bit_position = 0;
+        m_bitstream_data.window = 0; m_bitstream_data.window_bits_used = 0; m_number_of_bits_rewound = 0; m_number_of_position_resets = 0;
     }
     bool reading() const { return m_state == 2 || m_state == 3; }
     bool read_only_for_consistency() const { return m_state == 4; }
-    bool overflowed() const { return m_current.current_stream_bit_position > m_data_size_bytes * 8; }
+    bool overflowed() const { return m_bitstream_data.current_stream_bit_position > m_data_size_bytes * 8; }
     bool error_occurred() const { bool result = overflowed(); if (m_data_error_detected) result = true; return result; }
     bool would_overflow(long size_in_bits) const
     {
-        return m_current.current_stream_bit_position + size_in_bits > m_data_size_bytes * 8;
+        return m_bitstream_data.current_stream_bit_position + size_in_bits > m_data_size_bytes * 8;
     }
     long get_space_left_in_bits() const
     {
-        return m_data_size_bytes * 8 - m_current.window_bits_used - m_current.current_stream_bit_position;
+        return m_data_size_bytes * 8 - m_bitstream_data.window_bits_used - m_bitstream_data.current_stream_bit_position;
     }
-    long get_space_used_in_bits() const { return m_current.current_stream_bit_position + m_current.window_bits_used; }
+    long get_space_used_in_bits() const { return m_bitstream_data.current_stream_bit_position + m_bitstream_data.window_bits_used; }
     void append(const c_bitstream *was_writing)
     {
-        write_bits_internal(was_writing->m_data, was_writing->m_current.current_stream_bit_position);
-        m_potential_bit_position += was_writing->m_current.current_stream_bit_position;
+        write_bits_internal(was_writing->m_data, was_writing->m_bitstream_data.current_stream_bit_position);
+        m_potential_bit_position += was_writing->m_bitstream_data.current_stream_bit_position;
         m_number_of_bits_rewound += was_writing->m_number_of_bits_rewound;
         m_number_of_position_resets += was_writing->m_number_of_position_resets;
     }
     void push_position()
     {
-        XMemCpy(&m_position_stack[m_position_stack_depth], &m_current, sizeof(m_current));
+        XMemCpy(&m_position_stack[m_position_stack_depth], &m_bitstream_data, sizeof(m_bitstream_data));
         m_position_stack_depth++;
     }
     void pop_position(bool restore)
     {
         --m_position_stack_depth;
         if (restore)
-            XMemCpy(&m_current, &m_position_stack[m_position_stack_depth], sizeof(m_current));
+            XMemCpy(&m_bitstream_data, &m_position_stack[m_position_stack_depth], sizeof(m_bitstream_data));
     }
 
     void write_value_internal(unsigned long value, long size_in_bits);
@@ -296,7 +296,7 @@ public:
     long m_data_size_alignment;
     long m_state;
     bool m_data_error_detected;
-    s_bitstream_position m_current;
+    s_bitstream_position m_bitstream_data;
     // Sum of the declared sizes of the quantized, point, axis and string values written; integers and bools are not counted.
     long m_potential_bit_position;
     long m_position_stack_depth;
@@ -332,6 +332,6 @@ static __forceinline void read_bytes32(c_bitstream *stream, unsigned char *bytes
 typedef char bitstream_position_size_must_be_24[(sizeof(void *) != 4 || ((sizeof(s_bitstream_position) == 24) )) ? 1 : -1];
 typedef char bitstream_size_must_be_160[(sizeof(void *) != 4 || ((sizeof(c_bitstream) == 160) )) ? 1 : -1];
 typedef char bitstream_current_offset[
-    (sizeof(void *) != 4 || offsetof(c_bitstream, m_current) == 0x18) ? 1 : -1];
+    (sizeof(void *) != 4 || offsetof(c_bitstream, m_bitstream_data) == 0x18) ? 1 : -1];
 
 #endif // MEMORY_BITSTREAM_H

@@ -211,8 +211,8 @@ rumble_data rumble_calculate(player_rumble_datum *datum)
             (s_cortana_effect_definition *)tag_get('crte', cinematic_index);
         float add_x = 0.0f;
         float add_y = 0.0f;
-        if (definition->postprocessing.count() != 0) {
-            s_cortana_effect_postprocessing *effect = definition->postprocessing.begin();
+        if (definition->background_effect_params.count() != 0) {
+            s_cortana_effect_postprocessing *effect = definition->background_effect_params.begin();
             if (effect != 0 && effect->rumble.count != 0) {
                 real_point3d offset;
                 chud_compute_follower_value_2d((s_chud_curve_follower_2d *)effect->rumble.address, cinematic->ticks, &position, &offset, &offset);

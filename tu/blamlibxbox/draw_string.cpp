@@ -252,8 +252,8 @@ bool c_draw_string::compute_utf32_string_bounds(c_font_cache *font_cache, const 
         {
             cursor_bounds->x0 = (short)m_cursor.x;
             cursor_bounds->x1 = (short)(m_cursor.x + 1.0f);
-            cursor_bounds->y0 = (short)(m_cursor.y - m_font_header->ascending_height);
-            cursor_bounds->y1 = (short)(m_cursor.y + m_font_header->descending_height);
+            cursor_bounds->y0 = (short)(m_cursor.y - m_styled_font_header->ascending_height);
+            cursor_bounds->y1 = (short)(m_cursor.y + m_styled_font_header->descending_height);
         }
         if (bounds)
         {
@@ -423,20 +423,20 @@ static __forceinline float draw_string_get_glyph_scaling_for_display_settings()
 c_draw_string::c_draw_string() :
     m_flags(),
     m_font_id(_terminal_font),
-    m_font_header(font_get_header(_terminal_font)),
+    m_styled_font_header(font_get_header(_terminal_font)),
     m_style(_text_style_plain),
     m_justification(_text_justification_left),
-    m_initial_line(1),
+    m_drop_shadow_style(1),
     m_color(*draw_string_global_real_argb_white),
     m_shadow_color(*draw_string_global_real_argb_black),
     m_scale(1.0f),
-    m_display_scale(draw_string_get_glyph_scaling_for_display_settings()),
-    m_line_spacing(0),
+    m_display_resolution_scale_adjustment(draw_string_get_glyph_scaling_for_display_settings()),
+    m_height_adjust(0),
     m_tab_stop_count(0),
     m_tab_stops(),
     m_bounds(),
     m_text_bounds(),
-    m_clip_bounds(),
+    m_clip(),
     m_cursor(),
     m_maximum_lines(0),
     m_line_index(0),
@@ -445,8 +445,8 @@ c_draw_string::c_draw_string() :
     m_saved_parse_state(),
     m_saved_tab_stop_index(0),
     m_saved_line_count(0),
-    m_saved_maximum_lines(0),
-    m_saved_indent(0)
+    m_saved_tab_stop_line_count(0),
+    m_saved_maximum_tab_stop_line_count(0)
 {
     {
     rectangle2d render_bounds;
@@ -458,7 +458,7 @@ c_draw_string::c_draw_string() :
 }
 static __forceinline const s_font_header *draw_string_font_get_header_internal(long font_index)
 {
-    const s_font_package *package = g_font_globals.package;
+    const s_font_package *package = g_font_globals.package_file_header;
     const s_font_header *header = 0;
     if (package && font_index >= 0 && font_index < package->font_count)
         header = (const s_font_header *)((const char *)package + package->fonts[font_index].header_offset);
@@ -468,7 +468,7 @@ static __forceinline const s_font_header *draw_string_font_get_header_internal(l
 const s_font_header *font_get_header(long font_id)
 {
     long font_index = -1;
-    const s_font_package *package = g_font_globals.package;
+    const s_font_package *package = g_font_globals.package_file_header;
     if (package && font_id >= 0 && font_id < sizeof(package->font_mapping) / sizeof(package->font_mapping[0]))
         font_index = package->font_mapping[font_id];
     return draw_string_font_get_header_internal(font_index);
@@ -476,15 +476,15 @@ const s_font_header *font_get_header(long font_id)
 
 inline bool c_draw_string::recache_font_header()
 {
-    m_font_header = font_get_header(m_font_id);
-    return m_font_header != 0;
+    m_styled_font_header = font_get_header(m_font_id);
+    return m_styled_font_header != 0;
 }
 
 // 0x1899c0
 void c_draw_string::set_font(e_font_id font)
 {
     m_font_id = (e_font_id)PIN(font, _terminal_font, k_public_font_id_count - 1);
-    m_font_header = font_get_header(m_font_id);
+    m_styled_font_header = font_get_header(m_font_id);
 }
 
 bool c_draw_string::precache_wchar_string_for_font(c_font_cache *font_cache, const wchar_t *string, e_font_id font)
@@ -719,10 +719,10 @@ c_draw_string::s_line_results c_draw_string::build_one_line_of_text_to_draw(
             {
 #if !defined(_XBOX) || defined(__clang__)
                 s_port_hd_text_spacing hd;
-                const bool native = port_hd_text_spacing(m_font_header, parse_state->previous_character.character,
+                const bool native = port_hd_text_spacing(m_styled_font_header, parse_state->previous_character.character,
                     parse_state->character.character, &hd);
                 float kerning = scale * (native ? hd.kerning : font_get_kerning_pair_offset(
-                    m_font_header, parse_state->previous_character.character, parse_state->character.character));
+                    m_styled_font_header, parse_state->previous_character.character, parse_state->character.character));
                 float bearing = scale * character->initial_offset;
                 float advance = native ? scale * hd.advance - bearing : scale * character->character_width;
                 float width = advance;
@@ -904,14 +904,14 @@ void c_draw_string::draw_partial(c_font_cache *font_cache, s_parse_string_state 
         visible.y0 = m_bounds.y0;
     if (m_bounds.y1 < visible.y1)
         visible.y1 = m_bounds.y1;
-    if (m_clip_bounds.x0 > visible.x0)
-        visible.x0 = m_clip_bounds.x0;
-    if (m_clip_bounds.x1 < visible.x1)
-        visible.x1 = m_clip_bounds.x1;
-    if (m_clip_bounds.y0 > visible.y0)
-        visible.y0 = m_clip_bounds.y0;
-    if (m_clip_bounds.y1 < visible.y1)
-        visible.y1 = m_clip_bounds.y1;
+    if (m_clip.x0 > visible.x0)
+        visible.x0 = m_clip.x0;
+    if (m_clip.x1 < visible.x1)
+        visible.x1 = m_clip.x1;
+    if (m_clip.y0 > visible.y0)
+        visible.y0 = m_clip.y0;
+    if (m_clip.y1 < visible.y1)
+        visible.y1 = m_clip.y1;
 
     if (visible.x0 < visible.x1 && visible.y0 < visible.y1)
     {
@@ -934,10 +934,10 @@ void c_draw_string::draw_partial(c_font_cache *font_cache, s_parse_string_state 
                     long glyph_code = parse_state->character.character;
 #if !defined(_XBOX) || defined(__clang__)
                     s_port_hd_text_spacing hd;
-                    const bool native = port_hd_text_spacing(m_font_header, parse_state->previous_character.character,
+                    const bool native = port_hd_text_spacing(m_styled_font_header, parse_state->previous_character.character,
                         glyph_code, &hd);
                     float kerning = get_scale_internal() * (native ? hd.kerning : (float)font_get_kerning_pair_offset(
-                        m_font_header, parse_state->previous_character.character, glyph_code));
+                        m_styled_font_header, parse_state->previous_character.character, glyph_code));
                     float bearing = get_scale_internal() * (float)font_character->initial_offset;
                     float pen_advance = native ? get_scale_internal() * hd.advance
                         : get_scale_internal() * (float)font_character->character_width + bearing;
@@ -953,8 +953,8 @@ void c_draw_string::draw_partial(c_font_cache *font_cache, s_parse_string_state 
                     // descent. Keep the tighter outline rectangle for the actual draw.
                     if (native && m_flags.test(_text_flag_compute_bounds) && m_flags.test(_text_flag_hud_line_bounds))
                     {
-                        y = m_cursor.y - get_scale_internal() * m_font_header->ascending_height;
-                        height = (float)(m_font_header->ascending_height + m_font_header->descending_height + 1);
+                        y = m_cursor.y - get_scale_internal() * m_styled_font_header->ascending_height;
+                        height = (float)(m_styled_font_header->ascending_height + m_styled_font_header->descending_height + 1);
                     }
 #endif
                     if ((x + width) * scale > visible.x1)
@@ -1028,13 +1028,13 @@ bool c_draw_string::draw_internal(c_font_cache *font_cache, const utf32 *string)
         e_font_id font = m_font_id;
         tab_stop_index = m_saved_tab_stop_index;
         line_index = m_saved_line_count;
-        wrapped_line_index = m_saved_maximum_lines;
-        max_wrapped_line_index = m_saved_indent;
+        wrapped_line_index = m_saved_tab_stop_line_count;
+        max_wrapped_line_index = m_saved_maximum_tab_stop_line_count;
         bounds.x0 = cursor_x;
         parse_state.string_index = 0;
         parse_state.string = string;
-        m_font_header = font_get_header(font);
-        ready = m_font_header != 0;
+        m_styled_font_header = font_get_header(font);
+        ready = m_styled_font_header != 0;
     }
     else
     {
@@ -1078,11 +1078,11 @@ bool c_draw_string::draw_internal(c_font_cache *font_cache, const utf32 *string)
                     line_bounds.x0 += get_scale_internal() * (float)m_initial_indent;
             }
 
-            const s_font_header *header = m_font_header;
+            const s_font_header *header = m_styled_font_header;
             m_cursor.x = line_bounds.x0 + get_scale_internal() * (float)header->leading_width;
             m_cursor.y = line_bounds.y0 +
                 get_scale_internal() *
-                    (float)((header->leading_height + header->descending_height + m_line_spacing + header->ascending_height) *
+                    (float)((header->leading_height + header->descending_height + m_height_adjust + header->ascending_height) *
                             ((long)wrapped_line_index + (long)line_index) +
                         header->ascending_height);
 
@@ -1095,7 +1095,7 @@ bool c_draw_string::draw_internal(c_font_cache *font_cache, const utf32 *string)
             switch (justification)
             {
             case _text_justification_right:
-                m_cursor.x = (line_bounds.x1 - line_bounds.x0) + line_bounds.x0 - line_results.width - (float)m_font_header->leading_width;
+                m_cursor.x = (line_bounds.x1 - line_bounds.x0) + line_bounds.x0 - line_results.width - (float)m_styled_font_header->leading_width;
                 break;
             case _text_justification_center:
                 m_cursor.x = (line_bounds.x1 - line_bounds.x0 - line_results.width) * 0.5f + line_bounds.x0;
@@ -1151,8 +1151,8 @@ bool c_draw_string::draw_internal(c_font_cache *font_cache, const utf32 *string)
         result = true;
         m_saved_tab_stop_index = tab_stop_index;
         m_saved_line_count = line_index;
-        m_saved_maximum_lines = wrapped_line_index;
-        m_saved_indent = max_wrapped_line_index;
+        m_saved_tab_stop_line_count = wrapped_line_index;
+        m_saved_maximum_tab_stop_line_count = max_wrapped_line_index;
     }
     return result;
 }
@@ -1177,13 +1177,13 @@ bool c_draw_string::draw(c_font_cache *font_cache, const utf32 *string)
     if (precached)
     {
         real_rectangle2d saved_bounds = m_bounds;
-        real_rectangle2d saved_clip_bounds = m_clip_bounds;
-        float clip_width = m_clip_bounds.x1 - m_clip_bounds.x0;
-        float clip_height = m_clip_bounds.y1 - m_clip_bounds.y0;
+        real_rectangle2d saved_clip_bounds = m_clip;
+        float clip_width = m_clip.x1 - m_clip.x0;
+        float clip_height = m_clip.y1 - m_clip.y0;
         bool center = m_flags.test(_text_flag_center_vertically);
         bool align_bottom = m_flags.test(_text_flag_align_bottom);
         if (clip_width <= 0.0f || clip_height <= 0.0f)
-            m_clip_bounds = m_bounds;
+            m_clip = m_bounds;
         m_shadow_color.alpha = m_shadow_color.alpha > m_color.alpha ? m_color.alpha : m_shadow_color.alpha;
         if (center || align_bottom)
         {
@@ -1195,13 +1195,13 @@ bool c_draw_string::draw(c_font_cache *font_cache, const utf32 *string)
             m_flags.set(_text_flag_align_bottom, align_bottom);
             float y = aligned_bounds.y0 - m_bounds.y0;
             draw_string_offset_real_rectangle2d(&m_bounds, 0.0f, y);
-            draw_string_offset_real_rectangle2d(&m_clip_bounds, 0.0f, y);
+            draw_string_offset_real_rectangle2d(&m_clip, 0.0f, y);
         }
         result = draw_internal(font_cache, string);
         if (!(saved_bounds.x1 - saved_bounds.x0 < 0.0f) && !(saved_bounds.y1 - saved_bounds.y0 < 0.0f))
             m_bounds = saved_bounds;
         if (!(saved_clip_bounds.x1 - saved_clip_bounds.x0 < 0.0f) && !(saved_clip_bounds.y1 - saved_clip_bounds.y0 < 0.0f))
-            m_clip_bounds = saved_clip_bounds;
+            m_clip = saved_clip_bounds;
     }
     return result;
 }

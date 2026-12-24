@@ -54,7 +54,7 @@ void c_replication_event_manager_view::reset()
                     }
                     c_rockall_heap *heap = network_shared_memory_globals.heap;
                     heap->m_rockall_front_end->Delete(event_record, -1);
-                    heap->m_allocation_count--;
+                    heap->m_extant_allocation_count--;
 
                     event_record = next_event;
                 } while (event_record);
@@ -67,7 +67,7 @@ void c_replication_event_manager_view::reset()
             }
             c_rockall_heap *heap = network_shared_memory_globals.heap;
             heap->m_rockall_front_end->Delete(packet, -1);
-            heap->m_allocation_count--;
+            heap->m_extant_allocation_count--;
 
             packet = next_packet;
         } while (packet);

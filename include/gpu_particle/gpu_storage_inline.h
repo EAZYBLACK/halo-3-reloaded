@@ -15,15 +15,15 @@ void water_renderer_set_fetch_constant(int *fetch_constant_words, void *fetch_ve
 GPU_STORAGE_TEMPLATE
 inline void GPU_STORAGE::layout(unsigned long vertex_stride, unsigned long element_offset)
 {
-    stride = vertex_stride / sizeof(t_type);
-    offset = element_offset / sizeof(t_type);
+    m_stride = vertex_stride / sizeof(t_type);
+    m_offset = element_offset / sizeof(t_type);
 }
 
 GPU_STORAGE_TEMPLATE
 inline void GPU_STORAGE::refresh()
 {
-    s_gpu_buffer *buffer = static_cast<s_gpu_buffer *>(owner);
-    water_renderer_set_fetch_constant(&bounds.left, owner, buffer->element_size * buffer->element_count * stride,
+    s_gpu_buffer *buffer = static_cast<s_gpu_buffer *>(m_gpu_buffer);
+    water_renderer_set_fetch_constant(&bounds.left, m_gpu_buffer, buffer->element_size * buffer->element_count * m_stride,
         t_surface_swap, t_component_format, t_color_format, t_endian);
 }
 
@@ -48,8 +48,8 @@ inline unsigned long GPU_STORAGE::declaration_type()
 GPU_STORAGE_TEMPLATE
 __forceinline void GPU_STORAGE::set_value(unsigned long index, const t_type &value)
 {
-    t_type *destination = static_cast<t_type *>(static_cast<s_gpu_buffer *>(owner)->address);
-    destination[stride * index + offset] = value;
+    t_type *destination = static_cast<t_type *>(static_cast<s_gpu_buffer *>(m_gpu_buffer)->address);
+    destination[m_stride * index + m_offset] = value;
 }
 
 #undef GPU_STORAGE

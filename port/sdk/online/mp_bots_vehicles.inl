@@ -1012,7 +1012,7 @@ static bool veh_seat_entry(const s_bot_seat &s, const real_point3d &from, real_p
         return false;
     const unit_seat *seat = &def->seats[s.seat_index];
     object_marker markers[4];
-    short n = internal_object_get_markers_by_string_id(s.unit_index, seat->entry_marker_name, markers, 4, false);
+    short n = internal_object_get_markers_by_string_id(s.unit_index, seat->entry_marker, markers, 4, false);
     if (n <= 0)
         return false;
     int pick = 0;
@@ -2714,10 +2714,10 @@ static bool bot_vehicle_act(const s_veh_ctx &c)
     action->control_context_identifier = (unsigned long)(c.my_unit->unit.control_context_identifier & 0xFu);
     action->desired_facing_angles.yaw = brain.yaw;
     action->desired_facing_angles.pitch = brain.pitch;
-    action->move.x = clampf(move_fwd, -1.0f, 1.0f);
-    action->move.y = clampf(move_left, -1.0f, 1.0f);
-    action->primary = trigger;
-    action->secondary = secondary;
+    action->throttle.i = clampf(move_fwd, -1.0f, 1.0f);
+    action->throttle.j = clampf(move_left, -1.0f, 1.0f);
+    action->primary_trigger = trigger;
+    action->secondary_trigger = secondary;
     action->extra_short = extra_short;
     action->control_flags = flags;
     action->action_flags = (unsigned short)(button_flags & 0x3FFFu);
@@ -2728,9 +2728,9 @@ static bool bot_vehicle_act(const s_veh_ctx &c)
         if (weapons.weapon_indices[wi] < -1) weapons.weapon_indices[wi] = -1;
         if (weapons.weapon_indices[wi] > 6) weapons.weapon_indices[wi] = 6;
     }
-    action->weapons = weapons;
-    action->grenade = (short)(grenade_out < -1 ? -1 : (grenade_out > 6 ? 6 : grenade_out));
-    action->zoom = -1;
+    action->desired_weapon_set = weapons;
+    action->desired_grenade_index = (short)(grenade_out < -1 ? -1 : (grenade_out > 6 ? 6 : grenade_out));
+    action->desired_zoom_level = -1;
     action->player_velocity_exceeds_motion_sensor_threshold = (v && v->speed > 1.0f);
     return true;
 }

@@ -238,7 +238,7 @@ void c_recruiting_seeker::update_tracked_session_statistics()
 }
 
 
-static __forceinline long get_gamer_zone(long controller_index) { return (*controller_get((e_controller_index)controller_index)).player_profile.gamer_zone; }
+static __forceinline long get_gamer_zone(long controller_index) { return (*controller_get((e_controller_index)controller_index)).m_player_profile.m_gamer_zone; }
 static __forceinline e_online_data_type online_constant_get_property_data_type(long id) { return k_online_property_data_type_map[id]; }
 
 void c_recruiting_seeker::update_online_session_search_initiate()

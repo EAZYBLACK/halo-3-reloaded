@@ -336,8 +336,8 @@ extern "C" unsigned char equipment_activate(long equipment_index, long unit_inde
                         long target_unit_index = player->unit_index;
                         if (target_unit_index != -1 && !(transition_scale <= 0.0f))
                         {
-                            player->equipment_touch_time = game_time_get();
-                            player->equipment_touch_scale = transition_scale;
+                            player->active_camo_activation_time = game_time_get();
+                            player->active_camo_duration_seconds = transition_scale;
                             unit_active_camouflage_enable(target_unit_index, transition_time, false);
                             result = true;
                         }

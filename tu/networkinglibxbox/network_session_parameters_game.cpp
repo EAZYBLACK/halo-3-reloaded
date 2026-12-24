@@ -244,9 +244,9 @@ void initial_participants_encode_function(c_bitstream *stream, const void *data,
     const s_network_session_parameter_initial_participants *message = (const s_network_session_parameter_initial_participants *)data;
     stream->write_bool("initial-participants-exist", message->initial_participants_exist);
     if (message->initial_participants_exist) {
-        stream->write_integer("machine-valid-mask", message->initial_machines.valid_machine_mask, 16);
+        stream->write_integer("machine-valid-mask", message->initial_machines.machine_valid_mask, 16);
         for (long machine_index = 0; machine_index < 16; ++machine_index) {
-            if (message->initial_machines.valid_machine_mask & (1 << machine_index))
+            if (message->initial_machines.machine_valid_mask & (1 << machine_index))
                 stream->write_raw_data("machine-identifier", message->initial_machines.machines[machine_index].data, 48);
         }
         for (long player_index = 0; player_index < 16; ++player_index) {
@@ -575,12 +575,12 @@ bool initial_participants_decode_function(c_bitstream *stream, void *data, long 
     bool success = true;
     message->initial_participants_exist = stream->read_bool("initial-participants-exist");
     if (message->initial_participants_exist) {
-        message->initial_machines.valid_machine_mask = stream->read_integer("machine-valid-mask", 16);
+        message->initial_machines.machine_valid_mask = stream->read_integer("machine-valid-mask", 16);
         for (long machine_index = 0; machine_index < 16; ++machine_index) {
-            if (message->initial_machines.valid_machine_mask & (1 << machine_index)) {
+            if (message->initial_machines.machine_valid_mask & (1 << machine_index)) {
                 read_machine_identifier(stream, &message->initial_machines.machines[machine_index]);
                 for (long prior = 0; prior < machine_index; ++prior) {
-                    if ((message->initial_machines.valid_machine_mask & (1 << prior)) &&
+                    if ((message->initial_machines.machine_valid_mask & (1 << prior)) &&
                         !memcmp(&message->initial_machines.machines[machine_index], &message->initial_machines.machines[prior], sizeof(s_machine_identifier)))
                         success = false;
                 }
@@ -612,7 +612,7 @@ bool initial_participants_decode_function(c_bitstream *stream, void *data, long 
                 if (!message->initial_players[player_index].left_game) {
                     long machine_index = -1;
                     for (long index = 0; index < 16; ++index)
-                        if ((message->initial_machines.valid_machine_mask & (1 << index)) &&
+                        if ((message->initial_machines.machine_valid_mask & (1 << index)) &&
                             !memcmp(&message->initial_machines.machines[index], &message->initial_players[player_index].machine_identifier,
                                 sizeof(s_machine_identifier)))
                             machine_index = index;

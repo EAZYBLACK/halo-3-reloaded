@@ -321,10 +321,10 @@ void c_gui_start_menu_hq_transfers::update(unsigned long current_milliseconds)
         transfers->get_transfer_count() > 0 && online_file_manager_is_running(((char *)&g_online_file_manager)) == 0);
     screen->set_child_visible(_gui_group_widget, _start_menu_string_failed,
         transfers->get_transfer_count() > 0 && online_file_manager_is_running(((char *)&g_online_file_manager)) != 0
-        && !c_online_file_manager::get()->m_status_known);
+        && !c_online_file_manager::get()->m_failed_last_attempt);
     screen->set_child_visible(_gui_text_widget, _start_menu_string_failed,
         transfers->get_transfer_count() > 0 && online_file_manager_is_running(((char *)&g_online_file_manager)) != 0
-        && !c_online_file_manager::get()->m_status_known);
+        && !c_online_file_manager::get()->m_failed_last_attempt);
     if (list != 0 && data != 0) {
         c_gui_widget *selected_group = screen->get_child_widget(_gui_group_widget, _start_menu_string_file_info_block);
         for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item != 0; item = gui_widget_get_next_list_item_widget(item, true)) {

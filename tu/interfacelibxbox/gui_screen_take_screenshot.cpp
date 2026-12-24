@@ -536,7 +536,7 @@ bool c_saved_film_take_screenshot::handle_list_item_chosen(const c_controller_in
                         long controller = message->m_controller;
                         if (controller != -1)
                         {
-                            c_abstract_button *input_state = &input_abstraction_globals.input_states[controller].buttons[10];
+                            c_abstract_button *input_state = &input_abstraction_globals.input_state[controller].abstract_gamepad_buttons[10];
                             input_state->latch();
                         }
                     }

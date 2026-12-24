@@ -329,14 +329,14 @@ struct s_assault_engine_state_data
 // The game engine baseline initializes the emblem-player array at offset 0x88.
 struct s_ctf_engine_state_data
 {
-    s_game_engine_state_data globals;
-    long defensive_team;
-    long flag_swap_timer;
+    s_game_engine_state_data global_state;
+    long defensive_team_index;
+    long flag_swap_timer_seconds;
     long touch_return_timers[9];
     short flag_reset_timers[9];
     unsigned short : 16, : 16, : 16, : 16, : 16, : 16, : 16, : 16, : 16;
     unsigned char flag_weapon_flags[9];
-    long flag_emblem_player[9];
+    long absolute_player_that_placed_bomb[9];
     unsigned short helper_flags;
 };
 

@@ -8,10 +8,10 @@
 struct player_effect_datum {
     real_vector3d direction;
     real_vector3d jitter;
-    s_damage_response_screen_flash_definition flash;     // 24
-    s_damage_response_motion_blur_definition tint;       // 56
-    s_damage_response_camera_impulse_definition impulse;  // 76
-    s_damage_response_camera_shake_definition shake;     // 100
+    s_damage_response_screen_flash_definition screen_flash;     // 24
+    s_damage_response_motion_blur_definition motion_blur;       // 56
+    s_damage_response_camera_impulse_definition camera_impulse;  // 76
+    s_damage_response_camera_shake_definition camera_shake;     // 100
     short screen_flash_time_left;                                   // 128
     short motion_blur_time_left;                                    // 130
     short camera_impulse_time_left;
@@ -19,9 +19,9 @@ struct player_effect_datum {
     unsigned char damage_indicator_ticks[4];
     unsigned char flags;                                 // 140
     unsigned char damage_ticks;
-    real_vector3d damage_indicator_direction;
-    float shake_scale;                                   // 156
-    float impulse_scale;                                 // 160
+    real_vector3d damage_direction_in_viewspace;
+    float camera_shake_scale;                                   // 156
+    float camera_impulse_scale;                                 // 160
 };
 struct s_scripted_player_effect
 {
@@ -43,7 +43,7 @@ struct s_player_effect_globals {
 };
 typedef char player_effect_datum_size[(sizeof(player_effect_datum) == 164) ? 1 : -1];
 typedef char player_effect_damage_indicator_ticks_offset[(offsetof(player_effect_datum, damage_indicator_ticks) == 136) ? 1 : -1];
-typedef char player_effect_damage_indicator_direction_offset[(offsetof(player_effect_datum, damage_indicator_direction) == 144) ? 1 : -1];
+typedef char player_effect_damage_direction_in_viewspace_offset[(offsetof(player_effect_datum, damage_direction_in_viewspace) == 144) ? 1 : -1];
 typedef char player_effect_globals_effects_offset[(offsetof(s_player_effect_globals, effects) == 52) ? 1 : -1];
 
 typedef char player_effect_globals_scripted_offset[(offsetof(s_player_effect_globals, scripted_effect) == 8) ? 1 : -1];

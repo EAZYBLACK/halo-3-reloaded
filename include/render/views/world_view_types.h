@@ -23,7 +23,7 @@ public:
     void clear_simple_light_draw_list();
     __forceinline void build_simple_light_draw_list(long window, const float &scale);
     __forceinline void submit_simple_light_draw_list_to_shader() { render_lights_submit_simple_light_draw_list_to_shader(simple_light_data,
-        simple_light_count); }
+        m_simple_light_count); }
  static void initialize_simple_light(simple_light *,real_point3d,real_rgb_color,float,float,real_vector3d,float,float,float);
 public:
   virtual void render() {}
@@ -36,25 +36,25 @@ public:
     public: void submit_visibility_and_render(long light_index, float scale, light_geometry *geometry);
 public:
   D3DSurface *render_target0, *render_target1, *depth_stencil;
-  visibility_projection m_visibility_projections[6];
-  short m_visibility_projection_count;
+  visibility_projection visibility_projections[6];
+  short projection_count;
   /* implicit padding keeps texture_matrix aligned */
-  float texture_matrix[16];
-  bool orthographic;
-  float near_size, near_aspect, near_plane, far_plane;
-  long width;
-  long height;
-  union { long light_index; long user_index; };
+  float texture_projection_matrix[16];
+  bool light_orthogonal;
+  float light_near_width, light_near_height, light_near_depth, light_far_depth;
+  long shadow_res_x;
+  long shadow_res_y;
+  long m_user_index;
 public:
-  union { long light_count; long simple_light_count; };
-  simple_light single_light;
-  union { simple_light lights[16]; float simple_light_data[320]; };
+  long m_simple_light_count;
+  simple_light m_local_light;
+  union { simple_light m_simple_lights[16]; float simple_light_data[320]; };
   float exposure;
 };
 
 
 typedef char verified_lights_size[(sizeof(void *) != 4 || ((sizeof(c_lights_view) == 0x1590))) ? 1 : -1];
-typedef char verified_lights_user[(sizeof(void *) != 4 || ((offsetof(c_lights_view, user_index) == 0x1030))) ? 1 : -1];
+typedef char verified_lights_user[(sizeof(void *) != 4 || ((offsetof(c_lights_view, m_user_index) == 0x1030))) ? 1 : -1];
 typedef char verified_lights_data[(sizeof(void *) != 4 || ((offsetof(c_lights_view, simple_light_data) == 0x1088))) ? 1 : -1];
 
 #endif

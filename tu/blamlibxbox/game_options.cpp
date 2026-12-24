@@ -483,7 +483,7 @@ extern "C" bool game_variant_decode(c_game_variant *variant, c_bitstream *packet
     // Its last word is zero-padded. Check bits actually consumed as well.
     const auto read_failed = [packet]() {
         return packet->error_occurred() ||
-               packet->m_current.current_memory_bit_position > packet->m_data_size_bytes * 8;
+               packet->m_bitstream_data.current_memory_bit_position > packet->m_data_size_bytes * 8;
     };
     const long engine = packet->read_integer("game-engine-index", 4);
     if (read_failed() || engine < _game_engine_ctf || engine >= k_game_engine_type_count)

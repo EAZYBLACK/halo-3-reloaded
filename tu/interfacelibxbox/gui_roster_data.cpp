@@ -519,7 +519,7 @@ void gui_squad_roster_data_update_press_a_to_join_slots(c_gui_roster_data *roste
         const c_controller_interface *controller = controller_get((e_controller_index)controller_index);
         if (!controller->is_attached())
             continue;
-        if (!user_interface_session_can_new_user_join(controller->user_index))
+        if (!user_interface_session_can_new_user_join(controller->m_user_index))
             continue;
         if (roster->m_player_count >= 16)
             continue;

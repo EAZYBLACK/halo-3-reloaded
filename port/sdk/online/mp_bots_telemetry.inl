@@ -821,10 +821,10 @@ static void bot_telemetry_tick(const player_action *actions, unsigned long valid
     float move_y = 0.0f;
     if (actions && (valid_mask & (1ul << self_abs)) != 0) {
         const player_action &pa = actions[self_abs];
-        if (pa.primary > 0.1f)
+        if (pa.primary_trigger > 0.1f)
             firing = true;
         melee_btn = ((pa.control_flags & (1ul << 5)) != 0);
-        move_y = pa.move.y;
+        move_y = pa.throttle.j;
     }
     if (firing && !g_bt.prev_firing)
         g_bt.shots++;

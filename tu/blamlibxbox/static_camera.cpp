@@ -42,5 +42,5 @@ long c_authored_camera::get_target() const
 {
     if (m_last_update_first_person)
         return m_camera.get_target();
-    return m_target;
+    return m_target_object_index;
 }

@@ -172,7 +172,7 @@ extern "C" int game_engine_teams_get_number_of_players_alive(int team)
     int count = 0;
     if (game_engine_has_teams()) {
         if ((unsigned int)team > 7 ||
-            (valid = true, (tls_game_engine_globals()->valid_team_mask & 1 << team) == 0)) {
+            (valid = true, (tls_game_engine_globals()->valid_teams & 1 << team) == 0)) {
             valid = false;
         }
         if (valid) {
@@ -216,7 +216,7 @@ extern "C" bool game_engine_teams_player_can_change_teams(int player_index)
                     }
                 }
                 for (int team = 0; team < 8; team++) {
-                    if (tls_game_engine_globals()->valid_team_mask & (1 << team)) {
+                    if (tls_game_engine_globals()->valid_teams & (1 << team)) {
                         if (team_players[team] < maximum_players - 1)
                             result = true;
                     }
@@ -263,10 +263,10 @@ void game_engine_build_initial_teams()
             }
         }
     }
-    tls_game_engine_globals()->initial_team_mask = initial_team_mask;
+    tls_game_engine_globals()->initial_teams = initial_team_mask;
     simulation_action_game_engine_globals_update(1);
     char team_lives = game_engine_team_lives_per_round(current_game_variant());
-    team_lives_set_all(tls_game_engine_globals()->team_lives, team_lives);
+    team_lives_set_all(&tls_game_engine_globals()->shared_team_lives[0], team_lives);
     simulation_action_game_engine_globals_update(2);
 }
 
@@ -295,15 +295,15 @@ void game_engine_build_valid_team_mapping(void)
     }
     int first_team = team;
     tls_game_engine_globals()->valid_team_designators = 0;
-    tls_game_engine_globals()->valid_team_mask = 0;
+    tls_game_engine_globals()->valid_teams = 0;
     for (int designator = 0; designator < 9; designator++)
-        tls_game_engine_globals()->team_mapping[designator] = _game_team_none;
+        tls_game_engine_globals()->team_designator_to_team_index[designator] = _game_team_none;
     for (int designator = 0; designator < 8; designator++) {
         const c_game_engine *current = current_game_engine();
         if (current->validate_team_designator_for_new_map((e_multiplayer_team_designator)designator)) {
-            tls_game_engine_globals()->team_mapping[designator] = (short)team;
+            tls_game_engine_globals()->team_designator_to_team_index[designator] = (short)team;
             tls_game_engine_globals()->valid_team_designators |= 1 << designator;
-            tls_game_engine_globals()->valid_team_mask |= 1 << team;
+            tls_game_engine_globals()->valid_teams |= 1 << team;
             if (inactive) {
                 team = game_engine_next_team((e_game_team)team, false);
             } else {
@@ -359,7 +359,7 @@ void game_engine_build_teams(void)
         int index = globals->game_engine_index;
         if (!game_engine_team_game_engine_index_out_of_range(index)) {
             if (game_engines[index] != 0 && game_engine_has_teams()) {
-                if (globals->initial_team_mask == 0)
+                if (globals->initial_teams == 0)
                     game_engine_build_initial_teams();
                 game_engine_build_valid_team_mapping();
                 game_engine_recompute_active_teams();

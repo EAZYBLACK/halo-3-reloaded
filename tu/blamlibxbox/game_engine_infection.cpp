@@ -950,7 +950,7 @@ void c_infection_engine::update() const
                         player_datum *player = (player_datum *)players.m_iterator.m_datum;
                         if (player->respawn_timer > 0) {
                             player->respawn_timer = 0;
-                            player->respawn_seconds = 0;
+                            player->respawn_timer_seconds = 0;
                             ::simulation_action_game_engine_player_update((short)players.m_iterator.m_iterator.index, 11);
                         }
                     }

@@ -199,13 +199,13 @@ public:
     __declspec(align(32)) t_event_queue<s_access_cache_available_event, 3> m_on_release_events;
     __declspec(align(32)) c_synchronized_access_cache m_access_cache_storage[3];
     long m_reference_count;
-    c_read_write_lock m_access_lock;
-    c_interlocked_int64 m_counter;
-    bool m_locked_for_blocking_update;
+    c_read_write_lock m_access_cache_lock;
+    c_interlocked_int64 m_dpc_event_plus_flag;
+    bool m_blocking_update;
     __forceinline void lock_for_blocking_update();
     __forceinline void unlock_for_blocking_update();
-    __forceinline void lock_for_write() { m_access_lock.write_lock(); m_locked_for_blocking_update = true; }
-    __forceinline void unlock_for_write() { m_access_lock.write_unlock(); m_locked_for_blocking_update = false; }
+    __forceinline void lock_for_write() { m_access_cache_lock.write_lock(); m_blocking_update = true; }
+    __forceinline void unlock_for_write() { m_access_cache_lock.write_unlock(); m_blocking_update = false; }
     __forceinline c_tag_resource_cache_file_access_cache *acquire_unlocked_access_cache(bool block)
     {
         return (c_tag_resource_cache_file_access_cache *)dequeue_access_cache(&m_on_release_events, block);

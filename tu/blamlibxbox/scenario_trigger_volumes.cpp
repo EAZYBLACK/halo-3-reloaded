@@ -147,9 +147,9 @@ extern "C" unsigned char scenario_position_inside_safe_zone(const real_point3d *
 {
     bool result = false;
     scenario *data = global_scenario;
-    if (data->trigger_volume_indices.count > 0) {
-        for (long index = 0; index < data->trigger_volume_indices.count; ++index) {
-            short trigger_volume_index = ((short *)data->trigger_volume_indices.address)[index];
+    if (data->safe_zone_trigger_volumes.count > 0) {
+        for (long index = 0; index < data->safe_zone_trigger_volumes.count; ++index) {
+            short trigger_volume_index = ((short *)data->safe_zone_trigger_volumes.address)[index];
             if (trigger_volume_index != -1)
                 result = (unsigned char)(scenario_trigger_volume_test_point(trigger_volume_index, point) | result);
         }

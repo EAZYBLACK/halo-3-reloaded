@@ -14,8 +14,8 @@ struct s_game_sound_impulse_internal_parameters
     long playback_designator;
     long object_index;
     const s_sound_tracker *tracker;
-    const s_sound_tracking_data *tracking_data;
-    const s_game_sound_deterministic_permutation *permutation;
+    const s_sound_tracking_data *attachment_data;
+    const s_game_sound_deterministic_permutation *deterministic_permutation;
     unsigned long valid_overrides;
     long override_playback_flags;
 };

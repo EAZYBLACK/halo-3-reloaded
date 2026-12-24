@@ -24,7 +24,7 @@ public:
         m_controller_index = controller;
         m_minimum_required_bytes = bytes;
         m_device_id = id;
-        short controller_flags = (short)controller_get(controller)->flags;
+        short controller_flags = (short)controller_get(controller)->m_state_flags;
         m_always_show = (bool)(_rotl(controller_flags, 29) & 1) || (bool)(_rotl(controller_flags, 28) & 1);
     }
 };

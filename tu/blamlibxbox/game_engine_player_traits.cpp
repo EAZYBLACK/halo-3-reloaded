@@ -642,7 +642,7 @@ extern "C" void game_engine_apply_respawn_traits(long player_index, const c_play
     player_datum *player = (player_datum *)(tls_player_data()->data + (datum_index_to_absolute_index(player_index)) * sizeof(player_datum));
     if (game_engine_player_traits_get_recently_spawned_grace_period_seconds() <= 0)
         return;
-    if (player->grace_ticks <= 0)
+    if (player->recently_spawned_timer <= 0)
         return;
     if (player->recently_spawned_timer_is_initial_spawn)
         return;

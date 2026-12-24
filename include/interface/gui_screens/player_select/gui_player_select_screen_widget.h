@@ -260,16 +260,16 @@ private:
     bool set_medal_focus(short player_index);
     void update_rematch_timer();
 public:
-    s_player_identifier m_target_player_identifier;
-    s_player_identifier m_player_identifier;
-    s_player_configuration m_configuration;
-    bool m_valid;
-    bool m_show_service_record;
-    long m_implement_index;
-    long m_first_player_index;
-    unsigned short m_first_player_count;
-    long m_second_player_index;
-    unsigned short m_second_player_count;
+    s_player_identifier m_current_player_id;
+    s_player_identifier m_target_player_id;
+    s_player_configuration m_target_player_configuration;
+    bool m_target_player_configuration_valid;
+    bool m_full_details;
+    long m_implement_of_destruction;
+    long m_killed_most_player_index;
+    unsigned short m_killed_count;
+    long m_killed_most_by_player_index;
+    unsigned short m_killed_by_count;
 };
 
 typedef char gui_player_select_screen_widget_size[(sizeof(void *) != 4 || sizeof(c_gui_player_select_screen_widget) == 7104) ? 1 : -1];

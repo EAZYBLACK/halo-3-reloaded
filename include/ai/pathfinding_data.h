@@ -35,10 +35,10 @@ struct pathfinding_data
     int : 32;
     int : 32;
     int : 32;
-    s_tag_block bsp2d_roots;
+    s_tag_block giant_pathfinding;
     // pathfinding_find_seam_link indexes a block of link-index tag blocks here.
-    s_tag_block seam_link_indices;
     s_tag_block seams;
+    s_tag_block jump_seams;
 };
 
 typedef char pathfinding_data_links_offset[(offsetof(pathfinding_data, links) == 0xc) ? 1 : -1];
@@ -46,8 +46,8 @@ typedef char pathfinding_data_bsp2d_nodes_offset[(offsetof(pathfinding_data, bsp
 typedef char pathfinding_data_vertices_offset[(offsetof(pathfinding_data, vertices) == 0x30) ? 1 : -1];
 typedef char pathfinding_data_hints_offset[(offsetof(pathfinding_data, hints) == 0x48) ? 1 : -1];
 typedef char pathfinding_data_instance_refs_offset[(offsetof(pathfinding_data, instanced_geometry_refs) == 0x54) ? 1 : -1];
-typedef char pathfinding_data_bsp2d_roots_offset[(offsetof(pathfinding_data, bsp2d_roots) == 0x70) ? 1 : -1];
-typedef char pathfinding_data_seams_offset[(offsetof(pathfinding_data, seams) == 0x88) ? 1 : -1];
-typedef char pathfinding_data_seam_link_indices_offset[(offsetof(pathfinding_data, seam_link_indices) == 0x7c) ? 1 : -1];
+typedef char pathfinding_data_giant_pathfinding_offset[(offsetof(pathfinding_data, giant_pathfinding) == 0x70) ? 1 : -1];
+typedef char pathfinding_data_jump_seams_offset[(offsetof(pathfinding_data, jump_seams) == 0x88) ? 1 : -1];
+typedef char pathfinding_data_seams_offset[(offsetof(pathfinding_data, seams) == 0x7c) ? 1 : -1];
 
 #endif // AI_PATHFINDING_DATA_H

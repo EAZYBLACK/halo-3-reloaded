@@ -160,7 +160,7 @@ template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)
 // @address 0x4accb8 ?user_interface_build_secondary_objectives_text@@YAXPAV?$c_static_wchar_string@$0BAA@@@@Z
 void user_interface_build_secondary_objectives_text(c_static_wchar_string<256> *text)
 {
-    long list = user_interface_objectives_scenario()->objectives_string_list.index;
+    long list = user_interface_objectives_scenario()->objectives.index;
     text->clear();
     if (list != -1)
     {
@@ -215,7 +215,7 @@ void user_interface_build_secondary_objectives_text(c_static_wchar_string<256> *
 // @address 0x4acb78 ?user_interface_build_primary_objectives_text@@YAXPAV?$c_static_wchar_string@$0BAA@@@@Z
 void user_interface_build_primary_objectives_text(c_static_wchar_string<256> *text)
 {
-    long list = user_interface_objectives_scenario()->objectives_string_list.index;
+    long list = user_interface_objectives_scenario()->objectives.index;
     text->clear();
     if (list != -1)
     {

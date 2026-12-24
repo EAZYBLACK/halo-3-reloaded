@@ -235,7 +235,7 @@ static __forceinline const game_player_options *life_cycle_arbitration_initial_s
 }
 static __forceinline bool life_cycle_arbitration_player_valid(const c_network_session_membership *membership, long index)
 {
-    return (membership->m_current_membership.valid_player_mask.get_bits_direct()[index >> 5] & (1UL << (index & 31))) != 0;
+    return (membership->m_shared_network_membership.player_valid_flags.get_bits_direct()[index >> 5] & (1UL << (index & 31))) != 0;
 }
 static __forceinline bool life_cycle_arbitration_guest(const unsigned __int64 *xuid)
 {
@@ -275,7 +275,7 @@ bool c_life_cycle_state_handler_matchmaking_arbitration::session_membership_matc
     long expected_registrants = 0;
     for (long pi = 0; pi < 16; ++pi) {
         if (life_cycle_arbitration_player_valid(membership, pi) &&
-            !port_is_virtual_bot_player_id(&membership->m_current_membership.players[pi].identifier))
+            !port_is_virtual_bot_player_id(&membership->m_shared_network_membership.players[pi].player_identifier))
             expected_registrants++;
     }
     if (hopper->is_ranked && expected_registrants != arbitration_result.registrant_count) {
@@ -290,13 +290,13 @@ bool c_life_cycle_state_handler_matchmaking_arbitration::session_membership_matc
         unsigned long *missing = missing_players;
         for (player_index = 0; player_index < 16; ++player_index) {
             if (life_cycle_arbitration_player_valid(membership, player_index)) {
-                const s_network_session_player *player = &membership->m_current_membership.players[player_index];
+                const s_network_session_player *player = &membership->m_shared_network_membership.players[player_index];
 #if !defined(_XBOX) || defined(__clang__)
-                if (port_is_virtual_bot_player_id(&player->identifier))
+                if (port_is_virtual_bot_player_id(&player->player_identifier))
                     continue;
 #endif
-                if (hopper->is_ranked || !life_cycle_arbitration_guest(&player->configuration.client.xuid)) {
-                    const s_network_session_peer *peer = &membership->m_current_membership.peers[player->peer_index];
+                if (hopper->is_ranked || !life_cycle_arbitration_guest(&player->player_data.client.xuid)) {
+                    const s_network_session_peer *peer = &membership->m_shared_network_membership.peers[player->peer_index];
                     unsigned __int64 machine_id = 0;
                     bool found = false;
                     bool machine_id_valid;
@@ -305,7 +305,7 @@ bool c_life_cycle_state_handler_matchmaking_arbitration::session_membership_matc
                         long registrant_index;
                         for (registrant_index = 0; registrant_index < arbitration_result.registrant_count; ++registrant_index) {
                             const s_online_arbitration_registrant *registrant = &arbitration_result.registrants[registrant_index];
-                            if (registrant->machine_id == machine_id && registrant->xuid == player->configuration.client.xuid) {
+                            if (registrant->machine_id == machine_id && registrant->xuid == player->player_data.client.xuid) {
                                 found = true;
                                 break;
                             }
@@ -377,11 +377,11 @@ static __forceinline bool life_cycle_arbitration_update_results(long index, s_on
 
 static __forceinline void arbitration_lock_slots(c_network_session_membership *membership)
 {
-    membership->m_current_membership.request_modification = true;
+    membership->m_shared_network_membership.are_slots_locked = true;
     managed_session_modify_slot_counts(membership->m_session->m_managed_session_index,
-        membership->m_current_membership.private_slot_count, membership->m_current_membership.public_slot_count,
-        membership->m_current_membership.friends_only, true);
-    membership->m_current_membership.update_number++;
+        membership->m_shared_network_membership.private_slot_count, membership->m_shared_network_membership.public_slot_count,
+        membership->m_shared_network_membership.friends_only, true);
+    membership->m_shared_network_membership.update_number++;
     membership->m_local_membership_update_number++;
 }
 
@@ -536,7 +536,7 @@ static __forceinline const s_network_session_matchmaking_hopper *life_cycle_arbi
 }
 static __forceinline void life_cycle_arbitration_repeated_play_coefficient_set(long controller, long coefficient)
 {
-    s_network_banhammer_controller_data *state = &g_network_banhammer_globals.controllers[controller];
+    s_network_banhammer_controller_data *state = &g_network_banhammer_globals.controller_data[controller];
     if (state->flags & 1) {
         state->repeated_play_coefficient = coefficient;
         user_interface_controller_update_network_properties((e_controller_index)controller);
@@ -544,7 +544,7 @@ static __forceinline void life_cycle_arbitration_repeated_play_coefficient_set(l
 }
 static __forceinline void life_cycle_arbitration_repeated_play_banned_set(long controller, bool banned)
 {
-    s_network_banhammer_controller_data *state = &g_network_banhammer_globals.controllers[controller];
+    s_network_banhammer_controller_data *state = &g_network_banhammer_globals.controller_data[controller];
     if (state->flags & 1) {
         if (banned)
             state->flags |= 2;
@@ -567,18 +567,18 @@ void c_life_cycle_state_handler_matchmaking_arbitration::update_repeated_play()
         index != -1;
         index = ((const c_network_session_membership *)members)->get_next_player(index))
     {
-        const s_network_session_player *local_player = &members->m_current_membership.players[index];
+        const s_network_session_player *local_player = &members->m_shared_network_membership.players[index];
         if (local_player->peer_index == local_peer) {
-            long team = local_player->configuration.host.team_index;
+            long team = local_player->player_data.host.team_index;
             long opponent_count = 0;
             unsigned __int64 opponents[16];
             for (long other = ((const c_network_session_membership *)members)->get_first_player();
                 other != -1;
                 other = ((const c_network_session_membership *)members)->get_next_player(other))
             {
-                const s_network_session_player *opponent = &members->m_current_membership.players[other];
-                if (team != opponent->configuration.host.team_index)
-                    opponents[opponent_count++] = opponent->configuration.client.xuid;
+                const s_network_session_player *opponent = &members->m_shared_network_membership.players[other];
+                if (team != opponent->player_data.host.team_index)
+                    opponents[opponent_count++] = opponent->player_data.client.xuid;
             }
             long coefficient = 0;
             bool allowed = false;
@@ -611,19 +611,19 @@ static __forceinline bool life_cycle_handler_matchmaking_arbitration_peers_regis
     const c_network_session_membership *members = membership;
     bool result = true;
     for (long peer = 0; peer < 16; ++peer) {
-        if ((members->m_current_membership.valid_peer_mask.get_bits_direct()[peer >> 5] & (1UL << (peer & 31))) != 0) {
+        if ((members->m_shared_network_membership.peer_valid_flags.get_bits_direct()[peer >> 5] & (1UL << (peer & 31))) != 0) {
             bool remote = true;
-            if (members->m_current_membership.host_peer_index == peer)
+            if (members->m_shared_network_membership.host_peer_index == peer)
                 remote = false;
 #if !defined(_XBOX) || defined(__clang__)
             // A built-in bot is played by the host and has no machine of its own to register. Its status only ever
             // copies the host's, and the host registers last, after everyone else: waiting for a bot here waits
             // for ever, until the time limit breaks the group up and the search starts again.
-            if (port_is_virtual_bot_address(&members->m_current_membership.peers[peer].secure_address))
+            if (port_is_virtual_bot_address(&members->m_shared_network_membership.peers[peer].secure_address))
                 remote = false;
 #endif
             if (remote
-                && !life_cycle_arbitration_update_test((const unsigned int *)&members->m_current_membership.peers[peer].properties.status_flags.m_storage, 2)) {
+                && !life_cycle_arbitration_update_test((const unsigned int *)&members->m_shared_network_membership.peers[peer].properties.status_flags.m_storage, 2)) {
                 result = false;
                 break;
             }
@@ -710,7 +710,7 @@ void c_life_cycle_state_handler_matchmaking_arbitration::update()
                 for (long player = (membership)->get_first_player(); player != -1;
                     player = (membership)->get_next_player(player))
                 {
-                    if (members->m_current_membership.players[player].configuration.client.repeated_play_coefficient == -1)
+                    if (members->m_shared_network_membership.players[player].player_data.client.repeated_play_coefficient == -1)
                         coefficients_ready = false;
                 }
                 if (coefficients_ready) {

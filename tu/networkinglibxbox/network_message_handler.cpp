@@ -442,7 +442,7 @@ void c_network_message_handler::handle_out_of_band_message(
         c_network_session *session = m_session_manager->get_session((const s_transport_secure_identifier *)message_storage);
         if (session && session->leaving_session() && session->m_local_state == 5)
         {
-            if (session->m_session_membership.get_peer_from_incoming_address(address) == session->m_session_membership.m_current_membership.host_peer_index)
+            if (session->m_session_membership.get_peer_from_incoming_address(address) == session->m_session_membership.m_shared_network_membership.host_peer_index)
                 session->disconnect();
         }
         break;
@@ -819,11 +819,11 @@ void c_network_message_handler::handle_channel_message(
             return;
         const s_network_message_view_establishment *message = (const s_network_message_view_establishment *)&g_network_message_decode_buffer;
         const void *gamestate_data = message->data;
-        if (!message->has_data)
+        if (!message->signature_exists)
             gamestate_data = 0;
-        if (message->has_data)
+        if (message->signature_exists)
             view->handle_remote_establishment((e_simulation_view_establishment_mode)message->establishment_mode,
-                message->establishment_identifier, message->data_size, gamestate_data);
+                message->establishment_identifier, message->signature_size_bytes, gamestate_data);
         else
             view->handle_remote_establishment((e_simulation_view_establishment_mode)message->establishment_mode,
                 message->establishment_identifier, -1, gamestate_data);
@@ -920,15 +920,15 @@ void c_network_message_handler::handle_channel_message(
         c_game_results_replicator *replicator = &((s_simulation_distributed_view *)view->m_distributed_view)->game_results;
         if (!replicator->m_receiving_updates)
             return;
-        if (update_number != 0 && update_number != replicator->m_next_update_number)
+        if (update_number != 0 && update_number != replicator->m_update_number)
         {
-            replicator->fatal_error = true;
+            replicator->m_fatal_error = true;
             return;
         }
-        s_game_results_incremental *incremental = &replicator->m_incremental;
+        s_game_results_incremental *incremental = &replicator->m_game_results_incremental;
         game_results_apply_incremental_update(incremental, (const s_game_results_incremental_update *)message->update_data);
         game_results_set_incremental(incremental);
-        replicator->m_next_update_number = update_number + 1;
+        replicator->m_update_number = update_number + 1;
         return;
     }
     case _network_message_type_connect_establish:

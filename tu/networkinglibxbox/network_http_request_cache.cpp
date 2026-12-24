@@ -21,9 +21,9 @@ void network_http_request_cache_add_file_to_cache(
   s_network_request_cache_entry *entry = g_network_request_cache_globals.cache_array;
   unsigned long offset = 0;
   do {
-    if (entry->name.is_empty()) {
+    if (entry->url.is_empty()) {
       slot = entry;
-    } else if (strncmp(entry->name, name, 256) == 0) {
+    } else if (strncmp(entry->url, name, 256) == 0) {
       slot = entry;
       break;
     }
@@ -32,7 +32,7 @@ void network_http_request_cache_add_file_to_cache(
   } while (offset < sizeof(g_network_request_cache_globals.cache_array));
   if (!slot)
     slot = &g_network_request_cache_globals.cache_array[g_network_request_cache_globals.first_entry_time & 31];
-  slot->name.set(name);
+  slot->url.set(name);
   int hashStateStorage[24];
   XHashMemoryBegin((XHASH_STATE *)hashStateStorage);
   XHashMemoryUpdate((XHASH_STATE *)hashStateStorage, data, (unsigned long)size);

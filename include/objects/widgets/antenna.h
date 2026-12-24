@@ -34,9 +34,9 @@ struct antenna_vertex {
 
 struct antenna_datum {
     long header;
-    bool active;
+    bool invalid;
     bool first_update;
-    long tag_index;
+    long definition_index;
     long object_index;
     real_point3d last_attachment_location;
     antenna_vertex vertices[2];

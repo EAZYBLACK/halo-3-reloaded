@@ -230,7 +230,7 @@ bool c_rasterizer::get_is_tiling_enabled()
     if (g_antialiasing_mode != 0)
         return false;
     return get_tiling_settings(c_rasterizer::g_screen_resolution,
-        c_rasterizer::g_tiling_configuration)->tile_count > !g_rasterizer_tiling_enabled;
+        c_rasterizer::g_tiling_configuration)->k_tile_count > !g_rasterizer_tiling_enabled;
 }
 
 void c_rasterizer::end_high_quality_blend()
@@ -794,14 +794,14 @@ static __forceinline const long &rasterizer_xenon_main_tile_count(const s_raster
         long resolution,
         long configuration)
 {
-    return table[resolution][configuration].tile_count;
+    return table[resolution][configuration].k_tile_count;
 }
 
 static __forceinline const D3DRECT *rasterizer_xenon_main_tile_rects(const s_rasterizer_tiling_settings (*const &table)[6],
         long resolution,
         long configuration)
 {
-    return table[resolution][configuration].tile_rects;
+    return table[resolution][configuration].k_tiling_rectangles;
 }
 
 // @address 0x45f300 ?resolve_surface_tiled@c_rasterizer@@SAXW4e_surface@1@J_N1@Z
@@ -818,9 +818,9 @@ void c_rasterizer::resolve_surface_tiled(e_surface surface_index, long source_re
         resolve_target |= samples << 4;
     unsigned long flags = (surface->description.resolve_exponent_bias << 26) | resolve_target;
     long tile_count = rasterizer_xenon_main_get_tiling_settings(c_rasterizer::g_screen_resolution,
-        c_rasterizer::g_tiling_configuration)->tile_count;
+        c_rasterizer::g_tiling_configuration)->k_tile_count;
     const D3DRECT *rects = rasterizer_xenon_main_get_tiling_settings(c_rasterizer::g_screen_resolution,
-        c_rasterizer::g_tiling_configuration)->tile_rects;
+        c_rasterizer::g_tiling_configuration)->k_tiling_rectangles;
     for (long tile = 0; tile < tile_count; ++tile)
     {
         c_rasterizer::get_device()->SetPredication((1 << (tile * 2)) | (2 << (tile * 2)));
@@ -900,9 +900,9 @@ void c_rasterizer_xenon_memory::reset()
     {
         g_rasterizer_xenon_memory.m_command_buffer_flags = 18;
         g_rasterizer_xenon_memory.m_tile_count = c_rasterizer::get_tiling_settings(c_rasterizer::g_screen_resolution,
-        c_rasterizer::g_tiling_configuration)->tile_count;
+        c_rasterizer::g_tiling_configuration)->k_tile_count;
         g_rasterizer_xenon_memory.m_tile_rects = c_rasterizer::get_tiling_settings(c_rasterizer::g_screen_resolution,
-        c_rasterizer::g_tiling_configuration)->tile_rects;
+        c_rasterizer::g_tiling_configuration)->k_tiling_rectangles;
     }
 }
 
@@ -1136,9 +1136,9 @@ void c_rasterizer::begin_tiling()
     {
         const D3DVECTOR4 clear_color = { 0.0f, 0.0f, 0.0f, 0.0f };
         long tile_count = rasterizer_xenon_main_get_tiling_settings(c_rasterizer::g_screen_resolution,
-        c_rasterizer::g_tiling_configuration)->tile_count;
+        c_rasterizer::g_tiling_configuration)->k_tile_count;
         const D3DRECT *rects = rasterizer_xenon_main_get_tiling_settings(c_rasterizer::g_screen_resolution,
-        c_rasterizer::g_tiling_configuration)->tile_rects;
+        c_rasterizer::g_tiling_configuration)->k_tiling_rectangles;
         c_rasterizer::g_device->BeginTiling(1, tile_count, rects, &clear_color, 1.0f, 0);
 #ifdef HALO3_64BIT
         if (g_rasterizer_in_ui_shell && g_tiling_configuration == 2 && tile_count == 4)

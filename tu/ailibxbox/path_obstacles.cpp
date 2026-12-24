@@ -176,7 +176,7 @@ void obstacle_profile_set_actor(long actor_index, union real_point3d const *posi
         if (profile->movement)
         {
             if (profile->flags & 1)
-                profile->ignore_size = profile->movement->obstacle_ignore_size;
+                profile->ignore_size = profile->movement->ignore_size;
             if (profile->flags & 4)
                 profile->swipable_size = profile->movement->swipable_size;
             if (profile->flags & 2)
@@ -537,7 +537,7 @@ static __forceinline bool path_obstacles_process_step(const path_step *step)
 }
 static __forceinline obstacle_node *path_obstacles_get_step(obstacle_path *path, short index)
 {
-    return &path->nodes[index];
+    return &path->steps[index];
 }
 // Local spelling of point_in_sphere summing i+(k+j); real_math.h sums i+j+k via distance_squared3d.
 static __forceinline bool point_in_sphere_inline(const real_point3d *point, const real_point3d *center, float radius)
@@ -558,7 +558,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
 {
     bool result = true;
     actor_datum *actor = 0;
-    float radius = PATH_OBSTACLES_MAX(state->input.radius, 0.2f);
+    float radius = PATH_OBSTACLES_MAX(state->input.pathfinding_radius, 0.2f);
     float obstacle_radius = 4.0f;
     short previous_output_count = 0;
     long obstacle_flags = 0;
@@ -578,8 +578,8 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
     }
     if (ignorable_object_index)
         *ignorable_object_index = -1;
-    if (state->debug && !state->debug->locked)
-        state->debug->path_count = 0;
+    if (state->debug && !state->debug->debug_use_stored_obstacles)
+        state->debug->stored_obstacle_step_count = 0;
     if (blocked)
         *blocked = false;
     if (actor)
@@ -592,11 +592,11 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
             if (actor->combat_status >= 3 || allow_partial)
             {
                 obstacle_flags |= 0x4;
-                if ((state->movement.hint_types & 0x8) && (state->movement.hint_type_flags & 0x3))
+                if ((state->movement.flags & 0x8) && (state->movement.hint_type_flags & 0x3))
                     obstacle_flags |= 0x8;
-                if ((state->movement.hint_types & 0x10) && (state->movement.hint_type_flags & 0xe0))
+                if ((state->movement.flags & 0x10) && (state->movement.hint_type_flags & 0xe0))
                     obstacle_flags |= 0x10;
-                if ((state->movement.hint_types & 0x20) && (state->movement.hint_type_flags & 0x1800))
+                if ((state->movement.flags & 0x20) && (state->movement.hint_type_flags & 0x1800))
                     obstacle_flags |= 0x20;
             }
         }
@@ -666,7 +666,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
         {
             if (state->debug)
             {
-                obstacle_list = &state->debug->obstacles[point_index];
+                obstacle_list = &state->debug->path_obstacles[point_index];
                 path = &state->debug->paths[point_index];
             }
             real_vector3d direction;
@@ -716,40 +716,40 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
             if (state->input.attractor_valid && state->input.obstacle_avoid_attractor)
             {
                 real_point3d ignore_position;
-                ai_reference_frame_inverse_transform_point(reference_frame, &state->input.attractor, &ignore_position);
-                obstacles_add_disc(obstacle_list, state->input.attractor_object_index, 1, &ignore_position, state->input.attractor_strength);
+                ai_reference_frame_inverse_transform_point(reference_frame, &state->input.attractor_point, &ignore_position);
+                obstacles_add_disc(obstacle_list, state->input.attractor_object_index, 1, &ignore_position, state->input.attractor_obstacle_radius);
             }
             ::obstacles_recompute(obstacle_list, radius);
-            if (state->debug && !state->debug->locked)
-                state->debug->path_count++;
+            if (state->debug && !state->debug->debug_use_stored_obstacles)
+                state->debug->stored_obstacle_step_count++;
         }
         if (sector_point && obstacle_list->disc_count > 0)
         {
-            bool found = path_find(state, path, state->input.allow_broken_sectors, obstacle_list, radius, &start, start_sector, &goal, goal_sector,
+            bool found = path_find(state, path, state->input.ignore_broken_surfaces, obstacle_list, radius, &start, start_sector, &goal, goal_sector,
                 projection,
                 projection_sign, final_segment, false);
             if (!found && !allow_partial && obstacle_list->disc_optional_count > 0)
-                found = path_find(state, path, state->input.allow_broken_sectors, obstacle_list, radius, &start, start_sector, &goal, goal_sector,
+                found = path_find(state, path, state->input.ignore_broken_surfaces, obstacle_list, radius, &start, start_sector, &goal, goal_sector,
                 projection,
                     projection_sign, final_segment, true);
             if (!found && allow_partial &&
-                ((obstacle_list->high_threshold_disc_count > 0 && path->partial != 0xffff) || obstacle_list->disc_optional_count > 0))
+                ((obstacle_list->high_threshold_disc_count > 0 && path->blocking_obstacle_index != 0xffff) || obstacle_list->disc_optional_count > 0))
             {
                 for (short disc_index = 0; disc_index < obstacle_list->disc_count; disc_index++)
                 {
                     obstacle_disc *entry = &obstacle_list->discs[disc_index];
-                    if ((unsigned short)entry->obstacle_index == path->partial && (entry->flags & 0x8))
+                    if ((unsigned short)entry->obstacle_index == path->blocking_obstacle_index && (entry->flags & 0x8))
                         entry->flags |= 1;
                     else
                         entry->flags &= ~1;
                 }
-                partial_obstacle = path->partial;
+                partial_obstacle = path->blocking_obstacle_index;
                 if (point_index > 0)
                 {
                     project_point3d(&points[point_index - 1].point.point, projection, projection_sign, &start);
                     start_sector = points[point_index - 1].sector;
                 }
-                found = path_find(state, path, state->input.allow_broken_sectors, obstacle_list, radius, &start, start_sector, &goal, goal_sector,
+                found = path_find(state, path, state->input.ignore_broken_surfaces, obstacle_list, radius, &start, start_sector, &goal, goal_sector,
                 projection,
                     projection_sign, final_segment, true);
             }

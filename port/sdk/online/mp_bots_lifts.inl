@@ -197,10 +197,10 @@ static int bot_discover_teleporters(void)
             continue;
         const s_multiplayer_object_properties *mp =
             (const s_multiplayer_object_properties *)((const char *)obj + obj->multiplayer_data_offset);
-        int t = (int)mp->object_type.get();
+        int t = (int)mp->type.get();
         if (t != 9 && t != 10 && t != 11)
             continue;
-        if (mp->passability.test(_multiplayer_object_boundary_passability_disallow_players))
+        if (mp->teleporter_passability.test(_multiplayer_object_boundary_passability_disallow_players))
             continue;
         long handle = ((long)hdr->identifier << 16) | i;
         s_tp_node &n = nodes[count++];
@@ -212,7 +212,7 @@ static int bot_discover_teleporters(void)
         n.forward.i = 1.0f; n.forward.j = 0.0f; n.forward.k = 0.0f;
         real_vector3d up = { 0.0f, 0.0f, 1.0f };
         multiplayer_get_spawn_object_position_and_facing_vectors(handle, &n.spawn_pos, &n.forward, &up);
-        n.radius = clampf(mp->boundary_size > 0.2f ? mp->boundary_size : 0.9f, 0.5f, 2.2f);
+        n.radius = clampf(mp->respawn_weight > 0.2f ? mp->respawn_weight : 0.9f, 0.5f, 2.2f);
     }
 
     int added = 0;

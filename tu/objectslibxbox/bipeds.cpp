@@ -484,7 +484,7 @@ bool biped_verify_surface_reference(short structure_bsp_index, long surface_inde
     {
         valid = object_try_and_get_and_verify_type(object_index, NONE) != 0;
     }
-    else if (structure_bsp_index >= 0 && structure_bsp_index < global_scenario_get()->structure_bsps.count &&
+    else if (structure_bsp_index >= 0 && structure_bsp_index < global_scenario_get()->structure_bsp_references.count &&
         global_structure_bsp_is_active(structure_bsp_index))
     {
         structure_bsp *structure_bsp = global_structure_bsp_get(structure_bsp_index);
@@ -1303,7 +1303,7 @@ bool biped_bring_rigid_body_to_safe_position(long biped_index, bool check_stretc
     for (long i = 0; !move && i < ray_count; i++)
     {
         s_havok_ray_test ray;
-        ray.start = starts[i];
+        ray.start_point = starts[i];
         ray.vector = rays[i];
         long motor_program = mover_get_motor_program(biped_index);
         c_motor_program_definition *definition = motor_program != NONE ? g_program_definition[motor_program] : 0;
@@ -1597,7 +1597,7 @@ void biped_died(long biped_index, long killer_index, const real_vector3d *damage
                 float distance = definition->physics.height_crouching - definition->physics.radius * 2.0f;
                 if (distance > 0.0f)
                 {
-                    float limit = g_havok_constants.minimum_radius * 2.0f;
+                    float limit = g_havok_constants.havok_collision_tolerance * 2.0f;
                     float offset = distance < limit ? distance : limit;
                     object_get_origin(biped_index, &position);
                     position.z += offset;
@@ -2640,7 +2640,7 @@ void biped_adjust_node_matrices(long biped_index, long node_matrices_count, real
     biped_get_physics_pill_from_definition(biped_index, &pill_position, &pill_height, &pill_radius);
     float contact_offset = (biped->biped.physics.get_mode() == c_character_physics_component::_mode_ground &&
         !biped->biped.physics.get_mode_ground()->ground_contact_offset_disabled())
-        ? 0.0f : -g_havok_constants.collision_tolerance;
+        ? 0.0f : -g_havok_constants.havok_shape_radius;
     real_point3d foot;
     foot.x = pill_position.x + ground_normal.i * (contact_offset - pill_radius);
     foot.y = pill_position.y + ground_normal.j * (contact_offset - pill_radius);
@@ -3306,11 +3306,11 @@ static __forceinline bool bipeds_actor_handle_kill_volume(long actor_index)
     bool handled = false;
     for (short squad_index = 0; squad_index < 8; squad_index++)
     {
-        if (tls_actor_globals()->mission_critical[squad_index].object_index == actor->unit_index)
+        if (tls_actor_globals()->mission_critical_units[squad_index].object_index == actor->unit_index)
         {
-            tls_actor_globals()->mission_critical[squad_index].flags |= 2;
-            tls_actor_globals()->mission_critical[squad_index].teleport_ticks = NONE;
-            tls_actor_globals()->mission_critical[squad_index].teleport_range = 0.0f;
+            tls_actor_globals()->mission_critical_units[squad_index].flags |= 2;
+            tls_actor_globals()->mission_critical_units[squad_index].teleport_ticks = NONE;
+            tls_actor_globals()->mission_critical_units[squad_index].teleport_range = 0.0f;
             handled = true;
             break;
         }
@@ -3345,7 +3345,7 @@ bool biped_update(long biped_index)
     if (biped->unit.player_index != NONE)
     {
         if (!unit_vehicle_is_flying(inl_object_get_ultimate_parent(biped_index)))
-            object_update_soft_ceiling(biped_index, &datum_get_typed<player_datum>(tls_player_data(), biped->unit.player_index)->position);
+            object_update_soft_ceiling(biped_index, &datum_get_typed<player_datum>(tls_player_data(), biped->unit.player_index)->last_soft_ceiling_update_position);
     }
     if (biped->unit.actor_index != NONE)
         biped->biped.combat_status = (unsigned char)datum_get_typed<actor_datum>(tls_actor_data(), biped->unit.actor_index)->combat_status;

@@ -519,7 +519,7 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
                     ++player;
                     ++entry;
                 } while (player < 16);
-                if (!initial_machines->valid_machine_mask || !player_mask)
+                if (!initial_machines->machine_valid_mask || !player_mask)
                     valid = false;
             } else valid = false;
         }
@@ -590,7 +590,7 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
                 options.game_playback = playback_type;
                 options.record_saved_film = false;
                 options.playback_length_in_ticks = saved->length_in_ticks;
-                options.playback_start_in_ticks = saved->start_ticks;
+                options.playback_start_tick = saved->start_ticks;
                 if (host && (saved_film_manager_globals.saved_film.get_mode() || !game_options_match(&options, saved_film_manager_globals.saved_film.get_options()) ||
                     options.game_instance != saved_film_manager_globals.saved_film.get_options()->game_instance
                     || options.random_seed != saved_film_manager_globals.saved_film.get_options()->random_seed))
@@ -626,8 +626,8 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
                 options.campaign_metagame_scoring = scoring;
                 options.language = lives;
                 options.determinism_version = *determinism_version;
-                options.primary_skulls = *primary_skulls;
-                options.secondary_skulls = *secondary_skulls;
+                options.campaign_active_primary_skulls = *primary_skulls;
+                options.campaign_active_secondary_skulls = *secondary_skulls;
                 options.campaign_insertion_point = *insertion_point;
                 memcpy(&options.campaign_armaments, map->campaign_players, sizeof(options.campaign_armaments));
                 options.campaign_metagame_enabled = scoring != 0;
@@ -662,10 +662,10 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
             if (options.game_mode == 1 && protocol >= 4)
                 options.record_saved_film = false;
 #endif
-            options.machine_options = *machines;
+            options.machines = *machines;
             memcpy(options.players, players, sizeof(options.players));
-            options.machine_options.local_machine_exists = true;
-            memcpy(&options.machine_options.local_machine, local_identifier, sizeof(local_identifier));
+            options.machines.local_machine_exists = true;
+            memcpy(&options.machines.local_machine, local_identifier, sizeof(local_identifier));
         }
     }
     char error_string[512];

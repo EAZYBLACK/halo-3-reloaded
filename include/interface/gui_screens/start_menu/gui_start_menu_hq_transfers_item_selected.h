@@ -60,12 +60,12 @@ public:
     __forceinline void setup(const char *name, const s_queued_work_item_status *item_status, bool item_enabled)
     {
         strncpy(filename, name, 17);
-        status = *item_status;
-        enabled = item_enabled;
+        m_item_status = *item_status;
+        m_item_is_first_in_queue = item_enabled;
     }
     char filename[24];
-    s_queued_work_item_status status;
-    bool enabled;
+    s_queued_work_item_status m_item_status;
+    bool m_item_is_first_in_queue;
 
 protected:
     virtual e_render_data_size get_render_data_size() { return _render_data_size_alert; }
@@ -75,7 +75,7 @@ typedef char gui_start_menu_hq_transfers_item_selected_size[
     (sizeof(void *) != 4 || ((sizeof(c_gui_start_menu_hq_transfers_item_selected) == 0x1bd0))) ? 1 : -1];
 typedef char transfers_selected_filename_offset[
     (sizeof(void *) != 4 || ((offsetof(c_gui_start_menu_hq_transfers_item_selected, filename) == 0x1a88))) ? 1 : -1];
-typedef char transfers_selected_status_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_start_menu_hq_transfers_item_selected, status) == 0x1aa0))) ? 1 : -1];
+typedef char transfers_selected_m_item_status_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_start_menu_hq_transfers_item_selected, m_item_status) == 0x1aa0))) ? 1 : -1];
 typedef char transfers_selected_count_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_transfers_selected_item_datasource, item_count) == 0x26c))) ? 1 : -1];
 typedef char transfers_selected_datasource_size[(sizeof(void *) != 4 || ((sizeof(c_gui_transfers_selected_item_datasource) == 0x270))) ? 1 : -1];
 typedef char transfers_selected_datasource_status_offset[

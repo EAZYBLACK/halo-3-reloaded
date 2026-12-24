@@ -92,7 +92,7 @@ c_global_material_type object_get_default_material(long object_index)
         s_model_definition *model = TAG_GET('hlmt', s_model_definition, definition->model.index);
         if (model->damage_info.count != 0) {
             s_model_damage_info *damage_info = TAG_BLOCK_GET_ELEMENT(&model->damage_info, 0, s_model_damage_info);
-            material = damage_info->indirect_material_type;
+            material = damage_info->runtime_global_indirect_material_type;
         }
     }
     return material;

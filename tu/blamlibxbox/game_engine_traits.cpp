@@ -494,7 +494,7 @@ static __forceinline void game_results_encode_statistics(c_bitstream *packet, co
         packet->write_bool(name, statistics[index].packed & 1);
         unsigned short packed = statistics[index].packed;
         if (packed & 1)
-            packet->write_integer("statistic-value", (packed >> 1) - definitions[index].minimum, definitions[index].bit_count);
+            packet->write_integer("statistic-value", (packed >> 1) - definitions[index].minimum_value, definitions[index].encoding_bits);
     }
 }
 
@@ -592,7 +592,7 @@ extern "C" void game_results_encode_player_data(c_bitstream *stream, const s_gam
                 const s_game_results_damage_statistics *damage = &player->damage[damage_index];
                 stream->write_bool("damage-statistics-active", damage->valid);
                 if (damage->valid)
-                    game_results_encode_statistics(stream, "damage-statistic-valid", damage->values, g_game_results_damage_statistic_definitions, 5);
+                    game_results_encode_statistics(stream, "damage-statistic-valid", damage->statistics, g_game_results_damage_statistic_definitions, 5);
             }
         }
     }

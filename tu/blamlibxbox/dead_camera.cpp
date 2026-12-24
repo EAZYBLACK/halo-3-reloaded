@@ -47,9 +47,9 @@ void c_dead_camera::handle_deleted_player(long player_index)
 // @address 0x2a91b8 ?handle_deleted_object@c_dead_camera@@UAAXJ@Z
 void c_dead_camera::handle_deleted_object(long object_index)
 {
-	if (m_target == object_index)
+	if (m_target_object_index == object_index)
 	{
-		m_target = -1;
+		m_target_object_index = -1;
 	}
 
 	if (m_killer_object_index == object_index)
@@ -62,7 +62,7 @@ void c_dead_camera::handle_deleted_object(long object_index)
 void c_dead_camera::set_target(long target)
 {
 	this->m_field_of_view = g_observer_default_field_of_view;
-	this->m_target = target;
+	this->m_target_object_index = target;
 	this->m_focus_distance = g_camera_globals.dead_camera_final_distance;
 	this->m_timer = 0.0f;
 	this->m_unit_fell_to_death = false;
@@ -83,7 +83,7 @@ void c_dead_camera::set_target(long target)
 	}
 	this->m_orientation.pitch = pitch;
 	this->m_killer_object_index = -1;
-	long dead_unit_index = this->m_target;
+	long dead_unit_index = this->m_target_object_index;
 	if (dead_unit_index != -1 && tls_game_globals()->options.game_mode == 2)
 	{
 		if (((1 << object_header_get(dead_unit_index)->object_type) & _object_mask_unit) != 0)
@@ -111,13 +111,13 @@ void c_dead_camera::set_target(long target)
 // @address 0x2a8d58 ?update@c_dead_camera@@UAAXJMPAUs_observer_command@@@Z
 void c_dead_camera::update(long, float dt, s_observer_command *command)
 {
-	if (this->m_target != -1)
+	if (this->m_target_object_index != -1)
 	{
-		const s_object_header *header = object_header_get(this->m_target);
+		const s_object_header *header = object_header_get(this->m_target_object_index);
 		if (header->object_type == _object_type_biped)
 		{
 			if (!this->m_unit_fell_to_death
-				&& flag_test(OBJECT_GET(this->m_target, biped_datum, _object_mask_biped)->biped.flags, (int)_biped_falling_to_his_death_bit))
+				&& flag_test(OBJECT_GET(this->m_target_object_index, biped_datum, _object_mask_biped)->biped.flags, (int)_biped_falling_to_his_death_bit))
 			{
 				this->m_unit_fell_to_death = true;
 				this->m_falling_camera_position = g_observer_globals->observers[this->m_user_index].camera_result.position;
@@ -125,13 +125,13 @@ void c_dead_camera::update(long, float dt, s_observer_command *command)
 			if (this->m_unit_fell_to_death)
 			{
 				command->focus_position = this->m_falling_camera_position;
-				object_datum *target = object_get(this->m_target);
+				object_datum *target = object_get(this->m_target_object_index);
 				real_matrix4x3 *nodes = (real_matrix4x3 *)object_header_block_get(target, &target->node_matrices);
 				vector_from_points3d(&this->m_falling_camera_position, &nodes->position, &command->forward);
 				normalize3d_with_default(&command->forward, global_down3d);
 				generate_up_vector3d(&command->forward, &command->up);
 				command->horizontal_field_of_view = this->m_field_of_view;
-				object_get_velocities(this->m_target, &command->focus_velocity, 0);
+				object_get_velocities(this->m_target_object_index, &command->focus_velocity, 0);
 				command->flags = 1;
 				float timer = g_camera_globals.dead_camera_transition_time - this->m_timer;
 				if (timer < 0.0f)
@@ -141,7 +141,7 @@ void c_dead_camera::update(long, float dt, s_observer_command *command)
 			else
 			{
 				command->focus_distance = this->m_focus_distance;
-				object_datum *target = object_get(this->m_target);
+				object_datum *target = object_get(this->m_target_object_index);
 				real_matrix4x3 *nodes = (real_matrix4x3 *)object_header_block_get(target, &target->node_matrices);
 				command->focus_position = nodes->position;
 				command->focus_position.z = command->focus_position.z + g_camera_globals.dead_camera_z_offset;
@@ -194,9 +194,9 @@ void c_dead_camera::update(long, float dt, s_observer_command *command)
 			}
 		}
 		long root = -1;
-		if (this->m_target != -1)
+		if (this->m_target_object_index != -1)
 		{
-			long current = this->m_target;
+			long current = this->m_target_object_index;
 			do
 			{
 				root = current;

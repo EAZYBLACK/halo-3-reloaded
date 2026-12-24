@@ -240,12 +240,12 @@ c_curved_hud_test::c_curved_hud_test()
     m_source_fov_y = 0.6981317f;
     m_source_aspect = 1.5f;
     m_offset_z = 0.5f;
-    if (g_chud_draw_globals.curvature_info)
+    if (g_chud_draw_globals.current_curvature_info)
     {
         float amount = g_chud_draw_globals.global_first_person_theta;
-        m_source_fov_y = (float)((1.0 - amount) * 0.017453292f + g_chud_draw_globals.curvature_info->source_fov_y * amount);
-        m_source_aspect = g_chud_draw_globals.curvature_info->source_aspect;
-        m_offset_z = (float)(g_chud_draw_globals.curvature_info->dest_offset_z * amount - (1.0 - amount) * 0.9f);
+        m_source_fov_y = (float)((1.0 - amount) * 0.017453292f + g_chud_draw_globals.current_curvature_info->source_fov_y * amount);
+        m_source_aspect = g_chud_draw_globals.current_curvature_info->source_aspect;
+        m_offset_z = (float)(g_chud_draw_globals.current_curvature_info->dest_offset_z * amount - (1.0 - amount) * 0.9f);
     }
     m_corner_tangents.i = (float)tan(m_source_aspect * m_source_fov_y);
     m_corner_tangents.j = (float)tan(m_source_fov_y);
@@ -258,11 +258,11 @@ c_curved_hud_test::c_curved_hud_test()
     m_projection_scale.i = (m_basis[1].k + m_offset_z) / m_basis[1].i;
     m_projection_scale.j = (m_basis[1].k + m_offset_z) / m_basis[1].j;
     c_player_view *view = c_player_view::get_current();
-    m_origin.x = (float)(g_chud_draw_globals.pixel_bounds.x0 - view->rasterizer_camera.window_pixel_bounds.x0);
-    m_origin.y = (float)(g_chud_draw_globals.pixel_bounds.y0 - view->rasterizer_camera.window_pixel_bounds.y0);
-    m_half_size.i = (float)(g_chud_draw_globals.pixel_bounds.x1 - g_chud_draw_globals.pixel_bounds.x0) * 0.5f;
-    m_half_size.j = (float)(g_chud_draw_globals.pixel_bounds.y1 - g_chud_draw_globals.pixel_bounds.y0) * 0.5f;
-    m_z_value_scale = angle_between_vectors3d(&m_basis[0].xyz, &m_basis[1].xyz) / g_chud_draw_globals.width;
+    m_origin.x = (float)(g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x0 - view->rasterizer_camera.window_pixel_bounds.x0);
+    m_origin.y = (float)(g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y0 - view->rasterizer_camera.window_pixel_bounds.y0);
+    m_half_size.i = (float)(g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x1 - g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x0) * 0.5f;
+    m_half_size.j = (float)(g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y1 - g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y0) * 0.5f;
+    m_z_value_scale = angle_between_vectors3d(&m_basis[0].xyz, &m_basis[1].xyz) / g_chud_draw_globals.virtual_width;
 }
 
 extern "C" {
@@ -469,7 +469,7 @@ static __forceinline const real_matrix4x3 *render_cameras_first_person_adjustmen
 
 static __forceinline bool render_cameras_first_person_hidden()
 {
-    unsigned long skulls = tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.secondary_skulls : 0;
+    unsigned long skulls = tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.campaign_active_secondary_skulls : 0;
     return (skulls & 2) != 0;
 }
 

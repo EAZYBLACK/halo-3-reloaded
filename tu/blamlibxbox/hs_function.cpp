@@ -344,7 +344,7 @@ extern "C" bool player0_set_pitch(long player_number, float pitch, long ticks)
     short player = 0;
     for (; user != -1; user = players_get_next_user_with_player(user), ++player) {
         if (player == player_number) {
-            s_player_control_user_state *control = &((s_player_control_globals *)player_control_globals)->users[user];
+            s_player_control_user_state *control = &((s_player_control_globals *)player_control_globals)->input_state[user];
             float angle = pitch * 0.01745329238474369f;
             float delta = hs_function_pin(angle, -1.4922565f, 1.4922565f) - control->action.look.pitch;
             control->pitch_kick_ticks = ticks < 1 ? 1 : ticks;
@@ -644,7 +644,7 @@ static __forceinline void cinematic_set(long scene)
 static __forceinline void cinematic_set_shot(long shot, long frame)
 {
     cinematic_new_globals->scene_tag_index = shot;
-    cinematic_new_globals->current_shot = frame;
+    cinematic_new_globals->shot_index = frame;
 }
 static __forceinline void cinematic_set_early_exit(long early_exit)
 {
@@ -721,11 +721,11 @@ struct s_player_training_entry_data;
 namespace {
 static __forceinline void player_training_show_scripted_training_text(bool show)
 {
-    player_training_globals->show_scripted_training_text = show;
+    player_training_globals->show_scripted_training_string = show;
 }
 static __forceinline void player_training_set_scripted_training_text(long text)
 {
-    player_training_globals->scripted_training_text = text;
+    player_training_globals->scripted_training_string = text;
 }
 static __forceinline void scripted_player_effect_set_translation(float x, float y, float z)
 {
@@ -965,9 +965,9 @@ static __forceinline bool scripted_player_control_set_camera_control(bool enable
 {
     s_player_control_globals *globals = (s_player_control_globals *)player_control_globals;
     if (!enabled)
-        globals->input_released_flags |= 1;
+        globals->control_flags |= 1;
     else
-        globals->input_released_flags &= ~1;
+        globals->control_flags &= ~1;
     return enabled;
 }
 static __forceinline void camera_render_main_camera_to_texture_camera(bool enabled)
@@ -1081,7 +1081,7 @@ static __forceinline void scripted_player_effect_stop(float duration)
 namespace {
 static __forceinline short hs_function_game_difficulty_get()
 {
-    return game_globals->options.game_mode == 1 ? game_globals->options.campaign_difficulty_level : 1;
+    return game_globals->options.game_mode == 1 ? game_globals->options.campaign_difficulty : 1;
 }
 static __forceinline bool hs_function_action_test(long action)
 {
@@ -4491,11 +4491,11 @@ void ai_scripting_nearest_point_evaluate(short function_index, long thread_index
 namespace {
 static __forceinline cs_script_data *hs_function_scenario_get_script_data(scenario *scenario_data)
 {
-    return (cs_script_data *)scenario_data->script_data.address;
+    return (cs_script_data *)scenario_data->cs_script_data.address;
 }
 static __forceinline cs_point_set *hs_function_get_point_set(long point_set_index)
 {
-    return &((cs_point_set *)((cs_script_data *)global_scenario_get()->script_data.address)->point_sets.address)[point_set_index];
+    return &((cs_point_set *)((cs_script_data *)global_scenario_get()->cs_script_data.address)->point_sets.address)[point_set_index];
 }
 }
 
@@ -4506,10 +4506,10 @@ void ai_scripting_point_count_evaluate(short function_index, long thread_index, 
     if (arguments) {
         long point_count = 0;
         scenario *scenario_data = global_scenario_get();
-        if (scenario_data->script_data.count > 0) {
+        if (scenario_data->cs_script_data.count > 0) {
             short point_set_index = (short)arguments[0].short_value;
             if (point_set_index >= 0 && point_set_index < hs_function_scenario_get_script_data(scenario_data)->point_sets.count)
-                point_count = hs_function_get_point_set(point_set_index)->points.count;
+                point_count = hs_function_get_point_set(point_set_index)->point_data.count;
         }
         hs_return(thread_index, point_count);
     }
@@ -4524,10 +4524,10 @@ void ai_scripting_point_set_get_point_evaluate(short function_index, long thread
         short point_index = (short)arguments[1].short_value;
         long point_reference = -1;
         scenario *scenario_data = global_scenario_get();
-        if (scenario_data->script_data.count > 0) {
+        if (scenario_data->cs_script_data.count > 0) {
             short point_set_index = (short)arguments[0].short_value;
             if (point_set_index >= 0 && point_set_index < hs_function_scenario_get_script_data(scenario_data)->point_sets.count &&
-                point_index >= 0 && point_index < hs_function_get_point_set(point_set_index)->points.count)
+                point_index >= 0 && point_index < hs_function_get_point_set(point_set_index)->point_data.count)
                 point_reference = (point_set_index << 16) | (unsigned short)point_index;
         }
         hs_return(thread_index, point_reference);
@@ -4621,10 +4621,10 @@ static __forceinline void ai_scripting_resurrect(long unit_index)
 {
     if (unit_index != -1) {
         for (short index = 0; index < 8; index++) {
-            if (ai_globals->mission_critical[index].object_index == unit_index) {
+            if (ai_globals->mission_critical_units[index].object_index == unit_index) {
                 unit_datum *unit = (unit_datum *)object_get(unit_index);
                 if ((bool)((unit->object.damage_flags >> 2) & 1) && ((biped_datum *)unit)->biped.character_definition_index != -1)
-                    ai_globals->mission_critical[index].flags |= 1;
+                    ai_globals->mission_critical_units[index].flags |= 1;
                 break;
             }
         }
@@ -6259,8 +6259,8 @@ static __forceinline void vs_set_cleanup_script_thread_1(long thread_index, shor
     hs_thread *thread = hs_function_get_thread(thread_index);
     if ((thread->ai_flags & 0x10) == 0) {
         scenario *current_scenario = global_scenario;
-        if (script_index >= 0 && script_index < current_scenario->scripts.count) {
-            s_hs_script_definition *script = &((s_hs_script_definition *)current_scenario->scripts.address)[script_index];
+        if (script_index >= 0 && script_index < current_scenario->hs_scripts.count) {
+            s_hs_script_definition *script = &((s_hs_script_definition *)current_scenario->hs_scripts.address)[script_index];
             if (script->script_type == 3 && script->parameters.count == 0)
                 thread->cleanup_script_index = script_index;
         }
@@ -6715,8 +6715,8 @@ static __forceinline void cs_cs_fly_to(long thread_index, hs_value *arguments)
         if (command_script_index != -1) {
             long destination = arguments[0].long_value;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_to, true);
-            command->point_ref = destination;
-            command->parameter = 0.0f;
+            command->ref_index = destination;
+            command->parameter1 = 0.0f;
             thread->sleep_until = -3;
         }
     }
@@ -6733,8 +6733,8 @@ static __forceinline void vs_cs_fly_to(long ai_index, bool active, hs_value *arg
             long destination = arguments[2].long_value;
             started = true;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_to, active);
-            command->parameter = 0.0f;
-            command->point_ref = destination;
+            command->parameter1 = 0.0f;
+            command->ref_index = destination;
         }
     }
     if (started && active) {
@@ -6775,8 +6775,8 @@ static __forceinline void cs_cs_fly_to2(long thread_index, hs_value *arguments)
             float radius = arguments[1].real_value;
             long destination = arguments[0].long_value;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_to, true);
-            command->parameter = radius;
-            command->point_ref = destination;
+            command->parameter1 = radius;
+            command->ref_index = destination;
             thread->sleep_until = -3;
         }
     }
@@ -6794,8 +6794,8 @@ static __forceinline void vs_cs_fly_to2(long ai_index, bool active, hs_value *ar
             long destination = arguments[2].long_value;
             started = true;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_to, active);
-            command->parameter = radius;
-            command->point_ref = destination;
+            command->parameter1 = radius;
+            command->ref_index = destination;
         }
     }
     if (started && active) {
@@ -6837,9 +6837,9 @@ static __forceinline void cs_cs_fly_to_and_face(long thread_index, hs_value *arg
             long destination2 = arguments[1].long_value;
             long destination = arguments[0].long_value;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_to_and_face, true);
-            command->point_ref = destination;
+            command->ref_index = destination;
             command->ref_index2 = destination2;
-            command->parameter = 0.0f;
+            command->parameter1 = 0.0f;
             thread->sleep_until = -3;
         }
     }
@@ -6857,8 +6857,8 @@ static __forceinline void vs_cs_fly_to_and_face(long ai_index, bool active, hs_v
             long destination = arguments[2].long_value;
             started = true;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_to_and_face, active);
-            command->parameter = 0.0f;
-            command->point_ref = destination;
+            command->parameter1 = 0.0f;
+            command->ref_index = destination;
             command->ref_index2 = destination2;
         }
     }
@@ -6901,8 +6901,8 @@ static __forceinline void cs_cs_fly_to_and_face2(long thread_index, hs_value *ar
             long destination2 = arguments[1].long_value;
             long destination = arguments[0].long_value;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_to_and_face, true);
-            command->parameter = radius;
-            command->point_ref = destination;
+            command->parameter1 = radius;
+            command->ref_index = destination;
             command->ref_index2 = destination2;
             thread->sleep_until = -3;
         }
@@ -6922,8 +6922,8 @@ static __forceinline void vs_cs_fly_to_and_face2(long ai_index, bool active, hs_
             long destination = arguments[2].long_value;
             started = true;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_to_and_face, active);
-            command->parameter = radius;
-            command->point_ref = destination;
+            command->parameter1 = radius;
+            command->ref_index = destination;
             command->ref_index2 = destination2;
         }
     }
@@ -6965,8 +6965,8 @@ static __forceinline void cs_cs_fly_by(long thread_index, hs_value *arguments)
         if (command_script_index != -1) {
             long destination = arguments[0].long_value;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_by, true);
-            command->point_ref = destination;
-            command->parameter = 0.0f;
+            command->ref_index = destination;
+            command->parameter1 = 0.0f;
             thread->sleep_until = -3;
         }
     }
@@ -6983,8 +6983,8 @@ static __forceinline void vs_cs_fly_by(long ai_index, bool active, hs_value *arg
             long destination = arguments[2].long_value;
             started = true;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_by, active);
-            command->parameter = 0.0f;
-            command->point_ref = destination;
+            command->parameter1 = 0.0f;
+            command->ref_index = destination;
         }
     }
     if (started && active) {
@@ -7025,8 +7025,8 @@ static __forceinline void cs_cs_fly_by2(long thread_index, hs_value *arguments)
             float radius = arguments[1].real_value;
             long destination = arguments[0].long_value;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_by, true);
-            command->parameter = radius;
-            command->point_ref = destination;
+            command->parameter1 = radius;
+            command->ref_index = destination;
             thread->sleep_until = -3;
         }
     }
@@ -7044,8 +7044,8 @@ static __forceinline void vs_cs_fly_by2(long ai_index, bool active, hs_value *ar
             long destination = arguments[2].long_value;
             started = true;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_by, active);
-            command->parameter = radius;
-            command->point_ref = destination;
+            command->parameter1 = radius;
+            command->ref_index = destination;
         }
     }
     if (started && active) {
@@ -7086,8 +7086,8 @@ static __forceinline void cs_cs_go_to(long thread_index, hs_value *arguments)
         if (command_script_index != -1) {
             long destination = arguments[0].long_value;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_to, true);
-            command->point_ref = destination;
-            command->parameter = 0.0f;
+            command->ref_index = destination;
+            command->parameter1 = 0.0f;
             thread->sleep_until = -3;
         }
     }
@@ -7104,8 +7104,8 @@ static __forceinline void vs_cs_go_to(long ai_index, bool active, hs_value *argu
             long destination = arguments[2].long_value;
             started = true;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_to, active);
-            command->parameter = 0.0f;
-            command->point_ref = destination;
+            command->parameter1 = 0.0f;
+            command->ref_index = destination;
         }
     }
     if (started && active) {
@@ -7146,8 +7146,8 @@ static __forceinline void cs_cs_go_to2(long thread_index, hs_value *arguments)
             float radius = arguments[1].real_value;
             long destination = arguments[0].long_value;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_to, true);
-            command->parameter = radius;
-            command->point_ref = destination;
+            command->parameter1 = radius;
+            command->ref_index = destination;
             thread->sleep_until = -3;
         }
     }
@@ -7165,8 +7165,8 @@ static __forceinline void vs_cs_go_to2(long ai_index, bool active, hs_value *arg
             long destination = arguments[2].long_value;
             started = true;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_to, active);
-            command->parameter = radius;
-            command->point_ref = destination;
+            command->parameter1 = radius;
+            command->ref_index = destination;
         }
     }
     if (started && active) {
@@ -7208,9 +7208,9 @@ static __forceinline void cs_cs_go_by(long thread_index, hs_value *arguments)
             long destination2 = arguments[1].long_value;
             long destination = arguments[0].long_value;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_by, true);
-            command->point_ref = destination;
+            command->ref_index = destination;
             command->ref_index2 = destination2;
-            command->parameter = 0.0f;
+            command->parameter1 = 0.0f;
             thread->sleep_until = -3;
         }
     }
@@ -7228,8 +7228,8 @@ static __forceinline void vs_cs_go_by(long ai_index, bool active, hs_value *argu
             long destination = arguments[2].long_value;
             started = true;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_by, active);
-            command->parameter = 0.0f;
-            command->point_ref = destination;
+            command->parameter1 = 0.0f;
+            command->ref_index = destination;
             command->ref_index2 = destination2;
         }
     }
@@ -7272,8 +7272,8 @@ static __forceinline void cs_cs_go_by2(long thread_index, hs_value *arguments)
             long destination2 = arguments[1].long_value;
             long destination = arguments[0].long_value;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_by, true);
-            command->parameter = radius;
-            command->point_ref = destination;
+            command->parameter1 = radius;
+            command->ref_index = destination;
             command->ref_index2 = destination2;
             thread->sleep_until = -3;
         }
@@ -7293,8 +7293,8 @@ static __forceinline void vs_cs_go_by2(long ai_index, bool active, hs_value *arg
             long destination = arguments[2].long_value;
             started = true;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_by, active);
-            command->parameter = radius;
-            command->point_ref = destination;
+            command->parameter1 = radius;
+            command->ref_index = destination;
             command->ref_index2 = destination2;
         }
     }
@@ -7336,7 +7336,7 @@ static __forceinline void cs_cs_go_to_and_face(long thread_index, hs_value *argu
             long destination2 = arguments[1].long_value;
             long destination = arguments[0].long_value;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_to_and_face, true);
-            command->point_ref = destination;
+            command->ref_index = destination;
             command->ref_index2 = destination2;
             thread->sleep_until = -3;
         }
@@ -7355,7 +7355,7 @@ static __forceinline void vs_cs_go_to_and_face(long ai_index, bool active, hs_va
             long destination = arguments[2].long_value;
             started = true;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_to_and_face, active);
-            command->point_ref = destination;
+            command->ref_index = destination;
             command->ref_index2 = destination2;
         }
     }
@@ -7397,7 +7397,7 @@ static __forceinline void cs_cs_go_to_and_posture(long thread_index, hs_value *a
             long destination2 = arguments[1].long_value;
             long destination = arguments[0].long_value;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_to_and_posture, true);
-            command->point_ref = destination;
+            command->ref_index = destination;
             command->ref_index2 = destination2;
             thread->sleep_until = -3;
         }
@@ -7416,7 +7416,7 @@ static __forceinline void vs_cs_go_to_and_posture(long ai_index, bool active, hs
             long destination = arguments[2].long_value;
             started = true;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_to_and_posture, active);
-            command->point_ref = destination;
+            command->ref_index = destination;
             command->ref_index2 = destination2;
         }
     }
@@ -7501,8 +7501,8 @@ static __forceinline void cs_cs_move_towards(long thread_index, hs_value *argume
         if (command_script_index != -1) {
             long destination = arguments[0].long_value;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_move_towards, true);
-            command->point_ref = destination;
-            command->push = false;
+            command->ref_index = destination;
+            command->bool_param2 = false;
             thread->sleep_until = -3;
         }
     }
@@ -7519,8 +7519,8 @@ static __forceinline void vs_cs_move_towards(long ai_index, bool active, hs_valu
             long destination = arguments[2].long_value;
             started = true;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_move_towards, active);
-            command->point_ref = destination;
-            command->push = false;
+            command->ref_index = destination;
+            command->bool_param2 = false;
         }
     }
     if (started && active) {
@@ -7620,8 +7620,8 @@ static __forceinline void cs_cs_move_towards2(long thread_index, hs_value *argum
             bool flag = arguments[1].boolean_value;
             long destination = arguments[0].long_value;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_move_towards, true);
-            command->point_ref = destination;
-            command->push = flag;
+            command->ref_index = destination;
+            command->bool_param2 = flag;
             thread->sleep_until = -3;
         }
     }
@@ -7639,8 +7639,8 @@ static __forceinline void vs_cs_move_towards2(long ai_index, bool active, hs_val
             long destination = arguments[2].long_value;
             started = true;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_move_towards, active);
-            command->point_ref = destination;
-            command->push = flag;
+            command->ref_index = destination;
+            command->bool_param2 = flag;
         }
     }
     if (started && active) {
@@ -7721,8 +7721,8 @@ void cs_cs_swarm_to_evaluate(short function_index, long thread_index, bool initi
                 float distance = arguments[1].real_value;
                 if (valid_point_set(point_set)) {
                     cs_command *command = cs_initialize_command(command_script_index, _ai_atom_swarm_to, true);
-                    command->parameter = distance;
-                    command->point_ref = point_set;
+                    command->parameter1 = distance;
+                    command->ref_index = point_set;
                 }
                 thread->sleep_until = -3;
             }
@@ -7752,8 +7752,8 @@ void vs_cs_swarm_to_evaluate(short function_index, long thread_index, bool initi
                 started = true;
                 if (valid_point_set(point_set)) {
                     cs_command *command = cs_initialize_command(command_script_index, _ai_atom_swarm_to, active);
-                    command->parameter = distance;
-                    command->point_ref = point_set;
+                    command->parameter1 = distance;
+                    command->ref_index = point_set;
                 }
             }
         }
@@ -7781,8 +7781,8 @@ void cs_cs_swarm_from_evaluate(short function_index, long thread_index, bool ini
                 float distance = arguments[1].real_value;
                 if (valid_point_ref(point_ref)) {
                     cs_command *command = cs_initialize_command(command_script_index, _ai_atom_swarm_from, true);
-                    command->parameter = distance;
-                    command->point_ref = point_ref;
+                    command->parameter1 = distance;
+                    command->ref_index = point_ref;
                 }
                 thread->sleep_until = -3;
             }
@@ -7822,7 +7822,7 @@ static __forceinline void cs_cs_grenade(long thread_index, hs_value *arguments)
             short direction = (short)arguments[1].short_value;
             long destination = arguments[0].long_value;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_grenade, true);
-            command->point_ref = destination;
+            command->ref_index = destination;
             command->atom_modifier = direction;
             thread->sleep_until = -3;
         }
@@ -7841,7 +7841,7 @@ static __forceinline void vs_cs_grenade(long ai_index, bool active, hs_value *ar
             long destination = arguments[2].long_value;
             started = true;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_grenade, active);
-            command->point_ref = destination;
+            command->ref_index = destination;
             command->atom_modifier = direction;
         }
     }
@@ -7882,7 +7882,7 @@ static __forceinline void cs_cs_equipment(long thread_index, hs_value *arguments
         if (command_script_index != -1) {
             long destination = arguments[0].long_value;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_equipment, true);
-            command->point_ref = destination;
+            command->ref_index = destination;
             thread->sleep_until = -3;
         }
     }
@@ -7899,7 +7899,7 @@ static __forceinline void vs_cs_equipment(long ai_index, bool active, hs_value *
             long destination = arguments[2].long_value;
             started = true;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_equipment, active);
-            command->point_ref = destination;
+            command->ref_index = destination;
         }
     }
     if (started && active) {
@@ -7940,8 +7940,8 @@ static __forceinline void cs_cs_jump(long thread_index, hs_value *arguments)
             float angle = arguments[1].real_value;
             float parameter = arguments[0].real_value;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_jump, true);
-            command->parameter = parameter;
-            command->angle = angle;
+            command->parameter1 = parameter;
+            command->parameter2 = angle;
             thread->sleep_until = -3;
         }
     }
@@ -7959,8 +7959,8 @@ static __forceinline void vs_cs_jump(long ai_index, bool active, hs_value *argum
             float parameter = arguments[2].real_value;
             started = true;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_jump, active);
-            command->parameter = parameter;
-            command->angle = angle;
+            command->parameter1 = parameter;
+            command->parameter2 = angle;
         }
     }
     if (started && active) {
@@ -8001,8 +8001,8 @@ static __forceinline void cs_cs_jump_to_point(long thread_index, hs_value *argum
             float angle = arguments[1].real_value;
             float parameter = arguments[0].real_value;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_targeted_jump, true);
-            command->parameter = parameter;
-            command->angle = angle;
+            command->parameter1 = parameter;
+            command->parameter2 = angle;
             thread->sleep_until = -3;
         }
     }
@@ -8020,8 +8020,8 @@ static __forceinline void vs_cs_jump_to_point(long ai_index, bool active, hs_val
             float parameter = arguments[2].real_value;
             started = true;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_targeted_jump, active);
-            command->parameter = parameter;
-            command->angle = angle;
+            command->parameter1 = parameter;
+            command->parameter2 = angle;
         }
     }
     if (started && active) {
@@ -8610,7 +8610,7 @@ static __forceinline void cs_cs_deploy_turret(long thread_index, hs_value *argum
         if (command_script_index != -1) {
             long destination = arguments[0].long_value;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_deploy_turret, true);
-            command->point_ref = destination;
+            command->ref_index = destination;
             thread->sleep_until = -3;
         }
     }
@@ -8627,7 +8627,7 @@ static __forceinline void vs_cs_deploy_turret(long ai_index, bool active, hs_val
             long destination = arguments[2].long_value;
             started = true;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_deploy_turret, active);
-            command->point_ref = destination;
+            command->ref_index = destination;
         }
     }
     if (started && active) {
@@ -8790,7 +8790,7 @@ static __forceinline void cs_cs_go_to_vehicle(long thread_index, hs_value *argum
         if (command_script_index != -1) {
             long destination = arguments[0].long_value;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_vehicle, true);
-            command->point_ref = destination;
+            command->ref_index = destination;
             command->ref_index2 = -1;
             thread->sleep_until = -3;
         }
@@ -8808,7 +8808,7 @@ static __forceinline void vs_cs_go_to_vehicle(long ai_index, bool active, hs_val
             long destination = arguments[2].long_value;
             started = true;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_vehicle, active);
-            command->point_ref = destination;
+            command->ref_index = destination;
             command->ref_index2 = -1;
         }
     }
@@ -8860,7 +8860,7 @@ static __forceinline void cs_cs_go_to_vehicle2(long thread_index, hs_value *argu
             long destination2 = arguments[1].long_value;
             long destination = arguments[0].long_value;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_vehicle, true);
-            command->point_ref = destination;
+            command->ref_index = destination;
             command->ref_index2 = destination2;
             thread->sleep_until = -3;
         }
@@ -8879,7 +8879,7 @@ static __forceinline void vs_cs_go_to_vehicle2(long ai_index, bool active, hs_va
             long destination = arguments[2].long_value;
             started = true;
             cs_command *command = cs_initialize_command(command_script_index, _ai_atom_vehicle, active);
-            command->point_ref = destination;
+            command->ref_index = destination;
             command->ref_index2 = destination2;
         }
     }
@@ -11045,7 +11045,7 @@ void player_control_unzoom_all_evaluate(short function_index, long thread_index,
 {
     for (long user_index = 0; user_index < 4; ++user_index) {
         if (user_index != -1) {
-            s_player_control_user_state *control = &((s_player_control_globals *)player_control_globals)->users[user_index];
+            s_player_control_user_state *control = &((s_player_control_globals *)player_control_globals)->input_state[user_index];
             control->action.zoom = -1;
             control->zoom_held = false;
         }
@@ -11814,7 +11814,7 @@ extern "C" void cinematic_light_object_evaluate(short function_index, long threa
         long cinematic_lighting_index = arguments[2].long_value;
         if (global_scenario && cinematic_lighting_index != -1) {
             long lighting_index =
-        ((s_scenario_cinematic_lighting *)global_scenario->cinematic_lighting.address)[cinematic_lighting_index].lighting.index;
+        ((s_scenario_cinematic_lighting *)global_scenario->cinematic_lighting_palette.address)[cinematic_lighting_index].lighting.index;
             if (lighting_index != -1 && object_index != -1 && object_try_and_get_and_verify_type(object_index, 0xffffffff) &&
                 camera_point_index >= 0 && camera_point_index < global_scenario->cutscene_camera_points.count) {
                 scenario_cutscene_camera_point *camera_point =
@@ -13054,7 +13054,7 @@ void player0_controller_get_look_invert_evaluate(short function_index, long thre
         long player = player_mapping_globals->input_user_player_mapping[user];
         long controller = player_mapping_globals->player_input_controller_mapping[datum_index_to_absolute_index(player)];
         if (controller != -1)
-            inverted = (g_controller_globals.controllers[controller].get_player_profile_interface()->flags & 1) != 0;
+            inverted = (g_controller_globals.controllers[controller].get_player_profile_interface()->m_flags & 1) != 0;
     }
     result.boolean_value = inverted;
     hs_return(thread_index, result.long_value);
@@ -13073,7 +13073,7 @@ extern "C" void hs_user_interface_controller_get_last_level_played_evaluate(shor
 namespace {
 static __forceinline void overlapped_task_toggle_debug_rendering(bool enable)
 {
-    g_overlapped_globals.debug_rendering = enable;
+    g_overlapped_globals.debug_render = enable;
 }
 }
 
@@ -13094,7 +13094,7 @@ static __forceinline void closed_caption_enable(bool enable)
     if (!enable) {
         g_closed_caption_globals.font = 9;
         g_closed_caption_globals.justification = 0;
-        memset(g_closed_caption_globals.captions, 0, sizeof(g_closed_caption_globals.captions));
+        memset(g_closed_caption_globals.entries, 0, sizeof(g_closed_caption_globals.entries));
     }
     if (enable)
         g_closed_caption_globals.flags |= 1;
@@ -14430,7 +14430,7 @@ extern "C" void unit_scripting_player_unlock_gaze_evaluate(short function_index,
             else
                 user_index = *(int *)user_mapping_storage;
             if (user_index != -1) {
-                s_player_control_user_state *control = &((s_player_control_globals *)player_control_globals)->users[user_index];
+                s_player_control_user_state *control = &((s_player_control_globals *)player_control_globals)->input_state[user_index];
                 control->active = 0;
                 control->angle = 0.0f;
             }
@@ -14528,9 +14528,9 @@ namespace {
 static __forceinline void cinematic_set_chud_objective(short title_index)
 {
     scenario *current_scenario = global_scenario;
-    if (title_index >= 0 && title_index < current_scenario->cutscene_titles.count) {
-        long string_list_index = current_scenario->cutscene_title_strings.index;
-        s_scenario_cutscene_title *title = &((s_scenario_cutscene_title *)current_scenario->cutscene_titles.address)[title_index];
+    if (title_index >= 0 && title_index < current_scenario->cutscene_chapter_titles.count) {
+        long string_list_index = current_scenario->chapter_title_text.index;
+        s_scenario_cutscene_title *title = &((s_scenario_cutscene_title *)current_scenario->cutscene_chapter_titles.address)[title_index];
         if (string_list_index != -1) {
             long string_index = title->name;
             c_static_wchar_string<256> text;
@@ -15347,8 +15347,8 @@ void vs_cs_swarm_from_evaluate(short function_index, long thread_index, bool ini
                 started = true;
                 if (valid_point_ref(point_ref)) {
                     cs_command *command = cs_initialize_command(command_script_index, _ai_atom_swarm_from, active);
-                    command->parameter = distance;
-                    command->point_ref = point_ref;
+                    command->parameter1 = distance;
+                    command->ref_index = point_ref;
                 }
             }
         }
@@ -15875,8 +15875,8 @@ extern "C" void cortana_effect_play_evaluate(short function_index, long thread_i
         long name = arguments[0].long_value;
         scenario *current_scenario = global_scenario;
         if (current_scenario) {
-            for (long index = 0; index < current_scenario->chud_references.count; index++) {
-                long tag_index = ((s_tag_reference *)current_scenario->chud_references.address)[index].index;
+            for (long index = 0; index < current_scenario->budget_references.count; index++) {
+                long tag_index = ((s_tag_reference *)current_scenario->budget_references.address)[index].index;
                 if (tag_index != -1 && *(long *)tag_get(0, tag_index) == name)
                     cortana_effect_play(tag_index);
             }
@@ -15893,7 +15893,7 @@ static __forceinline void hs_function_bink_play_credits(unsigned long flags)
     path.print("d:\\bink\\%s_%d.bik", "credits", 60);
     if (predict_bink_movie_fullpath(path.m_string, -1, flags)) {
         bink_prediction_update();
-        bink_globals.runtime.playback_requested = 1;
+        bink_globals.runtime.bink_playback_start = 1;
         bink_playback_start_internal(flags);
     }
     bink_globals.playing = true;
@@ -16649,7 +16649,7 @@ void hs_effect_new_random_evaluate(short function_index, long thread_index, bool
             if (point_set_index >= 0) {
                 if (point_set_index < hs_function_scenario_get_script_data(global_scenario)->point_sets.count) {
                     long point_count =
-               ((cs_point_set *)hs_function_scenario_get_script_data(global_scenario)->point_sets.address)[point_set_index].points.count;
+               ((cs_point_set *)hs_function_scenario_get_script_data(global_scenario)->point_sets.address)[point_set_index].point_data.count;
                     if (point_count > 0) {
                         short point_index = _random_range(tls_random_seed(), 0, 0, 0, 0, (short)point_count);
                         hs_effect_new_at_ai_point(object_index, (point_set_index << 16) | (unsigned short)point_index);
@@ -16690,7 +16690,7 @@ void ai_scripting_place_in_vehicle_evaluate(short p0, long p1, bool p2)
                     squad_load_in_squad(iterator.squad_index, objective_index);
                 } while (ai_index_squad_iterator_next(&iterator) != 0);
             }
-            ai_globals->current_squad = squad_group_index;
+            ai_globals->last_squad_placed = squad_group_index;
         }
         hs_return(p1, 0);
     }

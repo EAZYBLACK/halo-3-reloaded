@@ -317,7 +317,7 @@ static __forceinline s_cluster_reference actor_dynamic_firing_position_cluster_r
 {
     s_cluster_reference cluster_reference;
     scenario_structure_bsp_reference *bsp_reference = TAG_BLOCK_GET_ELEMENT(
-        &global_scenario->structure_bsps, structure_bsp_index, scenario_structure_bsp_reference);
+        &global_scenario->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference);
     structure_bsp *bsp = (structure_bsp *)tag_get('sbsp', bsp_reference->structure_bsp.index);
     cluster_reference.bsp_index = (signed char)structure_bsp_index;
     cluster_reference.cluster_index = ((unsigned char *)bsp->leaves.address)[leaf_index];
@@ -570,7 +570,7 @@ extern "C" bool dynamic_firing_positions_find(
     bool attached = false;
     bool result = false;
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    object_marker *markers = context->cornering_markers;
+    object_marker *markers = context->corner_markers;
     short *marker_types = context->corner_types;
     if (actor->unit_index != -1)
     {
@@ -633,7 +633,7 @@ extern "C" bool dynamic_firing_positions_find(
                     {
                         object_marker *marker = &markers[point_index];
                         long marker_index = point_index;
-                        if (context->evaluate_danger)
+                        if (context->has_target)
                             vector_from_points3d(&marker->matrix.position, &context->target_point, &direction);
                         else if (context->direction_preference_valid)
                             direction = context->direction_preference_vector;

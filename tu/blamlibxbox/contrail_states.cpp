@@ -27,7 +27,7 @@ static __forceinline unsigned long object_element_flags(const c_contrail_system 
     const c_contrail_system *object = system;
     s_contrail_system_definition *definition = TAG_GET('cntl', s_contrail_system_definition, object->definition_index);
     for (long i = 0; i < definition->count; i++)
-      flags |= definition->contrails[i].used_states;
+      flags |= definition->contrails[i].m_used_states;
   }
   return flags;
 }
@@ -139,10 +139,10 @@ void c_contrail_states::update_states(unsigned long update_mask)
         }
         if (pending_update & 0x7080) {
             contrail_system = system;
-            values[7] = contrail_system->age;
-            values[12] = (float)contrail_system->lod;
-            values[13] = contrail_system->effect_scale_a;
-            values[14] = contrail_system->effect_scale_b;
+            values[7] = contrail_system->m_age;
+            values[12] = (float)contrail_system->m_lod;
+            values[13] = contrail_system->m_effect_scale_a;
+            values[14] = contrail_system->m_effect_scale_b;
         }
         if (pending_update & 64) {
             time_globals = tls_game_time_globals();

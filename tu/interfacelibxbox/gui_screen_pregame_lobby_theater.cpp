@@ -306,7 +306,7 @@ void c_gui_screen_pregame_lobby_theater::update(unsigned long milliseconds)
         }
     }
 
-    if (!m_initial_film_selected)
+    if (!m_recent_film_set)
     {
         const s_saved_film_description *film = user_interface_game_settings_get_film();
         if (film == 0 || film->category == 0)
@@ -322,6 +322,6 @@ void c_gui_screen_pregame_lobby_theater::update(unsigned long milliseconds)
                     g_pregame_setup_manager.set_selected_item(get_any_responding_controller(), item, true, -1);
             }
         }
-        m_initial_film_selected = true;
+        m_recent_film_set = true;
     }
 }

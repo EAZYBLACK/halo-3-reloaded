@@ -278,7 +278,7 @@ extern "C" void render_fullscreen_text(const s_render_text_style *style, bool si
     c_rasterizer_draw_string draw;
     c_font_cache cache;
     draw.m_font_id = _terminal_font;
-    draw.m_font_header = font_get_header(0);
+    draw.m_styled_font_header = font_get_header(0);
     render_fullscreen_text_internal(style, &draw, &cache);
 }
 
@@ -411,16 +411,16 @@ void render_dispose_from_old_map()
     }
     c_transparency_renderer::transparent_sorted_order.clear();
     s_render_object_globals *objects = g_render_object_globals;
-    objects->current_a = 0;
-    objects->current_b = 0;
-    objects->marker = -1;
-    objects->active = false;
+    objects->object_render_context_count = 0;
+    objects->total_context_mesh_part_count = 0;
+    objects->marker_index = -1;
+    objects->currently_adding_to_context = false;
     c_transparency_renderer::m_current_marker_index = -1;
     c_transparency_renderer::m_total_transparent_count = 0;
     render_structure_globals &structure = g_render_structure_globals;
-    structure.current_a = 0;
-    structure.current_b = 0;
-    structure.depth = -1;
+    structure.render_cluster_part_count = 0;
+    structure.render_instance_part_count = 0;
+    structure.marker_index = -1;
     g_cluster_sorted_order.m_count = 0;
     structure.stack_b[5] = -1;
     structure.cached_definition_index = -1;

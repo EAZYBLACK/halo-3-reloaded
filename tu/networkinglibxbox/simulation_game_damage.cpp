@@ -513,8 +513,8 @@ bool c_simulation_damage_aftermath_event_definition::event_payload_decode(long p
 {
     s_simulation_damage_aftermath_event_data *event_data = (s_simulation_damage_aftermath_event_data *)payload;
     event_data->damage_definition_index = simulation_read_definition_index("damage-definition-index", packet);
-    event_data->damage_owner_player_index = (short)(packet->read_integer("damage-owner-player-index", 5) - 1);
-    event_data->damage_owner_object_index = 0;
+    event_data->damage_owner_player_absolute_index = (short)(packet->read_integer("damage-owner-player-index", 5) - 1);
+    event_data->flags = 0;
     event_data->direction_valid = packet->read_bool("direction-valid");
     if (event_data->direction_valid)
         simulation_game_damage_read_unit_vector(packet, "direction", &event_data->direction);
@@ -592,7 +592,7 @@ void c_simulation_damage_aftermath_event_definition::event_payload_encode(long p
 {
     const s_simulation_damage_aftermath_event_data *event_data = (const s_simulation_damage_aftermath_event_data *)payload;
     simulation_write_definition_index("damage-definition-index", packet, event_data->damage_definition_index);
-    packet->write_integer("damage-owner-player-index", event_data->damage_owner_player_index + 1, 5);
+    packet->write_integer("damage-owner-player-index", event_data->damage_owner_player_absolute_index + 1, 5);
     packet->write_bool("direction-valid", event_data->direction_valid);
     if (event_data->direction_valid)
         packet->write_unit_vector("direction", &event_data->direction);
@@ -661,7 +661,7 @@ static __forceinline void simulation_game_damage_section_response_fire_from_simu
         s_damage_owner damage_owner = k_damage_owner_unknown;
         if (response_type == 1)
         {
-            s_damage_section *section = &((s_damage_section *)damage_info->sections.address)[damage_section_index];
+            s_damage_section *section = &((s_damage_section *)damage_info->damage_sections.address)[damage_section_index];
             s_instantaneous_damage_response *response = &((s_instantaneous_damage_response *)section->responses.address)[response_index];
             damage_spawn_effect_from_marker_name(
                 response->delay_effect.index, object_index, &damage_owner, response->delay_effect_marker, TEST_BIT(response->flags, 20), false);
@@ -701,7 +701,7 @@ bool c_simulation_damage_section_response_event_definition::apply_game_event(
                 s_model_damage_info *damage_info = (s_model_damage_info *)model_definition->damage_info.address;
                 if (model_definition->damage_info.count > 0)
                 {
-                    section = &((s_damage_section *)damage_info->sections.address)[data->damage_section_index];
+                    section = &((s_damage_section *)damage_info->damage_sections.address)[data->damage_section_index];
                     if (data->response_index >= 0 && data->response_index < section->responses.count)
                     {
                         if (data->response_type >= 0 && data->response_type < 2)
@@ -756,7 +756,7 @@ bool c_simulation_damage_aftermath_event_definition::apply_game_event(long refer
     {
         long owner_player_index = -1;
         long team = -1;
-        long absolute_player_index = event_data->damage_owner_player_index;
+        long absolute_player_index = event_data->damage_owner_player_absolute_index;
         if (absolute_player_index != -1)
         {
             player_datum *player =

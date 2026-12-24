@@ -9,18 +9,14 @@
 struct s_simulation_event_configuration
 {
     float constant_priority;
-    union
-    {
-        long delay_msec;
-        long delay;
-    };
+    long cancel_timer_milliseconds;
     float zero_relevance_distance;
-    float minimum;
-    float maximum;
+    float minimum_priority;
+    float maximum_priority;
 };
 
 typedef char simulation_event_configuration_size[(sizeof(s_simulation_event_configuration) == 0x14) ? 1 : -1];
-typedef char simulation_event_configuration_delay_offset[(offsetof(s_simulation_event_configuration, delay_msec) == 4) ? 1 : -1];
+typedef char simulation_event_configuration_delay_offset[(offsetof(s_simulation_event_configuration, cancel_timer_milliseconds) == 4) ? 1 : -1];
 typedef char simulation_event_configuration_zero_relevance_distance_offset[(offsetof(s_simulation_event_configuration, zero_relevance_distance) == 8) ? 1 : -1];
 
 extern "C" const float k_projectile_attached_minimum_relevance;

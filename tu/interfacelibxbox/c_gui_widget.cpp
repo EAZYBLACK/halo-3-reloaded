@@ -130,14 +130,14 @@ private:
 struct s_widget_animation_definition
 {
     long name;
-    long pad4;
-    s_gui_tag_reference color;
-    s_gui_tag_reference position;
-    s_gui_tag_reference rotation;
-    s_gui_tag_reference scale;
-    s_gui_tag_reference rotation_origin;
-    s_gui_tag_reference bitmap;
-    s_gui_tag_reference display;
+    long flags;
+    s_gui_tag_reference color_animation;
+    s_gui_tag_reference position_animation;
+    s_gui_tag_reference rotation_animation;
+    s_gui_tag_reference scale_animation;
+    s_gui_tag_reference texture_coordinate_animation;
+    s_gui_tag_reference sprite_animation;
+    s_gui_tag_reference font_animation;
 };
 
 struct s_keyframe_block_base
@@ -1014,10 +1014,10 @@ extern "C" void gui_widget_render(long user_index, const s_gui_widget_render_dat
             bitmap_render_data.type = _gui_bitmap_widget;
             bitmap_render_data.projected_bounds = model_render_data->projected_bounds;
             bitmap_render_data.local_controller_index = model_render_data->local_controller_index;
-            bitmap_render_data.tint = model_render_data->tint;
+            bitmap_render_data.argb_tint = model_render_data->argb_tint;
             bitmap_render_data.flags = 2;
-            bitmap_render_data.texture_offset.y = 0.0f;
-            bitmap_render_data.texture_offset.x = 0.0f;
+            bitmap_render_data.texture_uv_offset.y = 0.0f;
+            bitmap_render_data.texture_uv_offset.x = 0.0f;
             bitmap_render_data.frame_buffer_blend_function = 3;
             bitmap_render_data.explicit_shader_index = -1;
             render_bitmap(&bitmap_render_data, window_bounds);
@@ -1954,35 +1954,35 @@ c_gui_model_widget::c_gui_model_widget() : c_gui_widget(_gui_model_widget)
 {
     s_runtime_model_widget_definition *definition;
     definition = &m_definition;
-    definition->elements[0].distance_function = 0;
-    definition->elements[0].camera_fov_degrees = 0.0f;
-    definition->elements[0].pad28 = 0;
-    definition->elements[0].initial_camera_radial_offset = 0.0f;
-    definition->elements[0].height_function = 0;
-    definition->elements[0].final_camera_radial_offset = 0.0f;
-    definition->elements[0].pad34 = 0;
-    definition->elements[0].camera_radial_step_size = 0.0f;
-    definition->elements[1].distance_function = 0;
-    definition->elements[0].initial_camera_vertical_offset = 0.0f;
-    definition->elements[1].pad28 = 0;
-    definition->elements[0].final_camera_vertical_offset = 0.0f;
-    definition->elements[1].height_function = 0;
-    definition->elements[0].camera_vertical_step_size = 0.0f;
-    definition->elements[1].pad34 = 0;
-    definition->elements[0].camera_rotational_step_size_degrees = 0.0f;
-    definition->elements[1].camera_fov_degrees = 0.0f;
-    definition->elements[1].initial_camera_radial_offset = 0.0f;
-    definition->elements[1].final_camera_radial_offset = 0.0f;
-    definition->elements[1].camera_radial_step_size = 0.0f;
-    definition->elements[1].initial_camera_vertical_offset = 0.0f;
-    definition->elements[1].final_camera_vertical_offset = 0.0f;
-    definition->elements[1].camera_vertical_step_size = 0.0f;
-    definition->elements[1].camera_rotational_step_size_degrees = 0.0f;
+    definition->camera_settings[0].runtime_radial_transition_function = 0;
+    definition->camera_settings[0].camera_fov_degrees = 0.0f;
+    definition->camera_settings[0].pad28 = 0;
+    definition->camera_settings[0].initial_camera_radial_offset = 0.0f;
+    definition->camera_settings[0].runtime_vertical_transition_function = 0;
+    definition->camera_settings[0].final_camera_radial_offset = 0.0f;
+    definition->camera_settings[0].pad34 = 0;
+    definition->camera_settings[0].camera_radial_step_size = 0.0f;
+    definition->camera_settings[1].runtime_radial_transition_function = 0;
+    definition->camera_settings[0].initial_camera_vertical_offset = 0.0f;
+    definition->camera_settings[1].pad28 = 0;
+    definition->camera_settings[0].final_camera_vertical_offset = 0.0f;
+    definition->camera_settings[1].runtime_vertical_transition_function = 0;
+    definition->camera_settings[0].camera_vertical_step_size = 0.0f;
+    definition->camera_settings[1].pad34 = 0;
+    definition->camera_settings[0].camera_rotational_step_size_degrees = 0.0f;
+    definition->camera_settings[1].camera_fov_degrees = 0.0f;
+    definition->camera_settings[1].initial_camera_radial_offset = 0.0f;
+    definition->camera_settings[1].final_camera_radial_offset = 0.0f;
+    definition->camera_settings[1].camera_radial_step_size = 0.0f;
+    definition->camera_settings[1].initial_camera_vertical_offset = 0.0f;
+    definition->camera_settings[1].final_camera_vertical_offset = 0.0f;
+    definition->camera_settings[1].camera_vertical_step_size = 0.0f;
+    definition->camera_settings[1].camera_rotational_step_size_degrees = 0.0f;
     memset((char *)&m_player_appearance, 0, sizeof(m_player_appearance));
     m_yaw = 0.0f;
     m_zoom = 0.0f;
     m_team_index = -1;
-    memset(m_definition.elements, 0, sizeof(m_definition.elements));
+    memset(m_definition.camera_settings, 0, sizeof(m_definition.camera_settings));
 }
 
 // @address 0x49d1b8 gui_screen_widget_pre_update
@@ -2045,57 +2045,57 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
             switch (component_index)
             {
             case 0:
-                if (animation_definition->color.index != -1)
+                if (animation_definition->color_animation.index != -1)
                     component = (const s_widget_component_animation_definition *)tag_get(
-                        animation_definition->color.group, animation_definition->color.index);
+                        animation_definition->color_animation.group, animation_definition->color_animation.index);
                 else
                     component = NULL;
                 keyframe_size = 32;
                 break;
             case 1:
-                if (animation_definition->position.index != -1)
+                if (animation_definition->position_animation.index != -1)
                     component = (const s_widget_component_animation_definition *)tag_get(
-                        animation_definition->position.group, animation_definition->position.index);
+                        animation_definition->position_animation.group, animation_definition->position_animation.index);
                 else
                     component = NULL;
                 keyframe_size = 28;
                 break;
             case 2:
-                if (animation_definition->scale.index != -1)
+                if (animation_definition->scale_animation.index != -1)
                     component = (const s_widget_component_animation_definition *)tag_get(
-                        animation_definition->scale.group, animation_definition->scale.index);
+                        animation_definition->scale_animation.group, animation_definition->scale_animation.index);
                 else
                     component = NULL;
                 keyframe_size = 36;
                 break;
             case 3:
-                if (animation_definition->rotation.index != -1)
+                if (animation_definition->rotation_animation.index != -1)
                     component = (const s_widget_component_animation_definition *)tag_get(
-                        animation_definition->rotation.group, animation_definition->rotation.index);
+                        animation_definition->rotation_animation.group, animation_definition->rotation_animation.index);
                 else
                     component = NULL;
                 keyframe_size = 32;
                 break;
             case 4:
-                if (animation_definition->rotation_origin.index != -1)
+                if (animation_definition->texture_coordinate_animation.index != -1)
                     component = (const s_widget_component_animation_definition *)tag_get(
-                        animation_definition->rotation_origin.group, animation_definition->rotation_origin.index);
+                        animation_definition->texture_coordinate_animation.group, animation_definition->texture_coordinate_animation.index);
                 else
                     component = NULL;
                 keyframe_size = 24;
                 break;
             case 5:
-                if (animation_definition->bitmap.index != -1)
+                if (animation_definition->sprite_animation.index != -1)
                     component = (const s_widget_component_animation_definition *)tag_get(
-                        animation_definition->bitmap.group, animation_definition->bitmap.index);
+                        animation_definition->sprite_animation.group, animation_definition->sprite_animation.index);
                 else
                     component = NULL;
                 keyframe_size = 20;
                 break;
             case 6:
-                if (animation_definition->display.index != -1)
+                if (animation_definition->font_animation.index != -1)
                     component = (const s_widget_component_animation_definition *)tag_get(
-                        animation_definition->display.group, animation_definition->display.index);
+                        animation_definition->font_animation.group, animation_definition->font_animation.index);
                 else
                     component = NULL;
                 keyframe_size = 20;

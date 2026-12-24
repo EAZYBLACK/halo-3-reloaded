@@ -18,7 +18,7 @@ public:
         m_ray_test = ray_test;
         m_context = context;
         m_hit_index = hit_index;
-        m_ray_test->fraction = k_real_max;
+        m_ray_test->t = k_real_max;
         m_hit_found = false;
     }
     virtual ~c_collector() {}

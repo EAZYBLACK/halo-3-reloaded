@@ -64,7 +64,7 @@ static __forceinline long async_tasks_in_queue()
 }
 void async_idle()
 {
-    g_async_globals.tasks_added = async_tasks_in_queue();
+    g_async_globals.cached_tasks_in_queue = async_tasks_in_queue();
 }
 
 bool simple_yield_function(c_synchronized_long *completion_flag)
@@ -143,7 +143,7 @@ void work_list_add_internal_assumes_locked_does_not_set_id_does_not_resume(s_asy
     while (previous->next)
     {
         if (async_compare_tasks(&compare_data, async_queue_element->callback, previous->next->callback, priority, previous->next->priority,
-                &async_queue_element->task, &previous->next->task))
+                &async_queue_element->work, &previous->next->work))
         {
             async_queue_element->next = previous->next;
             previous->next = async_queue_element;
@@ -159,7 +159,7 @@ extern "C" void work_list_remove(s_async_queue_element *task)
 {
     internal_mutex_take(1);
     async_work_list_remove(task);
-    task->task_id = -1;
+    task->id = -1;
     internal_mutex_release(1);
 }
 
@@ -181,7 +181,7 @@ void async_initialize(void)
     for (long i = 0; i < 25; i++)
     {
         pool->elements[i].next = &pool->elements[i + 1];
-        pool->elements[i].task_id = -1;
+        pool->elements[i].id = -1;
     }
     pool->elements[24].next = 0;
     pool->free_list = pool->elements;
@@ -199,10 +199,10 @@ long work_list_add(s_async_queue_element *async_queue_element)
     internal_mutex_take(1);
     work_list_add_internal_assumes_locked_does_not_set_id_does_not_resume(async_queue_element);
     long task_index = async_queue_element - g_async_globals.elements;
-    async_queue_element->task_id = task_index;
-    async_queue_element->task_id = (pool->task_counter << 8) | task_index;
+    async_queue_element->id = task_index;
+    async_queue_element->id = (pool->task_counter << 8) | task_index;
     pool->task_counter = pool->task_counter + 1;
-    long task_id = async_queue_element->task_id;
+    long task_id = async_queue_element->id;
     internal_mutex_release(1);
     internal_semaphore_release(0);
     return task_id;
@@ -237,19 +237,19 @@ void async_work_function(void)
             tr30 = g_async_globals.work_list;
             _InterlockedDecrement(&synchronization->mutexes[1].lock_count.value);
             ReleaseMutex(synchronization->mutexes[1].handle);
-            g_async_globals.current_task = tr30;
+            g_async_globals.current_thread = tr30;
             if (tr30 != 0) {
-                tr3 = tr30->callback(&tr30->task);
+                tr3 = tr30->callback(&tr30->work);
                 if (tr3 != 0) {
                     if (tr3 == 1) {
-                        tr11 = g_async_globals.current_task->done;
+                        tr11 = g_async_globals.current_thread->done;
                         if (tr11 != 0) {
                             __lwsync();
                             _InterlockedExchange((long *)tr11, 1);
                         }
                     }
-                    work_list_remove((s_async_queue_element *)g_async_globals.current_task);
-                    tr30 = g_async_globals.current_task;
+                    work_list_remove((s_async_queue_element *)g_async_globals.current_thread);
+                    tr30 = g_async_globals.current_thread;
                     internal_mutex_take(0);
                     tr30->next = g_async_globals.free_list;
                     g_async_globals.free_list = tr30;
@@ -273,7 +273,7 @@ bool async_task_change_priority(long task_id, e_async_priority priority)
     long task_index = (unsigned char)task_id;
     if (task_index >= 0 && (unsigned long)task_index < 25) {
         s_async_queue_element *async_queue_element = &pool->elements[task_index];
-        if (async_queue_element->task_id == task_id) {
+        if (async_queue_element->id == task_id) {
             async_work_list_remove(async_queue_element);
             async_queue_element->priority = priority;
             work_list_add_internal_assumes_locked_does_not_set_id_does_not_resume(async_queue_element);

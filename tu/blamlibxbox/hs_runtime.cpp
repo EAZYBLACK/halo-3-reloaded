@@ -277,7 +277,7 @@ long hs_thread_new(e_hs_thread_type type, long script_index, bool deterministic)
         thread->ai_index = 0;
         thread->ai_flags = 0;
         thread->ai_data = 0;
-        if (script_index != -1 && ((s_hs_script_definition *)global_scenario_get()->scripts.address)[script_index].script_type == 1)
+        if (script_index != -1 && ((s_hs_script_definition *)global_scenario_get()->hs_scripts.address)[script_index].script_type == 1)
             thread->sleep_until = -2;
         else
             thread->sleep_until = 0;
@@ -330,7 +330,7 @@ bool hs_evaluate(long thread_index, long expression_index, hs_destination_pointe
                 for (frame = hs_runtime_evaluate_stack_frame(thread, thread->stack_offset); frame;
                     frame = hs_runtime_evaluate_stack_frame(thread, frame->parent_stack_offset)) {
                     if (frame->script_index != -1) {
-                        s_hs_script_definition *script = &((s_hs_script_definition *)global_scenario_get()->scripts.address)[frame->script_index];
+                        s_hs_script_definition *script = &((s_hs_script_definition *)global_scenario_get()->hs_scripts.address)[frame->script_index];
                         s_hs_script_parameter *parameter = (s_hs_script_parameter *)tag_block_get_element_with_size(
                             &script->parameters, expression->value, sizeof(s_hs_script_parameter));
                         long *parameters = (long *)hs_runtime_evaluate_stack_frame(thread, frame->parameters_stack_offset);
@@ -370,7 +370,7 @@ const char *hs_thread_format(long thread_index)
         {
             long script_index = hs_runtime_thread_get(thread_index)->script_index;
             if (script_index != -1)
-                return ((s_hs_script_definition *)global_scenario_get()->scripts.address)[script_index].name;
+                return ((s_hs_script_definition *)global_scenario_get()->hs_scripts.address)[script_index].name;
             else
                 return "[unknown thread type]";
         }
@@ -441,7 +441,7 @@ void hs_thread_main(long thread_index)
     hs_destination_pointer destination;
     tls_hs_runtime_globals()->executing_thread_index = thread_index;
     if (thread->script_index != -1)
-        script = &((s_hs_script_definition *)scenario->scripts.address)[thread->script_index];
+        script = &((s_hs_script_definition *)scenario->hs_scripts.address)[thread->script_index];
     thread->sleep_until = 0;
     if (thread->stack_offset == 0) {
         hs_runtime_main_frame_get(thread)->size = 0;
@@ -486,9 +486,9 @@ void hs_thread_main(long thread_index)
             short saved_script_index = thread->script_index;
             thread->script_index = thread->cleanup_script_index;
             thread->cleanup_script_index = saved_script_index;
-            script = thread->script_index != -1 ? &((s_hs_script_definition *)scenario->scripts.address)[thread->script_index] : 0;
+            script = thread->script_index != -1 ? &((s_hs_script_definition *)scenario->hs_scripts.address)[thread->script_index] : 0;
         } else if (thread->cleanup_script_index != -1) {
-            s_hs_script_definition *cleanup = &((s_hs_script_definition *)scenario->scripts.address)[thread->cleanup_script_index];
+            s_hs_script_definition *cleanup = &((s_hs_script_definition *)scenario->hs_scripts.address)[thread->cleanup_script_index];
             if (cleanup->script_type == 3 && cleanup->parameters.count <= 0) {
                 short saved_script_index = thread->script_index;
                 thread->script_index = thread->cleanup_script_index;
@@ -587,7 +587,7 @@ void hs_return(long thread_index, long value)
     if ((expression->flags & 2) == 0) {
         actual_type = hs_function_table[expression->script_index]->return_type;
     } else if ((short)expression->script_index != -1) {
-        actual_type = ((s_hs_script_definition *)global_scenario_get()->scripts.address)[expression->script_index].return_type;
+        actual_type = ((s_hs_script_definition *)global_scenario_get()->hs_scripts.address)[expression->script_index].return_type;
     } else {
         actual_type = 4;
     }
@@ -1248,12 +1248,12 @@ void hs_runtime_initialize_threads(void)
         return;
     index = 0;
     scenario = global_scenario;
-    count = scenario->scripts.count;
+    count = scenario->hs_scripts.count;
     if (count <= 0)
         return;
 
     do {
-        thread = &((s_hs_script_definition *)scenario->scripts.address)[index];
+        thread = &((s_hs_script_definition *)scenario->hs_scripts.address)[index];
         if (game_is_predicted())
             create_thread = (short)thread->script_type == 1;
         else {
@@ -1262,7 +1262,7 @@ void hs_runtime_initialize_threads(void)
         }
         if (create_thread)
             hs_thread_new(_hs_thread_type_script, index, true);
-        count = scenario->scripts.count;
+        count = scenario->hs_scripts.count;
         index++;
     } while (index < count);
 }
@@ -1301,7 +1301,7 @@ extern "C" long hs_runtime_evaluate(long expression_index, bool, bool)
 // @address 0x25e690 ?hs_runtime_script_begin@@YAJFW4e_hs_script_type@@W4e_hs_thread_type@@@Z
 long hs_runtime_script_begin(short script_index, e_hs_script_type script_type, e_hs_thread_type thread_type)
 {
-    s_hs_script_definition *script = &((s_hs_script_definition *)global_scenario_get()->scripts.address)[script_index];
+    s_hs_script_definition *script = &((s_hs_script_definition *)global_scenario_get()->hs_scripts.address)[script_index];
     long thread_index = -1;
     if ((short)script->script_type == script_type) {
         thread_index = hs_thread_new(thread_type, script_index, true);
@@ -1591,11 +1591,11 @@ void hs_global_reconcile_read(short global_index)
         switch (hs_global_get_type(global_index)) {
        
         case _hs_type_boolean:
-            global->value.boolean_value = definition->value ? *(bool *)definition->value : false;
+            global->value.boolean_value = definition->pointer ? *(bool *)definition->pointer : false;
             break;
        
         case _hs_type_real:
-            global->value.real_value = definition->value ? *(float *)definition->value : 0.0f;
+            global->value.real_value = definition->pointer ? *(float *)definition->pointer : 0.0f;
             break;
        
         case _hs_type_short_integer:
@@ -1607,15 +1607,15 @@ void hs_global_reconcile_read(short global_index)
         case _hs_type_voice_output_setting:
         case _hs_type_subtitle_setting:
         case _hs_type_character_physics:
-            global->value.short_value = definition->value ? *(unsigned short *)definition->value : 0;
+            global->value.short_value = definition->pointer ? *(unsigned short *)definition->pointer : 0;
             break;
        
         case _hs_type_long_integer:
-            global->value.long_value = definition->value ? *(long *)definition->value : 0;
+            global->value.long_value = definition->pointer ? *(long *)definition->pointer : 0;
             break;
        
         case _hs_type_string:
-            global->value.string_value = definition->value ? *(char **)definition->value : (char *)"";
+            global->value.string_value = definition->pointer ? *(char **)definition->pointer : (char *)"";
             break;
        
         case _hs_type_script:
@@ -1638,16 +1638,16 @@ void hs_global_reconcile_read(short global_index)
         case _hs_type_model_state:
         case _hs_type_event:
         case _hs_type_object_name:
-            global->value.short_value = definition->value ? *(unsigned short *)definition->value : -1;
+            global->value.short_value = definition->pointer ? *(unsigned short *)definition->pointer : -1;
             break;
        
         case _hs_type_string_id:
         case _hs_type_ai:
-            global->value.long_value = definition->value ? *(long *)definition->value : 0;
+            global->value.long_value = definition->pointer ? *(long *)definition->pointer : 0;
             break;
        
         case _hs_type_player_character_type:
-            global->value.short_value = definition->value ? *(unsigned short *)definition->value : 2;
+            global->value.short_value = definition->pointer ? *(unsigned short *)definition->pointer : 2;
             break;
        
         case _hs_type_unit_seat_mapping:
@@ -1697,7 +1697,7 @@ void hs_global_reconcile_read(short global_index)
         case _hs_type_looping_sound_budget_reference:
        
         case _hs_type_sound_budget_reference:
-            global->value.long_value = definition->value ? *(long *)definition->value : -1;
+            global->value.long_value = definition->pointer ? *(long *)definition->pointer : -1;
             break;
         }
     }
@@ -1709,7 +1709,7 @@ static __forceinline short hs_runtime_global_get_type(short global_index)
 {
     if (global_index & 0x8000)
         return (short)hs_external_globals[global_index & 0x7fff]->type;
-    return ((s_hs_global_definition *)global_scenario->globals.address)[global_index & 0x7fff].type;
+    return ((s_hs_global_definition *)global_scenario->hs_globals.address)[global_index & 0x7fff].type;
 }
 static __forceinline long object_list_get_first_from_header(long object_list_index, long *reference_index)
 {
@@ -1732,13 +1732,13 @@ void hs_global_reconcile_write(short global_index)
         switch (type) {
        
         case _hs_type_boolean:
-            if (definition->value)
-                *(bool *)definition->value = global->value.boolean_value;
+            if (definition->pointer)
+                *(bool *)definition->pointer = global->value.boolean_value;
             break;
        
         case _hs_type_real:
-            if (definition->value)
-                *(float *)definition->value = global->value.real_value;
+            if (definition->pointer)
+                *(float *)definition->pointer = global->value.real_value;
             break;
        
         case _hs_type_short_integer:
@@ -1776,8 +1776,8 @@ void hs_global_reconcile_write(short global_index)
         case _hs_type_enum_last:
        
         case _hs_type_object_name:
-            if (definition->value)
-                *(unsigned short *)definition->value = global->value.short_value;
+            if (definition->pointer)
+                *(unsigned short *)definition->pointer = global->value.short_value;
             break;
        
         case _hs_type_button_preset:
@@ -1785,11 +1785,11 @@ void hs_global_reconcile_write(short global_index)
         case _hs_type_player_color:
         case _hs_type_voice_output_setting:
         case _hs_type_subtitle_setting:
-            global->value.short_value = definition->value ? *(unsigned short *)definition->value : 0;
+            global->value.short_value = definition->pointer ? *(unsigned short *)definition->pointer : 0;
             break;
        
         case _hs_type_player_character_type:
-            global->value.short_value = definition->value ? *(unsigned short *)definition->value : 2;
+            global->value.short_value = definition->pointer ? *(unsigned short *)definition->pointer : 2;
             break;
        
         case _hs_type_long_integer:
@@ -1855,8 +1855,8 @@ void hs_global_reconcile_write(short global_index)
        
         case _hs_type_looping_sound_budget_reference:
         case _hs_type_sound_budget_reference:
-            if (definition->value)
-                *(long *)definition->value = global->value.long_value;
+            if (definition->pointer)
+                *(long *)definition->pointer = global->value.long_value;
             break;
         }
     }
@@ -1879,7 +1879,7 @@ static __forceinline scenario *hs_runtime_initialize_scenario_get()
 }
 static __forceinline s_hs_global_definition *hs_runtime_initialize_global_get(long index)
 {
-    return &((s_hs_global_definition *)hs_runtime_initialize_scenario_get()->globals.address)[index];
+    return &((s_hs_global_definition *)hs_runtime_initialize_scenario_get()->hs_globals.address)[index];
 }
 // @address 0x25e250 ?hs_runtime_initialize_for_new_map@@YAXXZ
 void hs_runtime_initialize_for_new_map()
@@ -1900,7 +1900,7 @@ void hs_runtime_initialize_for_new_map()
     hs_thread *thread = hs_runtime_thread_get(thread_index);
     globals->globals_initializing = true;
     int index = 0;
-    for (; index < scenario->globals.count; index++) {
+    for (; index < scenario->hs_globals.count; index++) {
         s_hs_global_definition *global = hs_runtime_initialize_global_get(index);
         long datum = hs_runtime_global_index_to_datum_index(index);
         int masked = index & 0x7fff;
@@ -2214,7 +2214,7 @@ long hs_find_thread_by_name(const char *name)
         hs_thread *thread = hs_runtime_find_thread_get(thread_index);
         if (thread->script_index != -1)
         {
-            s_hs_script_definition *script = &((s_hs_script_definition *)global_scenario_get()->scripts.address)[thread->script_index];
+            s_hs_script_definition *script = &((s_hs_script_definition *)global_scenario_get()->hs_scripts.address)[thread->script_index];
             if (ascii_stricmp(script->name, name) == 0)
                 return thread_index;
         }
@@ -2350,7 +2350,7 @@ bool hs_global_is_relayed(short global_index)
         return false;
     const hs_global_external *definition = hs_external_globals[global_index & 0x7fff];
     const short type = (short)definition->type;
-    return definition->value && (type == _hs_type_boolean || type == _hs_type_real || type == _hs_type_short_integer ||
+    return definition->pointer && (type == _hs_type_boolean || type == _hs_type_real || type == _hs_type_short_integer ||
         type == _hs_type_long_integer || type == _hs_type_string_id);
 }
 void hs_global_set_from_host(short global_index, long value)
@@ -2405,7 +2405,7 @@ void hs_handle_deleted_object(long object_index)
             if (global_index & 0x8000)
                 type = (short)hs_external_globals[global_index & 0x7fff]->type;
             else
-                type = ((s_hs_global_definition *)scenario->globals.address)[global_index & 0x7fff].type;
+                type = ((s_hs_global_definition *)scenario->hs_globals.address)[global_index & 0x7fff].type;
             if (type >= 65 && type <= 71) {
                 if (hs_runtime_deleted_global_evaluate(global_index) == object_index) {
                     globals.get_datum()->value.long_value = -1;
@@ -2434,8 +2434,8 @@ void hs_handle_deleted_object(long object_index)
             hs_thread *thread = hs_runtime_thread_get(thread_index);
             for (short offset = thread->stack_offset; offset != -1; ) {
                 hs_stack_frame *frame = (hs_stack_frame *)(thread->stack + offset);
-                if (frame->script_index >= 0 && frame->script_index < scenario->scripts.count) {
-                    s_hs_script_definition *script = &((s_hs_script_definition *)scenario->scripts.address)[frame->script_index];
+                if (frame->script_index >= 0 && frame->script_index < scenario->hs_scripts.count) {
+                    s_hs_script_definition *script = &((s_hs_script_definition *)scenario->hs_scripts.address)[frame->script_index];
                     if (script->parameters.count > 0) {
                         long *parameters = (long *)(thread->stack + frame->parameters_stack_offset);
                         for (short i = 0; i < script->parameters.count; ++i) {
@@ -2482,7 +2482,7 @@ void hs_script_evaluate(short script_index, long thread_index, bool initialize)
     if (script_index == -1) {
         hs_return(thread_index, 0);
     } else {
-        s_hs_script_definition *script = &((s_hs_script_definition *)global_scenario_get()->scripts.address)[script_index];
+        s_hs_script_definition *script = &((s_hs_script_definition *)global_scenario_get()->hs_scripts.address)[script_index];
         hs_thread *thread = hs_runtime_thread_get(thread_index);
         short *argument_index = (short *)hs_stack_allocate(thread_index, 2, 1, 0);
         long *expression_index = (long *)hs_stack_allocate(thread_index, 4, 2, 0);

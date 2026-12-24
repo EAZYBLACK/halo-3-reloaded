@@ -281,7 +281,7 @@ void c_gui_screen_carnage_report::initialize_datasource()
     setup_pages(carnage_final_game_results());
     c_gui_data *data = find_data(_carnage_report_string_page, 0);
     if (data)
-        current_value_name = data->get_first_element_handle();
+        m_current_page_element_handle = data->get_first_element_handle();
 }
 
 // @address 0x4f0358 ?setup_pages@c_gui_screen_carnage_report@@IAAXPBVc_game_results@@@Z
@@ -342,7 +342,7 @@ long c_gui_screen_carnage_report::get_current_page_name()
                 c_gui_data *data = this->m_datasource[index];
                 if (data != 0) {
                     long value;
-                    if (data->get_string_id_value(this->current_value_name, _string_id_name, &value))
+                    if (data->get_string_id_value(this->m_current_page_element_handle, _string_id_name, &value))
                         result = value;
                 }
                 break;
@@ -451,8 +451,8 @@ extern "C" bool parse_xml_most_valuable_player(void *context, wchar_t *buffer, l
     c_gui_screen_carnage_report *screen = (c_gui_screen_carnage_report *)context;
     bool result = false;
     const c_game_results *results = carnage_final_game_results();
-    if (results && screen->player_index != -1 && results->players[screen->player_index].player_exists) {
-        ustrnzcpy(buffer, results->players[screen->player_index].configuration.host.player_name, buffer_length);
+    if (results && screen->m_mvp_index != -1 && results->players[screen->m_mvp_index].player_exists) {
+        ustrnzcpy(buffer, results->players[screen->m_mvp_index].configuration.host.player_name, buffer_length);
         result = true;
     }
     return result;
@@ -1473,19 +1473,19 @@ bool c_gui_screen_carnage_report::handle_controller_input_message(const c_contro
     if (pages && message->get_event_type() == _event_type_button_press) {
         switch (message->get_component()) {
         case 5:
-            if (current_value_name == pages->get_first_element_handle()) {
-                while (pages->get_next_element_handle(current_value_name) != -1)
-                    current_value_name = pages->get_next_element_handle(current_value_name);
+            if (m_current_page_element_handle == pages->get_first_element_handle()) {
+                while (pages->get_next_element_handle(m_current_page_element_handle) != -1)
+                    m_current_page_element_handle = pages->get_next_element_handle(m_current_page_element_handle);
             } else {
-                current_value_name = pages->get_previous_element_handle(current_value_name);
+                m_current_page_element_handle = pages->get_previous_element_handle(m_current_page_element_handle);
             }
             handled = true;
             break;
         case 4:
-            if (pages->get_next_element_handle(current_value_name) == -1)
-                current_value_name = pages->get_first_element_handle();
+            if (pages->get_next_element_handle(m_current_page_element_handle) == -1)
+                m_current_page_element_handle = pages->get_first_element_handle();
             else
-                current_value_name = pages->get_next_element_handle(current_value_name);
+                m_current_page_element_handle = pages->get_next_element_handle(m_current_page_element_handle);
             handled = true;
             break;
         case 1:
@@ -1555,7 +1555,7 @@ extern "C" short gui_game_results_data_get_mvp_index(c_gui_game_results_data *da
 
 static __forceinline cs_point_set *gui_screen_carnage_report_get_point_set(short index)
 {
-    return &((cs_point_set *)((cs_script_data *)global_scenario->script_data.address)->point_sets.address)[index];
+    return &((cs_point_set *)((cs_script_data *)global_scenario->cs_script_data.address)->point_sets.address)[index];
 }
 
 // @address 0x524aa8 ai_play_line_on_point_set2
@@ -1568,24 +1568,24 @@ extern "C" short ai_play_line_on_point_set2(long object, long point_ref, short c
     float duration = 0.0f;
 #endif
     carnage_report_sort_entry entries[32];
-    if (scenario->script_data.count > 0) {
+    if (scenario->cs_script_data.count > 0) {
         short set_index = (short)(point_ref >> 16);
-        if (set_index >= 0 && set_index < ((cs_script_data *)scenario->script_data.address)->point_sets.count) {
+        if (set_index >= 0 && set_index < ((cs_script_data *)scenario->cs_script_data.address)->point_sets.count) {
             cs_point_set *set = gui_screen_carnage_report_get_point_set(set_index);
             if (count >= 5)
                 count = 5;
-            short limit = (short)(count <= set->points.count ? count : set->points.count);
+            short limit = (short)(count <= set->point_data.count ? count : set->point_data.count);
             if (limit > 0) {
-                for (short i = 0; i < set->points.count; i++) {
-                    cs_point *source = &((cs_point *)set->points.address)[i];
+                for (short i = 0; i < set->point_data.count; i++) {
+                    cs_point *source = &((cs_point *)set->point_data.address)[i];
                     entries[i].index = i;
                     entries[i].priority = point_distance(source);
                 }
-                if ((unsigned long)set->points.count >= 2)
-                    templated_sort<long>::qsort((long *)entries, set->points.count, (templated_sort<long>::t_compare)ai_script_duration_compare, 0);
+                if ((unsigned long)set->point_data.count >= 2)
+                    templated_sort<long>::qsort((long *)entries, set->point_data.count, (templated_sort<long>::t_compare)ai_script_duration_compare, 0);
                 for (short i = 0; i < limit; i++) {
                     if (entries[i].priority < 32767) {
-                        cs_point *point = &((cs_point *)set->points.address)[entries[i].index];
+                        cs_point *point = &((cs_point *)set->point_data.address)[entries[i].index];
                         real_point3d position;
                         real_vector3d forward;
                         ::ai_point_get_position(&point->position, &position);
@@ -1756,7 +1756,7 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
             }
 
             c_gui_game_results_data *results_data = (c_gui_game_results_data *)find_data(_player_select_string_player_list, 0);
-            long current_player_index = player_index;
+            long current_player_index = m_mvp_index;
             long target_player_index = results_data != 0 ? gui_game_results_data_get_mvp_index(results_data, -1) : -1;
             if (model_widget != 0 && results != 0 && target_player_index != -1 && target_player_index != current_player_index &&
                 results->players[target_player_index].player_exists)
@@ -1768,7 +1768,7 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
                 else
                     model_widget->set_player_appearance(
                         &results->players[target_player_index].configuration.client.appearance, -1);
-                player_index = target_player_index;
+                m_mvp_index = target_player_index;
             }
 
             bool show_rematch_timer = false;
@@ -1823,7 +1823,7 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
 typedef char carnage_countdown_timer_offset[(offsetof(s_life_cycle_matchmaking_progress, countdown_timer) == 0x54) ? 1 : -1];
 typedef char carnage_progress_size[(sizeof(s_life_cycle_matchmaking_progress) == 248) ? 1 : -1];
 
-typedef char carnage_scenario_script_data_offset[(offsetof(scenario, script_data) == 0x424) ? 1 : -1];
+typedef char carnage_scenario_cs_script_data_offset[(offsetof(scenario, cs_script_data) == 0x424) ? 1 : -1];
 typedef char carnage_point_position_offset[(offsetof(cs_point, position) == 0x20) ? 1 : -1];
 typedef char carnage_point_facing_offset[(offsetof(cs_point, facing) == 0x34) ? 1 : -1];
 typedef char carnage_top_medals_allocation_size[(sizeof(void *) != 4 || ((sizeof(c_gui_top_medals_data) == 0x11c))) ? 1 : -1];

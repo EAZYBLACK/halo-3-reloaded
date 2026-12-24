@@ -174,9 +174,9 @@ static __forceinline long game_engine_multiplayer_sound_impulse_new(long sound_i
     parameters.source.gain_db = 0;
     parameters.object_index = -1;
     parameters.playback_designator = -1;
-    parameters.tracking_data = 0;
+    parameters.attachment_data = 0;
     parameters.tracker = tracking;
-    parameters.permutation = 0;
+    parameters.deterministic_permutation = 0;
     return game_sound_impulse_new_internal(sound_index, &parameters);
 }
 

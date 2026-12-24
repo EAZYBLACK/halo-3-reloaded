@@ -24,9 +24,9 @@ extern "C" void structure_renderer_render_lights(e_entry_point entry_point);
 
 inline void c_structure_renderer::reset()
 {
-    g_render_structure_globals.current_a = 0;
-    g_render_structure_globals.current_b = 0;
-    g_render_structure_globals.depth = -1;
+    g_render_structure_globals.render_cluster_part_count = 0;
+    g_render_structure_globals.render_instance_part_count = 0;
+    g_render_structure_globals.marker_index = -1;
     g_cluster_sorted_order.m_count = 0;
     g_render_structure_globals.stack_b[5] = -1;
     g_render_structure_globals.cached_definition_index = -1;

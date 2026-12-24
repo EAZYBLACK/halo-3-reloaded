@@ -215,15 +215,15 @@ struct s_simulation_weapon_fire_event_data
     long unit_inventory_index;
     long weapon_definition_index;
     long barrel_index;
-    union { bool primary_trigger; unsigned char primary_trigger_byte; };
-    long impact_target_count;
-    s_simulation_weapon_fire_impact_target impact_targets[16];
-    long projectile_count;
-    s_simulation_weapon_fire_projectile projectiles[16];
+    bool barrel_should_recover;
+    long predicted_impact_target_count;
+    s_simulation_weapon_fire_impact_target predicted_impact_targets[16];
+    long predicted_projectile_fire_data_count;
+    s_simulation_weapon_fire_projectile predicted_projectile_fire_data[16];
     real_vector3d aiming_vector;
     s_player_predicted_aim_assist predicted_aim_assist;
-    s_aim_assist_targeting_result aim_assist;
-    bool tracked_data_valid;
+    s_aim_assist_targeting_result reconstructed_aim_assist;
+    bool tracked_projectile_data_valid;
     long tracked_entity_index;
     long tracked_gamestate_index;
     long tracked_model_target_index;
@@ -233,7 +233,7 @@ struct s_simulation_weapon_fire_event_data
 
 struct s_simulation_weapon_creation_data
 {
-    s_simulation_object_creation_data object;
+    s_simulation_object_creation_data item_creation;
     unsigned short simulation_weapon_identifier;
 };
 
@@ -260,8 +260,8 @@ typedef char simulation_weapon_layout_1[(sizeof(s_simulation_weapon_update_state
 typedef char simulation_weapon_layout_2[(offsetof(s_simulation_weapon_update_state, multiplayer_weapon_identifier) == 0xac) ? 1 : -1];
 typedef char simulation_weapon_layout_3[(offsetof(s_simulation_weapon_update_state, age) == 0xb4) ? 1 : -1];
 typedef char simulation_weapon_layout_4[(sizeof(s_simulation_weapon_fire_event_data) == 0x33c) ? 1 : -1];
-typedef char simulation_weapon_layout_5[(offsetof(s_simulation_weapon_fire_event_data, projectiles) == 0xd8) ? 1 : -1];
-typedef char simulation_weapon_layout_6[(offsetof(s_simulation_weapon_fire_event_data, aim_assist) == 0x304) ? 1 : -1];
+typedef char simulation_weapon_layout_5[(offsetof(s_simulation_weapon_fire_event_data, predicted_projectile_fire_data) == 0xd8) ? 1 : -1];
+typedef char simulation_weapon_layout_6[(offsetof(s_simulation_weapon_fire_event_data, reconstructed_aim_assist) == 0x304) ? 1 : -1];
 
 extern "C" {
 extern const char k_multiplayer_flags_exist[];

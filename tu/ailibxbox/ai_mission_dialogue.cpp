@@ -55,7 +55,7 @@ static __forceinline long ai_mission_dialogue_default_playback()
     if (globals != 0 && globals->ai_globals.count() > 0)
     {
         s_ai_globals_definition *element = globals->ai_globals.begin();
-        result = element->mission_dialogue_playback_label;
+        result = element->default_mission_dialogue_sound_effect_id;
     }
     return result;
 }

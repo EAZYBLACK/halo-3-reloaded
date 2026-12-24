@@ -28,7 +28,7 @@ public:
     // March 82661d50: motion at +0x18, outgoing mask at +0x10.
     __forceinline void send_motion(long index, const s_player_motion *motion)
     {
-        m_motions[index] = *motion;
+        m_motion[index] = *motion;
         m_motion_available_send |= 1 << index;
     }
 
@@ -39,7 +39,7 @@ public:
         unsigned long motion_mask = m_motion_available_receive;
         if ((motion_mask & motion_bit) != 0)
         {
-            *motion = m_motions[index];
+            *motion = m_motion[index];
             m_motion_available_receive = motion_mask & ~motion_bit;
             result = true;
         }
@@ -51,7 +51,7 @@ public:
         bool result = false;
         if ((m_prediction_available_receive & (1 << index)) != 0)
         {
-            *prediction = m_predictions[index];
+            *prediction = m_prediction[index];
             m_prediction_available_receive &= ~(1 << index);
             result = true;
         }
@@ -82,11 +82,11 @@ private:
     c_simulation_view_telemetry_provider *m_telemetry_provider;
     unsigned long m_motion_available_send;
     unsigned long m_motion_available_receive;
-    s_player_motion m_motions[32];
+    s_player_motion m_motion[32];
     unsigned long m_motion_timestamp[32];
     unsigned long m_prediction_available_send;
     unsigned long m_prediction_available_receive;
-    s_player_prediction m_predictions[32];
+    s_player_prediction m_prediction[32];
 };
 
 #endif // NETWORKING_REPLICATION_REPLICATION_CONTROL_VIEW_H

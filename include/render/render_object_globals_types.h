@@ -40,26 +40,26 @@ struct s_context_mesh_part {
 
 struct s_render_object_globals {
 #ifdef HALO3_64BIT
-  s_object_render_context contexts[2048];
-  union { long object_count; long current_a; };
-  s_context_mesh_part mesh_parts[16384];
+  s_object_render_context object_render_contexts[2048];
+  long object_render_context_count;
+  s_context_mesh_part context_mesh_parts[16384];
 #else
-  s_object_render_context contexts[1024];
-  union { long object_count; long current_a; };
-  s_context_mesh_part mesh_parts[8192];
+  s_object_render_context object_render_contexts[1024];
+  long object_render_context_count;
+  s_context_mesh_part context_mesh_parts[8192];
 #endif
-  union { long mesh_part_count; long current_b; };
-  union { bool contexts_added; bool active; };
-  union { long marker_depth; long marker; };
-  union { long marker_object_counts[6]; long stack_a[6]; };
-  union { long marker_mesh_part_counts[6]; long stack_b[6]; };
+  long total_context_mesh_part_count;
+  bool currently_adding_to_context;
+  long marker_index;
+  long object_render_context_starting_index[6];
+  long context_mesh_part_starting_index[6];
 };
 
 typedef char render_object_context_size[(sizeof(void *) != 4 || ((sizeof(s_object_render_context) == 0x10))) ? 1 : -1];
 typedef char render_context_mesh_part_size[(sizeof(void *) != 4 || ((sizeof(s_context_mesh_part) == 0x1c))) ? 1 : -1];
 typedef char render_context_mesh_part_method_offset[(sizeof(void *) != 4 || ((offsetof(s_context_mesh_part, render_method_index) == 0x14))) ? 1 : -1];
 typedef char render_object_globals_size[(sizeof(void *) != 4 || ((sizeof(s_render_object_globals) == 0x3c040))) ? 1 : -1];
-typedef char render_object_globals_parts_offset[(sizeof(void *) != 4 || ((offsetof(s_render_object_globals, mesh_parts) == 0x4004))) ? 1 : -1];
-typedef char render_object_globals_marker_offset[(sizeof(void *) != 4 || ((offsetof(s_render_object_globals, marker_depth) == 0x3c00c))) ? 1 : -1];
+typedef char render_object_globals_parts_offset[(sizeof(void *) != 4 || ((offsetof(s_render_object_globals, context_mesh_parts) == 0x4004))) ? 1 : -1];
+typedef char render_object_globals_marker_offset[(sizeof(void *) != 4 || ((offsetof(s_render_object_globals, marker_index) == 0x3c00c))) ? 1 : -1];
 
 #endif

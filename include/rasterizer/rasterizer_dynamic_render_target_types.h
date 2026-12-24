@@ -4,8 +4,8 @@
 struct s_dynamic_render_target {
     unsigned short identifier;
     unsigned short padding;
-    long reference;
-    long type;
+    long frame_allocated;
+    long target_type;
     c_rasterizer_texture_ref accumulation_texture, albedo_texture, normal_texture;
     D3DSurface *accumulation_surface, *albedo_surface, *normal_surface, *depth_surface;
 };

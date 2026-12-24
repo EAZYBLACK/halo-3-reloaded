@@ -319,7 +319,7 @@ short pureform_stealth_damage_morph_get_impulse(long actor_index, c_behavior_sta
             if (iterator.next_index != -1)
             {
                 pref = &((prop_ref_datum *)tls_prop_ref_data()->data)[(unsigned short)iterator.next_index];
-                iterator.next_index = pref->next_prop_ref_index;
+                iterator.next_index = pref->actor_next_prop_ref_index;
             }
             else
                 pref = 0;
@@ -434,7 +434,7 @@ short behavior_stealth_stalk_next(long actor_index, c_behavior_state *state, c_b
         }
         bool charge = false;
         result = -2;
-        if (ref->knowledge_state >= 1 && ref->knowledge_state <= 2 && actor->arrived && ref->distance < properties->stalk_range_max &&
+        if (ref->status >= 1 && ref->status <= 2 && actor->arrived && ref->distance < properties->stalk_range_max &&
             view->prop_class >= 6 && view->quantized_facing >= 3 && view->awareness_of_me < 0.8f)
             charge = true;
         if (charge && ::behavior_melee_charge_get_desire(actor_index, 0, 0) > 0)
@@ -616,7 +616,7 @@ bool behavior_charge_recover_perform(long actor_index, c_behavior_state *state)
         memset(&context, 0, sizeof(context));
         context.allow_perch = true;
         context.find_path_direction_from_target = true;
-        context.hint = true;
+        context.target_has_hint_vector = true;
         context.panic_minimum_distance = 5.0f;
         context.panic_minimum_target_distance = 8.0f;
         context.panic_ideal_target_distance = 15.0f;
@@ -665,7 +665,7 @@ bool behavior_stealth_stalk_perform(long actor_index, c_behavior_state *behavior
             stalk->target_position = prop->aiming_position;
         }
         context.find_path_direction_from_target = true;
-        context.hint = true;
+        context.target_has_hint_vector = true;
         context.target_vector_avoid = true;
         context.target_line_of_sight_optional = true;
         context.target_hint_position = stalk->target_position;

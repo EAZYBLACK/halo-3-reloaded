@@ -189,8 +189,8 @@ typedef char autosave_queue_busy_offset[(sizeof(void *) != 4 || ((offsetof(c_scr
 typedef char autosave_queue_buffer_offset[(sizeof(void *) != 4 || ((offsetof(c_screenshots_handler, m_screenshot_load_buffer) == 0x8cc8))) ? 1 : -1];
 typedef char autosave_queue_buffer_size_offset[(sizeof(void *) != 4 || ((offsetof(c_screenshots_handler, m_screenshot_load_buffer_length) == 0x8ccc))) ? 1 : -1];
 typedef c_gui_saved_film_subitem_datasource s_autosave_queue_owner;
-typedef char saved_game_queue_owner_category_offset[(sizeof(void *) != 4 || ((offsetof(s_autosave_queue_owner, category) == 0x19b9c))) ? 1 : -1];
-typedef char saved_game_queue_owner_queue_offset[(sizeof(void *) != 4 || ((offsetof(s_autosave_queue_owner, async) == 0x19ba8))) ? 1 : -1];
+typedef char saved_game_queue_owner_m_category_offset[(sizeof(void *) != 4 || ((offsetof(s_autosave_queue_owner, m_category) == 0x19b9c))) ? 1 : -1];
+typedef char saved_game_queue_owner_queue_offset[(sizeof(void *) != 4 || ((offsetof(s_autosave_queue_owner, m_autosave_enumerator) == 0x19ba8))) ? 1 : -1];
 
 // @address 0x1f65e0 levels_remove_dlc
 extern "C" void levels_remove_dlc(void)
@@ -933,15 +933,15 @@ s_async_state::~s_async_state()
 bool c_gui_saved_film_subitem_datasource::initialize(long name)
 {
     m_name = name;
-    if (category == 1)
-        autosave_queue_enumerator_start(&async.queue, 11);
+    if (m_category == 1)
+        autosave_queue_enumerator_start(&m_autosave_enumerator.queue, 11);
     return true;
 }
 
 // @address 0x5089b8 ?dispose@c_gui_saved_film_subitem_datasource@@UAAXXZ
 void c_gui_saved_film_subitem_datasource::dispose()
 {
-    s_saved_game_queue *queue = &async.queue;
+    s_saved_game_queue *queue = &m_autosave_enumerator.queue;
     queue->cancel.set(1);
     internal_async_yield_until_done(&queue->done, simple_yield_function, 1, 0, 0, 0);
 }

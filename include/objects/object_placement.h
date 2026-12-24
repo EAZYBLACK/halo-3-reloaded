@@ -45,8 +45,7 @@ struct object_marker {
         real_matrix4x3 world_matrix;
     };
     union {
-        float scale;
-        float length;
+        float radius;
         long marker_name;
         long region;
     };
@@ -62,10 +61,7 @@ struct s_object_region_permutation {
 struct object_placement_data {
     long definition_index;
     c_object_identifier object_identifier;
-    union {
-        long model_variant_index;
-        long variant;
-    };
+    long variant_name;
     long scenario_datum_index;
     char bsp_placement_policy;
     unsigned long flags;
@@ -75,22 +71,15 @@ struct object_placement_data {
     real_vector3d translational_velocity;
     real_vector3d angular_velocity;
     float scale;
-    long player_index;
+    long creator_player_index;
     long creator_object_index;
-    union {
-        long team_index;
-        long owner_team;
-        long team;
-    };
+    long creator_team_index;
     s_damage_owner damage_owner;
     unsigned long change_color_override_mask;
-    real_rgb_color change_colors[4];
+    real_rgb_color change_color_overrides[4];
     long model_customization_override_count;
-    s_object_region_permutation region_permutations[16];
-    union {
-        unsigned long region_permutation_flags;
-        long unconnected_region_mask;
-    };
+    s_object_region_permutation model_customization_overrides[16];
+    unsigned long disabled_regions;
     unsigned short destroyed_constraints;
     unsigned short loosened_constraints;
     short ai_state_type;
@@ -109,7 +98,7 @@ typedef object_placement_data s_object_placement_data;
 typedef char obj_place_size_marker[(sizeof(object_marker) == 0x70) ? 1 : -1];
 typedef char obj_place_size_reg_perm[(sizeof(s_object_region_permutation) == 8) ? 1 : -1];
 typedef char obj_place_size_placement[(sizeof(object_placement_data) == 0x184) ? 1 : -1];
-typedef char obj_place_variant_offset[(offsetof(object_placement_data, variant) == 0xc) ? 1 : -1];
+typedef char obj_place_variant_name_offset[(offsetof(object_placement_data, variant_name) == 0xc) ? 1 : -1];
 typedef char obj_place_multiplayer_cinematic_object_offset[(offsetof(object_placement_data, multiplayer_cinematic_object) == 0x140) ? 1 : -1];
 typedef char obj_place_multiplayer_placement_data_offset[(offsetof(object_placement_data, multiplayer_placement_data) == 0x150) ? 1 : -1];
 
@@ -156,8 +145,8 @@ typedef char object_placement_data_ai_state_alignment_bits_offset[(offsetof(obje
 
 static __forceinline void object_type_get_placement_tag_block(e_object_type type, long *tag_block_offset, long *tag_block_element_size)
 {
-    *tag_block_offset = object_type_definition_get(type)->scenario_datums_offset;
-    *tag_block_element_size = object_type_definition_get(type)->scenario_datum_size;
+    *tag_block_offset = object_type_definition_get(type)->placement_tag_block_offset;
+    *tag_block_element_size = object_type_definition_get(type)->placement_tag_block_element_size;
 }
 
 static __forceinline s_tag_block *scenario_get_object_type_scenario_datums(scenario *scenario_data, e_object_type type, long *datum_size)

@@ -732,7 +732,7 @@ bool oddball_find_ball_spawn_position(long ball_index, real_point3d *point, long
         if (!object || object->multiplayer_properties.offset == -1) continue;
         s_multiplayer_object_properties *properties = (s_multiplayer_object_properties *)((char *)object +
             object->multiplayer_properties.offset);
-        if (!properties || properties->object_type != 14) continue;
+        if (!properties || properties->type != 14) continue;
         long object_priority = properties->spawn_order;
         if (object_priority > priority) continue;
         bool available = true;

@@ -13,7 +13,7 @@ public:
     static __forceinline long get_camera_root_objects_count()
     {
         if (m_marker_count == 0)
-            return m_items.hierarchies.get_count();
+            return m_items.root_objects.get_count();
         return m_markers[1].root_objects_starting_index;
     }
     static __forceinline long get_camera_instances_count()

@@ -66,19 +66,19 @@ public:
     real_quaternion world_space_flight_start_quaternion;  // 24
     real_quaternion world_space_flight_end_quaternion;    // 40
     real_quaternion world_space_destination_quaternion;           // 56
-    real_orientation orientation;           // 72
-    real_vector3d velocity;
-    real_matrix4x3 start_matrix;            // 116
+    real_orientation object_space_leap_orientation;           // 72
+    real_vector3d recent_velocity;
+    real_matrix4x3 world_starting_matrix;            // 116
     real_matrix4x3 world_destination_matrix;              // 168
-    float flight_ratio;                     // 220
-    float departure;                        // 224
+    float flight_path_travel_ratio;                     // 220
+    float departure_rotation_scale;                        // 224
     float flight_rotation_scale;                            // 228
-    float arrival;                          // 232
-    union { bool use_opposite_roll; bool interpolate_long; };  // 236
+    float arrival_rotation_scale;                          // 232
+    bool use_opposite_roll;  // 236
     bool valid_destination;                            // 237
 };
 typedef char leap_state_rotation_offset[(offsetof(c_biped_leap_state, world_space_starting_quaternion) == 8) ? 1 : -1];
-typedef char leap_state_matrix_offset[(offsetof(c_biped_leap_state, start_matrix) == 116) ? 1 : -1];
+typedef char leap_state_matrix_offset[(offsetof(c_biped_leap_state, world_starting_matrix) == 116) ? 1 : -1];
 typedef char leap_state_valid_destination_offset[(offsetof(c_biped_leap_state, valid_destination) == 237) ? 1 : -1];
 
 void project_world_matrix_to_up_vector(const real_vector3d *up_vector, const real_matrix4x3 *world_matrix, real_matrix4x3 *ground_matrix)
@@ -97,7 +97,7 @@ bool biped_leap_activate(long biped_index)
         biped->biped.physics.set_mode(c_character_physics_component::_mode_ground);
     state->valid_destination = false;
     state->use_opposite_roll = false;
-    state->orientation = *global_identity_orientation;
+    state->object_space_leap_orientation = *global_identity_orientation;
     return true;
 }
 
@@ -106,7 +106,7 @@ float compute_biped_leap_completion_ratio(const c_biped_leap_state *leap_state, 
     float result = 0.0f;
     if (leap_state->valid_destination)
     {
-        real_point3d start = leap_state->start_matrix.position;
+        real_point3d start = leap_state->world_starting_matrix.position;
         real_point3d end = leap_state->world_destination_matrix.position;
         real_point3d current;
         point_from_line3d(&object_world_matrix->position, &object_world_matrix->up, offset, &current);
@@ -130,7 +130,7 @@ void leaping_preprocess_node_orientations(long object_index, const c_static_flag
     c_biped_leap_state *leap_state = (c_biped_leap_state *)((char *)unit + unit->unit.motor_state.offset);
     if (node_count <= 0) return;
     if (node_flags && !node_flags->test(0)) return;
-    orientations_multiply(&leap_state->orientation, orientations, orientations);
+    orientations_multiply(&leap_state->object_space_leap_orientation, orientations, orientations);
 }
 
 static __forceinline real_point3d *biped_leap_point_add3(const real_point3d *p, float a, float b, float c, real_point3d *result)
@@ -166,17 +166,17 @@ void leap_animation_update(long object_index, s_animation_control_data *control)
     {
         real_matrix4x3 world;
         object_get_world_matrix(object_index, &world);
-        control->mode = 188;
-        control->state = 869;
+        control->mode_desired = 188;
+        control->state_desired = 869;
         control->secondary_state = 870;
         control->secondary_mode = 12;
-        float cannonball = state->flight_ratio - biped_leap_animation_half;
+        float cannonball = state->flight_path_travel_ratio - biped_leap_animation_half;
         cannonball *= biped_leap_animation_two;
         cannonball = (float)fabs(cannonball);
         cannonball = biped_leap_animation_one - cannonball;
         cannonball = (float)pow(cannonball, 0.333f);
         cannonball = PIN(cannonball * 0.4f, 0.0f, biped_leap_animation_one);
-        float idle = state->flight_ratio - biped_leap_animation_half;
+        float idle = state->flight_path_travel_ratio - biped_leap_animation_half;
         idle *= biped_leap_animation_two;
         idle = PIN(idle, 0.0f, biped_leap_animation_one);
         idle = (float)pow(idle, 3.0f);
@@ -187,12 +187,12 @@ void leap_animation_update(long object_index, s_animation_control_data *control)
         float offset = ((biped_definition *)tag_instances[datum_index_to_absolute_index(unit->object.definition_index)].definition)->physics.radius;
         real_point3d top;
         point_from_line3d(&world.position, &world.up, offset, &top);
-        real_matrix4x3 start = state->start_matrix;
+        real_matrix4x3 start = state->world_starting_matrix;
         real_matrix4x3 end = state->world_destination_matrix;
         point_from_line3d(&start.position, &start.up, -offset, &start.position);
         point_from_line3d(&end.position, &end.up, -offset, &end.position);
         real_vector3d direction;
-        if (state->flight_ratio < biped_leap_animation_half)
+        if (state->flight_path_travel_ratio < biped_leap_animation_half)
             vector_from_points3d(&top, &start.position, &direction);
         else
             vector_from_points3d(&top, &end.position, &direction);
@@ -205,7 +205,7 @@ void leap_animation_update(long object_index, s_animation_control_data *control)
         unit->unit.aiming_vector = direction;
         unit->unit.desired_aiming_vector = unit->unit.aiming_vector;
         unit->unit.facing_vector = unit->object.forward;
-        float overlay = state->flight_ratio - biped_leap_animation_half;
+        float overlay = state->flight_path_travel_ratio - biped_leap_animation_half;
         overlay *= biped_leap_animation_two;
         overlay = (float)fabs(overlay);
         overlay = (float)pow(overlay, 2.0f);
@@ -243,37 +243,37 @@ extern "C" bool leap_orientation_update(long biped_index)
         float leap_scale = definition->physics.radius;
         float completion = compute_biped_leap_completion_ratio(leap, &world_matrix, leap_scale);
         float flight_ratio = PIN(completion * biped_leap_flight_path_scale, 0.0f, 1.0f);
-        leap->flight_ratio = flight_ratio;
+        leap->flight_path_travel_ratio = flight_ratio;
         leap->flight_rotation_scale = 0.0f;
-        leap->arrival = 0.0f;
-        leap->departure = PIN(biped_leap_departure_scale, 0.0f, 1.0f);
+        leap->arrival_rotation_scale = 0.0f;
+        leap->departure_rotation_scale = PIN(biped_leap_departure_scale, 0.0f, 1.0f);
         if (flight_ratio > 0.0f)
         {
             float t = (float)fabs((flight_ratio - 0.5f) * 2.0f);
             t = PIN(t, 0.0f, 1.0f);
             if (flight_ratio < 0.5f)
             {
-                leap->arrival = 0.0f;
-                leap->departure = biped_leap_pow(t, biped_leap_departure_power);
-                leap->departure = PIN(leap->departure * biped_leap_departure_scale, 0.0f, 1.0f);
+                leap->arrival_rotation_scale = 0.0f;
+                leap->departure_rotation_scale = biped_leap_pow(t, biped_leap_departure_power);
+                leap->departure_rotation_scale = PIN(leap->departure_rotation_scale * biped_leap_departure_scale, 0.0f, 1.0f);
             }
             else
             {
-                leap->departure = 0.0f;
-                leap->arrival = biped_leap_pow(t, biped_leap_arrival_power);
-                leap->arrival = PIN(leap->arrival * biped_leap_arrival_scale, 0.0f, 1.0f);
+                leap->departure_rotation_scale = 0.0f;
+                leap->arrival_rotation_scale = biped_leap_pow(t, biped_leap_arrival_power);
+                leap->arrival_rotation_scale = PIN(leap->arrival_rotation_scale * biped_leap_arrival_scale, 0.0f, 1.0f);
             }
             leap->flight_rotation_scale = biped_leap_pow(flight_ratio, biped_leap_twist_power);
         }
         real_quaternion rotation = global_identity_orientation->rotation;
-        if (leap->interpolate_long)
+        if (leap->use_opposite_roll)
             quaternions_interpolate_long_and_normalize(&leap->world_space_flight_start_quaternion, &leap->world_space_flight_end_quaternion, leap->flight_rotation_scale, &rotation);
         else
             biped_leap_quaternions_interpolate_and_normalize(&leap->world_space_flight_start_quaternion, &leap->world_space_flight_end_quaternion, leap->flight_rotation_scale, &rotation);
-        if (leap->departure > 0.0f)
-            biped_leap_quaternions_interpolate_and_normalize(&rotation, &leap->world_space_starting_quaternion, leap->departure, &rotation);
-        if (leap->arrival > 0.0f)
-            biped_leap_quaternions_interpolate_and_normalize(&rotation, &leap->world_space_destination_quaternion, leap->arrival, &rotation);
+        if (leap->departure_rotation_scale > 0.0f)
+            biped_leap_quaternions_interpolate_and_normalize(&rotation, &leap->world_space_starting_quaternion, leap->departure_rotation_scale, &rotation);
+        if (leap->arrival_rotation_scale > 0.0f)
+            biped_leap_quaternions_interpolate_and_normalize(&rotation, &leap->world_space_destination_quaternion, leap->arrival_rotation_scale, &rotation);
         real_matrix4x3 inverse;
         matrix4x3_inverse(&world_matrix, &inverse);
         real_matrix4x3 local;
@@ -281,7 +281,7 @@ extern "C" bool leap_orientation_update(long biped_index)
         point_from_line3d(&world_matrix.position, &world_matrix.up, leap_scale, &local.position);
         local.scale = world_matrix.scale;
         matrix4x3_compute_product(&inverse, &local, &world_matrix);
-        matrix4x3_to_orientation(&world_matrix, &leap->orientation);
+        matrix4x3_to_orientation(&world_matrix, &leap->object_space_leap_orientation);
     }
     return true;
 }
@@ -321,7 +321,7 @@ void leaping_biped_ground_plane_fix_transform_from_physics(long object_index, re
 // @address 0x3a2f20 ?leap_execute@@YA_NJPAVc_biped_leap_state@@@Z
 bool leap_execute(long object_index, c_biped_leap_state *leap_state)
 {
-    real_vector3d velocity = leap_state->velocity;
+    real_vector3d velocity = leap_state->recent_velocity;
     real_point3d center_of_mass;
     object_get_center_of_mass(object_index, &center_of_mass);
     real_vector3d linear_velocity;
@@ -412,13 +412,13 @@ e_motor_result biped_leap_submit(long object_index, const c_motor_request *motor
         float speed;
         if (leap_build_trajectory(object_index, &target_matrix.position, &target_matrix.up, 0, &velocity, &speed, 0, 0))
         {
-            leap_state->interpolate_long = false;
+            leap_state->use_opposite_roll = false;
             leap_state->valid_destination = true;
             float leap_scale = definition->physics.radius;
             point_from_line3d(&world_matrix.position, &world_matrix.up, leap_scale, &world_matrix.position);
             point_from_line3d(&target_matrix.position, &target_matrix.up, leap_scale, &target_matrix.position);
             normalize3d(&velocity);
-            scale_vector3d(&velocity, speed, &leap_state->velocity);
+            scale_vector3d(&velocity, speed, &leap_state->recent_velocity);
             real_vector3d direction;
             vector_from_points3d(&world_matrix.position, &target_matrix.position, &direction);
             normalize3d(&direction);
@@ -432,7 +432,7 @@ e_motor_result biped_leap_submit(long object_index, const c_motor_request *motor
                 target_matrix.rotation = arrival_axes;
                 project_world_matrix_to_up_vector(&motor_request->m_land.alignment, &target_matrix, &target_matrix);
             }
-            leap_state->start_matrix = world_matrix;
+            leap_state->world_starting_matrix = world_matrix;
             leap_state->world_destination_matrix = target_matrix;
             matrix3x3_rotation_to_quaternion(&target_matrix.rotation, &leap_state->world_space_destination_quaternion);
             matrix3x3_rotation_to_quaternion(&world_matrix.rotation, &leap_state->world_space_starting_quaternion);
@@ -450,7 +450,7 @@ e_motor_result biped_leap_submit(long object_index, const c_motor_request *motor
                 real_matrix3x3 long_midpoint_matrix;
                 matrix3x3_rotation_from_quaternion(&long_midpoint_matrix, &long_midpoint);
                 if (dot_product3d(&long_midpoint_matrix.up, global_up3d) > 0.0f)
-                    leap_state->interpolate_long = true;
+                    leap_state->use_opposite_roll = true;
             }
             leap_execute(object_index, leap_state);
             result = _motor_immediate;
@@ -474,7 +474,7 @@ void handle_leap_motor_program_exit(long object_index, const real_vector3d *up, 
     ::object_get_world_matrix(object_index, (::real_matrix4x3 *)&world);
     real_orientation orientation;
     matrix4x3_to_orientation(&world, &orientation);
-    orientations_multiply(&orientation, &state->orientation, &orientation);
+    orientations_multiply(&orientation, &state->object_space_leap_orientation, &orientation);
     real_matrix4x3 transformed;
     matrix3x3_rotation_from_quaternion((real_matrix3x3 *)&transformed.forward, &orientation.rotation);
     transformed.scale = orientation.scale;
@@ -491,7 +491,7 @@ void handle_leap_motor_program_exit(long object_index, const real_vector3d *up, 
     matrix4x3_to_orientation(&ground, &ground_orientation);
     real_orientation inverse;
     orientation_inverse(&ground_orientation, &inverse);
-    orientations_multiply(&inverse, &orientation, &state->orientation);
+    orientations_multiply(&inverse, &orientation, &state->object_space_leap_orientation);
     object_set_position_direct(object_index, &ground.position, &ground.forward, &ground.up, 0, false);
     unit->unit.looking_vector = unit->object.forward;
     unit->unit.desired_looking_vector = unit->object.forward;
@@ -505,7 +505,7 @@ void handle_leap_motor_program_exit(long object_index, const real_vector3d *up, 
     animation->m_interpolator.m_seconds_total = 0.0f;
     object_wake(object_index);
     object_start_interpolation(object_index, interpolation_time);
-    state->orientation = *global_identity_orientation;
+    state->object_space_leap_orientation = *global_identity_orientation;
 }
 
 // Runtime leap alignment threshold.
@@ -540,7 +540,7 @@ e_motor_program biped_leap_move(long object_index, class c_motor_request *)
         const cache_file_tag_instance *tag_instances = global_tag_instances;
         float max_distance =
             ((biped_definition *)tag_instances[datum_index_to_absolute_index(unit->object.definition_index)].definition)->physics.radius * 2.0f;
-        matrix4x3_from_orientation(&orientation_matrix, &state->orientation);
+        matrix4x3_from_orientation(&orientation_matrix, &state->object_space_leap_orientation);
         matrix4x3_compute_product(&world, &orientation_matrix, &product);
         vector_from_points3d(&product.position, &state->world_destination_matrix.position, &offset);
         float distance = normalize3d(&offset);
@@ -557,7 +557,7 @@ e_motor_program biped_leap_move(long object_index, class c_motor_request *)
         if (!aligned && valid)
         {
             float threshold = g_biped_leap_alignment_threshold;
-            real_vector3d direction = state->velocity;
+            real_vector3d direction = state->recent_velocity;
             normalize3d(&direction);
             if (distance < max_distance)
             {
@@ -580,7 +580,7 @@ e_motor_program biped_leap_move(long object_index, class c_motor_request *)
             handle_leap_motor_program_exit(object_index, ground, 0.13333334f);
             memset(&request, 0, sizeof(request));
             request.type = 34;
-            request.leap_recovery.arrival_velocity = state->velocity;
+            request.leap_recovery.arrival_velocity = state->recent_velocity;
             request.leap_recovery.normal = *ground;
             action_submit(object_index, &request);
         }
@@ -590,7 +590,7 @@ e_motor_program biped_leap_move(long object_index, class c_motor_request *)
         handle_leap_motor_program_exit(object_index, global_up3d, 0.26666668f);
         result = _motor_program_airborne;
     }
-    state->velocity = velocities;
+    state->recent_velocity = velocities;
     return result;
 }
 // @address 0x7bdfdc g_biped_leap_downward_velocity_threshold

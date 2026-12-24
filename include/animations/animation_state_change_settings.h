@@ -14,9 +14,9 @@ struct s_state_changes_requested
 
 struct s_animation_state_change_settings
 {
-    s_animation_goal_settings goals;
+    s_animation_goal_settings goal;
     c_animation_channel_settings transition;
-    c_animation_channel_settings primary;
+    c_animation_channel_settings state;
     c_flags<e_state_change_flag_bits, unsigned short, 16> flags;
     float interpolation_time;
 

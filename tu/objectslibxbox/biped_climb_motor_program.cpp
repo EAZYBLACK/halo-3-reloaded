@@ -211,7 +211,7 @@ bool biped_climb_update_turning(long object_index, s_animation_control_data *ani
                 if ((unit->unit.control_flags & 8) == 0)
                     limit = definition->runtime_cosine_stationary_turning_threshold + 0.0001f;
                 if (facing_dot <= limit && ((unsigned char)((((const unit_definition *)definition)->flags >> 20) & 1)) == 0)
-                    animation_control_data->state = clockwise ? _string_id_turn_right : _string_id_turn_left;
+                    animation_control_data->state_desired = clockwise ? _string_id_turn_right : _string_id_turn_left;
             }
         }
     }
@@ -297,9 +297,9 @@ bool biped_climb_update(long object_index)
             if (motor_system_biped_physics_preupdate_moving(object_index, &input, &output, false, false, 0.0f, false, true))
             {
                 biped_climb_get_state_animation_from_physics(
-                    object_index, output.animation_state, output.animation_state_valid, &control.state, &control.state_is_urgent);
+                    object_index, output.animation_state, output.animation_state_urgent, &control.state_desired, &control.state_is_urgent);
                 unit = (biped_datum *)((s_object_header *)tls_object_header_data()->data)[absolute_index].datum;
-                control.mode = (_rotl(unit->unit.unit_flags, 10) & 1) ? _string_id_crouch : _string_id_climb;
+                control.mode_desired = (_rotl(unit->unit.unit_flags, 10) & 1) ? _string_id_crouch : _string_id_climb;
                 motor_system_biped_physics_postupdate_moving(object_index, &input, &output, &control.crouching);
                 result = true;
             }

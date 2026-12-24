@@ -59,8 +59,8 @@ void datum_delete(s_data_array *data, datum_index index)
         memset(datum, 0xba, data->size);
     BIT_VECTOR_CLEAR((unsigned int *)data->in_use_bit_vector, absolute_index);
     *datum = 0;
-    if (absolute_index < data->next_index)
-        data->next_index = absolute_index;
+    if (absolute_index < data->first_possibly_free_absolute_index)
+        data->first_possibly_free_absolute_index = absolute_index;
     if (absolute_index + 1 == data->first_unallocated) {
         do {
             data->first_unallocated--;
@@ -77,7 +77,7 @@ long datum_new(s_data_array *data)
     int index;
     int first_unallocated = data->first_unallocated;
 
-    for (index = data->next_index; index < data->first_unallocated; index++) {
+    for (index = data->first_possibly_free_absolute_index; index < data->first_unallocated; index++) {
         if (!(((unsigned int *)data->in_use_bit_vector)[index >> 5] & (1 << (index & 31)))) {
             absolute_index = index;
             break;
@@ -90,7 +90,7 @@ long datum_new(s_data_array *data)
         unsigned short *datum = (unsigned short *)(data->data + absolute_index * data->size);
         ((unsigned int *)data->in_use_bit_vector)[absolute_index >> 5] |= 1 << (absolute_index & 31);
         data->actual_count++;
-        data->next_index = absolute_index + 1;
+        data->first_possibly_free_absolute_index = absolute_index + 1;
         if (data->first_unallocated <= absolute_index)
             data->first_unallocated = absolute_index + 1;
         memset(datum, 0, data->size);
@@ -223,7 +223,7 @@ void data_dispose(s_data_array *data)
 #if !defined(_XBOX) || defined(__clang__)
     g_checkpoint_array_owners.forget(data);
 #endif
-    c_allocation_base *allocator = data->allocator;
+    c_allocation_base *allocator = data->allocation;
     memset(data, 0, sizeof(*data));
     if (allocator)
         allocator->deallocate(data);
@@ -241,7 +241,7 @@ void data_initialize(s_data_array *data, const char *name, long maximum_count, l
     char *end = storage + maximum_count * size;
     data_initialize_disconnected(data, name, maximum_count, size, alignment_bits, allocator, end);
     data->data = storage;
-    data->data_offset = storage - (char *)data;
+    data->offset_to_data = storage - (char *)data;
     data->flags &= ~2;
     data->flags &= ~1;
     memset(data->in_use_bit_vector, 0, ((maximum_count + 31) >> 5) * 4);
@@ -251,12 +251,12 @@ void data_connect(s_data_array *data, long maximum_count, void *datums)
 {
     data->flags &= ~2;
     data->maximum_count = maximum_count;
-    data->data_offset = (char *)datums - (char *)data;
+    data->offset_to_data = (char *)datums - (char *)data;
     data->data = (char *)datums;
     data->valid = 1;
     data->first_unallocated = 0;
     data->actual_count = 0;
-    data->next_index = data->maximum_count;
+    data->first_possibly_free_absolute_index = data->maximum_count;
     strncpy((char *)&data->next_identifier, data->name, 2);
     byte_swap_memory(&data->next_identifier, 1, -2);
     data->next_identifier |= 0x8000;
@@ -280,8 +280,8 @@ void data_connect(s_data_array *data, long maximum_count, void *datums)
             data->first_unallocated = i + 1;
             data->actual_count++;
         }
-        else if (i < data->next_index)
-            data->next_index = i;
+        else if (i < data->first_possibly_free_absolute_index)
+            data->first_possibly_free_absolute_index = i;
     }
 }
 
@@ -289,7 +289,7 @@ void data_delete_all(s_data_array *data)
 {
     data->first_unallocated = 0;
     data->actual_count = 0;
-    data->next_index = 0;
+    data->first_possibly_free_absolute_index = 0;
     strncpy((char *)&data->next_identifier, data->name, 2);
     byte_swap_memory(&data->next_identifier, 1, -2);
     data->next_identifier |= 0x8000;
@@ -329,15 +329,15 @@ void datum_initialize(s_data_array *data, s_datum_header *datum)
 void data_set_new_base_address(s_data_array **out, s_data_array *block)
 {
     if (block != 0) {
-        if (block->data_offset != 0) {
-            char *rebased_address = (char *)block + block->data_offset;
+        if (block->offset_to_data != 0) {
+            char *rebased_address = (char *)block + block->offset_to_data;
             if (block->data != rebased_address)
                 block->data = rebased_address;
         } else {
             block->data = 0;
         }
-        if (block->in_use_bit_vector_offset != 0) {
-            char *rebased_address = (char *)block + block->in_use_bit_vector_offset;
+        if (block->offset_to_bit_vector != 0) {
+            char *rebased_address = (char *)block + block->offset_to_bit_vector;
             if (block->in_use_bit_vector != rebased_address)
                 block->in_use_bit_vector = rebased_address;
         } else {
@@ -382,11 +382,11 @@ void data_initialize_disconnected(s_data_array *data, const char *name, long max
     data->alignment_bits = (unsigned char)alignment_bits;
     data->signature = 0x64407440;
     data->data = 0;
-    data->data_offset = 0;
+    data->offset_to_data = 0;
     data->valid = 0;
     data->in_use_bit_vector = end;
-    data->in_use_bit_vector_offset = end - (char *)data;
-    data->allocator = allocator;
+    data->offset_to_bit_vector = end - (char *)data;
+    data->allocation = allocator;
     data->flags |= 3;
 #if !defined(_XBOX) || defined(__clang__)
     g_checkpoint_array_owners.remember(data);

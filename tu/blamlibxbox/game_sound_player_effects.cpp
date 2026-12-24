@@ -98,7 +98,7 @@ static __forceinline void game_sound_player_effects_set_scale(int index, float s
 {
     s_sound_effect_datum *datum =
         datum_get<s_sound_effect_datum>(g_sound_effect_data, index);
-    datum->manual_volume = scale;
+    datum->scale = scale;
 }
 
 // @address 0x138140 ?game_sound_player_effects_update@@YAXM@Z

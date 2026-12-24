@@ -157,7 +157,7 @@ extern "C" void render_visibility_compute_object_state(long object_index, s_rend
     {
         info->cinematic_clip_plane_mask = 0UL;
         long group_count = cinematic_new_globals->clip_count;
-        s_cinematics_new_group *group = &cinematic_new_globals->groups[0];
+        s_cinematics_new_group *group = &cinematic_new_globals->clip[0];
         for (long group_index = 0; group_index < group_count; ++group_index)
         {
             bool found = render_visibility_collection_group_contains(group, object_index);
@@ -442,7 +442,7 @@ long render_visibility_add_object_to_items(long object_index, long view_index, b
         levels, false, false, NONE);
     if (hierarchy_index != NONE)
     {
-        s_object_hierarchy *hierarchy = &c_visible_items::m_items.hierarchies.entries[hierarchy_index];
+        s_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.entries[hierarchy_index];
         hierarchy->region_cluster_bitvector_index = 0xffff;
         SET_BIT(hierarchy->flags, 3, true);
         SET_BIT(hierarchy->flags, 2, true);

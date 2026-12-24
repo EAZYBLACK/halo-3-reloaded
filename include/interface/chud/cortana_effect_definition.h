@@ -26,8 +26,8 @@ struct s_cortana_effect_definition
     s_tag_data header_script;
     s_tag_data footer_script;
     s_tag_reference cinematic_scene;
-    long anchor_name;
-    c_typed_tag_block<s_cortana_effect_postprocessing> postprocessing;
+    long cinematic_anchor_name;
+    c_typed_tag_block<s_cortana_effect_postprocessing> background_effect_params;
     s_tag_block texcam_effect_params;
     s_tag_block widgets;
     s_tag_block composite_effect_params;
@@ -35,6 +35,6 @@ struct s_cortana_effect_definition
 typedef char cortana_effect_sound_size[(sizeof(s_cortana_effect_sound) == 0x14) ? 1 : -1];
 typedef char cortana_effect_sound_reference_offset[(offsetof(s_cortana_effect_sound, sound.index) == 0x10) ? 1 : -1];
 typedef char cortana_effect_definition_size[(sizeof(s_cortana_effect_definition) == 0x80) ? 1 : -1];
-typedef char cortana_effect_postprocessing_offset[(offsetof(s_cortana_effect_definition, postprocessing) == 0x50) ? 1 : -1];
+typedef char cortana_effect_background_effect_params_offset[(offsetof(s_cortana_effect_definition, background_effect_params) == 0x50) ? 1 : -1];
 typedef char cortana_effect_rumble_offset[(offsetof(s_cortana_effect_postprocessing, rumble) == 0x24) ? 1 : -1];
 #endif

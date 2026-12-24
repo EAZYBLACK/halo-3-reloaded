@@ -33,7 +33,7 @@ enum e_online_session_player_flags
 struct s_online_session_player
 {
     c_flags_no_init<e_online_session_player_flags, unsigned short, 3> flags;
-    unsigned __int64 identifier;
+    unsigned __int64 xuid;
 };
 
 struct s_online_session

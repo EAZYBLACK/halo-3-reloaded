@@ -465,7 +465,7 @@ void c_start_menu_game_editor::initialize_datasource()
         c_controller_interface *controller = &g_controller_globals.controllers[get_any_responding_controller()];
         if (!is_change_teams_allowed(get_any_responding_controller()))
             data->set_disabled_element(_start_menu_string_name, _start_menu_string_change_teams);
-        short user_index = controller->user_index;
+        short user_index = controller->m_user_index;
         if (user_index != -1)
         {
             long player_index = player_mapping_get_player_for_user(user_index);
@@ -626,8 +626,8 @@ bool c_start_menu_game_editor::handle_dialog_result(const c_dialog_result_messag
         case _start_menu_string_in_game_forge_reset_map:
             if (message->get_dialog_result() == 0) {
                 c_controller_interface *controller = &g_controller_globals.controllers[message->get_controller()];
-                if (controller && (short)controller->user_index != -1) {
-                    int player_index = player_mapping_get_player_for_user((short)controller->user_index);
+                if (controller && (short)controller->m_user_index != -1) {
+                    int player_index = player_mapping_get_player_for_user((short)controller->m_user_index);
                     if (player_index != -1) {
                         game_engine_sandbox_editor_action action;
                         action.properties.placement_flags.set_unsafe(12);
@@ -808,7 +808,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                 c_controller_interface *controller = &g_controller_globals.controllers[message->get_controller()];
                 if (controller)
                 {
-                    short user_index = (short)controller->user_index;
+                    short user_index = (short)controller->m_user_index;
                     if (user_index != -1)
                     {
                         long player_index = player_mapping_get_player_for_user(user_index);
@@ -873,7 +873,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
             c_controller_interface *controller = &g_controller_globals.controllers[message->get_controller()];
             if (controller)
             {
-                short user_index = (short)controller->user_index;
+                short user_index = (short)controller->m_user_index;
                 if (user_index != -1)
                 {
                     long player_index = player_mapping_get_player_for_user(user_index);
@@ -994,7 +994,7 @@ extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_st
     context.zero8 = 0;
     context.zero12 = 0;
     context.handle = -1;
-    short user_index = g_controller_globals.controllers[controller_index].user_index;
+    short user_index = g_controller_globals.controllers[controller_index].m_user_index;
     context.index = user_index;
 #ifdef HALO3_64BIT
     // context mirrors s_saved_game_files_context's 32-bit layout (index, first, second, third, difficulty); with

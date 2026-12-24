@@ -81,28 +81,28 @@ struct s_memory_region_information {
 
 
 struct s_exposed_variable {
-    unsigned long identifier;
-    const void *data;
+    unsigned long m_id;
+    const void *m_address;
 
-    __forceinline s_exposed_variable() : identifier(0), data(0) {}
+    __forceinline s_exposed_variable() : m_id(0), m_address(0) {}
     static __forceinline s_exposed_variable *get_global_array() { return x_global_array; }
 private:
     static s_exposed_variable x_global_array[256];
 };
 
 struct s_cache_file_security_globals {
-    s_cache_file_header header;
-    bool valid;
-    long section_sizes[3];
-    void *section_bases[3];
-    s_network_http_request_hash section_hashes[3];
+    s_cache_file_header clean_header;
+    bool hashes_valid;
+    long hash_sizes[3];
+    void *hash_addresses[3];
+    s_network_http_request_hash hashes[3];
     unsigned char hash_working_memory[0x400];
-    s_network_http_request_hash hash;
+    s_network_http_request_hash hash_of_hashes;
     unsigned char signature[256];
 };
 #if defined(_M_PPCBE) || defined(_XBOX)
 typedef char cache_files_size_security_globals[(sizeof(void *) != 4 || (sizeof(s_cache_file_security_globals) == 0x3570)) ? 1 : -1];
-typedef char cache_files_offset_section_hashes[(sizeof(void *) != 4 || (offsetof(s_cache_file_security_globals, section_hashes) == 0x301c)) ? 1 : -1];
+typedef char cache_files_offset_hashes[(sizeof(void *) != 4 || (offsetof(s_cache_file_security_globals, hashes) == 0x301c)) ? 1 : -1];
 #endif
 
 static __forceinline const cache_file_tag_group *tag_instance_get_group(const cache_file_tag_instance *instance)
@@ -295,11 +295,11 @@ extern "C" unsigned char cache_file_get_content_signature(unsigned long *digest_
 {
     s_cache_file_security_globals *security_globals = cache_file_get_security_globals();
     bool has_map_digest = false;
-    if (security_globals && security_globals->valid)
+    if (security_globals && security_globals->hashes_valid)
     {
         has_map_digest = true;
-        *digest_size = sizeof(security_globals->section_hashes);
-        *digest_data = security_globals->section_hashes;
+        *digest_size = sizeof(security_globals->hashes);
+        *digest_data = security_globals->hashes;
     }
     return has_map_digest;
 }
@@ -320,7 +320,7 @@ static __forceinline void cache_files_dispose_all_tags(s_cache_file_tags_header 
         do
         {
             s_cache_file_tag_interop_type_fixup *entry = (s_cache_file_tag_interop_type_fixup *)((char *)header->interop_fixups + entry_offset);
-            const s_tag_resource_interop_type *type = k_tag_resource_interop_types[entry->type_index];
+            const s_tag_resource_interop_type *type = k_tag_resource_interop_types[entry->cache_file_interop_type];
             if (type->teardown != 0)
             {
                 type->teardown((s_tag_interop *)entry->interop);
@@ -345,8 +345,8 @@ static void cache_files_release_tag_storage()
     global_scenario_game_globals_index = -1;
     global_scenario = 0;
     global_game_globals = 0;
-    s_exposed_variable::get_global_array()[1].data = 0;
-    s_exposed_variable::get_global_array()[1].identifier = 0;
+    s_exposed_variable::get_global_array()[1].m_address = 0;
+    s_exposed_variable::get_global_array()[1].m_id = 0;
     g_exposed_variable_list = 0;
     port_cache_release_tags(owner);
 }
@@ -492,10 +492,10 @@ extern "C" float main_load_map_loading_progress(int scenario_type, short map_ind
             {
                 c_static_string<256> name;
                 canonicalize_map_path(path, &name);
-                if (!manager->m_active_zone_changed && strncmp(manager->m_zone_names.m_first.m_name.m_string, name.m_string, 256) == 0)
+                if (!manager->m_dirty_prefetch_map_state && strncmp(manager->m_zone_names.m_first.m_name.m_string, name.m_string, 256) == 0)
                 {
                     if (map_index == -1 || manager->m_zone_names.m_first.m_value == map_index)
-                        result = tag_resource_page_table_prefetch_paging_progress(&manager->m_resource_cache.m_cache.m_page_table);
+                        result = tag_resource_page_table_prefetch_paging_progress(&manager->m_threaded_tag_resource_cache.m_cache.m_cache_page_table);
                 }
             }
         }
@@ -509,8 +509,8 @@ extern "C" float main_load_map_loading_progress(int scenario_type, short map_ind
 // @address 0x206440 cache_file_builder_security_clean_header
 extern "C" void cache_file_builder_security_clean_header(s_cache_file_header *header)
 {
-    header->checksum = 0;
-    header->timestamp328 = 0;
+    header->content_hash_mask = 0;
+    header->signature_marker = 0;
     memset(&header->digest, 0, sizeof(header->digest));
     memset(header->signature, 0, sizeof(header->signature));
     memset(header->source_path, 0, sizeof(header->source_path));
@@ -669,13 +669,13 @@ bool cache_file_header_verify(const s_cache_file_header *game_state_header, cons
                     break;
                 }
             }
-            if (game_state_header->file_size >= 0 && game_state_header->file_size <= 0x7fffffff)
+            if (game_state_header->size >= 0 && game_state_header->size <= 0x7fffffff)
             {
                 if (game_state_header->scenario_type >= 0 && game_state_header->scenario_type < 5)
                 {
                     maximum_size = (long)cache_file_get_max_file_size(game_state_header->scenario_type);
-                    if (game_state_header->file_size > maximum_size)
-                        message.print("was too large for its scenario type (%d, should be within [0, %d])", game_state_header->file_size, maximum_size);
+                    if (game_state_header->size > maximum_size)
+                        message.print("was too large for its scenario type (%d, should be within [0, %d])", game_state_header->size, maximum_size);
 #if !defined(_XBOX) || defined(__clang__)
                     else if (port_config_modded_maps())
                     {
@@ -699,7 +699,7 @@ bool cache_file_header_verify(const s_cache_file_header *game_state_header, cons
                     message.print("had an invalid scenario type (%d, should be within [0, %d))", game_state_header->scenario_type, 5);
             }
             else
-                message.print("had a size out of range for any cache file (%d, should be within [0, %d])", game_state_header->file_size, 0x7fffffff);
+                message.print("had a size out of range for any cache file (%d, should be within [0, %d])", game_state_header->size, 0x7fffffff);
         } while (0);
     }
     else
@@ -790,7 +790,7 @@ static __forceinline void global_preferences_invalidate_maps()
     if (!skip) {
         c_thread_globals_lock lock;
         s_global_preferences *preferences = global_preferences_thread_storage();
-        preferences->primary_file.data.map_count = 0;
+        preferences->primary_file.data.build_number = 0;
         preferences->dirty = true;
     }
 }
@@ -841,7 +841,7 @@ static void scenario_tags_apply_sound_fixes(long game_globals_index, long scenar
     memcpy(&classes[16], &classes[42], sizeof(sound_class_definition));
     classes[16].minimum_distance = 3.0f;
     classes[16].maximum_distance = 15.0f;
-    const s_player_representation *representations = game_globals->player_representations.begin();
+    const s_player_representation *representations = game_globals->player_representation.begin();
     for (long representation_index = 2; representation_index <= 3; representation_index++)
     {
         long unit_index = representations[representation_index].third_person_unit.index;
@@ -914,29 +914,29 @@ bool scenario_tags_load(const char *scenario_path)
                 s_cache_file_security_globals *security = cache_file_get_security_globals();
                 if (security)
                 {
-                    security->valid = false;
-                    memset(security->section_hashes, 187, sizeof(security->section_hashes));
-                    memset(&security->hash, 204, sizeof(security->hash));
+                    security->hashes_valid = false;
+                    memset(security->hashes, 187, sizeof(security->hashes));
+                    memset(&security->hash_of_hashes, 204, sizeof(security->hash_of_hashes));
                     memset(security->signature, 221, sizeof(security->signature));
-                    memcpy(&security->header, cache_file_globals_get_header(), sizeof(s_cache_file_header));
-                    cache_file_builder_security_clean_header(&security->header);
-                    cache_file_header_to_disk(&security->header);
-                    security->section_sizes[0] = 0x3000;
-                    security->section_sizes[1] = g_cache_file_globals.header.ranges[0].size +
+                    memcpy(&security->clean_header, cache_file_globals_get_header(), sizeof(s_cache_file_header));
+                    cache_file_builder_security_clean_header(&security->clean_header);
+                    cache_file_header_to_disk(&security->clean_header);
+                    security->hash_sizes[0] = 0x3000;
+                    security->hash_sizes[1] = g_cache_file_globals.header.ranges[0].size +
                         g_cache_file_globals.header.ranges[1].size + g_cache_file_globals.header.ranges[2].size;
-                    security->section_sizes[2] = g_cache_file_globals.header.ranges[3].size +
+                    security->hash_sizes[2] = g_cache_file_globals.header.ranges[3].size +
                         g_cache_file_globals.header.ranges[4].size + g_cache_file_globals.header.ranges[5].size;
-                    security->section_bases[0] = security;
-                    security->section_bases[1] = g_cache_file_globals.tag_cache_base_address;
-                    security->section_bases[2] = (char *)g_cache_file_globals.tag_cache_base_address + security->section_sizes[1];
+                    security->hash_addresses[0] = security;
+                    security->hash_addresses[1] = g_cache_file_globals.tag_cache_base_address;
+                    security->hash_addresses[2] = (char *)g_cache_file_globals.tag_cache_base_address + security->hash_sizes[1];
                     XHASH_STATE *hash_state = (XHASH_STATE *)security->hash_working_memory;
 #if !defined(_XBOX) || defined(__clang__)
                     bool sections_hashed = true;
 #endif
                     for (long section_index = 0; section_index < 3; section_index++)
                     {
-                        const char *data = (const char *)security->section_bases[section_index];
-                        long remaining = security->section_sizes[section_index];
+                        const char *data = (const char *)security->hash_addresses[section_index];
+                        long remaining = security->hash_sizes[section_index];
                         if (security_initialize_hash(hash_state, 1024, true))
                         {
                             while (remaining > 0)
@@ -947,26 +947,26 @@ bool scenario_tags_load(const char *scenario_path)
                                 remaining -= chunk_size;
                                 data += chunk_size;
                             }
-                            XHashMemoryEnd(hash_state, security->section_hashes[section_index].hash);
+                            XHashMemoryEnd(hash_state, security->hashes[section_index].hash);
                         }
 #if !defined(_XBOX) || defined(__clang__)
                         else
                             sections_hashed = false;
 #endif
                     }
-                    security_calculate_hash((const char *)security->section_hashes, sizeof(security->section_hashes), true, &security->hash);
+                    security_calculate_hash((const char *)security->hashes, sizeof(security->hashes), true, &security->hash_of_hashes);
                     memcpy(security->signature, cache_file_globals_get_header()->signature, sizeof(security->signature));
                     main_loop_pregame();
                     s_cache_file_security_globals *verified = cache_file_get_security_globals();
 #if !defined(_XBOX) || defined(__clang__)
                     // Films and saves still need the digest of the actual edited bytes.
                     success = sections_hashed && (port_config_modded_maps() ||
-                        security_rsa_compute_and_verify_signature(&verified->hash, verified->signature));
+                        security_rsa_compute_and_verify_signature(&verified->hash_of_hashes, verified->signature));
 #else
                     success = security_rsa_compute_and_verify_signature(&verified->hash, verified->signature);
 #endif
                     if (success)
-                        verified->valid = true;
+                        verified->hashes_valid = true;
                 }
                 else
                 {
@@ -1007,8 +1007,8 @@ bool scenario_tags_load(const char *scenario_path)
             if (success)
             {
                 global_tag_instances = g_cache_file_globals.tags_header->instances;
-                s_exposed_variable::get_global_array()[1].identifier = 0x475449;
-                s_exposed_variable::get_global_array()[1].data = global_tag_instances;
+                s_exposed_variable::get_global_array()[1].m_id = 0x475449;
+                s_exposed_variable::get_global_array()[1].m_address = global_tag_instances;
                 g_exposed_variable_list = s_exposed_variable::get_global_array();
                 g_cache_file_globals.tags_loaded = true;
                 scenario_index = cache_file_get_global_tag_index('scnr');

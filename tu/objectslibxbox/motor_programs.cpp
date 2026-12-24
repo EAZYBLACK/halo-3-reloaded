@@ -933,8 +933,8 @@ c_motor_program_definition *c_motor_program_state::definition_get()
 s_motor_task_definition *c_motor_program_definition::find_task_definition(e_motor_task task)
 {
     s_motor_task_definition *result = 0;
-    for (short task_index = 0; task_index < task_count; task_index++) {
-        s_motor_task_definition *definition = tasks[task_index];
+    for (short task_index = 0; task_index < m_num_tasks; task_index++) {
+        s_motor_task_definition *definition = m_task_definition_list[task_index];
         if (definition->type == task) {
             result = definition;
             break;

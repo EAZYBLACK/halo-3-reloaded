@@ -92,7 +92,7 @@ extern "C" bool ai_get_active_clusters(long index, unsigned long *bit_vector, lo
 static __forceinline structure_bsp *structure_bsp_definitions_get(scenario *scenario, const cache_file_tag_instance *tags, long index)
 {
     return (structure_bsp *)tags[datum_index_to_absolute_index(
-        ((scenario_structure_bsp_reference *)scenario->structure_bsps.address)[index].structure_bsp.index)].definition;
+        ((scenario_structure_bsp_reference *)scenario->structure_bsp_references.address)[index].structure_bsp.index)].definition;
 }
 static __forceinline structure_cluster *structure_bsp_definitions_cluster(structure_bsp *bsp, const s_cluster_reference &reference)
 {

@@ -64,7 +64,7 @@ struct s_transformed_portal
     unsigned char facing;
     short cluster_indices[2];
     float nearest_z;
-    s_working_portal_polygon polygon;
+    s_working_portal_polygon hull;
 };
 
 struct s_transformed_portal_stack
@@ -112,10 +112,10 @@ struct s_transformed_portal_cache
 {
     const visibility_projection *projection;
     real_plane3d clip_plane;
-    c_static_flags_no_init<512> bsp_cluster_flags[16];
+    c_static_flags_no_init<512> transformed_portal_flags[16];
     short portal_indices[16][512];
-    s_transformed_portal_stack transformed_portals;
-    __declspec(align(16)) s_vertex_allocator vertices;
+    s_transformed_portal_stack actual_transformed_portals;
+    __declspec(align(16)) s_vertex_allocator point_stack;
 
     s_transformed_portal_cache(const visibility_projection *projection_in);
     s_transformed_portal *transform_portal(s_portal_reference portal_reference);
@@ -130,7 +130,7 @@ struct s_working_portal
     s_cluster_reference cluster_reference;
     short created_volume_index;
     unsigned char do_not_traverse;
-    s_working_portal_polygon polygon;
+    s_working_portal_polygon hull;
     float nearest_z;
     long killed_by_index;
 };
@@ -199,7 +199,7 @@ static __forceinline structure_bsp *vpt_structure_bsp_get(long index)
     // Direct subscript: routing this through the shared tag_get inline flips
     // downstream scheduling in two callers (see REPORT "Needs a rule exemption").
     return (structure_bsp *)global_tag_instances[
-        DATUM_INDEX_TO_ABSOLUTE_INDEX(((scenario_structure_bsp_reference *)current_scenario->structure_bsps.address)[index].structure_bsp.index)].definition;
+        DATUM_INDEX_TO_ABSOLUTE_INDEX(((scenario_structure_bsp_reference *)current_scenario->structure_bsp_references.address)[index].structure_bsp.index)].definition;
 }
 
 // @address 0x164f90 ??0s_transformed_portal_cache@@QAA@PBUvisibility_projection@@@Z
@@ -211,7 +211,7 @@ s_transformed_portal_cache::s_transformed_portal_cache(const visibility_projecti
     clip_plane.n.k = visibility_projections_and_volumes_minus_one;
     clip_plane.d = visibility_projections_and_volumes_zero;
     for (long bsp_index = vpt_active_structure_bsp_first_index_get(); bsp_index != -1; bsp_index = vpt_active_structure_bsp_next_index_get(bsp_index)) {
-        bsp_cluster_flags[bsp_index].fill(vpt_structure_bsp_get(bsp_index)->cluster_portals.count, 0);
+        transformed_portal_flags[bsp_index].fill(vpt_structure_bsp_get(bsp_index)->cluster_portals.count, 0);
     }
 }
 
@@ -316,7 +316,7 @@ extern "C" short copy_working_portal(s_working_portal_stack *stack, short source
         destination->portal_reference.value = source->portal_reference.value;
         destination->cluster_reference.value() = c;
         destination->created_volume_index = source->created_volume_index;
-        destination->polygon = source->polygon;
+        destination->hull = source->hull;
         destination->nearest_z = source->nearest_z;
         destination->killed_by_index = source->killed_by_index;
         destination->do_not_traverse = e;
@@ -439,14 +439,14 @@ void build_working_portal_stack_merge_working_portals(s_cluster_working_portals 
                     merge_index = cluster_portals->get_next(cluster_reference, merge_index))
                 {
                     s_working_portal *merge_portal = stack->get(merge_index);
-                    real_rectangle2d bounds = merge_portal->polygon.bounds;
-                    vpt_rectangle2d_union(&bounds, &portal->polygon.bounds, &bounds);
-                    if (vpt_rectangle2d_area(&bounds) < (vpt_rectangle2d_area(&merge_portal->polygon.bounds)
-                        + vpt_rectangle2d_area(&portal->polygon.bounds)) * 1.5f)
+                    real_rectangle2d bounds = merge_portal->hull.bounds;
+                    vpt_rectangle2d_union(&bounds, &portal->hull.bounds, &bounds);
+                    if (vpt_rectangle2d_area(&bounds) < (vpt_rectangle2d_area(&merge_portal->hull.bounds)
+                        + vpt_rectangle2d_area(&portal->hull.bounds)) * 1.5f)
                     {
                         portal->killed_by_index = merge_index;
                         merge_portal->nearest_z = vpt_real_min(portal->nearest_z, merge_portal->nearest_z);
-                        merge_portal->polygon.bounds = bounds;
+                        merge_portal->hull.bounds = bounds;
                         break;
                     }
                 }
@@ -498,7 +498,7 @@ bool build_working_portal_stack_add_working_portal_to_region(s_cluster_working_p
                 short volume_index = region->volume_count;
                 ++region->volume_count;
                 visibility_volume *volume = &region->volumes[volume_index];
-                if (visibility_volume_build(&projections[group], group, &portal->polygon.bounds, volume)) {
+                if (visibility_volume_build(&projections[group], group, &portal->hull.bounds, volume)) {
                     volume->cluster_index = cluster_index;
                     volume->portal_nearest_z = portal->nearest_z;
                     s_portal_reference reference = portal->portal_reference;
@@ -622,15 +622,15 @@ static __forceinline long vpt_compute_portal_facing(s_transformed_portal_cache *
 s_transformed_portal *s_transformed_portal_cache::transform_portal(s_portal_reference portal_reference)
 {
     s_transformed_portal *transformed_portal = 0;
-    if (!bsp_cluster_flags[portal_reference.bsp_index].test(portal_reference.portal_index))
+    if (!transformed_portal_flags[portal_reference.bsp_index].test(portal_reference.portal_index))
     {
-        if (!transformed_portals.full() && vertices.remaining() >= 128)
+        if (!actual_transformed_portals.full() && point_stack.remaining() >= 128)
         {
-        long transformed_portal_index = transformed_portals.push();
+        long transformed_portal_index = actual_transformed_portals.push();
         structure_bsp *bsp = vpt_structure_bsp_get(portal_reference.bsp_index);
         cluster_portal *portal = &((cluster_portal *)bsp->cluster_portals.address)[portal_reference.portal_index];
         const real_plane3d *plane = vpt_structure_bsp_get_plane(bsp, portal->plane_index);
-        transformed_portal = &transformed_portals.portals[transformed_portal_index];
+        transformed_portal = &actual_transformed_portals.portals[transformed_portal_index];
         real_point3d transformed_points[128];
         real_point3d clipped_points[128];
         matrix4x3_transform_points(&projection->world_to_basis, portal->vertices.s_tag_block::count, portal->vertices.begin(), transformed_points);
@@ -641,23 +641,23 @@ s_transformed_portal *s_transformed_portal_cache::transform_portal(s_portal_refe
         transformed_portal->cluster_indices[0] = portal->cluster_indices[0];
         transformed_portal->cluster_indices[1] = portal->cluster_indices[1];
         transformed_portal->nearest_z = vpt_maximum_depth;
-        transformed_portal->polygon.bounds = *global_null_rectangle2d;
+        transformed_portal->hull.bounds = *global_null_rectangle2d;
         transformed_portal->flags = portal->flags;
         if (transformed_portal->facing != _portal_facing_none)
         {
             long point_index = transformed_portal->facing == _portal_facing_away ? clipped_point_count - 1 : 0;
             long point_step = transformed_portal->facing == _portal_facing_away ? -1 : 1;
-            transformed_portal->polygon.points = vertices.allocate(128);
-            transformed_portal->polygon.point_count = (short)clipped_point_count;
+            transformed_portal->hull.points = point_stack.allocate(128);
+            transformed_portal->hull.point_count = (short)clipped_point_count;
             if (clipped_point_count > 0)
             for (long clipped_index = 0; clipped_index != clipped_point_count; clipped_index++, point_index += point_step)
             {
                 const real_point3d *clipped_point = &clipped_points[clipped_index];
-                real_point2d *point = &transformed_portal->polygon.points[point_index];
+                real_point2d *point = &transformed_portal->hull.points[point_index];
                 float scale = -1.0f / clipped_point->z;
                 point->x = clipped_point->x * scale;
                 point->y = clipped_point->y * scale;
-                vpt_rectangle2d_enclose_point(&transformed_portal->polygon.bounds, point);
+                vpt_rectangle2d_enclose_point(&transformed_portal->hull.bounds, point);
                 transformed_portal->nearest_z = vpt_real_min(transformed_portal->nearest_z, -clipped_point->z);
             }
             if (transformed_portal->facing == _portal_facing_both)
@@ -665,33 +665,33 @@ s_transformed_portal *s_transformed_portal_cache::transform_portal(s_portal_refe
                 if (origin_in_portal)
                 {
                     transformed_portal->nearest_z = (float)(transformed_portal->nearest_z <= 0.015625 ? transformed_portal->nearest_z : 0.015625);
-                    transformed_portal->polygon.bounds = projection->volume.frustum_bounds;
-                    transformed_portal->polygon.point_count = (short)projection->convex_hull_point_count;
-                    memcpy(transformed_portal->polygon.points, projection->polygon, projection->convex_hull_point_count * sizeof(real_point2d));
+                    transformed_portal->hull.bounds = projection->volume.frustum_bounds;
+                    transformed_portal->hull.point_count = (short)projection->convex_hull_point_count;
+                    memcpy(transformed_portal->hull.points, projection->polygon, projection->convex_hull_point_count * sizeof(real_point2d));
                 }
                 else
                 {
-                    vpt_rectangle2d_expand(&transformed_portal->polygon.bounds, 0.00390625f, &transformed_portal->polygon.bounds);
-                    transformed_portal->polygon.point_count = (short)vpt_polygon2d_from_bounds(
-                        &transformed_portal->polygon.bounds, transformed_portal->polygon.points);
+                    vpt_rectangle2d_expand(&transformed_portal->hull.bounds, 0.00390625f, &transformed_portal->hull.bounds);
+                    transformed_portal->hull.point_count = (short)vpt_polygon2d_from_bounds(
+                        &transformed_portal->hull.bounds, transformed_portal->hull.points);
                 }
             }
             if (projection->far_bounded_flag && transformed_portal->nearest_z > projection->far_distance)
                 transformed_portal->facing = _portal_facing_none;
-            vertices.reallocate(transformed_portal->polygon.points, transformed_portal->polygon.point_count);
+            point_stack.reallocate(transformed_portal->hull.points, transformed_portal->hull.point_count);
         }
         else
         {
-            transformed_portal->polygon.points = 0;
-            transformed_portal->polygon.point_count = 0;
+            transformed_portal->hull.points = 0;
+            transformed_portal->hull.point_count = 0;
         }
-        bsp_cluster_flags[portal_reference.bsp_index].set(portal_reference.portal_index, true);
+        transformed_portal_flags[portal_reference.bsp_index].set(portal_reference.portal_index, true);
         portal_indices[portal_reference.bsp_index][portal_reference.portal_index] = (short)transformed_portal_index;
     }
     }
     else
     {
-        transformed_portal = &transformed_portals.portals[portal_indices[portal_reference.bsp_index][portal_reference.portal_index]];
+        transformed_portal = &actual_transformed_portals.portals[portal_indices[portal_reference.bsp_index][portal_reference.portal_index]];
     }
     return transformed_portal;
 }
@@ -752,7 +752,7 @@ static __forceinline bool vpt_polygon_clip(const s_working_portal_polygon *a, co
 static __forceinline structure_bsp *vpt_scenario_structure_bsp_get(scenario *current_scenario, long index)
 {
     return (structure_bsp *)tag_get('sbsp',
-        ((scenario_structure_bsp_reference *)current_scenario->structure_bsps.address)[index].structure_bsp.index);
+        ((scenario_structure_bsp_reference *)current_scenario->structure_bsp_references.address)[index].structure_bsp.index);
 }
 
 static __forceinline s_scenario_bsp_pvs *vpt_zone_set_pvs_bsp_get(scenario *current_scenario, s_cluster_reference reference)
@@ -809,7 +809,7 @@ bool build_working_portal_stack_traverse_portals(short root_portal_index, s_work
                             || (transformed_portal->facing == _portal_facing_both
                                 && ((!one_way && !one_way_reversed) || (one_way && above) || (one_way_reversed && !above))))
                         {
-                            if (vpt_rectangle_intersects(&working_portal->polygon.bounds, &transformed_portal->polygon.bounds)
+                            if (vpt_rectangle_intersects(&working_portal->hull.bounds, &transformed_portal->hull.bounds)
                                 && vpt_working_portal_find_portal(working_portals, working_portal_index, portal_reference.value) == -1
                                 && vpt_portal_is_active(portal_reference))
                             {
@@ -817,9 +817,9 @@ bool build_working_portal_stack_traverse_portals(short root_portal_index, s_work
                                 {
                                     short new_working_portal_index = (short)working_portals->push();
                                     s_working_portal *new_working_portal = working_portals->get(new_working_portal_index);
-                                    new_working_portal->polygon.points = working_portals->vertices.allocate(128);
-                                    if (vpt_polygon_clip(&working_portal->polygon,
-                                            &transformed_portal->polygon, &new_working_portal->polygon))
+                                    new_working_portal->hull.points = working_portals->vertices.allocate(128);
+                                    if (vpt_polygon_clip(&working_portal->hull,
+                                            &transformed_portal->hull, &new_working_portal->hull))
                                     {
                                         s_cluster_reference new_cluster_reference;
                                         vpt_cluster_reference_set(&new_cluster_reference, cluster_reference.bsp_index,
@@ -830,12 +830,12 @@ bool build_working_portal_stack_traverse_portals(short root_portal_index, s_work
                                         new_working_portal->cluster_reference = new_cluster_reference;
                                         new_working_portal->killed_by_index = -1;
                                         new_working_portal->created_volume_index = -1;
-                                        new_working_portal->polygon.bounds = *global_null_rectangle2d;
+                                        new_working_portal->hull.bounds = *global_null_rectangle2d;
                                         new_working_portal->nearest_z = transformed_portal->nearest_z;
                                         new_working_portal->do_not_traverse = 0;
-                                        working_portals->vertices.reallocate(new_working_portal->polygon.points, new_working_portal->polygon.point_count);
-                                        real_rectangle2d_enclose_points(&new_working_portal->polygon.bounds,
-                                            new_working_portal->polygon.point_count, new_working_portal->polygon.points);
+                                        working_portals->vertices.reallocate(new_working_portal->hull.points, new_working_portal->hull.point_count);
+                                        real_rectangle2d_enclose_points(&new_working_portal->hull.bounds,
+                                            new_working_portal->hull.point_count, new_working_portal->hull.points);
                                         cluster_portals->insert(new_cluster_reference, new_working_portal_index);
                                         if (!queue->full())
                                             queue->enqueue(new_working_portal_index);
@@ -892,7 +892,7 @@ bool build_working_portal_stack_traverse_portals(short root_portal_index, s_work
                                     }
                                     else
                                     {
-                                        working_portals->vertices.deallocate(new_working_portal->polygon.points);
+                                        working_portals->vertices.deallocate(new_working_portal->hull.points);
                                         working_portals->m_count--;
                                     }
                                 }
@@ -941,11 +941,11 @@ static __forceinline short build_working_portal_stack_add_projection(
     portal->created_volume_index = -1;
     portal->killed_by_index = -1;
     portal->cluster_reference = cluster_reference;
-    portal->polygon.bounds = projection->volume.frustum_bounds;
-    portal->polygon.points = stack->vertices.allocate(projection->convex_hull_point_count);
+    portal->hull.bounds = projection->volume.frustum_bounds;
+    portal->hull.points = stack->vertices.allocate(projection->convex_hull_point_count);
     const unsigned long &point_bytes = projection->convex_hull_point_count * sizeof(real_point2d);
-    memcpy(portal->polygon.points, projection->polygon, point_bytes);
-    portal->polygon.point_count = (short)projection->convex_hull_point_count;
+    memcpy(portal->hull.points, projection->polygon, point_bytes);
+    portal->hull.point_count = (short)projection->convex_hull_point_count;
     portal->nearest_z = 0.0f;
     portal->do_not_traverse = 0;
     return portal_index;

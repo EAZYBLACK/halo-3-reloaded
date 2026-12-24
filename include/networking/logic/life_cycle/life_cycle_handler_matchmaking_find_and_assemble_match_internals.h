@@ -37,18 +37,18 @@ private:
     void update_leaving();
     c_flags_no_init<long, unsigned char, 7> flags;
     char alignment_storage[0x30 - 0x29];
-    s_find_assemble_matchmaking_seeker seeker;
+    s_find_assemble_matchmaking_seeker m_matchmaking_seeker;
     char seeker_trailing_storage[0x3488 - sizeof(c_matchmaking_seeker)];
     s_suitable_matchmaking_session m_session;
-    unsigned long m_time;
-    unsigned long leaving_start_time;
+    unsigned long m_gather_start_time;
+    unsigned long m_desperation_start_time;
     char leaving_timer_storage[0x4904 - 0x4900];
     s_matchmaking_session_properties m_advertised_session_properties;
-    s_find_and_assemble_data find_and_assemble_data;
+    s_find_and_assemble_data m_enter_find_and_assemble_data;
     union
     {
         long session_address_words[9];
-        s_qos_listener_data session_address_state;
+        s_qos_listener_data m_qos_listener_data;
     };
 };
 

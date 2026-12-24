@@ -171,7 +171,7 @@ bool c_sandbox_budget_items_datasource::get_text_value(
         return false;
     }
 
-    long category = m_screen->m_selected_category;
+    long category = m_screen->m_object_definition_index;
     if (category == -1)
     {
         return false;
@@ -433,7 +433,7 @@ void c_sandbox_budget_summary_screen_widget::initialize_datasource()
     if (source)
     {
         void *memory = user_interface_malloc_tracked(sizeof(c_sandbox_budget_items_datasource), 0, 0);
-        c_sandbox_budget_items_datasource *items = memory ? new (memory) c_sandbox_budget_items_datasource(source, this, m_budget_item_string_id)
+        c_sandbox_budget_items_datasource *items = memory ? new (memory) c_sandbox_budget_items_datasource(source, this, m_item_name)
             : 0;
         if (items)
         {
@@ -445,7 +445,7 @@ void c_sandbox_budget_summary_screen_widget::initialize_datasource()
                 user_interface_free(items);
             }
         }
-        long category = m_selected_category;
+        long category = m_object_definition_index;
         if (category != -1)
         {
             for (long handle = source->get_first_element_handle(); handle != -1; handle = source->get_next_element_handle(handle))
@@ -497,7 +497,7 @@ bool c_sandbox_object_menu_screen_widget::handle_controller_input_message(const 
                                 const c_controller_interface *controller = controller_get(message->m_controller);
                                 if (controller)
                                 {
-                                    user_interface_get_number_of_render_windows(controller->user_index, &horizontal, &vertical);
+                                    user_interface_get_number_of_render_windows(controller->m_user_index, &horizontal, &vertical);
                                     secondary = horizontal > 1 || vertical > 1;
                                 }
                             }
@@ -574,7 +574,7 @@ bool c_sandbox_object_menu_screen_widget::handle_list_item_chosen(
         const c_controller_interface *controller = controller_get(message->m_controller);
         if (controller)
         {
-            long user_index = controller->user_index;
+            long user_index = controller->m_user_index;
             if (user_index != -1)
             {
                 long player_index = tls_player_mapping_globals()->input_user_player_mapping[user_index];
@@ -659,25 +659,25 @@ bool c_gui_placeable_object_datasource::initialize(long context)
         switch (this->m_desired_category)
         {
         case _sandbox_menu_string_category_vehicles:
-            block = &table->sandbox_vehicles;
+            block = &table->map_variant_vehicle_palette;
             break;
         case _sandbox_menu_string_category_weapons:
-            block = &table->sandbox_weapons;
+            block = &table->map_variant_weapon_palette;
             break;
         case _sandbox_menu_string_category_equipment:
-            block = &table->sandbox_equipment;
+            block = &table->map_variant_equipment_palette;
             break;
         case _sandbox_menu_string_category_scenery:
-            block = &table->sandbox_scenery;
+            block = &table->map_variant_scenery_palette;
             break;
         case _sandbox_menu_string_category_teleporters:
-            block = &table->sandbox_machines;
+            block = &table->map_variant_teleporter_palette;
             break;
         case _sandbox_menu_string_category_spawners:
-            block = &table->sandbox_sound_scenery;
+            block = &table->map_variant_spawn_objects_palette;
             break;
         case _sandbox_menu_string_category_goals:
-            block = &table->sandbox_crates;
+            block = &table->map_variant_goal_palette;
             break;
         default:
             return true;
@@ -832,9 +832,9 @@ template const wchar_t *c_static_wchar_string<1024>::append_print(const wchar_t 
 void c_load_budget_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
 {
     c_sandbox_budget_summary_screen_widget *summary = static_cast<c_sandbox_budget_summary_screen_widget *>(screen);
-    summary->m_selected_category = m_object_definition_index;
-    summary->m_invoked_from = m_invoked_from;
-    summary->m_budget_item_string_id = m_item_name;
+    summary->m_object_definition_index = m_object_definition_index;
+    summary->m_invoked_from_screen = m_invoked_from;
+    summary->m_item_name = m_item_name;
 }
 
 // @address 0x4d1068 ?get_column_names@c_sandbox_budget_items_datasource@@UAAXQAJPAJ@Z
@@ -938,7 +938,7 @@ bool c_sandbox_budget_summary_screen_widget::handle_global_messages(const c_cont
             const c_controller_interface *controller = controller_get(gui_screen_sandbox_menu_message_controller(message));
             if (controller)
             {
-                short user = controller->user_index;
+                short user = controller->m_user_index;
                 {
                 long player = gui_screen_sandbox_menu_player_from_user(user);
                 if (player != -1)
@@ -1031,7 +1031,7 @@ static __forceinline long gui_screen_sandbox_menu_controller_player(const c_cont
 {
     long result;
     long user_index;
-    if (input && (user_index = input->user_index) != -1)
+    if (input && (user_index = input->m_user_index) != -1)
         result = tls_player_mapping_globals()->input_user_player_mapping[user_index];
     else
         result = -1;
@@ -1053,7 +1053,7 @@ bool c_sandbox_budget_summary_screen_widget::handle_list_item_chosen(
         if (view->get_string_id_value(item->get_list_item_index(), _string_id_name, &element_value) &&
             view->get_string_id_value(item->get_list_item_index(), _string_id_value, &unused_value))
         {
-            long category = m_selected_category;
+            long category = m_object_definition_index;
             if (category != -1)
             {
                 const s_variant_quota *quota = &tls_game_engine_globals()->runtime_map_variant.quotas[category];
@@ -1066,9 +1066,9 @@ bool c_sandbox_budget_summary_screen_widget::handle_list_item_chosen(
                     c_gui_list_widget *child = (c_gui_list_widget *)this->get_child_widget(_gui_list_widget, submenu_name);
                     if (child)
                     {
-                        if (m_selected_category != -1)
+                        if (m_object_definition_index != -1)
                         {
-                            quota = &tls_game_engine_globals()->runtime_map_variant.quotas[m_selected_category];
+                            quota = &tls_game_engine_globals()->runtime_map_variant.quotas[m_object_definition_index];
                             long focus_element;
                             gui_screen_sandbox_menu_get_budget_focus(this, element_value, quota, &focus_element);
                             child->set_focused_element_handle(focus_element, false);
@@ -1086,7 +1086,7 @@ bool c_sandbox_budget_summary_screen_widget::handle_list_item_chosen(
     break;
     case _sandbox_menu_string_common_spinner:
     {
-        long category = m_selected_category;
+        long category = m_object_definition_index;
         if (category != -1)
         {
             const s_variant_quota *quota = &tls_game_engine_globals()->runtime_map_variant.quotas[category];

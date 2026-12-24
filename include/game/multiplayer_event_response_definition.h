@@ -25,9 +25,9 @@ struct s_multiplayer_event_response_definition {
     short splitscreen_suppression;
     short pad1e;
     long primary_string;
-    long delay_seconds;
+    long primary_string_duration_in_seconds;
     unsigned char spare_after_delay_seconds[4];
-    float sound_delay;
+    float announcer_sound_delay_in_seconds;
     unsigned short sound_flags;
     s_tag_reference sounds[k_language_count];
     unsigned char probability[4];

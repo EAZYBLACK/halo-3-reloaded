@@ -153,7 +153,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                     if (normalize3d(&test_dir) == 0.0f)
                         desired_flag14 = false;
                 }
-                float direct_threshold = props->side_slip_distance;
+                float direct_threshold = props->ai_sideslip_distance;
                 unsigned char allow_direct = (unsigned char)(((unsigned long)actor_flags >> 1) & 1);
                 if (allow_direct != 0 && ((props->flags >> 1) & 1) != 0)
                 {
@@ -227,7 +227,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                 {
                     actor_special_movement_new(actor_index, &temp.sp);
                     obstacles_get_discs_in_sphere(actor_index, 129, 2, true, &temp.sp, &obs, 0, &origin, 0, 20.0f, input, 0, object_index, -1);
-                    obstacles_recompute(&obs, props->pathfinding_radius);
+                    obstacles_recompute(&obs, props->ai_pathfinding_radius);
                 }
                 if (direct == 1)
                 {
@@ -241,7 +241,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                         temp.turn.angle = angle;
                         temp.turn.rating = 1.0f;
                         temp.turn.valid = true;
-                        test_turn(actor_index, &temp.turn, (unit_datum *)object, props, &origin, &facing_vec, &perp, props->turning_radius, obs_ptr);
+                        test_turn(actor_index, &temp.turn, (unit_datum *)object, props, &origin, &facing_vec, &perp, props->ai_turning_radius, obs_ptr);
                         if (temp.turn.rating < 0.9f)
                         {
                             direct = 0;
@@ -269,11 +269,11 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                 float desired_speed = actor_moving_vehicle_desired_speed(actor_index, object_index, &origin.xy, &input_dir.xy,
                     &desired.xy, &facing_vec.xy, test_arg, input_length, direct == 0);
                 float projected = dot_product3d(&object->object.translational_velocity, &desired);
-                float max_speed = props->theoretical_maximum_speed;
+                float max_speed = props->theoretical_max_speed;
                 float accel;
                 if (!(max_speed <= 0.0f))
                 {
-                    accel = props->error_scale;
+                    accel = props->throttle_error_scale;
                 }
                 else
                 {

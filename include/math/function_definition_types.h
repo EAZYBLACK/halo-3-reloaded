@@ -6,17 +6,17 @@
 #include "math/function_definitions.h"
 
 struct s_function_definition_internal {
-  unsigned char type;
-  unsigned char flags;
+  unsigned char m_function_type;
+  unsigned char m_flags;
   // One byte, two readings: nonzero for the scalar path, the color count (1..4) for color functions.
-  union { unsigned char constant; unsigned char color_count; };
+  unsigned char m_color_graph_type;
   union {
     struct { float lower; float upper; };
-    unsigned long colors[4];
+    unsigned long m_colors[4];
   };
-  float excluded_lower;
-  float excluded_upper;
-  long compact_data_size; // March get_editor_data adds this to get_data().
+  float m_exclusion_min;
+  float m_exclusion_max;
+  long m_size_of_compact_data; // March get_editor_data adds this to get_data().
   char compact_data[1];
 };
 

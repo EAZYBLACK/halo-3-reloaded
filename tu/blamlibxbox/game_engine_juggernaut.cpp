@@ -497,7 +497,7 @@ void c_juggernaut_engine::update() const
                             ::simulation_action_game_engine_player_update((short)player_index, 0x200);
                         }
                         player->respawn_timer = 0;
-                        player->respawn_seconds = 0;
+                        player->respawn_timer_seconds = 0;
                         ::simulation_action_game_engine_player_update((short)player_index, 0x800);
                     }
                 }

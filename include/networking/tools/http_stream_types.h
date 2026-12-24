@@ -10,7 +10,7 @@
 class __declspec(novtable) c_http_stream
 {
 public:
-    __forceinline c_http_stream() : m_header_size(0), m_position(0) {}
+    __forceinline c_http_stream() : m_http_header_length(0), m_overall_position(0) {}
     virtual void build_headers() = 0;
     virtual bool verify_nescessary_state_is_set() = 0;
     virtual bool read(char *buffer, long buffer_size, long *bytes_read) = 0;
@@ -19,17 +19,17 @@ public:
     virtual bool reset();
     void set_url(const char *url) { m_url.set(url); }
     const char *get_url() const { return m_url.get_string(); }
-    c_static_string<1024> &get_headers() { return m_content; }
-    void clear_headers() { m_content.clear(); }
-    void set_headers(const char *headers) { m_content.set(headers); }
-    long get_position() { return m_position; }
-    void set_position(long position) { m_position = position; }
+    c_static_string<1024> &get_headers() { return m_extra_headers; }
+    void clear_headers() { m_extra_headers.clear(); }
+    void set_headers(const char *headers) { m_extra_headers.set(headers); }
+    long get_position() { return m_overall_position; }
+    void set_position(long position) { m_overall_position = position; }
 protected:
     c_static_string<256> m_url;
-    c_static_string<1536> m_headers;
-    long m_header_size;
-    c_static_string<1024> m_content;
-    long m_position;
+    c_static_string<1536> m_http_header;
+    long m_http_header_length;
+    c_static_string<1024> m_extra_headers;
+    long m_overall_position;
 };
 
 class c_http_post_stream : public c_http_stream

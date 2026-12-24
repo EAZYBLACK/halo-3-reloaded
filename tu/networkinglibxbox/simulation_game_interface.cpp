@@ -115,15 +115,15 @@ extern "C" void simulation_game_reconstruct_simulated_action(const s_player_moti
  action->control_context=motion->control_context;
  action->control_context_identifier=motion->identifier;
  action->desired_facing_angles=motion->facing;
- action->move_vector=motion->throttle;
+ action->throttle=motion->throttle;
  SET_BIT(action->control_flags,0,TEST_BIT(motion->flags,0));
  SET_BIT(action->control_flags,1,TEST_BIT(motion->flags,1));
  SET_BIT(action->control_flags,11,TEST_BIT(motion->flags,2));
  SET_BIT(action->control_flags,14,TEST_BIT(motion->flags,3));
  SET_BIT(action->extra_short,1,TEST_BIT(motion->flags,5));
  SET_BIT(action->extra_short,0,TEST_BIT(motion->flags,4));
- action->weapons = *simulation_game_motion_weapon(motion);
- action->zoom=motion->zoom;
+ action->desired_weapon_set = *simulation_game_motion_weapon(motion);
+ action->desired_zoom_level=motion->zoom;
  SET_BIT(action->control_flags,20,motion->fire[0]);
  SET_BIT(action->control_flags,21,motion->fire[1]);
  SET_BIT(action->control_flags,25,motion->fire[2]);
@@ -510,7 +510,7 @@ static __forceinline s_unit_weapon_set *simulation_game_motion_weapon(s_player_m
 
 static __forceinline const s_unit_weapon_set *simulation_game_action_weapon(const player_action *action)
 {
-    return (const s_unit_weapon_set *)&action->weapons;
+    return (const s_unit_weapon_set *)&action->desired_weapon_set;
 }
 
 // @address 0x3ec5f0 simulation_game_build_motion_data_from_action
@@ -522,7 +522,7 @@ extern "C" void simulation_game_build_motion_data_from_action(const player_actio
     motion->identifier = action->control_context_identifier;
     motion->facing = action->desired_facing_angles;
     if (!action->byte)
-        motion->throttle = action->move_vector;
+        motion->throttle = action->throttle;
     SET_BIT(motion->flags, 0, TEST_BIT(action->control_flags, 0));
     SET_BIT(motion->flags, 1, TEST_BIT(action->control_flags, 1));
     SET_BIT(motion->flags, 2, TEST_BIT(action->control_flags, 11));
@@ -547,8 +547,8 @@ extern "C" void simulation_game_build_motion_data_from_action(const player_actio
     const player_action *__restrict da = action;
     if ((unsigned short)simulation_game_action_weapon(da)->identifier == (unsigned short)simulation_game_motion_weapon(motion)->identifier)
         *simulation_game_motion_weapon(motion) = *simulation_game_action_weapon(action);
-    if (action->zoom != -1)
-        motion->zoom = action->zoom;
+    if (action->desired_zoom_level != -1)
+        motion->zoom = action->desired_zoom_level;
     if (simulation_game_motion_weapon(motion)->weapon_indices[0] != -1 &&
         simulation_game_motion_weapon(motion)->weapon_indices[0] == simulation_game_motion_weapon(motion)->weapon_indices[1])
         simulation_game_motion_weapon(motion)->weapon_indices[1] = -1;
@@ -658,7 +658,7 @@ void simulation_game_process_player_prediction(long player_index, const s_player
                 }
             }
             if (((1 << object->object.object_type) & 0x1003) && action_executing(object_index, _action_melee_player) &&
-                !u_networkinglibxbox_simulation_game_interface_unit_control_get(object)->prediction_active)
+                !u_networkinglibxbox_simulation_game_interface_unit_control_get(object)->morph_propagate)
                 valid = false;
             long player_unit = u_networkinglibxbox_simulation_game_interface_player_get(player_index)->unit_index;
             if (player_unit != -1 &&

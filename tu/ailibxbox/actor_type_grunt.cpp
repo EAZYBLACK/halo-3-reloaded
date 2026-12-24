@@ -46,7 +46,7 @@ short behavior_scared_by_leader_next(long actor_index, c_behavior_state *behavio
     c_joint_behavior_data *joint_data = (c_joint_behavior_data *)behavior_state;
     short result = -2;
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    joint_state_datum *joint_state = datum_get<joint_state_datum>(tls_joint_state_data(), joint_data->joint_index);
+    joint_state_datum *joint_state = datum_get<joint_state_datum>(tls_joint_state_data(), joint_data->jindex);
     if (joint_state->scared_actor_index == -1 || joint_state->leader_actor_index == -1) {
         result = -1;
     } else if (joint_data->initiator) {
@@ -78,7 +78,7 @@ void behavior_scared_by_leader_deactivate(long actor_index, c_behavior_state *be
     long clump_index = actor->clump_index;
     if (clump_index != -1) {
         clump_datum *clump = &((clump_datum *)tls_clump_data()->data)[(unsigned short)clump_index];
-        clump->behavior_check_timer = tls_game_time_globals()->time;
+        clump->behavior_check_timer[0] = tls_game_time_globals()->time;
     }
 }
 
@@ -104,7 +104,7 @@ void behavior_scared_by_leader_control(long actor_index, c_behavior_state *behav
 void behavior_scared_by_leader_flush_actor(long actor_index, c_behavior_state *behavior_state, long flushed_actor_index)
 {
     c_joint_behavior_data *joint_data = (c_joint_behavior_data *)behavior_state;
-    joint_state_datum *leader_state = datum_get<joint_state_datum>(tls_joint_state_data(), joint_data->joint_index);
+    joint_state_datum *leader_state = datum_get<joint_state_datum>(tls_joint_state_data(), joint_data->jindex);
     if (leader_state->scared_actor_index == flushed_actor_index || leader_state->leader_actor_index == flushed_actor_index) {
         leader_state->scared_actor_index = -1;
         leader_state->leader_actor_index = -1;
@@ -192,7 +192,7 @@ long behavior_scared_by_leader_activate(long actor_index, c_behavior_state *beha
                     joint->leader_actor_index = nearest_index;
                     // match: 0x58f1f0: reading the game time slot directly here (not through tls_game_time_globals()) keeps the
                     // distance3d fmuls/fmadds operand tie in the loop above (one more inline expansion shifts c2's rank keys)
-                    clump->behavior_check_timer = TLS_GAME_TIME_GLOBALS->time;
+                    clump->behavior_check_timer[0] = TLS_GAME_TIME_GLOBALS->time;
                 }
             }
         }

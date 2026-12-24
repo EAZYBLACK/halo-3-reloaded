@@ -9,9 +9,9 @@
 
 struct s_game_options_history_stack_node
 {
-    long category;
+    long template_category;
     long interface_category;
-    long item;
+    long focused_element_handle;
 };
 
 class c_load_game_options_screen_message : public c_load_screen_message
@@ -33,11 +33,11 @@ public:
 
     c_game_variant m_edit_game_variant;
     c_game_variant m_revert_game_variant;
-    long m_category;
+    long m_template_category;
     long m_interface_category;
-    long m_item;
-    s_game_options_history_stack_node m_history[16];
-    long m_history_depth;
+    long m_focused_element_handle;
+    s_game_options_history_stack_node m_settings_history_stack[16];
+    long m_history_stack_depth;
     long m_layered_position;
 };
 
@@ -133,33 +133,33 @@ public:
         long depth,
         long item);
 
-    c_game_variant m_original_variant;
-    c_game_variant m_edited_variant;
+    c_game_variant m_edit_game_variant;
+    c_game_variant m_revert_game_variant;
     long m_editing_parameter;
-    s_game_options_history_stack_node m_history[16];
-    long m_history_depth;
-    long m_history_item;
+    s_game_options_history_stack_node m_settings_history_stack[16];
+    long m_setting_stack_depth;
+    long m_layered_position;
     long m_operation;
     long m_dialog_action;
     long m_dialog_result;
-    s_blffile_game_variant m_variant_file;
+    s_blffile_game_variant m_variant_on_disk;
     e_controller_index m_asynchronous_operation_controller;
     c_virtual_keyboard_task *m_keyboard_task;
     wchar_t m_virtual_keyboard_results_buffer[256];
     c_string_verify_task m_string_verify_task;
-    wchar_t m_variant_title[128];
-    wchar_t m_variant_description[128];
+    wchar_t m_saved_game_name_buffer[128];
+    wchar_t m_saved_game_description_buffer[128];
     struct s_saved_setup_snapshot {
         s_gui_game_setup_storage::s_multiplayer_settings settings;
         char following_settings[0x110];
-    } m_saved_setup;
-    long m_create_request;
-    long m_write_request;
-    long m_delete_request;
-    long m_save_request;
-    c_synchronized_long m_variant_success;
-    c_synchronized_long m_variant_done;
-    c_synchronized_long m_variant_content_item;
+    } m_multiplayer_setup;
+    long m_create_new_variant_task;
+    long m_write_new_variant_task;
+    long m_delete_edit_variant_task;
+    long m_write_variant_task;
+    c_synchronized_long m_async_success;
+    c_synchronized_long m_async_complete;
+    c_synchronized_long m_content_item_index;
     c_synchronized_long m_variant_progress;
 
 private:
@@ -170,10 +170,10 @@ public:
   virtual bool handle_controller_input_message(class c_controller_input_message const *p0);
 };
 
-typedef char game_options_offset_m_variant_file[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_game_options, m_variant_file) == 0x2028))) ? 1 : -1];
+typedef char game_options_offset_m_variant_on_disk[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_game_options, m_variant_on_disk) == 0x2028))) ? 1 : -1];
 typedef char game_options_offset_m_string_verify_task[
     (sizeof(void *) != 4 || ((offsetof(c_gui_screen_game_options, m_string_verify_task) == 0x25ec))) ? 1 : -1];
-typedef char game_options_offset_m_variant_title[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_game_options, m_variant_title) == 0x2e30))) ? 1 : -1];
-typedef char game_options_offset_m_create_request[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_game_options, m_create_request) == 0x11548))) ? 1 : -1];
+typedef char game_options_offset_m_saved_game_name_buffer[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_game_options, m_saved_game_name_buffer) == 0x2e30))) ? 1 : -1];
+typedef char game_options_offset_m_create_new_variant_task[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_game_options, m_create_new_variant_task) == 0x11548))) ? 1 : -1];
 
 #endif // INTERFACE_GUI_SCREENS_GAME_OPTIONS_GUI_SCREEN_GAME_OPTIONS_H

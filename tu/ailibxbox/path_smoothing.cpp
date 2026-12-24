@@ -370,7 +370,7 @@ static __forceinline bool path_smoothing_process_step(const path_step *step)
 void path_smooth(path_state *state, short raw_step_count, const path_step *raw_steps, short *smoothed_step_count, path_step *smoothed_steps,
     bool *steps_finish_path)
 {
-    float radius = state->input.radius;
+    float radius = state->input.pathfinding_radius;
 
     if (raw_step_count > 1)
     {
@@ -488,10 +488,10 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
                     project_point3d(&current_point, projection, projection_sign, &projected_point);
                     real_point3d clockwise_point;
                     bool clockwise_valid = find_turning_point(collision_structure_bsp_index, &projected_point, radius, collision_link_index,
-                        true, projection, projection_sign, state->input.allow_broken_sectors, &clockwise_point);
+                        true, projection, projection_sign, state->input.ignore_broken_surfaces, &clockwise_point);
                     real_point3d counterclockwise_point;
                     bool counterclockwise_valid = find_turning_point(collision_structure_bsp_index, &projected_point, radius,
-                        collision_link_index, false, projection, projection_sign, state->input.allow_broken_sectors, &counterclockwise_point);
+                        collision_link_index, false, projection, projection_sign, state->input.ignore_broken_surfaces, &counterclockwise_point);
                     if (counterclockwise_valid && clockwise_valid)
                     {
                         const real_point3d *previous_point = collision_step_index > 0
@@ -520,7 +520,7 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
                             pathfinding_test_line(&current_point, current_sector_ref, &new_point, g_sector_none, &state->error, &collision_result);
                             if (!collision_result.collision)
                             {
-                                c_sector_ref new_sector_ref = collision_result.sector;
+                                c_sector_ref new_sector_ref = collision_result.sector_ref;
                                 path_collision_result final_collision_result;
                                 if (!pathfinding_test_line(&new_point, new_sector_ref, raw_steps[collision_step_index].point.get_point(),
                                         raw_steps[collision_step_index].sector, &state->error, &final_collision_result))

@@ -19,13 +19,13 @@ struct s_text_value_pair_definition
 {
     long parameter;
     long name;
-    long description;
-    s_tag_block values;
+    long parameter_description_text;
+    s_tag_block text_value_pair_block;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
 typedef char text_value_pair_definition_size[(sizeof(s_text_value_pair_definition) == 0x18) ? 1 : -1];
-typedef char text_value_pair_definition_values_offset[(offsetof(s_text_value_pair_definition, values) == 0xc) ? 1 : -1];
+typedef char text_value_pair_definition_text_value_pair_block_offset[(offsetof(s_text_value_pair_definition, text_value_pair_block) == 0xc) ? 1 : -1];
 #endif
 
 #endif // INTERFACE_TEXT_VALUE_PAIR_TYPES_H

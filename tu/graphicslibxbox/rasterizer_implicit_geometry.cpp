@@ -72,7 +72,7 @@ extern "C" bool render_method_submit_volatile_per_shader(const c_render_method *
         return false;
 
     const auto *postprocess = render_method->get_postprocess_definition();
-    const long template_index = postprocess->template_reference.index;
+    const long template_index = postprocess->m_template.index;
     if (template_index == NONE)
         return false;
 
@@ -111,7 +111,7 @@ extern "C" bool render_method_submit_volatile_per_shader(const c_render_method *
     }
     else if (entry_point != 12 && !g_decorator_albedo_active)
     {
-        long mode = postprocess->alpha_blend_mode;
+        long mode = postprocess->m_blend_mode;
         if (mode != c_rasterizer::g_current_alpha_blend_mode)
         {
             c_rasterizer::g_current_alpha_blend_mode = static_cast<c_rasterizer::e_alpha_blend_mode>(mode);

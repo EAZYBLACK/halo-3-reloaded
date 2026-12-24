@@ -634,8 +634,8 @@ void user_interface_controller_initialize()
         c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
         long index = (long)(controller - g_controller_globals.controllers);
         s_player_marketplace_user *user = &g_player_marketplace_users[index];
-        controller->m_user = user;
-        g_controller_globals.controllers[controller_index].player_profile.controller_index = controller_index;
+        controller->m_marketplace = user;
+        g_controller_globals.controllers[controller_index].m_player_profile.m_controller_index = controller_index;
         user->controller_index = index;
         g_controller_globals.controller_windows[controller_index] = 4;
     }
@@ -726,8 +726,8 @@ extern "C" bool window_manager_non_dead_cam_ui_active_for_game_player_controller
 {
     bool found = false;
     c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
-    bool eligible = controller->is_signed_in_to_machine() || (_rotl(controller->flags, 30) & 1) != 0;
-    if (eligible && controller->user_index != -1) {
+    bool eligible = controller->is_signed_in_to_machine() || (_rotl(controller->m_state_flags, 30) & 1) != 0;
+    if (eligible && controller->m_user_index != -1) {
         long window_index = 0;
         do {
             if (window_index >= k_number_of_windows)
@@ -807,10 +807,10 @@ extern "C" void user_interface_networking_in_progress_update(void)
 {
     long name = -1;
     long description = -1;
-    if (g_user_interface_networking_globals.join_in_progress) {
+    if (g_user_interface_networking_globals.showing_join_dialog) {
         name = _string_id_joining_title;
         description = _string_id_joining_message;
-    } else if (g_user_interface_networking_globals.start_pending) {
+    } else if (g_user_interface_networking_globals.start_game_when_ready) {
         name = _string_id_preparing_title;
         description = _string_id_preparing_message;
     } else if (async_test_content_catalogue_busy()) {
@@ -819,9 +819,9 @@ extern "C" void user_interface_networking_in_progress_update(void)
     }
     if (name != -1) {
         if (!g_window_manager.get_screen_by_name(_console_window, _string_id_in_progress)) {
-            if (name == _string_id_joining_title && g_user_interface_networking_globals.last_join_error != -1) {
-                g_gui_error_manager.clear_error(g_user_interface_networking_globals.last_join_error, k_any_controller, 0);
-                g_user_interface_networking_globals.last_join_error = -1;
+            if (name == _string_id_joining_title && g_user_interface_networking_globals.previous_join_alert != -1) {
+                g_gui_error_manager.clear_error(g_user_interface_networking_globals.previous_join_alert, k_any_controller, 0);
+                g_user_interface_networking_globals.previous_join_alert = -1;
             }
             void *storage = user_interface_malloc_tracked(sizeof(c_load_in_progress_screen_message), 0, 0);
             c_load_in_progress_screen_message *message = storage
@@ -1061,16 +1061,16 @@ extern "C" void window_manager_add_widgets_to_render_list_recursive(const rectan
             case _gui_model_widget: render_data_size = sizeof(s_gui_model_widget_render_data); break;
             default: render_data_size = sizeof(s_gui_widget_render_data); break;
             }
-            if (render_data->current_buffer_offset + render_data_size < render_data->buffer_size) {
-                c_basic_buffer<void> buffer(render_data->render_data_buffer, render_data->buffer_size);
+            if (render_data->render_data_buffer_count + render_data_size < render_data->render_data_buffer_length) {
+                c_basic_buffer<void> buffer(render_data->render_data_buffer, render_data->render_data_buffer_length);
                 s_gui_widget_render_data *render_data_assemble =
-                    buffer.get_as_type_from_offset<s_gui_widget_render_data>(render_data->current_buffer_offset);
+                    buffer.get_as_type_from_offset<s_gui_widget_render_data>(render_data->render_data_buffer_count);
                 widget->assemble_render_data(render_data_assemble, viewport_bounds, (e_controller_index)controller_index, true, true, true);
                 render_data->render_list[render_data->current_count].type = widget->get_type();
-                render_data->render_list[render_data->current_count].render_data_offset = render_data->current_buffer_offset;
+                render_data->render_list[render_data->current_count].render_data_offset = render_data->render_data_buffer_count;
                 render_data->render_list[render_data->current_count].rendered_depth = widget->get_animated_state()->position.z;
                 render_data->render_list[render_data->current_count].render_depth_bias = window_manager_get_render_depth_bias(widget);
-                render_data->current_buffer_offset += render_data_size;
+                render_data->render_data_buffer_count += render_data_size;
                 render_data->current_count++;
             }
         }
@@ -1116,8 +1116,8 @@ extern "C" void window_manager_render(
                 screen_handle->screen->update_render();
                 s_window_manager_screen_render_data *render_state = window_manager_screen_get_render_state(screen_handle->screen);
                 if (render_state && memcmp(&render_state->built_for_viewport_bounds, window_bounds, sizeof(rectangle2d)) == 0) {
-                    memcpy(snapshot.render_data_buffer, render_state->render_data_buffer, render_state->current_buffer_offset);
-                    snapshot.render_data_buffer_count = render_state->current_buffer_offset;
+                    memcpy(snapshot.render_data_buffer, render_state->render_data_buffer, render_state->render_data_buffer_count);
+                    snapshot.render_data_buffer_count = render_state->render_data_buffer_count;
                     memcpy(snapshot.render_list, render_state->render_list, sizeof(snapshot.render_list));
                     snapshot.current_count = render_state->current_count;
                 }
@@ -1467,8 +1467,8 @@ __forceinline c_start_menu_settings_appearance::c_start_menu_settings_appearance
     c_start_menu_pane_screen_widget(name)
 {
     m_automatic_button_key = NONE;
-    m_translation = 0.0f;
-    m_rotation = 0.0f;
+    m_appearance_camera_zoom = 0.0f;
+    m_appearance_camera_yaw = 0.0f;
     m_virtual_keyboard_task = c_virtual_keyboard_task::get_instance(
         "..\\interface\\gui_screens\\start_menu\\panes\\"
         "settings_appearance\\start_menu_settings_appearance.cpp",
@@ -1476,25 +1476,25 @@ __forceinline c_start_menu_settings_appearance::c_start_menu_settings_appearance
 }
 
 __forceinline c_gui_screen_matchmaking_match_found::c_gui_screen_matchmaking_match_found(long name) :
-    c_gui_screen_widget(name), previous_countdown(0), countdown_started(false), previous_veto_count(0)
+    c_gui_screen_widget(name), m_last_countdown_value(0), m_is_fading(false), m_last_local_veto_count(0)
 {
 }
 
 __forceinline c_start_menu_settings_appearance_colors::c_start_menu_settings_appearance_colors(long name) :
     c_start_menu_pane_screen_widget(name)
 {
-    m_translation = 0.0f;
-    m_rotation = 0.0f;
+    m_appearance_camera_zoom = 0.0f;
+    m_appearance_camera_yaw = 0.0f;
     m_automatic_button_key = NONE;
 }
 
 __forceinline c_main_menu_screen_widget::c_main_menu_screen_widget(long name) :
-    c_gui_screen_widget(name), mode(0), pad1a8c(false), active(false), m_catalogues_busy(false), m_1ab0(0)
+    c_gui_screen_widget(name), m_last_ui_lockdown_level(0), pad1a8c(false), m_bink_was_active(false), m_content_enumeration_active(false), m_progress_dialog_start_time_milliseconds(0)
 {
 }
 
 __forceinline c_gui_screen_carnage_report::c_gui_screen_carnage_report(long name) :
-    c_gui_screen_widget(name), current_value_name(0), player_index(NONE)
+    c_gui_screen_widget(name), m_current_page_element_handle(0), m_mvp_index(NONE)
 {
     if (tls_game_globals()->options.game_mode == 1)
         report_type = 2;
@@ -1763,9 +1763,9 @@ static __forceinline void window_manager_update_last_input_time()
 }
 static __forceinline void window_manager_accept_sign_in_dialog(e_controller_index controller)
 {
-    g_user_interface_networking_globals.start_pending = false;
-    g_user_interface_networking_globals.start_state = 0;
-    g_user_interface_networking_globals.start_controller = controller;
+    g_user_interface_networking_globals.start_game_when_ready = false;
+    g_user_interface_networking_globals.last_game_was_started_from_main_menu_mode = 0;
+    g_user_interface_networking_globals.start_game_when_ready_controller_index = controller;
 }
 static __forceinline bool window_manager_player_slot_in_state(short user_index, long state)
 {
@@ -1795,7 +1795,7 @@ void c_window_manager::handle_global_controller_event(s_event_record *event)
     long screen_name = screen ? screen->m_name : -1;
     c_controller_interface *controller = &g_controller_globals.controllers[event->controller];
     window_manager_update_last_input_time();
-    if (game_in_progress() && window_game_is_ui_shell() && g_user_interface_networking_globals.start_pending)
+    if (game_in_progress() && window_game_is_ui_shell() && g_user_interface_networking_globals.start_game_when_ready)
     {
         if (event->type == 13 && event->component == 1)
         {
@@ -1804,11 +1804,11 @@ void c_window_manager::handle_global_controller_event(s_event_record *event)
         }
         return;
     }
-    bool respond = controller->in_use() && !window_manager_player_slot_in_state(controller->user_index, 2);
+    bool respond = controller->in_use() && !window_manager_player_slot_in_state(controller->m_user_index, 2);
     respond |= screen && screen->get_driving_controller() == event->controller;
     respond |= screen && screen->get_driving_controller() == k_any_controller
         && window_manager_screen_accepts_any_controller(screen->m_name);
-    respond |= g_user_interface_networking_globals.error != -1 || g_user_interface_networking_globals.dialog != -1;
+    respond |= g_user_interface_networking_globals.active_alert != -1 || g_user_interface_networking_globals.active_dialog != -1;
     respond |= screen && screen->m_name == _main_menu_string_main_menu && (event->type == 1 || event->type == 3);
     if (respond && !window_manager_bink_blocks_rendering())
     {
@@ -2236,7 +2236,7 @@ void c_window_manager::update(unsigned long current_milliseconds)
                 if (render_state)
                 {
                     e_controller_index controller_index = screen->get_driving_controller();
-                    render_state->current_buffer_offset = 0;
+                    render_state->render_data_buffer_count = 0;
                     render_state->current_count = 0;
                     memcpy(&render_state->built_for_viewport_bounds, &screen_stacks->m_last_known_viewport_bounds[window_index], sizeof(rectangle2d));
                     if (screen->should_render(0))

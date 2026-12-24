@@ -56,7 +56,7 @@ private:
     bool is_current_category_recent_items_list();
     __forceinline bool asynchronous_operation_in_progress() const
     {
-        return m_delete_file_async_task_id != -1 || m_save_file_async_task_id != -1 || m_pending_name_edit || m_pending_description_edit;
+        return m_delete_file_async_task_id != -1 || m_save_file_async_task_id != -1 || m_edit_title_in_progress || m_edit_description_in_progress;
     }
     long m_selection_type;
     long m_selected_category_element_handle;
@@ -76,15 +76,15 @@ private:
     long m_progress_title;
     long m_progress_message;
     s_file_reference m_autosave_queue_source_file;
-    c_virtual_keyboard_task *m_virtual_keyboard_task;
+    c_virtual_keyboard_task *m_keyboard_task;
     union {
         short m_keyboard_text_length;
-        wchar_t m_keyboard_text[256];
+        wchar_t m_virtual_keyboard_results_buffer[256];
     };
-    bool m_pending_name_edit;
-    bool m_pending_description_edit;
-    long m_content_type;
-    bool m_network_join_busy;
+    bool m_edit_title_in_progress;
+    bool m_edit_description_in_progress;
+    long m_edit_title_game_content_type;
+    bool m_last_was_enumerating;
     void set_current_category(c_gui_data *data, long element_handle);
 };
 

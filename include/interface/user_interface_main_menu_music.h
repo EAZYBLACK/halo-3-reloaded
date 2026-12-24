@@ -11,7 +11,7 @@ public:
     {
         m_current_state = 0;
         m_requested_state = 0;
-        m_state_change_time = 0;
+        m_last_music_state_set_time = 0;
         m_game_shell_state = 0;
         m_looping_sound_index = -1;
     }
@@ -23,9 +23,9 @@ private:
     long m_current_state;
     long m_requested_state;
     long m_game_shell_state;
-    long m_state_change_time;
+    long m_last_music_state_set_time;
     long m_looping_sound_index;
-    long m_fade_out_start_time;
+    long m_msecs_when_stopped;
 };
 typedef char user_interface_main_menu_music_size[(sizeof(c_user_interface_main_menu_music) == 0x18) ? 1 : -1];
 

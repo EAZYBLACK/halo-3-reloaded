@@ -194,14 +194,14 @@ struct s_async_write_position_task
 namespace {
 struct s_write_position_task
 {
-    void *handle;
+    void *file;
     void *buffer;
     long size;
     unsigned long offset;
     c_synchronized_long *bytes_written;
-    long written;
+    long total_bytes_written;
     c_write_position_flags flags;
-    bool unbuffered;
+    bool dst_on_utility_drive;
     // Remainder of the task payload copied by async_task_add_ex (0x120 bytes on 32-bit, 512 bytes on 64-bit).
 #ifdef HALO3_64BIT
     char task_payload_storage[512];
@@ -759,13 +759,13 @@ long async_write_position_ex(void *handle, void *buffer, long size, unsigned lon
     if (bytes_written)
         bytes_written->set(0);
     memset(&task, 0, sizeof(task));
-    task.handle = handle;
+    task.file = handle;
     task.buffer = buffer;
     task.size = size;
     task.offset = offset;
     task.bytes_written = bytes_written;
     task.flags = flags;
-    task.unbuffered = unbuffered;
+    task.dst_on_utility_drive = unbuffered;
     return async_task_add_ex((e_async_priority)priority, (s_async_task *)&task, (e_async_category)category, async_write_position_callback,
         (c_synchronized_long *)done, 1);
 }
@@ -1143,7 +1143,7 @@ e_async_completion async_create_file_callback(s_async_task *task)
 {
     s_create_file_task *create_task = (s_create_file_task *)task;
     create_task->file->handle = CreateFileA(
-        create_task->file_name, create_task->access, create_task->share_mode, 0, create_task->disposition, create_task->flags, 0);
+        create_task->file_name, create_task->access_mode, create_task->sharing_mode, 0, create_task->creation_flags, create_task->file_attributes, 0);
     if ((create_task->file->handle == 0 || create_task->file->handle == (void *)-1) && create_task->create_directories)
     {
         c_static_string<256> directory;
@@ -1161,7 +1161,7 @@ e_async_completion async_create_file_callback(s_async_task *task)
             directory.append("\\");
         }
         create_task->file->handle = CreateFileA(
-            create_task->file_name, create_task->access, create_task->share_mode, 0, create_task->disposition, create_task->flags, 0);
+            create_task->file_name, create_task->access_mode, create_task->sharing_mode, 0, create_task->creation_flags, create_task->file_attributes, 0);
     }
     async_helpers_report_io_error(async_helpers_file_valid(create_task->file));
     bool file_valid = async_helpers_file_valid(create_task->file);
@@ -1218,10 +1218,10 @@ void async_create_file(const char *path, unsigned long access, e_file_open_dispo
     else if (attributes & 4)
         flags_and_attributes |= 0x8000000;
     csstrnzcpy(task->file_name, path, 256);
-    task->access = desired_access;
-    task->share_mode = share_mode;
-    task->disposition = creation_disposition;
-    task->flags = flags_and_attributes;
+    task->access_mode = desired_access;
+    task->sharing_mode = share_mode;
+    task->creation_flags = creation_disposition;
+    task->file_attributes = flags_and_attributes;
     task->file = handle;
     task->create_directories = create_directories;
 }
@@ -1465,10 +1465,10 @@ e_async_completion delete_file_callback(s_async_task *task)
 {
     s_delete_file_task *delete_task = &task->delete_file;
     s_file_reference reference;
-    file_reference_create_from_path(&reference, delete_task->path, delete_task->is_directory);
+    file_reference_create_from_path(&reference, delete_task->file_name, delete_task->is_directory);
     bool success = file_delete(&reference);
-    if (delete_task->success_out)
-        *delete_task->success_out = success;
+    if (delete_task->success)
+        *delete_task->success = success;
     return _async_completion_done;
 }
 

@@ -18,12 +18,12 @@ struct s_closed_caption_globals
     unsigned long flags;
     long font;
     long justification;
-    s_closed_caption_entry captions[5];
+    s_closed_caption_entry entries[5];
 };
 
 typedef char closed_caption_entry_size[(sizeof(s_closed_caption_entry) == 12) ? 1 : -1];
 typedef char closed_caption_entry_time_offset[(offsetof(s_closed_caption_entry, entry_time_milliseconds) == 8) ? 1 : -1];
 typedef char closed_caption_globals_size[(sizeof(s_closed_caption_globals) == 72) ? 1 : -1];
-typedef char closed_caption_globals_entries_offset[(offsetof(s_closed_caption_globals, captions) == 12) ? 1 : -1];
+typedef char closed_caption_globals_entries_offset[(offsetof(s_closed_caption_globals, entries) == 12) ? 1 : -1];
 
 #endif // INTERFACE_CLOSED_CAPTION_TYPES_H

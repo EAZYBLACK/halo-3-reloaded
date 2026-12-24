@@ -156,16 +156,16 @@ struct s_game_engine_globals                /* tls game_engine_globals */
 
     long  flags;                            /* bit0: scoring leaders dirty; bit3: team activity valid */
     word allowable_team_designators;
-    word initial_team_mask;
+    word initial_teams;
     word valid_team_designators; /* set to -1 when the game has teams (0x205fc8) */
-    word valid_team_mask; /* set to -1 when the game has teams (0x205fc8) */
+    word valid_teams; /* set to -1 when the game has teams (0x205fc8) */
     word active_teams;
     word ever_active_teams;
-    union { short team_mapping[9]; short shorts_10[9]; }; /* set to -1 for a new map (0x205fc8) */
-    union { char team_lives[8]; char team_lives_22[8]; c_static_array<char, 8> shared_team_lives; }; /* per-team lives for a new map */
-    union { long long_2c; long game_engine_gamestate_index; };                           /* set to -1 for a new map (0x205fc8) */
+    short team_designator_to_team_index[9]; /* set to -1 for a new map (0x205fc8) */
+    c_static_array<char, 8> shared_team_lives; /* per-team lives for a new map */
+    long game_engine_gamestate_index;                           /* set to -1 for a new map (0x205fc8) */
     long statborg_gamestate_index;                           /* set to -1 for a new map (0x205fc8) */
-    union { long longs_34[16]; long player_gamestate_indices[16]; };                      /* set to -1 for a new map (0x205fc8) */
+    long player_gamestate_indices[16];                      /* set to -1 for a new map (0x205fc8) */
     c_map_variant runtime_map_variant;
     short current_state;                       /* (== 1 in game_engine_in_round) */
     short round_index;
@@ -176,7 +176,7 @@ struct s_game_engine_globals                /* tls game_engine_globals */
         struct { s_sandbox_globals sandbox; };
         s_oddball_globals oddball;
         // The remaining variant accessors use the shared storage.
-        char variant_globals[0xf98c - 0xe18c];
+        char multiplayer_globals_storage[0xf98c - 0xe18c];
         struct
         {
             char ctf_state_prefix[0xf834 - 0xe18c]; // goal_areas + flag_spawn_areas + head scalars
@@ -199,15 +199,15 @@ struct s_game_engine_globals                /* tls game_engine_globals */
             short timeout_return_second_counter[9];
         };
     };
-    short timer_seconds;
+    short round_timer_in_seconds;
     float fade_to_black_amount[4];
     unsigned char fade_to_black_cache_latch;
     byte fade_padding;
     short out_of_round_timer;
-    union { short global_shot_id; unsigned short next_shot_identifier; };
-    s_dead_player_info dead_players[64];
+    short global_shot_id;
+    s_dead_player_info dead_player_records[64];
     c_game_statborg stats;
-    s_player_waypoint_data player_waypoint_data[16];
+    s_player_waypoint_data player_navpoint_data[16];
     long last_netdebug_update_time;                /* game_engine_update broadcasts player updates every 3 s */
     union
     {
@@ -221,34 +221,34 @@ struct s_game_engine_globals                /* tls game_engine_globals */
         return &candy_monitor_manager;
     }
     long game_engine_state_timer;
-    long desired_game_engine_state;                      /* (== 1 in game_engine_in_round) */
+    long desired_state;                      /* (== 1 in game_engine_in_round) */
     byte game_engine_has_handled_game_end;
-    long garbage_collection_speed;
+    long garbage_collect_speed;
     unsigned long : 32;
     long game_engine_index;
     long multiplayer_weapon_count;
     s_multiplayer_weapon_tracker multiplayer_weapons[8];
     char teleporter_slot_table[0xe10];                /* teleporter slot table for 0x205fc8 */
     long game_engine_event_identifier;
-    s_game_engine_queued_event queued_events[64];
-    long last_respawn_time;
-    long respawn_count;
+    s_game_engine_queued_event game_engine_event_queue[64];
+    long game_time_at_last_respawn;
+    long respawn_count_current_tick;
 };
 
 typedef char game_engine_candy_manager_offset[(offsetof(s_game_engine_globals, candy_monitor_manager) == 0x10538) ? 1 : -1];
 
 typedef char game_engine_game_engine_event_identifier_offset[(offsetof(s_game_engine_globals, game_engine_event_identifier) == 0x14be4) ? 1 : -1];
 typedef char game_engine_gamestate_offset[(offsetof(s_game_engine_globals, game_engine_gamestate_index) == 0x2c) ? 1 : -1];
-typedef char game_engine_desired_state_offset[(offsetof(s_game_engine_globals, desired_game_engine_state) == 0x13d3c) ? 1 : -1];
-typedef char game_engine_queued_events_offset[(offsetof(s_game_engine_globals, queued_events) == 0x14be8) ? 1 : -1];
+typedef char game_engine_desired_state_offset[(offsetof(s_game_engine_globals, desired_state) == 0x13d3c) ? 1 : -1];
+typedef char game_engine_game_engine_event_queue_offset[(offsetof(s_game_engine_globals, game_engine_event_queue) == 0x14be8) ? 1 : -1];
 typedef char game_engine_queued_event_size[(sizeof(s_game_engine_queued_event) == 0x30) ? 1 : -1];
 
 typedef char game_engine_netdebug_offset[(offsetof(s_game_engine_globals, player_netdebug_data) == 0x10438) ? 1 : -1];
-typedef char game_engine_waypoints_offset[(offsetof(s_game_engine_globals, player_waypoint_data) == 0x102b4) ? 1 : -1];
+typedef char game_engine_waypoints_offset[(offsetof(s_game_engine_globals, player_navpoint_data) == 0x102b4) ? 1 : -1];
 
 typedef char game_engine_objects_offset[(offsetof(s_game_engine_globals, multiplayer_weapons) == 0x13d54) ? 1 : -1];
 typedef char game_engine_sandbox_offset[(offsetof(s_game_engine_globals, sandbox) == 0xe18c) ? 1 : -1];
-typedef char game_engine_variant_globals_offset[(offsetof(s_game_engine_globals, variant_globals) == 0xe18c) ? 1 : -1];
+typedef char game_engine_multiplayer_globals_storage_offset[(offsetof(s_game_engine_globals, multiplayer_globals_storage) == 0xe18c) ? 1 : -1];
 typedef char game_engine_oddball_offset[(offsetof(s_game_engine_globals, oddball) == 0xe18c) ? 1 : -1];
 typedef char game_engine_index_offset[(offsetof(s_game_engine_globals, game_engine_index) == 0x13d4c) ? 1 : -1];
 
@@ -259,7 +259,7 @@ typedef char game_engine_globals_size[(sizeof(s_game_engine_globals) == 0x157f0)
 typedef char game_engine_connection_statistics_offset[(offsetof(s_game_engine_globals, connection_statistics) == 0x10438) ? 1 : -1];
 
 
-typedef char game_engine_dead_players_offset[(offsetof(s_game_engine_globals, dead_players) == 0xf9a8) ? 1 : -1];
+typedef char game_engine_dead_player_records_offset[(offsetof(s_game_engine_globals, dead_player_records) == 0xf9a8) ? 1 : -1];
 typedef char game_engine_flag_state_offset[(offsetof(s_game_engine_globals, flag_state) == 0xf834) ? 1 : -1];
 typedef char game_engine_simulation_indices_offset[
     ((offsetof(s_game_engine_globals, runtime_map_variant) + offsetof(c_map_variant, m_gamestate_indices)) == 0xdfc4) ? 1 : -1];

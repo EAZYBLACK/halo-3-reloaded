@@ -197,7 +197,7 @@ static __forceinline s_sound_encoded_dialogue_section *sound_definitions_get_enc
 static __forceinline const s_sound_permutation_dialogue_info *sound_definitions_get_dialogue_info(long sound_index, long index)
 {
     s_sound_encoded_dialogue_section *section = sound_definitions_get_encoded_dialogue(sound_index);
-    return &section->dialogue_info[index];
+    return &section->permutation_dialogue_info[index];
 }
 static __forceinline const unsigned char *sound_definitions_get_mouth_aperture(long sound_index, const s_sound_permutation_dialogue_info *info, short index)
 {

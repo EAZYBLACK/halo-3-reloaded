@@ -559,23 +559,23 @@ extern "C" void rasterizer_render_targets_update_tiling_settings(void)
         const s_rasterizer_tiling_settings *authored = &k_rasterizer_render_targets_tiling_settings[configuration];
         s_rasterizer_tiling_settings *scaled = &g_rasterizer_render_targets_scaled_tiling_settings[configuration];
         *scaled = *authored;
-        scaled->width = rasterizer_render_targets_scale_length(authored->width, width, 1152);
-        scaled->height = rasterizer_render_targets_scale_length(authored->height, height, 640);
-        scaled->resolve_width = rasterizer_render_targets_scale_length(authored->resolve_width, width, 1152);
-        scaled->resolve_height = rasterizer_render_targets_scale_length(authored->resolve_height, height, 640);
-        for (long tile = 0; tile < (long)NUMBEROF(scaled->tile_rects); tile++)
+        scaled->k_render_resolution_x = rasterizer_render_targets_scale_length(authored->k_render_resolution_x, width, 1152);
+        scaled->k_render_resolution_y = rasterizer_render_targets_scale_length(authored->k_render_resolution_y, height, 640);
+        scaled->k_tiling_resolution_x = rasterizer_render_targets_scale_length(authored->k_tiling_resolution_x, width, 1152);
+        scaled->k_tiling_resolution_y = rasterizer_render_targets_scale_length(authored->k_tiling_resolution_y, height, 640);
+        for (long tile = 0; tile < (long)NUMBEROF(scaled->k_tiling_rectangles); tile++)
         {
-            D3DRECT *rect = &scaled->tile_rects[tile];
-            rect->x1 = rasterizer_render_targets_scale_length(authored->tile_rects[tile].x1, width, 1152);
-            rect->y1 = rasterizer_render_targets_scale_length(authored->tile_rects[tile].y1, height, 640);
-            rect->x2 = rasterizer_render_targets_scale_length(authored->tile_rects[tile].x2, width, 1152);
-            rect->y2 = rasterizer_render_targets_scale_length(authored->tile_rects[tile].y2, height, 640);
-            if (tile < scaled->tile_count)
+            D3DRECT *rect = &scaled->k_tiling_rectangles[tile];
+            rect->x1 = rasterizer_render_targets_scale_length(authored->k_tiling_rectangles[tile].x1, width, 1152);
+            rect->y1 = rasterizer_render_targets_scale_length(authored->k_tiling_rectangles[tile].y1, height, 640);
+            rect->x2 = rasterizer_render_targets_scale_length(authored->k_tiling_rectangles[tile].x2, width, 1152);
+            rect->y2 = rasterizer_render_targets_scale_length(authored->k_tiling_rectangles[tile].y2, height, 640);
+            if (tile < scaled->k_tile_count)
             {
-                if (rect->x2 - rect->x1 > scaled->resolve_width)
-                    scaled->resolve_width = rect->x2 - rect->x1;
-                if (rect->y2 - rect->y1 > scaled->resolve_height)
-                    scaled->resolve_height = rect->y2 - rect->y1;
+                if (rect->x2 - rect->x1 > scaled->k_tiling_resolution_x)
+                    scaled->k_tiling_resolution_x = rect->x2 - rect->x1;
+                if (rect->y2 - rect->y1 > scaled->k_tiling_resolution_y)
+                    scaled->k_tiling_resolution_y = rect->y2 - rect->y1;
             }
         }
     }
@@ -785,11 +785,11 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
     if (flags & 2)
     {
         const s_rasterizer_tiling_settings *tiling_settings = rasterizer_xenon_main_get_tiling_settings(0, tiling_configuration);
-        description->surface_width = tiling_settings->resolve_width;
-        description->surface_height = tiling_settings->resolve_height;
-        description->width = tiling_settings->width;
-        description->height = tiling_settings->height;
-        description->multisample = tiling_settings->multisample;
+        description->surface_width = tiling_settings->k_tiling_resolution_x;
+        description->surface_height = tiling_settings->k_tiling_resolution_y;
+        description->width = tiling_settings->k_render_resolution_x;
+        description->height = tiling_settings->k_render_resolution_y;
+        description->multisample = tiling_settings->k_multisample_type;
         if (!(flags & 4))
         {
             description->width = description->surface_width;

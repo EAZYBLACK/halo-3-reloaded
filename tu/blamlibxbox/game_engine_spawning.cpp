@@ -206,10 +206,10 @@ long game_engine_find_best_player_respawn_object_index(long player_index, bool)
         s_object_header *header = object_header_get(object_index);
         s_multiplayer_object_properties *multiplayer =
             (s_multiplayer_object_properties *)((char *)header->datum + header->datum->multiplayer_properties.offset);
-        const bool &unbounded = multiplayer->object_type == _multiplayer_object_type_spawn_point && (_rotl(multiplayer->flags.get_unsafe(), 31) & 1) != 0;
+        const bool &unbounded = multiplayer->type == _multiplayer_object_type_spawn_point && (_rotl(multiplayer->flags.get_unsafe(), 31) & 1) != 0;
         object_get_origin(object_index, &origin);
         scores[i] = game_engine_calculate_cumulative_spawn_location_weight(&origin, flag, unbounded,
-          multiplayer->initial_spawn_weight, multiplayer->spawn_weight_adjustment, &collection);
+          multiplayer->respawn_weight, multiplayer->respawn_weight_randomness, &collection);
         order[i] = i;
       }
     } else {
@@ -254,7 +254,7 @@ static __forceinline void game_engine_spawning_add_starting_weapon(long unit_ind
   {
     object_placement_data placement;
     object_placement_data_new(&placement, definition_index, -1, 0);
-    placement.model_variant_index = 0;
+    placement.variant_name = 0;
     long weapon_index = object_new(&placement);
     if (weapon_index != -1)
     {

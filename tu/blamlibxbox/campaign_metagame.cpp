@@ -140,8 +140,8 @@ static __forceinline s_campaign_metagame_definition *campaign_metagame_scale_blo
 {
   s_campaign_metagame_definition *block = 0;
   s_game_globals *globals = global_game_globals;
-  if (globals && globals->campaign_metagame.s_tag_block::count == 1)
-    block = (s_campaign_metagame_definition *)globals->campaign_metagame.address;
+  if (globals && globals->campaign_metagame_block.s_tag_block::count == 1)
+    block = (s_campaign_metagame_definition *)globals->campaign_metagame_block.address;
   return block;
 }
 
@@ -225,7 +225,7 @@ static void campaign_metagame_check_for_vidmaster_alpha_achievement(long control
         return;
     if (!g_network_configuration.campaign_four_player_achievement_enabled)
         return;
-    if (!(tls_game_globals()->options.primary_skulls & 1))
+    if (!(tls_game_globals()->options.campaign_active_primary_skulls & 1))
         return;
     long riding_player_count = 0;
     c_player_in_game_iterator iterator;
@@ -289,13 +289,13 @@ void campaign_metagame_award_secondary_skull(long object_index, short p1)
         return;
 
     c_player_profile_interface *profile = controller_get((e_controller_index)controller_index)->get_player_profile_interface();
-    int old_flags = profile->campaign.awarded_secondary_skull_bitvector;
+    int old_flags = profile->m_campaign.awarded_secondary_skull_bitvector;
     short p1_short = (short)p1;
     if (p1_short >= 0 && p1_short < 5) {
         int new_flags = (1 << p1_short) | old_flags;
         if (new_flags != old_flags) {
             profile->dirty_or(old_flags - new_flags);
-            profile->campaign.awarded_secondary_skull_bitvector = new_flags;
+            profile->m_campaign.awarded_secondary_skull_bitvector = new_flags;
         }
     }
 }
@@ -320,13 +320,13 @@ void campaign_metagame_award_primary_skull(long object_index, short p1)
         return;
 
     c_player_profile_interface *profile = controller_get((e_controller_index)controller_index)->get_player_profile_interface();
-    int old_flags = profile->campaign.awarded_primary_skull_bitvector;
+    int old_flags = profile->m_campaign.awarded_primary_skull_bitvector;
     short p1_short = (short)p1;
     if (p1_short >= 0 && p1_short < 9) {
         int new_flags = (1 << p1_short) | old_flags;
         if (new_flags != old_flags) {
             profile->dirty_or(old_flags - new_flags);
-            profile->campaign.awarded_primary_skull_bitvector = new_flags;
+            profile->m_campaign.awarded_primary_skull_bitvector = new_flags;
         }
         long achievements[9] = { 22, 23, 24, 25, 26, 27, 28, 29, 30 };
         game_grant_achievement_to_local_player((e_controller_index)controller_index, (e_achievement)achievements[p1_short], false);
@@ -412,8 +412,8 @@ float campaign_metagame_get_time_multiplier(long ticks, float *time)
   if (time)
     *time = -1.0f;
   scenario *scenario = global_scenario;
-  if (scenario->time_curve.count && !tls_game_globals()->options.campaign_insertion_point) {
-    s_campaign_metagame_time_curve *curve = (s_campaign_metagame_time_curve *)scenario->time_curve.address;
+  if (scenario->campaign_metagame_scenario_block.count && !tls_game_globals()->options.campaign_insertion_point) {
+    s_campaign_metagame_time_curve *curve = (s_campaign_metagame_time_curve *)scenario->campaign_metagame_scenario_block.address;
     if (curve && curve->completion_bonus_block.s_tag_block::count) {
       for (long i = 0; i < curve->completion_bonus_block.s_tag_block::count; i++) {
         s_campaign_metagame_time_entry *entries = (s_campaign_metagame_time_entry *)curve->completion_bonus_block.address;
@@ -445,8 +445,8 @@ extern "C" void campaign_metagame_notify_reverting(void)
     if ((g_campaing_metagame_globals->flags & 1) != 0) return;
     metagame_definitions = global_game_globals;
     if (!metagame_definitions) return;
-    if (metagame_definitions->campaign_metagame.s_tag_block::count != 1) return;
-    kill_config = (s_campaign_metagame_definition *)metagame_definitions->campaign_metagame.address;
+    if (metagame_definitions->campaign_metagame_block.s_tag_block::count != 1) return;
+    kill_config = (s_campaign_metagame_definition *)metagame_definitions->campaign_metagame_block.address;
     if (!kill_config) return;
     metagame_iterator.m_iterator.absolute_index = -1;
     metagame_iterator.m_iterator.index = -1;
@@ -477,7 +477,7 @@ extern "C" void campaign_metagame_notify_reverting_finished(void)
 {
     if (tls_game_globals()->options.game_mode == 1 && (g_campaing_metagame_globals->flags & 1) == 0) {
         s_game_globals *game_globals = global_game_globals;
-        if (game_globals && game_globals->campaign_metagame.s_tag_block::count == 1 && game_globals->campaign_metagame.address != 0) {
+        if (game_globals && game_globals->campaign_metagame_block.s_tag_block::count == 1 && game_globals->campaign_metagame_block.address != 0) {
             c_data_iterator<player_datum> iterator;
             iterator.m_iterator.absolute_index = -1;
             iterator.m_iterator.index = -1;
@@ -515,7 +515,7 @@ float campaign_metagame_get_player_count_scale(void)
 
 static __forceinline unsigned char campaign_metagame_skull_is_active_primary(int skull)
 {
-  int skulls = tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.primary_skulls : 0;
+  int skulls = tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.campaign_active_primary_skulls : 0;
   bool result = false;
   if (!skull_out_of_range(skull, 9))
     result = (((1 << skull) & skulls) != 0);
@@ -524,7 +524,7 @@ static __forceinline unsigned char campaign_metagame_skull_is_active_primary(int
 
 static __forceinline unsigned char campaign_metagame_skull_is_active_secondary(int skull)
 {
-  int skulls = tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.secondary_skulls : 0;
+  int skulls = tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.campaign_active_secondary_skulls : 0;
   bool result = false;
   if (!skull_out_of_range(skull, 5))
     result = (((1 << skull) & skulls) != 0);
@@ -579,8 +579,8 @@ extern "C" void campaign_metagame_award_score_achievements(void)
         int amount = 0;
         long value = -1;
         scenario *current_scenario = global_scenario;
-        if (current_scenario->time_curve.count != 0 && current_scenario->time_curve.address != 0)
-            amount = (int)((s_campaign_metagame_time_curve *)current_scenario->time_curve.address)->achievement_threshold;
+        if (current_scenario->campaign_metagame_scenario_block.count != 0 && current_scenario->campaign_metagame_scenario_block.address != 0)
+            amount = (int)((s_campaign_metagame_time_curve *)current_scenario->campaign_metagame_scenario_block.address)->achievement_threshold;
         if (g->options.map_id != -1) {
             long table[11];
             table[0] = -1;
@@ -833,7 +833,7 @@ extern "C" bool parse_xml_skulls(long unused, wchar_t *buffer, unsigned long buf
 {
     bool result = false;
     if (tls_game_globals()->options.game_mode == 1) {
-        long skulls = tls_game_globals()->options.primary_skulls;
+        long skulls = tls_game_globals()->options.campaign_active_primary_skulls;
         c_static_wchar_string<256> string;
         short count = 0;
         for (short skull = 0; skull < 9; skull++) {
@@ -1081,14 +1081,14 @@ static __forceinline int campaign_metagame_progress_out_of_range(long index, lon
 }
 static __forceinline bool campaign_metagame_progress_controller_active(const c_controller_interface *controller)
 {
-    return ((const c_controller_interface *)controller)->is_signed_in_to_machine() || (_rotl((unsigned short)controller->flags.m_storage, 30) & 1) != 0;
+    return ((const c_controller_interface *)controller)->is_signed_in_to_machine() || (_rotl((unsigned short)controller->m_state_flags.m_storage, 30) & 1) != 0;
 }
 static __forceinline bool campaign_metagame_progress_test(const c_player_profile_interface *profile, long table, long level, long difficulty)
 {
     bool result = false;
-    if ((level == -1 || level >= 0 && level < sizeof(profile->campaign.map_difficulties_completed[table])) &&
+    if ((level == -1 || level >= 0 && level < sizeof(profile->m_campaign.map_difficulties_completed[table])) &&
         !campaign_metagame_progress_out_of_range(difficulty, 4))
-        result = level != -1 ? (profile->campaign.map_difficulties_completed[table][level] & (1 << difficulty)) != 0 : false;
+        result = level != -1 ? (profile->m_campaign.map_difficulties_completed[table][level] & (1 << difficulty)) != 0 : false;
     return result;
 }
 static __forceinline void campaign_metagame_progress_or(unsigned long *bits, unsigned long bit)

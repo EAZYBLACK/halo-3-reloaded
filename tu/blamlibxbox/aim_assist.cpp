@@ -330,8 +330,8 @@ long find_aim_assist_targets(const aim_assist_parameters *parameters, s_cluster_
     const real_vector3d *direction, long object_index, e_game_team team, long flag, c_static_array<s_aim_assist_target, 64> &targets)
 {
     long target_count=0;
-    float range=MAX(parameters->autoaim_range,MAX(parameters->secondary_autoaim_range,parameters->magnetism_range));
-    float angle=MAX(parameters->autoaim_angle,MAX(parameters->secondary_autoaim_angle,parameters->magnetism_angle));
+    float range=MAX(parameters->primary_autoaim_distance,MAX(parameters->secondary_autoaim_distance,parameters->magnetism_distance));
+    float angle=MAX(parameters->primary_autoaim_angle,MAX(parameters->secondary_autoaim_angle,parameters->magnetism_angle));
     if (range>0.0f && angle>0.0f)
     {
         float angle_sine=(float)sin(angle);
@@ -484,7 +484,7 @@ bool aim_assist_evaluate_target(const aim_assist_parameters *parameters, float s
         unsigned long weapon_flags = parameters->weapon_flags;
         if ((weapon_flags & (1 << 3)) || (weapon_flags & (1 << 5))) {
             if (target->flags & 1) {
-                float tracking_range = target->lock_on_distance != 0.0f ? target->lock_on_distance : parameters->tracking_range;
+                float tracking_range = target->lock_on_distance != 0.0f ? target->lock_on_distance : parameters->lock_on_distance;
                 if (tracking_range < target->distance)
                     eligible = false;
             } else if (!(weapon_flags & (1 << 5))) {
@@ -492,7 +492,7 @@ bool aim_assist_evaluate_target(const aim_assist_parameters *parameters, float s
             }
         }
         if (target->flags & 2) {
-            float tracking_range = target->lock_on_distance != 0.0f ? target->lock_on_distance : parameters->tracking_range;
+            float tracking_range = target->lock_on_distance != 0.0f ? target->lock_on_distance : parameters->lock_on_distance;
             if (tracking_range < target->distance)
                 target->flags &= ~2;
         }
@@ -502,18 +502,18 @@ bool aim_assist_evaluate_target(const aim_assist_parameters *parameters, float s
             float distance = target->distance;
             float angle = target->angle;
             target->primary_autoaim_level = compute_composite_attenuation(
-                angle, parameters->autoaim_angle, distance, parameters->autoaim_falloff_range, parameters->autoaim_range);
+                angle, parameters->primary_autoaim_angle, distance, parameters->primary_autoaim_falloff_distance, parameters->primary_autoaim_distance);
             target->secondary_autoaim_level = compute_composite_attenuation(angle, parameters->secondary_autoaim_angle, distance,
-                parameters->secondary_autoaim_falloff_range, parameters->secondary_autoaim_range);
+                parameters->secondary_autoaim_falloff_distance, parameters->secondary_autoaim_distance);
             target->magnetism_level = compute_composite_attenuation(angle, parameters->magnetism_angle, distance,
-                                         parameters->magnetism_falloff_range, parameters->magnetism_range) *
+                                         parameters->magnetism_falloff_distance, parameters->magnetism_distance) *
                 strength;
             if (target->primary_autoaim_level == 0.0f && target->secondary_autoaim_level == 0.0f && target->magnetism_level == 0.0f)
                 return false;
         } else {
             float score = compute_composite_attenuation(
-                target->angle, parameters->autoaim_angle, target->distance, parameters->autoaim_falloff_range,
-    parameters->autoaim_range);
+                target->angle, parameters->primary_autoaim_angle, target->distance, parameters->primary_autoaim_falloff_distance,
+    parameters->primary_autoaim_distance);
             target->primary_autoaim_level = 0.0f;
             target->secondary_autoaim_level = 0.0f;
             target->magnetism_level = 0.0f;
@@ -604,7 +604,7 @@ bool aim_assist_clear_line_of_sight(const real_point3d *source_point, const real
         long shooter_havok_index = shooter_object_index == -1 ? -1 : object_get(shooter_object_index)->havok_component_index;
         long destination_havok_index = destination_object_index == -1 ? -1 : object_get(destination_object_index)->havok_component_index;
         s_havok_ray_test ray_test;
-        ray_test.start = *source_point;
+        ray_test.start_point = *source_point;
         vector_from_points3d(source_point, destination_point, &ray_test.vector);
         return !havok_ray_cast(&ray_test, _havok_group_bipeds, shooter_havok_index, destination_havok_index);
     }
@@ -925,17 +925,17 @@ bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_fla
     float magnification = weapon_get_zoom_magnification(primary_weapon_index, zoom_level);
     float autoaim_angle = definition->autoaim_angle;
     float inverse_magnification = 1.0f / magnification;
-    parameters->autoaim_angle = autoaim_angle * inverse_magnification;
-    parameters->autoaim_range = definition->primary_autoaim_distance * magnification;
-    parameters->autoaim_falloff_range = definition->primary_autoaim_falloff_distance * magnification;
+    parameters->primary_autoaim_angle = autoaim_angle * inverse_magnification;
+    parameters->primary_autoaim_distance = definition->primary_autoaim_distance * magnification;
+    parameters->primary_autoaim_falloff_distance = definition->primary_autoaim_falloff_distance * magnification;
     parameters->magnetism_angle = definition->magnetism_angle * inverse_magnification;
-    parameters->magnetism_range = definition->magnetism_distance * magnification;
-    parameters->magnetism_falloff_range = definition->magnetism_falloff_distance * magnification;
+    parameters->magnetism_distance = definition->magnetism_distance * magnification;
+    parameters->magnetism_falloff_distance = definition->magnetism_falloff_distance * magnification;
     if ((definition->secondary_flags & 1) != 0 && magnification == 1.0f)
     {
         parameters->magnetism_angle = 0.0f;
-        parameters->magnetism_range = 0.0f;
-        parameters->magnetism_falloff_range = 0.0f;
+        parameters->magnetism_distance = 0.0f;
+        parameters->magnetism_falloff_distance = 0.0f;
     }
     float deviation_angle = definition->deviation_angle;
     if (!flags_test(definition->flags, 31))
@@ -947,16 +947,16 @@ bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_fla
         parameters->weapon_flags &= ~0x40;
     if (flags.test(_aim_assist_compute_only_for_target_lead_vector_bit))
     {
-        parameters->autoaim_angle = 0.17453292f;
-        parameters->autoaim_range = MAX(parameters->autoaim_range, 1000.0f);
-        parameters->autoaim_falloff_range = 0.0f;
+        parameters->primary_autoaim_angle = 0.17453292f;
+        parameters->primary_autoaim_distance = MAX(parameters->primary_autoaim_distance, 1000.0f);
+        parameters->primary_autoaim_falloff_distance = 0.0f;
     }
     if (aim_assist_weapon_is_looking_for_tracking_target(primary_weapon_index))
     {
         if (definition->tracking_type == 1)
         {
             parameters->weapon_flags |= 0x20;
-            parameters->tracking_range = parameters->autoaim_range;
+            parameters->lock_on_distance = parameters->primary_autoaim_distance;
         }
     }
     else if (weapon_is_tracking(primary_weapon_index))
@@ -965,12 +965,12 @@ bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_fla
         if (tracking_type == 1)
         {
             parameters->weapon_flags |= 8;
-            parameters->tracking_range = parameters->autoaim_range;
+            parameters->lock_on_distance = parameters->primary_autoaim_distance;
         }
         else if (tracking_type == 2)
         {
             parameters->weapon_flags |= 0x10;
-            parameters->tracking_range = parameters->autoaim_range;
+            parameters->lock_on_distance = parameters->primary_autoaim_distance;
         }
     }
     unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
@@ -982,19 +982,19 @@ bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_fla
         float secondary_magnification = weapon_get_zoom_magnification(secondary_weapon_index, zoom_level);
         float secondary_inverse_magnification = 1.0f / secondary_magnification;
         parameters->secondary_autoaim_angle = secondary_definition->autoaim_angle;
-        parameters->secondary_autoaim_range = secondary_definition->primary_autoaim_distance;
-        parameters->secondary_autoaim_falloff_range = secondary_definition->primary_autoaim_falloff_distance;
+        parameters->secondary_autoaim_distance = secondary_definition->primary_autoaim_distance;
+        parameters->secondary_autoaim_falloff_distance = secondary_definition->primary_autoaim_falloff_distance;
         parameters->magnetism_angle = MAX(parameters->magnetism_angle,
     secondary_definition->magnetism_angle * secondary_inverse_magnification);
-        parameters->magnetism_range = MAX(parameters->magnetism_range,
+        parameters->magnetism_distance = MAX(parameters->magnetism_distance,
     secondary_definition->magnetism_distance * secondary_magnification);
-        parameters->magnetism_falloff_range = MAX(parameters->magnetism_falloff_range,
+        parameters->magnetism_falloff_distance = MAX(parameters->magnetism_falloff_distance,
     secondary_definition->magnetism_falloff_distance * secondary_magnification);
         if ((secondary_definition->secondary_flags & 1) != 0 && secondary_magnification == 1.0f)
         {
             parameters->magnetism_angle = 0.0f;
-            parameters->magnetism_range = 0.0f;
-            parameters->magnetism_falloff_range = 0.0f;
+            parameters->magnetism_distance = 0.0f;
+            parameters->magnetism_falloff_distance = 0.0f;
         }
         if (flags_test(secondary_definition->flags, 31))
             parameters->deviation_angle = secondary_definition->deviation_angle * secondary_inverse_magnification;
@@ -1246,8 +1246,8 @@ bool player_aim_projectile(long player_index, const s_aim_assist_targeting_resul
         }
         if (valid)
         {
-            player->last_shot_at_object_index = best_target_index;
-            player->last_shot_at_time = inl_game_time_get();
+            player->aim_assist_object_index = best_target_index;
+            player->aim_assist_timestamp = inl_game_time_get();
         }
     }
     return valid;
@@ -1502,7 +1502,7 @@ static __forceinline short user_zoom_level(long user_index)
 {
     short zoom_level = -1;
     if (user_index != -1)
-        zoom_level = player_control_globals->states[user_index].action.zoom;
+        zoom_level = player_control_globals->output_state[user_index].action.zoom;
     return zoom_level;
 }
 static __forceinline long aim_assist_crosshair_player_index(long user_index)
@@ -1516,7 +1516,7 @@ static __forceinline long aim_assist_crosshair_player_index(long user_index)
 static __forceinline void aim_assist_player_control_get_aiming_vector(long user_index, real_vector3d *aiming_vector)
 {
     player_build_aiming_vector_from_facing(aim_assist_crosshair_player_index(user_index),
-        &player_control_globals->states[user_index].action.look, aiming_vector);
+        &player_control_globals->output_state[user_index].action.look, aiming_vector);
 }
 
 

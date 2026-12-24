@@ -40,7 +40,7 @@ bool actor_is_leader(long actor_index, long leader_index)
         squad_datum *member_squad = datum_get<squad_datum>(tls_squad_data(), leader->squad_index);
         if (::squad_valid_task(leader_squad) &&
             ::squad_get_task(leader_squad) == ::squad_get_task(member_squad) &&
-            objective_get_task_record(leader_squad->objective, leader_squad->task)->leader == leader_index)
+            objective_get_task_record(leader_squad->objective_index, leader_squad->task_index)->leader == leader_index)
             result = true;
     }
     return result;

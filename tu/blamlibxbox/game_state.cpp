@@ -501,7 +501,7 @@ void game_state_save()
 void game_state_prepare_for_revert()
 {
     if (!game_is_cooperative()
-        && (tls_game_globals()->options.primary_skulls & 1u) != 0
+        && (tls_game_globals()->options.campaign_active_primary_skulls & 1u) != 0
         && game_state_should_autosave_checkpoint())
     {
         game_state_delete_campaign_session_autosave(&tls_game_globals()->options);
@@ -762,9 +762,9 @@ bool game_state_header_matches_current_network_session_settings(const game_state
             {
                 if ((short)cheater_result == header->game_options.campaign_insertion_point)
                 {
-                    if (field_result == header->game_options.primary_skulls)
+                    if (field_result == header->game_options.campaign_active_primary_skulls)
                     {
-                        if (precache_result == header->game_options.secondary_skulls)
+                        if (precache_result == header->game_options.campaign_active_secondary_skulls)
                         {
                             result = true;
                         }
@@ -876,7 +876,7 @@ extern "C" unsigned char game_state_compressor_game_state_decompress_buffer(s_ga
         loaded &= game_state_security_verify_signature_internal(0, false);
         game_globals_storage *game = tls_game_globals();
         bool in_progress = false;
-        if (game && game->in_progress && !game->initializing && game->map_active)
+        if (game && game->game_in_progress && !game->initializing && game->map_active)
             in_progress = true;
         if (in_progress && game_is_playback() && game->options.game_mode == 2)
             saved_film_history_notify_initial_gamestate_loaded();
@@ -1629,13 +1629,13 @@ static void game_state_replace_machine(s_machine_identifier *machine, const s_ma
 static void game_state_move_solo_options(game_options *options, const game_player_options *from, const game_player_options *to)
 {
     for (long i = 0; i < 16; i++) {
-        game_state_replace_machine(&options->machines[i], &from->machine_identifier, &to->machine_identifier);
+        game_state_replace_machine(&options->machines.machines[i], &from->machine_identifier, &to->machine_identifier);
         if (options->players[i].valid) {
             game_state_replace_machine(&options->players[i].machine_identifier, &from->machine_identifier, &to->machine_identifier);
             options->players[i].player_identifier = to->player_identifier;
         }
     }
-    game_state_replace_machine(&options->local_machine, &from->machine_identifier, &to->machine_identifier);
+    game_state_replace_machine(&options->machines.local_machine, &from->machine_identifier, &to->machine_identifier);
 }
 
 static void game_state_move_solo_save_to_player(const game_player_options *local_player)
@@ -1799,7 +1799,7 @@ extern "C" void game_state_process_pending_changes()
                         if (in_range) {
                             session_is_established = true;
                             bool membership_has_local_leader = false;
-                            if (session->m_session_membership.m_current_membership.update_number != -1)
+                            if (session->m_session_membership.m_shared_network_membership.update_number != -1)
                                 membership_has_local_leader = session->m_session_membership.local_peer_index()
                                     == session->m_session_membership.leader_peer_index();
                             local_peer_is_leader = membership_has_local_leader;

@@ -1105,7 +1105,7 @@ bool c_start_menu_settings::handle_list_item_chosen(
         if (menu)
         {
             menu->load_pane(PORT_SETTINGS_PANE_ID + port_settings_kbm_category(), false, _screen_transition_custom0,
-                -1, -1, m_translation, m_rotation);
+                -1, -1, m_appearance_camera_zoom, m_appearance_camera_yaw);
             item->start_animation_at_time(_animation_state_custom0, (unsigned long)-1, true);
         }
         return true;
@@ -1239,7 +1239,7 @@ void c_start_menu_settings_appearance::set_service_tag(e_controller_index contro
 
 static __forceinline bool start_menu_settings_unsigned_in_user(const c_controller_interface *controller)
 {
-    return (_rotl(controller->flags, 30) & 1) != 0;
+    return (_rotl(controller->m_state_flags, 30) & 1) != 0;
 }
 
 // @address 0x4d2330 ?handle_list_item_chosen@c_start_menu_settings_appearance@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z

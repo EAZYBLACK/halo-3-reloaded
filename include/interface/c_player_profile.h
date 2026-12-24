@@ -167,16 +167,16 @@ struct s_player_profile_camera_settings
 class c_player_profile_interface { public:
     c_player_profile_interface();
 
-    unsigned int flags;
-    long profile_read_retry_count;
-    long profile_read_retry_time;
-    int controller_index;
-    unsigned char unknown_byte_10;
-    s_player_profile_controls controls;
-    s_player_profile_camera_settings camera;
-    s_player_profile_campaign campaign;
-    s_player_profile_last_played last_played;
-    s_player_profile_customization customization;
+    unsigned int m_flags;
+    long m_settings_read_retry_count;
+    long m_next_settings_read_retry_time_milliseconds;
+    int m_controller_index;
+    unsigned char m_achievements_report_as_obtained;
+    s_player_profile_controls m_controls;
+    s_player_profile_camera_settings m_camera;
+    s_player_profile_campaign m_campaign;
+    s_player_profile_last_played m_multiplayer;
+    s_player_profile_customization m_appearance;
     s_player_profile_voice_settings voice;
     // TU2 (12070): two values saved after the per-playlist ranks (XPROFILE_TITLE_SPECIFIC2 0x108/0x10c).
     long last_shown_popup_message_index_halo3;
@@ -184,10 +184,10 @@ class c_player_profile_interface { public:
     bool film_auto_save_campaign;   // TU2 0x218; the name keeps the TU0 offset
     bool film_auto_save_multiplayer;
     bool film_auto_save_editor;
-    long gamer_region;
-    long gamer_zone;
-    s_player_training_profile_data training_data;
-    c_string_verify_task m_verify_task;
+    long m_gamer_region;
+    long m_gamer_zone;
+    s_player_training_profile_data m_training_data;
+    c_string_verify_task m_string_verify_task;
 
     void set_controller_look_inverted(bool enabled, bool dirty);
     void set_controller_crouch_lock_enabled(bool enabled, bool dirty);
@@ -212,15 +212,15 @@ class c_player_profile_interface { public:
     __forceinline bool get_map_completed_at_difficulty_level_inline(long table, long level, e_campaign_difficulty_level difficulty) const
     {
         bool result = false;
-        if ((level == -1 || level >= 0 && level < sizeof(campaign.map_difficulties_completed[table])) && difficulty >= 0 && difficulty < 4)
-            result = level != -1 ? (campaign.map_difficulties_completed[table][level] & (1 << difficulty)) != 0 : false;
+        if ((level == -1 || level >= 0 && level < sizeof(m_campaign.map_difficulties_completed[table])) && difficulty >= 0 && difficulty < 4)
+            result = level != -1 ? (m_campaign.map_difficulties_completed[table][level] & (1 << difficulty)) != 0 : false;
         return result;
     }
     __forceinline long get_skulls_found_count() const
     {
         long count = 0;
-        long primary = campaign.awarded_primary_skull_bitvector;
-        long secondary = campaign.awarded_secondary_skull_bitvector;
+        long primary = m_campaign.awarded_primary_skull_bitvector;
+        long secondary = m_campaign.awarded_secondary_skull_bitvector;
         for (long skull = 0; skull < 32; skull++) {
             if (primary & (1 << skull))
                 count++;
@@ -230,42 +230,42 @@ class c_player_profile_interface { public:
         return count;
     }
 
-    bool get_controller_look_inverted() const { return (flags & 1) != 0; }
-    bool get_controller_auto_center_look() const { return (flags & 4) != 0; }
-    bool get_controller_crouch_lock_enabled() const { return (flags & 8) != 0; }
-    bool get_female_voice_enabled() const { return (flags & 16) != 0; }
+    bool get_controller_look_inverted() const { return (m_flags & 1) != 0; }
+    bool get_controller_auto_center_look() const { return (m_flags & 4) != 0; }
+    bool get_controller_crouch_lock_enabled() const { return (m_flags & 8) != 0; }
+    bool get_female_voice_enabled() const { return (m_flags & 16) != 0; }
     // match: 0x222868: player_control inlines this; a direct controls read swaps the operands of its fmuls at +0x5d8.
     e_button_presets get_button_preset() const
     {
-        const s_player_profile_controls *profile_controls = &controls;
+        const s_player_profile_controls *profile_controls = &m_controls;
         return profile_controls->button_preset;
     }
-    e_joystick_presets get_joystick_preset() const { return controls.joystick_preset; }
-    e_campaign_difficulty_level get_campaign_difficulty() const { return campaign.current_difficulty; }
-    e_experience_milestone get_spartan_program_best_milestone() const { return last_played.spartan_program_best_milestone; }
-    e_player_color_index get_primary_change_color() const { return customization.primary_change_color; }
-    e_player_color_index get_secondary_change_color() const { return customization.secondary_change_color; }
-    e_player_color_index get_tertiary_change_color() const { return customization.tertiary_change_color; }
-    bool get_service_tag_failed_verification() const { return customization.service_tag_failed_verification; }
-    bool get_controller_vibration_enabled() const { return (flags & 2) == 0; }
-    e_controller_index get_controller_index() const { return (e_controller_index)controller_index; }
-    short get_last_campaign_played_absolute_index() const { return campaign.last_campaign_played_absolute_index; }
-    short get_last_campaign_map_played_absolute_index() const { return campaign.last_campaign_map_played_absolute_index; }
-    unsigned short get_last_network_game_hopper_played() const { return last_played.last_hopper_identifier; }
+    e_joystick_presets get_joystick_preset() const { return m_controls.joystick_preset; }
+    e_campaign_difficulty_level get_campaign_difficulty() const { return m_campaign.current_difficulty; }
+    e_experience_milestone get_spartan_program_best_milestone() const { return m_multiplayer.spartan_program_best_milestone; }
+    e_player_color_index get_primary_change_color() const { return m_appearance.primary_change_color; }
+    e_player_color_index get_secondary_change_color() const { return m_appearance.secondary_change_color; }
+    e_player_color_index get_tertiary_change_color() const { return m_appearance.tertiary_change_color; }
+    bool get_service_tag_failed_verification() const { return m_appearance.service_tag_failed_verification; }
+    bool get_controller_vibration_enabled() const { return (m_flags & 2) == 0; }
+    e_controller_index get_controller_index() const { return (e_controller_index)m_controller_index; }
+    short get_last_campaign_played_absolute_index() const { return m_campaign.last_campaign_played_absolute_index; }
+    short get_last_campaign_map_played_absolute_index() const { return m_campaign.last_campaign_map_played_absolute_index; }
+    unsigned short get_last_network_game_hopper_played() const { return m_multiplayer.last_hopper_identifier; }
     void set_last_campaign_played_time(e_campaign_game_mode mode, unsigned __int64 time, bool dirty)
     {
-        if (mode >= 0 && mode < sizeof(campaign.last_campaign_played_time) / sizeof(campaign.last_campaign_played_time[0]))
+        if (mode >= 0 && mode < sizeof(m_campaign.last_campaign_played_time) / sizeof(m_campaign.last_campaign_played_time[0]))
         {
-            dirty_or(dirty && campaign.last_campaign_played_time[mode] != get_last_campaign_played_time(mode));
-            campaign.last_campaign_played_time[mode] = time;
+            dirty_or(dirty && m_campaign.last_campaign_played_time[mode] != get_last_campaign_played_time(mode));
+            m_campaign.last_campaign_played_time[mode] = time;
         }
     }
-    unsigned __int64 get_last_campaign_played_time(e_campaign_game_mode mode) const { return campaign.last_campaign_played_time[mode]; }
+    unsigned __int64 get_last_campaign_played_time(e_campaign_game_mode mode) const { return m_campaign.last_campaign_played_time[mode]; }
     __forceinline bool player_campaign_progress_test_map(short index) const
     {
         bool enabled = false;
         if (index >= 0 && index < 32)
-            enabled = ((1 << (index & 31)) & campaign.map_flags[index >> 5]) != 0;
+            enabled = ((1 << (index & 31)) & m_campaign.map_flags[index >> 5]) != 0;
         return enabled;
     }
     // match: 0x4bd5c8: inline twin of the placed out-of-line getter (difficulty unchecked).
@@ -275,7 +275,7 @@ class c_player_profile_interface { public:
         if (map >= 0 && map < 32)
         {
             long bit = map * 4 + insertion_point;
-            reached = (campaign.insertion_point_flags[bit >> 5] & (1 << (bit & 31))) != 0;
+            reached = (m_campaign.insertion_point_flags[bit >> 5] & (1 << (bit & 31))) != 0;
         }
         return reached;
     }
@@ -283,13 +283,13 @@ class c_player_profile_interface { public:
     {
         if (game_engine && variant_index)
         {
-            *game_engine = last_played.last_variant_type;
-            *variant_index = last_played.last_variant_checksum;
+            *game_engine = m_multiplayer.last_variant_type;
+            *variant_index = m_multiplayer.last_variant_checksum;
         }
     }
     __forceinline long get_player_model_choice() const
     {
-        long choice = customization.player_model_choice;
+        long choice = m_appearance.player_model_choice;
         if ((unsigned long)choice >= 2)
             choice = 0;
         return choice;
@@ -298,58 +298,58 @@ class c_player_profile_interface { public:
     __forceinline long get_model_customization_selection_inline(long model, long part) const
     {
         if (model >= 0 && (unsigned long)model < 2 && part >= 0 && (unsigned long)part < 4)
-            return customization.model_area_selections[model][part];
+            return m_appearance.model_area_selections[model][part];
         else
             return 0;
     }
-    const wchar_t *get_desired_service_tag() const { return customization.desired_service_tag; }
-    const wchar_t *get_service_tag_validated() const { return customization.service_tag; }
-    short get_campaign_terminal_read_level1_bitvector() const { return campaign.terminals_read_level1_bitvector; }
-    short get_campaign_terminal_read_level2_bitvector() const { return campaign.terminals_read_level2_bitvector; }
-    bool get_async_io_busy() const { return (flags & 0x100) != 0; }
-    bool get_unsafe_to_save() const { return (flags & 0x400) != 0; }
-    bool get_title_specific_settings_previously_retrieved() const { return (flags & 0x200) != 0; }
-    void mark_for_update_from_storage() { flags |= 0x40; }
+    const wchar_t *get_desired_service_tag() const { return m_appearance.desired_service_tag; }
+    const wchar_t *get_service_tag_validated() const { return m_appearance.service_tag; }
+    short get_campaign_terminal_read_level1_bitvector() const { return m_campaign.terminals_read_level1_bitvector; }
+    short get_campaign_terminal_read_level2_bitvector() const { return m_campaign.terminals_read_level2_bitvector; }
+    bool get_async_io_busy() const { return (m_flags & 0x100) != 0; }
+    bool get_unsafe_to_save() const { return (m_flags & 0x400) != 0; }
+    bool get_title_specific_settings_previously_retrieved() const { return (m_flags & 0x200) != 0; }
+    void mark_for_update_from_storage() { m_flags |= 0x40; }
     __forceinline void synchronization_with_storage_complete()
     {
-        flags &= ~0x20ul;
-        flags &= ~0x40ul;
-        flags &= ~0x100ul;
+        m_flags &= ~0x20ul;
+        m_flags &= ~0x40ul;
+        m_flags &= ~0x100ul;
     }
-    void set_async_io_busy(bool busy) { if (busy) flags |= 0x100; else flags &= ~0x100; }
-    void set_unsafe_to_save(bool unsafe) { if (unsafe) flags |= 0x400; else flags &= ~0x400; }
-    void set_title_specific_settings_previously_retrieved(bool retrieved) { if (retrieved) flags |= 0x200; else flags &= ~0x200; }
+    void set_async_io_busy(bool busy) { if (busy) m_flags |= 0x100; else m_flags &= ~0x100; }
+    void set_unsafe_to_save(bool unsafe) { if (unsafe) m_flags |= 0x400; else m_flags &= ~0x400; }
+    void set_title_specific_settings_previously_retrieved(bool retrieved) { if (retrieved) m_flags |= 0x200; else m_flags &= ~0x200; }
     void set_controller_vibration_enabled(bool enabled, bool dirty)
     {
         dirty_or(dirty && enabled != get_controller_vibration_enabled());
         if (enabled)
-            flags &= ~2;
+            m_flags &= ~2;
         else
-            flags |= 2;
+            m_flags |= 2;
     }
     void set_last_campaign_played_absolute_index(short index, bool dirty)
     {
-        dirty_or(dirty && index != campaign.last_campaign_played_absolute_index);
-        campaign.last_campaign_played_absolute_index = index;
+        dirty_or(dirty && index != m_campaign.last_campaign_played_absolute_index);
+        m_campaign.last_campaign_played_absolute_index = index;
     }
     void set_last_network_game_hopper_played(short hopper, bool dirty)
     {
-        dirty_or(dirty && hopper != last_played.last_hopper_identifier);
-        last_played.last_hopper_identifier = hopper;
+        dirty_or(dirty && hopper != m_multiplayer.last_hopper_identifier);
+        m_multiplayer.last_hopper_identifier = hopper;
     }
     void set_last_variant_played(long game_engine, long variant, bool dirty)
     {
         if (game_engine >= 0 && game_engine < 11) {
-            dirty_or(dirty && game_engine != last_played.last_variant_type || variant != last_played.last_variant_checksum);
-            last_played.last_variant_type = game_engine;
-            last_played.last_variant_checksum = variant;
+            dirty_or(dirty && game_engine != m_multiplayer.last_variant_type || variant != m_multiplayer.last_variant_checksum);
+            m_multiplayer.last_variant_type = game_engine;
+            m_multiplayer.last_variant_checksum = variant;
         }
     }
     void set_last_custom_multiplayer_map_played(long map, bool dirty)
     {
         if (map == -1 || map >= 0) {
-            dirty_or(dirty && map != last_played.last_custom_multiplayer_map_played);
-            last_played.last_custom_multiplayer_map_played = map;
+            dirty_or(dirty && map != m_multiplayer.last_custom_multiplayer_map_played);
+            m_multiplayer.last_custom_multiplayer_map_played = map;
         }
     }
     void set_voice_mask(int value, bool dirty)
@@ -380,96 +380,96 @@ class c_player_profile_interface { public:
     __forceinline void set_button_preset_inline(e_button_presets value, bool dirty)
     {
         if (value < 6) {
-            dirty_or(dirty && value != controls.button_preset);
-            controls.button_preset = value;
+            dirty_or(dirty && value != m_controls.button_preset);
+            m_controls.button_preset = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_joystick_preset_inline(e_joystick_presets value, bool dirty)
     {
         if (value < 4) {
-            dirty_or(dirty && value != controls.joystick_preset);
-            controls.joystick_preset = value;
+            dirty_or(dirty && value != m_controls.joystick_preset);
+            m_controls.joystick_preset = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_look_sensitivity_inline(e_look_sensitivity value, bool dirty)
     {
         if (value < 10) {
-            dirty_or(dirty && value != controls.look_sensitivity);
-            controls.look_sensitivity = value;
+            dirty_or(dirty && value != m_controls.look_sensitivity);
+            m_controls.look_sensitivity = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_camera_attached_horizontal_inline(int value, bool dirty)
     {
         if (value < 2) {
-            dirty_or(dirty && value != camera.attached_horizontal);
-            camera.attached_horizontal = value;
+            dirty_or(dirty && value != m_camera.attached_horizontal);
+            m_camera.attached_horizontal = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_camera_panning_inline(int value, bool dirty)
     {
         if (value < 2) {
-            dirty_or(dirty && value != camera.panning);
-            camera.panning = value;
+            dirty_or(dirty && value != m_camera.panning);
+            m_camera.panning = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_camera_look_sensitivity_inline(int value, bool dirty)
     {
         if (value < 4) {
-            dirty_or(dirty && value != camera.look_sensitivity);
-            camera.look_sensitivity = value;
+            dirty_or(dirty && value != m_camera.look_sensitivity);
+            m_camera.look_sensitivity = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_camera_flying_movement_inline(int value, bool dirty)
     {
         if (value < 4) {
-            dirty_or(dirty && value != camera.flying_movement);
-            camera.flying_movement = value;
+            dirty_or(dirty && value != m_camera.flying_movement);
+            m_camera.flying_movement = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_camera_flying_thrust_inline(int value, bool dirty)
     {
         if (value < 3) {
-            dirty_or(dirty && value != camera.flying_thrust);
-            camera.flying_thrust = value;
+            dirty_or(dirty && value != m_camera.flying_thrust);
+            m_camera.flying_thrust = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_campaign_difficulty_inline(e_campaign_difficulty_level value, bool dirty)
     {
         if (value < 4) {
-            dirty_or(dirty && value != campaign.current_difficulty);
-            campaign.current_difficulty = value;
+            dirty_or(dirty && value != m_campaign.current_difficulty);
+            m_campaign.current_difficulty = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_primary_change_color_inline(e_player_color_index value, bool dirty)
     {
         if (value < 32) {
-            dirty_or(dirty && value != customization.primary_change_color);
-            customization.primary_change_color = value;
+            dirty_or(dirty && value != m_appearance.primary_change_color);
+            m_appearance.primary_change_color = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_secondary_change_color_inline(e_player_color_index value, bool dirty)
     {
         if (value < 32) {
-            dirty_or(dirty && value != customization.secondary_change_color);
-            customization.secondary_change_color = value;
+            dirty_or(dirty && value != m_appearance.secondary_change_color);
+            m_appearance.secondary_change_color = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_tertiary_change_color_inline(e_player_color_index value, bool dirty)
     {
         if (value < 32) {
-            dirty_or(dirty && value != customization.tertiary_change_color);
-            customization.tertiary_change_color = value;
+            dirty_or(dirty && value != m_appearance.tertiary_change_color);
+            m_appearance.tertiary_change_color = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
@@ -500,8 +500,8 @@ class c_player_profile_interface { public:
     __forceinline void set_spartan_program_best_milestone_inline(e_experience_milestone value, bool dirty)
     {
         if (value < 5) {
-            dirty_or(dirty && value != last_played.spartan_program_best_milestone);
-            last_played.spartan_program_best_milestone = value;
+            dirty_or(dirty && value != m_multiplayer.spartan_program_best_milestone);
+            m_multiplayer.spartan_program_best_milestone = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
@@ -510,12 +510,12 @@ class c_player_profile_interface { public:
         if (choice != spartan && choice != elite) {
             return;
         }
-        unsigned int mode = customization.player_model_choice;
+        unsigned int mode = m_appearance.player_model_choice;
         if (2 <= mode) {
             mode = 0;
         }
         dirty_or(dirty && choice != mode);
-        customization.player_model_choice = choice;
+        m_appearance.player_model_choice = choice;
     }
 
 
@@ -540,7 +540,7 @@ class c_player_profile_interface { public:
     void set_last_campaign_map_played_absolute_index(short index, bool notify);
     void set_player_model_choice(e_player_model_choice choice, bool dirty);
     void set_emblem_info(const s_emblem_info *info, bool dirty);
-    s_emblem_info get_emblem_info() const { return customization.emblem_info; }
+    s_emblem_info get_emblem_info() const { return m_appearance.emblem_info; }
     void get_player_appearance(s_player_appearance *appearance);
     char get_model_customization_selection(e_player_model_choice model, long part) const;
     void set_model_customization_selection(e_player_model_choice model, long part, char choice, bool dirty);
@@ -562,13 +562,13 @@ private:
 
 typedef char player_profile_size_check[(sizeof(void *) != 4 || ((sizeof(c_player_profile_interface) == 0xa88) )) ? 1 : -1];
 // 32-bit only: on 64-bit the task's vtable pointer aligns it to 0x248.
-typedef char player_profile_verify_task_offset_check[(sizeof(void *) != 4 || ((offsetof(c_player_profile_interface, m_verify_task) == 0x244))) ? 1 : -1];
-typedef char player_profile_read_retry_count_offset[(offsetof(c_player_profile_interface, profile_read_retry_count) == 0x4) ? 1 : -1];
-typedef char player_profile_read_retry_time_offset[(offsetof(c_player_profile_interface, profile_read_retry_time) == 0x8) ? 1 : -1];
-typedef char player_profile_map_unlocked_offset[(offsetof(c_player_profile_interface, campaign.map_flags) == 0x9c) ? 1 : -1];
-typedef char player_profile_custom_map_offset[(offsetof(c_player_profile_interface, last_played.last_custom_multiplayer_map_played) == 0xb4) ? 1 : -1];
+typedef char player_profile_verify_task_offset_check[(sizeof(void *) != 4 || ((offsetof(c_player_profile_interface, m_string_verify_task) == 0x244))) ? 1 : -1];
+typedef char player_m_settings_read_retry_count_offset[(offsetof(c_player_profile_interface, m_settings_read_retry_count) == 0x4) ? 1 : -1];
+typedef char player_m_next_settings_read_retry_time_milliseconds_offset[(offsetof(c_player_profile_interface, m_next_settings_read_retry_time_milliseconds) == 0x8) ? 1 : -1];
+typedef char player_profile_map_unlocked_offset[(offsetof(c_player_profile_interface, m_campaign.map_flags) == 0x9c) ? 1 : -1];
+typedef char player_profile_custom_map_offset[(offsetof(c_player_profile_interface, m_multiplayer.last_custom_multiplayer_map_played) == 0xb4) ? 1 : -1];
 typedef char player_profile_voice_output_offset[(offsetof(c_player_profile_interface, voice.mute_setting) == 0x1f8) ? 1 : -1];
-typedef char player_profile_gamer_region_offset[(offsetof(c_player_profile_interface, gamer_region) == 0x21c) ? 1 : -1];
+typedef char player_profile_m_gamer_region_offset[(offsetof(c_player_profile_interface, m_gamer_region) == 0x21c) ? 1 : -1];
 
 // Functions defined in tu/interfacelibxbox/c_player_profile.cpp that other units call.
 
@@ -577,9 +577,9 @@ extern "C" void player_profile_set_global_value(long value);
 typedef char player_profile_xbox_voice_output_offset[(offsetof(c_player_profile_interface, voice.guide_voice_through_speakers) == 0x208) ? 1 : -1];
 typedef char player_profile_guide_voice_muted_offset[(offsetof(c_player_profile_interface, voice.guide_voice_muted) == 0x20c) ? 1 : -1];
 typedef char player_profile_following_settings_offset[(offsetof(c_player_profile_interface, film_auto_save_campaign) == 0x218) ? 1 : -1];
-typedef char player_profile_hopper_ranks_offset[(offsetof(c_player_profile_interface, last_played.spartan_program_best_rank) == 0xc4) ? 1 : -1];
-typedef char player_profile_customization_offset[(offsetof(c_player_profile_interface, customization) == 0x1c4) ? 1 : -1];
+typedef char player_profile_hopper_ranks_offset[(offsetof(c_player_profile_interface, m_multiplayer.spartan_program_best_rank) == 0xc4) ? 1 : -1];
+typedef char player_profile_m_appearance_offset[(offsetof(c_player_profile_interface, m_appearance) == 0x1c4) ? 1 : -1];
 typedef char player_profile_unknown_setting_210_offset[(offsetof(c_player_profile_interface, last_shown_popup_message_index_halo3) == 0x210) ? 1 : -1];
-typedef char player_profile_training_data_offset[(offsetof(c_player_profile_interface, training_data) == 0x224) ? 1 : -1];
+typedef char player_profile_m_training_data_offset[(offsetof(c_player_profile_interface, m_training_data) == 0x224) ? 1 : -1];
 
 #endif // INTERFACE_C_PLAYER_PROFILE_H

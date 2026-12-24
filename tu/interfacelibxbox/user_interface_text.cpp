@@ -72,7 +72,7 @@ enum { k_number_of_users = 4 };
 
 static inline bool user_interface_kbm_prompts_active(long user_index)
 {
-    return (user_index == -1 || user_index == controller_get(_controller0)->user_index) && port_input_last_source_is_kbm() != 0;
+    return (user_index == -1 || user_index == controller_get(_controller0)->m_user_index) && port_input_last_source_is_kbm() != 0;
 }
 
 // A binding's key: its keycap (keycap.h), or the label in brackets when the pack has no key for it.
@@ -299,7 +299,7 @@ void parse_controller_display_name_string(long, e_utf32 character, c_static_wcha
     // match: 0x4aaad0: __assume(0) tells c2 the default is dead so it emits no default path
     default: __assume(0);
     }
-    string->set(g_controller_globals.controllers[controller_index].display_name);
+    string->set(g_controller_globals.controllers[controller_index].m_display_name);
 }
 
 // 0x493858
@@ -771,7 +771,7 @@ void parse_controller_button_string(long user_index, e_utf32 character, c_static
     else
 #endif
     if (controller_index != -1)
-        memcpy(&preferences, &input_abstraction_globals.look_settings[controller_index], sizeof(preferences));
+        memcpy(&preferences, &input_abstraction_globals.player_controller_settings[controller_index], sizeof(preferences));
     else
         input_abstraction_get_default_preferences(&preferences.preferences);
     wchar_t label[2];
@@ -825,7 +825,7 @@ void parse_controller_stick_string(long user_index, e_utf32 button, c_static_wch
     memset(label, 0, sizeof(label));
     s_controller_look_settings preferences;
     if (controller_index != -1)
-        memcpy(&preferences, &input_abstraction_globals.look_settings[controller_index], sizeof(preferences));
+        memcpy(&preferences, &input_abstraction_globals.player_controller_settings[controller_index], sizeof(preferences));
     else
         input_abstraction_get_default_preferences(&preferences.preferences);
     if (button == _ui_character_stick_move)
@@ -944,8 +944,8 @@ void network_leaderboard_add_users()
         {
             long user_index = controller->get_user_index();
             s_network_leaderboard_query_user_statistics *user =
-                (s_network_leaderboard_query_user_statistics *)&network_leaderboard_globals.users[user_index];
-            if (!user->active)
+                (s_network_leaderboard_query_user_statistics *)&network_leaderboard_globals.query_user_stats[user_index];
+            if (!user->valid)
             {
                 user->xuid = user_interface_text_controller_get_player_xuid(controller);
                 user->controller_index = controller_index;
@@ -954,8 +954,8 @@ void network_leaderboard_add_users()
                 user->downloader = c_http_stored_buffer_downloader<128>();
                 user->downloader.reset();
                 user->retry_count = 0;
-                user->state = 1;
-                user->active = true;
+                user->highest_skill = 1;
+                user->valid = true;
             }
         }
     }
@@ -990,13 +990,13 @@ static __forceinline void user_interface_text_set_font(c_draw_string *draw, long
 {
     long clamped = (font > 0 ? font : 0) < 10 ? (font > 0 ? font : 0) : 10;
     draw->m_font_id = (e_font_id)clamped;
-    draw->m_font_header = font_get_header(clamped);
+    draw->m_styled_font_header = font_get_header(clamped);
 }
 #if defined(HALO3_64BIT)
 void user_interface_text_fit_single_line(s_user_interface_text_render_data *data, const wchar_t *text, float panel_left, float panel_right)
 {
-    const float left_inset = data->bounds.x0 - panel_left;
-    const float available = panel_right - data->bounds.x0 - left_inset;
+    const float left_inset = data->bounds_rect.x0 - panel_left;
+    const float available = panel_right - data->bounds_rect.x0 - left_inset;
     if (left_inset < 0.0f || available <= 0.0f || !text[0])
         return;
 
@@ -1020,16 +1020,16 @@ void user_interface_text_fit_single_line(s_user_interface_text_render_data *data
 
 static __forceinline short user_interface_text_tab_count(const c_draw_string *draw)
 {
-    return draw->m_tab_count;
+    return draw->m_tab_stop_count;
 }
 static __forceinline void user_interface_text_set_tabs(c_draw_string *draw, const short *tabs, short count)
 {
     if (tabs)
     {
-        draw->m_tab_count = (unsigned short)count > 16 ? 16 : count;
+        draw->m_tab_stop_count = (unsigned short)count > 16 ? 16 : count;
         if (user_interface_text_tab_count(draw) > 0) memcpy(draw->m_tab_stops, tabs, user_interface_text_tab_count(draw) * sizeof(short));
     }
-    else draw->m_tab_count = 0;
+    else draw->m_tab_stop_count = 0;
 }
 static __forceinline void user_interface_text_offset(real_rectangle2d *bounds, float x, float y)
 {
@@ -1041,7 +1041,7 @@ static __forceinline void user_interface_text_offset(real_rectangle2d *bounds, f
 static __forceinline void user_interface_text_set_real_bounds(c_draw_string *draw, const real_rectangle2d *bounds, const real_rectangle2d *clip)
 {
     if (!(bounds->x1 - bounds->x0 < 0.0f) && !(bounds->y1 - bounds->y0 < 0.0f)) draw->m_bounds = *bounds;
-    if (!(clip->x1 - clip->x0 < 0.0f) && !(clip->y1 - clip->y0 < 0.0f)) draw->m_clip_bounds = *clip;
+    if (!(clip->x1 - clip->x0 < 0.0f) && !(clip->y1 - clip->y0 < 0.0f)) draw->m_clip = *clip;
 }
 __forceinline void c_rasterizer_draw_string::set_rotation(float rotation)
 {
@@ -1167,8 +1167,8 @@ extern "C" void user_interface_text_render(const s_user_interface_text_render_da
     c_rasterizer_draw_string rasterizer_draw;
     c_draw_string &draw = rasterizer_draw;
     c_font_cache cache;
-    real_rectangle2d bounds = data->bounds;
-    real_rectangle2d clip = data->clip_bounds;
+    real_rectangle2d bounds = data->bounds_rect;
+    real_rectangle2d clip = data->clip_rect;
     float vertical_offset = (float)viewport->y0;
     float horizontal_offset = (float)viewport->x0;
     user_interface_text_offset(&bounds, horizontal_offset, vertical_offset);
@@ -1176,17 +1176,17 @@ extern "C" void user_interface_text_render(const s_user_interface_text_render_da
     user_interface_text_set_font(&draw, data->font);
     draw.m_style = (e_text_style)data->style;
     draw.m_justification = (e_text_justification)data->justification;
-    draw.m_initial_line = data->shadow_style;
+    draw.m_drop_shadow_style = data->drop_shadow_style;
     real_argb_color color;
     real_argb_color *converted_color = pixel32_to_real_argb_color(data->color, &color);
     draw.set_color_deprecated(converted_color, true);
     draw.set_shadow_color(pixel32_to_real_argb_color(data->shadow_color, &color));
     draw.m_flags.set(c_draw_string::_text_flag_wrap_horizontally, data->wrap_horizontally);
     draw.m_flags.set(c_draw_string::_text_flag_align_bottom, data->align_vertically);
-    user_interface_text_set_tabs(&draw, data->tabs, data->tab_count);
+    user_interface_text_set_tabs(&draw, data->tab_stops, data->tab_stop_count);
     const real_point2d *origin = &data->rotation_origin;
     user_interface_text_apply_origin(&rasterizer_draw, origin);
-    rasterizer_draw.set_rotation(data->rotation);
+    rasterizer_draw.set_rotation(data->rotation_angle_radians);
     draw.m_scale = data->glyph_scale;
     user_interface_text_set_real_bounds(&draw, &bounds, &clip);
     draw.m_flags.set(c_draw_string::_text_flag_precache, true);
@@ -1286,7 +1286,7 @@ bool c_user_interface_text::compute_bounds_internal(c_font_cache *cache, long us
     user_interface_text_real_bounds(bounds, &real_bounds);
     user_interface_text_short_bounds(&real_bounds, &scaled_bounds);
     user_interface_text_set_font(&draw, m_font);
-    draw.m_initial_line = m_drop_shadow_style;
+    draw.m_drop_shadow_style = m_drop_shadow_style;
     draw.m_style = (e_text_style)m_style;
     draw.m_justification = (e_text_justification)m_justification;
     draw.m_flags.set(c_draw_string::_text_flag_align_bottom, (m_flags & 2) != 0);

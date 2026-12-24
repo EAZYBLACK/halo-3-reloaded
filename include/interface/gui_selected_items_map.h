@@ -39,13 +39,13 @@ public:
     c_static_wchar_string<256> m_recent_item_description;
     c_static_wchar_string<48> m_file_share_name;
     c_static_wchar_string<256> m_file_share_description;
-    s_gui_selected_items_map_category_entry m_items[50];
-    long m_item_count;
+    s_gui_selected_items_map_category_entry m_maps[50];
+    long m_map_count;
 };
 
 typedef char gui_map_category_entry_size[(sizeof(s_gui_selected_items_map_category_entry) == 0x26c) ? 1 : -1];
-typedef char gui_map_category_items_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_map_category_datasource, m_items) == 0x5cc))) ? 1 : -1];
-typedef char gui_map_category_count_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_map_category_datasource, m_item_count) == 0x7ee4))) ? 1 : -1];
+typedef char gui_map_category_items_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_map_category_datasource, m_maps) == 0x5cc))) ? 1 : -1];
+typedef char gui_map_category_count_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_map_category_datasource, m_map_count) == 0x7ee4))) ? 1 : -1];
 
 int map_selected_item_sort_proc(const void *a, const void *b);
 
@@ -88,7 +88,7 @@ public:
     virtual bool get_string_id_value(long context, long string_id, long *result);
     virtual const c_gui_selected_item *get_gui_selected_item(long index) const;
     __forceinline long item_count() const { return m_map_count; }
-    __forceinline const c_gui_map_selected_item *item_at(long index) const { return &m_entries[index]; }
+    __forceinline const c_gui_map_selected_item *item_at(long index) const { return &m_maps[index]; }
     long is_enumerating();
     void cancel();
     virtual bool initialize(long name, e_map_id map_id, e_controller_index controller_index);
@@ -96,7 +96,7 @@ public:
     // dispose() is cancel() (0x4ec448), update() the enumeration pump (0x4ec498), is_busy() is_enumerating()
     // (0x4ecca0).
     virtual void dispose() { cancel(); }
-    virtual void update() { begin_enumeration(m_controller_index, static_cast<e_map_id>(m_map_id)); }
+    virtual void update() { begin_enumeration(m_controller_index, static_cast<e_map_id>(m_enumeration_map_id)); }
     virtual bool is_busy() { return is_enumerating() != 0; }
 #endif
 protected:
@@ -107,12 +107,12 @@ protected:
 public:
     c_gui_map_subitem_selectable_item_datasource();
 protected:
-    long m_map_id;
-    c_gui_map_selected_item m_entries[151];
+    long m_enumeration_map_id;
+    c_gui_map_selected_item m_maps[151];
     long m_map_count;
     long m_controller_index;
     unsigned char m_enumeration_complete;
-    s_gui_map_saved_game_queue m_queue;
+    s_gui_map_saved_game_queue m_autosave_enumerator;
 };
 
 #endif // INTERFACE_GUI_SELECTED_ITEMS_MAP_H

@@ -213,7 +213,7 @@ static __forceinline void life_cycle_handler_pre_game_network_leaderboard_refres
 
 static __forceinline void life_cycle_handler_pre_game_cache_file_map_clear_all_failures()
 {
-    network_leaderboard_globals.refresh_pending = 1;
+    network_leaderboard_globals.refresh_requested = 1;
     memset(xenon_game_state_globals.failed_maps, 0, sizeof(xenon_game_state_globals.failed_maps));
 }
 
@@ -237,9 +237,9 @@ void c_life_cycle_state_handler_pre_game::enter(c_life_cycle_state_handler *from
     c_life_cycle_state_manager *manager = get_manager();
     c_network_session *squad_session = manager->get_active_squad_session();
     c_life_cycle_state_handler::enter(from_handler, 0, 0);
-    m_last_countdown = -1;
-    m_last_countdown_update = 0;
-    m_entry_state = 0;
+    m_last_countdown_timer = -1;
+    m_last_countdown_timestamp = 0;
+    m_game_start_timestamp = 0;
     c_network_session *target_session = manager->get_target_session();
     life_cycle_handler_pre_game_network_leaderboard_refresh(target_session);
     life_cycle_handler_pre_game_cache_file_map_clear_all_failures();
@@ -264,17 +264,17 @@ void c_life_cycle_state_handler_pre_game::leader_update_countdown()
         life_cycle_handler_pre_game_get_session_parameters(squad_session);
     long countdown = life_cycle_handler_pre_game_countdown_timer_get_valid_value((c_network_session_parameter_countdown_timer
         *)&parameters->countdown_timer);
-    if (countdown != m_last_countdown) {
-        m_last_countdown_update = network_time_get();
-        m_last_countdown = countdown;
+    if (countdown != m_last_countdown_timer) {
+        m_last_countdown_timestamp = network_time_get();
+        m_last_countdown_timer = countdown;
     }
     if (countdown >= 0) {
-        unsigned long last_update = m_last_countdown_update;
+        unsigned long last_update = m_last_countdown_timestamp;
         if (network_time_since_inline(last_update) >= 1000 && countdown > 0) {
             unsigned long now = network_time_get();
             long next = countdown - 1;
-            m_last_countdown_update = now;
-            m_last_countdown = next;
+            m_last_countdown_timestamp = now;
+            m_last_countdown_timer = next;
             ((c_network_session_parameter_countdown_timer *)&parameters->countdown_timer)->request_change(true, next,
                 _network_game_countdown_delayed_reason_none,
                 0);
@@ -315,21 +315,21 @@ void c_life_cycle_state_handler_pre_game::host_update_countdown()
             long map_ids[2];
             map_ids[0] = -1;
             map_ids[1] = -1;
-            if (membership->m_current_membership.update_number != -1 && membership->m_current_membership.host_peer_index != -1)
-                map_ready = (membership->m_local_peer_index == membership->m_current_membership.host_peer_index);
-            if (map_ready && membership->m_current_membership.player_count == 1) {
+            if (membership->m_shared_network_membership.update_number != -1 && membership->m_shared_network_membership.host_peer_index != -1)
+                map_ready = (membership->m_local_peer_index == membership->m_shared_network_membership.host_peer_index);
+            if (map_ready && membership->m_shared_network_membership.player_count == 1) {
                 if (network_life_cycle_session_get_map((e_campaign_id *)&map_ids[0], (e_map_id *)&map_ids[1]) &&
                     map_ids[0] != -1 &&
                     !membership->is_player_valid(0)) {
-                    unsigned long *valid_mask = membership->m_current_membership.valid_player_mask.get_writeable_bits_direct();
+                    unsigned long *valid_mask = membership->m_shared_network_membership.player_valid_flags.get_writeable_bits_direct();
                     long player_index = (membership)->get_first_player();
-                    s_network_session_player *first_player = &membership->m_current_membership.players[0];
-                    memcpy(first_player, &membership->m_current_membership.players[player_index], sizeof(*first_player));
-                    memset(&membership->m_current_membership.players[player_index], 0, sizeof(s_network_session_player));
+                    s_network_session_player *first_player = &membership->m_shared_network_membership.players[0];
+                    memcpy(first_player, &membership->m_shared_network_membership.players[player_index], sizeof(*first_player));
+                    memset(&membership->m_shared_network_membership.players[player_index], 0, sizeof(s_network_session_player));
                     long mask_index = player_index >> 5;
                     valid_mask[mask_index] = valid_mask[mask_index] & ~(1u << (player_index & 0x1f));
                     *valid_mask = *valid_mask | 1;
-                    membership->m_current_membership.peers[first_player->peer_index].user_player_indices[first_player->peer_user_index] = 0;
+                    membership->m_shared_network_membership.peers[first_player->peer_index].user_player_indices[first_player->peer_user_index] = 0;
                 }
             }
             squad_session->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_setup);
@@ -504,7 +504,7 @@ static __forceinline bool life_cycle_handler_pre_game_all_player_experience_rati
     for (long player_index = (membership)->get_first_player(); player_index != NONE;
         player_index = (membership)->get_next_player(player_index))
     {
-        if (!membership->m_current_membership.players[player_index].configuration.host.global_stats_valid)
+        if (!membership->m_shared_network_membership.players[player_index].player_data.host.global_stats_valid)
         {
             result = false;
             break;
@@ -634,12 +634,12 @@ void c_life_cycle_state_handler_pre_game::matchmaking_host_update()
 
     if (session_hopper_list == NULL ||
         session_hopper_list->hopper_load_status != load_status ||
-        session_hopper_list->session_membership_version != membership->m_current_membership.update_number)
+        session_hopper_list->session_membership_version != membership->m_shared_network_membership.update_number)
     {
         s_network_session_matchmaking_hopper_list hopper_list;
         memset(&hopper_list, 0, sizeof(hopper_list));
         hopper_list.hopper_load_status = load_status;
-        hopper_list.session_membership_version = membership->m_current_membership.update_number;
+        hopper_list.session_membership_version = membership->m_shared_network_membership.update_number;
         if (load_status == 2)
         {
             s_network_session_matchmaking_hopper_description *hopper_entry = hopper_list.hoppers;
@@ -701,8 +701,8 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
     c_network_session *squad_session = get_manager()->get_active_squad_session();
     const c_network_session_membership *membership = squad_session->get_session_membership();
     c_network_session_parameters::s_network_session_parameters_internal *parameters = &squad_session->get_session_parameters()->m_parameters;
-    long host_peer_index = membership->m_current_membership.host_peer_index;
-    long leader_peer_index = membership->m_current_membership.leader_peer_index;
+    long host_peer_index = membership->m_shared_network_membership.host_peer_index;
+    long leader_peer_index = membership->m_shared_network_membership.leader_peer_index;
     bool is_live = squad_session->m_session_class == 2;
     bool is_matchmaking = network_squad_session_get_start_mode() == 2;
     bool map_precaching = false;
@@ -722,14 +722,14 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
     {
         if (!membership->is_player_valid(player_index))
             continue;
-        const s_network_session_player *player = &membership->m_current_membership.players[player_index];
-        if (!network_join_is_any_join_in_progress() && !membership->m_current_membership.peers[player->peer_index].properties.has_hard_drive)
+        const s_network_session_player *player = &membership->m_shared_network_membership.players[player_index];
+        if (!network_join_is_any_join_in_progress() && !membership->m_shared_network_membership.peers[player->peer_index].properties.has_hard_drive)
             peer_mismatch_mask |= FLAG(player_index);
-        if (!network_join_is_any_join_in_progress() && !player->configuration.client.is_controller_attached)
+        if (!network_join_is_any_join_in_progress() && !player->player_data.client.is_controller_attached)
             non_content_creator_mask |= FLAG(player_index);
         if (player->peer_index == host_peer_index && player->peer_index != leader_peer_index && !host_player_mask)
             host_player_mask = FLAG(player_index);
-        if (!player->configuration.client.is_user_created_content_allowed)
+        if (!player->player_data.client.is_user_created_content_allowed)
             guest_mask |= FLAG(player_index);
     }
 
@@ -769,8 +769,8 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                     status.error = 57;
                     status.player_error_mask = (unsigned short)guest_mask;
                 }
-                else if (membership->m_current_membership.peer_count > 1
-                    && membership->m_current_membership.player_count > maximum_theater_player_count)
+                else if (membership->m_shared_network_membership.peer_count > 1
+                    && membership->m_shared_network_membership.player_count > maximum_theater_player_count)
                 {
                     status.error = 52;
                 }
@@ -801,7 +801,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                         for (long peer_index = membership->get_first_peer(); peer_index != NONE; peer_index =
                             membership->get_next_peer(peer_index))
                         {
-                            const s_network_session_peer *peer = &membership->m_current_membership.peers[peer_index];
+                            const s_network_session_peer *peer = &membership->m_shared_network_membership.peers[peer_index];
                             if (peer->player_count > LIFE_CYCLE_PRE_GAME_MAXIMUM_CAMPAIGN_LOCAL_PLAYERS)
                             {
                                 status.error = 18;
@@ -819,7 +819,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                             membership->get_next_player(player_index))
                         {
                             const s_network_session_peer *peer =
-                                &membership->m_current_membership.peers[membership->m_current_membership.players[player_index].peer_index];
+                                &membership->m_shared_network_membership.peers[membership->m_shared_network_membership.players[player_index].peer_index];
                             if (determinism_version < peer->properties.determinism_compatible_version ||
                                 determinism_version > peer->properties.determinism_version)
                                 incompatible_mask |= FLAG(player_index);
@@ -853,13 +853,13 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                     {
                         if (campaign_id != _campaign_id_none)
                         {
-                            if (!network_join_is_any_join_in_progress() && membership->m_current_membership.peer_count > 1 &&
+                            if (!network_join_is_any_join_in_progress() && membership->m_shared_network_membership.peer_count > 1 &&
                                 !g_network_configuration.allow_mismatched_peer_properties)
                             {
                                 for (long peer_index = membership->get_first_peer(); peer_index != NONE; peer_index =
                                     membership->get_next_peer(peer_index))
                                 {
-                                    const s_network_session_peer *peer = &membership->m_current_membership.peers[peer_index];
+                                    const s_network_session_peer *peer = &membership->m_shared_network_membership.peers[peer_index];
                                     if (!peer->properties.has_hard_drive)
                                     {
                                         status.error = 58;
@@ -868,15 +868,15 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                                 }
                             }
                             if (status.error == 0 && !network_join_is_any_join_in_progress() &&
-                                membership->m_current_membership.peer_count > 1 && g_network_configuration.require_matching_peer_properties)
+                                membership->m_shared_network_membership.peer_count > 1 && g_network_configuration.require_matching_peer_properties)
                             {
                                 unsigned char host_property =
-                                    membership->m_current_membership.peers[membership->m_current_membership.host_peer_index]
+                                    membership->m_shared_network_membership.peers[membership->m_shared_network_membership.host_peer_index]
                                         .properties.has_hard_drive;
                                 for (long peer_index = membership->get_first_peer(); peer_index != NONE; peer_index =
                                     membership->get_next_peer(peer_index))
                                 {
-                                    const s_network_session_peer *peer = &membership->m_current_membership.peers[peer_index];
+                                    const s_network_session_peer *peer = &membership->m_shared_network_membership.peers[peer_index];
                                     if (peer->properties.has_hard_drive != host_property)
                                     {
                                         status.error = 59;
@@ -884,11 +884,11 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                                     }
                                 }
                             }
-                            long player_count = membership->m_current_membership.player_count;
+                            long player_count = membership->m_shared_network_membership.player_count;
                             for (long peer_index = membership->get_first_peer(); peer_index != NONE; peer_index =
                                 membership->get_next_peer(peer_index))
                             {
-                                const s_network_session_peer *peer = &membership->m_current_membership.peers[peer_index];
+                                const s_network_session_peer *peer = &membership->m_shared_network_membership.peers[peer_index];
                                 if (peer->player_count > LIFE_CYCLE_PRE_GAME_MAXIMUM_CAMPAIGN_LOCAL_PLAYERS)
                                 {
                                     status.error = 18;
@@ -926,7 +926,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                                 for (long player_index = membership->get_first_player(); player_index != NONE;
                                     player_index = membership->get_next_player(player_index))
                                 {
-                                    long team_index = membership->m_current_membership.players[player_index].configuration.host.team_index;
+                                    long team_index = membership->m_shared_network_membership.players[player_index].player_data.host.team_index;
                                     if ((team_index >= 0 ? team_index < 16 : false) && (team_mask & FLAG(team_index)) == 0)
                                     {
                                         team_mask |= FLAG(team_index);
@@ -937,7 +937,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                                     status.error = 16;
                             }
                             if (parameters->ui_game_mode.get_allowed() && *parameters->ui_game_mode.get() == 3 &&
-                                membership->m_current_membership.player_count > g_network_configuration.maximum_map_editor_player_count)
+                                membership->m_shared_network_membership.player_count > g_network_configuration.maximum_map_editor_player_count)
                             {
                                 status.error = 56;
                             }

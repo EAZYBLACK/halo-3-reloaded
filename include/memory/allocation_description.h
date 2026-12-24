@@ -25,11 +25,11 @@ class c_buffer_allocation_description : public c_allocation_description
 {
 public:
     __forceinline c_buffer_allocation_description(c_basic_buffer<void> &buffer, unsigned long size, unsigned long alignment_bits)
-        : m_buffer(&buffer), m_size(size), m_alignment_bits(alignment_bits) {}
+        : m_destination(&buffer), m_size(size), m_alignment_bits(alignment_bits) {}
     virtual unsigned long get_unaligned_size() const;
     virtual void assign_storage(c_raw_storage_buffer_iterator &iterator) const;
 private:
-    c_basic_buffer<void> *m_buffer;
+    c_basic_buffer<void> *m_destination;
     unsigned long m_size;
     unsigned long m_alignment_bits;
 };
@@ -50,11 +50,11 @@ class c_data_array_allocation_description : public c_allocation_description
 {
 public:
     __forceinline c_data_array_allocation_description(s_data_array *&data, const char *name, long maximum_count, long datum_size, long alignment_bits)
-        : m_data(&data), m_name(name), m_maximum_count(maximum_count), m_size(datum_size), m_alignment_bits(alignment_bits) {}
+        : m_out_data_array(&data), m_name(name), m_maximum_count(maximum_count), m_size(datum_size), m_alignment_bits(alignment_bits) {}
     virtual unsigned long get_unaligned_size() const;
     virtual void assign_storage(c_raw_storage_buffer_iterator &iterator) const;
 private:
-    s_data_array **m_data;
+    s_data_array **m_out_data_array;
     const char *m_name;
     long m_maximum_count;
     long m_size;

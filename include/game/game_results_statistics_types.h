@@ -28,7 +28,7 @@ struct s_game_results_statistics
     union
     {
         unsigned short pvp_stats[16][16][2];
-        s_game_results_statistic pvp_statistics[16][16][2];
+        s_game_results_statistic player_vs_player[16][16][2];
     };
     s_game_results_team_statistics team[16];
 };

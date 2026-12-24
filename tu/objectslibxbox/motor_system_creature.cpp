@@ -49,9 +49,9 @@ static __forceinline void motor_system_creature_move_input_initialize_flying(
 static __forceinline void motor_system_creature_input_initialize_dead(s_character_physics_update_input_datum *input,
     c_character_physics_component *component)
 {
-    input->resting_surface_normal = *component->get_mode_dead()->get_resting_surface_normal();
-    input->update_size = false;
-    input->in_relaxation_state = false;
+    input->dead.resting_surface_normal = *component->get_mode_dead()->get_resting_surface_normal();
+    input->dead.update_size = false;
+    input->dead.in_relaxation_state = false;
     input->sub_initialized = true;
 }
 static __forceinline void object_set_desired_velocities(
@@ -133,12 +133,12 @@ bool motor_system_creature_physics_update(long object_index, s_character_physics
         break;
     }
     component->update(output, input);
-    bool moving = magnitude_squared3d(&input->acceleration) > 0.0f;
+    bool moving = magnitude_squared3d(&input->desired_movement_speed) > 0.0f;
     if (moving)
         creature->creature.flags |= 16;
     else
         creature->creature.flags &= ~16;
-    object_set_desired_velocities(object_index, &output->velocity, 0,
+    object_set_desired_velocities(object_index, &output->new_velocity, 0,
         motor_system_creature_velocities_unknown(object_index));
     return true;
 }

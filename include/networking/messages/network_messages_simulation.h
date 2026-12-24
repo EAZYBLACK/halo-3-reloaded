@@ -12,8 +12,8 @@ struct s_network_message_view_establishment
 {
     long establishment_mode;
     long establishment_identifier;
-    bool has_data;
-    long data_size;
+    bool signature_exists;
+    long signature_size_bytes;
     unsigned char data[1];
 };
 

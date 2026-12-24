@@ -29,7 +29,7 @@ void scenario_zone_set_pvs_get_row(long scenario_index,s_scenario_pvs_row *outpu
         if(zone->bsp_zone_flags&(1<<structure_bsp_index)) {
             s_scenario_pvs_bit_vector *bits=TAG_BLOCK_GET_ELEMENT(&cluster_index->pvs,pvs_bsp_index,s_scenario_pvs_bit_vector);
             const scenario_structure_bsp_reference *bsp_reference = TAG_BLOCK_GET_ELEMENT(
-                &scenario_definition->structure_bsps, structure_bsp_index, scenario_structure_bsp_reference);
+                &scenario_definition->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference);
             const structure_bsp *bsp = TAG_GET('sbsp', structure_bsp, bsp_reference->structure_bsp.index);
             long count=bsp->clusters.count;
             output->vectors[structure_bsp_index]=(unsigned long *)bits->bit_vector.address;

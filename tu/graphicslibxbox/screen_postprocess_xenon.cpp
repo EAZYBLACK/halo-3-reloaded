@@ -487,19 +487,19 @@ static __forceinline void screen_postprocess_xenon_set_sampler_filter_mode_1(lon
 extern "C" long screen_postprocess_downsample_generate(long source, c_camera_fx_values *fx, long bloom, long blur)
 {
     long result = 0;
-    if (c_screen_postprocess::x_editable_settings.debug && c_screen_postprocess::x_editable_settings.display == 1)
+    if (c_screen_postprocess::x_editable_settings.m_allow_debug_display && c_screen_postprocess::x_editable_settings.m_downsample == 1)
         result = source;
     else {
         c_screen_postprocess::copy(49, (c_rasterizer::e_surface)(source), (c_rasterizer::e_surface)(bloom),
             (c_rasterizer::e_sampler_filter_mode)(1), (c_rasterizer::e_sampler_address_mode)(1), 1.0f, 1.0f, 1.0f, 1.0f, 0);
         c_rasterizer::resolve_surface((c_rasterizer::e_surface)bloom, 0, 0, 0, 0);
-        if (c_screen_postprocess::x_editable_settings.debug && c_screen_postprocess::x_editable_settings.display == 2)
+        if (c_screen_postprocess::x_editable_settings.m_allow_debug_display && c_screen_postprocess::x_editable_settings.m_downsample == 2)
             result = bloom;
         else {
             c_screen_postprocess::copy(49, (c_rasterizer::e_surface)(bloom), (c_rasterizer::e_surface)(blur),
                 (c_rasterizer::e_sampler_filter_mode)(1), (c_rasterizer::e_sampler_address_mode)(1), 1.0f, 1.0f, 1.0f, 1.0f, 0);
             c_rasterizer::resolve_surface((c_rasterizer::e_surface)blur, 0, 0, 0, 0);
-            if (c_screen_postprocess::x_editable_settings.debug && c_screen_postprocess::x_editable_settings.display > 2)
+            if (c_screen_postprocess::x_editable_settings.m_allow_debug_display && c_screen_postprocess::x_editable_settings.m_downsample > 2)
                 result = blur;
             else {
                 fx->surface = fx->index0;
@@ -520,7 +520,7 @@ extern "C" long screen_postprocess_downsample_generate(long source, c_camera_fx_
                     1, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
                 screen_postprocess_xenon_set_sampler_filter_mode_1(2);
                 c_screen_postprocess::copy(35, (c_rasterizer::e_surface)(blur), (c_rasterizer::e_surface)(fx->index0 + 42),
-                    (c_rasterizer::e_sampler_filter_mode)(2), (c_rasterizer::e_sampler_address_mode)(1), fx->exposure_sensitivity,
+                    (c_rasterizer::e_sampler_filter_mode)(2), (c_rasterizer::e_sampler_address_mode)(1), fx->m_auto_exposure_sensitivity,
                     1.0f, 1.0f, 1.0f, 0);
                 c_rasterizer::resolve_surface((c_rasterizer::e_surface)(fx->index0 + 42), 0, 0, 0, 0);
             }
@@ -683,37 +683,37 @@ c_rasterizer::e_surface c_screen_postprocess::postprocess_bloom_buffer(c_rasteri
     int bloom = multires + 34;
     int blur = multires + 38;
     result = screen_postprocess_downsample_generate(source, (c_camera_fx_values *)fx, bloom, blur);
-    if (c_screen_postprocess::x_editable_settings.debug && result)
+    if (c_screen_postprocess::x_editable_settings.m_allow_debug_display && result)
         return (c_rasterizer::e_surface)result;
     float intensity;
-    if (c_screen_postprocess::x_editable_settings.bloom_mode)
-        intensity = fx->bloom_brightness;
+    if (c_screen_postprocess::x_editable_settings.m_bloom)
+        intensity = fx->m_bloom_intensity;
     else
         intensity = 0.0f;
     c_screen_postprocess::gaussian_blur_fixed((c_rasterizer::e_surface)blur, (c_rasterizer::e_surface)blur,
-        fx->color_balance.red * intensity,
-        fx->color_balance.green * intensity, fx->color_balance.blue * intensity, 1.0f);
+        fx->m_bloom_large_color.red * intensity,
+        fx->m_bloom_large_color.green * intensity, fx->m_bloom_large_color.blue * intensity, 1.0f);
     c_rasterizer::resolve_surface((c_rasterizer::e_surface)blur, 0, 0, 0, 0);
-    if (c_screen_postprocess::x_editable_settings.debug && c_screen_postprocess::x_editable_settings.bloom_mode == 5)
+    if (c_screen_postprocess::x_editable_settings.m_allow_debug_display && c_screen_postprocess::x_editable_settings.m_bloom == 5)
         return (c_rasterizer::e_surface)blur;
     c_screen_postprocess::apply_binary_op_ex(66, (c_rasterizer::e_surface)bloom, (c_rasterizer::e_surface)blur,
         (c_rasterizer::e_surface)bloom, c_rasterizer::_sampler_filter_mode_bilinear, c_rasterizer::_sampler_address_clamp,
-        fx->color_contrast.red * intensity, fx->color_contrast.green * intensity, fx->color_contrast.blue * intensity, 1.0f, 0);
+        fx->m_bloom_medium_color.red * intensity, fx->m_bloom_medium_color.green * intensity, fx->m_bloom_medium_color.blue * intensity, 1.0f, 0);
     c_rasterizer::resolve_surface((c_rasterizer::e_surface)bloom, 0, 0, 0, 0);
-    if (!(c_screen_postprocess::x_editable_settings.debug && c_screen_postprocess::x_editable_settings.bloom_mode == 6))
+    if (!(c_screen_postprocess::x_editable_settings.m_allow_debug_display && c_screen_postprocess::x_editable_settings.m_bloom == 6))
     {
         c_screen_postprocess::gaussian_blur_fixed((c_rasterizer::e_surface)bloom, (c_rasterizer::e_surface)bloom, 1.0f, 1.0f, 1.0f, 1.0f);
         c_rasterizer::resolve_surface((c_rasterizer::e_surface)bloom, 0, 0, 0, 0);
-        if (!(c_screen_postprocess::x_editable_settings.debug && c_screen_postprocess::x_editable_settings.bloom_mode == 2))
+        if (!(c_screen_postprocess::x_editable_settings.m_allow_debug_display && c_screen_postprocess::x_editable_settings.m_bloom == 2))
         {
             c_screen_postprocess::apply_binary_op_ex(10, (c_rasterizer::e_surface)source, (c_rasterizer::e_surface)bloom,
                 (c_rasterizer::e_surface)source, c_rasterizer::_sampler_filter_mode_bilinear, c_rasterizer::_sampler_address_clamp,
-                fx->color_saturation.red * intensity, fx->color_saturation.green * intensity, fx->color_saturation.blue * intensity, 1.0f, 0);
+                fx->m_bloom_small_color.red * intensity, fx->m_bloom_small_color.green * intensity, fx->m_bloom_small_color.blue * intensity, 1.0f, 0);
             c_rasterizer::resolve_surface((c_rasterizer::e_surface)source, 0, 0, 0, 0);
             c_screen_postprocess::gaussian_blur_fixed((c_rasterizer::e_surface)source, (c_rasterizer::e_surface)source, 1.0f, 1.0f, 1.0f, 1.0f);
             c_rasterizer::resolve_surface((c_rasterizer::e_surface)source, 0, 0, 0, 0);
-            if (c_screen_postprocess::x_editable_settings.debug && c_screen_postprocess::x_editable_settings.bloom_mode > 1
-                && c_screen_postprocess::x_editable_settings.bloom_mode != 7)
+            if (c_screen_postprocess::x_editable_settings.m_allow_debug_display && c_screen_postprocess::x_editable_settings.m_bloom > 1
+                && c_screen_postprocess::x_editable_settings.m_bloom != 7)
                 return source;
             return (c_rasterizer::e_surface)result;
         }
@@ -752,7 +752,7 @@ extern "C" void screenshot_render_engine_bloom_accumulate_single_tile(const rast
     c_rasterizer::g_HDR_alpha_blend = false;
     c_screen_postprocess::apply_binary_op_ex(5, (c_rasterizer::e_surface)0, (c_rasterizer::e_surface)14,
         (c_rasterizer::e_surface)21, c_rasterizer::_sampler_filter_mode_point, c_rasterizer::_sampler_address_clamp,
-        view->camera_fx->bloom_intensity, view->camera_fx->bloom_threshold, 1.0f, 1.0f, 0);
+        view->camera_fx->m_bloom_point, view->camera_fx->m_bloom_inherent, 1.0f, 1.0f, 0);
     c_rasterizer::resolve_surface((c_rasterizer::e_surface)21, 0, 0, 0, 0);
     float width_scale = (float)view->dimensions[2] * 0.25f;
     float height_scale = (float)view->dimensions[3] * 0.25f;
@@ -794,7 +794,7 @@ void c_screen_postprocess::resolve_frame_buffers(const rectangle2d *rectangle)
         else
             c_rasterizer::resolve_surface(screen_postprocess_xenon_get_surface_accum(13), 0, 0, 0, 0);
     }
-    if (c_screen_postprocess::x_editable_settings.resolve_hdr) {
+    if (c_screen_postprocess::x_editable_settings.m_postprocess) {
         if (rectangle) {
             if (screen_postprocess_xenon_get_is_tiling_bracket_active())
                 c_rasterizer::resolve_surface_tiled(screen_postprocess_xenon_get_surface_accum(14), 1, false, false);
@@ -826,7 +826,7 @@ extern "C" bool screen_postprocess_postprocess_final_composite(long shader, c_ra
     const rectangle2d *scissor, const real_rectangle2d *bounds, const s_range_source *range)
 {
     c_rasterizer::set_render_target(0, target);
-    if (c_screen_postprocess::x_editable_settings.accum != 1)
+    if (c_screen_postprocess::x_editable_settings.m_accum != 1)
         shader = 75;
     long globals_index = global_game_globals->rasterizer_globals_ref.index;
     c_rasterizer_globals *globals;
@@ -836,18 +836,18 @@ extern "C" bool screen_postprocess_postprocess_final_composite(long shader, c_ra
         globals = 0;
     if (c_rasterizer::set_explicit_shaders(shader, _vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default)) {
     c_rasterizer::set_scissor_rect(scissor);
-    if (!c_screen_postprocess::x_editable_settings.accum_filter) {
+    if (!c_screen_postprocess::x_editable_settings.m_accum_filter) {
         screen_postprocess_xenon_composite_sampler_mode(0, 1);
         screen_postprocess_xenon_composite_sampler_mode(1, 1);
     } else {
         screen_postprocess_xenon_composite_sampler_mode(0, 2);
         screen_postprocess_xenon_composite_sampler_mode(1, 2);
     }
-    if (c_screen_postprocess::x_editable_settings.accum & 1)
+    if (c_screen_postprocess::x_editable_settings.m_accum & 1)
         c_rasterizer::set_aliased_surface_as_texture(0, screen_postprocess_xenon_get_surface_accum(13));
     else
         c_rasterizer::set_sampler_texture(0, globals->get_default_texture_rasterizer_texture_ref(5));
-    if (c_screen_postprocess::x_editable_settings.accum & 2)
+    if (c_screen_postprocess::x_editable_settings.m_accum & 2)
         c_rasterizer::set_aliased_surface_as_texture(1, screen_postprocess_xenon_get_surface_accum(14));
     else
         c_rasterizer::set_sampler_texture(1, globals->get_default_texture_rasterizer_texture_ref(5));
@@ -904,14 +904,14 @@ extern "C" bool screen_postprocess_postprocess_final_composite(long shader, c_ra
     set_pixel_shader_constant_inline(2, 1, &color);
     real_vector4d distortion_parameters;
     if (distortion) {
-        float scale = 1.4938016f / c_screen_postprocess::x_editable_settings.tone_curve_white_point;
+        float scale = 1.4938016f / c_screen_postprocess::x_editable_settings.m_tone_curve_white_point;
         distortion_parameters.i = 1.4938016f / scale;
         distortion_parameters.j = scale * 1.0041494f;
         distortion_parameters.k = (scale * scale) * 0.0f;
         distortion_parameters.l = ((scale * scale) * scale) * -0.15f;
     } else {
         distortion_parameters.i = 65535.0f;
-        distortion_parameters.j = 1.4938016f / c_screen_postprocess::x_editable_settings.tone_curve_white_point;
+        distortion_parameters.j = 1.4938016f / c_screen_postprocess::x_editable_settings.m_tone_curve_white_point;
         distortion_parameters.k = 0.0f;
         distortion_parameters.l = 0.0f;
     }
@@ -946,7 +946,7 @@ static __forceinline float screen_postprocess_xenon_get_display_exposure_stops(c
 {
     s_camera_fx_globals *globals = camera_fx_globals;
     return (1.0f - globals->current_b) * fx->current + globals->current_a * globals->current_b + globals->exposure_offset +
-        fx->exposure_boost + g_postprocess_exposure_offset;
+        fx->m_exposure_boost + g_postprocess_exposure_offset;
 }
 // @address 0x194310 screen_postprocess_render_view
 extern "C" void screen_postprocess_render_view(c_camera_fx_values *fx, const render_camera *camera,
@@ -969,13 +969,13 @@ extern "C" void screen_postprocess_render_view(c_camera_fx_values *fx, const ren
     c_rasterizer::e_surface surface = (c_rasterizer::e_surface)(multires + 30);
     c_rasterizer::set_depth_stencil_surface(c_rasterizer::_surface_none);
     c_rasterizer::e_surface result;
-    if (!c_screen_postprocess::x_editable_settings.resolve_hdr)
+    if (!c_screen_postprocess::x_editable_settings.m_postprocess)
     {
         result = screen_postprocess_xenon_get_surface_accum(13);
     }
-    else if (c_screen_postprocess::x_editable_settings.display_alpha != 0)
+    else if (c_screen_postprocess::x_editable_settings.m_display_alpha != 0)
     {
-        c_rasterizer::e_surface debug_surface = c_screen_postprocess::x_editable_settings.display_alpha == 1
+        c_rasterizer::e_surface debug_surface = c_screen_postprocess::x_editable_settings.m_display_alpha == 1
             ? screen_postprocess_xenon_get_surface_accum(13)
                                                                                      : screen_postprocess_xenon_get_surface_accum(14);
         real_vector4d unit_constant;
@@ -992,9 +992,9 @@ extern "C" void screen_postprocess_render_view(c_camera_fx_values *fx, const ren
     }
     else
     {
-        float exposure = (float)pow(2.0f, screen_postprocess_xenon_get_display_exposure_stops(fx) * fx->white_point);
+        float exposure = (float)pow(2.0f, screen_postprocess_xenon_get_display_exposure_stops(fx) * fx->m_exposure_anti_bloom);
         exposure = MAX(exposure, 1.0f);
-        exposure = exposure * c_screen_postprocess::x_editable_settings.tone_curve_white_point * 0.66943294f;
+        exposure = exposure * c_screen_postprocess::x_editable_settings.m_tone_curve_white_point * 0.66943294f;
         real_vector4d luminance;
         luminance.i = 0.299f;
         luminance.j = 0.587f;
@@ -1011,23 +1011,23 @@ extern "C" void screen_postprocess_render_view(c_camera_fx_values *fx, const ren
 #else
         const c_rasterizer::e_surface extract = surface;
 #endif
-        if (c_screen_postprocess::x_editable_settings.bloom_source & 2)
+        if (c_screen_postprocess::x_editable_settings.m_bloom_source & 2)
         {
             c_screen_postprocess::apply_binary_op_ex(48, screen_postprocess_xenon_get_surface_accum(14), c_rasterizer::_surface_none,
-                extract, c_rasterizer::_sampler_filter_mode_point, c_rasterizer::_sampler_address_clamp, fx->bloom_intensity *exposure,
-                fx->bloom_threshold, 1.0f, 1.0f, &bounds);
+                extract, c_rasterizer::_sampler_filter_mode_point, c_rasterizer::_sampler_address_clamp, fx->m_bloom_point *exposure,
+                fx->m_bloom_inherent, 1.0f, 1.0f, &bounds);
         }
         else
         {
             c_rasterizer::set_render_target(0, extract);
             c_rasterizer::clear(15, 0, 0.0f, 0);
         }
-        if ((c_screen_postprocess::x_editable_settings.bloom_source & 1) && !(g_player_render_tuning.throttle_flags & 1))
+        if ((c_screen_postprocess::x_editable_settings.m_bloom_source & 1) && !(g_player_render_tuning.throttle_flags & 1))
         {
             c_rasterizer::resolve_surface(extract, 0, 0, 0, 0);
             c_screen_postprocess::apply_binary_op_ex(67, extract, screen_postprocess_xenon_get_surface_accum(13), extract,
-                c_rasterizer::_sampler_filter_mode_point, c_rasterizer::_sampler_address_clamp, fx->bloom_intensity *exposure,
-                fx->bloom_threshold, 1.0f, 1.0f, &bounds);
+                c_rasterizer::_sampler_filter_mode_point, c_rasterizer::_sampler_address_clamp, fx->m_bloom_point *exposure,
+                fx->m_bloom_inherent, 1.0f, 1.0f, &bounds);
         }
         c_rasterizer::resolve_surface(extract, 0, 0, 0, 0);
 #if !defined(_XBOX) || defined(__clang__)
@@ -1059,8 +1059,8 @@ extern "C" void screen_postprocess_render_view(c_camera_fx_values *fx, const ren
             destination.x0 = destination.y0 = 0.0f;
             destination.x1 = destination.y1 = 1.0f;
         }
-        float scale = c_screen_postprocess::x_editable_settings.postprocess_exposure;
-        c_screen_postprocess::blit(c_screen_postprocess::x_editable_settings.debug_mode ? 54 : 7, result, (c_rasterizer::e_surface)1,
+        float scale = c_screen_postprocess::x_editable_settings.m_postprocess_exposure;
+        c_screen_postprocess::blit(c_screen_postprocess::x_editable_settings.m_debug_mode ? 54 : 7, result, (c_rasterizer::e_surface)1,
             c_rasterizer::_sampler_filter_mode_point, c_rasterizer::_sampler_address_clamp, scale, scale, scale, 1.0f, &destination,
             &bounds);
     }
@@ -1079,11 +1079,11 @@ extern "C" void screen_postprocess_render_view(c_camera_fx_values *fx, const ren
         long shader = depth_of_field ? 33 : 18;
         if (g_chud_text_render_target_dirty)
             shader = 74;
-        float bloom_threshold = fx->bloom_threshold;
+        float bloom_threshold = fx->m_bloom_inherent;
         if (bloom_threshold > 0.01f)
             bloom_threshold = 0.01f;
         screen_postprocess_postprocess_final_composite(shader, (c_rasterizer::e_surface)1, surface, 1.0f / bloom_threshold,
-            c_screen_postprocess::x_editable_settings.tone_curve, 0,
+            c_screen_postprocess::x_editable_settings.m_tone_curve, 0,
             depth_of_field, camera->z_near, camera->z_far, &camera->window_pixel_bounds, &bounds, focus);
     }
 }

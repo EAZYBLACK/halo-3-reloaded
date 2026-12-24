@@ -160,7 +160,7 @@ void c_start_menu_screen_widget::post_initialize()
     c_gui_screen_widget::post_initialize();
     update_pane();
     if (text)
-        text->set_text(controller->display_name);
+        text->set_text(controller->m_display_name);
     if (bitmap)
         bitmap->set_sprite_frame(controller->get_controller_index());
 }
@@ -209,9 +209,9 @@ void c_start_menu_screen_widget::update_pane()
         if (pane_name == -1)
             return;
         float fade_in = pane && start_menu_pane_is_valid_type(pane)
-            ? ((c_start_menu_pane_screen_widget *)pane)->m_translation : 0.0f;
+            ? ((c_start_menu_pane_screen_widget *)pane)->m_appearance_camera_zoom : 0.0f;
         float fade_out = pane && start_menu_pane_is_valid_type(pane)
-            ? ((c_start_menu_pane_screen_widget *)pane)->m_rotation : 0.0f;
+            ? ((c_start_menu_pane_screen_widget *)pane)->m_appearance_camera_yaw : 0.0f;
         load_pane(pane_name, false, _screen_transition_normal, -1, -1, fade_in, fade_out);
     } else if (pane && pane->get_focused_widget() && m_breadcrumb_to_load_valid) {
         c_gui_widget *focused = pane->get_focused_widget();
@@ -524,7 +524,7 @@ void c_start_menu_screen_widget::initialize()
     if (state->m_target_xuid == 0)
     {
         unsigned __int64 id = 0;
-        short slot = controller->user_index;
+        short slot = controller->m_user_index;
         if (slot >= 0 && slot < 4)
             id = g_network_session_interface_local_users[slot].xuid;
         state->m_target_xuid = id;
@@ -608,9 +608,9 @@ void c_start_menu_screen_widget::back_out_current_pane()
     m_breadcrumb_to_load = *breadcrumb;
     m_breadcrumb_to_load_valid = true;
     float fade_in = pane && start_menu_pane_is_valid_type(pane)
-        ? ((c_start_menu_pane_screen_widget *)pane)->m_translation : 0.0f;
+        ? ((c_start_menu_pane_screen_widget *)pane)->m_appearance_camera_zoom : 0.0f;
     float fade_out = pane && start_menu_pane_is_valid_type(pane)
-        ? ((c_start_menu_pane_screen_widget *)pane)->m_rotation : 0.0f;
+        ? ((c_start_menu_pane_screen_widget *)pane)->m_appearance_camera_yaw : 0.0f;
     load_pane_direct(m_breadcrumb_to_load.screen, _screen_transition_type_custom1,
         _start_menu_string_start_menu_items, m_breadcrumb_to_load.element_handle, fade_in, fade_out);
 }
@@ -769,9 +769,9 @@ bool c_start_menu_screen_widget::handle_controller_input_message(const c_control
             if (m_pane != -1)
                 pane = (c_gui_screen_widget *)get_child_widget(_gui_screen_widget, m_pane);
             float translation = pane && start_menu_pane_is_valid_type(pane)
-                ? ((c_start_menu_pane_screen_widget *)pane)->m_translation : 0.0f;
+                ? ((c_start_menu_pane_screen_widget *)pane)->m_appearance_camera_zoom : 0.0f;
             float rotation = pane && start_menu_pane_is_valid_type(pane)
-                ? ((c_start_menu_pane_screen_widget *)pane)->m_rotation : 0.0f;
+                ? ((c_start_menu_pane_screen_widget *)pane)->m_appearance_camera_yaw : 0.0f;
             load_pane(pane_name, true, transition, -1, -1, translation, rotation);
         }
     }

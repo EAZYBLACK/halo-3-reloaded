@@ -49,8 +49,8 @@ static void tag_resource_fixup_data_references(c_basic_buffer<void> data_to_fixu
 
 void tag_resource_fixup_cache_data_references(s_tag_resource_fixup_setup *setup, c_basic_buffer<void> *optional_data)
 {
-    if (!setup->data_to_fixup.empty())
-        tag_resource_fixup_data_references(setup->data_to_fixup, setup->data_to_fixup, &setup->cache_data, optional_data, setup->fixups);
+    if (!setup->control_data.empty())
+        tag_resource_fixup_data_references(setup->control_data, setup->control_data, &setup->cache_data_start, optional_data, setup->control_data_fixups);
 }
 
 // @address 0x96ca0 ??0c_tag_resource_interop_verifier@@QAA@ZZ

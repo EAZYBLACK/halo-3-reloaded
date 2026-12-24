@@ -223,7 +223,7 @@ enum e_action_hoist;
 
 
 
-struct s_unit_action_player_melee_strike { long melee_action, first_person_weapon_message, animation; };
+struct s_unit_action_player_melee_strike { long melee_action, first_person_weapon_message, first_person_weapon_attack_animation; };
 
 #include "units/unit_messages.h"
 
@@ -390,7 +390,7 @@ static __forceinline void actions_player_ejection_finished(long index)
     if (!game_is_predicted()) {
         player_datum *player=datum_get_typed<player_datum>(player_data,index);
         player->flags |= 0x400;
-        player->vehicle_ejection_ticks=(short)actions_seconds_to_ticks_round(2.0f);
+        player->vehicle_ban_timer=(short)actions_seconds_to_ticks_round(2.0f);
         ::simulation_action_game_engine_player_update((short)index, 0x1000);
     }
 }
@@ -436,7 +436,7 @@ bool unit_allowed_to_launch_board(long vehicle_index, long unit_index, short sea
             else
             {
                 unit_seat *seat = &((unit_seat *)definition->seats.address)[iterator.seat_index];
-                if ((unsigned char)((seat->flags >> 11) & 1) == 0 || seat->index != seat_index)
+                if ((unsigned char)((seat->flags >> 11) & 1) == 0 || seat->boarding_seat != seat_index)
                     continue;
                 if (passenger->unit.player_index != -1)
                 {
@@ -1336,8 +1336,8 @@ bool unit_action_vehicle_board_submit(long unit_index, const action_request *req
 
             if (!action_executing(unit_index, _action_vehicle_board) &&
                 actions_seat_test_flag(seat, _unit_seat_boarding_seat_bit) &&
-                seat->index != -1 &&
-                unit_allowed_to_launch_board(unit_index, parent_index, seat->index))
+                seat->boarding_seat != -1 &&
+                unit_allowed_to_launch_board(unit_index, parent_index, seat->boarding_seat))
             {
                 c_motor_request motor_request;
                 actions_board_setup_request(&motor_request, 16);
@@ -1346,7 +1346,7 @@ bool unit_action_vehicle_board_submit(long unit_index, const action_request *req
                     unit->unit.impulse_vehicle_from_seat_ticks = false;
                     simulation_action_unit_board_vehicle(unit_index);
 
-                    long occupant_index = ::unit_seat_get_occupant(parent_index, seat->index);
+                    long occupant_index = ::unit_seat_get_occupant(parent_index, seat->boarding_seat);
                     if (occupant_index != -1 && unit->unit.player_index != -1)
                     {
                         long player_index = unit->unit.player_index;
@@ -1395,10 +1395,10 @@ bool unit_action_vehicle_board_submit(long unit_index, const action_request *req
                     if (actions_seat_test_flag(seat, _unit_seat_boarding_enter_seat_bit))
                     {
                         unit_seat *boarding_seat = (unit_seat *)tag_block_get_element_with_size(
-                            &parent_definition->seats, seat->index, sizeof(unit_seat));
+                            &parent_definition->seats, seat->boarding_seat, sizeof(unit_seat));
                         if (actions_seat_test_flag(boarding_seat, _unit_seat_driver_bit))
                         {
-                            unit_seat_try_opening(parent_index, seat->index, false, false, false);
+                            unit_seat_try_opening(parent_index, seat->boarding_seat, false, false, false);
                             if (unit->unit.player_index != -1)
                                 player_set_facing(unit->unit.player_index, &parent_object->unit.facing_vector);
                         }
@@ -1447,14 +1447,14 @@ bool unit_action_vehicle_board_update(long unit_index, e_action action)
                 &parent_definition->seats, unit->unit.parent_seat_index, sizeof(unit_seat));
             if (actions_seat_test_flag(seat, _unit_seat_boarding_seat_bit))
             {
-                if (seat->index != -1)
+                if (seat->boarding_seat != -1)
                 {
                     unit_passenger_iterator iterator;
                     actions_board_passenger_iterator_new(unit->object.parent_object_index, &iterator);
                     unit_datum *passenger;
                     while ((passenger = ::unit_passenger_iterator_next(&iterator)) != 0)
                     {
-                        if (iterator.seat_index == seat->index)
+                        if (iterator.seat_index == seat->boarding_seat)
                         {
                             if (game_team_is_enemy(unit->unit.team, passenger->unit.team))
                                 board_allowed = true;
@@ -1554,7 +1554,7 @@ const s_unit_action_player_melee_strike *unit_action_melee_player_choose_strike(
     long strike_count = 0;
     long strike_index = 0;
     long *strike_index_slot = strike_indices;
-    const long *animation = &k_player_melee_strikes[0].animation;
+    const long *animation = &k_player_melee_strikes[0].first_person_weapon_attack_animation;
     unsigned int remaining = 4;
     do
     {
@@ -1681,7 +1681,7 @@ extern "C" bool unit_action_melee_player_next_animation(long unit_index, long me
                 {
                     melee_animation = strike->melee_action;
                     unit_message = (e_unit_messages)strike->first_person_weapon_message;
-                    first_person_animation = strike->animation;
+                    first_person_animation = strike->first_person_weapon_attack_animation;
                 }
             }
             if (melee_animation == -1 && weapon_index != -1 &&
@@ -1904,7 +1904,7 @@ bool unit_action_melee_player_submit(long unit_index, const action_request *requ
     if (unit->unit.player_index != -1)
     {
         player_datum *player = datum_get_typed<player_datum>(player_data, unit->unit.player_index);
-        if (player->melee_remaining_ticks > 0 && request->melee_player.ignore_melee_suppression_timer == 0) can_start = false;
+        if (player->melee_suppression_timer > 0 && request->melee_player.ignore_melee_suppression_timer == 0) can_start = false;
     }
     if (can_start)
     {
@@ -2335,7 +2335,7 @@ static __forceinline short actions_swarm_num_spawners_of_type(long definition_in
  short count=0;
  for(short index=0;index<5;++index) {
   const s_swarm_spawner *spawner=&g_swarm_spawners[index];
-  if(spawner->lifetime_ticks>0 && spawner->definition_index==definition_index) ++count;
+  if(spawner->lifetime_ticks>0 && spawner->character_definition_index==definition_index) ++count;
  }
  return count;
 }
@@ -2891,7 +2891,7 @@ bool unit_action_vehicle_exit_submit(long unit_index, const action_request *requ
                 if (iterator.seat_index != -1)
                 {
                     unit_seat *seat = &((unit_seat *)definition->seats.address)[iterator.seat_index];
-                    if ((bool)((seat->flags >> 11) & 1) && seat->index == seat_index)
+                    if ((bool)((seat->flags >> 11) & 1) && seat->boarding_seat == seat_index)
                         exit_allowed = false;
                 }
             }

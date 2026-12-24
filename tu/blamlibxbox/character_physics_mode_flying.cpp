@@ -30,8 +30,8 @@ void c_character_physics_mode_flying_datum::update(s_character_physics_update_ou
     }
 
     real_vector3d throttle;
-    scale_vector3d(&input->flying.desired_movement_speed, input->speed, &throttle);
-    if (input->definition->flying.flying_flags & 1)
+    scale_vector3d(&input->desired_movement_speed, input->movement_scale, &throttle);
+    if (input->character_physics_definition->flying.flying_flags & 1)
         up = global_identity4x3->up;
 
     real_vector3d desired;
@@ -40,10 +40,10 @@ void c_character_physics_mode_flying_datum::update(s_character_physics_update_ou
     point_from_line3d(&desired, &up, throttle.k, &desired);
 
     real_vector3d delta;
-    subtract_vectors3d(&desired, &input->external_velocity, &delta);
+    subtract_vectors3d(&desired, &input->velocity, &delta);
 
     real_vector3d direction = delta;
-    float max_delta = input->flying.acceleration * game_tick_length();
+    float max_delta = input->acceleration_maximum * game_tick_length();
     float distance = normalize3d(&direction);
 
     real_vector3d change;
@@ -52,7 +52,7 @@ void c_character_physics_mode_flying_datum::update(s_character_physics_update_ou
     else
         change = delta;
 
-    add_vectors3d(&input->external_velocity, &change, &output->velocity);
+    add_vectors3d(&input->velocity, &change, &output->new_velocity);
     m_turning_disabled_counter = (m_turning_disabled_counter - 1) > 0 ? m_turning_disabled_counter - 1 : 0;
 }
 
@@ -70,7 +70,7 @@ void c_character_physics_mode_flying_datum::snap_facing(real_vector3d *forward, 
             rect.y0 = -3.1415927f;
             rect.y1 = 3.1415927f;
             unit_euler_aiming_update(0, 0.0f, up, global_up3d, game_tick_length(), &m_uprighting_angular_velocity, &rect,
-                input->definition->flying.flying_angular_velocity, input->definition->flying.flying_angular_acceleration, 0);
+                input->character_physics_definition->flying.flying_angular_velocity, input->character_physics_definition->flying.flying_angular_acceleration, 0);
         }
         {
             real_vector3d axis;
@@ -104,8 +104,8 @@ void c_character_physics_mode_flying_datum::snap_facing(real_vector3d *forward, 
             rotated = *global_forward3d;
             axis = *global_left3d;
         }
-        float cosine = ::cosine(input->bank);
-        float sine = ::sine(input->bank);
+        float cosine = ::cosine(input->flying.bank);
+        float sine = ::sine(input->flying.bank);
         scale_vector3d(&rotated, cosine, &rotated);
         normalize3d(&axis);
         point_from_line3d(&rotated, &axis, sine, up);

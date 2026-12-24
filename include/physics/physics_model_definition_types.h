@@ -117,7 +117,7 @@ struct s_physics_model_phantom
 
 struct s_physics_model_phantom_type {
     unsigned long flags;
-    signed char minimum_rigid_body_size, maximum_rigid_body_size;
+    signed char minimum_physics_size, maximum_physics_size;
     long marker_name, alignment_marker_name;
     // Reserved bytes in the serialized phantom type.
     char pad10[8];
@@ -127,7 +127,7 @@ struct s_physics_model_phantom_type {
     float acceleration_towards_direction, maximum_velocity_towards_direction;
     // Reserved bytes in the serialized phantom type.
     char pad38[0x54 - 0x38];
-    float angular_exponent, angular_acceleration, angular_maximum_velocity;
+    float angular_hookes_law_e, alignment_angular_acceleration, maximum_alignment_angular_velocity;
     // Reserved bytes in the serialized phantom type.
     char pad60[8];
 };
@@ -161,24 +161,24 @@ struct s_physics_model_definition
 {
     unsigned long flags;
     float mass;
-    float deactivator_scale_a;
+    float high_frequency_deactivator_scale;
     float low_frequency_deactivator_scale;
     float custom_shape_radius;
     float maximum_penetration_depth_scale;
-    signed char version; // serialized version, read by physics_model_fixup
-    s_tag_block spring_motors;
-    s_tag_block position_motors;
+    signed char import_version; // serialized version, read by physics_model_fixup
+    s_tag_block damped_spring_motors_block;
+    s_tag_block position_motors_block;
     s_tag_block phantom_types;
-    s_tag_block powered_chains;
-    s_tag_block node_edges;
+    s_tag_block powered_chains_block;
+    s_tag_block node_constraint_edges;
     c_typed_tag_block<s_physics_model_rigid_body> rigid_bodies;
     c_typed_tag_block<physics_model_material> materials;
     c_typed_tag_block<physics_sphere_record> spheres;
     c_typed_tag_block<physics_multi_sphere_record> multi_spheres;
-    c_typed_tag_block<physics_capsule_record> capsules;
+    c_typed_tag_block<physics_capsule_record> pills;
     c_typed_tag_block<physics_box_record> boxes;
     c_typed_tag_block<physics_triangle_record> triangles;
-    c_typed_tag_block<physics_convex_record> convex_vertices;
+    c_typed_tag_block<physics_convex_record> polyhedra;
     s_tag_block polyhedron_vertices;
     s_tag_block polyhedron_planes;
     s_tag_block mass_distributions;
@@ -199,7 +199,7 @@ struct s_physics_model_definition
     c_typed_tag_block<physics_phantom_record> phantom_shapes;
 };
 
-typedef char physics_model_version_offset[(offsetof(s_physics_model_definition, version) == 0x18) ? 1 : -1];
+typedef char physics_model_import_version_offset[(offsetof(s_physics_model_definition, import_version) == 0x18) ? 1 : -1];
 typedef char physics_model_materials_offset[(offsetof(s_physics_model_definition, materials) == 0x64) ? 1 : -1];
 typedef char physics_model_polyhedron_vertices_offset[(offsetof(s_physics_model_definition, polyhedron_vertices) == 0xb8) ? 1 : -1];
 typedef char physics_model_polyhedron_planes_offset[(offsetof(s_physics_model_definition, polyhedron_planes) == 0xc4) ? 1 : -1];

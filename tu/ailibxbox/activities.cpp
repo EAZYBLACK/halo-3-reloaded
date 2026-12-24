@@ -202,7 +202,7 @@ s_tag_block *actor_get_patrol_block(long actor_index, short *patrol_point_count)
     if (actor->activity_index > 0 && (unsigned short)actor->activity_point_set_index != 0xffff && actor->squad_index != NONE)
     {
         squad_definition *squad = (squad_definition *)tag_block_get_element_with_size(
-            &global_scenario_get()->squads, actor->squad_index & 0xffff, sizeof(squad_definition));
+            &global_scenario_get()->ai_squads, actor->squad_index & 0xffff, sizeof(squad_definition));
         if (actor->fire_team_index >= 0 && actor->fire_team_index < squad->fire_team_block.count)
         {
             fire_team_definition *cell = (fire_team_definition *)tag_block_get_element_with_size(

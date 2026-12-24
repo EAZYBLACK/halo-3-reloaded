@@ -20,8 +20,8 @@ bool c_sector_ref::valid() const
 {
     bool result = false;
     short bsp_index = structure_bsp_index;
-    if (bsp_index != -1 && bsp_index >= 0 && bsp_index < global_scenario->structure_bsps.count && structure_bsp_active(bsp_index)) {
-        scenario_structure_bsp_reference *entry = &((scenario_structure_bsp_reference *)global_scenario->structure_bsps.address)[bsp_index];
+    if (bsp_index != -1 && bsp_index >= 0 && bsp_index < global_scenario->structure_bsp_references.count && structure_bsp_active(bsp_index)) {
+        scenario_structure_bsp_reference *entry = &((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[bsp_index];
         structure_bsp *definition = (structure_bsp *)tag_get(entry->structure_bsp.group_tag, entry->structure_bsp.index);
         if (definition->pathfinding_data.count > 0 && definition->pathfinding_data.address) {
             result = (unsigned short)sector_index < ((struct pathfinding_data *)definition->pathfinding_data.address)->sectors.count;
@@ -37,7 +37,7 @@ static __forceinline scenario *hint_global_scenario_get()
 
 static __forceinline structure_bsp *hint_structure_bsp_get(scenario *scenario_view, long bsp_index)
 {
-    scenario_structure_bsp_reference *entry = &((scenario_structure_bsp_reference *)scenario_view->structure_bsps.address)[bsp_index];
+    scenario_structure_bsp_reference *entry = &((scenario_structure_bsp_reference *)scenario_view->structure_bsp_references.address)[bsp_index];
     return (structure_bsp *)tag_get(entry->structure_bsp.group_tag, entry->structure_bsp.index);
 }
 
@@ -53,7 +53,7 @@ bool c_hint_ref::valid() const
     bool result = false;
     if (structure_bsp_index >= 0) {
         scenario_view = hint_global_scenario_get();
-        if (structure_bsp_index < scenario_view->structure_bsps.count && structure_bsp_active(structure_bsp_index)) {
+        if (structure_bsp_index < scenario_view->structure_bsp_references.count && structure_bsp_active(structure_bsp_index)) {
         structure_bsp *bsp = hint_structure_bsp_get(scenario_view, structure_bsp_index);
         if (bsp->pathfinding_data.count > 0) {
             data = hint_pathfinding_data_get(bsp);

@@ -219,7 +219,7 @@ bool prop_ref_infectable(long prop_index)
 {
     bool result = false;
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), prop_index);
-    if (prop_ref->knowledge_state >= 1 && prop_ref->knowledge_state <= 2) {
+    if (prop_ref->status >= 1 && prop_ref->status <= 2) {
         if (prop_ref->type == 7 || prop_ref->type == 6) {
             object_datum *object = datum_get<object_header_datum>(tls_object_header_data(), prop_ref->object_index)->datum;
             unsigned char flag = (object->damage_flags >> 2) & 1;

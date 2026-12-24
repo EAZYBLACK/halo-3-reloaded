@@ -427,7 +427,7 @@ long c_simulation_generic_entity_definition::create_object(long p0, void const *
     {
         ::c_simulation_object_entity_definition::object_setup_placement_data((s_simulation_object_creation_data const *)p1,
             (s_simulation_object_state_data const *)p4, (unsigned long *)(p2), (object_placement_data *)&placement);
-        placement.model_variant_index = creation->variant_name;
+        placement.variant_name = creation->variant_name;
         result = c_simulation_object_entity_definition::object_create_object(
                          (const s_simulation_object_creation_data *)p1, (const s_simulation_object_state_data *)p4, p2, &placement);
         if (result != -1)

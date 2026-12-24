@@ -44,12 +44,12 @@ public:
     virtual bool get_string_by_string_id(long string_identifier, c_static_wchar_string<1024> *buffer);
 #endif
     void set_list_elements();
-    long mode;
+    long m_last_ui_lockdown_level;
     char pad1a8c;
-    bool active;
-    char m_catalogues_busy;
+    bool m_bink_was_active;
+    char m_content_enumeration_active;
     char block[32];
-    long m_1ab0;
+    long m_progress_dialog_start_time_milliseconds;
     long m_1ab4;
 };
 

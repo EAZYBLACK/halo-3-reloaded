@@ -129,14 +129,14 @@ void c_managed_session_overlapped_task::process_remove_players(long context,
 {
     m_task_type = 5;
     m_session = session;
-    m_context = context;
-    m_callback = managed_session_players_remove_complete;
-    m_complete = false;
-    m_result = 0;
+    m_managed_session_index = context;
+    m_completion_routine = managed_session_players_remove_complete;
+    m_result = false;
+    m_return_result = 0;
     online_session_xenon_filter_task_local_users(this, player_count, player_xuids, player_filter, 0);
     if (m_player_count == 0)
     {
-        m_complete = true;
+        m_result = true;
         complete();
     }
     else if (!overlapped_task_start_internal(this, "..\\networking\\online\\online_session_xenon.cpp", 444))
@@ -179,7 +179,7 @@ unsigned long c_managed_session_overlapped_task::start(void *overlapped)
     case 0:
     {
         c_flags_no_init<e_online_session_flags, unsigned short, 9> flags;
-        flags.set_unsafe(m_session->flags.m_storage & m_creation_flags);
+        flags.set_unsafe(m_session->flags.m_storage & m_mask);
         if (controller_get((e_controller_index)m_session->controller_index)->is_signed_in_to_machine())
             result = XSessionCreate(build_xsession_flags_from_online_session_flags(flags), m_session->controller_index,
                 m_session->public_slot_count, m_session->private_slot_count, &m_session->nonce,
@@ -195,7 +195,7 @@ unsigned long c_managed_session_overlapped_task::start(void *overlapped)
     case 2:
     {
         unsigned long user_index = m_is_host ? m_session->controller_index : 254;
-        result = XSessionMigrateHost(m_session->handle, user_index, (XSESSION_INFO *)m_description, (PXOVERLAPPED)overlapped);
+        result = XSessionMigrateHost(m_session->handle, user_index, (XSESSION_INFO *)m_host_migration_description, (PXOVERLAPPED)overlapped);
         break;
     }
     case 3:

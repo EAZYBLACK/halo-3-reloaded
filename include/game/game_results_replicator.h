@@ -26,14 +26,14 @@ public:
 private:
     void send_game_results_update();
 public:
-    c_simulation_view *context;
-    bool fatal_error;
+    c_simulation_view *m_view;
+    bool m_fatal_error;
     unsigned char m_sending_updates;
     unsigned char m_receiving_updates;
     char pad7;
-    long m_next_update_number;
+    long m_update_number;
     int padc;
-    s_game_results_incremental m_incremental;
-    long m_last_update_time;
+    s_game_results_incremental m_game_results_incremental;
+    long m_update_timestamp;
 };
 #endif

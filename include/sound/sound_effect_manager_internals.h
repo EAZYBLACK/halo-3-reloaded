@@ -47,13 +47,13 @@ struct s_sound_effect_datum
     c_enum<e_sound_effect_source_type, char, 0, 3> source_type;
     unsigned short flags;
     short playback_flags;
-    long controller_index;
+    long playback_controller_index;
     union
     {
-        long sound_index;
-        float manual_volume;
+        long source_sound_identifier;
+        float scale;
     };
-    const sound_effect_manager_definition *definition;
+    const sound_effect_manager_definition *sound_effect_definition;
 
     long get_identifier(long index) const;
     __forceinline bool source_stopped() const { return (flags >> 4) & 1; }
@@ -65,7 +65,7 @@ inline long s_sound_effect_datum::get_identifier(long index) const
     if (source_type == _sound_effect_source_manual)
         return create_sound_identifier(index, _sound_identifier_type_effect);
     else
-        return sound_index;
+        return source_sound_identifier;
 }
 
 struct s_sound_event_callbacks;

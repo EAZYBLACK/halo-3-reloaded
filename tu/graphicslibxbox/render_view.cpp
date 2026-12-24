@@ -108,7 +108,7 @@ void c_world_view::get_starting_cluster(s_cluster_reference *__restrict starting
 
         scenario *scenario = global_scenario;
         long zero = 0;
-        scenario_structure_bsp_reference *entries = (scenario_structure_bsp_reference *)scenario->structure_bsps.address;
+        scenario_structure_bsp_reference *entries = (scenario_structure_bsp_reference *)scenario->structure_bsp_references.address;
         scenario_structure_bsp_reference *entry = &entries[selected_bsp];
         bsp_index = this->stored_cluster.cluster_index;
         const structure_bsp *bsp = (const structure_bsp *)global_tag_instances[(unsigned short)entry->structure_bsp.index].definition;
@@ -159,21 +159,21 @@ void c_fullscreen_view::render_blank_frame(const real_rgb_color *color)
 
 void c_camera_fx_values::set(const c_camera_fx_settings *settings)
 {
-    this->set_exposure(settings->exposure.target);
+    this->set_exposure(settings->m_exposure.target);
     this->index0 = -1;
     this->surface = -1;
     this->previous = 0.0f;
-    this->exposure_sensitivity = settings->exposure_sensitivity.target;
-    this->white_point = settings->white_point.target;
-    this->bloom_intensity = settings->bloom_intensity.target;
-    this->bloom_threshold = settings->bloom_threshold.target;
-    this->bloom_brightness = settings->bloom_brightness.target;
-    this->color_balance = settings->color_balance.color;
-    this->color_contrast = settings->color_contrast.color;
-    this->color_saturation = settings->color_saturation.color;
-    this->bling_intensity = settings->bling_intensity.target;
-    this->bling_angle = settings->bling_angle.target;
-    this->bling_count = settings->bling_count.target;
+    this->m_auto_exposure_sensitivity = settings->m_auto_exposure_sensitivity.target;
+    this->m_exposure_anti_bloom = settings->m_exposure_anti_bloom.target;
+    this->m_bloom_point = settings->m_bloom_point.target;
+    this->m_bloom_inherent = settings->m_bloom_inherent.target;
+    this->m_bloom_intensity = settings->m_bloom_intensity.target;
+    this->m_bloom_large_color = settings->m_bloom_large_color.color;
+    this->m_bloom_medium_color = settings->m_bloom_medium_color.color;
+    this->m_bloom_small_color = settings->m_bloom_small_color.color;
+    this->m_bling_intensity = settings->m_bling_intensity.target;
+    this->m_bling_angle = settings->m_bling_angle.target;
+    this->m_bling_count = settings->m_bling_count.target;
 }
 
 // @address 0xab0e0 ?normalize3d@@YAMPATreal_vector3d@@@Z

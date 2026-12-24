@@ -37,7 +37,7 @@ unsigned long c_particle_state_list::get_particle_system_used_states() const
     const c_particle_definition *definition = definition_index != NONE
       ? (const c_particle_definition *)global_tag_instances[datum_index_to_absolute_index(definition_index)].definition
       : NULL;
-    unsigned long system_used_states = definition->used_states;
+    unsigned long system_used_states = definition->m_used_particle_states;
     for (long entry_index = 0; entry_index < particle_system->get_emitter_count(); entry_index++)
       system_used_states = system_used_states | particle_system->get_emitter(entry_index)->get_used_particle_states();
     used_states = system_used_states;

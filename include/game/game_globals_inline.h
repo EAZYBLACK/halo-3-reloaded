@@ -7,7 +7,7 @@
 __forceinline bool game_is_active()
 {
     game_globals_storage *globals = tls_game_globals();
-    return globals && (globals->initializing || globals->active);
+    return globals && (globals->initializing || globals->map_active);
 }
 
 __forceinline bool game_is_multiplayer()

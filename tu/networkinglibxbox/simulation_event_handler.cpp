@@ -132,8 +132,8 @@ long c_simulation_event_handler::calculate_requirements(c_replication_outgoing_e
                         index = entity_reference & 1023;
                         marked = false;
                         table = &telemetry_provider->m_view->m_distributed_view->entities;
-                        if (index >= 0 && (unsigned int)index < 1024 && table->entries[index].entity_index == entity_reference) {
-                            entry_flags = table->entity_manager->m_entity_data[index].flags;
+                        if (index >= 0 && (unsigned int)index < 1024 && table->m_entity_data[index].entity_index == entity_reference) {
+                            entry_flags = table->m_entity_manager->m_entity_data[index].flags;
                             if ((entry_flags & 4) != 0) {
                                 marked = _rotl(entry_flags, 31) & 1;
                             }
@@ -227,11 +227,11 @@ float simulation_calculate_event_priority(c_simulation_event_definition *definit
     const s_simulation_event_relevance_entry *entry = simulation_event_relevance_entry(event->get_type());
     float relevance = entry->constant_priority;
     if (!(relevance > 0.0f)) {
-        float range = entry->maximum - entry->minimum;
+        float range = entry->maximum_priority - entry->minimum_priority;
         float fraction = 0.0f;
         if (!(range <= 0.0f))
             fraction = definition->calculate_relevance(event, telemetry, entry->zero_relevance_distance);
-        relevance = fraction * range + entry->minimum;
+        relevance = fraction * range + entry->minimum_priority;
     }
     if (event->get_type() == 14 && (unsigned int)*(const signed char *)event->get_payload_data() != 0) {
         relevance = relevance - 0.02f;

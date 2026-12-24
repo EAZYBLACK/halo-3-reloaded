@@ -151,8 +151,8 @@ void simulation_player_collection_build(s_player_collection *collection)
             entry->left_game = false;
             entry->left_game_time = -1;
             entry->machine_identifier = player->machine_identifier;
-            entry->controller_index = player->controller_index;
-            entry->user_index = player->user_index;
+            entry->controller_index = player->machine_controller_index;
+            entry->user_index = player->machine_user_index;
             entry->configuration = player->desired_configuration;
         }
     }
@@ -374,7 +374,7 @@ bool simulation_player_update_apply_added(const simulation_player_update *update
         while (iterator.next()) {
             player_datum *datum = iterator.get_datum();
             if ((short)datum->machine_index == machine_index && (short)iterator.get_index() != update->player_index) {
-                if (datum->user_index == update->machine_user_index || datum->controller_index == update->machine_controller_index) {
+                if (datum->machine_user_index == update->machine_user_index || datum->machine_controller_index == update->machine_controller_index) {
                     valid = false;
                     break;
                 }

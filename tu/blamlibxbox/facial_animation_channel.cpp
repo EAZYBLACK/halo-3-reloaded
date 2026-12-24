@@ -67,7 +67,7 @@ bool c_facial_animation_channel::facial_animation_in_progress() const
     // match: 0x16b510: valid_bit materializes both state flags before branching.
     bool lipsync_weights_nonzero = m_state_flags.valid_bit(k_facial_animation_state_lipsync_weights_nonzero_bit) && m_state_flags.test(k_facial_animation_state_lipsync_weights_nonzero_bit);
     bool emotion_weights_nonzero = m_state_flags.valid_bit(k_facial_animation_state_emotion_weights_nonzero_bit) && m_state_flags.test(k_facial_animation_state_emotion_weights_nonzero_bit);
-    return lipsync_weights_nonzero || emotion_weights_nonzero || lipsync_in_progress() || m_sound_index != -1;
+    return lipsync_weights_nonzero || emotion_weights_nonzero || lipsync_in_progress() || m_sound_definition_index != -1;
 }
 
 
@@ -114,18 +114,18 @@ static __forceinline void facial_animation_channel_blend_phoneme(float *phoneme_
 extern "C" void facial_animation_channel_update_track_weights_from_audio(const c_facial_animation_channel *channel, float *phoneme_weights)
 {
     bool success = false;
-    if (channel->m_sound_index != -1 && channel->m_permutation_info_index != -1) {
+    if (channel->m_sound_definition_index != -1 && channel->m_permutation_info_index != -1) {
         XMemSet(phoneme_weights, 0, 34 * sizeof(float));
         const s_cache_file_sound_definition *sound =
-            (const s_cache_file_sound_definition *)tag_get('snd!', channel->m_sound_index);
+            (const s_cache_file_sound_definition *)tag_get('snd!', channel->m_sound_definition_index);
         const s_sound_extra_info *info =
             &g_sound_cache_file_gestalt.data->extra_infos[sound->extra_info_index]
-                .encoded_dialogue[0].facial_animation[channel->m_permutation_info_index];
+                .encoded_dialogue[0].new_permutation_dialogue_info[channel->m_permutation_info_index];
         const s_lipsync_data *lipsync;
         long keyframe_count;
         if (info && info->facial_animation_count == 1 && (lipsync = info->lipsync) != 0 && (keyframe_count = lipsync->keyframe_count) > 0) {
             long last_keyframe = keyframe_count - 1;
-            short time = (short)((channel->m_frame + 0.1f) * 1000.0f);
+            short time = (short)((channel->m_time_position + 0.1f) * 1000.0f);
             for (long keyframe_index = 0; keyframe_index < last_keyframe; keyframe_index++) {
                 const s_lipsync_keyframe *keyframe = &lipsync->keyframes[keyframe_index];
                 const s_lipsync_keyframe *next_keyframe = &lipsync->keyframes[keyframe_index + 1];
@@ -268,7 +268,7 @@ void c_facial_animation_channel::apply_node_orientations(
                 if (!secondary_animation
                     && (m_state_flags.m_storage & (1 << k_facial_animation_state_lipsync_weights_nonzero_bit)) == 0
                     && (m_state_flags.m_storage & (1 << k_facial_animation_state_emotion_weights_nonzero_bit)) == 0
-                    && m_sound_index == -1
+                    && m_sound_definition_index == -1
                     && lipsync_in_progress()) {
                     float lipsync_weight = m_blink_weight.export_real();
                     float lipsync_frame = 3.0f;
@@ -457,8 +457,8 @@ bool c_facial_animation_channel::update()
         else
             m_speaking_scale = PIN(m_speaking_scale * 0.8f, 0.0f, 1.0f);
         if (m_speaking_scale < 0.0001f) {
-            m_frame = 0.0f;
-            m_sound_index = -1;
+            m_time_position = 0.0f;
+            m_sound_definition_index = -1;
             m_permutation_info_index = -1;
         }
     }

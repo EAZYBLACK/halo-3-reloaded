@@ -272,7 +272,7 @@ void c_simulation_weapon_entity_definition::build_object_creation_data(long obje
     s_simulation_weapon_creation_data *creation = (s_simulation_weapon_creation_data *)creation_data;
     weapon_datum *weapon = (weapon_datum *)object_header_get(object_index)->datum;
     memset(creation, 0, sizeof(*creation));
-    weapon_item_build_creation_data(object_index, sizeof(creation->object), creation);
+    weapon_item_build_creation_data(object_index, sizeof(creation->item_creation), creation);
     creation->simulation_weapon_identifier = weapon->simulation_weapon_identifier;
 }
 
@@ -378,10 +378,10 @@ long c_simulation_weapon_entity_definition::create_object(
 {
     const s_simulation_weapon_creation_data *creation = (const s_simulation_weapon_creation_data *)creation_data;
     long object_index = -1;
-    if (creation->object.object_definition_index != -1 && tag_try_and_get_unsafe('weap', creation->object.object_definition_index))
+    if (creation->item_creation.object_definition_index != -1 && tag_try_and_get_unsafe('weap', creation->item_creation.object_definition_index))
     {
         object_index = c_simulation_item_entity_definition::create_object(
-            sizeof(creation->object), creation_data, flags, sizeof(s_simulation_item_state_data), state_data);
+            sizeof(creation->item_creation), creation_data, flags, sizeof(s_simulation_item_state_data), state_data);
         if (object_index != -1)
             ((weapon_datum *)object_header_get(object_index)->datum)->simulation_weapon_identifier
                 = creation->simulation_weapon_identifier;
@@ -544,20 +544,20 @@ long c_simulation_weapon_fire_event_definition::minimum_required_bits(const c_re
 {
   const s_simulation_weapon_fire_event_data *fire_data = (const s_simulation_weapon_fire_event_data *)event->get_payload_data();
   int required_bits = 45;
-  if (fire_data->impact_target_count > 0)
-    required_bits = fire_data->impact_target_count * 10 + 46;
-  long slot_count = fire_data->projectile_count;
+  if (fire_data->predicted_impact_target_count > 0)
+    required_bits = fire_data->predicted_impact_target_count * 10 + 46;
+  long slot_count = fire_data->predicted_projectile_fire_data_count;
   if (slot_count > 0) {
     int first_header_bits = (slot_count == 1) ? 12 : 4;
     for (int slot_index = 0; slot_index < slot_count; slot_index++) {
       required_bits += 6;
-      if (fire_data->projectiles[slot_index].impact_valid)
+      if (fire_data->predicted_projectile_fire_data[slot_index].impact_valid)
         required_bits += first_header_bits + 16;
-      if (fire_data->projectiles[slot_index].conical_valid)
+      if (fire_data->predicted_projectile_fire_data[slot_index].conical_valid)
         required_bits += 16;
     }
   }
-  if (fire_data->tracked_data_valid)
+  if (fire_data->tracked_projectile_data_valid)
     required_bits += 19;
   return required_bits;
 }
@@ -587,22 +587,22 @@ void c_simulation_weapon_fire_event_definition::event_payload_encode(long payloa
     packet->write_integer("unit-inventory-index", data->unit_inventory_index + 1, 3);
     simulation_write_definition_index("weapon-definition", packet, data->weapon_definition_index);
     packet->write_integer("barrel-index", data->barrel_index, 1);
-    packet->write_bool("primary-trigger", data->primary_trigger);
-    packet->write_integer("proj-impact-target-count", data->impact_target_count, 4);
-    for (long target_index = 0; target_index < data->impact_target_count; target_index++)
+    packet->write_bool("primary-trigger", data->barrel_should_recover);
+    packet->write_integer("proj-impact-target-count", data->predicted_impact_target_count, 4);
+    for (long target_index = 0; target_index < data->predicted_impact_target_count; target_index++)
     {
-        const s_simulation_weapon_fire_impact_target *target = &data->impact_targets[target_index];
+        const s_simulation_weapon_fire_impact_target *target = &data->predicted_impact_targets[target_index];
         packet->write_integer("encoding-type", target->encoding_type, 1);
         if (quantize)
             replication_entity_index_encode(packet, target->entity_index);
         else
             packet->write_integer("predicted-gamestate-index", target->gamestate_index, 32);
     }
-    packet->write_integer("proj-data-count", data->projectile_count, 4);
-    for (long projectile_index = 0; projectile_index < data->projectile_count; projectile_index++)
+    packet->write_integer("proj-data-count", data->predicted_projectile_fire_data_count, 4);
+    for (long projectile_index = 0; projectile_index < data->predicted_projectile_fire_data_count; projectile_index++)
     {
-        long position_bits = data->projectile_count == 1 ? 12 : 4;
-        const s_simulation_weapon_fire_projectile *projectile = &data->projectiles[projectile_index];
+        long position_bits = data->predicted_projectile_fire_data_count == 1 ? 12 : 4;
+        const s_simulation_weapon_fire_projectile *projectile = &data->predicted_projectile_fire_data[projectile_index];
         packet->write_integer("projectile-id", projectile->projectile_id, 4);
         packet->write_bool("impact-valid", projectile->impact_valid);
         if (projectile->impact_valid)
@@ -610,7 +610,7 @@ void c_simulation_weapon_fire_event_definition::event_payload_encode(long payloa
             packet->write_integer("target-index", projectile->target_index, 4);
             packet->write_integer("obj-node-index", projectile->impact_node_index, 8);
             simulation_write_quantized_node_space_position(packet, &projectile->impact_position,
-                (e_simulation_node_space_encoding_type)data->impact_targets[projectile->target_index].encoding_type, position_bits);
+                (e_simulation_node_space_encoding_type)data->predicted_impact_targets[projectile->target_index].encoding_type, position_bits);
         }
         packet->write_bool("conical-valid", projectile->conical_valid);
         if (projectile->conical_valid)
@@ -619,10 +619,10 @@ void c_simulation_weapon_fire_event_definition::event_payload_encode(long payloa
     if (quantize)
         predicted_aim_assist_encode(packet, &data->predicted_aim_assist);
     else
-        aim_assist_targeting_encode(packet, &data->aim_assist);
+        aim_assist_targeting_encode(packet, &data->reconstructed_aim_assist);
     simulation_game_weapons_write_unit_vector(packet, "aiming-vector", &data->aiming_vector);
-    packet->write_bool("tracked-data-valid", data->tracked_data_valid);
-    if (data->tracked_data_valid)
+    packet->write_bool("tracked-data-valid", data->tracked_projectile_data_valid);
+    if (data->tracked_projectile_data_valid)
     {
         packet->write_integer("tracked-model-target-index", data->tracked_model_target_index, 5);
         if (quantize)
@@ -643,22 +643,22 @@ bool c_simulation_weapon_fire_event_definition::event_payload_decode(long payloa
     data->weapon_definition_index = simulation_read_definition_index("weapon-definition", packet);
     data->barrel_index = packet->read_integer("barrel-index", 1);
     valid = valid && data->barrel_index >= 0 && data->barrel_index < 2;
-    data->primary_trigger = packet->read_bool("primary-trigger");
-    data->impact_target_count = packet->read_integer("proj-impact-target-count", 4);
-    for (long target_index = 0; target_index < data->impact_target_count; target_index++)
+    data->barrel_should_recover = packet->read_bool("primary-trigger");
+    data->predicted_impact_target_count = packet->read_integer("proj-impact-target-count", 4);
+    for (long target_index = 0; target_index < data->predicted_impact_target_count; target_index++)
     {
-        s_simulation_weapon_fire_impact_target *target = &data->impact_targets[target_index];
+        s_simulation_weapon_fire_impact_target *target = &data->predicted_impact_targets[target_index];
         target->encoding_type = packet->read_integer("encoding-type", 1);
         if (quantize)
             replication_entity_index_decode(packet, &target->entity_index);
         else
             target->gamestate_index = packet->read_integer("predicted-gamestate-index", 32);
     }
-    data->projectile_count = packet->read_integer("proj-data-count", 4);
-    for (long projectile_index = 0; projectile_index < data->projectile_count; projectile_index++)
+    data->predicted_projectile_fire_data_count = packet->read_integer("proj-data-count", 4);
+    for (long projectile_index = 0; projectile_index < data->predicted_projectile_fire_data_count; projectile_index++)
     {
-        long position_bits = data->projectile_count == 1 ? 12 : 4;
-        s_simulation_weapon_fire_projectile *projectile = &data->projectiles[projectile_index];
+        long position_bits = data->predicted_projectile_fire_data_count == 1 ? 12 : 4;
+        s_simulation_weapon_fire_projectile *projectile = &data->predicted_projectile_fire_data[projectile_index];
         projectile->projectile_id = packet->read_integer("projectile-id", 4);
         projectile->impact_valid = packet->read_bool("impact-valid");
         if (projectile->impact_valid)
@@ -666,18 +666,18 @@ bool c_simulation_weapon_fire_event_definition::event_payload_decode(long payloa
             projectile->target_index = packet->read_integer("target-index", 4);
             projectile->impact_node_index = packet->read_integer("obj-node-index", 8);
             simulation_read_quantized_node_space_position(
-                packet, &projectile->impact_position, data->impact_targets[projectile->target_index].encoding_type, position_bits);
+                packet, &projectile->impact_position, data->predicted_impact_targets[projectile->target_index].encoding_type, position_bits);
         }
         projectile->conical_valid = packet->read_bool("conical-valid");
         if (projectile->conical_valid)
             projectile->conical_random_seed = (unsigned short)packet->read_integer("conical-random-seed", 16);
     }
-    valid = valid && data->projectile_count >= 0;
-    bool aim_valid = quantize ? predicted_aim_assist_decode(packet, &data->predicted_aim_assist) : aim_assist_targeting_decode(packet, &data->aim_assist);
+    valid = valid && data->predicted_projectile_fire_data_count >= 0;
+    bool aim_valid = quantize ? predicted_aim_assist_decode(packet, &data->predicted_aim_assist) : aim_assist_targeting_decode(packet, &data->reconstructed_aim_assist);
     valid = valid && aim_valid;
     simulation_game_weapons_read_unit_vector(packet, "aiming-vector", &data->aiming_vector);
-    data->tracked_data_valid = packet->read_bool("tracked-data-valid");
-    if (data->tracked_data_valid)
+    data->tracked_projectile_data_valid = packet->read_bool("tracked-data-valid");
+    if (data->tracked_projectile_data_valid)
     {
         data->tracked_model_target_index = packet->read_integer("tracked-model-target-index", 5);
         if (quantize)
@@ -699,18 +699,18 @@ void c_simulation_weapon_fire_event_definition::prepare_event_data_for_gameworld
 {
     s_simulation_weapon_fire_event_data *fire = (s_simulation_weapon_fire_event_data *)payload;
     fire->tracked_gamestate_index = -1;
-    if (fire->tracked_data_valid) {
+    if (fire->tracked_projectile_data_valid) {
         fire->tracked_gamestate_index = simulation_entity_get_gamestate_index(fire->tracked_entity_index);
     }
-    s_aim_assist_targeting_result *aim_target = &fire->aim_assist;
+    s_aim_assist_targeting_result *aim_target = &fire->reconstructed_aim_assist;
     memset(aim_target, 0, sizeof(*aim_target));
     aim_target->object_index = -1;
     aim_target->model_index = -1;
     aim_target->player_index = -1;
     ::simulation_game_reconstruct_predicted_aim_assist(&fire->predicted_aim_assist,
         aim_target);
-    for (long i = 0; i < fire->impact_target_count; ++i) {
-        s_simulation_weapon_fire_impact_target *entry = &fire->impact_targets[i];
+    for (long i = 0; i < fire->predicted_impact_target_count; ++i) {
+        s_simulation_weapon_fire_impact_target *entry = &fire->predicted_impact_targets[i];
         if (entry->entity_index != -1) {
             entry->gamestate_index = simulation_entity_get_gamestate_index(entry->entity_index);
         }
@@ -1273,7 +1273,7 @@ bool c_simulation_weapon_entity_definition::entity_creation_decode(long creation
     bool decoded = c_simulation_item_entity_definition::entity_creation_decode(16, creation_data, packet, quantize);
     ((s_simulation_weapon_creation_data *)creation_data)->simulation_weapon_identifier = (unsigned short)packet->read_integer(
         "simulation-weapon-identifier", 12);
-    bool overrun = packet->m_current.current_stream_bit_position > (packet->m_data_size_bytes << 3);
+    bool overrun = packet->m_bitstream_data.current_stream_bit_position > (packet->m_data_size_bytes << 3);
     return !overrun && decoded;
 }
 
@@ -1306,10 +1306,10 @@ bool c_simulation_weapon_effect_event_definition::apply_game_event(long event_in
             switch (data->effect_type)
             {
             case 0:
-                effect_index = runtime_data->bomb_explosion_effect.index;
+                effect_index = runtime_data->bomb_explode_effect.index;
                 break;
             case 1:
-                effect_index = runtime_data->bomb_reset_effect.index;
+                effect_index = runtime_data->bomb_defuse_effect.index;
                 break;
             default:
                 return false;
@@ -1441,11 +1441,11 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
 #if !defined(_XBOX) || defined(__clang__)
                         evidence_player = gunner_unit->unit.player_index;
 #endif
-                        if (weapon_fire_data->aim_assist.object_index != -1)
-                            memcpy(&gunner_unit->unit.aim_assist_data, &weapon_fire_data->aim_assist, sizeof(gunner_unit->unit.aim_assist_data));
+                        if (weapon_fire_data->reconstructed_aim_assist.object_index != -1)
+                            memcpy(&gunner_unit->unit.aim_assist_data, &weapon_fire_data->reconstructed_aim_assist, sizeof(gunner_unit->unit.aim_assist_data));
                         const s_weapon_barrel_definition *barrel_definition =
                             simulation_game_weapons_fire_barrel_definition_get(definition, weapon_fire_data->barrel_index);
-                        if (barrel_definition->barrel_flags.test(_weapon_barrel_fires_locked_projectiles_bit) && weapon_fire_data->tracked_data_valid)
+                        if (barrel_definition->barrel_flags.test(_weapon_barrel_fires_locked_projectiles_bit) && weapon_fire_data->tracked_projectile_data_valid)
                         {
                             object_index = simulation_gamestate_entity_get_object_index(weapon_fire_data->tracked_gamestate_index);
                             long tracked_object_index = object_index;
@@ -1455,18 +1455,18 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
                                 weapon->tracked_object_index = tracked_object_index;
                             }
                         }
-                        for (long projectile_index = 0; projectile_index < weapon_fire_data->projectile_count; ++projectile_index)
+                        for (long projectile_index = 0; projectile_index < weapon_fire_data->predicted_projectile_fire_data_count; ++projectile_index)
                         {
                             if ((unsigned long)predicted_fire_count < 4)
                             {
-                                const s_simulation_weapon_fire_projectile *projectile = &weapon_fire_data->projectiles[projectile_index];
+                                const s_simulation_weapon_fire_projectile *projectile = &weapon_fire_data->predicted_projectile_fire_data[projectile_index];
                                 if (projectile->projectile_id >= 0 && projectile->projectile_id < 4 && (projectile->conical_valid || projectile->impact_valid))
                                 {
                                     s_predicted_weapon_fire_data *predicted = &predicted_fire_data[predicted_fire_count];
                                     if (projectile->impact_valid && projectile->target_index >= 0 &&
-                                        projectile->target_index < weapon_fire_data->impact_target_count)
+                                        projectile->target_index < weapon_fire_data->predicted_impact_target_count)
                                     {
-                                        const s_simulation_weapon_fire_impact_target *target = &weapon_fire_data->impact_targets[projectile->target_index];
+                                        const s_simulation_weapon_fire_impact_target *target = &weapon_fire_data->predicted_impact_targets[projectile->target_index];
                                         if (target->gamestate_index != -1)
                                         {
                                             long target_object_index = simulation_gamestate_entity_get_object_index(target->gamestate_index);
@@ -1516,7 +1516,7 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
                                 &recovery_duration, &firing_ticks, &firing_duration))
                         {
                             weapon_barrel_fire(weapon_index, (short)weapon_fire_data->barrel_index, predicted);
-                            if (weapon_fire_data->primary_trigger ||
+                            if (weapon_fire_data->barrel_should_recover ||
                                 simulation_game_weapons_barrel_has_maximum_shots(weapon_index, (short)weapon_fire_data->barrel_index))
                                 weapon_barrel_recover(weapon_index, (short)weapon_fire_data->barrel_index, false);
                             else
@@ -1529,7 +1529,7 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
 #if !defined(_XBOX) || defined(__clang__)
                     if (!fired) PD_ADD(PM_QUEUE_REJECTIONS, 1);
                     PD_EVENT(PD_REPLICATION, fired, weapon_fire_data->generated_from_host_live_fire,
-                             predicted_fire_count, weapon_fire_data->projectile_count);
+                             predicted_fire_count, weapon_fire_data->predicted_projectile_fire_data_count);
                     if (evidence_player != -1 && tls_game_globals()->options.game_mode == 2 &&
                         hit_evidence::port_hit_player(evidence_player))
                     {
@@ -1540,8 +1540,8 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
                             hit_evidence::record(8, tls_game_time_globals()->time, -1, -1, hit_evidence::queue{
                                 (int)weapon_index, evidence_player & 65535, def->damage_reporting_type, (int)barrel_index,
                                 ev.generated_from_host_live_fire, (int)opts.game_simulation, fired, (int)predicted_fire_count,
-                                (int)ev.projectile_count, (int)ev.impact_target_count, (int)ev.aim_assist.object_index,
-                                ev.primary_trigger, (int)def->prediction_type,
+                                (int)ev.predicted_projectile_fire_data_count, (int)ev.predicted_impact_target_count, (int)ev.reconstructed_aim_assist.object_index,
+                                ev.barrel_should_recover, (int)def->prediction_type,
                                 fired && hit_registration::barrel_already_updated(opts.game_mode, opts.game_simulation,
                                     ev.generated_from_host_live_fire, def->prediction_type, def->damage_reporting_type),
                                 {ev.aiming_vector.i, ev.aiming_vector.j, ev.aiming_vector.k}});

@@ -155,8 +155,8 @@ void player_training_examine_action(long player_index, struct player_action cons
         if (player->unit_index != NONE)
         {
             unit_datum *unit = ((unit_datum *)object_get_and_verify_type(player->unit_index, 0x2003));
-            if (unit->unit.parent_seat_index == NONE && action->weapons.weapon_indices[0] != NONE &&
-                action->weapons.weapon_indices[0] != unit->unit.desired_weapon_set.weapon_indices[0])
+            if (unit->unit.parent_seat_index == NONE && action->desired_weapon_set.weapon_indices[0] != NONE &&
+                action->desired_weapon_set.weapon_indices[0] != unit->unit.desired_weapon_set.weapon_indices[0])
             {
                 entry_data->weapon_switch_count++;
                 entry_data->weapon_switch_ticks = (unsigned char)(2 * game_tick_rate());
@@ -226,9 +226,9 @@ void player_training_initialize_for_new_map()
     memset(globals, 0, sizeof(*globals));
     globals->player_training_enabled = true;
     for (long user_index = 0; user_index < 4; ++user_index)
-        globals->entries[user_index].unit_index = -1;
-    globals->scripted_training_text = 0;
-    globals->show_scripted_training_text = false;
+        globals->users[user_index].unit_index = -1;
+    globals->scripted_training_string = 0;
+    globals->show_scripted_training_string = false;
 }
 
 // @address 0x234a38 ?player_training_dispose_from_old_map@@YAXXZ
@@ -296,7 +296,7 @@ struct s_chud_globals_definition;
 
 static __forceinline unsigned long player_training_is_active(long input_user_index, long training_index)
 {
-    const unsigned long *bits = ((s_player_training_globals *)player_training_globals)->entries[input_user_index].active_bits;
+    const unsigned long *bits = ((s_player_training_globals *)player_training_globals)->users[input_user_index].active_bits;
     return bits[training_index >> 5] & (1 << (training_index & 31));
 }
 static __forceinline long player_training_get_completion_count(long input_user_index, long training_index)
@@ -354,8 +354,8 @@ bool training_is_triggerable(long input_user_index, long training_index)
         player_index = player_mapping_globals->input_user_player_mapping[input_user_index];
     player_training_chud_entry *entry = 0;
     s_chud_globals_definition *definition = (s_chud_globals_definition *)chud_globals;
-    if (definition && training_index >= 0 && training_index < definition->training_data.count)
-        entry = &((player_training_chud_entry *)definition->training_data.address)[training_index];
+    if (definition && training_index >= 0 && training_index < definition->player_training_data.count)
+        entry = &((player_training_chud_entry *)definition->player_training_data.address)[training_index];
     if (player_index != NONE && entry && entry->display_string && !((entry->flags & 1) && tls_game_globals()->options.game_mode == 2))
     {
         long absolute_player_index = datum_index_to_absolute_index(player_index);
@@ -1088,7 +1088,7 @@ void player_training_activate_internal(int bit)
         s_player_training_globals *globals = (s_player_training_globals *)player_training_globals;
         int mask = 1 << bit;
         do {
-            globals->entries[input_user_index].trigger_flags |= mask;
+            globals->users[input_user_index].trigger_flags |= mask;
             input_user_index = players_get_next_user_with_player(input_user_index);
         } while (input_user_index != NONE);
     }
@@ -1125,7 +1125,7 @@ void player_training_update_players_from_profiles(void)
             unsigned __int64 empty_identifier;
             memset(&empty_identifier, 0, sizeof(empty_identifier));
             s_training_profile data;
-            data.completion = profile->training_data;
+            data.completion = profile->m_training_data;
             ((const c_controller_interface *)controller)
                 ->get_player_identifier(((s_player_identifier *)&identifier));
             if (memcmp(&empty_identifier, &identifier, sizeof(identifier)) == 0) {
@@ -1169,7 +1169,7 @@ void player_training_save_changes_to_profiles(e_training_data_save training_data
         unsigned __int64 empty_identifier;
         memset(&empty_identifier, 0, sizeof(empty_identifier));
         s_training_profile data;
-        memcpy(&data, &profile->training_data, sizeof(data));
+        memcpy(&data, &profile->m_training_data, sizeof(data));
         ((const c_controller_interface *)controller)
             ->get_player_identifier(((s_player_identifier *)&identifier));
         if (memcmp(&empty_identifier, &identifier, sizeof(identifier)) != 0) {
@@ -1201,16 +1201,16 @@ static __forceinline short game_difficulty_level_get()
 static __forceinline player_training_chud_entry *get_player_training_entry_data(long training_index)
 {
     player_training_chud_entry *result = 0;
-    if (chud_globals && training_index >= 0 && training_index < ((s_chud_globals_definition *)chud_globals)->training_data.count)
+    if (chud_globals && training_index >= 0 && training_index < ((s_chud_globals_definition *)chud_globals)->player_training_data.count)
         result = (player_training_chud_entry *)tag_block_get_element_with_size(
-            &((s_chud_globals_definition *)chud_globals)->training_data, training_index, sizeof(player_training_chud_entry));
+            &((s_chud_globals_definition *)chud_globals)->player_training_data, training_index, sizeof(player_training_chud_entry));
     return result;
 }
 
 static __forceinline void chud_clear_player_training_text(long input_user_index)
 {
     if ((unsigned long)input_user_index <= 3)
-        c_chud_manager::x_persistent_user_data[input_user_index].m_display_state.player_training_available = 0;
+        c_chud_manager::x_persistent_user_data[input_user_index].m_shared_data.player_training_available = 0;
 }
 
 // @address 0x127f48 ?player_training_update_player@@YAXJ@Z
@@ -1221,7 +1221,7 @@ void player_training_update_player(long player_index)
         && (game_difficulty_level_get() == 3 || game_difficulty_level_get() == 2);
     if (input_user_index != NONE && ((s_player_training_globals *)player_training_globals)->player_training_enabled)
     {
-        s_player_training_entry_data *user = &((s_player_training_globals *)player_training_globals)->entries[input_user_index];
+        s_player_training_entry_data *user = &((s_player_training_globals *)player_training_globals)->users[input_user_index];
         long selected_index = user->unit_index;
         bool has_active_training = false;
         if (selected_index != NONE)
@@ -1449,25 +1449,25 @@ void player_training_update_player(long player_index)
             wchar_t buffer[256];
             buffer[0] = 0;
             long string_index = 0;
-            if (globals->show_scripted_training_text && globals->scripted_training_text != 0 && globals->scripted_training_text != NONE)
+            if (globals->show_scripted_training_string && globals->scripted_training_string != 0 && globals->scripted_training_string != NONE)
             {
                 has_text = true;
-                string_index = globals->scripted_training_text;
+                string_index = globals->scripted_training_string;
             }
-            else if (globals->entries[input_user_index].unit_index != NONE)
+            else if (globals->users[input_user_index].unit_index != NONE)
             {
-                s_training_entry *state = &globals->entries[input_user_index].entries[globals->entries[input_user_index].unit_index];
+                s_training_entry *state = &globals->users[input_user_index].entries[globals->users[input_user_index].unit_index];
                 if (state->state == 2 || state->state == 3)
                 {
-                    player_training_chud_entry *entry = get_player_training_entry_data(globals->entries[input_user_index].unit_index);
+                    player_training_chud_entry *entry = get_player_training_entry_data(globals->users[input_user_index].unit_index);
                     if (entry)
                     {
-                        if (entry->maximum_display_time == 0 || entry->maximum_display_time * game_tick_rate() > globals->entries[input_user_index].state_ticks)
+                        if (entry->maximum_display_time == 0 || entry->maximum_display_time * game_tick_rate() > globals->users[input_user_index].state_ticks)
                         {
                             has_text = true;
                             long text_result = 0;
                             player_training_chud_entry *text_entry =
-                                get_player_training_entry_data(globals->entries[input_user_index].unit_index);
+                                get_player_training_entry_data(globals->users[input_user_index].unit_index);
                             if (text_entry)
                                 text_result = text_entry->display_string;
                             string_index = text_result;

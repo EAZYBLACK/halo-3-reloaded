@@ -10,8 +10,8 @@ class c_gui_start_menu_hq_service_record_pane : public c_start_menu_pane_screen_
 public:
     __forceinline c_gui_start_menu_hq_service_record_pane(long name) : c_start_menu_pane_screen_widget(name)
     {
-        m_translation = 0.0f;
-        m_rotation = 0.0f;
+        m_appearance_camera_zoom = 0.0f;
+        m_appearance_camera_yaw = 0.0f;
         m_automatic_button_key = NONE;
     }
     virtual void initialize();

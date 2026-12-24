@@ -89,11 +89,11 @@ struct s_visible_instance_list
 struct s_visible_instances
 {
     short flags;
-    unsigned short instance_index;
-    short bsp_index;
+    unsigned short structure_bsp_instance_index;
+    short structure_bsp_index;
     short region_cluster_bitvector_start_index;
     // Collection writes fade alpha; render_structure consumes this byte as lod.
-    union { unsigned char alpha; unsigned char lod; };
+    unsigned char alpha_byte;
     unsigned long *part_bitvector;
 };
 struct s_visible_clusters
@@ -110,17 +110,17 @@ struct s_visible_items
 {
     // The list headers below start with their capacities, so hierarchies and objects
     // have no pad members.
-    simple_list<s_object_hierarchy, 768> hierarchies;
+    simple_list<s_object_hierarchy, 768> root_objects;
     simple_list<s_object_visibility, 896> objects;
-    simple_list<s_visible_instance_list, 1024> instance_lists;
+    simple_list<s_visible_instance_list, 1024> instance_list;
     simple_list<s_visible_instances, 1152> instances;
     simple_list<s_visible_clusters, 348> clusters;
-    simple_list<long, 50> objects_to_render;
+    simple_list<long, 50> lights;
     simple_list<long, 6> skies;
     long visible_subpart_bitvector[512];
     unsigned short visible_subpart_bitvector_count;
-    unsigned short visibility_region_cluster_bitvector_count;
-    unsigned long region_cluster_bitvectors[512][4];
+    unsigned short visiblity_region_cluster_bitvector_count;
+    unsigned long visibility_region_cluster_bitvector[512][4];
 };
 
 typedef char visible_hierarchy_size[(sizeof(s_object_hierarchy) == 0x10) ? 1 : -1];
@@ -129,13 +129,13 @@ typedef char visible_object_size[(sizeof(void *) != 4 || ((sizeof(s_object_visib
 typedef char visible_object_flags_offset[(sizeof(void *) != 4 || offsetof(s_object_visibility, render_setup) +
     offsetof(s_render_objects_static_lighting_setup, flags) == 0x54) ? 1 : -1];
 typedef char visible_objects_offset[(sizeof(void *) != 4 || offsetof(s_visible_items, objects) == 12292) ? 1 : -1];
-typedef char visible_lights_offset[(sizeof(void *) != 4 || offsetof(s_visible_items, objects_to_render) == 0x1f1d4) ? 1 : -1];
+typedef char visible_lights_offset[(sizeof(void *) != 4 || offsetof(s_visible_items, lights) == 0x1f1d4) ? 1 : -1];
 typedef char visible_skies_offset[(sizeof(void *) != 4 || offsetof(s_visible_items, skies) == 0x1f2a0) ? 1 : -1];
 typedef char visible_instances_offset[(sizeof(void *) != 4 || offsetof(s_visible_items, instances) == 103436) ? 1 : -1];
 typedef char visible_instance_size[(sizeof(void *) != 4 || sizeof(s_visible_instances) == 0x10) ? 1 : -1];
 typedef char visible_instance_parts_offset[(sizeof(void *) != 4 || offsetof(s_visible_instances, part_bitvector) == 0xc) ? 1 : -1];
 typedef char visible_cluster_size[(sizeof(void *) != 4 || sizeof(s_visible_clusters) == 0x10) ? 1 : -1];
 typedef char visible_cluster_parts_offset[(sizeof(void *) != 4 || offsetof(s_visible_clusters, part_bitvector) == 0xc) ? 1 : -1];
-typedef char visible_region_bitvectors_offset[(sizeof(void *) != 4 || offsetof(s_visible_items, region_cluster_bitvectors) == 0x1fac0) ? 1 : -1];
+typedef char visible_region_bitvectors_offset[(sizeof(void *) != 4 || offsetof(s_visible_items, visibility_region_cluster_bitvector) == 0x1fac0) ? 1 : -1];
 
 #endif // VISIBILITY_VISIBLE_ITEMS_TYPES_H

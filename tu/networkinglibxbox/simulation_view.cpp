@@ -192,7 +192,7 @@ class c_simulation_world;
 
 static __forceinline bool simulation_view_entity_has_fatal_error(const c_replication_entity_manager_view *view)
 {
-    return view->fatal_error;
+    return view->m_fatal_error;
 }
 static __forceinline bool simulation_view_event_has_fatal_error(const c_replication_event_manager_view *view)
 {
@@ -200,7 +200,7 @@ static __forceinline bool simulation_view_event_has_fatal_error(const c_replicat
 }
 static __forceinline bool simulation_view_results_has_fatal_error(const c_game_results_replicator *replicator)
 {
-    return replicator->fatal_error;
+    return replicator->m_fatal_error;
 }
 static __forceinline bool simulation_view_active(const c_simulation_view *view)
 {
@@ -296,7 +296,7 @@ static __forceinline void simulation_view_destroy_event_view(c_replication_event
 }
 static __forceinline void simulation_view_destroy_entity_view(c_replication_entity_manager_view *view)
 {
-    view->initialized = false;
+    view->m_initialized = false;
 }
 static __forceinline void simulation_view_observer_channel_release(c_network_observer *observer, long index)
 {
@@ -345,8 +345,8 @@ void c_simulation_view::send_message(e_network_message_type message_type, long s
             c_network_channel *channel = &channel_observer->channel;
             if (channel->m_state == 5)
             {
-                if (!(channel_observer->message_type_flags & (1i64 << message_type)))
-                    channel_observer->message_type_flags |= 1i64 << message_type;
+                if (!(channel_observer->message_backlog_mask & (1i64 << message_type)))
+                    channel_observer->message_backlog_mask |= 1i64 << message_type;
             }
         }
         else
@@ -699,8 +699,8 @@ void c_simulation_view::update_view_activation_state(void)
                 }
                 else if (this->m_view_type == 4)
                 {
-                    if (this->m_distributed_view->entities.replicating)
-                        this->m_distributed_view->entities.replicating = false;
+                    if (this->m_distributed_view->entities.m_replicating)
+                        this->m_distributed_view->entities.m_replicating = false;
                 }
             }
             else if (this->m_view_type == 1)
@@ -1005,10 +1005,10 @@ static __forceinline long simulation_view_next_active_entity(const c_replication
     long result = -1;
     for (; index < 1024; ++index)
     {
-        short state = view->entries[index].state;
+        short state = view->m_entity_data[index].state;
         if (state == 1 || state == 2)
         {
-            result = view->entries[index].entity_index;
+            result = view->m_entity_data[index].entity_index;
             break;
         }
     }
@@ -1018,7 +1018,7 @@ static __forceinline long simulation_view_next_active_entity(const c_replication
 extern "C" unsigned char simulation_view_distributed_join_in_progress(c_simulation_view *view)
 {
     bool result = false;
-    if (view->m_distributed_view->entities.replicating)
+    if (view->m_distributed_view->entities.m_replicating)
     {
         long entity_index = -1;
         c_replication_entity_manager *manager = &view->m_world->m_distributed_world->m_replication_entity_manager;
@@ -1041,14 +1041,14 @@ extern "C" unsigned char simulation_view_distributed_join_in_progress(c_simulati
 void c_game_results_replicator::handle_view_establishment(bool established)
 {
     if (established) {
-        if ((1 << context->m_view_type) & 20U) {
-            memset(&m_incremental, 0, sizeof(m_incremental));
+        if ((1 << m_view->m_view_type) & 20U) {
+            memset(&m_game_results_incremental, 0, sizeof(m_game_results_incremental));
             m_sending_updates = 1;
-            m_last_update_time = -1;
-            m_next_update_number = 0;
+            m_update_timestamp = -1;
+            m_update_number = 0;
         } else {
-            memset(&m_incremental, 0, sizeof(m_incremental));
-            m_next_update_number = 0;
+            memset(&m_game_results_incremental, 0, sizeof(m_game_results_incremental));
+            m_update_number = 0;
             g_game_results_globals.updating = true;
             m_receiving_updates = 1;
         }
@@ -1064,14 +1064,14 @@ void c_game_results_replicator::handle_view_establishment(bool established)
 
 void c_game_results_replicator::update()
 {
-    if (context->is_distributed() && context->established() && m_sending_updates && simulation_view_game_results_recording() &&
-        (m_last_update_time == -1 || !m_incremental.finalized && simulation_view_game_results_finalized() ||
-            network_time_since(m_last_update_time) > g_network_configuration.game_results_update_interval))
+    if (m_view->is_distributed() && m_view->established() && m_sending_updates && simulation_view_game_results_recording() &&
+        (m_update_timestamp == -1 || !m_game_results_incremental.finalized && simulation_view_game_results_finalized() ||
+            network_time_since(m_update_timestamp) > g_network_configuration.game_results_update_interval))
     {
-        if (!context->observer_channel_backlogged(_network_message_type_distributed_game_results))
+        if (!m_view->observer_channel_backlogged(_network_message_type_distributed_game_results))
             send_game_results_update();
         else
-            context->observer_channel_set_waiting_on_backlog(_network_message_type_distributed_game_results);
+            m_view->observer_channel_set_waiting_on_backlog(_network_message_type_distributed_game_results);
     }
 }
 
@@ -1232,18 +1232,18 @@ void c_game_results_replicator::send_game_results_update()
 {
     s_simulation_view_game_results_message message;
     memset(&message, 0, sizeof(message));
-    if (game_results_calculate_incremental_update(&m_incremental, &message.update))
+    if (game_results_calculate_incremental_update(&m_game_results_incremental, &message.update))
     {
-        if (!m_incremental.finalized)
+        if (!m_game_results_incremental.finalized)
         {
-            message.establishment_identifier = context->m_establishment_identifier;
-            message.update_number = m_next_update_number;
-            context->send_message(_network_message_type_distributed_game_results, sizeof(message), &message, false);
-            simulation_view_game_results_get_incremental(&m_incremental);
-            m_next_update_number++;
+            message.establishment_identifier = m_view->m_establishment_identifier;
+            message.update_number = m_update_number;
+            m_view->send_message(_network_message_type_distributed_game_results, sizeof(message), &message, false);
+            simulation_view_game_results_get_incremental(&m_game_results_incremental);
+            m_update_number++;
         }
     }
-    m_last_update_time = network_time_get();
+    m_update_timestamp = network_time_get();
 }
 
 
@@ -1290,30 +1290,30 @@ static __forceinline void simulation_view_register_event_view(c_replication_even
 static __forceinline void simulation_view_initialize_entity_view(
     c_replication_entity_manager_view *view, long view_index, c_replication_entity_manager *entity_manager)
 {
-    view->view_index = view_index;
-    view->entity_manager = entity_manager;
-    view->packets = 0;
+    view->m_view_index = view_index;
+    view->m_entity_manager = entity_manager;
+    view->m_packet_list = 0;
     view->packet_entity_count = 0;
-    view->view_mask = 1 << view_index;
+    view->m_view_mask = 1 << view_index;
     for (long entity_index = 0; entity_index < 1024; ++entity_index)
     {
-        s_replication_entity_view_entry *entry = &view->entries[entity_index];
+        s_replication_entity_view_entry *entry = &view->m_entity_data[entity_index];
         entry->entity_index = -1;
         entry->state = _replication_entity_view_state_none;
         entry->update_mask = 0;
         entry->update_timestamp = 0;
         entry->flags = c_flags<e_replication_entity_view_data_entity_flags, short, 1>(0);
     }
-    memset(view->valid_entity_mask, 0, sizeof(view->valid_entity_mask));
-    view->statistics.creations_pending = 0;
-    view->statistics.creations_sent = 0;
-    view->statistics.deletions_pending = 0;
-    view->statistics.deletions_sent = 0;
-    view->statistics.updates_pending = 0;
-    view->statistics.updates_sent = 0;
-    view->replicating = false;
-    view->fatal_error = false;
-    view->initialized = true;
+    memset(view->m_valid_entity_mask, 0, sizeof(view->m_valid_entity_mask));
+    view->m_statistics.creations_pending = 0;
+    view->m_statistics.creations_sent = 0;
+    view->m_statistics.deletions_pending = 0;
+    view->m_statistics.deletions_sent = 0;
+    view->m_statistics.updates_pending = 0;
+    view->m_statistics.updates_sent = 0;
+    view->m_replicating = false;
+    view->m_fatal_error = false;
+    view->m_initialized = true;
 }
 __forceinline void c_replication_entity_manager::register_view(long view_index, c_replication_entity_manager_view *view)
 {
@@ -1334,10 +1334,10 @@ __forceinline void c_replication_entity_manager::register_view(long view_index, 
 }
 static __forceinline void simulation_view_initialize_results_replicator(c_game_results_replicator *replicator, c_simulation_view *view)
 {
-    replicator->context = view;
+    replicator->m_view = view;
     replicator->m_receiving_updates = 0;
     replicator->m_sending_updates = 0;
-    replicator->fatal_error = false;
+    replicator->m_fatal_error = false;
 }
 static __forceinline bool simulation_view_world_is_authority(const c_simulation_world *world)
 {

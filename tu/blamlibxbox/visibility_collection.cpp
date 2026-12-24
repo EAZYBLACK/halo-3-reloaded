@@ -56,15 +56,15 @@ real_rgb_color g_scripted_player_effect_screen_fade_color;
 __forceinline void c_visible_items::clear()
 {
     memset(m_items.visible_subpart_bitvector, 0, m_items.visible_subpart_bitvector_count * sizeof(long));
-    m_items.hierarchies.clear();
+    m_items.root_objects.clear();
     m_items.objects.clear();
-    m_items.instance_lists.clear();
+    m_items.instance_list.clear();
     m_items.instances.clear();
     m_items.clusters.clear();
-    m_items.objects_to_render.clear();
+    m_items.lights.clear();
     m_items.skies.clear();
     m_items.visible_subpart_bitvector_count = 0;
-    m_items.visibility_region_cluster_bitvector_count = 0;
+    m_items.visiblity_region_cluster_bitvector_count = 0;
     m_marker_count = -1;
 }
 void c_visible_items::clear_all()
@@ -75,14 +75,14 @@ void c_visible_items::push_marker()
 {
     ++m_marker_count;
     m_markers[m_marker_count].clusters = (unsigned short)m_items.clusters.get_count();
-    m_markers[m_marker_count].instance_lists = (unsigned short)m_items.instance_lists.get_count();
+    m_markers[m_marker_count].instance_lists = (unsigned short)m_items.instance_list.get_count();
     m_markers[m_marker_count].instances = (unsigned short)m_items.instances.get_count();
-    m_markers[m_marker_count].light_count = (unsigned short)m_items.objects_to_render.get_count();
+    m_markers[m_marker_count].light_count = (unsigned short)m_items.lights.get_count();
     m_markers[m_marker_count].objects = (unsigned short)m_items.objects.get_count();
-    m_markers[m_marker_count].root_objects_starting_index = (unsigned short)m_items.hierarchies.get_count();
+    m_markers[m_marker_count].root_objects_starting_index = (unsigned short)m_items.root_objects.get_count();
     m_markers[m_marker_count].sky_count = (unsigned short)m_items.skies.get_count();
     m_markers[m_marker_count].visible_subpart_bitvector_count = m_items.visible_subpart_bitvector_count;
-    m_markers[m_marker_count].visibility_region_cluster_bitvector_count = m_items.visibility_region_cluster_bitvector_count;
+    m_markers[m_marker_count].visibility_region_cluster_bitvector_count = m_items.visiblity_region_cluster_bitvector_count;
 }
 // @address 0x166bb0 ?sphere_is_visible@c_visibility_collection@@IAA_NPBTreal_point3d@@MF_NPA_N22@Z
 bool c_visibility_collection::sphere_is_visible(const real_point3d *center, float radius, short cluster_index, bool unused,
@@ -160,14 +160,14 @@ void c_visible_items::pop_marker()
     if (m_marker_count >= 0)
     {
         m_items.clusters.set_count(m_markers[m_marker_count].clusters);
-        m_items.instance_lists.set_count(m_markers[m_marker_count].instance_lists);
+        m_items.instance_list.set_count(m_markers[m_marker_count].instance_lists);
         m_items.instances.set_count(m_markers[m_marker_count].instances);
-        m_items.objects_to_render.set_count(m_markers[m_marker_count].light_count);
+        m_items.lights.set_count(m_markers[m_marker_count].light_count);
         m_items.objects.set_count(m_markers[m_marker_count].objects);
-        m_items.hierarchies.set_count(m_markers[m_marker_count].root_objects_starting_index);
+        m_items.root_objects.set_count(m_markers[m_marker_count].root_objects_starting_index);
         m_items.skies.set_count(m_markers[m_marker_count].sky_count);
         m_items.visible_subpart_bitvector_count = m_markers[m_marker_count].visible_subpart_bitvector_count;
-        m_items.visibility_region_cluster_bitvector_count = m_markers[m_marker_count].visibility_region_cluster_bitvector_count;
+        m_items.visiblity_region_cluster_bitvector_count = m_markers[m_marker_count].visibility_region_cluster_bitvector_count;
         --m_marker_count;
     }
 }
@@ -228,8 +228,8 @@ bool c_visibility_collection::postprocess_filter_isolate_shadowing_object(long o
     {
         long iterator;
         for (s_object_hierarchy *root =
-                 c_visible_items::m_items.hierarchies.list_iterator_new(&iterator, c_visible_items::get_root_objects_starting_index());
-            root; root = c_visible_items::m_items.hierarchies.list_iterator_next(&iterator))
+                 c_visible_items::m_items.root_objects.list_iterator_new(&iterator, c_visible_items::get_root_objects_starting_index());
+            root; root = c_visible_items::m_items.root_objects.list_iterator_next(&iterator))
         {
             if ((root->flags & 8) && root->visibility_object_index_count > 0)
             {

@@ -105,9 +105,9 @@ void c_facial_animation_channel::initialize()
 {
     clear();
     memset(m_emotions, 0, sizeof(m_emotions));
-    m_sound_index = -1;
+    m_sound_definition_index = -1;
     m_permutation_info_index = -1;
-    m_frame = 0.0f;
+    m_time_position = 0.0f;
     m_blink_countdown = 0;
     m_blink_countdown_limit = 0;
     m_blink_weight = 0;

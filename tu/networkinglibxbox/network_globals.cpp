@@ -481,8 +481,8 @@ void network_update_online_users(void)
                     entry->online_enabled = privilege_result == 1;
                     if (!entry->online_enabled) {
                         bool valid_slot = false;
-                        if (controller_globals().controllers[user_index].user_index >= 0 && controller_globals().controllers[user_index].user_index < 4)
-                            valid_slot = g_network_session_interface_local_users[controller_globals().controllers[user_index].user_index].state == 2;
+                        if (controller_globals().controllers[user_index].m_user_index >= 0 && controller_globals().controllers[user_index].m_user_index < 4)
+                            valid_slot = g_network_session_interface_local_users[controller_globals().controllers[user_index].m_user_index].state == 2;
                         if (valid_slot)
                             attention = true;
                     }
@@ -783,13 +783,13 @@ static __forceinline bool network_globals_initialize_leaderboard()
     s_network_leaderboard_globals *storage = &network_leaderboard_globals;
     memset(storage, 0, sizeof(*storage));
     storage->initialized = true;
-    memset(storage->users, 0, sizeof(storage->users));
-    storage->global_leaderboard = static_cast<e_online_leaderboard_id>(1);
-    storage->custom_leaderboard = static_cast<e_online_leaderboard_id>(2);
-    storage->playlist = 0xffff;
-    storage->playlist_skill_leaderboard = k_online_leaderboard_id_invalid;
-    storage->playlist_leaderboard = k_online_leaderboard_id_invalid;
-    storage->refresh_time = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
+    memset(storage->query_user_stats, 0, sizeof(storage->query_user_stats));
+    storage->global_arbitrated_leaderboard_id = static_cast<e_online_leaderboard_id>(1);
+    storage->global_unarbitrated_leaderboard_id = static_cast<e_online_leaderboard_id>(2);
+    storage->hopper_identifier = 0xffff;
+    storage->hopper_leaderboard_id = k_online_leaderboard_id_invalid;
+    storage->hopper_skill_leaderboard_id = k_online_leaderboard_id_invalid;
+    storage->last_refresh_time = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
     return true;
 }
 static __forceinline bool network_globals_initialize_arbitration()
@@ -817,7 +817,7 @@ static __forceinline bool network_globals_initialize_bandwidth(c_network_observe
     storage.estimate_based_on_measurement = false;
     storage.estimated_bps = -1;
     storage.estimated_max_machine_count = 16;
-    storage.history = &observer->m_network_quality_statistics.bandwidth_data;
+    storage.history = &observer->m_quality_statistics.bandwidth_data;
     storage.initialized = true;
     return true;
 }

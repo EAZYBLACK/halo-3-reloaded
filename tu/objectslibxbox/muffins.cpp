@@ -224,7 +224,7 @@ void muffins_render_opaque(long muffin_index, long entry_point)
             lighting_interface_setup_object_lighting_for_entry_point(&state->render_info.lighting, 0, entry_point);
         for (long piece_index = 0; piece_index < muffin->muffin_count; ++piece_index)
         {
-            s_muffin_piece *piece = &muffin->pieces[piece_index];
+            s_muffin_piece *piece = &muffin->muffins[piece_index];
             if (piece->flags & 2)
             {
                 if (c_render_globals::get_skinning_constants_owned())
@@ -299,7 +299,7 @@ void muffin_check_for_delete(long muffin_index)
         delete_muffin = true;
         for (long piece_index = 0; piece_index < muffin->muffin_count; piece_index++)
         {
-            s_muffin_piece *piece = &muffin->pieces[piece_index];
+            s_muffin_piece *piece = &muffin->muffins[piece_index];
             if (!(piece->flags & 4))
             {
                 delete_muffin = false;
@@ -394,7 +394,7 @@ void muffins_transfer(long widget_index, long old_object_index, long new_object_
     s_muffin_definition *definition = TAG_GET('mufn', s_muffin_definition, muffin->definition_index);
     muffin->object_index = new_object_index;
     for (long piece_index = 0; piece_index < muffin->muffin_count; piece_index++) {
-        s_muffin_piece *piece = &muffin->pieces[piece_index];
+        s_muffin_piece *piece = &muffin->muffins[piece_index];
         if ((piece->flags & 4) == 0) {
             s_muffin_definition_piece *piece_definition = &definition->pieces[piece->type_index];
             object_marker old_marker;
@@ -432,7 +432,7 @@ bool muffin_create(long muffin_index, long widget_index)
     const render_model_region *region = TAG_BLOCK_GET_ELEMENT(&render_model->regions, 0, render_model_region);
     for (long entry_index = 0; entry_index < definition->muffin_markers.count; entry_index++) {
         const s_muffin_entry *entry = TAG_BLOCK_GET_ELEMENT(&definition->muffin_markers, entry_index, s_muffin_entry);
-        if (muffin->muffin_count >= NUMBEROF(muffin->pieces))
+        if (muffin->muffin_count >= NUMBEROF(muffin->muffins))
             continue;
         if (_random_range(get_local_random_seed_address(), 0, 0, 0, 0, 100) >= entry->muffinage_chance)
             continue;
@@ -469,7 +469,7 @@ bool muffin_create(long muffin_index, long widget_index)
         object_marker marker;
         if (internal_object_get_markers_by_string_id(widget_index, marker_name, &marker, 1, false) <= 0)
             continue;
-        s_muffin_piece *piece = &muffin->pieces[muffin->muffin_count];
+        s_muffin_piece *piece = &muffin->muffins[muffin->muffin_count];
         piece->flags = 0;
         if (_real_random_range(get_local_random_seed_address(), 0.0f, 1.0f) < piece_definition->immortal_percentage)
             piece->flags |= 8;

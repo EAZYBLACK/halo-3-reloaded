@@ -698,10 +698,10 @@ extern "C" int scenario_object_get_pre_remapping_active_object_count(
                     const s_scenario_object *scenario_object = 0;
                     if ((unsigned int)object_type <= _object_type_effect_scenery) {
                         object_type_definition *type = object_type_definitions[object_type];
-                        s_tag_block *datums = (s_tag_block *)((char *)scenario_data + type->scenario_datums_offset);
+                        s_tag_block *datums = (s_tag_block *)((char *)scenario_data + type->placement_tag_block_offset);
                         if (scenario_datum_index >= 0 && scenario_datum_index < datums->count) {
                             scenario_object = (const s_scenario_object *)((char *)datums->address
-                                + type->scenario_datum_size * scenario_datum_index);
+                                + type->placement_tag_block_element_size * scenario_datum_index);
                         }
                     }
                     long palette_index = scenario_object_get_palette_entry(scenario_data, scenario_object)->object.index;

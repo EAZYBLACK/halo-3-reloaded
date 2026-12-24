@@ -7,7 +7,7 @@
 
 static __forceinline e_game_team game_engine_team_designator_to_team_index(e_multiplayer_team_designator designator)
 {
-    return (e_game_team)tls_game_engine_globals()->team_mapping[designator];
+    return (e_game_team)tls_game_engine_globals()->team_designator_to_team_index[designator];
 }
 
 #include "game/game_variant_inline.h"

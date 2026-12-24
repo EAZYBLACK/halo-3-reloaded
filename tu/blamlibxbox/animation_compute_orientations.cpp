@@ -458,16 +458,16 @@ bool build_object_space_correction_data(const c_model_animation_graph *__restric
  const real_orientation *orientations, s_node_flag_sets *__restrict flags, real_orientation *corrections)
 {
  bool result = false;
- if (animation->object_space_corrections.count() > 0)
+ if (animation->object_space_nodes.count() > 0)
  {
   long correction_index = 0;
-  if (correction_index < animation->object_space_corrections.count())
+  if (correction_index < animation->object_space_nodes.count())
   {
    const __vector4 quantized_bias = k_animation_codec_interpolated_rotation_constants[1];
    const __vector4 quantized_scale = k_animation_codec_interpolated_rotation_constants[0];
    do
    {
-    const s_object_space_correction *correction = &animation->object_space_corrections[correction_index];
+    const s_object_space_correction *correction = &animation->object_space_nodes[correction_index];
     long node_index = correction->node_index;
     if (node_index >= 0 && node_index < node_count)
     {
@@ -499,7 +499,7 @@ bool build_object_space_correction_data(const c_model_animation_graph *__restric
       }
      }
     }
-   } while (++correction_index < animation->object_space_corrections.count());
+   } while (++correction_index < animation->object_space_nodes.count());
   }
  }
  return result;
@@ -983,8 +983,8 @@ static bool animation_pose_data_valid(long graph_index, c_animation_id id, const
             char message[256];
             csnzprintf(message, sizeof(message),
                 "animation:reject:pose graph=%08x animation=%d group=%d member=%d frames=%d section=%s codec=%u bytes=%u field=%s value=%08x disc_layout=%d\n",
-                (unsigned)graph_index, (int)id.m_animation_index, (int)animation->resource_group,
-                (int)animation->resource_group_member, (int)data.m_frame_count, i ? "animated" : "static",
+                (unsigned)graph_index, (int)id.m_animation_index, (int)animation->resource_group_index,
+                (int)animation->resource_group_member_index, (int)data.m_frame_count, i ? "animated" : "static",
                 (unsigned)section.data[0], section.bytes, error.field, error.value,
                 (int)section.validate(data.m_frame_count, other));
             port_write_error(message);

@@ -103,15 +103,15 @@ extern "C" int port_achievements_take_restored(unsigned long user_index); // por
 static __forceinline bool controller_has_achievement(const c_controller_interface *controller, long achievement)
 {
     if ((unsigned long)achievement <= k_number_of_achievements - 1)
-        return controller->achievements.test(achievement);
+        return controller->m_achievements.test(achievement);
     return false;
 }
 
 
 static __forceinline void controller_reset_achievements(c_controller_interface *controller) {
- controller->achievements.get_writeable_bits_direct()[0] = 0;
- controller->achievements.get_writeable_bits_direct()[1] = 0;
- controller->achievements.get_writeable_bits_direct()[2] = 0;
+ controller->m_achievements.get_writeable_bits_direct()[0] = 0;
+ controller->m_achievements.get_writeable_bits_direct()[1] = 0;
+ controller->m_achievements.get_writeable_bits_direct()[2] = 0;
 }
 
 const char *c_achievements_enumerate_overlapped_task::get_context_string() const
@@ -163,7 +163,7 @@ void c_achievements_enumerate_overlapped_task::success(unsigned long return_resu
   if(earned) {
    unsigned long id=achievements[achievement_index].dwId;
    long achievement=achievement_get_by_id(id);
-   if(achievement>=0 && achievement<k_number_of_achievements) controller->achievements.m_storage[achievement >> 5] |= 1 << (achievement & 31);
+   if(achievement>=0 && achievement<k_number_of_achievements) controller->m_achievements.m_storage[achievement >> 5] |= 1 << (achievement & 31);
   }
  }
 }
@@ -209,7 +209,7 @@ unsigned long c_achievement_write_overlapped_task::start(void *overlapped)
         if (bit_vector_test(this->achievements.flags, achievement_index)) {
             int achievement_out_of_range = achievement_index < 0 ? 1 : achievement_index >= k_number_of_achievements ? 1 : 0;
             if (!achievement_out_of_range) {
-                unsigned long *word_pointer = &controller->achievements.get_writeable_bits_direct()[storage_index];
+                unsigned long *word_pointer = &controller->m_achievements.get_writeable_bits_direct()[storage_index];
                 unsigned long &word = *word_pointer;
                 word |= (unsigned int)achievement_id_or_mask;
             }
@@ -258,32 +258,32 @@ unsigned long c_achievement_write_overlapped_task::start(void *overlapped)
 
 void achievements_initialize(void)
 {
- g_achievement_globals.enumerate_task = new (0, 0, _overlapped_allocation_marker) c_achievements_enumerate_overlapped_task;
- g_achievement_globals.write_task = new (0, 0, _overlapped_allocation_marker) c_achievement_write_overlapped_task;
+ g_achievement_globals.enumeration_task = new (0, 0, _overlapped_allocation_marker) c_achievements_enumerate_overlapped_task;
+ g_achievement_globals.achievement_write_task = new (0, 0, _overlapped_allocation_marker) c_achievement_write_overlapped_task;
 
  for (long controller = 0; controller < 4; controller++) {
-  g_achievement_globals.enumeration_pending[controller] = 0;
-  memset(&g_achievement_globals.controllers[controller], 0, sizeof(g_achievement_globals.controllers[controller]));
+  g_achievement_globals.pending_enumerations[controller] = 0;
+  memset(&g_achievement_globals.pending_achievement_writes[controller], 0, sizeof(g_achievement_globals.pending_achievement_writes[controller]));
  }
- g_achievement_globals.last_update = 0.0f;
+ g_achievement_globals.achievement_wait_for_cinematics_finished_timer = 0.0f;
 }
 
 void achievements_dispose()
 {
- if (g_achievement_globals.enumerate_task) {
-  overlapped_track_delete(g_achievement_globals.enumerate_task);
-  g_achievement_globals.enumerate_task = 0;
+ if (g_achievement_globals.enumeration_task) {
+  overlapped_track_delete(g_achievement_globals.enumeration_task);
+  g_achievement_globals.enumeration_task = 0;
  }
- if (g_achievement_globals.write_task) {
-  overlapped_track_delete(g_achievement_globals.write_task);
-  g_achievement_globals.write_task = 0;
+ if (g_achievement_globals.achievement_write_task) {
+  overlapped_track_delete(g_achievement_globals.achievement_write_task);
+  g_achievement_globals.achievement_write_task = 0;
  }
 }
 
 bool gamer_has_achievement(e_controller_index controller_index, e_achievement achievement)
 {
     return (unsigned char)(controller_has_achievement(controller_get(controller_index), achievement)
-        || BIT_VECTOR_TEST_FLAG(g_achievement_globals.controllers[controller_index].flags, achievement));
+        || BIT_VECTOR_TEST_FLAG(g_achievement_globals.pending_achievement_writes[controller_index].flags, achievement));
 }
 
 void gamer_grant_achievement(e_controller_index controller_index, e_achievement achievement)
@@ -292,9 +292,9 @@ void gamer_grant_achievement(e_controller_index controller_index, e_achievement 
  s_controller *controller = controller_get(controller_index);
  if (!((c_controller_interface *)controller)->in_use()) return;
  if (((c_controller_interface *)controller)->is_guest()) return;
- if ((bool)(_rotl(controller->flags, 30) & 1)) return;
+ if ((bool)(_rotl(controller->m_state_flags, 30) & 1)) return;
  if (gamer_has_achievement(controller_index, achievement)) return;
- g_achievement_globals.controllers[controller_index].flags[achievement >> 5] |= 1 << (achievement & 31);
+ g_achievement_globals.pending_achievement_writes[controller_index].flags[achievement >> 5] |= 1 << (achievement & 31);
 }
 
 template<class t_task> static __forceinline bool achievement_task_busy(const t_task *task)
@@ -330,38 +330,38 @@ void achievements_update(float elapsed)
  // unlocks count them (port/sdk/online/xlive_offline.cpp port_achievements_restore).
  for (long controller = 0; controller < 4; ++controller)
   if (port_achievements_take_restored(controller))
-   globals->enumeration_pending[controller] = 1;
+   globals->pending_enumerations[controller] = 1;
 #endif
  long enumeration_controller = -1;
  long write_controller = -1;
  for (long controller = 0; controller < 4; ++controller)
  {
-  if (enumeration_controller == -1 && globals->enumeration_pending[controller])
+  if (enumeration_controller == -1 && globals->pending_enumerations[controller])
    enumeration_controller = controller;
-  if (write_controller == -1 && bit_vector_lowest_bit_set(globals->controllers[controller].flags, k_number_of_achievements) != -1)
+  if (write_controller == -1 && bit_vector_lowest_bit_set(globals->pending_achievement_writes[controller].flags, k_number_of_achievements) != -1)
    write_controller = controller;
  }
- if ((unsigned long)enumeration_controller <= 3 && globals->enumerate_task && !achievement_task_busy(globals->enumerate_task))
+ if ((unsigned long)enumeration_controller <= 3 && globals->enumeration_task && !achievement_task_busy(globals->enumeration_task))
  {
-  globals->enumerate_task->reset();
-  globals->enumerate_task->controller_index = (e_controller_index)enumeration_controller;
-  if (overlapped_task_start_internal((c_overlapped_task *)globals->enumerate_task, "..\\networking\\online\\online_achievements.cpp", 625))
-   globals->enumeration_pending[enumeration_controller] = 0;
+  globals->enumeration_task->reset();
+  globals->enumeration_task->controller_index = (e_controller_index)enumeration_controller;
+  if (overlapped_task_start_internal((c_overlapped_task *)globals->enumeration_task, "..\\networking\\online\\online_achievements.cpp", 625))
+   globals->pending_enumerations[enumeration_controller] = 0;
  }
  c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, 0x10081);
  if (game_time_get_paused() || online_guide_is_active() || screen)
-  globals->last_update = 0.0f;
+  globals->achievement_wait_for_cinematics_finished_timer = 0.0f;
  else if (achievement_game_suppressed())
-  globals->last_update = 2.0f;
- else if (globals->last_update > 0.0f)
-  globals->last_update -= elapsed;
- if ((unsigned long)write_controller <= 3 && globals->write_task && !achievement_task_busy(globals->write_task) &&
-     globals->last_update <= 0.0f)
+  globals->achievement_wait_for_cinematics_finished_timer = 2.0f;
+ else if (globals->achievement_wait_for_cinematics_finished_timer > 0.0f)
+  globals->achievement_wait_for_cinematics_finished_timer -= elapsed;
+ if ((unsigned long)write_controller <= 3 && globals->achievement_write_task && !achievement_task_busy(globals->achievement_write_task) &&
+     globals->achievement_wait_for_cinematics_finished_timer <= 0.0f)
  {
-  globals->write_task->reset();
-  achievement_write_initialize(globals->write_task, write_controller, &globals->controllers[write_controller]);
-  if (overlapped_task_start_internal((c_overlapped_task *)globals->write_task, "..\\networking\\online\\online_achievements.cpp", 673))
-   memset(&globals->controllers[write_controller], 0, sizeof(globals->controllers[write_controller]));
+  globals->achievement_write_task->reset();
+  achievement_write_initialize(globals->achievement_write_task, write_controller, &globals->pending_achievement_writes[write_controller]);
+  if (overlapped_task_start_internal((c_overlapped_task *)globals->achievement_write_task, "..\\networking\\online\\online_achievements.cpp", 673))
+   memset(&globals->pending_achievement_writes[write_controller], 0, sizeof(globals->pending_achievement_writes[write_controller]));
  }
 }
 

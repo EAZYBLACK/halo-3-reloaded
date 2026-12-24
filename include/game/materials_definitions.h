@@ -117,8 +117,8 @@ __forceinline s_global_material_definition *c_global_material_type::get_material
     s_global_material_definition *result = 0;
     if (m_index != -1)
     {
-        if (m_index >= 0 && m_index < globals->materials.count())
-            result = TAG_BLOCK_GET_ELEMENT(&globals->materials, m_index, s_global_material_definition);
+        if (m_index >= 0 && m_index < globals->global_materials.count())
+            result = TAG_BLOCK_GET_ELEMENT(&globals->global_materials, m_index, s_global_material_definition);
     }
     return result;
 }

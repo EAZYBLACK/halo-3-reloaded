@@ -107,7 +107,7 @@ typedef char cache_preferences_language_offset[
         offsetof(s_game_preferences_file_image, data) + offsetof(s_global_preferences_data, last_language) == 0x24))) ? 1 : -1];
 typedef char cache_preferences_build_offset[
     (sizeof(void *) != 4 || ((offsetof(s_global_preferences, primary_file) +
-        offsetof(s_game_preferences_file_image, data) + offsetof(s_global_preferences_data, map_count) == 0x34))) ? 1 : -1];
+        offsetof(s_game_preferences_file_image, data) + offsetof(s_global_preferences_data, build_number) == 0x34))) ? 1 : -1];
 
 
 struct s_async_close_file_task : s_async_task
@@ -376,7 +376,7 @@ void cache_files_delete_if_build_number_has_changed(void)
     if ((((unsigned char)blocked) == 0)) {
         {
             c_thread_globals_lock lock;
-            build_number = global_preferences_thread_storage()->primary_file.data.map_count;
+            build_number = global_preferences_thread_storage()->primary_file.data.build_number;
         }
         if (build_number == 12070)
             return;
@@ -397,7 +397,7 @@ void cache_files_delete_if_build_number_has_changed(void)
     if ((((unsigned char)blocked) == 0)) {
         c_thread_globals_lock lock;
         s_global_preferences *prefs = global_preferences_thread_storage();
-        prefs->primary_file.data.map_count = 12070;
+        prefs->primary_file.data.build_number = 12070;
         prefs->dirty = 1;
     }
 }
@@ -1327,11 +1327,11 @@ static __forceinline long cache_files_windows_async_create_file(
     memset(&task, 0, sizeof(task));
     strncpy(task.file_name, file_name, 256);
     task.file_name[255] = 0;
-    task.share_mode = FILE_SHARE_READ;
+    task.sharing_mode = FILE_SHARE_READ;
     task.create_directories = false;
-    task.access = GENERIC_READ;
-    task.disposition = OPEN_EXISTING;
-    task.flags = FILE_FLAG_NO_BUFFERING | FILE_FLAG_OVERLAPPED;
+    task.access_mode = GENERIC_READ;
+    task.creation_flags = OPEN_EXISTING;
+    task.file_attributes = FILE_FLAG_NO_BUFFERING | FILE_FLAG_OVERLAPPED;
     task.file = file;
     return async_task_add_ex(priority, (s_async_task *)&task, category, async_create_file_callback, done, true);
 }
@@ -1542,7 +1542,7 @@ extern "C" bool cache_file_copy_do_action()
     case _cache_file_copy_create_destination:
         {
             s_cache_file_header *header = &g_cache_files_windows_pending_load.header;
-            long free_map = cached_map_files_find_free_map(header->file_size, header->scenario_type);
+            long free_map = cached_map_files_find_free_map(header->size, header->scenario_type);
             if (free_map != -1)
             {
                 g_cache_files_windows_pending_load.copying_to_map_file_index = free_map;

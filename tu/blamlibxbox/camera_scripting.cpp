@@ -390,7 +390,7 @@ float calculate_field_of_view(float distance)
 {
   s_game_globals *definition =
       (s_game_globals *)tag_get('matg', global_scenario_game_globals_index);
-  s_game_globals_cinematic_camera *element = definition->cinematic_camera.count() ? (s_game_globals_cinematic_camera *)definition->cinematic_camera.address : 0;
+  s_game_globals_cinematic_camera *element = definition->cinematics_globals.count() ? (s_game_globals_cinematic_camera *)definition->cinematics_globals.address : 0;
   return (float)atan(element->aperture / (distance * 2.0f)) * 2.0f;
 }
 
@@ -856,12 +856,12 @@ extern "C" void cinematic_scripting_start_animation(long cinematic_index, long s
                 ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
             long type_mask = 1 << object->object_type;
             if (((type_mask & 64) != 0 || (type_mask & 0x2000) != 0) && ((long)entry->flags & 8) == 0) {
-                long relative_object_index = cinematic_object_get(scene->name);
+                long relative_object_index = cinematic_object_get(scene->anchor);
                 scenery_animation_start_private(object_index,
                     entry->animation_graph.index,
                     animation_name, 0, relative_object_index, true, false);
             } else if ((type_mask & 0x1003) != 0 && ((long)entry->flags & 8) == 0) {
-                long relative_object_index = cinematic_object_get(scene->name);
+                long relative_object_index = cinematic_object_get(scene->anchor);
                 unit_start_user_animation_relative(object_index,
                     entry->animation_graph.index,
                     animation_name, false, relative_object_index);
@@ -917,7 +917,7 @@ extern "C" void cinematic_scripting_create_and_animate_object(long cinematic_ind
             object_update_visibility_culling(object_index);
         }
         bool invalidate;
-        if (scene->scene_type == 2 || (scene->scene_type == 0 && scene->objects.count < 100))
+        if (scene->lighting_reset == 2 || (scene->lighting_reset == 0 && scene->objects.count < 100))
             invalidate = true;
         else
             invalidate = false;
@@ -1265,8 +1265,8 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
                 }
                 command->relative_space_identifier = -1;
                 command->flags |= 25;
-                for (long object_index = 0; object_index < definition->object_shots.count; ++object_index) {
-                    s_object_shot_set *objects = (s_object_shot_set *)definition->object_shots.address;
+                for (long object_index = 0; object_index < definition->extra_cameras.count; ++object_index) {
+                    s_object_shot_set *objects = (s_object_shot_set *)definition->extra_cameras.address;
                     s_object_shot_set *object = &objects[object_index];
                     if (object->shot_count > 0) {
                         s_object_shot *shot = &object->shots[CAMERA_PIN(track->shot_index, 0, object->shot_count - 1)];

@@ -90,8 +90,8 @@ enum e_session_game_start_error;
 typedef char uinet_joining_offset[
     (sizeof(void *) != 4 || ((offsetof(s_life_cycle_globals, joining) +
     offsetof(c_life_cycle_state_handler_joining, m_previous_state) == 0x9a70))) ? 1 : -1];
-typedef char uinet_globals_start_state_offset[(offsetof(s_user_interface_networking_globals, start_state) == 0x14) ? 1 : -1];
-typedef char uinet_globals_controller_offset[(offsetof(s_user_interface_networking_globals, controller) == 0x28) ? 1 : -1];
+typedef char uinet_globals_last_game_was_started_from_main_menu_mode_offset[(offsetof(s_user_interface_networking_globals, last_game_was_started_from_main_menu_mode) == 0x14) ? 1 : -1];
+typedef char uinet_globals_current_error_controller_index_offset[(offsetof(s_user_interface_networking_globals, current_error_controller_index) == 0x28) ? 1 : -1];
 typedef char uinet_globals_session_id_offset[(offsetof(s_user_interface_networking_globals, session_id) == 0x50) ? 1 : -1];
 typedef char uinet_globals_session_key_offset[(offsetof(s_user_interface_networking_globals, session_key) == 0x7c) ? 1 : -1];
 typedef char uinet_globals_show_teams_offset[(offsetof(s_user_interface_networking_globals, show_teams) == 0x8c) ? 1 : -1];
@@ -162,7 +162,7 @@ extern "C" bool user_interface_networking_xbox_guide_was_active_recently(void)
         result = true;
     else
     {
-        long last_request_time = g_user_interface_networking_globals.last_request_time;
+        long last_request_time = g_user_interface_networking_globals.time_the_guide_closed;
         long now = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
         if (now - last_request_time < 500)
             result = true;
@@ -437,8 +437,8 @@ void user_interface_networking_join_update(void)
     long join_result = network_join_get_squad_join_result();
     if (join_result == _life_cycle_join_result_in_progress) {
         if (!user_interface_networking_join_is_silent())
-            g_user_interface_networking_globals.join_in_progress = true;
-    } else if (join_result != _life_cycle_join_result_in_progress && g_user_interface_networking_globals.join_in_progress) {
+            g_user_interface_networking_globals.showing_join_dialog = true;
+    } else if (join_result != _life_cycle_join_result_in_progress && g_user_interface_networking_globals.showing_join_dialog) {
         long desired_alert = -1;
         switch (join_result) {
         case _life_cycle_join_result_failed_to_find_session:
@@ -501,10 +501,10 @@ void user_interface_networking_join_update(void)
         }
         if (desired_alert != -1) {
             g_gui_error_manager.post_error_with_custom_message(desired_alert, 0, 0, k_any_controller, false, true);
-            g_user_interface_networking_globals.last_join_error = desired_alert;
+            g_user_interface_networking_globals.previous_join_alert = desired_alert;
         }
         network_join_clear_squad_join_result();
-        g_user_interface_networking_globals.join_in_progress = false;
+        g_user_interface_networking_globals.showing_join_dialog = false;
     }
 }
 
@@ -521,9 +521,9 @@ extern "C" void user_interface_sanitize_game_setup_preferences_for_remote_squad_
     s_gui_game_setup_storage *last_game_setup = reinterpret_cast<s_gui_game_setup_storage *>(last_game_setup_storage);
     last_game_setup->multiplayer_settings.s_gui_game_setup_storage::s_multiplayer_settings::s_multiplayer_settings();
     last_game_setup->map_editor_settings.map_variant.c_map_variant::c_map_variant();
-    last_game_setup->theater_settings.options.game_options::game_options();
+    last_game_setup->theater_settings.game_options.game_options::game_options();
     user_interface_networking_get_last_game_setup(last_game_setup);
-    last_game_setup->theater_settings.campaign_id = -1;
+    last_game_setup->theater_settings.location = -1;
     global_preferences_set_last_game_setup(last_game_setup);
 }
 
@@ -570,8 +570,8 @@ extern "C" long user_interface_networking_get_current_location(void)
         case _session_game_mode_none:
             break;
         case _session_game_mode_pregame:
-            if (uinl_networking_globals_from_progress()->start_pending ||
-                uinl_networking_globals_from_progress()->start_state == 2)
+            if (uinl_networking_globals_from_progress()->start_game_when_ready ||
+                uinl_networking_globals_from_progress()->last_game_was_started_from_main_menu_mode == 2)
                 result = -1;
             else
                 result = 1;
@@ -628,11 +628,11 @@ extern "C" bool user_interface_networking_dialogs_handle_results(const c_dialog_
     switch (message->get_dialog_name()) {
     case _user_interface_networking_string_not_signed_in_bring_up_guide:
         if (message->get_dialog_result() != _gui_dialog_choice_first) {
-            if (!g_user_interface_networking_globals.sign_in_required)
+            if (!g_user_interface_networking_globals.do_not_reset_errored_users_on_dialog_close)
                 reset_users = true;
         } else {
             XShowSigninUI(4, 0x80000);
-            g_user_interface_networking_globals.sign_in_requested = true;
+            g_user_interface_networking_globals.do_not_show_dialog_until_guide_comes_up = true;
         }
         handled = true;
         break;
@@ -640,7 +640,7 @@ extern "C" bool user_interface_networking_dialogs_handle_results(const c_dialog_
         switch (message->get_dialog_result()) {
         case _gui_dialog_choice_first:
             XShowSigninUI(4, 0x80000);
-            g_user_interface_networking_globals.sign_in_requested = true;
+            g_user_interface_networking_globals.do_not_show_dialog_until_guide_comes_up = true;
             break;
         case _gui_dialog_choice_second: {
             long user = controller_get_or_allocate_user_index(controller_get(message->get_controller()));
@@ -648,7 +648,7 @@ extern "C" bool user_interface_networking_dialogs_handle_results(const c_dialog_
             break;
         }
         default:
-            if (!g_user_interface_networking_globals.sign_in_required)
+            if (!g_user_interface_networking_globals.do_not_reset_errored_users_on_dialog_close)
                 reset_users = true;
             break;
         }
@@ -666,7 +666,7 @@ extern "C" bool user_interface_networking_dialogs_handle_results(const c_dialog_
     case _user_interface_networking_string_sign_in_failed_online_permissions_4_player:
         if (message->get_dialog_result() != _gui_dialog_choice_second) {
             XShowSigninUI(4, 0x80002);
-            g_user_interface_networking_globals.sign_in_requested = true;
+            g_user_interface_networking_globals.do_not_show_dialog_until_guide_comes_up = true;
         } else {
             user_interface_networking_set_session_advertisement(4);
             reset_users = true;
@@ -678,14 +678,14 @@ extern "C" bool user_interface_networking_dialogs_handle_results(const c_dialog_
     if (handled == true) {
         if (reset_users) {
             for (long user = 0; user < 4; ++user) {
-                if (uinl_ui_get_local_user_state(user) == g_user_interface_networking_globals.local_user_state)
+                if (uinl_ui_get_local_user_state(user) == g_user_interface_networking_globals.current_error_priority_state)
                     uinl_ui_set_local_user_state(user, next_state);
             }
         }
-        g_user_interface_networking_globals.dialog = -1;
-        g_user_interface_networking_globals.local_user_state = _network_session_interface_user_state_none;
-        g_user_interface_networking_globals.controller = -1;
-        g_user_interface_networking_globals.sign_in_required = false;
+        g_user_interface_networking_globals.active_dialog = -1;
+        g_user_interface_networking_globals.current_error_priority_state = _network_session_interface_user_state_none;
+        g_user_interface_networking_globals.current_error_controller_index = -1;
+        g_user_interface_networking_globals.do_not_reset_errored_users_on_dialog_close = false;
     }
     return handled;
 }
@@ -899,8 +899,8 @@ extern "C" void user_interface_initialize_coop_game_settings(int unused_context,
     if (read_ok
         && user_interface_squad_set_map(options.campaign_id, options.map_id)
         && network_squad_session_set_campaign_difficulty((e_campaign_difficulty_level)options.campaign_difficulty)
-        && network_squad_session_set_campaign_active_primary_skulls(options.primary_skulls)
-        && network_squad_session_set_campaign_active_secondary_skulls(options.secondary_skulls)
+        && network_squad_session_set_campaign_active_primary_skulls(options.campaign_active_primary_skulls)
+        && network_squad_session_set_campaign_active_secondary_skulls(options.campaign_active_secondary_skulls)
         && network_squad_session_set_campaign_metagame_scoring(options.campaign_metagame_scoring)
         && network_squad_session_set_campaign_insertion_point(options.campaign_insertion_point)) {
         __lwsync();
@@ -1119,7 +1119,7 @@ static __forceinline bool uinl_start_game_peers_established(void)
         // Start and Resume Solo Game: with nobody else in the lobby and the Live session refused (or the server gone), the
         // local peer is never established and the loading screen stayed up. Start as Campaign > Start Game does.
         const long index = session->managed_session_index();
-        if (!result && index != -1 && session->get_session_membership()->m_current_membership.peer_count == 1 &&
+        if (!result && index != -1 && session->get_session_membership()->m_shared_network_membership.peer_count == 1 &&
             online_session_manager_globals.sessions[index].managed_flags.test(_online_managed_session_create_failed_bit))
             result = true;
 #endif
@@ -1138,7 +1138,7 @@ static __forceinline bool uinl_game_globals_game_in_progress(game_globals_storag
 void user_interface_networking_start_game_when_ready_update(void)
 {
     s_user_interface_networking_globals &uinl_start_globals = g_user_interface_networking_globals;
-    if (uinl_start_globals.start_pending) {
+    if (uinl_start_globals.start_game_when_ready) {
         bool ready = true;
         ready = ready && (((unsigned char (*)(void))user_interface_squad_exists)() != 0);
         ready = ready && uinl_start_game_peers_established();
@@ -1152,32 +1152,32 @@ void user_interface_networking_start_game_when_ready_update(void)
             long status = ((long)::user_interface_get_session_game_start_status(
                 (e_session_game_start_error *)&start_error, (unsigned long *)(&peer_count)));
             if (status == 5) {
-                ::user_interface_squad_start_countdown_timer((e_controller_index)uinl_start_globals.start_controller, 0, 0);
+                ::user_interface_squad_start_countdown_timer((e_controller_index)uinl_start_globals.start_game_when_ready_controller_index, 0, 0);
             } else if (status == 7 && start_error != 13) {
                 g_gui_error_manager.post_error_with_custom_message(
                     _user_interface_networking_string_campaign_start_failed_unknown_reason, 0, 0,
-                    (e_controller_index)uinl_start_globals.start_controller, false, true);
+                    (e_controller_index)uinl_start_globals.start_game_when_ready_controller_index, false, true);
                 user_interface_leave_squad(0);
-                uinl_start_globals.start_pending = 0;
+                uinl_start_globals.start_game_when_ready = 0;
                 g_window_manager.reset_screens();
             }
         }
         if (leaving)
-            uinl_start_globals.start_pending = 0;
+            uinl_start_globals.start_game_when_ready = 0;
     }
     game_globals_storage *globals = (game_globals_storage *)tls_game_globals();
     bool in_progress = uinl_game_globals_game_in_progress(globals);
     if (!in_progress || globals->options.game_mode != 3) {
-        bool cancelled = uinl_start_globals.start_cancelled;
+        bool cancelled = uinl_start_globals.start_game_when_ready_from_test_command;
         if (!cancelled)
-            uinl_start_globals.start_pending = cancelled;
+            uinl_start_globals.start_game_when_ready = cancelled;
     }
-    long start_state = uinl_start_globals.start_state;
+    long start_state = uinl_start_globals.last_game_was_started_from_main_menu_mode;
     if (start_state == 1) {
         if (game_in_progress() && globals->options.game_mode != 3)
-            uinl_start_globals.start_state = 2;
+            uinl_start_globals.last_game_was_started_from_main_menu_mode = 2;
     } else if (start_state == 2 && game_in_progress() && globals->options.game_mode == 3) {
-        uinl_start_globals.start_state = 0;
+        uinl_start_globals.last_game_was_started_from_main_menu_mode = 0;
         user_interface_leave_squad(1);
     }
 }
@@ -1207,10 +1207,10 @@ bool c_start_menu_screen_widget::process_message(const c_message *input_message)
                     widget = self->get_child_widget(_gui_screen_widget, pane_name);
                 }
                 translation = widget && start_menu_pane_is_valid_type(widget) != 0
-                    ? static_cast<c_start_menu_pane_screen_widget *>(widget)->m_translation
+                    ? static_cast<c_start_menu_pane_screen_widget *>(widget)->m_appearance_camera_zoom
                     : 0.0f;
                 float rotation = widget && start_menu_pane_is_valid_type(widget) != 0
-                    ? static_cast<c_start_menu_pane_screen_widget *>(widget)->m_rotation
+                    ? static_cast<c_start_menu_pane_screen_widget *>(widget)->m_appearance_camera_yaw
                     : 0.0f;
                 bool clear = self->m_is_rooted && self->m_breadcrumbs.count() == 1;
                 if (!self->m_breadcrumbs.empty())
@@ -1233,7 +1233,7 @@ static __forceinline bool user_interface_networking_dialog_game_in_progress()
 {
     game_globals_storage *globals = tls_game_globals();
     bool result = false;
-    if (globals && globals->in_progress && !globals->initializing && globals->map_active)
+    if (globals && globals->game_in_progress && !globals->initializing && globals->map_active)
         result = true;
     return result;
 }
@@ -1244,8 +1244,8 @@ static __forceinline unsigned long user_interface_networking_dialog_time()
 static __forceinline bool user_interface_networking_dialog_is_active(s_user_interface_networking_globals &globals)
 {
     bool result = false;
-    c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, globals.screen_name);
-    long dialog = globals.dialog;
+    c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, globals.current_screen_name);
+    long dialog = globals.active_dialog;
     if (screen && static_cast<c_gui_dialog_screen_widget *>(screen)->get_dialog_name() == dialog) {
         result = true;
     } else {
@@ -1268,22 +1268,22 @@ void user_interface_network_dialogs_update()
     network_session_interface_globals &session_interface = g_network_session_interface_globals;
     long error = -1;
     long dialog = -1;
-    if (globals.error != -1 &&
-        !gui_error_manager_get_error(g_gui_error_manager.errors, k_any_controller, globals.error, 0)) {
+    if (globals.active_alert != -1 &&
+        !gui_error_manager_get_error(g_gui_error_manager.errors, k_any_controller, globals.active_alert, 0)) {
         for (long user_index = 0; user_index < k_number_of_controllers; ++user_index) {
             if (session_interface.users[user_index].user_state >= _network_session_interface_user_state_error_first)
                 session_interface.users[user_index].user_state = _network_session_interface_user_state_zombie;
         }
-        globals.error = -1;
-        globals.local_user_state = _network_session_interface_user_state_none;
-        globals.controller = -1;
+        globals.active_alert = -1;
+        globals.current_error_priority_state = _network_session_interface_user_state_none;
+        globals.current_error_controller_index = -1;
     }
-    if (globals.dialog != -1 &&
+    if (globals.active_dialog != -1 &&
         !user_interface_networking_dialog_is_active(globals)) {
-        globals.dialog = -1;
-        globals.local_user_state = _network_session_interface_user_state_none;
-        globals.controller = -1;
-        globals.screen_name = -1;
+        globals.active_dialog = -1;
+        globals.current_error_priority_state = _network_session_interface_user_state_none;
+        globals.current_error_controller_index = -1;
+        globals.current_screen_name = -1;
     }
     long state = _network_session_interface_user_state_none;
     long active_controller_count = 0;
@@ -1303,7 +1303,7 @@ void user_interface_network_dialogs_update()
     } while (++user_index < k_number_of_controllers);
     if (!user_interface_networking_xbox_guide_was_active_recently() && active_controller_count == 0 && state < _network_session_interface_user_state_error_everybody_signed_out &&
         (network_life_cycle_in_squad_session(0)
-            || globals.error == _user_interface_networking_string_no_profile_sent_to_main_menu)
+            || globals.active_alert == _user_interface_networking_string_no_profile_sent_to_main_menu)
         && user_interface_networking_dialog_game_in_progress()) {
         if (tls_game_globals()->options.game_mode == 3)
             state = _network_session_interface_user_state_error_everybody_signed_out;
@@ -1311,7 +1311,7 @@ void user_interface_network_dialogs_update()
             user_interface_leave_squad(0);
     }
     if (state >= _network_session_interface_user_state_error_first) {
-        if (state >= globals.local_user_state) {
+        if (state >= globals.current_error_priority_state) {
             switch (state) {
             case _network_session_interface_user_state_error_not_signed_in:
                 dialog = network_squad_session_get_session_class() == _network_session_class_xbox_live
@@ -1350,52 +1350,52 @@ void user_interface_network_dialogs_update()
                 break;
             }
         } else {
-            dialog = globals.dialog;
-            error = globals.error;
+            dialog = globals.active_dialog;
+            error = globals.active_alert;
         }
     }
     if (g_message_globals.flag) {
         dialog = -1;
         error = -1;
-        globals.sign_in_requested = false;
-        globals.sign_in_lock = true;
-        globals.last_request_time = user_interface_networking_dialog_time();
+        globals.do_not_show_dialog_until_guide_comes_up = false;
+        globals.guide_was_open = true;
+        globals.time_the_guide_closed = user_interface_networking_dialog_time();
     } else {
-        if (globals.sign_in_lock) {
-            globals.last_request_time = user_interface_networking_dialog_time();
-            globals.sign_in_lock = false;
+        if (globals.guide_was_open) {
+            globals.time_the_guide_closed = user_interface_networking_dialog_time();
+            globals.guide_was_open = false;
             dialog = -1;
             error = -1;
         } else {
-            long last_time = globals.last_request_time;
+            long last_time = globals.time_the_guide_closed;
             if ((long)(user_interface_networking_dialog_time() - last_time) < 500) {
                 dialog = -1;
                 error = -1;
             }
         }
-        if (globals.sign_in_requested) {
+        if (globals.do_not_show_dialog_until_guide_comes_up) {
             dialog = -1;
             error = -1;
         }
     }
-    if (globals.error != -1 && (globals.error != error || globals.controller != controller_index)) {
-        g_gui_error_manager.clear_error(globals.error, (e_controller_index)globals.controller, 0);
-        globals.error = -1;
-        globals.local_user_state = _network_session_interface_user_state_none;
-        globals.controller = -1;
+    if (globals.active_alert != -1 && (globals.active_alert != error || globals.current_error_controller_index != controller_index)) {
+        g_gui_error_manager.clear_error(globals.active_alert, (e_controller_index)globals.current_error_controller_index, 0);
+        globals.active_alert = -1;
+        globals.current_error_priority_state = _network_session_interface_user_state_none;
+        globals.current_error_controller_index = -1;
     }
-    if (globals.dialog != -1 && (uinl_dialog_id_copy(globals.dialog).value != dialog || globals.controller != controller_index)) {
-        c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, globals.screen_name);
+    if (globals.active_dialog != -1 && (uinl_dialog_id_copy(globals.active_dialog).value != dialog || globals.current_error_controller_index != controller_index)) {
+        c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, globals.current_screen_name);
         if (screen) {
             screen->transition_out_with_transition_type(0, _screen_transition_normal);
-            globals.sign_in_required = true;
-            globals.dialog = -1;
-            globals.local_user_state = _network_session_interface_user_state_none;
-            globals.controller = -1;
-            globals.screen_name = -1;
+            globals.do_not_reset_errored_users_on_dialog_close = true;
+            globals.active_dialog = -1;
+            globals.current_error_priority_state = _network_session_interface_user_state_none;
+            globals.current_error_controller_index = -1;
+            globals.current_screen_name = -1;
         }
     }
-    if (globals.error == -1 && globals.dialog == -1) {
+    if (globals.active_alert == -1 && globals.active_dialog == -1) {
         if (error != -1 || dialog != -1) {
             if (error != -1) {
                 g_gui_error_manager.post_error_with_custom_message(error, 0, 0, controller_index, false, true);
@@ -1408,7 +1408,7 @@ void user_interface_network_dialogs_update()
                           c_load_dialog_screen_message(controller_index, _console_window, 0x1000c, dialog, 0x10021)
                     : 0;
                 if (message) {
-                    globals.screen_name = message->get_screen_name();
+                    globals.current_screen_name = message->get_screen_name();
                     ::user_interface_messaging_post(message);
                 } else {
                     state = _network_session_interface_user_state_none;
@@ -1416,10 +1416,10 @@ void user_interface_network_dialogs_update()
                     dialog = -1;
                 }
             }
-            globals.local_user_state = state;
-            globals.controller = controller_index;
-            globals.error = error;
-            globals.dialog = dialog;
+            globals.current_error_priority_state = state;
+            globals.current_error_controller_index = controller_index;
+            globals.active_alert = error;
+            globals.active_dialog = dialog;
         }
     }
 }

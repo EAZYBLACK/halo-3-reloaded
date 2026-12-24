@@ -226,12 +226,12 @@ class c_content_catalogue;
 
 c_content_catalogue::c_content_catalogue() :
     m_controller_index(-1),
-    m_data(0),
-    m_items(0),
+    m_content_item_data_array(0),
+    m_content_item_array(0),
     m_content_item_task(__FILE__, __LINE__),
     m_enumeration_task(__FILE__, __LINE__),
-    last_content_index(-1),
-    m_lock(0)
+    m_enumeration_metadata_task(-1),
+    m_enumeration_metadata_complete(0)
 {
     m_flags.value = 0;
 }
@@ -243,9 +243,9 @@ void content_catalogue_block_until_finished(c_content_catalogue *catalogue, cons
     if (first) {
         if (catalogue->m_enumeration_task.busy())
             overlapped_task_block_until_finished(&catalogue->m_enumeration_task);
-        if (catalogue->last_content_index != -1) {
-            internal_async_yield_until_done(&catalogue->m_lock, simple_yield_function, 0, 1, 0, 0);
-            catalogue->last_content_index = -1;
+        if (catalogue->m_enumeration_metadata_task != -1) {
+            internal_async_yield_until_done(&catalogue->m_enumeration_metadata_complete, simple_yield_function, 0, 1, 0, 0);
+            catalogue->m_enumeration_metadata_task = -1;
         }
     }
     if (second && catalogue->m_content_item_task.busy() && (item == 0 || item == catalogue->m_content_item_task.get_content_item()))
@@ -258,9 +258,9 @@ void content_catalogue_initialize(c_content_catalogue *catalogue, long controlle
     bool bit2 = catalogue->m_flags.test(2);
     bool bit3 = catalogue->m_flags.test(3);
     catalogue->m_controller_index = controller_index;
-    memset(&catalogue->m_item_for_deletion, 0, sizeof(catalogue->m_item_for_deletion));
-    catalogue->last_content_index = -1;
-    catalogue->m_lock.set(0);
+    memset(&catalogue->m_content_item_to_delete, 0, sizeof(catalogue->m_content_item_to_delete));
+    catalogue->m_enumeration_metadata_task = -1;
+    catalogue->m_enumeration_metadata_complete.set(0);
     catalogue->m_flags.value = 0;
     catalogue->m_flags.set(2, bit2);
     catalogue->m_flags.set(3, bit3);
@@ -280,9 +280,9 @@ extern "C" void content_catalogue_delete_item_array(s_content_item *items)
 void c_content_catalogue::dispose_content_item_array()
 {
     c_saved_game_scope_lock lock;
-    if (m_items != 0) {
-        content_catalogue_delete_item_array(m_items);
-        m_items = 0;
+    if (m_content_item_array != 0) {
+        content_catalogue_delete_item_array(m_content_item_array);
+        m_content_item_array = 0;
     }
 }
 
@@ -299,21 +299,21 @@ void c_content_catalogue::dispose()
     m_content_item_task.reset();
     m_enumeration_task.reset();
     c_saved_game_scope_lock lock;
-    last_content_index = -1;
-    m_lock.set(0);
-    if (m_data) {
-        if (!(m_data->flags & 2))
-            data_disconnect(m_data);
-        data_dispose(m_data);
-        m_data = 0;
+    m_enumeration_metadata_task = -1;
+    m_enumeration_metadata_complete.set(0);
+    if (m_content_item_data_array) {
+        if (!(m_content_item_data_array->flags & 2))
+            data_disconnect(m_content_item_data_array);
+        data_dispose(m_content_item_data_array);
+        m_content_item_data_array = 0;
     }
-    if (m_items != 0)
+    if (m_content_item_array != 0)
         dispose_content_item_array();
     c_storage_device *storage_device = content_catalogue_storage_device_get(m_controller_index);
     if (storage_device != 0)
         storage_device->release();
-    m_items = 0;
-    memset(&m_item_for_deletion, 0, sizeof(m_item_for_deletion));
+    m_content_item_array = 0;
+    memset(&m_content_item_to_delete, 0, sizeof(m_content_item_to_delete));
     m_flags.set(4, false);
     m_flags.value = 0;
     m_flags.set(2, bit2);
@@ -334,20 +334,20 @@ void c_content_catalogue::content_enumeration_success(_XCONTENT_DATA *content_da
 {
     c_saved_game_scope_lock lock;
     // the content data was enumerated into the item array: items are built over it from the back
-    m_items = (s_content_item *)content_data;
-    if (m_data != 0) {
-        if (!(m_data->flags & 2))
-            data_disconnect(m_data);
+    m_content_item_array = (s_content_item *)content_data;
+    if (m_content_item_data_array != 0) {
+        if (!(m_content_item_data_array->flags & 2))
+            data_disconnect(m_content_item_data_array);
     } else {
-        m_data = (s_data_array *)data_new_disconnected(
+        m_content_item_data_array = (s_data_array *)data_new_disconnected(
             "content items", 151, sizeof(s_content_item), 0, &g_overlapped_allocation);
     }
-    if (content_catalogue_has_storage_device(this) && m_data != 0) {
+    if (content_catalogue_has_storage_device(this) && m_content_item_data_array != 0) {
         long total_count = content_count + other_content_count;
         if (total_count > 0) {
             for (long index = total_count - 1; index >= 0; --index) {
                 const _XCONTENT_DATA *data = &content_data[index];
-                s_content_item *item = &m_items[index];
+                s_content_item *item = &m_content_item_array[index];
                 bool created = false;
                 switch (content_catalogue_enumeration_range(index, content_count, total_count)) {
                 case 0: {
@@ -368,10 +368,10 @@ void c_content_catalogue::content_enumeration_success(_XCONTENT_DATA *content_da
             }
             long remaining_count = 151 - total_count;
             if (remaining_count > 0)
-                memset(&m_items[total_count], 0, remaining_count * sizeof(s_content_item));
+                memset(&m_content_item_array[total_count], 0, remaining_count * sizeof(s_content_item));
         }
-        if (m_data != 0)
-            ::data_connect(m_data, 151, (void *)(m_items));
+        if (m_content_item_data_array != 0)
+            ::data_connect(m_content_item_data_array, 151, (void *)(m_content_item_array));
     }
     ++g_saved_game_personal_storage_generation;
 }
@@ -403,7 +403,7 @@ extern "C" bool content_catalogue_enumeration_is_complete(const c_content_catalo
 #endif
 {
     const c_overlapped_task *task = &catalogue->m_enumeration_task;
-    return !task->busy() && catalogue->m_data != 0 && catalogue->m_data->valid;
+    return !task->busy() && catalogue->m_content_item_data_array != 0 && catalogue->m_content_item_data_array->valid;
 }
 
 c_content_catalogue::~c_content_catalogue()
@@ -499,7 +499,7 @@ extern "C" int content_catalogue_next_content_item_index(c_content_catalogue *ca
     int result = -1;
     c_saved_game_scope_lock lock;
     if (content_catalogue_has_storage_device(catalogue) && content_catalogue_enumeration_is_complete(catalogue))
-        result = ::data_next_index(catalogue->m_data, index);
+        result = ::data_next_index(catalogue->m_content_item_data_array, index);
     return result;
 }
 
@@ -538,7 +538,7 @@ extern "C" bool content_catalogue_open_dlc(const char *path, bool synchronous)
         if (!signed_in)
             continue;
         bool skip = false;
-        short user_index = ((const s_controller *)controller)->user_index;
+        short user_index = ((const s_controller *)controller)->m_user_index;
         if (user_index >= _controller0 && user_index < k_number_of_controllers) {
             unsigned short state = (online_presence_user_slot(user_index).xuid >> 48);
             skip = (state & 15) == 9 && (state & 0xc0) != 0;
@@ -598,7 +598,7 @@ extern "C" void content_catalogue_close_all_dlc(bool active)
         if (!signed_in)
             continue;
         bool skip = false;
-        short user_index = ((const s_controller *)controller)->user_index;
+        short user_index = ((const s_controller *)controller)->m_user_index;
         if (user_index >= _controller0 && user_index < k_number_of_controllers) {
             unsigned short state = (online_presence_user_slot(user_index).xuid >> 48);
             skip = (state & 15) == 9 && (state & 0xc0) != 0;
@@ -663,7 +663,7 @@ extern "C" void ui_saved_game_item_metadata_set(s_gui_selected_items_block *meta
 extern "C" s_content_item *content_catalogue_content_item_try_and_get_absolute(const c_content_catalogue *catalogue, long content_item_index)
 {
     if (content_catalogue_enumeration_is_complete(catalogue))
-        return (s_content_item *)datum_try_and_get(catalogue->m_data, content_item_index);
+        return (s_content_item *)datum_try_and_get(catalogue->m_content_item_data_array, content_item_index);
     return 0;
 }
 
@@ -687,7 +687,7 @@ s_content_item *c_content_catalogue::content_item_try_and_get_by_file_reference(
     if (content_catalogue_has_storage_device(this) && content_catalogue_enumeration_is_complete(this)) {
         char file_name[256];
         file_reference_get_name(file, 13, file_name, sizeof(file_name));
-        c_content_catalogue_item_iterator iterator(m_data);
+        c_content_catalogue_item_iterator iterator(m_content_item_data_array);
         while (iterator.next()) {
             s_content_item *item = iterator.get_datum();
             s_file_reference directory;
@@ -736,16 +736,16 @@ extern "C" long content_catalogue_content_item_try_and_get_from_file_reference(c
 extern "C" void content_catalogue_content_item_delete(c_content_catalogue *catalogue, long content_item_index, bool synchronous)
 {
     if (content_catalogue_has_storage_device(catalogue)) {
-        if (catalogue->m_item_for_deletion.is_valid() && catalogue->m_item_for_deletion.flags.test_bit(3))
-            content_catalogue_block_until_finished(catalogue, &catalogue->m_item_for_deletion, false, true);
+        if (catalogue->m_content_item_to_delete.is_valid() && catalogue->m_content_item_to_delete.flags.test_bit(3))
+            content_catalogue_block_until_finished(catalogue, &catalogue->m_content_item_to_delete, false, true);
         c_saved_game_scope_lock lock;
         if (content_catalogue_enumeration_is_complete(catalogue)) {
             s_content_item *item = content_catalogue_content_item_try_and_get_absolute(catalogue, content_item_index);
             if (item != 0) {
-                memcpy(&catalogue->m_item_for_deletion, item, sizeof(s_content_item));
-                catalogue->m_item_for_deletion.flags.set_bit(3, false);
-                content_item_delete_container(&catalogue->m_item_for_deletion, true);
-                datum_delete(catalogue->m_data, content_item_index);
+                memcpy(&catalogue->m_content_item_to_delete, item, sizeof(s_content_item));
+                catalogue->m_content_item_to_delete.flags.set_bit(3, false);
+                content_item_delete_container(&catalogue->m_content_item_to_delete, true);
+                datum_delete(catalogue->m_content_item_data_array, content_item_index);
             }
         }
     }
@@ -864,7 +864,7 @@ long c_content_catalogue::content_item_try_and_get_personal_storage_item(const w
                 _InterlockedExchange(&section->owner_thread, get_current_thread_index());
                 _InterlockedIncrement(&section->reference_count);
                 if (content_catalogue_storage_device_id(m_controller_index) != 0xcacacaca && content_catalogue_enumeration_is_complete(this)) {
-                    void *datum = datum_try_and_get(m_data, index);
+                    void *datum = datum_try_and_get(m_content_item_data_array, index);
                     if (datum != 0) {
                         ((s_content_item *)datum)->get_display_name(item_name, 128);
                         match = item_name[0] != 0;
@@ -907,7 +907,7 @@ extern "C" void content_catalogue_close_all_dlc_packages(c_content_catalogue *ca
 {
     c_saved_game_scope_lock lock;
     if (content_catalogue_has_storage_device(catalogue) && content_catalogue_enumeration_is_complete(catalogue)) {
-        c_content_catalogue_item_iterator iterator(catalogue->m_data);
+        c_content_catalogue_item_iterator iterator(catalogue->m_content_item_data_array);
         while (iterator.next()) {
             s_content_item *item = iterator.get_datum();
             if (item->game_content_type != 0)
@@ -996,27 +996,27 @@ extern "C" void content_catalogue_update_enumeration_task(c_content_catalogue *c
     {
         bool can_enumerate = false;
         catalogue->m_flags.set(0, false);
-        if (catalogue->last_content_index != -1)
+        if (catalogue->m_enumeration_metadata_task != -1)
         {
-            internal_async_yield_until_done(&catalogue->m_lock, simple_yield_function, 0, 1, 0, 0);
-            catalogue->m_lock.set(-1);
+            internal_async_yield_until_done(&catalogue->m_enumeration_metadata_complete, simple_yield_function, 0, 1, 0, 0);
+            catalogue->m_enumeration_metadata_complete.set(-1);
         }
         if (content_catalogue_enumeration_is_complete(catalogue))
-            can_enumerate = catalogue->m_data->actual_count > 0;
+            can_enumerate = catalogue->m_content_item_data_array->actual_count > 0;
         if (can_enumerate)
         {
-            catalogue->m_lock.set(0);
+            catalogue->m_enumeration_metadata_complete.set(0);
             s_content_catalogue_enumeration_task task;
             long controller_index = catalogue->m_controller_index;
             task.state = 0;
             memset(task.data, 0, sizeof(task.data));
             task.controller_index = controller_index;
             task.content_item_index = content_catalogue_first_content_item_index(content_catalogue_get((e_controller_index)controller_index));
-            catalogue->m_lock.set(0);
-            catalogue->last_content_index = async_task_add_ex(_async_priority_background_important_user_task, (s_async_task *)&task,
+            catalogue->m_enumeration_metadata_complete.set(0);
+            catalogue->m_enumeration_metadata_task = async_task_add_ex(_async_priority_background_important_user_task, (s_async_task *)&task,
                 _async_category_saved_games, (e_async_completion (*)(s_async_task *))content_catalogue_retrieve_content_item_metadata_callback,
-                &catalogue->m_lock, true);
-            if (catalogue->last_content_index == -1)
+                &catalogue->m_enumeration_metadata_complete, true);
+            if (catalogue->m_enumeration_metadata_task == -1)
                 catalogue->m_flags.set(0, true);
         }
         else
@@ -1024,10 +1024,10 @@ extern "C" void content_catalogue_update_enumeration_task(c_content_catalogue *c
             catalogue->m_flags.set(1, true);
         }
     }
-    if (catalogue->last_content_index != -1 && catalogue->m_lock.peek() == 1)
+    if (catalogue->m_enumeration_metadata_task != -1 && catalogue->m_enumeration_metadata_complete.peek() == 1)
     {
-        catalogue->m_lock.set(0);
-        catalogue->last_content_index = -1;
+        catalogue->m_enumeration_metadata_complete.set(0);
+        catalogue->m_enumeration_metadata_task = -1;
         catalogue->m_flags.set(1, true);
     }
 }
@@ -1159,7 +1159,7 @@ extern "C" long content_catalogue_get_free_slots_for_content(c_content_catalogue
 {
     c_saved_game_scope_lock lock;
     long remaining = game_content_type != _game_content_type_shot ? 100 : 50;
-    if (content_catalogue_has_storage_device(catalogue) && catalogue->m_flags.test(1) && catalogue->m_data != 0 && catalogue->m_data->valid) {
+    if (content_catalogue_has_storage_device(catalogue) && catalogue->m_flags.test(1) && catalogue->m_content_item_data_array != 0 && catalogue->m_content_item_data_array->valid) {
         for (long index = content_catalogue_first_content_item_index(catalogue); index != -1; index = content_catalogue_next_content_item_index(catalogue, index)) {
             s_saved_game_item_metadata_packed metadata;
             if (!content_catalogue_content_item_get_saved_game_metadata(catalogue, index, &metadata))
@@ -1215,13 +1215,13 @@ extern "C" long content_catalogue_content_item_create(c_content_catalogue *catal
     if (content_catalogue_enumeration_is_complete(catalogue)) {
         item_index = catalogue->find_content_item_index_from_name_and_type(name, content_type);
         if (item_index == -1 && content_catalogue_get_free_slots_for_content(catalogue, content_type, 1) > 0) {
-            item_index = datum_new(catalogue->m_data);
+            item_index = datum_new(catalogue->m_content_item_data_array);
             if (item_index != -1) {
-                s_content_item *item = datum_get<s_content_item>(catalogue->m_data, item_index);
+                s_content_item *item = datum_get<s_content_item>(catalogue->m_content_item_data_array, item_index);
                 item->flags.set(0);
                 long creation_flags = 1 | (open_existing ? 4 : 0);
                 if (!content_item_create(item, content_type, catalogue, name, display_name, creation_flags, maximum_size, synchronous)) {
-                    datum_delete(catalogue->m_data, item_index);
+                    datum_delete(catalogue->m_content_item_data_array, item_index);
                     item_index = -1;
                 }
             }

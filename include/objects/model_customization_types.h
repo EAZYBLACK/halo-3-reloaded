@@ -25,8 +25,8 @@ struct s_multiplayer_customized_model_region
 
 struct s_multiplayer_customized_model_character
 {
-    long name;
-    c_typed_tag_block<s_multiplayer_customized_model_region> regions;
+    long character_name;
+    c_typed_tag_block<s_multiplayer_customized_model_region> customized_areas;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)

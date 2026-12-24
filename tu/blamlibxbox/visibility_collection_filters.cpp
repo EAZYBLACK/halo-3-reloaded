@@ -10,20 +10,20 @@ void c_visibility_collection::postprocess_filter_unlight_non_visible_items()
 {
     s_visible_items &items = c_visible_items::get_global_items();
     long root_start = c_visible_items::get_root_objects_starting_index();
-    long root_count = items.hierarchies.get_count();
+    long root_count = items.root_objects.get_count();
     long camera_root_start = 0;
     long camera_root_count = c_visible_items::get_camera_root_objects_count();
     for (long root_index = root_start; root_index < root_count; root_index++)
     {
         bool found = false;
         bool camera_flag = false;
-        s_object_hierarchy &root = items.hierarchies[root_index];
+        s_object_hierarchy &root = items.root_objects[root_index];
         if (root.visibility_object_index_count > 0)
         {
             s_object_visibility &visibility = items.objects[root.first_visibility_object_index];
             for (long camera_index = camera_root_start; camera_index < camera_root_count && found == 0; camera_index++)
             {
-                s_object_hierarchy &camera_root = items.hierarchies[camera_index];
+                s_object_hierarchy &camera_root = items.root_objects[camera_index];
                 if (camera_root.visibility_object_index_count > 0)
                 {
                     for (long object_index = camera_root.first_visibility_object_index;
@@ -54,7 +54,7 @@ void c_visibility_collection::postprocess_filter_unlight_non_visible_items()
         for (long camera_index = camera_instance_start; camera_index < camera_instance_count && found == 0; camera_index++)
         {
             s_visible_instances &camera_instance = items.instances[camera_index];
-            found |= camera_instance.instance_index - instance.instance_index == 0;
+            found |= camera_instance.structure_bsp_instance_index - instance.structure_bsp_instance_index == 0;
         }
         if (found == 0)
             instance.flags &= ~1;

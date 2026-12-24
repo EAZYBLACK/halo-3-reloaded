@@ -354,7 +354,7 @@ static int pick_unused_persona(const c_network_session_membership *membership)
         bool used = false;
         for (long p = membership->get_first_player(); p != -1; p = membership->get_next_player(p)) {
             const s_network_session_player *pl = membership->get_player(p);
-            if (pl && wchar_eq_ci(pl->configuration.client.name, candidate)) {
+            if (pl && wchar_eq_ci(pl->player_data.client.name, candidate)) {
                 used = true;
                 break;
             }
@@ -380,7 +380,7 @@ static int count_human_players(const c_network_session_membership *membership)
     int count = 0;
     for (long pl = membership->get_first_player(); pl != -1; pl = membership->get_next_player(pl)) {
         const s_network_session_player *player = membership->get_player(pl);
-        if (player && !port_is_virtual_bot_player_id(&player->identifier))
+        if (player && !port_is_virtual_bot_player_id(&player->player_identifier))
             count++;
     }
     return count;
@@ -396,7 +396,7 @@ static int lobby_has_other_port_player(const c_network_session_membership *membe
     unsigned int n = 0;
     for (long pl = membership->get_first_player(); pl != -1 && n < 16; pl = membership->get_next_player(pl)) {
         const s_network_session_player *player = membership->get_player(pl);
-        if (!player || port_is_virtual_bot_player_id(&player->identifier))
+        if (!player || port_is_virtual_bot_player_id(&player->player_identifier))
             continue;
         const unsigned long long xuid = membership->get_player_xuid(pl);
         if (xuid != 0)
@@ -516,8 +516,8 @@ static void balance_custom_bot_teams(c_network_session *session, const c_game_va
         const s_network_session_player *player = membership->get_player(pl);
         if (!player)
             continue;
-        long team = player->configuration.host.team_index;
-        if (port_is_virtual_bot_player_id(&player->identifier)) {
+        long team = player->player_data.host.team_index;
+        if (port_is_virtual_bot_player_id(&player->player_identifier)) {
             if (bot_count < 16) {
                 bot_players[bot_count] = pl;
                 bot_team[bot_count] = team;
@@ -598,9 +598,9 @@ static void balance_custom_bot_teams(c_network_session *session, const c_game_va
         if (!player)
             continue;
         // all three: what the bot "asked for", what the lobby granted, and the team it is on
-        player->configuration.client.user_selected_team_index = (signed char)bot_team[b];
-        player->configuration.host.assigned_team_index = bot_team[b];
-        player->configuration.host.team_index = bot_team[b];
+        player->player_data.client.user_selected_team_index = (signed char)bot_team[b];
+        player->player_data.host.assigned_team_index = bot_team[b];
+        player->player_data.host.team_index = bot_team[b];
     }
     update->increment_update();
     if (bot_log_enabled()) {
@@ -685,7 +685,7 @@ static bool add_virtual_bot_peer(c_network_session *session, unsigned __int64 fo
     // Start from the host player's client configuration so all capability/permission flags match Halo 3's checks.
     s_player_configuration_from_client cfg;
     if (host_player) {
-        cfg = host_player->configuration.client;
+        cfg = host_player->player_data.client;
     } else {
         memset(&cfg, 0, sizeof(cfg));
         cfg.hopper_access_flags = 0xFF;
@@ -699,8 +699,8 @@ static bool add_virtual_bot_peer(c_network_session *session, unsigned __int64 fo
     memset(cfg.name, 0, sizeof(cfg.name));
     format_bot_gamertag(cfg.name, persona.name);
     cfg.xuid = xuid;
-    cfg.is_silver_or_gold_live = host_player ? host_player->configuration.client.is_silver_or_gold_live : is_online;
-    cfg.is_online_enabled = host_player ? host_player->configuration.client.is_online_enabled : is_online;
+    cfg.is_silver_or_gold_live = host_player ? host_player->player_data.client.is_silver_or_gold_live : is_online;
+    cfg.is_online_enabled = host_player ? host_player->player_data.client.is_online_enabled : is_online;
     cfg.is_controller_attached = true; // Must be true or pre-game thinks controller is disconnected (error 62)
     cfg.is_user_created_content_allowed = true; // (needed for custom Forge maps like New Foundry)
     cfg.is_friend_created_content_allowed = true;
@@ -747,7 +747,7 @@ static bool add_virtual_bot_peer(c_network_session *session, unsigned __int64 fo
     // Also set host.name & host.team_index directly so lobby UI and scoreboard show the bot's name immediately.
     s_network_session_player *player = membership->get_player(player_index);
     if (player) {
-        memcpy(player->configuration.host.name, cfg.name, sizeof(player->configuration.host.name));
+        memcpy(player->player_data.host.name, cfg.name, sizeof(player->player_data.host.name));
     }
 
     sync_virtual_bot_peer_properties(session);
@@ -2419,7 +2419,7 @@ static void bot_bounds_report(void)
     const scenario *sc = global_scenario;
     char line[200];
     csnzprintf(line, sizeof(line), "botsim B waypoints=%d kill_zones=%ld out_of_bounds=%d links_cut=%d\n", g_nav.count,
-        sc ? (long)sc->kill_trigger_volume_indices.count : 0L, g_bounds_removed, g_bounds_cut);
+        sc ? (long)sc->kill_trigger_volumes.count : 0L, g_bounds_removed, g_bounds_cut);
     if (bot_tele_on())
         bot_tele_out(line);
     else
@@ -2808,8 +2808,8 @@ static unsigned long bot_map_terrain_hash(unsigned long *out_count = 0)
         // and go with the game type, and the ground is the same.)
         const s_multiplayer_object_properties *mp = (obj->multiplayer_data_offset != NONE) ?
             (const s_multiplayer_object_properties *)((const char *)obj + obj->multiplayer_properties.offset) : 0;
-        if (mp && mp->object_type >= _multiplayer_object_type_spawn_point &&
-            mp->object_type <= _multiplayer_object_type_juggernaut_destination)
+        if (mp && mp->type >= _multiplayer_object_type_spawn_point &&
+            mp->type <= _multiplayer_object_type_juggernaut_destination)
             continue;
         long key[4] = {
             (long)(obj->definition_index & 0xFFFF),
@@ -3844,10 +3844,10 @@ static void bot_map_log_engine_pathfinding(void)
 static void nav_seed_probe(void)
 {
     // 1. Seed from all player starting locations in the scenario.
-    if (global_scenario->player_starting_locations.address && global_scenario->player_starting_locations.count > 0) {
+    if (global_scenario->players.address && global_scenario->players.count > 0) {
         const s_scenario_player_starting_location *locs =
-            (const s_scenario_player_starting_location *)global_scenario->player_starting_locations.address;
-        long n = global_scenario->player_starting_locations.count;
+            (const s_scenario_player_starting_location *)global_scenario->players.address;
+        long n = global_scenario->players.count;
         for (long i = 0; i < n && g_nav.count < 150; i++)
             nav_try_add_point(locs[i].position, 0, 2.0f, true);
     }
@@ -7531,8 +7531,8 @@ static bool session_player_gamertag(const c_network_session *session, unsigned _
         const s_network_session_player *pl = membership->get_player(p);
         if (!pl || membership->get_player_xuid(p) != xuid)
             continue;
-        const wchar_t *name = pl->configuration.host.name[0] != 0 ? pl->configuration.host.name
-                                                                   : pl->configuration.client.name;
+        const wchar_t *name = pl->player_data.host.name[0] != 0 ? pl->player_data.host.name
+                                                                   : pl->player_data.client.name;
         unsigned int n = 0;
         for (int i = 0; i < 16 && name[i] != 0; i++) {
             const unsigned int c = (unsigned int)(unsigned short)name[i];
@@ -7689,7 +7689,7 @@ extern "C" void port_bots_make_room_for_join(void *network_session, long incomin
         if (hopper)
             max_players = hopper->get_maximum_player_count();
     } else {
-        long pub_priv = membership->m_current_membership.public_slot_count + membership->m_current_membership.private_slot_count;
+        long pub_priv = membership->m_shared_network_membership.public_slot_count + membership->m_shared_network_membership.private_slot_count;
         if (pub_priv > 0 && pub_priv <= 16)
             max_players = pub_priv;
     }
@@ -7784,8 +7784,8 @@ extern "C" void port_bots_session_idle(void *network_session)
         if (desired_bots && (!variant || variant->m_game_engine_index <= _game_engine_type_none ||
             variant->m_game_engine_index >= k_game_engine_type_count || !humans))
             return;
-        long slots = membership->m_current_membership.public_slot_count +
-                     membership->m_current_membership.private_slot_count;
+        long slots = membership->m_shared_network_membership.public_slot_count +
+                     membership->m_shared_network_membership.private_slot_count;
         desired_bots = port_custom_bot_target(desired_bots, slots, humans);
 
         if (cur_bots < desired_bots)
@@ -8776,13 +8776,13 @@ static void rec_tick(const player_action *actions, unsigned long valid_mask, boo
             self.action_flags = a.action_flags;
             self.yaw = a.desired_facing_angles.yaw;
             self.pitch = a.desired_facing_angles.pitch;
-            self.move_x = (signed char)(clampf(a.move.x, -1.0f, 1.0f) * 127.0f);
-            self.move_y = (signed char)(clampf(a.move.y, -1.0f, 1.0f) * 127.0f);
-            self.primary = rec_unit_byte(a.primary);
-            self.secondary = rec_unit_byte(a.secondary);
+            self.move_x = (signed char)(clampf(a.throttle.i, -1.0f, 1.0f) * 127.0f);
+            self.move_y = (signed char)(clampf(a.throttle.j, -1.0f, 1.0f) * 127.0f);
+            self.primary = rec_unit_byte(a.primary_trigger);
+            self.secondary = rec_unit_byte(a.secondary_trigger);
             self.flags = a.control_flags;
-            self.zoom = (signed char)a.zoom;
-            self.grenade = (signed char)a.grenade;
+            self.zoom = (signed char)a.desired_zoom_level;
+            self.grenade = (signed char)a.desired_grenade_index;
             if (a.action_context.interaction.object_index != NONE)
                 self.state |= 64;
         } else {
@@ -9217,9 +9217,9 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
         action->control_context_identifier = (unsigned long)(my_unit->unit.control_context_identifier & 0xFu);
         action->desired_facing_angles.yaw = brain.yaw;
         action->desired_facing_angles.pitch = brain.pitch;
-        action->weapons = my_unit->unit.desired_weapon_set;
-        action->grenade = my_unit->unit.desired_grenade_index;
-        action->zoom = -1;
+        action->desired_weapon_set = my_unit->unit.desired_weapon_set;
+        action->desired_grenade_index = my_unit->unit.desired_grenade_index;
+        action->desired_zoom_level = -1;
         return true;
     }
     // Its leanings as they stand this tick (all zero with the experiment off).
@@ -15825,8 +15825,8 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
     action->control_context_identifier = (unsigned long)(my_unit->unit.control_context_identifier & 0xFu);
     action->desired_facing_angles.yaw = brain.yaw;
     action->desired_facing_angles.pitch = brain.pitch;
-    action->move.x = clampf(move_fwd, -1.0f, 1.0f);
-    action->move.y = clampf(move_left, -1.0f, 1.0f);
+    action->throttle.i = clampf(move_fwd, -1.0f, 1.0f);
+    action->throttle.j = clampf(move_left, -1.0f, 1.0f);
     if (port_diag_enabled()) {
         PD_ADD(PM_BOT_ACTIONS, 1);
         // Rotate the sampled slot and keep related decisions on the very same tick.
@@ -15853,12 +15853,12 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
             trace.branch = move_branch;
             trace.intent = intent_kind;
             tele_event(now_tick, player_absolute_index, "steer", intent_kind, move_branch);
-            tele_event(now_tick, player_absolute_index, "stick", (long)(action->move.x * 100), (long)(action->move.y * 100));
+            tele_event(now_tick, player_absolute_index, "stick", (long)(action->throttle.i * 100), (long)(action->throttle.j * 100));
         }
         trace.sampled = true;
     }
-    action->primary = primary_trigger;
-    action->secondary = 0.0f;
+    action->primary_trigger = primary_trigger;
+    action->secondary_trigger = 0.0f;
     action->control_flags = flags;
     if (moving_lane && (flags & (1UL << 1)) && brain.leap_tick == now_tick)
         nav_lane_observation(bot_slot, now_tick, moving_lane, me->unit_index, my_pos, "input");
@@ -15876,12 +15876,12 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
     if (test_journey) {
         int id = brain.route_idx >= 0 && brain.route_idx < brain.route_len ? brain.route_lanes[brain.route_idx] : 0;
         sim_journey_control(bot_slot,now_tick,my_pos,nav_target,brain.route_from_node,brain.route_step_node,id,
-            action->move.x,action->move.y,(action->control_flags & (1UL << 1)) != 0,on_ground);
+            action->throttle.i,action->throttle.j,(action->control_flags & (1UL << 1)) != 0,on_ground);
     }
     action->action_flags = (unsigned short)(button_flags & 0x3FFFu);
-    action->weapons = desired_weapons;
-    action->grenade = desired_grenade;
-    action->zoom = desired_zoom;
+    action->desired_weapon_set = desired_weapons;
+    action->desired_grenade_index = desired_grenade;
+    action->desired_zoom_level = desired_zoom;
     action->player_velocity_exceeds_motion_sensor_threshold =
         ((flags & (1UL << 0)) == 0 && (move_fwd * move_fwd + move_left * move_left) > 0.25f);
 
@@ -15917,8 +15917,8 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
         f.dst=cross.dst_rect;
         f.takeoff=cross.takeoff;
         f.landing=cross.land;
-        f.forward=action->move.x;
-        f.left=action->move.y;
+        f.forward=action->throttle.i;
+        f.left=action->throttle.j;
         f.yaw=brain.yaw;
         f.pitch=brain.pitch;
         f.shield=cur_shield;

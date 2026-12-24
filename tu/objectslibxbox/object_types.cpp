@@ -541,7 +541,7 @@ void object_types_initialize() {
   *link = definition;
   link = &definition->next;
   for (short part_index = 0; (unsigned short)part_index < 16; part_index++) {
-   object_type_definition *part = definition->parts[part_index];
+   object_type_definition *part = definition->part_definitions[part_index];
    if (!part) break;
    definition->deleted_object_type_mask |= part->deleted_object_type_mask;
    if (!part->next) {
@@ -567,7 +567,7 @@ void object_types_initialize() {
   else
       g_object_types_deleted_player_mask &= ~object_types_flag(type);
   for (long part_index = 0; part_index < 16; part_index++) {
-   object_type_definition *part = definition->parts[part_index];
+   object_type_definition *part = definition->part_definitions[part_index];
    if (part) {
     definition->deleted_object_type_mask |= part->deleted_object_type_mask;
     if (part->handle_deleted_object) g_object_types_deleted_object_mask |= object_types_flag(type);
@@ -590,13 +590,13 @@ bool object_type_update(long object_index) {
  bool result = false;
  long count = 0;
  object_type_definition *types[16];
- for (short type_index = 0; definition->parts[type_index] && count < 16; type_index++) {
-  types[count++] = definition->parts[type_index];
-  object_type_definition *type = definition->parts[type_index];
-  if (type->update) result |= type->update(object_index);
+ for (short type_index = 0; definition->part_definitions[type_index] && count < 16; type_index++) {
+  types[count++] = definition->part_definitions[type_index];
+  object_type_definition *type = definition->part_definitions[type_index];
+  if (type->datum_update) result |= type->datum_update(object_index);
  }
  for (short type_index = (short)(count - 1); type_index >= 0; type_index--) {
-  if (types[type_index]->post_update) result |= types[type_index]->post_update(object_index);
+  if (types[type_index]->datum_post_update) result |= types[type_index]->datum_post_update(object_index);
  }
  return result;
 }
@@ -606,9 +606,9 @@ bool object_type_compute_function_value(long object_index, long p1, long p2, flo
  bool result = false;
  *p3 = 0.0f;
  *p4 = false;
- for (long type_index = 0; !result && definition->parts[type_index]; type_index++) {
-  object_type_definition *type = definition->parts[type_index];
-  if (type->compute_function_value) result = type->compute_function_value(object_index, p1, p2, p3, p4, p5);
+ for (long type_index = 0; !result && definition->part_definitions[type_index]; type_index++) {
+  object_type_definition *type = definition->part_definitions[type_index];
+  if (type->datum_compute_function_value) result = type->datum_compute_function_value(object_index, p1, p2, p3, p4, p5);
  }
  if (!result) {
   *p3 = 0.0f;
@@ -619,24 +619,24 @@ bool object_type_compute_function_value(long object_index, long p1, long p2, flo
 void object_type_fix_transform(long object_index, real_point3d *position, real_vector3d *forward, real_vector3d *up) {
  object_datum *object_data = OBJECT_GET(object_index, object_datum, _object_mask_all);
  object_type_definition *definition = object_type_definition_get(object_data->object_identifier.get_type());
- for (long type_index = 0; definition->parts[type_index]; type_index++) {
-  object_type_definition *type = definition->parts[type_index];
-  if (type->fix_transform) type->fix_transform(object_index, position, forward, up);
+ for (long type_index = 0; definition->part_definitions[type_index]; type_index++) {
+  object_type_definition *type = definition->part_definitions[type_index];
+  if (type->datum_fix_transform) type->datum_fix_transform(object_index, position, forward, up);
  }
 }
 void object_type_fix_transform_from_physics(long object_index, real_matrix4x3 *transform) {
  object_datum *object_data = OBJECT_GET(object_index, object_datum, _object_mask_all);
  object_type_definition *definition = object_type_definition_get(object_data->object_identifier.get_type());
- for (long type_index = 0; definition->parts[type_index]; type_index++) {
-  object_type_definition *type = definition->parts[type_index];
-  if (type->fix_transform_from_physics) type->fix_transform_from_physics(object_index, transform);
+ for (long type_index = 0; definition->part_definitions[type_index]; type_index++) {
+  object_type_definition *type = definition->part_definitions[type_index];
+  if (type->datum_fix_transform_from_physics) type->datum_fix_transform_from_physics(object_index, transform);
  }
 }
 void object_type_delete(long object_index) {
  object_datum *object_data = OBJECT_GET(object_index, object_datum, _object_mask_all);
  object_type_definition *definition=object_type_definition_get(object_data->object_identifier.get_type());
- for(short type_index=0;definition->parts[type_index];type_index++) {
-  object_type_definition *type_definition=definition->parts[type_index];
+ for(short type_index=0;definition->part_definitions[type_index];type_index++) {
+  object_type_definition *type_definition=definition->part_definitions[type_index];
   if(type_definition->datum_delete && object_data->types_created.test(type_index)) {
    type_definition->datum_delete(object_index);
    object_data->types_created.set(type_index,false);
@@ -647,9 +647,9 @@ void object_type_adjust_placement(object_placement_data *placement) {
  long type = object_type_from_definition_index(placement->definition_index);
  if (type != -1) {
   object_type_definition *definition = object_type_definition_get((e_object_type)type);
-  for (short type_index = 0; definition->parts[type_index]; type_index++) {
-   object_type_definition *type_definition = definition->parts[type_index];
-   if (type_definition->adjust_placement) type_definition->adjust_placement(placement);
+  for (short type_index = 0; definition->part_definitions[type_index]; type_index++) {
+   object_type_definition *type_definition = definition->part_definitions[type_index];
+   if (type_definition->datum_adjust_placement) type_definition->datum_adjust_placement(placement);
   }
  }
 }
@@ -658,8 +658,8 @@ bool object_type_new(long object_index, object_placement_data *placement, bool *
  object_type_definition *definition = object_type_definition_get(object_data->object_identifier.get_type());
  bool success = true;
  object_data->types_created.clear();
- for (short type_index = 0; definition->parts[type_index]; type_index++) {
-  object_type_definition *type_definition = definition->parts[type_index];
+ for (short type_index = 0; definition->part_definitions[type_index]; type_index++) {
+  object_type_definition *type_definition = definition->part_definitions[type_index];
   if (type_definition->datum_new) {
    object_data->types_created.set(type_index, success);
    success = success && type_definition->datum_new(object_index, placement, out_of_objects);
@@ -670,26 +670,26 @@ bool object_type_new(long object_index, object_placement_data *placement, bool *
 void object_type_place(long object_index,const s_scenario_object *scenario_object) {
  object_datum *object_data = OBJECT_GET(object_index, object_datum, _object_mask_all);
  object_type_definition *definition=object_type_definition_get(object_data->object_identifier.get_type());
- for (short type_index=0; definition->parts[type_index]; type_index++) {
-  object_type_definition *type=definition->parts[type_index];
-  if (type->place) type->place(object_index,scenario_object);
+ for (short type_index=0; definition->part_definitions[type_index]; type_index++) {
+  object_type_definition *type=definition->part_definitions[type_index];
+  if (type->datum_place) type->datum_place(object_index,scenario_object);
  }
 }
 void object_type_unplace(long object_index) {
  object_datum *object_data = OBJECT_GET(object_index, object_datum, _object_mask_all);
  object_type_definition *definition = object_type_definition_get(object_data->object_identifier.get_type());
- for (short type_index = 0; definition->parts[type_index]; type_index++) {
-  object_type_definition *type = definition->parts[type_index];
-  if (type->unplace) type->unplace(object_index);
+ for (short type_index = 0; definition->part_definitions[type_index]; type_index++) {
+  object_type_definition *type = definition->part_definitions[type_index];
+  if (type->datum_unplace) type->datum_unplace(object_index);
  }
 }
 void object_type_preprocess_node_orientations(long object_index, const c_static_flags<255> *node_mask, long node_count,
     real_orientation *node_orientations) {
  object_datum *object_data = OBJECT_GET(object_index, object_datum, _object_mask_all);
  object_type_definition *definition = object_type_definition_get(object_data->object_identifier.get_type());
- for (short type_index = 0; definition->parts[type_index]; type_index++) {
-  object_type_definition *type = definition->parts[type_index];
-  if (type->preprocess_node_orientations) type->preprocess_node_orientations(object_index, node_mask, node_count, node_orientations);
+ for (short type_index = 0; definition->part_definitions[type_index]; type_index++) {
+  object_type_definition *type = definition->part_definitions[type_index];
+  if (type->datum_preprocess_node_orientations) type->datum_preprocess_node_orientations(object_index, node_mask, node_count, node_orientations);
  }
 }
 // @rdata 0x8202496c
@@ -716,8 +716,8 @@ extern "C" void object_type_preprocess_node_orientations(const c_interpolator_co
 void object_type_fix_transform_to_physics(long object_index, real_matrix4x3 *transform) {
  object_datum *object_data = OBJECT_GET(object_index, object_datum, _object_mask_all);
  object_type_definition *definition = object_type_definition_get(object_data->object_identifier.get_type());
- for (long type_index = 0; definition->parts[type_index]; type_index++) {
-  object_type_definition *type = definition->parts[type_index];
-  if (type->fix_transform_to_physics) type->fix_transform_to_physics(object_index, transform);
+ for (long type_index = 0; definition->part_definitions[type_index]; type_index++) {
+  object_type_definition *type = definition->part_definitions[type_index];
+  if (type->datum_fix_transform_to_physics) type->datum_fix_transform_to_physics(object_index, transform);
  }
 }

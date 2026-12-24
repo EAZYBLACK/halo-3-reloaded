@@ -14,7 +14,7 @@ struct firing_position {
  };
  short line_of_sight;
  short pad0a;
- real_point3d position;
+ real_point3d world_position;
  float path_distance_from_actor;
  real_vector3d path_direction_from_actor;
  float path_distance_to_target;
@@ -25,25 +25,18 @@ struct firing_position {
  bool valid;
  bool rejected;
  bool avoided;
- bool evaluated;
+ bool post_evaluated;
  float pre_preference;
  float pre_avoidance;
- union {
-  float penalty;
-  float score;
-  float base_score;
- };
- union {
-  float hide_score;
-  float secondary_score;
- };
+ float preference;
+ float avoidance;
  bool perch_point;
  bool flight_point;
  bool goal_area;
  bool search_area;
  bool leader_area;
  bool two_sided_obstruction;
- short cornering;
+ short cornering_type;
  bool cornering_open;
  char pad69;
  short pad6a;

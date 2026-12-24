@@ -392,16 +392,16 @@ template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)
 // match: 0x541800: __restrict on definition preserves swarm_spawner_new_from_defintion's loads
 extern "C" void swarm_spawner_new_from_defintion(swarms_spawner_definition *__restrict definition, s_swarm_spawner *spawner)
 {
-    spawner->definition_index = definition->reference.character_definition_index;
-        spawner->object_index = definition->reference.object_index; spawner->marker_name = definition->reference.marker_name;
+    spawner->character_definition_index = definition->reference.character_definition_index;
+        spawner->object_index = definition->reference.object_index; spawner->marker = definition->reference.marker_name;
     if (definition->reference.marker_name)
     {
-        memcpy(&spawner->matrix, &k_real_math_identity_matrix_storage, sizeof(real_matrix4x3));
+        memcpy(&spawner->local_transform, &k_real_math_identity_matrix_storage, sizeof(real_matrix4x3));
         spawner->node_index = -1;
     }
     else
     {
-        memcpy(&spawner->matrix, definition->local_transform, sizeof(real_matrix4x3));
+        memcpy(&spawner->local_transform, definition->local_transform, sizeof(real_matrix4x3));
         spawner->node_index = definition->node_index;
     }
     unsigned long *seed = tls_random_seed();
@@ -813,12 +813,12 @@ long swarm_create_creature(long swarm_index, long character_index, long definiti
     bool success = false;
     object_placement_data_new(&placement, definition_index, -1, 0);
     ai_point_get_position(&starting_location->position, &placement.position);
-    if ((starting_location->initial_movement_mode & 2) != 0) {
+    if ((starting_location->flags & 2) != 0) {
         vectors3d_from_euler_angles2d(&placement.forward, &placement.up, &starting_location->facing);
     } else {
         real_vector3d angle;
         vector3d_from_angle(&angle, _real_random_range(tls_random_seed(), -3.1415927f, 3.1415927f));
-        if ((starting_location->initial_movement_mode & 1) != 0) {
+        if ((starting_location->flags & 1) != 0) {
             float velocity = _real_random_range(tls_random_seed(), 2.0f, 3.0f);
             float pitch = _real_random_range(tls_random_seed(), 15.0f * k_swarms_degrees_to_radians, 1.5707964f);
             placement.forward = angle;
@@ -845,9 +845,9 @@ long swarm_create_creature(long swarm_index, long character_index, long definiti
         }
     }
     if (starting_location->variant_name == 0)
-        placement.model_variant_index = actor_select_character_variant(character_index);
+        placement.variant_name = actor_select_character_variant(character_index);
     else
-        placement.model_variant_index = starting_location->variant_name;
+        placement.variant_name = starting_location->variant_name;
     placement.ai_state_type = 0;
     placement.ai_state_size = 192;
     placement.ai_state_alignment_bits = 2;
@@ -891,8 +891,8 @@ static __forceinline s_scenario_object_block *swarms_identifier_scenario_datums(
     __assume(object_type >= 0 && object_type < 14);
     object_type_definition *const *slot = &object_type_definitions[object_type];
     object_type_definition *definition = *slot;
-    long offset = (short)definition->scenario_datums_offset;
-    long size = (short)definition->scenario_datum_size;
+    long offset = (short)definition->placement_tag_block_offset;
+    long size = (short)definition->placement_tag_block_element_size;
     if (datum_size) *datum_size = size;
     return (s_scenario_object_block *)((char *)scenario + offset);
 }
@@ -905,7 +905,7 @@ static __forceinline s_scenario_object *swarms_find_scenario_object_in_scenario(
     s_scenario_object *result = 0;
     long source = identifier->m_source;
     if (source == 1 || source == 0) {
-        if (object_type_definitions[identifier->m_type]->scenario_datums_offset != -1) {
+        if (object_type_definitions[identifier->m_type]->placement_tag_block_offset != -1) {
             long datum_size = 0;
             s_scenario_object_block *datums = swarms_identifier_scenario_datums(scenario, identifier->m_type, &datum_size);
             for (long index = 0; index < datums->count; index++) {
@@ -932,7 +932,7 @@ void swarm_spawner_new_swarm(short index)
     short squad_index = -1;
     if ((spawner->flags & 2) != 0)
     {
-        starting_location.initial_movement_mode = 1;
+        starting_location.flags = 1;
         starting_location.swarm_count = 3;
     }
     if (spawner->object_index != -1)
@@ -945,14 +945,14 @@ void swarm_spawner_new_swarm(short index)
             if (scenario_object)
             {
                 short scenario_squad_index = static_cast<s_scenario_scenery *>(scenario_object)->squad_index;
-                if (scenario_squad_index >= 0 && scenario_squad_index < scenario->squads.count)
+                if (scenario_squad_index >= 0 && scenario_squad_index < scenario->ai_squads.count)
                     squad_index = scenario_squad_index;
             }
         }
         else if ((((1 << object->object.object_identifier.m_type) & 0x1003) != 0) && object->unit.actor_index != -1)
             squad_index = (short)swarm_actor_get(object->unit.actor_index)->squad_index;
     }
-    long actor_index = actor_place(spawner->definition_index, squad_index, -1, &starting_location, 4);
+    long actor_index = actor_place(spawner->character_definition_index, squad_index, -1, &starting_location, 4);
     if (actor_index != -1)
     {
         actor_datum *actor = swarm_actor_get(actor_index);
@@ -986,9 +986,9 @@ bool swarm_spawner_starting_location_new(actor_starting_location_definition *sta
     real_point3d position = k_real_math_origin3d;
     real_vector3d facing;
     if (spawner->object_index != -1) {
-        if (spawner->marker_name != 0) {
+        if (spawner->marker != 0) {
             object_marker marker;
-            if (object_get_markers_by_string_id(spawner->object_index, spawner->marker_name, &marker, 1) > 0) {
+            if (object_get_markers_by_string_id(spawner->object_index, spawner->marker, &marker, 1) > 0) {
                 position = marker.matrix.position;
                 facing = marker.matrix.forward;
             } else {
@@ -1021,7 +1021,7 @@ bool swarm_spawner_starting_location_new(actor_starting_location_definition *sta
                                               tls_random_seed(), spawner->pitch_minimum, spawner->pitch_maximum) +
             starting_location->facing.pitch;
         starting_location->roll = 0.0f;
-        starting_location->initial_movement_mode = 2;
+        starting_location->flags = 2;
         starting_location->swarm_count = 1;
     }
     return success;
@@ -1072,8 +1072,8 @@ void swarm_spawner_new_creature(short spawner_index)
     } else {
         actor_starting_location_definition starting_location;
         if (swarm_spawner_starting_location_new(&starting_location, spawner_index)) {
-            character_definition *character = (character_definition *)tag_get('char', spawner->definition_index);
-            long object_index = swarm_create_creature(spawner->swarm_index, spawner->definition_index, character->creature.index, &starting_location,
+            character_definition *character = (character_definition *)tag_get('char', spawner->character_definition_index);
+            long object_index = swarm_create_creature(spawner->swarm_index, spawner->character_definition_index, character->creature.index, &starting_location,
                 false, true);
             if (object_index != -1)
                 spawner_initialize_creature(spawner_index, object_index);

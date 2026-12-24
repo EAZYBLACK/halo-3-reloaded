@@ -163,8 +163,8 @@ static int probe_mfx_enabled()
     if (enabled < 0) {
         enabled = port_audio_trace_enabled();
         if (enabled) {
-            for (long i = 0; i < global_game_globals->materials.count(); i++) {
-                s_global_material_definition *m = TAG_BLOCK_GET_ELEMENT(&global_game_globals->materials, i, s_global_material_definition);
+            for (long i = 0; i < global_game_globals->global_materials.count(); i++) {
+                s_global_material_definition *m = TAG_BLOCK_GET_ELEMENT(&global_game_globals->global_materials, i, s_global_material_definition);
                 char text[600];
                 long n = 0;
                 n += strlen(csnzprintf(text, sizeof(text), "game: matg %ld id=%08lx parent=%d flags=%x foot=%d snd=", i,

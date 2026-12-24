@@ -87,20 +87,20 @@ bool prop_dialogue_event_play_allowed(long clump_index,long prop_index,e_prop_di
  short dialogue_index=-1;
  bool allowed=false;
  if(prop_index!=-1) prop=datum_get<prop_datum>(tls_ai_prop_data(),prop_index);
- short team=prop_dialogue_team_get(clump->team);
+ short team=prop_dialogue_team_get(clump->team_index);
  bool friendly=team==0;
- bool valid=prop && prop->valid && (friendly || prop->hostile);
+ bool valid=prop && prop->enemy && (friendly || prop->player);
  bool special=false;
  if(prop) special=prop_dialogue_object_is_special(prop->object_index);
  switch(event) {
  case 5:
   if(prop) {
-   if(!(prop->dialogue_flags&16)) prop_calculate_dialogue_flags(clump_index,prop_index);
-   if((prop->dialogue_flags&1) && !(prop->dialogue_completed_flags&1)) {
+   if(!(prop->dialogue_ability_flags&16)) prop_calculate_dialogue_flags(clump_index,prop_index);
+   if((prop->dialogue_ability_flags&1) && !(prop->dialogue_completed_flags&1)) {
     dialogue_index=3;
    } else if(clump->dialogue_state==1 || clump->dialogue_state==2) {
     if(prop->type==1) {
-     if(!clump->dialogue_ready) dialogue_index=6;
+     if(!clump->enemy_sighted_vocalized) dialogue_index=6;
      else if(valid && (!flag || !friendly || clump->behavior_current_state<3)) dialogue_index=4;
     }
    } else if(clump->dialogue_state==4 || clump->dialogue_state==5) {
@@ -210,9 +210,9 @@ bool clump_dialogue_allowed(long clump_index,long prop_index,e_dialogue_state st
   clump_datum *clump=datum_get<clump_datum>(tls_clump_data(),clump_index);
   prop_datum *prop=0;
   if(prop_index!=-1) prop=datum_get<prop_datum>(tls_ai_prop_data(),prop_index);
-  short team=prop_dialogue_team_get(clump->team);
+  short team=prop_dialogue_team_get(clump->team_index);
   bool friendly=team==0;
-  bool valid=prop && prop->valid && (friendly || prop->hostile);
+  bool valid=prop && prop->enemy && (friendly || prop->player);
   if(clump->dialogue_state==state && (!prop || valid)) {
    allowed=true;
    if(friendly) {
@@ -307,7 +307,7 @@ void clump_dialogue_update(long clump_index) {
   actor_prop_ref_iterator_new(&refs,actors.actor_index);
   while(prop_ref_datum *ref=actor_prop_ref_iterator_next(&refs)) {
    if(ref->dialogue_ticks && --ref->dialogue_ticks==0) {
-    ref->m_flags.set(_prop_ref_process_event_bit,true);
+    ref->flags.set(_prop_ref_process_event_bit,true);
     if(ref->dialogue_event>event) {
      e_dialogue_state state=_prop_dialogue_state_none;
      if(clump_dialogue_event_allowed(clump_index,ref->prop_index,false,(e_prop_dialogue_event)ref->dialogue_event,0,&state)) {
@@ -339,7 +339,7 @@ void clump_dialogue_update(long clump_index) {
        c_dialogue_event dialogue_event((signed char)ref->dialogue_index,actor->unit_index,ref->object_index,-1,-1,information_pointer);
        ai_dialogue_event_aggregate_options(&dialogue_event,options,&option_count,100);
       }
-      ref->m_flags.set(_prop_ref_process_event_bit,true);
+      ref->flags.set(_prop_ref_process_event_bit,true);
      }
     }
    }
@@ -352,7 +352,7 @@ void clump_dialogue_update(long clump_index) {
      long prop_index=clump_get_clump_prop(clump_index,option->event.cause_object_index);
      if(prop_index!=-1) (datum_get<prop_datum>(tls_ai_prop_data(),prop_index))->dialogue_completed_flags|=1;
     }
-    clump->dialogue_ready=true;
+    clump->enemy_sighted_vocalized=true;
    }
   }
   if(next_state>0) clump->dialogue_state=next_state;
@@ -371,7 +371,7 @@ void clump_dialogue_update(long clump_index) {
   actor_prop_ref_iterator refs;
   actor_prop_ref_iterator_new(&refs,actors.actor_index);
   while(prop_ref_datum *ref=actor_prop_ref_iterator_next(&refs)) {
-   if(ref->m_flags.test(_prop_ref_process_event_bit)) {
+   if(ref->flags.test(_prop_ref_process_event_bit)) {
     bool clear=true;
     if(ref->dialogue_index==3) {
      prop_datum *prop=datum_get<prop_datum>(tls_ai_prop_data(),ref->prop_index);
@@ -384,18 +384,18 @@ void clump_dialogue_update(long clump_index) {
     }
     if(clear) { ref->dialogue_event=0; ref->dialogue_index=0; }
    }
-   ref->m_flags.set(_prop_ref_process_event_bit,false);
+   ref->flags.set(_prop_ref_process_event_bit,false);
   }
  }
- if(clump->first_actor!=-1) {
-  actor_datum *actor=datum_get<actor_datum>(tls_actor_data(),clump->first_actor);
+ if(clump->first_actor_index!=-1) {
+  actor_datum *actor=datum_get<actor_datum>(tls_actor_data(),clump->first_actor_index);
   if(actor->unit_index!=-1) {
    clump_prop_iterator props;
    clump_prop_iterator_new(&props,datum_get<clump_datum>(tls_clump_data(),clump_index));
    while(prop_datum *prop=clump_prop_iterator_next(&props)) {
     long index=props.index;
-    if(prop->valid) {
-     if((prop->dialogue_flags&2) && !(prop->dialogue_completed_flags&2) && (prop->flags&128) && prop->prop_class>=8 && prop->prop_class<=11) {
+    if(prop->enemy) {
+     if((prop->dialogue_ability_flags&2) && !(prop->dialogue_completed_flags&2) && (prop->flags&128) && prop->prop_class>=8 && prop->prop_class<=11) {
       if(prop->remind_timer>0) --prop->remind_timer;
       if(prop->remind_timer==0) {
        if(clump_dialogue_allowed(clump_index,index,_prop_dialogue_state_acknowledged)) {
@@ -409,15 +409,15 @@ void clump_dialogue_update(long clump_index) {
       bool allowed=true;
       if(prop->actor_index!=-1) allowed=(datum_get<actor_datum>(tls_actor_data(),prop->actor_index))->combat_status>=3;
       if(allowed) {
-       if(prop->comment_ticks>0) --prop->comment_ticks;
-       if(prop->comment_ticks==0) {
+       if(prop->comment_timer>0) --prop->comment_timer;
+       if(prop->comment_timer==0) {
         if(clump_dialogue_allowed(clump_index,index,_prop_dialogue_state_acknowledged)) {
          c_dialogue_event dialogue_event(81,actor->unit_index,prop->object_index,-1,-1,0);
          ai_dialogue_event(&dialogue_event);
         }
-        float seconds=_real_random_range(tls_random_seed(),globals->strike_delay_minimum,globals->strike_delay_maximum);
-        if(!(seconds<=0.0f)) prop->comment_ticks=(short)game_seconds_to_ticks_round(seconds);
-        else prop->comment_ticks=-1;
+        float seconds=_real_random_range(tls_random_seed(),globals->strike_delay_min,globals->strike_delay_max);
+        if(!(seconds<=0.0f)) prop->comment_timer=(short)game_seconds_to_ticks_round(seconds);
+        else prop->comment_timer=-1;
        }
       }
      }
@@ -431,15 +431,15 @@ void clump_dialogue_update(long clump_index) {
 // @address 0x57e400 ?prop_calculate_dialogue_flags@@YAXJJ@Z
 void prop_calculate_dialogue_flags(long clump_index, long prop_index) {
  prop_datum *prop=datum_get<prop_datum>(tls_ai_prop_data(),prop_index);
- prop->dialogue_flags=0;
+ prop->dialogue_ability_flags=0;
  long unit_index=clump_get_first_unit(clump_index);
  if(unit_index!=-1) {
   c_dialogue_event visible_event(3,unit_index,prop->object_index,-1,-1,0);
   c_dialogue_event hostile_event(89,unit_index,prop->object_index,-1,-1,0);
-  if(ai_dialogue_test(&visible_event)) prop->dialogue_flags|=1;
-  else prop->dialogue_flags&=~1;
-  if(ai_dialogue_test(&hostile_event)) prop->dialogue_flags|=2;
-  else prop->dialogue_flags&=~2;
+  if(ai_dialogue_test(&visible_event)) prop->dialogue_ability_flags|=1;
+  else prop->dialogue_ability_flags&=~1;
+  if(ai_dialogue_test(&hostile_event)) prop->dialogue_ability_flags|=2;
+  else prop->dialogue_ability_flags&=~2;
  }
- prop->dialogue_flags|=16;
+ prop->dialogue_ability_flags|=16;
 }

@@ -400,7 +400,7 @@ extern "C" void render_object_compute_light_scale(long object_index, const float
     const float *unused_c, float *result)
 {
     *result = -1.0f;
-    long definition_index = global_scenario->global_lighting.index;
+    long definition_index = global_scenario->chocolate_mountain_settings.index;
     if (definition_index != -1) {
         render_objects_static_lighting_definition *definition =
             (render_objects_static_lighting_definition
@@ -417,9 +417,9 @@ extern "C" void render_object_compute_light_scale(long object_index, const float
                         in_progress = cinematic->in_progress;
                     float exposure;
                     if (in_progress)
-                        exposure = camera_fx_values_get_render_exposure(&view->camera_settings->values);
+                        exposure = camera_fx_values_get_render_exposure(&view->m_window_game_state->values);
                     else
-                        exposure = view->exposure;
+                        exposure = view->m_render_exposure;
                     *result = sqrtf(value / exposure);
                 }
             }
@@ -795,7 +795,7 @@ extern "C" __declspec(noalias) bool render_objects_add_transparent_element(const
         c_transparency_renderer::m_total_transparent_count = next_count;
         entry->sort_layer = sort_layer;
         entry->render_callback = callback;
-        entry->render_data = context;
+        entry->user_data = context;
         entry->user_context = user;
         entry->z_sort = -(to_x * cam_fwd_i + (to_y * cam_fwd_j + to_z * cam_fwd_k)) - bias;
 
@@ -914,10 +914,10 @@ extern "C" long render_objects_get_sky_lightprobe(long object_index, s_geometry_
         long sky_index = scenario_zone_set_structure_bsp_cluster_visible_sky_index_get(
             scenario_definition, global_zone_set_index, bsp_index, cluster_index);
         const scenario *scenario_view = scenario_definition;
-        if (sky_index != -1 && sky_index >= 0 && sky_index < scenario_view->skies.count)
+        if (sky_index != -1 && sky_index >= 0 && sky_index < scenario_view->sky_references.count)
         {
             long object_tag_index = ((const scenario_sky_reference
-                *)scenario_view->skies.address)[sky_index].sky_reference.index;
+                *)scenario_view->sky_references.address)[sky_index].sky_reference.index;
             if (object_tag_index != -1)
             {
                 const s_object_definition *object_definition =
@@ -1457,7 +1457,7 @@ extern "C" void screen_effect_sample(const real_point3d *position, const real_ve
     // match: 0x17aaf0: value range assumption guides branch lowering
     __assume(scenario_definition != 0);
     render_objects_static_lighting_initialize_screen_effect(values, zero, one);
-    long default_index = scenario_definition->screen_effect.index;
+    long default_index = scenario_definition->global_screen_effect.index;
     if (default_index != -1)
     {
         render_objects_static_lighting_screen_effect_definition *definition =
@@ -1638,10 +1638,10 @@ static __forceinline void render_objects_static_lighting_object_mark_set_data(lo
 
 static __forceinline long render_objects_static_lighting_allocate_visible_hierarchy()
 {
-    long index = c_visible_items::m_items.hierarchies.count;
-    if ((unsigned long)index < c_visible_items::m_items.hierarchies.unknown)
+    long index = c_visible_items::m_items.root_objects.count;
+    if ((unsigned long)index < c_visible_items::m_items.root_objects.unknown)
     {
-        ++c_visible_items::m_items.hierarchies.count;
+        ++c_visible_items::m_items.root_objects.count;
         return index;
     }
     return -1;
@@ -1657,7 +1657,7 @@ extern "C" long visibility_collection_add_root_object(long object_index, const r
     long hierarchy_index = render_objects_static_lighting_allocate_visible_hierarchy();
     if (hierarchy_index != -1)
     {
-        s_object_hierarchy *hierarchy = &c_visible_items::m_items.hierarchies.entries[hierarchy_index];
+        s_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.entries[hierarchy_index];
         if (render_objects_static_lighting_object_mark(object_index))
             render_objects_static_lighting_object_mark_set_data(object_index, hierarchy_index);
 
@@ -1753,7 +1753,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool fla
         (s_effect_lightprobe_result *)sample) == 0)
         sampled = true;
     const object_datum *lighting = (const object_datum *)object;
-    if (!sampled && lighting->air_probe_index != -1 && scenario_definition->lightmap.index != -1)
+    if (!sampled && lighting->air_probe_index != -1 && scenario_definition->new_lightmaps.index != -1)
     {
         if (lighting->air_probe_index == 30000)
         {
@@ -1768,7 +1768,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool fla
                 sampled = true;
         }
     }
-    if (!sampled && lighting->stock_probe_index != -1 && scenario_definition->lightmap.index != -1)
+    if (!sampled && lighting->stock_probe_index != -1 && scenario_definition->new_lightmaps.index != -1)
     {
         s_object_header *sample_header = render_objects_static_lighting_sample_header(object_index);
         const s_lightmap_half_rgb_probe *probe;
@@ -1779,7 +1779,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool fla
             {
                 const s_scenario_lightmap_definition *lightmap =
                     (const s_scenario_lightmap_definition
-                        *)global_tag_instances[datum_index_to_absolute_index(scenario_definition->lightmap.index)].definition;
+                        *)global_tag_instances[datum_index_to_absolute_index(scenario_definition->new_lightmaps.index)].definition;
                 probe = &((const s_lightmap_scenery_probe
                     *)lightmap->scenery_light_probes.address)[lighting->stock_probe_index].probe;
                 render_objects_static_lighting_sample_compressed(probe, object_index, sample);
@@ -1790,7 +1790,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool fla
         {
             const s_scenario_lightmap_definition *lightmap =
                 (const s_scenario_lightmap_definition
-                    *)global_tag_instances[datum_index_to_absolute_index(scenario_definition->lightmap.index)].definition;
+                    *)global_tag_instances[datum_index_to_absolute_index(scenario_definition->new_lightmaps.index)].definition;
             const s_lightmap_machine_probe *machine = &((const s_lightmap_machine_probe
                 *)lightmap->device_probes.address)[lighting->stock_probe_index];
             if (!(header->flags & 16) && machine->probe_count > 0)

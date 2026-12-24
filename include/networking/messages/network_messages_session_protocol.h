@@ -56,7 +56,7 @@ struct s_network_message_host_reestablish
     // copies previous_description over them; handle_host_reestablish reads them back as a description).
     union
     {
-        s_transport_session_description previous_description;
+        s_transport_session_description new_session;
         struct
         {
             s_transport_secure_identifier new_session_id;

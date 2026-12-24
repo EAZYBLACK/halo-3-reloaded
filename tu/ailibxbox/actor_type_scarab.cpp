@@ -68,7 +68,7 @@
 class c_scarab_fight_data : public c_behavior_state {
 public:
     unsigned char retreating;
-    unsigned char done;
+    unsigned char finished;
 };
 class c_scarab_search_data : public c_behavior_state {
 public:
@@ -148,7 +148,7 @@ bool behavior_scarab_cure_isolation_perform(long actor_index, c_behavior_state *
 #endif
             character_vehicle_properties *properties = (character_vehicle_properties *)character_vehicle_properties_get(actor_index, object->definition_index);
             if (properties)
-                extra_distance = properties->pathfinding_radius * AI_REAL_CONSTANTS[0];
+                extra_distance = properties->ai_pathfinding_radius * AI_REAL_CONSTANTS[0];
             scale_vector3d(&direction, distance + extra_distance, &direction);
             actor->override_movement_direction = true;
             actor->override_movement_direction_vector = direction;
@@ -193,7 +193,7 @@ short behavior_scarab_fight_next(long actor_index, c_behavior_state *state, c_be
     c_scarab_fight_data *fight = (c_scarab_fight_data *)state;
     short result = -2;
     short desire = scarab_fight_desire(actor_index);
-    if (desire == 0 || (signed char)fight->done != 0)
+    if (desire == 0 || (signed char)fight->finished != 0)
         result = -1;
     return result;
 }
@@ -201,7 +201,7 @@ short behavior_scarab_fight_next(long actor_index, c_behavior_state *state, c_be
 bool behavior_scarab_fight_activate(long actor_index, c_behavior_state *behavior_state)
 {
     c_scarab_fight_data *fight = (c_scarab_fight_data *)behavior_state;
-    fight->done = 0;
+    fight->finished = 0;
     fight->retreating = 0;
     return true;
 }
@@ -299,7 +299,7 @@ short scarab_target_lock_get_impulse(long actor_index, c_behavior_state *)
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, actor->target_prop_index);
     short result;
-    if (datum_get<prop_datum>(prop_data, prop_ref->prop_index)->flag != 0) {
+    if (datum_get<prop_datum>(prop_data, prop_ref->prop_index)->player != 0) {
         if (prop_ref->tracking_index != -1) {
             tracking_datum *prop = datum_get<tracking_datum>(TLS_PROP_DATA, prop_ref->tracking_index);
             if (prop != 0) {
@@ -535,7 +535,7 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *state)
                         actor_index, object->definition_index);
                     float radius = 8.0f;
                     if (properties)
-                        radius = properties->pathfinding_radius;
+                        radius = properties->ai_pathfinding_radius;
                     real_vector3d direction;
                     vector_from_points3d(&prop->body_position, &actor->position.body, &direction);
                     direction.k = 0.0f;
@@ -621,11 +621,11 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *state)
                 return true;
             }
             if (select_firing_position)
-                fight->done = 1;
+                fight->finished = 1;
         }
     } else {
         if (select_firing_position && prop_ref->line_of_sight < 1)
-            fight->done = 1;
+            fight->finished = 1;
     }
     return true;
 }

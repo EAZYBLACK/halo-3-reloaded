@@ -28,10 +28,10 @@ struct s_text_column { long name; unsigned short value[16]; };
 struct s_string_id_column { long name; long value; };
 struct s_datasource_block
 {
-    c_typed_tag_block<s_integer_column> integers;
-    c_typed_tag_block<s_text_column> texts;
-    c_typed_tag_block<s_string_id_column> string_ids;
-    long invoked_control;
+    c_typed_tag_block<s_integer_column> integer_nuggets;
+    c_typed_tag_block<s_text_column> text_nuggets;
+    c_typed_tag_block<s_string_id_column> string_id_nuggets;
+    long submenu_control_name;
 };
 struct s_datasource_definition
 {
@@ -326,9 +326,9 @@ void c_gui_tag_datasource::get_column_names(long *const column_names, long *colu
         s_datasource_block element;
         if (get_element(handle, &element, sizeof(element)))
         {
-            for (long index = 0; index < element.integers.count(); index++)
+            for (long index = 0; index < element.integer_nuggets.count(); index++)
             {
-                s_integer_column *column = &element.integers[index];
+                s_integer_column *column = &element.integer_nuggets[index];
                 bool found = false;
                 for (long name_index = 0; name_index < *column_count; name_index++)
                     found |= (column_names[name_index] - column->name) == 0;
@@ -338,9 +338,9 @@ void c_gui_tag_datasource::get_column_names(long *const column_names, long *colu
                     (*column_count)++;
                 }
             }
-            for (long index = 0; index < element.texts.count(); index++)
+            for (long index = 0; index < element.text_nuggets.count(); index++)
             {
-                s_text_column *column = &element.texts[index];
+                s_text_column *column = &element.text_nuggets[index];
                 bool found = false;
                 for (long name_index = 0; name_index < *column_count; name_index++)
                     found |= (column_names[name_index] - column->name) == 0;
@@ -350,9 +350,9 @@ void c_gui_tag_datasource::get_column_names(long *const column_names, long *colu
                     (*column_count)++;
                 }
             }
-            for (long index = 0; index < element.string_ids.count(); index++)
+            for (long index = 0; index < element.string_id_nuggets.count(); index++)
             {
-                s_string_id_column *column = &element.string_ids[index];
+                s_string_id_column *column = &element.string_id_nuggets[index];
                 bool found = false;
                 for (long name_index = 0; name_index < *column_count; name_index++)
                     found |= (column_names[name_index] - column->name) == 0;
@@ -394,9 +394,9 @@ bool c_gui_tag_datasource::get_integer_value(long element_handle, long value_nam
     s_datasource_block element;
     if (get_element(element_handle, &element, sizeof(element)))
     {
-        for (long index = 0; index < element.integers.count(); index++)
+        for (long index = 0; index < element.integer_nuggets.count(); index++)
         {
-            s_integer_column *column = &element.integers[index];
+            s_integer_column *column = &element.integer_nuggets[index];
             if (column->name == value_name)
             {
                 *value = column->value;
@@ -414,9 +414,9 @@ bool c_gui_tag_datasource::get_text_value(long element_handle, long value_name, 
     s_datasource_block element;
     if (get_element(element_handle, &element, sizeof(element)))
     {
-        for (long index = 0; index < element.texts.count(); index++)
+        for (long index = 0; index < element.text_nuggets.count(); index++)
         {
-            s_text_column *column = &element.texts[index];
+            s_text_column *column = &element.text_nuggets[index];
             if (column->name == value_name)
             {
                 buffer->print(L"%hs", column->value);
@@ -442,9 +442,9 @@ bool c_gui_tag_datasource::get_string_id_value(long element_handle, long value_n
     s_datasource_block element;
     if (get_element(element_handle, &element, sizeof(element)))
     {
-        for (long index = 0; index < element.string_ids.count(); index++)
+        for (long index = 0; index < element.string_id_nuggets.count(); index++)
         {
-            s_string_id_column *column = &element.string_ids[index];
+            s_string_id_column *column = &element.string_id_nuggets[index];
             if (column->name == value_name)
             {
                 *value = column->value;
@@ -460,9 +460,9 @@ bool c_gui_tag_datasource::get_invoked_control(long element_handle, long *contro
 {
     bool result = false;
     s_datasource_block element;
-    if (get_element(element_handle, &element, sizeof(element)) && element.invoked_control != -1 && element.invoked_control != 0)
+    if (get_element(element_handle, &element, sizeof(element)) && element.submenu_control_name != -1 && element.submenu_control_name != 0)
     {
-        *control_name = element.invoked_control;
+        *control_name = element.submenu_control_name;
         result = true;
     }
     return result;

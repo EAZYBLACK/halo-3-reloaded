@@ -87,7 +87,7 @@ void c_network_message_player_properties::encode(c_bitstream *stream, long messa
 
 static __forceinline bool bitstream_overflowed(c_bitstream *stream)
 {
-    bool overflowed = stream->m_current.current_stream_bit_position > (stream->m_data_size_bytes << 3);
+    bool overflowed = stream->m_bitstream_data.current_stream_bit_position > (stream->m_data_size_bytes << 3);
     if (stream->m_data_error_detected)
         overflowed = true;
     return overflowed;

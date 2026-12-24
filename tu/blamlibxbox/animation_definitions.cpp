@@ -88,16 +88,16 @@ struct s_ik_point { long marker; long parent; };
 class c_model_animation_tag_resource_member
 {
 public:
-    long name;
-    long checksum;
+    long UNUSED_animation_index;
+    long production_checksum;
     short frame_count;
     unsigned char node_count;
     signed char movement_data_type;
     c_animation_data_sizes data_sizes;
-    s_tag_data animation_data;
+    s_tag_data animation_tag_data;
 };
 typedef char animation_resource_member_size[(sizeof(c_model_animation_tag_resource_member) == 0x30) ? 1 : -1];
-typedef char animation_resource_member_data_offset[(offsetof(c_model_animation_tag_resource_member, animation_data) == 0x1c) ? 1 : -1];
+typedef char animation_resource_member_data_offset[(offsetof(c_model_animation_tag_resource_member, animation_tag_data) == 0x1c) ? 1 : -1];
 class c_model_animation_tag_resource_group { public: long member_count; long resource_handle; long definition; };
 struct s_animation_resource_data { s_tag_block members; };
 
@@ -148,7 +148,7 @@ __forceinline const animation_aiming_screen_bounds *c_model_animation_graph::get
     return &screen->bounds;
 }
 static __forceinline const s_animation_resource_data *animation_resource_get(long handle) {
-    s_geometry_storage_member *member = &g_geometry_globals.manager->m_resource_cache.m_geometry_storage;
+    s_geometry_storage_member *member = &g_geometry_globals.manager->m_threaded_tag_resource_cache.m_geometry_storage;
     s_geometry_second_base *base = member;
     const c_tag_resource_cache_file_access_cache *cache = base->m_per_thread_access_cache[get_current_thread_index()];
 #if !defined(_XBOX) || defined(__clang__)
@@ -340,8 +340,8 @@ bool c_model_animation_graph::get_animation_data(c_animation_id reference, c_ani
 bool c_model_animation_graph::get_local_animation_data(const c_model_animation *animation, c_animation_data *out_data) const
 {
     bool result = false;
-    const c_model_animation_tag_resource_member *member = get_local_resource_group_member(animation->resource_group, animation->resource_group_member);
-    if (member && member->animation_data.address) {
+    const c_model_animation_tag_resource_member *member = get_local_resource_group_member(animation->resource_group_index, animation->resource_group_member_index);
+    if (member && member->animation_tag_data.address) {
 #if !defined(_XBOX) || defined(__clang__)
         // Check the actual member extent before forming section or flag pointers.
         const c_animation_data_sizes &s = member->data_sizes;
@@ -349,10 +349,10 @@ bool c_model_animation_graph::get_local_animation_data(const c_model_animation *
             s.m_animated_node_flags_data_size < 0 || s.m_movement_data_size < 0 || s.m_pill_offset_data_size < 0 ||
             s.m_uncompressed_data_size != 0 ||
             (long long)s.m_default_data_size + s.m_compressed_data_size + s.m_static_node_flags_data_size +
-                s.m_animated_node_flags_data_size + s.m_movement_data_size + s.m_pill_offset_data_size > member->animation_data.size)
+                s.m_animated_node_flags_data_size + s.m_movement_data_size + s.m_pill_offset_data_size > member->animation_tag_data.size)
             return false;
 #endif
-        out_data->setup((const unsigned char *)member->animation_data.address, animation->node_count,
+        out_data->setup((const unsigned char *)member->animation_tag_data.address, animation->node_count,
             (signed char)animation->frame_info_type, (short)animation->frame_count,
             member ? &member->data_sizes : 0);
         result = out_data->valid();
@@ -483,8 +483,8 @@ const animation_aiming_screen_bounds *c_model_animation_graph::get_blend_screen_
         if (reference.m_graph_index != -1)
             graph = get_inherited_graph(reference.m_graph_index);
         const c_model_animation *animation = graph->get_local_animation(reference.m_animation_index);
-        if (animation->blend_screen != -1)
-            result = graph->get_local_blend_screen_bounds(animation->blend_screen);
+        if (animation->blend_screen_index != -1)
+            result = graph->get_local_blend_screen_bounds(animation->blend_screen_index);
     }
     return result;
 }
@@ -497,7 +497,7 @@ __forceinline const c_model_animation_tag_resource_member *c_model_animation_gra
 #if !defined(_XBOX) || defined(__clang__)
     if (!graph || !animation) return 0;
 #endif
-    return graph->get_local_resource_group_member(animation->resource_group, animation->resource_group_member);
+    return graph->get_local_resource_group_member(animation->resource_group_index, animation->resource_group_member_index);
 }
 
 // 0x1021d0
@@ -507,7 +507,7 @@ bool model_animation_graph_animation_is_part_of_a_variation_chain(const c_model_
     bool result = false;
     if (reference.valid()) {
         const c_model_animation *animation = definition->get_animation(reference);
-        result = animation->parent_animation_index != 0xffff || animation->next_animation_index != 0xffff;
+        result = animation->runtime_parent_animation_index != 0xffff || animation->next_animation_index != 0xffff;
     }
     return result;
 }
@@ -516,8 +516,8 @@ static __forceinline c_animation_id animation_definitions_find_top_of_variation_
 {
     if (model_animation_graph_animation_is_part_of_a_variation_chain(definition, reference)) {
         const c_model_animation *animation = (const c_model_animation *)definition->get_animation(reference);
-        if (animation->parent_animation_index != 0xffff)
-            reference.m_animation_index = (short)animation->parent_animation_index;
+        if (animation->runtime_parent_animation_index != 0xffff)
+            reference.m_animation_index = (short)animation->runtime_parent_animation_index;
     }
     return reference;
 }

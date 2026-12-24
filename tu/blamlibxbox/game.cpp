@@ -349,7 +349,7 @@ extern "C" unsigned char user_interface_should_show_console_scoreboard(int *out_
     bool result = false;
     bool can_run = false;
     game_globals_storage *state = game_globals;
-    if (state != 0 && state->in_progress != 0 && state->initializing == 0 && state->map_active != 0) {
+    if (state != 0 && state->game_in_progress != 0 && state->initializing == 0 && state->map_active != 0) {
         can_run = true;
     }
     can_run = can_run && state->options.game_mode != 3;
@@ -413,15 +413,15 @@ static __forceinline long game_seconds_to_ticks_round_inline(float seconds)
 // @address 0x1293a0 ?game_lost@@YAX_N@Z
 void game_lost(bool lost)
 {
-    if (lost && !game_globals->lost)
+    if (lost && !game_globals->game_lost)
     {
-        game_globals->lost = true;
+        game_globals->game_lost = true;
         game_globals->game_loss_timer = game_seconds_to_ticks_round_inline(6.0f);
         game_state_prepare_for_revert();
     }
-    else if (!lost && game_globals->lost)
+    else if (!lost && game_globals->game_lost)
     {
-        game_globals->lost = false;
+        game_globals->game_lost = false;
     }
 }
 
@@ -861,7 +861,7 @@ void game_dispose_from_old_map(void)
     globals->active_designer_zone_mask = 0;
     globals->active_cinematic_zone_mask = 0;
     int wait_flags = ((int)::_internal_halt_render_thread_and_lock_resources("..\\game\\game.cpp", 745));
-    game_globals->in_progress = 0;
+    game_globals->game_in_progress = 0;
     for (long system_index = 91; system_index >= 0; system_index--)
     {
         if (g_game_systems[system_index].dispose_from_old_map_proc)
@@ -885,10 +885,10 @@ extern "C" void game_globals_initialize_for_new_map(const game_options *options)
         game_engine_variant_validate(&game_globals->options.multiplayer_variant);
     }
     game_set_random_seed_inline(game_globals->options.random_seed);
-    game_globals->lost = false;
-    game_globals->finished = false;
+    game_globals->game_lost = false;
+    game_globals->game_finished = false;
     game_globals->pvs_activation_type = 0;
-    game_globals->ragdoll_count = 0;
+    game_globals->game_ragdoll_count = 0;
     main_status("game_instance", "%016I64X", options->game_instance);
     main_status("game_simulation", "%s", k_game_simulation_names[options->game_simulation]);
     main_status("game_playback", "%s", k_game_playback_names[options->game_playback]);
@@ -916,7 +916,7 @@ void game_initialize_for_new_map(const game_options *options)
                      options->map_id);
         long machine_count = 0;
         for (long machine_index = 0; machine_index < 16; machine_index++)
-            machine_count += (options->machine_valid_mask >> machine_index) & 1;
+            machine_count += (options->machines.machine_valid_mask >> machine_index) & 1;
         PD_EVENT(PD_COOP, 6, machine_count, 0, options->map_id);
     }
 #endif
@@ -965,9 +965,9 @@ void game_create_players()
     if (!main_game_reset_in_progress())
     {
         const game_options *options = &game_globals->options;
-        players_set_machines(options->machine_valid_mask, options->machines);
-        if (options->local_machine_exists)
-            players_set_local_machine(&options->local_machine);
+        players_set_machines(options->machines.machine_valid_mask, options->machines.machines);
+        if (options->machines.local_machine_exists)
+            players_set_local_machine(&options->machines.local_machine);
         else
             players_set_local_machine(NULL);
         for (long player_index = 0; player_index < 16; player_index++)
@@ -1088,16 +1088,16 @@ bool game_options_verify(const game_options *options, char *error_string, long e
     if (valid)
     {
         long player_count = 0;
-        if (valid && (options->machine_valid_mask & 0xffff0000) != 0)
+        if (valid && (options->machines.machine_valid_mask & 0xffff0000) != 0)
             valid = false;
         for (long machine_index = 0; valid && machine_index < 16; machine_index++)
         {
-            if (options->machine_valid_mask & (1UL << machine_index))
+            if (options->machines.machine_valid_mask & (1UL << machine_index))
             {
                 for (long other_machine_index = machine_index + 1; valid && other_machine_index < 16; other_machine_index++)
                 {
-                    if ((options->machine_valid_mask & (1UL << other_machine_index)) &&
-                        memcmp(&options->machines[machine_index], &options->machines[other_machine_index],
+                    if ((options->machines.machine_valid_mask & (1UL << other_machine_index)) &&
+                        memcmp(&options->machines.machines[machine_index], &options->machines.machines[other_machine_index],
                             sizeof(s_machine_identifier)) == 0)
                         valid = false;
                 }
@@ -1130,8 +1130,8 @@ bool game_options_verify(const game_options *options, char *error_string, long e
                     long matching_machine_index = -1;
                     for (long machine_index = 0; machine_index < 16; machine_index++)
                     {
-                        if ((options->machine_valid_mask & (1UL << machine_index)) &&
-                            memcmp(&options->players[player_index].machine_identifier, &options->machines[machine_index],
+                        if ((options->machines.machine_valid_mask & (1UL << machine_index)) &&
+                            memcmp(&options->players[player_index].machine_identifier, &options->machines.machines[machine_index],
                                 sizeof(s_machine_identifier)) == 0)
                         {
                             matching_machine_index = machine_index;
@@ -1150,19 +1150,19 @@ bool game_options_verify(const game_options *options, char *error_string, long e
                 valid = false;
             if (valid && (player_count < 1 || player_count > 4))
                 valid = false;
-            if (valid && !options->local_machine_exists)
+            if (valid && !options->machines.local_machine_exists)
                 valid = false;
             break;
         case 2:
             if (valid && (player_count < 1 || player_count > 16))
                 valid = false;
-            if (valid && !options->local_machine_exists)
+            if (valid && !options->machines.local_machine_exists)
                 valid = false;
             break;
         case 3:
             if (valid && player_count == 0)
                 valid = false;
-            if (valid && !options->local_machine_exists)
+            if (valid && !options->machines.local_machine_exists)
                 valid = false;
             break;
         case 4:
@@ -1199,22 +1199,22 @@ extern "C" void game_options_encode(c_bitstream *packet, const game_options *opt
     packet->write_bool("survival-enabled", options->survival_enabled);
     packet->write_integer("game-playback", options->game_playback, 2);
     packet->write_bool("record-saved-film", options->record_saved_film);
-    packet->write_integer("playback-start", options->playback_start_in_ticks, 32);
+    packet->write_integer("playback-start", options->playback_start_tick, 32);
     packet->write_integer("playback-length", options->playback_length_in_ticks, 32);
     packet->write_integer("campaign-difficulty", options->campaign_difficulty, 2);
     packet->write_integer("campaign-insertion-point", options->campaign_insertion_point, 2);
     packet->write_integer("campaign-metagame-scoring", options->campaign_metagame_scoring, 2);
     packet->write_bool("campaign-metagame-enabled", options->campaign_metagame_enabled);
     packet->write_bool("survival-mode-enabled", options->survival_mode_enabled);
-    packet->write_integer("primary-skulls", options->primary_skulls, 32);
-    packet->write_integer("secondary-skulls", options->secondary_skulls, 32);
+    packet->write_integer("primary-skulls", options->campaign_active_primary_skulls, 32);
+    packet->write_integer("secondary-skulls", options->campaign_active_secondary_skulls, 32);
     packet->write_bool("matchmade-game", options->matchmade_game);
     packet->write_raw_data("matchmaking-options", &options->matchmaking_options, 736);
     packet->write_bool("game-engine-index", options->multiplayer_variant.m_game_engine_index != 0);
     if (options->multiplayer_variant.m_game_engine_index != 0)
         options->multiplayer_variant.encode(packet);
     options->map_variant.encode(packet);
-    packet->write_raw_data("machines", &options->machine_valid_mask, 864);
+    packet->write_raw_data("machines", &options->machines.machine_valid_mask, 864);
     packet->write_raw_data("players", options->players, 37888);
 }
 
@@ -1289,10 +1289,10 @@ int sort_controllers_ascending(const void *a, const void *b)
 void game_options_setup_default_players(long player_count, game_options *options)
 {
     const long default_player_count = 1;
-    options->machine_valid_mask = 1;
-    options->machines[0] = g_transport_security_globals.local_machine_identifier;
-    options->local_machine_exists = true;
-    options->local_machine = options->machines[0];
+    options->machines.machine_valid_mask = 1;
+    options->machines.machines[0] = g_transport_security_globals.local_machine_identifier;
+    options->machines.local_machine_exists = true;
+    options->machines.local_machine = options->machines.machines[0];
 
     bool occupied_controllers[k_number_of_controllers];
     e_controller_index controller_indices[k_number_of_controllers];
@@ -1341,7 +1341,7 @@ void game_options_setup_default_players(long player_count, game_options *options
         game_player_options *player = &options->players[player_index];
         player->valid = true;
         player->left_game = false;
-        player->machine_identifier = options->local_machine;
+        player->machine_identifier = options->machines.local_machine;
         player->user_index = (short)player_index;
         player->controller_index = controller_index;
         memset(&player->player_identifier, 0, sizeof(s_player_identifier));
@@ -1416,7 +1416,7 @@ static __forceinline void game_simulation_notify_game_start()
 // @address 0x1c8960 ?game_start@@YAXW4e_game_create_mode@@@Z
 void game_start(e_game_create_mode mode)
 {
-    game_globals->in_progress = true;
+    game_globals->game_in_progress = true;
     game_simulation_notify_game_start();
     int lock = ::tag_resources_lock_game();
     game_engine_game_starting();
@@ -1447,7 +1447,7 @@ void game_simulation_set(e_game_simulation_type simulation_type)
 
 static __forceinline bool game_skull_active_inline(long skull)
 {
-    unsigned long active_skulls = game_globals->options.game_mode == 1 ? game_globals->options.active_skulls : 0;
+    unsigned long active_skulls = game_globals->options.game_mode == 1 ? game_globals->options.campaign_active_primary_skulls : 0;
     if ((active_skulls >> skull) & 1)
         return true;
     return false;
@@ -1461,9 +1461,9 @@ extern "C" bool game_is_coop_respawn_allowed()
 // @address 0x1c9060 ?game_finish@@YAXXZ
 void game_finish()
 {
-    if (!game_globals->finished)
+    if (!game_globals->game_finished)
     {
-        game_globals->finished = true;
+        game_globals->game_finished = true;
         game_globals->game_finished_timer = game_seconds_to_ticks_round_inline(7.0f);
         game_globals->game_finished_sound_disabled = false;
     }
@@ -1610,7 +1610,7 @@ extern "C" void game_compute_pvs(
             }
         }
     }
-    if (globals->scripted_camera_pvs) {
+    if (globals->pvs_use_scripted_camera) {
         s_cluster_reference reference;
         if (*g_director_camera_scripted) {
             reference = scripted_camera_get_deterministic_cluster_reference();
@@ -1644,7 +1644,7 @@ static __forceinline long game_pvs_next_active_bsp(long index)
 }
 static __forceinline structure_bsp *game_pvs_active_bsp_get(long index)
 {
-    const scenario_structure_bsp_reference *reference = TAG_BLOCK_GET_ELEMENT(&global_scenario->structure_bsps, index,
+    const scenario_structure_bsp_reference *reference = TAG_BLOCK_GET_ELEMENT(&global_scenario->structure_bsp_references, index,
         scenario_structure_bsp_reference);
     return TAG_GET('sbsp', structure_bsp, reference->structure_bsp.index);
 }
@@ -1721,7 +1721,7 @@ static __forceinline bool game_update_in_progress(void)
 {
     game_globals_storage *globals = game_globals;
     bool result = false;
-    if (globals && globals->in_progress && !globals->initializing && globals->map_active)
+    if (globals && globals->game_in_progress && !globals->initializing && globals->map_active)
         result = true;
     return result;
 }
@@ -1799,7 +1799,7 @@ void game_loss_update()
         else
             players_death_status_calculate((unsigned char *)&players_alive, (unsigned char *)&players_dead);
         game_lost(players_dead);
-        if (game_globals->lost)
+        if (game_globals->game_lost)
         {
             if (game_globals->game_loss_timer > 0)
                 game_globals->game_loss_timer--;
@@ -1825,7 +1825,7 @@ bool game_can_create_additonal_ragdoll(e_ragdoll_source ragdoll_source)
     iterator.begin();
     while (iterator.next())
         player_count++;
-    if (game_globals->ragdoll_count < 5)
+    if (game_globals->game_ragdoll_count < 5)
     {
         switch (ragdoll_source)
         {
@@ -1833,7 +1833,7 @@ bool game_can_create_additonal_ragdoll(e_ragdoll_source ragdoll_source)
             result = true;
             break;
         case _ragdoll_source_default:
-            result = game_globals->ragdoll_count < 4;
+            result = game_globals->game_ragdoll_count < 4;
             break;
         default:
             // match: 0x1c9a98: unreachable hint omits dead branch check
@@ -1990,7 +1990,7 @@ extern "C" void saved_film_manager_request_end_film(void)
 {
     bool saved_film_in_progress = false;
     game_globals_storage *globals = game_globals;
-    if (globals && globals->in_progress && !globals->initializing && globals->map_active)
+    if (globals && globals->game_in_progress && !globals->initializing && globals->map_active)
         saved_film_in_progress = true;
     if (saved_film_in_progress && game_is_playback() && game_is_film_playback_active())
         saved_film_manager_end_film_internal();
@@ -2000,7 +2000,7 @@ static __forceinline bool game_saved_film_in_progress_inline()
 {
     game_globals_storage *globals = game_globals;
     bool result = false;
-    if (globals && globals->in_progress && !globals->initializing && globals->map_active)
+    if (globals && globals->game_in_progress && !globals->initializing && globals->map_active)
         result = true;
     return result;
 }
@@ -2020,7 +2020,7 @@ static __forceinline bool game_won_in_progress(void)
 {
     game_globals_storage *globals = game_globals;
     bool result = false;
-    if (globals && globals->in_progress && !globals->initializing && globals->map_active)
+    if (globals && globals->game_in_progress && !globals->initializing && globals->map_active)
         result = true;
     return result;
 }
@@ -2028,7 +2028,7 @@ static __forceinline bool game_won_in_progress(void)
 
 static __forceinline bool game_won_controller_signed_in(c_controller_interface *controller)
 {
-    return controller->is_signed_in_to_machine() || (_rotl(((s_controller *)controller)->flags, 30) & 1) != 0;
+    return controller->is_signed_in_to_machine() || (_rotl(((s_controller *)controller)->m_state_flags, 30) & 1) != 0;
 }
 
 static __forceinline void game_won_unlock_map(c_player_profile_interface *profile, short map_index)
@@ -2188,18 +2188,18 @@ void game_create_objects(enum e_game_create_mode game_create_mode)
 
     int index = 0;
     scenario *sc = global_scenario;
-    long *count_ptr = &sc->light_volumes.count;
+    long *count_ptr = &sc->lights.count;
     bool light_mode = (game_globals->options.game_mode - 4) == 0;
-    if (sc->light_volumes.count > 0)
+    if (sc->lights.count > 0)
     {
         int offset = 0;
         do
         {
-            s_scenario_light *light = (s_scenario_light *)((char *)sc->light_volumes.address + offset);
+            s_scenario_light *light = (s_scenario_light *)((char *)sc->lights.address + offset);
             int palette_index = light->palette_index;
-            if (palette_index != -1 && palette_index >= 0 && palette_index < sc->light_volume_palette.count)
+            if (palette_index != -1 && palette_index >= 0 && palette_index < sc->lights_palette.count)
             {
-                int datum = ((scenario_object_palette_entry *)sc->light_volume_palette.address)[palette_index].object.index;
+                int datum = ((scenario_object_palette_entry *)sc->lights_palette.address)[palette_index].object.index;
                 if (datum != -1)
                 {
                     ::light_new_from_scenario(datum, index, light_mode, light);
@@ -2325,7 +2325,7 @@ void game_tick()
                 }
             }
             game_loss_update();
-            if (game_globals->finished && game_globals->game_finished_timer > 0)
+            if (game_globals->game_finished && game_globals->game_finished_timer > 0)
             {
                 long ticks = --game_globals->game_finished_timer;
                 if (!game_globals->game_finished_sound_disabled && !(game_time_globals->tick_length * (float)ticks > 2.0f))
@@ -2392,15 +2392,15 @@ extern "C" unsigned long game_options_decode(c_bitstream *packet, game_options *
     options->survival_enabled = packet->read_bool("survival-enabled");
     options->game_playback = (short)packet->read_integer("game-playback", 2);
     options->record_saved_film = packet->read_bool("record-saved-film");
-    options->playback_start_in_ticks = packet->read_integer("playback-start", 32);
+    options->playback_start_tick = packet->read_integer("playback-start", 32);
     options->playback_length_in_ticks = packet->read_integer("playback-length", 32);
     options->campaign_difficulty = (short)packet->read_integer("campaign-difficulty", 2);
     options->campaign_insertion_point = (short)packet->read_integer("campaign-insertion-point", 2);
     options->campaign_metagame_scoring = (short)packet->read_integer("campaign-metagame-scoring", 2);
     options->campaign_metagame_enabled = packet->read_bool("campaign-metagame-enabled");
     options->survival_mode_enabled = packet->read_bool("survival-mode-enabled");
-    options->primary_skulls = packet->read_integer("primary-skulls", 32);
-    options->secondary_skulls = packet->read_integer("secondary-skulls", 32);
+    options->campaign_active_primary_skulls = packet->read_integer("primary-skulls", 32);
+    options->campaign_active_secondary_skulls = packet->read_integer("secondary-skulls", 32);
     options->matchmade_game = packet->read_bool("matchmade-game");
     packet->read_raw_data("matchmaking-options", &options->matchmaking_options, 736);
     if (packet->read_bool("game-variant-present"))
@@ -2414,7 +2414,7 @@ extern "C" unsigned long game_options_decode(c_bitstream *packet, game_options *
     success = success && map_variant_decode(&options->map_variant, packet) != 0;
     const unsigned long decoded = (unsigned char)(success && game_options_decode_validate_map(&options->map_variant));
     BLAM_ASSUME(decoded <= 1);
-    packet->read_raw_data("machines", &options->machine_valid_mask, 864);
+    packet->read_raw_data("machines", &options->machines.machine_valid_mask, 864);
     packet->read_raw_data("players", options->players, 37888);
     if (!game_options_verify(options, 0, 0))
         return false;

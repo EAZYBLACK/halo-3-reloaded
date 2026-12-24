@@ -14,12 +14,12 @@ struct aim_assist_parameters
 {
     c_flags<e_aim_assist_flags, unsigned char, 2> flags;
     bool melee_only;
-    float autoaim_angle, autoaim_range, autoaim_falloff_range;
-    float magnetism_angle, magnetism_range, magnetism_falloff_range;
+    float primary_autoaim_angle, primary_autoaim_distance, primary_autoaim_falloff_distance;
+    float magnetism_angle, magnetism_distance, magnetism_falloff_distance;
     float deviation_angle;
     unsigned long weapon_flags;
-    float secondary_autoaim_angle, secondary_autoaim_range, secondary_autoaim_falloff_range;
-    float tracking_range;
+    float secondary_autoaim_angle, secondary_autoaim_distance, secondary_autoaim_falloff_distance;
+    float lock_on_distance;
     real_point3d position;
 };
 

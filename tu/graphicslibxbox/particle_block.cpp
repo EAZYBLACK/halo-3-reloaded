@@ -846,10 +846,10 @@ __forceinline c_particle_emitter *emitter_get(long index) {return &*((c_particle
 __forceinline c_particle_location *get_location(c_particle_emitter *e) {
     return &*((c_particle_location *)((s_data_array *)g_particle_location_data_array)->data + (e->m_location_index&0xffff));
 }
-__forceinline unsigned char get_first_person(c_particle_location *l) {return l->state&1;}
+__forceinline unsigned char get_first_person(c_particle_location *l) {return l->m_flags&1;}
 __forceinline const real_vector2d *get_uv_scroll_rate(const c_particle_emitter_definition *d) {return &d->uv;}
 __forceinline long get_particle_definition_index(c_particle_system *s) {return get_system_definition(s)->get_particle_definition_index();}
-__forceinline unsigned char get_override_near_fade(c_particle_system_definition *s) {return (s->flags>>11)&1;}
+__forceinline unsigned char get_override_near_fade(c_particle_system_definition *s) {return (s->m_flags>>11)&1;}
 __forceinline void set_struct(const s_gpu_constant_table_base *table, long index, const render_state *state)
 {
     ((c_rasterizer_constant_table_ref const *)table)
@@ -891,9 +891,9 @@ extern "C" void particle_block_frame_advance_emitter(s_particle_emitter_gpu_bloc
     BOOL use_fade = flag_test_mask(system->m_flags, 7) && system->m_effect_index != -1;
     c_rasterizer::get_device()->SetVertexShaderConstantB(20, &use_fade, 1);
     if (use_fade)
-        render_setup_tiling_constants(0, definition->lod_in_distance, definition->lod_out_distance);
+        render_setup_tiling_constants(0, definition->m_lod_in_distance, definition->m_lod_out_distance);
 
-    BOOL use_occlusion = flag_test_mask(system->m_flags, 8) && flag_test_mask(definition->flags, 13) && system->m_effect_index != -1;
+    BOOL use_occlusion = flag_test_mask(system->m_flags, 8) && flag_test_mask(definition->m_flags, 13) && system->m_effect_index != -1;
     c_rasterizer::get_device()->SetVertexShaderConstantB(21, &use_occlusion, 1);
     if (use_occlusion)
         render_setup_occlusion_constants(0);
@@ -946,7 +946,7 @@ template<> void c_particle_emitter_gpu::set_shader_render_state<c_particle_emitt
  c_particle_emitter *emitter=emitter_get(m_emitter_index);
  const c_particle_emitter_definition *emitter_def=definition->get_emitter(m_definition_index);
  render_state state;
- state.flags.x=(float)particle->flags;
+ state.flags.x=(float)particle->m_main_flags;
  state.flags2.x=(float)particle->m_appearance_flags;
  state.flags3.x=(float)particle->m_animation_flags;
  state.first_person.x=(float)get_first_person(get_location(emitter));
@@ -955,8 +955,8 @@ template<> void c_particle_emitter_gpu::set_shader_render_state<c_particle_emitt
  state.time.x=(float)game_time_get()*game_tick_length();
  state.count.x=(float)particle->m_billboard_orientation;
  state.render_flags.x=(float)flags;
- state.inverse_far=1.0f/definition->near_fade_range;
- state.near_fade=get_override_near_fade((c_particle_system_definition*)definition)?definition->near_fade_override:definition->near_fade_cutoff;
+ state.inverse_far=1.0f/definition->m_near_fade_range;
+ state.near_fade=get_override_near_fade((c_particle_system_definition*)definition)?definition->m_near_fade_override:definition->m_near_fade_cutoff;
  state.inverse_angle=1.0f/(particle->m_edge_fade_range*0.017453292f);
  state.angle=particle->m_edge_fade_cutoff*0.017453292f;
  set_struct((const s_gpu_constant_table_base *)table,3,&state);
@@ -1540,7 +1540,7 @@ void c_particle_emitter_gpu::render() const
         variant = &k_particle_default_gpu_variant;
     }
 
-    const s_tag_reference *render_method = &particle->render_method;
+    const s_tag_reference *render_method = &particle->m_shader;
     if (!variant->shader->is_initialized())
         variant->shader->initialize(render_method);
     set_shader_variants<s_render_vertex_shader_constant_list>(variant->shader->get_constant_table());
@@ -1593,13 +1593,13 @@ extern "C" void particle_block_add_vertex_declaration(s_gpu_target_table<1> *bui
     largest = entry->size();
     entry = *build->entries;
     unsigned long stride = ((total + largest - 1) / largest) * largest;
-    entry->owner = owner;
+    entry->m_gpu_buffer = owner;
     entry->layout(stride, 0);
     unsigned long used = entry->size();
     unsigned long padding = stride - used;
     real_point2d size;
-    size.x = (float)entry->stride;
-    size.y = (float)entry->offset;
+    size.x = (float)entry->m_stride;
+    size.y = (float)entry->m_offset;
     build->bounds[0].size = size;
     long padding_type;
     unsigned long padding_kind;
@@ -1627,11 +1627,11 @@ extern "C" void particle_block_add_vertex_declaration(s_gpu_target_table<1> *bui
     rasterizer_vertex_declaration *vertex_declaration = &g_rasterizer_vertex_buffer_declarations[17];
     vertex_declaration->index = 17;
     entry = *build->entries;
-    vertex_declaration->register_mappings[0].attribute = (signed char)entry->semantic;
+    vertex_declaration->register_mappings[0].attribute = (signed char)entry->m_decl_usage;
     unsigned char kind = entry->kind();
     vertex_declaration->register_mappings[0].format = kind;
-    vertex_declaration->register_mappings[0].usage = (unsigned char)k_vertex_semantic_usages[entry->semantic];
-    vertex_declaration->register_mappings[0].usage_index = (unsigned char)entry->usage_index;
+    vertex_declaration->register_mappings[0].usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
+    vertex_declaration->register_mappings[0].usage_index = (unsigned char)entry->m_decl_usage_index;
     long element_count = 1;
     if (padding != 0) {
         vertex_declaration->register_mappings[1].attribute = 0;
@@ -1655,12 +1655,12 @@ extern "C" void particle_block_add_vertex_declaration(s_gpu_target_table<1> *bui
         return;
     entry = *build->entries;
     term->Stream = 2;
-    term->Offset = (unsigned short)(entry->size() * entry->offset);
+    term->Offset = (unsigned short)(entry->size() * entry->m_offset);
     unsigned long declaration_type = entry->declaration_type();
     term->Type = declaration_type;
     term->Method = 0;
-    term->Usage = (unsigned char)k_vertex_semantic_usages[entry->semantic];
-    term->UsageIndex = (unsigned char)entry->usage_index;
+    term->Usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
+    term->UsageIndex = (unsigned char)entry->m_decl_usage_index;
     long declaration_element_count = 1;
     if (padding != 0) {
         declaration_element_count = 2;

@@ -16,7 +16,7 @@ public:
 static __forceinline void data_disconnect(s_data_array *data)
 {
     data->data = 0;
-    data->data_offset = 0;
+    data->offset_to_data = 0;
     data->valid = false;
     data->flags |= 2;
 }

@@ -48,7 +48,7 @@ void c_tag_resource_cache_thread_lock_lock_freeish::release_access_cache(c_tag_r
         c_synchronized_access_cache *owned = get_owned_access_cache(cache);
         release_access_cache_internal(owned);
     }
-    m_access_lock.read_unlock();
+    m_access_cache_lock.read_unlock();
 }
 
 // @address 0x2c0238 ?dequeue_access_cache@c_tag_resource_cache_thread_lock_lock_freeish@@SAPAVc_synchronized_access_cache@1@PAV?$t_event_queue@Us_access_cache_available_event@c_tag_resource_cache_thread_lock_lock_freeish@@$02@@_N@Z

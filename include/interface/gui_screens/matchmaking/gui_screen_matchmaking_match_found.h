@@ -26,10 +26,10 @@ public:
 
     // Preparing-map progress lives in configuring_match;
     // ready_player_mask is the veto mask.
-    s_life_cycle_matchmaking_progress m_matchmaking_progress;
-    long previous_countdown;
-    bool countdown_started;
-    long previous_veto_count;
+    s_life_cycle_matchmaking_progress m_current_progress;
+    long m_last_countdown_value;
+    bool m_is_fading;
+    long m_last_local_veto_count;
 
 private:
     void update_status();
@@ -37,8 +37,8 @@ private:
 };
 
 typedef char match_found_progress_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_gui_screen_matchmaking_match_found, m_matchmaking_progress) == 0x1a88))) ? 1 : -1];
-typedef char match_found_countdown_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_matchmaking_match_found, previous_countdown) == 0x1b80))) ? 1 : -1];
-typedef char match_found_veto_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_matchmaking_match_found, previous_veto_count) == 0x1b88))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_gui_screen_matchmaking_match_found, m_current_progress) == 0x1a88))) ? 1 : -1];
+typedef char match_found_countdown_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_matchmaking_match_found, m_last_countdown_value) == 0x1b80))) ? 1 : -1];
+typedef char match_found_veto_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_matchmaking_match_found, m_last_local_veto_count) == 0x1b88))) ? 1 : -1];
 
 #endif

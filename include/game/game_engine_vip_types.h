@@ -27,10 +27,10 @@ struct s_vip_globals
 
 __forceinline s_vip_globals &s_game_engine_globals::vip()
 {
-    return *(s_vip_globals *)variant_globals;
+    return *(s_vip_globals *)multiplayer_globals_storage;
 }
 
-typedef char vip_player_indices_offset[(offsetof(s_game_engine_globals, variant_globals) == 0xe18c) ? 1 : -1];
+typedef char vip_player_indices_offset[(offsetof(s_game_engine_globals, multiplayer_globals_storage) == 0xe18c) ? 1 : -1];
 typedef char vip_destination_zones_offset[(offsetof(s_vip_globals, destination_zones) == 0x2a4) ? 1 : -1];
 
 #endif

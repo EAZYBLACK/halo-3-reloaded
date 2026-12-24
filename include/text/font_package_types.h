@@ -36,15 +36,15 @@ struct s_font_globals {
     signed char initialized;
     bool cached_to_hard_drive;
     signed char emergency_mode;
-    bool has_failed;
+    bool fonts_unavailable;
     long language;
-    long failure_count;
+    long failure_retry_count;
     c_synchronized_long async_error;
-    s_font_cache_file file;
-    s_font_package_header *package;
+    s_font_cache_file package_loading_state;
+    s_font_package_header *package_file_header;
     union
     {
-        char package_file_header[0x8000];
+        char header_storage[0x8000];
         s_font_package_header package_header;
     };
 };
@@ -73,6 +73,6 @@ struct s_font_header
 };
 
 typedef char font_header_size[(sizeof(s_font_header) == 0x15c) ? 1 : -1];
-typedef char font_globals_package_offset[(sizeof(void *) != 4 || offsetof(s_font_globals, package) == 0x158) ? 1 : -1];
+typedef char font_globals_package_file_header_offset[(sizeof(void *) != 4 || offsetof(s_font_globals, package_file_header) == 0x158) ? 1 : -1];
 
 #endif

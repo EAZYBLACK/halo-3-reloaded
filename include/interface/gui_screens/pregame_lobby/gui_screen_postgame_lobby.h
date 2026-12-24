@@ -52,10 +52,10 @@ class c_gui_screen_postgame_lobby : public c_gui_screen_widget {
 public:
  __forceinline c_gui_screen_postgame_lobby(long name) :
   c_gui_screen_widget(name),
-  m_statistics_downloader(),
-  previous_seconds(NONE),
-  maximum_remaining(1),
-  previous_requested_player_mask(0)
+  m_downloader(),
+  m_last_countdown_value(NONE),
+  m_maximum_seen_countdown_timer(1),
+  m_last_seen_party_up_mask(0)
  {
  }
  virtual void initialize();
@@ -73,21 +73,21 @@ public:
  __forceinline const s_matchmaking_single_hopper_statistics *get_hopper_statistics() const
  {
   const s_matchmaking_single_hopper_statistics *statistics = 0;
-  if (m_hopper_identifier != 0xffff && m_hopper_identifier == network_squad_session_get_hopper())
-   statistics = &m_hopper_statistics;
+  if (m_statistics_current_hopper_id != 0xffff && m_statistics_current_hopper_id == network_squad_session_get_hopper())
+   statistics = &m_statistics_current_statistics;
   return statistics;
  }
 private:
  void update_status(unsigned short hopper_id, s_hopper_information *hopper, s_life_cycle_matchmaking_progress *progress);
  void update_timer(unsigned long current_time, unsigned short hopper_id, s_hopper_information *hopper_information, s_life_cycle_matchmaking_progress *progress);
  public:
- c_http_blf_simple_downloader<s_dynamic_matchmaking_hopper_statistics> m_statistics_downloader;
- s_life_cycle_matchmaking_progress m_progress;
- long previous_seconds;
- unsigned short m_hopper_identifier;
- s_matchmaking_single_hopper_statistics m_hopper_statistics;
- long maximum_remaining;
- long previous_requested_player_mask;
+ c_http_blf_simple_downloader<s_dynamic_matchmaking_hopper_statistics> m_downloader;
+ s_life_cycle_matchmaking_progress m_current_progress;
+ long m_last_countdown_value;
+ unsigned short m_statistics_current_hopper_id;
+ s_matchmaking_single_hopper_statistics m_statistics_current_statistics;
+ long m_maximum_seen_countdown_timer;
+ long m_last_seen_party_up_mask;
 };
 
 

@@ -990,7 +990,7 @@ bool actor_handle_seat_attach(long actor_index, long vehicle_index, short seat_i
                     if (vehicle->vehicle.squad_index != -1)
                         squad = datum_get<squad_datum>(tls_squad_data(), vehicle->vehicle.squad_index);
                     if (squad != 0
-                        && !(unsigned char)game_team_is_enemy((e_game_team)squad->team, (e_game_team)actor->team)) {
+                        && !(unsigned char)game_team_is_enemy((e_game_team)squad->team_index, (e_game_team)actor->team)) {
                         actor_change_squad(actor_index, (short)vehicle->vehicle.squad_index);
                     } else if (is_driver) {
                         if (actor->squad_index == -1 && actor->prevehicle_squad_index != -1)

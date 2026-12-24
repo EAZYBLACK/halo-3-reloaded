@@ -46,18 +46,18 @@ protected:
     virtual long get_current_item_count_internal();
 public:
     e_game_engine_type m_game_engine_type;
-    c_gui_game_variant_selected_item m_entries[151];
+    c_gui_game_variant_selected_item m_game_variants[151];
     long m_game_variant_count;
     long m_controller_index;
     bool m_enumeration_complete;
-    s_gv_enumeration_queue m_queue;
+    s_gv_enumeration_queue m_autosave_enumerator;
 };
 typedef char gv_subitem_entries_offset[
-    (sizeof(void *) != 4 || offsetof(c_gui_game_variant_subitem_selectable_item_datasource, m_entries) == 0x110) ? 1 : -1];
+    (sizeof(void *) != 4 || offsetof(c_gui_game_variant_subitem_selectable_item_datasource, m_game_variants) == 0x110) ? 1 : -1];
 typedef char gv_subitem_count_offset[
     (sizeof(void *) != 4 || offsetof(c_gui_game_variant_subitem_selectable_item_datasource, m_game_variant_count) == 0x196e0) ? 1 : -1];
 typedef char gv_subitem_queue_offset[
-    (sizeof(void *) != 4 || offsetof(c_gui_game_variant_subitem_selectable_item_datasource, m_queue) == 0x196f0) ? 1 : -1];
+    (sizeof(void *) != 4 || offsetof(c_gui_game_variant_subitem_selectable_item_datasource, m_autosave_enumerator) == 0x196f0) ? 1 : -1];
 
 
 #include "interface/gui_selected_items_map.h"

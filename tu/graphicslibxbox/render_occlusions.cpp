@@ -100,35 +100,35 @@ void c_occlusion_view::compute_visibility(const real_point3d *point)
 static __forceinline void render_occlusions_push_structure_marker()
 {
     render_structure_globals *globals = &g_render_structure_globals;
-    ++globals->depth;
-    globals->cluster_markers[globals->depth] = globals->current_a;
-    globals->instance_markers[globals->depth] = globals->current_b;
+    ++globals->marker_index;
+    globals->cluster_markers[globals->marker_index] = globals->render_cluster_part_count;
+    globals->instance_markers[globals->marker_index] = globals->render_instance_part_count;
 }
 
 static __forceinline void render_occlusions_pop_structure_marker()
 {
-    --g_render_structure_globals.depth;
-    g_render_structure_globals.current_a =
-        g_render_structure_globals.cluster_markers[g_render_structure_globals.depth + 1];
-    g_cluster_sorted_order.m_count = (unsigned short)g_render_structure_globals.current_a;
-    g_render_structure_globals.current_b =
-        g_render_structure_globals.instance_markers[g_render_structure_globals.depth + 1];
+    --g_render_structure_globals.marker_index;
+    g_render_structure_globals.render_cluster_part_count =
+        g_render_structure_globals.cluster_markers[g_render_structure_globals.marker_index + 1];
+    g_cluster_sorted_order.m_count = (unsigned short)g_render_structure_globals.render_cluster_part_count;
+    g_render_structure_globals.render_instance_part_count =
+        g_render_structure_globals.instance_markers[g_render_structure_globals.marker_index + 1];
 }
 
 static __forceinline void render_occlusions_push_object_marker()
 {
     s_render_object_globals *globals = g_render_object_globals;
-    ++globals->marker;
-    globals->stack_a[globals->marker] = globals->current_a;
-    globals->stack_b[globals->marker] = globals->current_b;
+    ++globals->marker_index;
+    globals->object_render_context_starting_index[globals->marker_index] = globals->object_render_context_count;
+    globals->context_mesh_part_starting_index[globals->marker_index] = globals->total_context_mesh_part_count;
 }
 
 static __forceinline void render_occlusions_pop_object_marker()
 {
     s_render_object_globals *globals = g_render_object_globals;
-    --globals->marker;
-    globals->current_a = globals->stack_a[globals->marker + 1];
-    globals->current_b = globals->stack_b[globals->marker + 1];
+    --globals->marker_index;
+    globals->object_render_context_count = globals->object_render_context_starting_index[globals->marker_index + 1];
+    globals->total_context_mesh_part_count = globals->context_mesh_part_starting_index[globals->marker_index + 1];
 }
 
 static __forceinline void render_occlusions()
@@ -136,7 +136,7 @@ static __forceinline void render_occlusions()
     c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 0);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 15);
-    long first = g_render_structure_globals.cluster_markers[g_render_structure_globals.depth];
+    long first = g_render_structure_globals.cluster_markers[g_render_structure_globals.marker_index];
     unsigned long count = (unsigned short)g_cluster_sorted_order.m_count - first;
     if (count >= 2)
         templated_sort<short>::qsort(&g_cluster_sorted_order.m_order[first], count, cluster_sort_proc, (const void *)g_cluster_sorted_order.m_context);

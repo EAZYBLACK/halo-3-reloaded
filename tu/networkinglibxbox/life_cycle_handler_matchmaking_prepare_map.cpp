@@ -123,7 +123,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::get_progress(s_life_cyc
             {
                 s_network_session_player *player = membership->get_player(player_index);
                 if (player->peer_index == local_peer_index)
-                    SET_BIT(progress->ready_player_mask, player_index, player->configuration.client.desires_veto);
+                    SET_BIT(progress->ready_player_mask, player_index, player->player_data.client.desires_veto);
             }
 
             if (parameters->m_parameters.game_variant.get_allowed() && parameters->m_parameters.map_variant.get_allowed() &&
@@ -236,15 +236,15 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_veto(s_replicate
     if (group->is_host())
     {
         c_network_session_membership *membership = group->get_session_membership_for_update();
-        long player_count = membership->m_current_membership.player_count;
+        long player_count = membership->m_shared_network_membership.player_count;
         progress->current_veto_count = 0;
 #if !defined(_XBOX) || defined(__clang__)
         long human_veto_count = 0;
         for (long pi = membership->get_first_player(); pi != NONE; pi = membership->get_next_player(pi)) {
             const s_network_session_player *pl = membership->get_player(pi);
-            if (!port_is_virtual_bot_player_id(&pl->identifier)) {
+            if (!port_is_virtual_bot_player_id(&pl->player_identifier)) {
                 human_veto_count++;
-                if (pl->configuration.client.desires_veto)
+                if (pl->player_data.client.desires_veto)
                     progress->current_veto_count++;
             }
         }

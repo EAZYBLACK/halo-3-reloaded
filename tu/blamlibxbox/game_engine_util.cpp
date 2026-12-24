@@ -363,7 +363,7 @@ extern "C" unsigned short game_engine_get_available_teams(void)
 {
   unsigned short result = 0;
   if (game_engine_util_running_engine() && game_engine_has_teams())
-    result = ((s_game_engine_globals *)tls_game_engine_globals())->valid_team_mask;
+    result = ((s_game_engine_globals *)tls_game_engine_globals())->valid_teams;
   return result;
 }
 
@@ -446,8 +446,8 @@ void game_engine_award_medal(
     int found = -1;
     if (g_game_results_globals.recording && !g_game_results_globals.recording_paused) {
         s_game_results_statistic *cell = &g_current_game_results.statistics.player[player_absolute_index].medals[medal];
-        int lo = g_game_results_medal_statistic_definitions[medal].minimum;
-        int hi = g_game_results_medal_statistic_definitions[medal].maximum;
+        int lo = g_game_results_medal_statistic_definitions[medal].minimum_value;
+        int hi = g_game_results_medal_statistic_definitions[medal].maximum_value;
         int value = cell->value + 1;
         value = MIN(MAX(value, lo), hi);
         cell->value = value;
@@ -602,7 +602,7 @@ long parse_multiplayer_string_token(long player_index, const wchar_t *token, lon
   } else if (!ustrnfullcmp(L"#local_spawn_time", token, token_length)) {
     if (player_index != -1) {
       player_datum *player = &(*datum_get<player_datum>(tls_player_data(), player_index));
-      result = usnprintf(buffer, buffer_size, L"%d", player->respawn_seconds);
+      result = usnprintf(buffer, buffer_size, L"%d", player->respawn_timer_seconds);
       if (result < 0)
         result = buffer_size;
     }
@@ -614,7 +614,7 @@ long parse_multiplayer_string_token(long player_index, const wchar_t *token, lon
         result = buffer_size;
     }
   } else if (!ustrnfullcmp(L"#switch_side_time", token, token_length)) {
-    result = usnprintf(buffer, buffer_size, L"%d", ((s_game_engine_globals *)tls_game_engine_globals())->timer_seconds);
+    result = usnprintf(buffer, buffer_size, L"%d", ((s_game_engine_globals *)tls_game_engine_globals())->round_timer_in_seconds);
     if (result < 0)
       result = buffer_size;
   } else {

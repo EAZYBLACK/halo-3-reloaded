@@ -170,7 +170,7 @@ long breakable_surface_get_surface_set_count(long slot_index, long variant_index
     structure_bsp *definition =
         (structure_bsp *)
             global_tag_instances[datum_index_to_absolute_index(((scenario_structure_bsp_reference
-                *)global_scenario->structure_bsps.address)[slot_index].structure_bsp.index)]
+                *)global_scenario->structure_bsp_references.address)[slot_index].structure_bsp.index)]
                 .definition;
     if (variant_index == -1)
         return definition->breakable_surfaces.count;
@@ -249,7 +249,7 @@ static __forceinline long breakable_surfaces_bsp_surface_set_count(long slot_ind
 {
     structure_bsp *definition =
         (structure_bsp *)tag_get('sbsp', ((scenario_structure_bsp_reference
-            *)global_scenario->structure_bsps.address)[slot_index].structure_bsp.index);
+            *)global_scenario->structure_bsp_references.address)[slot_index].structure_bsp.index);
     return definition->breakable_surfaces.count;
 }
 
@@ -306,7 +306,7 @@ static __forceinline c_breakable_surfaces_static_flags<256> *breakable_surfaces_
 {
     structure_bsp *definition = (structure_bsp *)global_tag_instances[
         datum_index_to_absolute_index(((scenario_structure_bsp_reference
-            *)global_scenario->structure_bsps.address)[slot_index].structure_bsp.index)].definition;
+            *)global_scenario->structure_bsp_references.address)[slot_index].structure_bsp.index)].definition;
     if (variant_index == -1)
         return &((c_breakable_surfaces_static_flags<256> *)definition->breakable_surfaces.address)[set_index];
     structure_instanced_geometry_definition *instances = (structure_instanced_geometry_definition
@@ -418,7 +418,7 @@ unsigned char breakable_surface_valid(long slot_index, long variant_index, long 
         structure_bsp *definition =
             (structure_bsp *)
                 global_tag_instances[datum_index_to_absolute_index(((scenario_structure_bsp_reference
-                    *)global_scenario->structure_bsps.address)[slot_index].structure_bsp.index)]
+                    *)global_scenario->structure_bsp_references.address)[slot_index].structure_bsp.index)]
                     .definition;
         if (variant_index >= 0 && variant_index < definition->instanced_geometry_instances.count)
             table = &((structure_instanced_geometry_definition *)g_collision_bsp_cache.users[get_current_thread_index()]
@@ -503,7 +503,7 @@ extern "C" void breakable_surface_effect_queue(const real_point3d *position, con
             if (g_breakable_surface_event_data->actual_count < 64) {
                 structure_bsp *definition = (structure_bsp *)global_tag_instances[
                     datum_index_to_absolute_index(((scenario_structure_bsp_reference
-                        *)global_scenario->structure_bsps.address)[bsp_index].structure_bsp.index)].definition;
+                        *)global_scenario->structure_bsp_references.address)[bsp_index].structure_bsp.index)].definition;
                 long event_index = datum_new(g_breakable_surface_event_data);
                 set->broken_event_index = event_index;
                 s_breakable_surfaces_broken_event *event = breakable_surfaces_event_get(event_index);
@@ -547,7 +547,7 @@ extern "C" void distributed_client_breakable_surface_damage_effect(long bsp_inde
         structure_bsp *definition =
             (structure_bsp *)
                 global_tag_instances[datum_index_to_absolute_index(((scenario_structure_bsp_reference
-                    *)global_scenario->structure_bsps.address)[bsp_index].structure_bsp.index)]
+                    *)global_scenario->structure_bsp_references.address)[bsp_index].structure_bsp.index)]
                     .definition;
         table = &((structure_instanced_geometry_definition *)g_collision_bsp_cache.users[get_current_thread_index()]
                 .entries[bsp_index]
@@ -625,7 +625,7 @@ real_matrix4x3 *breakable_surface_get_collision_bsp(long object_index, long node
     structure_bsp *definition =
         (structure_bsp *)
             global_tag_instances[datum_index_to_absolute_index(((scenario_structure_bsp_reference
-                *)global_scenario->structure_bsps.address)[object_index].structure_bsp.index)]
+                *)global_scenario->structure_bsp_references.address)[object_index].structure_bsp.index)]
                 .definition;
     if (node_index != -1) {
         structure_instanced_geometry_instance *node = &((structure_instanced_geometry_instance
@@ -928,7 +928,7 @@ static __forceinline collision_bsp *breakable_surfaces_get_bsp(long slot_index, 
     structure_bsp *definition =
         (structure_bsp *)
             global_tag_instances[datum_index_to_absolute_index(((scenario_structure_bsp_reference
-                *)global_scenario->structure_bsps.address)[slot_index].structure_bsp.index)]
+                *)global_scenario->structure_bsp_references.address)[slot_index].structure_bsp.index)]
                 .definition;
     return (collision_bsp *)&((structure_instanced_geometry_definition *)g_collision_bsp_cache.users[get_current_thread_index()]
             .entries[slot_index]
@@ -966,7 +966,7 @@ void breakable_surface_particle_initialize(long event_index, real_point3d *point
                 structure_bsp *definition =
                     (structure_bsp *)
                         global_tag_instances[datum_index_to_absolute_index(((scenario_structure_bsp_reference
-                            *)global_scenario->structure_bsps.address)[event->bsp_index].structure_bsp.index)]
+                            *)global_scenario->structure_bsp_references.address)[event->bsp_index].structure_bsp.index)]
                             .definition;
                 bsp = (collision_bsp *)&((structure_instanced_geometry_definition *)g_collision_bsp_cache.users[get_current_thread_index()]
                         .entries[event->bsp_index]
@@ -1134,7 +1134,7 @@ extern "C" void breakable_surface_damage_area_of_effect(const s_breakable_surfac
         for (long structure_bsp_index = breakable_surfaces_first_active_structure_bsp(); structure_bsp_index != -1;
              structure_bsp_index = breakable_surfaces_next_active_structure_bsp(structure_bsp_index)) {
             structure_bsp *definition = (structure_bsp *)tag_get('sbsp',
-                ((scenario_structure_bsp_reference *)global_scenario->structure_bsps.address)[structure_bsp_index].structure_bsp.index);
+                ((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[structure_bsp_index].structure_bsp.index);
             s_structure_physics *breakable_surfaces = &definition->structure_physics;
             if (breakable_surfaces->breakable_surfaces_mopp_code_block.count > 0) {
                 const phys_bvh_bytecode *code = (const phys_bvh_bytecode *)breakable_surfaces->breakable_surfaces_mopp_code_block.address;
@@ -1220,7 +1220,7 @@ void breakable_surface_render_cracks(long bsp_index, long variant_index, long se
     const structure_bsp *definition =
         (const struct structure_bsp *)
             tag_instances[datum_index_to_absolute_index(((scenario_structure_bsp_reference
-                *)global_scenario->structure_bsps.address)[bsp_index].structure_bsp.index)]
+                *)global_scenario->structure_bsp_references.address)[bsp_index].structure_bsp.index)]
                 .definition;
     const collision_bsp *bsp = (const collision_bsp *)breakable_surface_get_collision_bsp(bsp_index, variant_index, 0);
     const s_global_material_definition *material = 0;
@@ -1252,7 +1252,7 @@ void breakable_surface_render_cracks(long bsp_index, long variant_index, long se
                 TAG_BLOCK_GET_ELEMENT(&definition->collision_materials, surface->material, s_collision_material)->global_material.m_index;
             const s_global_material_definition *game_material = 0;
             if (material_index != -1 && material_index >= 0 && material_index < global_game_globals->material_count)
-                game_material = &global_game_globals->materials[material_index];
+                game_material = &global_game_globals->global_materials[material_index];
             crack = (const s_breakable_surface_definition
                 *)tag_instances[datum_index_to_absolute_index(game_material->breakable_surface.index)].definition;
             if (crack->crack_bitmap.index == -1)
@@ -1295,7 +1295,7 @@ void breakable_surface_render_cracks(long bsp_index, long variant_index, long se
                 const structure_bsp *transform_definition =
                     (const structure_bsp *)
                         global_tag_instances[datum_index_to_absolute_index(((scenario_structure_bsp_reference
-                            *)global_scenario->structure_bsps.address)[bsp_index].structure_bsp.index)]
+                            *)global_scenario->structure_bsp_references.address)[bsp_index].structure_bsp.index)]
                             .definition;
                 memcpy(&node_matrix, &((const structure_instanced_geometry_instance
                     *)transform_definition->instanced_geometry_instances.address)[variant_index].transform, sizeof(node_matrix));
@@ -1361,14 +1361,14 @@ void breakable_surface_damage(long bsp_index, long variant_index, long set_index
         const structure_bsp *structure_bsp =
             (const struct structure_bsp *)
                 global_tag_instances[datum_index_to_absolute_index(((scenario_structure_bsp_reference
-                    *)global_scenario->structure_bsps.address)[bsp_index].structure_bsp.index)]
+                    *)global_scenario->structure_bsp_references.address)[bsp_index].structure_bsp.index)]
                     .definition;
         record = &((collision_surface *)bsp->surfaces.address)[record_index];
         short material_index =
             TAG_BLOCK_GET_ELEMENT(&structure_bsp->collision_materials, record->material, s_collision_material)->global_material.m_index;
         const s_global_material_definition *entry = 0;
         if (material_index != -1 && material_index >= 0 && material_index < global_game_globals->material_count)
-            entry = &global_game_globals->materials[material_index];
+            entry = &global_game_globals->global_materials[material_index];
         if (entry->breakable_surface.index == -1)
             break;
         const cache_file_tag_instance *tag_instances = global_tag_instances;
@@ -1461,7 +1461,7 @@ static __forceinline long breakable_surfaces_structure_design_index(long bsp_ind
 {
     const scenario *scenario_definition = global_scenario;
     BLAM_ASSUME(scenario_definition != 0);
-    return ((const scenario_structure_bsp_reference *)scenario_definition->structure_bsps.address)[bsp_index].structure_design.index;
+    return ((const scenario_structure_bsp_reference *)scenario_definition->structure_bsp_references.address)[bsp_index].structure_design.index;
 }
 
 // @address 0x100108 scenario_soft_ceilings_object_is_on_kill_surface
@@ -1551,7 +1551,7 @@ extern "C" void breakable_surfaces_update(void)
             if (enabled != 0 && value != 0) {
                 structure_bsp *definition = (structure_bsp *)global_tag_instances[
                     datum_index_to_absolute_index(((scenario_structure_bsp_reference
-                        *)global_scenario->structure_bsps.address)[iterator.event->bsp_index].structure_bsp.index)].definition;
+                        *)global_scenario->structure_bsp_references.address)[iterator.event->bsp_index].structure_bsp.index)].definition;
                 collision_bsp *bsp;
                 real_matrix4x3 *matrix;
                 float scale;
@@ -1574,7 +1574,7 @@ extern "C" void breakable_surfaces_update(void)
                 short material_index = TAG_BLOCK_GET_ELEMENT(&definition->collision_materials, surface->material,
                     s_collision_material)->global_material.m_index;
                 if (material_index != -1 && material_index >= 0 && material_index < global_game_globals->material_count)
-                    material = &global_game_globals->materials[material_index];
+                    material = &global_game_globals->global_materials[material_index];
                 breakable_surface_surface_list_calculate(&iterator.event->surface_list, &bounds, iterator.event->seed_surface_index,
                     iterator.event->set_index, iterator.event->broken_surfaces_flags, &area, scale, bsp);
                 real_point3d *position = &iterator.event->center;

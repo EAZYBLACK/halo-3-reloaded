@@ -94,9 +94,9 @@ void c_gui_screen_campaign_select_difficulty::update(unsigned long current_milli
 } while (0)
 #define GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_START_GAME_WHEN_READY(controller_index) do { \
     s_user_interface_networking_globals *state = &g_user_interface_networking_globals; \
-    state->start_pending = true; \
-    state->start_controller = controller_index; \
-    state->start_state = 1; \
+    state->start_game_when_ready = true; \
+    state->start_game_when_ready_controller_index = controller_index; \
+    state->last_game_was_started_from_main_menu_mode = 1; \
 } while (0)
 
 // @address 0x4863f8 gui_screen_campaign_select_difficulty_check_blocked
@@ -223,7 +223,7 @@ bool c_gui_screen_campaign_select_difficulty::handle_list_item_chosen(
     return choice_handled;
 }
 
-typedef char campaign_difficulty_join_error_offset[(offsetof(s_user_interface_networking_globals, last_join_error) == 0xc) ? 1 : -1];
+typedef char campaign_difficulty_join_error_offset[(offsetof(s_user_interface_networking_globals, previous_join_alert) == 0xc) ? 1 : -1];
 typedef char campaign_difficulty_networking_size[(sizeof(s_user_interface_networking_globals) == 0x90) ? 1 : -1];
-typedef char campaign_difficulty_start_request_offset[(offsetof(s_user_interface_networking_globals, start_state) == 0x14) ? 1 : -1];
+typedef char campaign_difficulty_start_request_offset[(offsetof(s_user_interface_networking_globals, last_game_was_started_from_main_menu_mode) == 0x14) ? 1 : -1];
 typedef char campaign_difficulty_start_state_size[(sizeof(s_user_interface_networking_globals) == 0x90) ? 1 : -1];

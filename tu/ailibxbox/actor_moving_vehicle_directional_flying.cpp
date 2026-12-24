@@ -70,8 +70,8 @@ e_movement_result actor_move_calculate_directional_flying_movement(long actor_in
         real_vector2d facing2d = actor->facing_vector.xy;
         normalize2d(&facing2d);
         real_vector2d right2d = { -facing2d.j, facing2d.i };
-        float half_boost_distance = properties->deceleration_distance / 2.0;
-        float radius = properties->pathfinding_radius > 0.0f ? properties->pathfinding_radius : object->bounding_radius;
+        float half_boost_distance = properties->ai_decel_distance / 2.0;
+        float radius = properties->ai_pathfinding_radius > 0.0f ? properties->ai_pathfinding_radius : object->bounding_radius;
 
         float throttle_scale = 1.0f;
         float avoidance_urgency;
@@ -90,12 +90,12 @@ e_movement_result actor_move_calculate_directional_flying_movement(long actor_in
         {
             float movement_length_squared = movement_length * movement_length;
             float boost_scale = 0.5f *
-                (((properties->deceleration_distance / 2.0f) * (properties->deceleration_distance / 2.0f)) /
+                (((properties->ai_decel_distance / 2.0f) * (properties->ai_decel_distance / 2.0f)) /
                     MAX(movement_length_squared, 0.001f));
             float facing_scale = 0.5f * (1.0f - MAX(dot_product2d(&movement2d, &facing2d), 0.0f));
             urgency = 4.0f * boost_scale * facing_scale;
         }
-        minimum_urgency = MAX(properties->minimum_urgency, minimum_urgency);
+        minimum_urgency = MAX(properties->min_urgency, minimum_urgency);
         urgency = PIN(urgency, minimum_urgency, 1.0f);
         urgency = MAX(urgency, avoidance_urgency);
 
@@ -112,18 +112,18 @@ e_movement_result actor_move_calculate_directional_flying_movement(long actor_in
         speed = speed > throttle_scale ? throttle_scale : speed;
         scale_vector3d(&throttle, speed, &throttle);
 
-        if (properties->theoretical_maximum_speed > 0.0f)
+        if (properties->theoretical_max_speed > 0.0f)
         {
             float projected_speed = dot_product3d(&object->translational_velocity, &actor->facing_vector);
-            float speed_error = throttle.i - projected_speed / properties->theoretical_maximum_speed;
+            float speed_error = throttle.i - projected_speed / properties->theoretical_max_speed;
             long sign = speed_error < 0.0f ? -1 : 1;
-            throttle.i += square_root(fabsf(speed_error)) * properties->error_scale * (float)sign;
+            throttle.i += square_root(fabsf(speed_error)) * properties->throttle_error_scale * (float)sign;
         }
 
         add_vectors3d(&throttle, &avoidance, &throttle);
-        scale_vector3d(&throttle, 1.0f - properties->throttle_blend, &throttle);
+        scale_vector3d(&throttle, 1.0f - properties->throttle_blending, &throttle);
         real_vector3d previous_throttle;
-        scale_vector3d(&vehicle->flying_turn_last_throttle, properties->throttle_blend, &previous_throttle);
+        scale_vector3d(&vehicle->flying_turn_last_throttle, properties->throttle_blending, &previous_throttle);
         add_vectors3d(&throttle, &previous_throttle, &throttle);
         throttle.i = PIN(throttle.i, -1.0f, 1.0f);
         throttle.j = PIN(throttle.j, -1.0f, 1.0f);

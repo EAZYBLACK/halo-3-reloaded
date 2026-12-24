@@ -376,7 +376,7 @@ e_network_read_result c_network_channel_simulation_gatekeeper::read_from_packet(
 
 __forceinline void c_network_observer::notify_channel_packet_received(c_network_channel *channel, long size_on_wire)
 {
-    find_observer_by_channel(channel)->packet_statistics.add_event(size_on_wire);
+    find_observer_by_channel(channel)->packet_round_trip_statistics.add_event(size_on_wire);
 }
 
 __forceinline void c_network_observer::notify_channel_packet_sent(

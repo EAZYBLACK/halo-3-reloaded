@@ -147,7 +147,7 @@ struct game_player_options;
 void c_life_cycle_state_manager::update()
 {
     life_cycle_state_manager_update_messaging(this);
-    if (m_matchmaking_quality.m_needs_submission)
+    if (m_matchmaking_quality.m_desires_submission_to_webstats)
         get_matchmaking_quality()->submit_to_webstats();
     if (m_pending_state_change)
     {
@@ -270,7 +270,7 @@ bool c_network_session_membership::all_peers_established() const
   bool result = true;
   for (long peer_index = (membership)->get_first_peer(); peer_index != -1;
        peer_index = (membership)->get_next_peer(peer_index)) {
-    if (membership->m_current_membership.peers[peer_index].connection_state != 8) {
+    if (membership->m_shared_network_membership.peers[peer_index].connection_state != 8) {
       result = false;
       break;
     }
@@ -501,13 +501,13 @@ void c_life_cycle_state_handler::build_player_options(const s_network_session_pl
     options->machine_identifier = machines[player->peer_index];
     options->user_index = (short)player->peer_user_index;
     options->controller_index = player->controller_index;
-    memcpy(&options->player_identifier, &player->identifier, sizeof(options->player_identifier));
-    memcpy(&options->configuration, &player->configuration, sizeof(options->configuration));
+    memcpy(&options->player_identifier, &player->player_identifier, sizeof(options->player_identifier));
+    memcpy(&options->configuration, &player->player_data, sizeof(options->configuration));
     if (adjust_skill)
     {
         s_player_matchmaking_properties *properties = &options->configuration.host.matchmaking;
         properties->skill_update_weight = multiplayer_game_hopper_compute_quality_adjusted_skill_update_weight(properties->skill_update_weight, quality);
-        properties->skill_update_weight = min(max(properties->skill_update_weight * player->configuration.client.repeated_play_coefficient / 100, 1), 100);
+        properties->skill_update_weight = min(max(properties->skill_update_weight * player->player_data.client.repeated_play_coefficient / 100, 1), 100);
     }
     if (!variant) return;
     if (variant->has_teams())
@@ -738,7 +738,7 @@ extern "C" bool life_cycle_state_handler_all_peers_have_main_menu_ready(c_life_c
     for (long peer_index = (membership)->get_first_peer(); peer_index != -1;
         peer_index = (membership)->get_next_peer(peer_index))
     {
-        const s_network_session_peer *peer = &membership->m_current_membership.peers[peer_index];
+        const s_network_session_peer *peer = &membership->m_shared_network_membership.peers[peer_index];
         if (peer->properties.map_id != 0x10231971)
             return false;
         if (peer->properties.map_status == 0 || peer->properties.map_status == 2)
@@ -813,7 +813,7 @@ extern "C" void life_cycle_state_handler_update_main_menu_precaching(void)
     char path[128];
     if (globals != 0 && globals->game_in_progress && !globals->initializing && globals->map_active)
         active = true;
-    if (active && globals->options.game_mode == 2 && globals->game_finished_state != 0) {
+    if (active && globals->options.game_mode == 2 && globals->game_finished != 0) {
         internal_critical_section_enter(22);
         path[0] = 0;
         strncpy(path, g_level_globals.default_map.scenario_file, 128);
@@ -987,7 +987,7 @@ bool c_life_cycle_state_handler::pick_teams_for_group_internal(bool update, unsi
         for (long player_index = 0; player_index < 16; ++player_index)
         {
             if (membership->is_player_valid(player_index))
-                membership->m_current_membership.players[player_index].configuration.host.team_index = teams[count++];
+                membership->m_shared_network_membership.players[player_index].player_data.host.team_index = teams[count++];
         }
         membership->increment_update();
     }
@@ -1002,10 +1002,10 @@ bool c_life_cycle_state_handler::pick_teams_for_group_internal(bool update, unsi
 static __forceinline void life_cycle_manager_join_local_squad()
 {
     g_network_join_data.group_join_result = 1;
-    memset(&g_network_join_data.queued_group_join, 0, sizeof(g_network_join_data.queued_group_join));
+    memset(&g_network_join_data.requested_group_join, 0, sizeof(g_network_join_data.requested_group_join));
     g_network_join_data.request_join_squad_to_group = true;
     g_network_join_data.request_join_group_to_group = false;
-    g_network_join_data.queued_group_join.session_class = _network_session_class_xbox_live;
+    g_network_join_data.requested_group_join.session_class = _network_session_class_xbox_live;
 }
 
 // @address 0x3f64a8 ?setup_initial_participants@c_life_cycle_state_handler@@IAA_NPAVc_network_session@@@Z
@@ -1040,7 +1040,7 @@ bool c_life_cycle_state_handler::setup_initial_participants(c_network_session *s
                 variant = life_cycle_manager_get_variant(&parameters->m_parameters.game_variant);
             }
             unsigned long machine_valid_mask = membership->get_peer_valid_mask();
-            machines.valid_machine_mask = machine_valid_mask;
+            machines.machine_valid_mask = machine_valid_mask;
             long peer = (membership)->get_first_peer();
             if (peer != -1)
             {
@@ -1049,7 +1049,7 @@ bool c_life_cycle_state_handler::setup_initial_participants(c_network_session *s
                     const s_transport_secure_address *address = membership->get_peer_address(peer);
                     life_cycle_manager_extract_machine_identifier(address, &machines.machines[peer]);
                 }
-                machine_valid_mask = machines.valid_machine_mask;
+                machine_valid_mask = machines.machine_valid_mask;
             }
             long quality = 0;
             bool adjust_skill = false;
@@ -1061,8 +1061,8 @@ bool c_life_cycle_state_handler::setup_initial_participants(c_network_session *s
             for (long player = (membership)->get_first_player(); player != -1;
                 player = (membership)->get_next_player(player))
             {
-                const s_network_session_player *session_player = &membership->m_current_membership.players[player];
-                if (membership->m_current_membership.players[player].controller_index != -1)
+                const s_network_session_player *session_player = &membership->m_shared_network_membership.players[player];
+                if (membership->m_shared_network_membership.players[player].controller_index != -1)
                     build_player_options(session_player, machine_valid_mask, machines.machines, variant, hopper, player, adjust_skill,
                         quality, &players[player]);
             }
@@ -1227,9 +1227,9 @@ extern "C" void life_cycle_state_manager_update_messaging(c_life_cycle_state_man
                 for (long player = (membership)->get_first_player(); player != -1;
                     player = (membership)->get_next_player(player))
                 {
-                    if (membership->m_current_membership.players[player].peer_index == local_peer &&
-                        player_sequence > membership->m_current_membership.players[player].player_sequence_number)
-                        player_sequence = membership->m_current_membership.players[player].player_sequence_number;
+                    if (membership->m_shared_network_membership.players[player].peer_index == local_peer &&
+                        player_sequence > membership->m_shared_network_membership.players[player].player_sequence_number)
+                        player_sequence = membership->m_shared_network_membership.players[player].player_sequence_number;
                 }
                 if (game_end->display_cookie != manager->m_last_game_end_sequence && player_sequence < game_end->player_sequence_number) {
                     switch (game_end->type) {

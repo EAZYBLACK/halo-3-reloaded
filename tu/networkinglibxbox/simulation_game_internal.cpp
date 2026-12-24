@@ -662,7 +662,7 @@ e_simulation_game_position_update_result simulation_evaluate_position_update(lon
         const phys_capsule_shape *shape = (const phys_capsule_shape *)simulation_game_internal_character_physics_get_shape(definition, 0);
         if (shape->m_type == 7)
         {
-            float radius = MAX(shape->get_convex_radius() - (g_havok_constants.minimum_radius + 0.001f), g_havok_constants.minimum_radius);
+            float radius = MAX(shape->get_convex_radius() - (g_havok_constants.havok_collision_tolerance + 0.001f), g_havok_constants.havok_collision_tolerance);
             phys_capsule_shape capsule(shape->get_vertex(0), shape->get_vertex(1), radius);
             real_matrix4x3 matrix;
             object_get_world_matrix(object_index, &matrix);

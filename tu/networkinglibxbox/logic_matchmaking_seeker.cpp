@@ -98,17 +98,17 @@ void c_matchmaking_seeker::search_begin(const s_matchmaking_seeker_search_start_
 {
     m_flags.m_storage = 0;
     m_current_session_search_index = -1;
-    m_session_search_failure_count = 0;
-    m_sessions_found = 0;
-    m_session_search_count = 0;
-    m_sessions_failed = 0;
-    m_sessions_contacted = 0;
+    m_total_session_search_failures = 0;
+    m_total_sessions_found = 0;
+    m_total_session_searches = 0;
+    m_total_session_contacted_count = 0;
+    m_current_sessions_contacted_count = 0;
     memset(m_session_searches, 0, sizeof(m_session_searches));
-    m_search_state = 0;
-    m_search_state_timeout = 0;
+    m_search_stage = 0;
+    m_search_stage_round = 0;
     m_search_preference = _matchmaking_search_preference_none;
-    m_initial_search_start_time = 0;
-    m_last_search_time = 0;
+    m_search_start_time = 0;
+    m_current_search_completed_time = 0;
     memset(&m_session_properties, 0, sizeof(m_session_properties));
     e_matchmaking_search_preference search_preference = search_start_parameters->search_preference;
     m_ranked = false;
@@ -117,14 +117,14 @@ void c_matchmaking_seeker::search_begin(const s_matchmaking_seeker_search_start_
     set_search_properties(session_properties, search_preference);
     unsigned long start_time = network_time_get();
     bool force_desperation = search_start_parameters->force_desperation;
-    m_initial_search_start_time = start_time;
+    m_search_start_time = start_time;
     if (force_desperation)
     {
         long sessions_found_count = search_start_parameters->initial_desperation_sessions_found_count;
-        m_session_search_count = search_start_parameters->initial_desperation_session_search_count;
-        m_sessions_failed = sessions_found_count;
-        m_search_state = 2;
-        m_search_state_timeout = g_network_configuration.matchmaking_search_state_timeout;
+        m_total_session_searches = search_start_parameters->initial_desperation_session_search_count;
+        m_total_session_contacted_count = sessions_found_count;
+        m_search_stage = 2;
+        m_search_stage_round = g_network_configuration.matchmaking_search_state_timeout;
     }
 #if !defined(_XBOX) || defined(__clang__)
     else if (m_search_preference != 1 /* Best Skill */)
@@ -137,8 +137,8 @@ void c_matchmaking_seeker::search_begin(const s_matchmaking_seeker_search_start_
             (unsigned short)m_session_properties.hopper_identifier, &hopper_pop);
         if (!have_pop || hopper_pop <= 100)
         {
-            m_search_state = 2;
-            m_search_state_timeout = g_network_configuration.matchmaking_search_state_timeout > 0
+            m_search_stage = 2;
+            m_search_stage_round = g_network_configuration.matchmaking_search_state_timeout > 0
                 ? g_network_configuration.matchmaking_search_state_timeout - 1
                 : 0;
         }
@@ -178,11 +178,11 @@ void c_matchmaking_seeker::set_session_properties(const s_matchmaking_session_pr
     m_flags.m_storage &= ~16;
     ((c_session_tracker *)&session_tracker_globals)->clear();
     set_search_properties(session_properties, m_search_preference);
-    if (m_search_state == 3)
+    if (m_search_stage == 3)
     {
         long search_index = m_current_session_search_index - 1;
-        m_search_state = 2;
-        m_search_state_timeout = g_network_configuration.matchmaking_search_state_timeout;
+        m_search_stage = 2;
+        m_search_stage_round = g_network_configuration.matchmaking_search_state_timeout;
         if (m_current_session_search_index - 1 < 0)
             search_index = 0;
         m_current_session_search_index = search_index;
@@ -278,7 +278,7 @@ void c_matchmaking_seeker::update_tracked_sessions(void)
 
 void c_matchmaking_seeker::mark_current_session_search_query_failed(void)
 {
-    ++m_session_search_failure_count;
+    ++m_total_session_search_failures;
     ++m_session_searches[m_current_session_search_index].failure_count;
     m_session_searches[m_current_session_search_index].failure_time = network_time_get();
     m_flags.m_storage |= 8;
@@ -506,7 +506,7 @@ void c_matchmaking_seeker::update_tracked_session_statistics()
 {
     long session_count = session_tracker_globals.session_count;
     s_matchmaking_session_search &search = m_session_searches[m_current_session_search_index];
-    m_sessions_contacted = 0;
+    m_current_sessions_contacted_count = 0;
     search.uncontacted = 0;
     search.contacting = 0;
     search.contacted = 0;
@@ -516,7 +516,7 @@ void c_matchmaking_seeker::update_tracked_session_statistics()
     search.unsuitable_reasons.set_all(0);
     for (long index = 0; index < session_count; ++index) {
         if (logic_matchmaking_seeker_session_contacted(index))
-            ++m_sessions_contacted;
+            ++m_current_sessions_contacted_count;
         // Volatile: the out-param is written through the callee's `__restrict`
         // output pointer;
         // volatile keeps the status reads after the call.
@@ -584,8 +584,8 @@ void c_matchmaking_seeker::update_online_session_search()
             m_flags.m_storage |= 16;
             m_session_searches[m_current_session_search_index].result_count = results.count;
             m_session_searches[m_current_session_search_index].end_time = network_time_get();
-            m_last_search_time = network_time_get();
-            m_sessions_found += results.count;
+            m_current_search_completed_time = network_time_get();
+            m_total_sessions_found += results.count;
             const void *local_address = logic_matchmaking_seeker_inl_address_get();
             for (long index = 0; index < (long)results.count; ++index) {
                 s_online_search_result *result = &results.entries[index];
@@ -699,14 +699,14 @@ void c_matchmaking_seeker::update_online_session_search_initiate()
                 advance = true;
             }
         } else {
-            long start = m_last_search_time;
+            long start = m_current_search_completed_time;
             if ((int)network_time_get() - start > g_network_configuration.search_start_delay)
                 advance = true;
         }
     } else {
         advance = true;
     }
-    if (advance && m_search_state == 3) {
+    if (advance && m_search_stage == 3) {
         long start = m_session_searches[m_current_session_search_index].start_time;
         if ((int)network_time_get() - start < g_network_configuration.search_final_delay)
             advance = false;
@@ -715,35 +715,35 @@ void c_matchmaking_seeker::update_online_session_search_initiate()
     }
     if (!advance)
         return;
-    m_session_search_count++;
+    m_total_session_searches++;
     m_flags.m_storage &= ~8;
     ((c_session_tracker *)&session_tracker_globals)->clear();
-    m_sessions_failed += m_sessions_contacted;
-    m_sessions_contacted = 0;
+    m_total_session_contacted_count += m_current_sessions_contacted_count;
+    m_current_sessions_contacted_count = 0;
     if (repeat) {
         m_session_searches[m_current_session_search_index].repeat_count++;
     } else {
         long steps;
         m_current_session_search_index++;
         s_matchmaking_session_search *entry = &m_session_searches[m_current_session_search_index];
-        switch (m_search_state) {
+        switch (m_search_stage) {
         case 0:
-            build_query_strict_skill(m_search_state_timeout, &entry->query);
+            build_query_strict_skill(m_search_stage_round, &entry->query);
             steps = g_network_configuration.strict_skill_steps;
             break;
         case 1:
-            build_query_skill(m_search_state_timeout, &entry->query);
+            build_query_skill(m_search_stage_round, &entry->query);
             steps = g_network_configuration.skill_steps;
             break;
         default:
-            build_query_any(m_search_state_timeout, &entry->query);
+            build_query_any(m_search_stage_round, &entry->query);
             steps = g_network_configuration.matchmaking_search_state_timeout;
             break;
         }
         build_online_query_from_query(&entry->query, &entry->online_query);
-        if (++m_search_state_timeout > steps) {
-            m_search_state_timeout = 0;
-            m_search_state++;
+        if (++m_search_stage_round > steps) {
+            m_search_stage_round = 0;
+            m_search_stage++;
         }
     }
     s_matchmaking_session_search *current = &m_session_searches[m_current_session_search_index];

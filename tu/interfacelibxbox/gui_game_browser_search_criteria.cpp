@@ -8,8 +8,8 @@ __forceinline s_model_widget_camera_settings_block *c_gui_model_widget::find_mod
 {
   s_model_widget_camera_settings_block *result = 0;
   for (unsigned long i = 0; i < 2; i++) {
-    if (m_definition.elements[i].name == key) {
-      result = &m_definition.elements[i];
+    if (m_definition.camera_settings[i].name == key) {
+      result = &m_definition.camera_settings[i];
       break;
     }
   }
@@ -31,7 +31,7 @@ s_model_widget_camera_settings_block *c_gui_model_widget::get_camera_settings_bl
     key = m_name;
     break;
   }
-  s_model_widget_camera_settings_block *result = m_definition.elements;
+  s_model_widget_camera_settings_block *result = m_definition.camera_settings;
   s_model_widget_camera_settings_block *slot = find_model_element(key);
   if (slot)
     result = slot;

@@ -82,11 +82,11 @@ struct s_network_recruiting_search_globals;
 
 static __forceinline bool slot_active(const s_available_session *slot)
 {
-  return slot->active != 0 && 1;
+  return slot->session_valid != 0 && 1;
 }
 static __forceinline bool slot_ready(const s_available_session *slot)
 {
-  return slot_active(slot) && slot->status.flags == 0;
+  return slot_active(slot) && slot->status_data.flags == 0;
 }
 
 static __forceinline bool network_search_physical_link_available()
@@ -112,11 +112,11 @@ static __forceinline bool network_search_broadcast_search_begin(long controller,
     {
       g.search_active = true;
       g.sessions_updated = false;
-      g.last_search_time = 0;
+      g.last_broadcast_message_sent = 0;
       g.search_nonce = transport_secure_nonce_generate();
-      g.session_count = maximum;
-      g.sessions = storage;
-      memset(g.sessions, 0, sizeof(session) * g.session_count);
+      g.maximum_session_count = maximum;
+      g.session_storage = storage;
+      memset(g.session_storage, 0, sizeof(session) * g.maximum_session_count);
     }
   }
   return g.search_active;

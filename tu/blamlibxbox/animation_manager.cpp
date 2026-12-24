@@ -354,9 +354,9 @@ void c_animation_manager::internal_determine_goal_state(long mode, long weapon_c
 // @address 0xecbd0 ?get_current_settings@c_animation_manager@@QBAXPAUs_animation_state_change_settings@@@Z
 void c_animation_manager::get_current_settings(s_animation_state_change_settings *settings) const
 {
- m_state_channel.get_channel_settings(&settings->primary);
+ m_state_channel.get_channel_settings(&settings->state);
  m_transition_channel.get_channel_settings(&settings->transition);
- settings->goals = m_current_goal;
+ settings->goal = m_current_goal;
 }
 
 // @address 0xfcf60 ?pause_state_channel@c_animation_manager@@QAAX_N@Z
@@ -570,9 +570,9 @@ bool c_animation_manager::execute_state_change(const s_animation_state_change_se
  }
  bool result;
  if (!(bool)((settings->flags.get_unsafe() >> 3) & 1) && (!(bool)((settings->flags.get_unsafe() >> 2) & 1) ||
-     settings->primary.m_animation_id.valid()))
+     settings->state.m_animation_id.valid()))
  {
-  if (settings->primary.m_animation_id.valid() && m_state_channel.setup_channel(&settings->primary))
+  if (settings->state.m_animation_id.valid() && m_state_channel.setup_channel(&settings->state))
   {
    result = true;
    if (settings->transition.m_animation_id.valid())
@@ -594,12 +594,12 @@ bool c_animation_manager::execute_state_change(const s_animation_state_change_se
    m_transition_channel.reset();
    m_flags &= ~64;
    result = false;
-   animation_manager_get_graph(this)->get_animation(settings->primary.m_animation_id);
+   animation_manager_get_graph(this)->get_animation(settings->state.m_animation_id);
   }
   if (result)
   {
    m_previous_goal = m_current_goal;
-   m_current_goal = settings->goals;
+   m_current_goal = settings->goal;
    m_flags &= ~1;
    if (m_object_index != -1 && settings->interpolation_time > 0.0001f && !(bool)((settings->flags.get_unsafe() >> 11) & 1))
     object_start_interpolation(m_object_index, settings->interpolation_time);
@@ -608,7 +608,7 @@ bool c_animation_manager::execute_state_change(const s_animation_state_change_se
  else
  {
   result = true;
-  m_current_goal = settings->goals;
+  m_current_goal = settings->goal;
   m_transition_channel.reset();
   if (m_state_channel.valid())
    animation_manager_pause_playback(&m_state_channel, true);
@@ -1283,7 +1283,7 @@ static __forceinline bool animation_manager_facial_needs_update(const c_facial_a
         channel->m_state_flags.test(k_facial_animation_state_lipsync_weights_nonzero_bit);
     bool emotion_weights_nonzero = channel->m_state_flags.valid_bit(k_facial_animation_state_emotion_weights_nonzero_bit) &&
         channel->m_state_flags.test(k_facial_animation_state_emotion_weights_nonzero_bit);
-    return lipsync_weights_nonzero || emotion_weights_nonzero || animation_manager_facial_has_frames(channel) || channel->m_sound_index != -1;
+    return lipsync_weights_nonzero || emotion_weights_nonzero || animation_manager_facial_has_frames(channel) || channel->m_sound_definition_index != -1;
 }
 
 #ifdef HALO3_64BIT
@@ -1522,9 +1522,9 @@ bool c_animation_manager::get_current_foot_tracking_state(
         const c_model_animation *a = m_state_channel.get_animation();
         float position = m_state_channel.m_frame_position;
         float count = (float)a->get_frame_count();
-        for (long i = 0; i < a->feet.count(); ++i)
+        for (long i = 0; i < a->foot_tracking_data.count(); ++i)
         {
-            const s_foot_tracking_foot *f = &a->feet[i];
+            const s_foot_tracking_foot *f = &a->foot_tracking_data[i];
             if (f->type == type)
             {
                 for (long j = 0; j < f->cycle_count; ++j)
@@ -2173,12 +2173,12 @@ extern "C" bool animation_manager_update_analog_movement_from_throttle(
 }
 __forceinline void s_animation_state_change_settings::clear()
 {
-    goals.mode = 1;
-    goals.weapon_class = 200;
-    goals.weapon_type = 200;
-    goals.state = 12;
+    goal.mode = 1;
+    goal.weapon_class = 200;
+    goal.weapon_type = 200;
+    goal.state = 12;
     transition.clear();
-    primary.clear();
+    state.clear();
     flags.clear();
     interpolation_time = 0.0f;
 }
@@ -2205,7 +2205,7 @@ bool c_animation_manager::recommend_state_change(long mode, long weapon_class, l
     bool result = false;
     s_animation_goal_settings requested = { mode, weapon_class, weapon_type, state };
     settings->clear();
-    settings->primary.m_graph_index = m_graph_tag_index;
+    settings->state.m_graph_index = m_graph_tag_index;
     settings->transition.m_graph_index = m_graph_tag_index;
     settings->flags.set_unsafe((unsigned short)flags);
     settings->interpolation_time = 0.26666668f;
@@ -2215,16 +2215,16 @@ bool c_animation_manager::recommend_state_change(long mode, long weapon_class, l
     if (internal_validate_goal_state(requested.mode, requested.weapon_class, requested.weapon_type, requested.state, flags, &filtered, &actual,
         &animation))
     {
-        settings->goals = filtered;
+        settings->goal = filtered;
         c_flags<e_goal_settings_comparison_bits, unsigned long, 4> difference = ((const s_animation_goal_settings
             *)&m_current_goal)->compare_goals(filtered);
         if (difference.is_empty() && m_state_channel.valid() && m_state_channel.m_impulse_name == actual.state && !(flags & 0x10))
         {
             get_current_settings(settings);
             const c_model_animation *current = m_state_channel.get_dominant_animation();
-            if (current && current->loop_frame_index == 0 &&
+            if (current && current->private_loop_frame_index == 0 &&
                 !animation_manager_recommend_playback_flag(m_state_channel.m_playback_flags.get_unsafe(), 5))
-                apply_random_permutations_to_settings(&settings->primary);
+                apply_random_permutations_to_settings(&settings->state);
             result = true;
         }
         else if (!animation.valid())
@@ -2232,21 +2232,21 @@ bool c_animation_manager::recommend_state_change(long mode, long weapon_class, l
         else
         {
             result = true;
-            settings->primary.m_graph_index = m_graph_tag_index;
-            settings->primary.m_animation_id = animation;
-            settings->primary.m_impulse_name = actual.state;
-            settings->primary.m_location = _animation_location_action;
-            settings->primary.m_playback_flags.set_unsafe((unsigned short)playback_flags);
+            settings->state.m_graph_index = m_graph_tag_index;
+            settings->state.m_animation_id = animation;
+            settings->state.m_impulse_name = actual.state;
+            settings->state.m_location = _animation_location_action;
+            settings->state.m_playback_flags.set_unsafe((unsigned short)playback_flags);
             if (m_state_channel.valid())
             {
                 if (flags & 0x40)
-                    settings->primary.m_playback_ratio = m_state_channel.get_playback_ratio_remaining();
+                    settings->state.m_playback_ratio = m_state_channel.get_playback_ratio_remaining();
                 else if (flags & 0x20)
-                    settings->primary.m_playback_ratio = m_state_channel.get_playback_ratio();
+                    settings->state.m_playback_ratio = m_state_channel.get_playback_ratio();
             }
-            if (!settings->primary.m_playback_flags.test(_animation_playback_looping_bit) &&
-                animation_manager_animation_loops(settings->primary.m_impulse_name))
-                settings->primary.m_playback_flags.set(_animation_playback_looping_bit, true);
+            if (!settings->state.m_playback_flags.test(_animation_playback_looping_bit) &&
+                animation_manager_animation_loops(settings->state.m_impulse_name))
+                settings->state.m_playback_flags.set(_animation_playback_looping_bit, true);
             long blend_state = -1;
             if (!(flags & 0x100))
             {
@@ -2254,11 +2254,11 @@ bool c_animation_manager::recommend_state_change(long mode, long weapon_class, l
                 blend = locate_blend_animation(filtered.mode, filtered.weapon_class, filtered.weapon_type, filtered.state, &blend_state);
                 if (blend.valid())
                 {
-                    settings->primary.m_blended_animation_id[0] = blend;
+                    settings->state.m_blended_animation_id[0] = blend;
                     float weight = 0.0f;
                     c_animation_id blended = m_state_channel.get_blended_animation_id(0, &weight);
                     if (blended.valid())
-                        settings->primary.m_blended_animation_weight[0] = weight;
+                        settings->state.m_blended_animation_weight[0] = weight;
                     else if (animation_manager_get_graph(this)->animation_contains_movement_data(animation) &&
                         animation_manager_get_graph(this)->animation_contains_movement_data(blend))
                     {
@@ -2267,8 +2267,8 @@ bool c_animation_manager::recommend_state_change(long mode, long weapon_class, l
                         float blend_ratio;
                         animation_definitions_compute_blend_and_playback(
                             animation_manager_get_graph(this), animation, blend, &velocity, false, &blend_ratio, &weight);
-                        settings->primary.m_blended_animation_weight[0] = blend_ratio;
-                        settings->primary.m_playback_speed = weight;
+                        settings->state.m_blended_animation_weight[0] = blend_ratio;
+                        settings->state.m_playback_speed = weight;
                     }
                 }
             }
@@ -2284,7 +2284,7 @@ bool c_animation_manager::recommend_state_change(long mode, long weapon_class, l
                     settings->transition.m_impulse_name = filtered.state;
                     settings->transition.m_location = _animation_location_transition;
                     settings->transition.m_playback_flags.set_unsafe(21);
-                    if (settings->primary.m_blended_animation_id[0].valid() && blend_state != -1)
+                    if (settings->state.m_blended_animation_id[0].valid() && blend_state != -1)
                     {
                         long blend_delay;
                         c_animation_id blend_transition;
@@ -2293,7 +2293,7 @@ bool c_animation_manager::recommend_state_change(long mode, long weapon_class, l
                         if (blend_transition.valid() && blend_delay == delay)
                         {
                             settings->transition.m_blended_animation_id[0] = blend_transition;
-                            settings->transition.m_blended_animation_weight[0] = settings->primary.m_blended_animation_weight[0];
+                            settings->transition.m_blended_animation_weight[0] = settings->state.m_blended_animation_weight[0];
                         }
                     }
                     else
@@ -2319,18 +2319,18 @@ bool c_animation_manager::recommend_state_change(long mode, long weapon_class, l
                     }
                 }
             }
-            if (settings->transition.m_animation_id.valid() && settings->primary.m_animation_id.valid())
+            if (settings->transition.m_animation_id.valid() && settings->state.m_animation_id.valid())
             {
                 bool contains_movement = m_state_channel.get_animation() &&
                     animation_manager_get_graph(this)->animation_contains_movement_data(m_state_channel.get_animation_id());
                 if (contains_movement)
                 {
-                    const c_model_animation *next = animation_manager_get_graph(this)->get_animation(settings->primary.m_animation_id);
-                    if (next && !animation_manager_get_graph(this)->animation_contains_movement_data(settings->primary.m_animation_id))
+                    const c_model_animation *next = animation_manager_get_graph(this)->get_animation(settings->state.m_animation_id);
+                    if (next && !animation_manager_get_graph(this)->animation_contains_movement_data(settings->state.m_animation_id))
                         settings->transition.m_flags.m_storage |= 2;
                 }
             }
-            apply_random_permutations_to_settings(&settings->primary);
+            apply_random_permutations_to_settings(&settings->state);
             apply_random_permutations_to_settings(&settings->transition);
         }
     }

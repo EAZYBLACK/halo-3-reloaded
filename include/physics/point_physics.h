@@ -31,7 +31,7 @@ struct point_physics_definition
 {
     unsigned long flags;
     float runtime_mass_over_radius_cubed;
-    float runtime_inverse_density;
+    float runtime_water_buoyancy_scale;
     unsigned long : 32;
     unsigned long : 32;
     unsigned long : 32;
@@ -40,7 +40,7 @@ struct point_physics_definition
     float density;
     float air_friction;
     float water_friction;
-    float surface_friction;
+    float contact_friction;
     float elasticity;
 };
 #if defined(_M_PPCBE) || defined(_XBOX)

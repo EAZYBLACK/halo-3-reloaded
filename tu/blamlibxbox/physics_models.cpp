@@ -32,14 +32,14 @@ bool physics_model_instance_new(s_physics_model_instance *out,long index) {
    node_count=node_object->nodes.size/(long)sizeof(real_matrix4x3);
    real_matrix4x3 *nodes=(real_matrix4x3 *)((char *)node_object+node_object->nodes.offset);
    out->object_index=index;
-   out->component_index=object->component;
+   out->havok_component_index=object->component;
    object_get_world_matrix(index,&out->object_matrix);
-   out->model_index=definition->model.index;
-   out->physics_model_index=model->physics_model_index;
+   out->model_definition_index=definition->model.index;
+   out->physics_model_definition_index=model->physics_model_index;
    out->model=model;
    out->physics_model=physics;
-   out->regions=permutations;
-   out->node_matrices=nodes;
+   out->region_permutation_indices=permutations;
+   out->matrices=nodes;
    result=true;
   }
  }

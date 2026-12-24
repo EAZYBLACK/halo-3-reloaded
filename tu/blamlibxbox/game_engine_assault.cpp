@@ -597,7 +597,7 @@ e_multiplayer_team_designator assault_find_bomb_placed_post_team_designator(long
 static __forceinline bool assault_game_is_predicted()
 {
     bool result = false;
-    if (tls_game_globals()->options.simulation == 4)
+    if (tls_game_globals()->options.game_simulation == 4)
         result = true;
     return result;
 }
@@ -687,7 +687,7 @@ bool c_assault_engine::initialize_for_new_map() const
         game_engine_initialize_team_area_sets(team_areas);
     // Zero the area sets and per-bomb state through timeout_return_second_counter (size is 4-aligned).
     memset(team_areas, 0, offsetof(s_game_engine_globals, timeout_return_second_counter) + sizeof(globals->timeout_return_second_counter) + 2
-        - offsetof(s_game_engine_globals, variant_globals));
+        - offsetof(s_game_engine_globals, multiplayer_globals_storage));
     for (long i = 0; i < 9; i++)
         globals->bomb_reset_timers[i] = -1;
     for (long i = 0; i < 9; i++)
@@ -875,7 +875,7 @@ extern "C" void defuse_bomb(long bomb_index)
             origin.z += 0.1f;
             object_set_position_direct(weapon_index, &origin, 0, 0, 0, false);
             simulation_action_object_update(weapon_index, 0x802);
-            show_effect(weapon_index, constants->bomb_reset_effect.index, -1, -1, 1);
+            show_effect(weapon_index, constants->bomb_defuse_effect.index, -1, -1, 1);
         }
     }
 }
@@ -893,11 +893,11 @@ void explode_bomb(long bomb_index)
         e_multiplayer_team_designator designator = assault_find_bomb_placed_post_team_designator(weapon_index, 0);
         if (designator != 9)
         {
-            long team = ((s_game_engine_globals *)tls_game_engine_globals())->team_mapping[designator];
+            long team = ((s_game_engine_globals *)tls_game_engine_globals())->team_designator_to_team_index[designator];
             long planter_index = assault_object_globals()->player_that_placed_bombs[bomb_index];
             const player_datum *planter = (const player_datum *)datum_try_and_get(player_data, planter_index);
-            show_effect(weapon_index, constants->bomb_explosion_effect.index,
-        constants->bomb_explosion_sound.index, constants->bomb_explosion_damage.index, 0);
+            show_effect(weapon_index, constants->bomb_explode_effect.index,
+        constants->bomb_secondary_explode_effect.index, constants->bomb_explode_damage_effect.index, 0);
             if (team != -1 && planter_index != -1 && datum_try_and_get(player_data, planter_index))
             {
                 if (game_engine_adjust_player_score(planter_index, 1))
@@ -1032,7 +1032,7 @@ void bomb_place_on_enemy_post(long weapon_index, long player_index, c_area *area
             assault_event_initialize(10, 13, &event_data);
             assault_event_set_cause_player_and_team(player_index, &event_data);
             s_multiplayer_object_properties *properties = assault_object_try_and_get_multiplayer(area->get_object_index());
-            event_data.effect_team_index = ((s_game_engine_globals *)tls_game_engine_globals())->team_mapping[properties->team_designator];
+            event_data.effect_team_index = ((s_game_engine_globals *)tls_game_engine_globals())->team_designator_to_team_index[properties->team_designator];
             game_engine_send_event((s_game_engine_event_data *)&event_data);
         }
         s_damage_owner owner;
@@ -1285,7 +1285,7 @@ void c_assault_engine::submit_nav_points(long user_index, long target_player_ind
                     e_multiplayer_team_designator placed_team = assault_find_bomb_placed_post_team_designator(tracker->weapon_index, 0);
                     if (placed_team != _multiplayer_team_designator_invalid)
                     {
-                        long team = ((s_game_engine_globals *)globals)->team_mapping[placed_team];
+                        long team = ((s_game_engine_globals *)globals)->team_designator_to_team_index[placed_team];
                         navpoint.color_type = player->configuration.host.team_index == team ? 2 : 0;
                     }
                     if (assault_bomb_armed(globals, 8))

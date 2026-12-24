@@ -62,7 +62,7 @@ const float k_real_max = FLT_MAX;
 
 static __forceinline zone_definition *combat_range_zone_get(long zone_index)
 {
-    return (zone_definition *)global_scenario->zones.address + ((unsigned long)zone_index & 0xffff);
+    return (zone_definition *)global_scenario->ai_zones.address + ((unsigned long)zone_index & 0xffff);
 }
 
 static __forceinline area_definition *combat_range_zone_area_get(zone_definition *zone, short area_index)
@@ -319,7 +319,7 @@ bool c_combat_range::set_constraints_from_task(short objective_index, short task
     float dy = 0.0f;
     m_constraints_valid = false;
     if (m_target_valid) {
-        s_objective *objective = (s_objective *)global_scenario->objectives.address + objective_index;
+        s_objective *objective = (s_objective *)global_scenario->ai_objectives.address + objective_index;
         s_task *task = (s_task *)objective->tasks.address + task_index;
         bool leader_ready = false;
         bool found = false;

@@ -46,7 +46,7 @@ static __forceinline float human_tank_get_gear_ratio(const s_vehicle_engine_defi
     if (gear != -1)
     {
         if (gear >= 0 && gear < definition->gears.count)
-            ratio = ((const s_vehicle_gear_definition *)definition->gears.address)[gear].ratio;
+            ratio = ((const s_vehicle_gear_definition *)definition->gears.address)[gear].gear_ratio;
     }
     else
         ratio = 0.0f;
@@ -242,7 +242,7 @@ static __forceinline void human_tank_engine_post_physics_update(
     engine->torque_from_wheels = instance->wheel_total_frictional_torque;
     bool any_grounded = false;
     for (long point_index = 0; point_index < instance->physics->friction_points.count; point_index++) {
-        if (instance->friction_points[point_index].grounded) {
+        if (instance->friction_points[point_index].on_ground) {
             any_grounded = true;
             break;
         }

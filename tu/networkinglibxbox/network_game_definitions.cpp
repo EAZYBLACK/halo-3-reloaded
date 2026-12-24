@@ -71,32 +71,32 @@ struct s_network_squad_status_data;
 bool c_bitstream::read_bit_internal()
 {
     bool result;
-    if (m_current.window_bits_used < sizeof(m_current.window) * 8) {
-        result = (m_current.window & 0x8000000000000000ui64) != 0;
-        m_current.window <<= 1;
-        m_current.window_bits_used++;
-        m_current.current_memory_bit_position++;
+    if (m_bitstream_data.window_bits_used < sizeof(m_bitstream_data.window) * 8) {
+        result = (m_bitstream_data.window & 0x8000000000000000ui64) != 0;
+        m_bitstream_data.window <<= 1;
+        m_bitstream_data.window_bits_used++;
+        m_bitstream_data.current_memory_bit_position++;
     } else {
         unsigned __int64 value = 0;
         long size;
-        unsigned __int64 old_window = m_current.window;
-        if (m_current.next_data + 8 <= m_data_max) {
-            value = bitstream_load_word(m_current.next_data);
+        unsigned __int64 old_window = m_bitstream_data.window;
+        if (m_bitstream_data.next_data + 8 <= m_data_max) {
+            value = bitstream_load_word(m_bitstream_data.next_data);
             size = 64;
-            m_current.next_data += 8;
-        } else if (m_current.next_data < m_data_max) {
+            m_bitstream_data.next_data += 8;
+        } else if (m_bitstream_data.next_data < m_data_max) {
             size = 0;
-            while (m_current.next_data < m_data_max) {
-                value = (value << 8) | *m_current.next_data++;
+            while (m_bitstream_data.next_data < m_data_max) {
+                value = (value << 8) | *m_bitstream_data.next_data++;
                 size += 8;
             }
             value <<= (unsigned long)(64 - size);
         }
-        long remaining = m_current.window_bits_used - 63;
-        m_current.window = value << remaining;
-        m_current.window_bits_used = remaining;
-        m_current.current_stream_bit_position += size;
-        m_current.current_memory_bit_position++;
+        long remaining = m_bitstream_data.window_bits_used - 63;
+        m_bitstream_data.window = value << remaining;
+        m_bitstream_data.window_bits_used = remaining;
+        m_bitstream_data.current_stream_bit_position += size;
+        m_bitstream_data.current_memory_bit_position++;
         result = ((value >> (unsigned long)(64 - remaining)) | (old_window >> 63)) != 0;
     }
     return result;
@@ -482,21 +482,21 @@ extern "C" bool squad_status_verify(const s_network_squad_status_data *squad_sta
   if (squad_status_data->state == 1) {
     is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.session_class >= 0 && squad_status_data->details.session_class < 3;
     is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.session_type >= 0 && squad_status_data->details.session_type < 3;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.join_mode >= 0 && squad_status_data->details.join_mode < 4;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.sort_priority >= 0 && squad_status_data->details.sort_priority < 18;
-    is_valid = (unsigned char)(unsigned char)is_valid && ((short)squad_status_data->details.slot_count_a) >= 0
-        && ((short)squad_status_data->details.slot_count_a) < 17;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.slot_count_b >= 0 && squad_status_data->details.slot_count_b < 17;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.slot_count_c >= 0 && squad_status_data->details.slot_count_c < 17;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.slot_count_d >= 0 && squad_status_data->details.slot_count_d < 17;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.start_mode >= 0 && squad_status_data->details.start_mode < 4;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.timer_type >= 0 && squad_status_data->details.timer_type < 3;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.timer_seconds >= 0;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.session_privacy_mode >= 0 && squad_status_data->details.session_privacy_mode < 4;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.life_cycle_state >= 0 && squad_status_data->details.life_cycle_state < 18;
+    is_valid = (unsigned char)(unsigned char)is_valid && ((short)squad_status_data->details.open_public_slot_count) >= 0
+        && ((short)squad_status_data->details.open_public_slot_count) < 17;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.open_private_slot_count >= 0 && squad_status_data->details.open_private_slot_count < 17;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.current_public_players >= 0 && squad_status_data->details.current_public_players < 17;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.current_private_players >= 0 && squad_status_data->details.current_private_players < 17;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.network_game_type >= 0 && squad_status_data->details.network_game_type < 4;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.game_timer_type >= 0 && squad_status_data->details.game_timer_type < 3;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.game_timer_seconds >= 0;
     is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.player_count >= 0 && squad_status_data->details.player_count < 17;
-    is_valid = (unsigned char)(unsigned char)is_valid && (squad_status_data->details.occupied_team_mask & 0xffffff00) == 0;
+    is_valid = (unsigned char)(unsigned char)is_valid && (squad_status_data->details.valid_team_mask & 0xffffff00) == 0;
     return (unsigned char)is_valid &&
-        (squad_status_data->details.campaign_difficulty == -1
-            || (squad_status_data->details.campaign_difficulty >= 0 && squad_status_data->details.campaign_difficulty < 4));
+        (squad_status_data->details.campaign_difficulty_level == -1
+            || (squad_status_data->details.campaign_difficulty_level >= 0 && squad_status_data->details.campaign_difficulty_level < 4));
   }
   else if (squad_status_data->state == 2) {
     return (unsigned char)is_valid &&
@@ -751,34 +751,34 @@ __assume(packet != 0);
     {
         packet->write_integer("session-class", status_data->details.session_class, 2);
         packet->write_integer("session-type", status_data->details.session_type, 2);
-        packet->write_integer("privacy-mode", status_data->details.join_mode, 2);
+        packet->write_integer("privacy-mode", status_data->details.session_privacy_mode, 2);
         char session_name[32];
         wchar_string_to_utf8_string(status_data->details.session_name, session_name, 32, 0);
         packet->write_string("session-name", session_name, 32);
-        packet->write_integer("life-cycle-state", status_data->details.sort_priority, 5);
+        packet->write_integer("life-cycle-state", status_data->details.life_cycle_state, 5);
         packet->write_raw_data("session-id", &status_data->details.session_id, 64);
         packet->write_raw_data("session-key", &status_data->details.session_key, 128);
         packet->write_raw_data("host-address", &status_data->details.secure_address, 288);
-        packet->write_integer("public-slots", ((short)status_data->details.slot_count_a), 5);
-        packet->write_integer("private-slots", status_data->details.slot_count_b, 5);
-        packet->write_integer("public-players", status_data->details.slot_count_c, 5);
-        packet->write_integer("private-players", status_data->details.slot_count_d, 5);
-        packet->write_string("playlist-name", status_data->details.hopper_name, 16);
-        packet->write_integer("game-mode", status_data->details.kind + 1, 3);
-        packet->write_integer("game-state", ((short)status_data->details.variant), 3);
-        packet->write_integer("network-game-type", status_data->details.start_mode, 2);
-        packet->write_integer("connection-quality", status_data->details.average_rating, 3);
+        packet->write_integer("public-slots", ((short)status_data->details.open_public_slot_count), 5);
+        packet->write_integer("private-slots", status_data->details.open_private_slot_count, 5);
+        packet->write_integer("public-players", status_data->details.current_public_players, 5);
+        packet->write_integer("private-players", status_data->details.current_private_players, 5);
+        packet->write_string("playlist-name", status_data->details.playlist_name, 16);
+        packet->write_integer("game-mode", status_data->details.game_mode + 1, 3);
+        packet->write_integer("game-state", ((short)status_data->details.game_state), 3);
+        packet->write_integer("network-game-type", status_data->details.network_game_type, 2);
+        packet->write_integer("connection-quality", status_data->details.connection_quality, 3);
         packet->write_integer("game-engine-type", status_data->details.game_engine_type, 4);
-        packet->write_string_wchar("game-engine-variant-name", ((unsigned short *)status_data->details.game_variant_name), 16);
+        packet->write_string_wchar("game-engine-variant-name", ((unsigned short *)status_data->details.game_engine_variant_name), 16);
         packet->write_integer("campaign-id", status_data->details.campaign_id, 32);
-        packet->write_integer("campaign-difficulty-level", status_data->details.campaign_difficulty + 1, 3);
+        packet->write_integer("campaign-difficulty-level", status_data->details.campaign_difficulty_level + 1, 3);
         packet->write_integer("map-id", status_data->details.map_id, 32);
         packet->write_string_wchar("map-variant-name", ((unsigned short *)status_data->details.map_variant_name), 16);
-        packet->write_string_wchar("saved-film-name", ((unsigned short *)status_data->details.film_name), 16);
+        packet->write_string_wchar("saved-film-name", ((unsigned short *)status_data->details.saved_film_name), 16);
         packet->write_bool("game-has-teams", status_data->details.game_has_teams);
         packet->write_integer("game-team-count", status_data->details.game_team_count, 5);
         packet->write_integer("target-score", ((unsigned short)status_data->details.target_score), 16);
-        packet->write_integer("current-score", ((unsigned short)status_data->details.best_player_score), 16);
+        packet->write_integer("current-score", ((unsigned short)status_data->details.current_score), 16);
         packet->write_integer("player-count", status_data->details.player_count, 5);
         long player_encoded_count = status_data->details.player_count;
         packet->write_integer("player-encoded-count", player_encoded_count, 5);
@@ -815,16 +815,16 @@ __assume(packet != 0);
                 player_configuration_host_encode(packet, fake_host_configuration, _player_configuration_encoding_squad_status);
             }
         }
-        packet->write_integer("game-timer-type", status_data->details.timer_type, 2);
-        packet->write_integer("game-timer-seconds", status_data->details.timer_seconds, 32);
-        packet->write_integer("team-mask", status_data->details.occupied_team_mask, 8);
-        unsigned long team_encoded_mask = status_data->details.occupied_team_mask;
+        packet->write_integer("game-timer-type", status_data->details.game_timer_type, 2);
+        packet->write_integer("game-timer-seconds", status_data->details.game_timer_seconds, 32);
+        packet->write_integer("team-mask", status_data->details.valid_team_mask, 8);
+        unsigned long team_encoded_mask = status_data->details.valid_team_mask;
         packet->write_integer("team-encoded-mask", team_encoded_mask, 8);
         for (long team_index = 0; team_index < 8; team_index++)
         {
             long team_bit = 1 << team_index;
             long score = 0;
-            if ((status_data->details.occupied_team_mask & team_bit) != 0)
+            if ((status_data->details.valid_team_mask & team_bit) != 0)
             {
                 score = status_data->details.team_scores[team_index];
             }
@@ -869,34 +869,34 @@ bool squad_status_decode(c_bitstream *packet, s_network_squad_status_data *statu
         char session_name[32] = {0};
         status_data->details.session_class = packet->read_integer("session-class", 2);
         status_data->details.session_type = packet->read_integer("session-type", 2);
-        status_data->details.join_mode = packet->read_integer("privacy-mode", 2);
+        status_data->details.session_privacy_mode = packet->read_integer("privacy-mode", 2);
         packet->read_string("session-name", session_name, 32);
         ::utf8_string_to_wchar_string((utf8 const *)(const unsigned char *)session_name,
             (wchar_t *)(((unsigned short *)status_data->details.session_name)), 32, (long *)(0));
-        status_data->details.sort_priority = (short)packet->read_integer("life-cycle-state", 5);
+        status_data->details.life_cycle_state = (short)packet->read_integer("life-cycle-state", 5);
         packet->read_raw_data("session-id", &status_data->details.session_id, 64);
         packet->read_raw_data("session-key", &status_data->details.session_key, 128);
         packet->read_raw_data("host-address", &status_data->details.secure_address, 288);
-        status_data->details.slot_count_a = (short)packet->read_integer("public-slots", 5);
-        status_data->details.slot_count_b = (short)packet->read_integer("private-slots", 5);
-        status_data->details.slot_count_c = (short)packet->read_integer("public-players", 5);
-        status_data->details.slot_count_d = (short)packet->read_integer("private-players", 5);
-        packet->read_string("playlist-name", status_data->details.hopper_name, 16);
-        status_data->details.kind = (short)(packet->read_integer("game-mode", 3) - 1);
-        status_data->details.variant = (short)packet->read_integer("game-state", 3);
-        status_data->details.start_mode = (short)packet->read_integer("network-game-type", 2);
-        status_data->details.average_rating = (short)packet->read_integer("connection-quality", 3);
+        status_data->details.open_public_slot_count = (short)packet->read_integer("public-slots", 5);
+        status_data->details.open_private_slot_count = (short)packet->read_integer("private-slots", 5);
+        status_data->details.current_public_players = (short)packet->read_integer("public-players", 5);
+        status_data->details.current_private_players = (short)packet->read_integer("private-players", 5);
+        packet->read_string("playlist-name", status_data->details.playlist_name, 16);
+        status_data->details.game_mode = (short)(packet->read_integer("game-mode", 3) - 1);
+        status_data->details.game_state = (short)packet->read_integer("game-state", 3);
+        status_data->details.network_game_type = (short)packet->read_integer("network-game-type", 2);
+        status_data->details.connection_quality = (short)packet->read_integer("connection-quality", 3);
         status_data->details.game_engine_type = packet->read_integer("game-engine-type", 4);
-        packet->read_string_wchar("game-engine-variant-name", ((unsigned short *)status_data->details.game_variant_name), 16);
+        packet->read_string_wchar("game-engine-variant-name", ((unsigned short *)status_data->details.game_engine_variant_name), 16);
         status_data->details.campaign_id = packet->read_integer("campaign-id", 32);
-        status_data->details.campaign_difficulty = packet->read_integer("campaign-difficulty-level", 3) - 1;
+        status_data->details.campaign_difficulty_level = packet->read_integer("campaign-difficulty-level", 3) - 1;
         status_data->details.map_id = packet->read_integer("map-id", 32);
         packet->read_string_wchar("map-variant-name", ((unsigned short *)status_data->details.map_variant_name), 16);
-        packet->read_string_wchar("saved-film-name", ((unsigned short *)status_data->details.film_name), 16);
+        packet->read_string_wchar("saved-film-name", ((unsigned short *)status_data->details.saved_film_name), 16);
         status_data->details.game_has_teams = packet->read_bool("game-has-teams");
         status_data->details.game_team_count = (short)packet->read_integer("game-team-count", 5);
         status_data->details.target_score = (unsigned short)network_game_definitions_read_score(packet, "target-score");
-        status_data->details.best_player_score = (unsigned short)network_game_definitions_read_score(packet, "current-score");
+        status_data->details.current_score = (unsigned short)network_game_definitions_read_score(packet, "current-score");
         status_data->details.player_count = (short)packet->read_integer("player-count", 5);
         success = success && status_data->details.player_count >= 0 && status_data->details.player_count <= 16;
         long player_encoded_count = packet->read_integer("player-encoded-count", 5);
@@ -918,9 +918,9 @@ bool squad_status_decode(c_bitstream *packet, s_network_squad_status_data *statu
                     _player_configuration_encoding_squad_status);
             }
         }
-        status_data->details.timer_type = packet->read_integer("game-timer-type", 2);
-        status_data->details.timer_seconds = packet->read_integer("game-timer-seconds", 32);
-        status_data->details.occupied_team_mask = packet->read_integer("team-mask", 8);
+        status_data->details.game_timer_type = packet->read_integer("game-timer-type", 2);
+        status_data->details.game_timer_seconds = packet->read_integer("game-timer-seconds", 32);
+        status_data->details.valid_team_mask = packet->read_integer("team-mask", 8);
         unsigned long team_encoded_mask = packet->read_integer("team-encoded-mask", 8);
         for (long team_index = 0; team_index < 8; team_index++)
         {
@@ -928,7 +928,7 @@ bool squad_status_decode(c_bitstream *packet, s_network_squad_status_data *statu
             if (team_encoded_mask & team_bit)
             {
                 long score = packet->read_integer("score", 32);
-                if (status_data->details.occupied_team_mask & team_bit)
+                if (status_data->details.valid_team_mask & team_bit)
                     status_data->details.team_scores[team_index] = score;
             }
         }

@@ -287,8 +287,8 @@ static __forceinline s_global_material_definition *projectile_global_get_materia
 {
     s_global_material_definition *result=0;
     if(material.m_index!=-1) {
-        if(material.m_index>=0 && material.m_index<((s_game_globals *)global_game_globals)->materials.count())
-            result=(s_global_material_definition *)((s_game_globals *)global_game_globals)->materials.address + material.m_index;
+        if(material.m_index>=0 && material.m_index<((s_game_globals *)global_game_globals)->global_materials.count())
+            result=(s_global_material_definition *)((s_game_globals *)global_game_globals)->global_materials.address + material.m_index;
     }
     return result;
 }
@@ -567,7 +567,7 @@ static __forceinline void projectile_supercombine_request(long index)
     s_projectile_supercombine_payload payload;
     payload.definition = projectile->definition_index;
     simulation_event_generate(_simulation_event_type_projectile_supercombine_request, 1, &projectile->parent, -1, sizeof(payload), &payload,
-        g_network_configuration.event_relevance[_simulation_event_type_projectile_supercombine_request].delay);
+        g_network_configuration.event_relevance[_simulation_event_type_projectile_supercombine_request].cancel_timer_milliseconds);
   }
 }
 // @address 0x358d70 ?projectile_check_for_supercombine@@YAXJ@Z
@@ -1219,8 +1219,8 @@ bool projectile_create_water_effects(long projectile_index, const real_point3d *
         }
 
         long effect_indices[7];
-        projectile_get_effects_by_projectile(projectile_index, &water_result.point, definition, _effect_type_overpenetrate,
-            global_game_globals->water_material_type, false, effect_indices);
+        projectile_get_effects_by_projectile(projectile_index, &water_result.position, definition, _effect_type_overpenetrate,
+            global_game_globals->global_water_material_type, false, effect_indices);
 
         for (long effect_index = 3; effect_index < 6; effect_index++) {
             long effect_definition_index = effect_indices[effect_index];
@@ -1228,7 +1228,7 @@ bool projectile_create_water_effects(long projectile_index, const real_point3d *
                 s_effect_creation_data creation_data;
                 s_effect_vector effect_vectors[7];
                 creation_data.m_flags.clear();
-                build_common_effect_vectors(&water_result.point, &projectile->forward, &water_result.normal, effect_vectors);
+                build_common_effect_vectors(&water_result.position, &projectile->forward, &water_result.normal, effect_vectors);
                 effect_creation_data_initialize(&creation_data);
                 creation_data.scale_a = 1.0f;
                 creation_data.scale_b = 0.0f;
@@ -1248,11 +1248,11 @@ bool projectile_create_water_effects(long projectile_index, const real_point3d *
             long sound_definition_index = effect_indices[sound_index];
             if (sound_definition_index != -1) {
                 if (!location_valid) {
-                    scenario_location_from_point(&location, &water_result.point);
+                    scenario_location_from_point(&location, &water_result.position);
                     location_valid = true;
                 }
                 s_projectile_sound_data sound_data;
-                sound_data.sound.position = water_result.point;
+                sound_data.sound.position = water_result.position;
                 projectiles_sound_rotation_from_forward(&sound_data.sound.rotation, &projectile->forward);
                 sound_data.location = location;
                 sound_data.sound.velocity = *global_zero_vector3d;
@@ -1556,7 +1556,7 @@ bool projectile_new(long object_index, object_placement_data *placement_data, bo
     tail->time_of_flight_ticks = 0;
     tail->damage_scale = 1.0f;
     float velocity_mult;
-    if (placement_data->player_index == -1)
+    if (placement_data->creator_player_index == -1)
         velocity_mult = projectile_definition_get_velocity_multiplier(datum->definition_index);
     else
         velocity_mult = 1.0f;
@@ -2210,7 +2210,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
                                         (const s_model_damage_info *)projectile_tag_block_element(
                                             &shield_definition->damage_info, 0, 256);
                                     shield_vitality = object->shield_vitality;
-                                    material = shield->shield_material_type;
+                                    material = shield->runtime_global_shield_material_type;
                                 }
                             }
                         }

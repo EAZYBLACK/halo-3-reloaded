@@ -101,29 +101,29 @@ struct s_bandwidth_host_preference_weights
 };
 struct s_bandwidth_configuration
 {
-    float trim_fraction;
-    long minimum_measurements;
-    long safety_margin;
-    long minimum_bandwidth;
-    long interval;
-    float ratio;
-    long dispute_threshold;
-    long dispute_margin;
-    long dispute_increment;
-    long host_migration_interval_campaign;
-    long host_migration_interval_matchmaking;
-    long host_migration_interval_group;
-    long host_migration_minimum_interval;
+    float bandwidth_outlier_discard_fraction;
+    long bandwidth_minimum_measurement_count;
+    long bandwidth_safety_margin_bps;
+    long bandwidth_minimum_known_good_bps;
+    long bandwidth_tracking_minimum_duration_msec;
+    float bandwidth_tracking_maximum_satiation;
+    long bandwidth_dispute_minimum_count;
+    long bandwidth_dispute_threshold_bps;
+    long bandwidth_dispute_increase_bps;
+    long host_speculative_migration_check_interval_msec;
+    long host_speculative_migration_check_interval_custom_msec;
+    long host_speculative_migration_check_interval_matchmaking_msec;
+    long host_speculative_migration_remigrate_interval_msec;
     long host_speculative_migration_required_lobby_peer_connectivity_difference;
-    long latency_tier_threshold;
-    long capacity_threshold;
-    long other_latency_tier_threshold;
-    long other_capacity_threshold;
-    unsigned char latency_scores[20];
+    long host_speculative_migration_required_match_host_rating_difference;
+    long host_speculative_migration_required_match_host_bandwidth_difference;
+    long host_speculative_migration_required_custom_host_rating_difference;
+    long host_speculative_migration_required_custom_host_bandwidth_difference;
+    unsigned char host_preference_latency_table[20];
     unsigned char player_count_scores[8];
-    s_bandwidth_host_preference_weights host_preference_weights[4];
-    long latency_tier_delta;
-    long quality_tier_delta;
+    s_bandwidth_host_preference_weights host_preferences[4];
+    long host_preference_connectivity_rankings_spread;
+    long host_preference_host_rankings_spread;
 };
 
 struct s_network_configuration_map_entry
@@ -319,7 +319,7 @@ struct s_network_configuration
     long minimum_election_send_interval_msec;
     long host_migration_on_channel_death;
     s_observer_configuration observer;
-    s_channel_configuration channel_configuration;
+    s_channel_configuration delivery;
     long packet_statistics_interval;
     long connection_sequence_rate;
     long connection_ancient_packet_threshold;
@@ -428,16 +428,16 @@ typedef char network_configuration_bandwidth_size[(sizeof(s_bandwidth_configurat
 typedef char network_configuration_bandwidth_offset[(offsetof(s_network_configuration, bandwidth) == 0x0c) ? 1 : -1];
 typedef char network_configuration_flip_offset[(offsetof(s_network_configuration, event_relevance)
     + _simulation_event_type_vehicle_flip * sizeof(s_simulation_event_configuration)
-    + offsetof(s_simulation_event_configuration, delay_msec) == 0x608) ? 1 : -1];
+    + offsetof(s_simulation_event_configuration, cancel_timer_milliseconds) == 0x608) ? 1 : -1];
 typedef char network_configuration_device_offset[(offsetof(s_network_configuration, event_relevance)
     + _simulation_event_type_device_touch * sizeof(s_simulation_event_configuration)
-    + offsetof(s_simulation_event_configuration, delay_msec) == 0x630) ? 1 : -1];
+    + offsetof(s_simulation_event_configuration, cancel_timer_milliseconds) == 0x630) ? 1 : -1];
 typedef char network_configuration_enter_vehicle_offset[(offsetof(s_network_configuration, event_relevance)
     + _simulation_event_type_unit_enter_vehicle * sizeof(s_simulation_event_configuration)
-    + offsetof(s_simulation_event_configuration, delay_msec) == 0x680) ? 1 : -1];
+    + offsetof(s_simulation_event_configuration, cancel_timer_milliseconds) == 0x680) ? 1 : -1];
 typedef char network_configuration_pickup_equipment_offset[(offsetof(s_network_configuration, event_relevance)
     + _simulation_event_type_unit_equipment_pickup * sizeof(s_simulation_event_configuration)
-    + offsetof(s_simulation_event_configuration, delay_msec) == 0x6d0) ? 1 : -1];
+    + offsetof(s_simulation_event_configuration, cancel_timer_milliseconds) == 0x6d0) ? 1 : -1];
 typedef char network_configuration_capacity_offset[(offsetof(s_network_configuration, player_capacity_bandwidth_thresholds) == 0x1d0) ? 1 : -1];
 typedef char network_configuration_join_offset[(offsetof(s_network_configuration, squad_join_timeout) == 0x240) ? 1 : -1];
 typedef char network_configuration_qos_scale_offset[(offsetof(s_network_configuration, qos_quality_scale) == 0x3d0) ? 1 : -1];
@@ -445,7 +445,7 @@ typedef char network_configuration_controller_idle_timeout_offset[(offsetof(s_ne
 typedef char network_configuration_peer_abort_offset[(offsetof(s_network_configuration, peer_join_abort_check_interval) == 0xe08) ? 1 : -1];
 typedef char network_configuration_timesync_offset[(offsetof(s_network_configuration, time_synchronization_interval_a) == 0xe44) ? 1 : -1];
 typedef char network_configuration_anticheating_offset[(offsetof(s_network_configuration, observer.disable_bad_client_anticheating) == 0x10c0) ? 1 : -1];
-typedef char network_configuration_player_bandwidth_offset[(offsetof(s_network_configuration, observer.bandwidth_per_player) == 0x1018) ? 1 : -1];
+typedef char network_configuration_player_bandwidth_offset[(offsetof(s_network_configuration, observer.stream_synchronous_host_minimum_upstream_bandwidth_bps) == 0x1018) ? 1 : -1];
 typedef char network_configuration_entity_size[(sizeof(s_simulation_entity_configuration) == 0x4c) ? 1 : -1];
 typedef char network_configuration_leaderboard_retry_offset[(offsetof(s_network_configuration, leaderboard_query_failure_count) == 0x374) ? 1 : -1];
 typedef char network_configuration_leaderboard_refresh_offset[(offsetof(s_network_configuration, leaderboard_refresh_msec) == 0x380) ? 1 : -1];
@@ -470,25 +470,25 @@ typedef char network_configuration_loading_countdown_offset[(offsetof(s_network_
 
 typedef char network_configuration_weapon_fire_delay_offset[(offsetof(s_network_configuration, event_relevance)
     + _simulation_event_type_weapon_fire * sizeof(s_simulation_event_configuration)
-    + offsetof(s_simulation_event_configuration, delay_msec) == 0x57c) ? 1 : -1];
+    + offsetof(s_simulation_event_configuration, cancel_timer_milliseconds) == 0x57c) ? 1 : -1];
 typedef char network_configuration_pickup_weapon_delay_offset[(offsetof(s_network_configuration, event_relevance)
     + _simulation_event_type_weapon_pickup * sizeof(s_simulation_event_configuration)
-    + offsetof(s_simulation_event_configuration, delay_msec) == 0x5cc) ? 1 : -1];
+    + offsetof(s_simulation_event_configuration, cancel_timer_milliseconds) == 0x5cc) ? 1 : -1];
 typedef char network_configuration_drop_weapon_delay_offset[(offsetof(s_network_configuration, event_relevance)
     + _simulation_event_type_weapon_drop * sizeof(s_simulation_event_configuration)
-    + offsetof(s_simulation_event_configuration, delay_msec) == 0x5f4) ? 1 : -1];
+    + offsetof(s_simulation_event_configuration, cancel_timer_milliseconds) == 0x5f4) ? 1 : -1];
 typedef char network_configuration_grenade_release_delay_offset[(offsetof(s_network_configuration, event_relevance)
     + _simulation_event_type_unit_throw_release * sizeof(s_simulation_event_configuration)
-    + offsetof(s_simulation_event_configuration, delay_msec) == 0x644) ? 1 : -1];
+    + offsetof(s_simulation_event_configuration, cancel_timer_milliseconds) == 0x644) ? 1 : -1];
 typedef char network_configuration_melee_damage_delay_offset[(offsetof(s_network_configuration, event_relevance)
     + _simulation_event_type_unit_melee_damage * sizeof(s_simulation_event_configuration)
-    + offsetof(s_simulation_event_configuration, delay_msec) == 0x658) ? 1 : -1];
+    + offsetof(s_simulation_event_configuration, cancel_timer_milliseconds) == 0x658) ? 1 : -1];
 typedef char network_configuration_melee_clang_delay_offset[(offsetof(s_network_configuration, event_relevance)
     + _simulation_event_type_unit_melee_clang * sizeof(s_simulation_event_configuration)
-    + offsetof(s_simulation_event_configuration, delay_msec) == 0x66c) ? 1 : -1];
+    + offsetof(s_simulation_event_configuration, cancel_timer_milliseconds) == 0x66c) ? 1 : -1];
 typedef char network_configuration_player_respawn_delay_offset[(offsetof(s_network_configuration, event_relevance)
     + _simulation_event_type_player_respawn_request * sizeof(s_simulation_event_configuration)
-    + offsetof(s_simulation_event_configuration, delay_msec) == 0x6a8) ? 1 : -1];
+    + offsetof(s_simulation_event_configuration, cancel_timer_milliseconds) == 0x6a8) ? 1 : -1];
 
 typedef char network_configuration_skill_thresholds_offset[(offsetof(s_network_configuration, skill_level_experience_thresholds) == 0x133c) ? 1 : -1];
 typedef char network_configuration_rank_grades_offset[(offsetof(s_network_configuration, rank_grade_thresholds) == 0x1404) ? 1 : -1];
@@ -515,7 +515,7 @@ typedef char network_configuration_simulation_join_active_fraction_offset[
 typedef char network_configuration_observer_undesired_connection_drained_timeout_offset[
     (offsetof(s_network_configuration, observer.minimum_undesired_connection_timeout_msec) == 0xf08) ? 1 : -1];
 typedef char network_configuration_observer_undesired_connection_timeout_offset[
-    (offsetof(s_network_configuration, observer.undesired_connection_timeout) == 0xf0c) ? 1 : -1];
+    (offsetof(s_network_configuration, observer.maximum_undesired_connection_timeout_msec) == 0xf0c) ? 1 : -1];
 typedef char network_configuration_observer_simulation_packet_rate_offset[
     (offsetof(s_network_configuration, observer.voice_maximum_packet_rate) == 0xf70) ? 1 : -1];
 typedef char network_configuration_voice_receive_fast_acknowledge_time_offset[
@@ -596,8 +596,8 @@ typedef char network_configuration_observer_client_badness_rating_threshold_offs
 typedef char network_configuration_bad_bandwidth_throughput_threshold_offset[
     (offsetof(s_network_configuration, observer.bad_bandwidth_throughput_threshold) == 0x10bc) ? 1 : -1];
 typedef char network_configuration_observer_disable_disconnection_badness_offset[
-    (offsetof(s_network_configuration, observer.disable_disconnection_badness) == 0x10c1) ? 1 : -1];
-typedef char network_configuration_observer_ignore_badness_offset[(offsetof(s_network_configuration, observer.ignore_badness) == 0x10c2) ? 1 : -1];
+    (offsetof(s_network_configuration, observer.disable_bad_connectivity_anticheating) == 0x10c1) ? 1 : -1];
+typedef char network_configuration_observer_disable_bad_bandwidth_anticheating_offset[(offsetof(s_network_configuration, observer.disable_bad_bandwidth_anticheating) == 0x10c2) ? 1 : -1];
 typedef char network_configuration_stream_wants_more_allocation_fudge_factor_offset[
     (offsetof(s_network_configuration, observer.stream_wants_more_allocation_fudge_factor) == 0x10d8) ? 1 : -1];
 typedef char network_configuration_stream_wants_more_allocation_fudge_factor_small_offset[
@@ -610,67 +610,67 @@ typedef char network_configuration_required_file_invalidation_check_interval_mse
     (offsetof(s_network_configuration, required_file_invalidation_check_interval_msec) == 0x4) ? 1 : -1];
 typedef char network_configuration_required_file_download_retry_interval_msec_offset[
     (offsetof(s_network_configuration, required_file_download_retry_interval_msec) == 0x8) ? 1 : -1];
-typedef char network_configuration_trim_fraction_offset[(offsetof(s_network_configuration, bandwidth.trim_fraction) == 0xc) ? 1 : -1];
-typedef char network_configuration_minimum_measurements_offset[(offsetof(s_network_configuration, bandwidth.minimum_measurements) == 0x10) ? 1 : -1];
-typedef char network_configuration_safety_margin_offset[(offsetof(s_network_configuration, bandwidth.safety_margin) == 0x14) ? 1 : -1];
-typedef char network_configuration_minimum_bandwidth_offset[(offsetof(s_network_configuration, bandwidth.minimum_bandwidth) == 0x18) ? 1 : -1];
-typedef char network_configuration_interval_offset[(offsetof(s_network_configuration, bandwidth.interval) == 0x1c) ? 1 : -1];
-typedef char network_configuration_ratio_offset[(offsetof(s_network_configuration, bandwidth.ratio) == 0x20) ? 1 : -1];
-typedef char network_configuration_dispute_threshold_offset[(offsetof(s_network_configuration, bandwidth.dispute_threshold) == 0x24) ? 1 : -1];
-typedef char network_configuration_dispute_margin_offset[(offsetof(s_network_configuration, bandwidth.dispute_margin) == 0x28) ? 1 : -1];
-typedef char network_configuration_dispute_increment_offset[(offsetof(s_network_configuration, bandwidth.dispute_increment) == 0x2c) ? 1 : -1];
+typedef char network_configuration_bandwidth_outlier_discard_fraction_offset[(offsetof(s_network_configuration, bandwidth.bandwidth_outlier_discard_fraction) == 0xc) ? 1 : -1];
+typedef char network_configuration_bandwidth_minimum_measurement_count_offset[(offsetof(s_network_configuration, bandwidth.bandwidth_minimum_measurement_count) == 0x10) ? 1 : -1];
+typedef char network_configuration_bandwidth_safety_margin_bps_offset[(offsetof(s_network_configuration, bandwidth.bandwidth_safety_margin_bps) == 0x14) ? 1 : -1];
+typedef char network_configuration_bandwidth_minimum_known_good_bps_offset[(offsetof(s_network_configuration, bandwidth.bandwidth_minimum_known_good_bps) == 0x18) ? 1 : -1];
+typedef char network_configuration_bandwidth_tracking_minimum_duration_msec_offset[(offsetof(s_network_configuration, bandwidth.bandwidth_tracking_minimum_duration_msec) == 0x1c) ? 1 : -1];
+typedef char network_configuration_bandwidth_tracking_maximum_satiation_offset[(offsetof(s_network_configuration, bandwidth.bandwidth_tracking_maximum_satiation) == 0x20) ? 1 : -1];
+typedef char network_configuration_bandwidth_dispute_minimum_count_offset[(offsetof(s_network_configuration, bandwidth.bandwidth_dispute_minimum_count) == 0x24) ? 1 : -1];
+typedef char network_configuration_bandwidth_dispute_threshold_bps_offset[(offsetof(s_network_configuration, bandwidth.bandwidth_dispute_threshold_bps) == 0x28) ? 1 : -1];
+typedef char network_configuration_bandwidth_dispute_increase_bps_offset[(offsetof(s_network_configuration, bandwidth.bandwidth_dispute_increase_bps) == 0x2c) ? 1 : -1];
 typedef char network_configuration_host_speculative_migration_required_lobby_peer_connectivity_difference_offset[
     (offsetof(s_network_configuration, bandwidth.host_speculative_migration_required_lobby_peer_connectivity_difference) == 0x40) ? 1 : -1];
 typedef char network_configuration_host_preference_connectivity_offset[(offsetof(s_network_configuration, bandwidth)
-    + offsetof(s_bandwidth_configuration, host_preference_weights)
+    + offsetof(s_bandwidth_configuration, host_preferences)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
     + offsetof(s_bandwidth_host_preference_weights, connectivity) == 0x10c) ? 1 : -1];
 typedef char network_configuration_host_preference_local_host_offset[(offsetof(s_network_configuration, bandwidth)
-    + offsetof(s_bandwidth_configuration, host_preference_weights)
+    + offsetof(s_bandwidth_configuration, host_preferences)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
     + offsetof(s_bandwidth_host_preference_weights, host_bonus) == 0x110) ? 1 : -1];
 typedef char network_configuration_host_preference_peer_capacity_offset[(offsetof(s_network_configuration, bandwidth)
-    + offsetof(s_bandwidth_configuration, host_preference_weights)
+    + offsetof(s_bandwidth_configuration, host_preferences)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
     + offsetof(s_bandwidth_host_preference_weights, desired_hostable_peers_multiplier) == 0x114) ? 1 : -1];
 typedef char network_configuration_host_preference_machine_capacity_offset[(offsetof(s_network_configuration, bandwidth)
-    + offsetof(s_bandwidth_configuration, host_preference_weights)
+    + offsetof(s_bandwidth_configuration, host_preferences)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
     + offsetof(s_bandwidth_host_preference_weights, maximum_hostable_peers_multiplier) == 0x118) ? 1 : -1];
 typedef char network_configuration_host_preference_player_capacity_offset[(offsetof(s_network_configuration, bandwidth)
-    + offsetof(s_bandwidth_configuration, host_preference_weights)
+    + offsetof(s_bandwidth_configuration, host_preferences)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
     + offsetof(s_bandwidth_host_preference_weights, unbounded_hostable_peers_multiplier) == 0x11c) ? 1 : -1];
 typedef char network_configuration_host_preference_latency_offset[(offsetof(s_network_configuration, bandwidth)
-    + offsetof(s_bandwidth_configuration, host_preference_weights)
+    + offsetof(s_bandwidth_configuration, host_preferences)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
     + offsetof(s_bandwidth_host_preference_weights, latency) == 0x120) ? 1 : -1];
 typedef char network_configuration_host_preference_gamestate_offset[(offsetof(s_network_configuration, bandwidth)
-    + offsetof(s_bandwidth_configuration, host_preference_weights)
+    + offsetof(s_bandwidth_configuration, host_preferences)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
     + offsetof(s_bandwidth_host_preference_weights, gamestate) == 0x124) ? 1 : -1];
 typedef char network_configuration_host_preference_open_nat_offset[(offsetof(s_network_configuration, bandwidth)
-    + offsetof(s_bandwidth_configuration, host_preference_weights)
+    + offsetof(s_bandwidth_configuration, host_preferences)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
     + offsetof(s_bandwidth_host_preference_weights, open_nat) == 0x128) ? 1 : -1];
 typedef char network_configuration_host_preference_flagged_offset[(offsetof(s_network_configuration, bandwidth)
-    + offsetof(s_bandwidth_configuration, host_preference_weights)
+    + offsetof(s_bandwidth_configuration, host_preferences)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
     + offsetof(s_bandwidth_host_preference_weights, hard_drive_bonus) == 0x12c) ? 1 : -1];
 typedef char network_configuration_host_preference_player_count_offset[(offsetof(s_network_configuration, bandwidth)
-    + offsetof(s_bandwidth_configuration, host_preference_weights)
+    + offsetof(s_bandwidth_configuration, host_preferences)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
     + offsetof(s_bandwidth_host_preference_weights, local_user_table_multiplier) == 0x130) ? 1 : -1];
 typedef char network_configuration_host_preference_quality_tier_offset[(offsetof(s_network_configuration, bandwidth)
-    + offsetof(s_bandwidth_configuration, host_preference_weights)
+    + offsetof(s_bandwidth_configuration, host_preferences)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
     + offsetof(s_bandwidth_host_preference_weights, host_rating_multiplier) == 0x134) ? 1 : -1];
 typedef char network_configuration_host_preference_latency_tier_offset[(offsetof(s_network_configuration, bandwidth)
-    + offsetof(s_bandwidth_configuration, host_preference_weights)
+    + offsetof(s_bandwidth_configuration, host_preferences)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
     + offsetof(s_bandwidth_host_preference_weights, connectivity_rating_multiplier) == 0x138) ? 1 : -1];
 typedef char network_configuration_host_preference_bandwidth_capacity_offset[(offsetof(s_network_configuration, bandwidth)
-    + offsetof(s_bandwidth_configuration, host_preference_weights)
+    + offsetof(s_bandwidth_configuration, host_preferences)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
     + offsetof(s_bandwidth_host_preference_weights, synchronous_hostable_peers_multiplier) == 0x13c) ? 1 : -1];
 typedef char network_configuration_minimum_bandwidth_bps_offset[(offsetof(s_network_configuration, minimum_bandwidth_bps) == 0x234) ? 1 : -1];
@@ -732,13 +732,13 @@ typedef char network_configuration_election_message_interval_offset[(offsetof(s_
 typedef char network_configuration_minimum_election_send_interval_msec_offset[
     (offsetof(s_network_configuration, minimum_election_send_interval_msec) == 0xe4c) ? 1 : -1];
 typedef char network_configuration_channel_connect_packet_interval_offset[
-    (offsetof(s_network_configuration, channel_configuration.connect_packet_interval) == 0x126c) ? 1 : -1];
+    (offsetof(s_network_configuration, delivery.connect_packet_interval) == 0x126c) ? 1 : -1];
 typedef char network_configuration_channel_connect_packet_count_offset[
-    (offsetof(s_network_configuration, channel_configuration.connect_packet_count) == 0x1270) ? 1 : -1];
+    (offsetof(s_network_configuration, delivery.connect_packet_count) == 0x1270) ? 1 : -1];
 typedef char network_configuration_channel_connect_timeout_offset[
-    (offsetof(s_network_configuration, channel_configuration.connect_timeout) == 0x1274) ? 1 : -1];
+    (offsetof(s_network_configuration, delivery.connect_timeout) == 0x1274) ? 1 : -1];
 typedef char network_configuration_channel_establishment_timeout_offset[
-    (offsetof(s_network_configuration, channel_configuration.establishment_timeout) == 0x1278) ? 1 : -1];
+    (offsetof(s_network_configuration, delivery.establishment_timeout) == 0x1278) ? 1 : -1];
 typedef char network_configuration_packet_statistics_interval_offset[(offsetof(s_network_configuration, packet_statistics_interval) == 0x127c) ? 1 : -1];
 typedef char network_configuration_latency_average_gain_bits_offset[(offsetof(s_network_configuration, latency_average_gain_bits) == 0x1290) ? 1 : -1];
 typedef char network_configuration_latency_deviation_shift_offset[(offsetof(s_network_configuration, latency_deviation_shift) == 0x1294) ? 1 : -1];

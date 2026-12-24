@@ -125,9 +125,9 @@ unsigned long point_physics_update(long, const point_physics_definition *definit
             else if (collision.type == 1)
                 SET_BIT(result, 2, true);
             component_vectors_from_normal3d(in_point, &collision.plane.normal, &parallel, &perpendicular);
-            in_point->i = (1.0f - definition->surface_friction) * perpendicular.i - definition->elasticity * parallel.i;
-            in_point->j = (1.0f - definition->surface_friction) * perpendicular.j - definition->elasticity * parallel.j;
-            in_point->k = (1.0f - definition->surface_friction) * perpendicular.k - definition->elasticity * parallel.k;
+            in_point->i = (1.0f - definition->contact_friction) * perpendicular.i - definition->elasticity * parallel.i;
+            in_point->j = (1.0f - definition->contact_friction) * perpendicular.j - definition->elasticity * parallel.j;
+            in_point->k = (1.0f - definition->contact_friction) * perpendicular.k - definition->elasticity * parallel.k;
             if (collision.location.cluster_reference.bsp_index != -1)
                 *location = collision.location;
             scale = scale - collision.fraction * scale;

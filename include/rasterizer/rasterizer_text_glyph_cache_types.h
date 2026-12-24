@@ -28,13 +28,13 @@ struct s_hardware_character_cache_globals
     bool initialized;
     long read_index;
     long write_index;
-    long cursor_x;
-    long cursor_y;
+    long x0;
+    long y0;
     long maximum_character_height;
     bitmap_data *bitmap;
     long handle;
-    float texture_scale_x;
     float one_over_bitmap_width;
+    float one_over_bitmap_height;
     char map[1024];
     s_hardware_character entries[512];
 };

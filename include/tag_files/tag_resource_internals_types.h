@@ -12,9 +12,9 @@ class c_tag_interop_verifier;
 
 struct s_tag_resource_fixup_setup
 {
-    c_basic_buffer<void> data_to_fixup;
-    c_basic_buffer<void> cache_data;
-    c_wrapped_array<const s_tag_resource_fixup_location> fixups;
+    c_basic_buffer<void> control_data;
+    c_basic_buffer<void> cache_data_start;
+    c_wrapped_array<const s_tag_resource_fixup_location> control_data_fixups;
 };
 
 enum e_tag_resource_fixup_type

@@ -255,19 +255,19 @@ extern "C" bool fonts_begin_loading(bool block)
 {
     char name[256];
     get_font_master_filename((e_language)g_font_globals.language, name, sizeof(name));
-    font_load(&g_font_globals.file, -1, name, block);
+    font_load(&g_font_globals.package_loading_state, -1, name, block);
     return true;
 }
 
 // @address 0x1b0910 fonts_close
 extern "C" void fonts_close(void)
 {
-    font_block_until_load_completes(&g_font_globals.file);
-    if (g_font_globals.file.open)
-        file_close(&g_font_globals.file.reference);
-    memset(&g_font_globals.file, 0, sizeof(g_font_globals.file));
-    memset(&g_font_globals.file, 0, sizeof(g_font_globals.file));
-    g_font_globals.package = 0;
+    font_block_until_load_completes(&g_font_globals.package_loading_state);
+    if (g_font_globals.package_loading_state.open)
+        file_close(&g_font_globals.package_loading_state.reference);
+    memset(&g_font_globals.package_loading_state, 0, sizeof(g_font_globals.package_loading_state));
+    memset(&g_font_globals.package_loading_state, 0, sizeof(g_font_globals.package_loading_state));
+    g_font_globals.package_file_header = 0;
 }
 // @address 0x1b0290 font_reload
 extern "C" void font_reload(void)
@@ -288,8 +288,8 @@ extern "C" void font_reload(void)
 // @address 0x1b0980 font_loading_idle
 extern "C" void font_loading_idle(void)
 {
-    bool failed = g_font_globals.has_failed;
-    if (g_font_globals.file.finished.peek() != 0 && g_font_globals.file.failed.peek() != 0 && !failed)
+    bool failed = g_font_globals.fonts_unavailable;
+    if (g_font_globals.package_loading_state.finished.peek() != 0 && g_font_globals.package_loading_state.failed.peek() != 0 && !failed)
         failed = true;
     if (failed) {
         if (g_font_globals.cached_to_hard_drive) {
@@ -299,12 +299,12 @@ extern "C" void font_loading_idle(void)
             }
             g_font_globals.cached_to_hard_drive = false;
         }
-        if (g_font_globals.failure_count >= 3) {
-            if (!g_font_globals.has_failed)
-                g_font_globals.has_failed = true;
+        if (g_font_globals.failure_retry_count >= 3) {
+            if (!g_font_globals.fonts_unavailable)
+                g_font_globals.fonts_unavailable = true;
             main_halt_and_display_errors();
         }
-        g_font_globals.failure_count++;
+        g_font_globals.failure_retry_count++;
         font_reload();
     }
 }
@@ -337,7 +337,7 @@ long c_font_cache::character_data_get_hardware_block_index(e_character_data_inde
     long result = -1;
     if (character_data_index != -1 && !g_font_globals.emergency_mode) {
         s_lruv_cache *cache = g_font_cache_globals->character_cache;
-        s_lruv_block *block = datum_get<s_lruv_block>((s_data_array *)cache->header.block_data, character_data_index);
+        s_lruv_block *block = datum_get<s_lruv_block>((s_data_array *)cache->blocks.block_data, character_data_index);
         result = ((font_cache_character_data *)(g_font_cache_globals->character_base_address + (block->page_index << cache->page_size_bits)))->hardware_block_index;
     }
     return result;
@@ -347,7 +347,7 @@ void c_font_cache::character_data_set_hardware_block_index(e_character_data_inde
 {
     if (character_data_index != -1 && !g_font_globals.emergency_mode) {
         s_lruv_cache *cache = g_font_cache_globals->character_cache;
-        s_lruv_block *block = datum_get<s_lruv_block>((s_data_array *)cache->header.block_data, character_data_index);
+        s_lruv_block *block = datum_get<s_lruv_block>((s_data_array *)cache->blocks.block_data, character_data_index);
         ((font_cache_character_data *)(g_font_cache_globals->character_base_address + (block->page_index << cache->page_size_bits)))->hardware_block_index =
             hardware_block_index;
     }
@@ -359,7 +359,7 @@ void c_font_cache::character_data_touch(e_character_data_index handle_enum)
     if (handle != -1 && !g_font_globals.emergency_mode) {
         s_font_cache_globals *globals = g_font_cache_globals;
         s_lruv_cache *cache = globals->character_cache;
-        s_lruv_block *block = datum_get<s_lruv_block>((s_data_array *)cache->header.block_data, handle);
+        s_lruv_block *block = datum_get<s_lruv_block>((s_data_array *)cache->blocks.block_data, handle);
         ((font_cache_character_data *)(globals->character_base_address + (block->page_index << cache->page_size_bits)))->last_used_time = globals->time;
         lruv_block_touch(globals->character_cache, handle);
     }
@@ -387,7 +387,7 @@ extern "C" unsigned char font_cache_pixel_block_is_locked(unsigned long handle)
 {
     s_font_cache_globals *globals = g_font_cache_globals;
     s_lruv_cache *cache = globals->character_cache;
-    s_lruv_block *block = datum_get<s_lruv_block>((s_data_array *)cache->header.block_data, handle);
+    s_lruv_block *block = datum_get<s_lruv_block>((s_data_array *)cache->blocks.block_data, handle);
     long value = ((font_cache_character_data *)(globals->character_base_address + (block->page_index << cache->page_size_bits)))->last_used_time;
     return (unsigned char)((globals->time - value) > 1 ? 0 : 1);
 }
@@ -421,7 +421,7 @@ s_hardware_character_cache_globals g_rasterizer_text_glyph_cache =
 void character_data_detach(c_font_cache *font_cache, e_character_data_index character_data_index)
 {
     s_lruv_cache *cache = g_font_cache_globals->character_cache;
-    s_lruv_block *block = datum_get<s_lruv_block>((s_data_array *)cache->header.block_data, character_data_index);
+    s_lruv_block *block = datum_get<s_lruv_block>((s_data_array *)cache->blocks.block_data, character_data_index);
     char *pixel = g_font_cache_globals->character_base_address + (block->page_index << cache->page_size_bits);
     long handle = ((font_cache_character_data *)pixel)->hardware_block_index;
     if (handle != -1 && g_rasterizer_text_glyph_cache.entries[handle].key != 0xffffffff)
@@ -448,7 +448,7 @@ enum e_character_data_index character_data_allocate(class c_font_cache *font_cac
         result = allocated;
         if (allocated != -1) {
             s_lruv_cache *cache = g_font_cache_globals->character_cache;
-            s_lruv_block *block = datum_get<s_lruv_block>((s_data_array *)cache->header.block_data, allocated);
+            s_lruv_block *block = datum_get<s_lruv_block>((s_data_array *)cache->blocks.block_data, allocated);
             char *pixel = g_font_cache_globals->character_base_address + (block->page_index << cache->page_size_bits);
             long flags = g_font_cache_globals->time;
             memset(pixel + sizeof(short), 0, sizeof(font_cache_character_data) - sizeof(short));
@@ -475,7 +475,7 @@ static __forceinline bool font_cache_pixel_block_current(long block_index)
 {
     s_font_cache_globals *globals = g_font_cache_globals;
     s_lruv_cache *cache = globals->character_cache;
-    s_lruv_block *block = datum_get<s_lruv_block>((s_data_array *)cache->header.block_data, block_index);
+    s_lruv_block *block = datum_get<s_lruv_block>((s_data_array *)cache->blocks.block_data, block_index);
     long age = ((font_cache_character_data *)(globals->character_base_address + (block->page_index << cache->page_size_bits)))->last_used_time;
     return (globals->time - age) > 1 ? false : true;
 }
@@ -493,7 +493,7 @@ extern "C" void font_cache_flush(void)
         font_cache_idle();
         s_data_iterator block_iterator;
         long block_index;
-        data_iterator_begin(&block_iterator, (s_data_array *)g_font_cache_globals->character_cache->header.block_data);
+        data_iterator_begin(&block_iterator, (s_data_array *)g_font_cache_globals->character_cache->blocks.block_data);
         data_iterator_next(&block_iterator);
         block_index = block_iterator.index;
         while (block_index != -1) {
@@ -541,8 +541,8 @@ extern "C" void font_cache_initialize_channels(void)
 static __forceinline bool font_cache_get_file_handle(void **file)
 {
     bool result = false;
-    if (g_font_globals.file.open != 0) {
-        void *handle = g_font_globals.file.reference.handle;
+    if (g_font_globals.package_loading_state.open != 0) {
+        void *handle = g_font_globals.package_loading_state.reference.handle;
         *file = handle;
         result = handle != 0;
     }
@@ -656,7 +656,7 @@ extern "C" long font_cache_try_and_get_page(long key, unsigned long flags, long 
     s_font_cache_channel *selected = 0;
     unsigned char block = flags & 1;
     long result;
-    if (g_font_globals.package && key >= 0 && key < g_font_globals.package->package_table_count) {
+    if (g_font_globals.package_file_header && key >= 0 && key < g_font_globals.package_file_header->package_table_count) {
         for (unsigned long i = 0; i < 8; i++) {
             s_font_cache_channel *channel = &g_font_cache_channels.channels[i];
             if (channel->package_index == key) {
@@ -832,7 +832,7 @@ extern "C" long font_cache_try_and_get_metrics(
 {
     long result = 0;
     if (!g_font_globals.emergency_mode) {
-        s_font_package_header *table = g_font_globals.package;
+        s_font_package_header *table = g_font_globals.package_file_header;
         if (table) {
 #if !defined(_XBOX) || defined(__clang__)
             // A keyboard and mouse prompt (keycap.h): the baked strike nearest the font's line height, its key's
@@ -999,7 +999,7 @@ static __forceinline unsigned char font_cache_validate_page(s_font_cache_page_he
 static __forceinline font_cache_character_data *font_cache_character_data_get(long index)
 {
     s_lruv_cache *cache = g_font_cache_globals->character_cache;
-    s_lruv_block *block = datum_get<s_lruv_block>((s_data_array *)cache->header.block_data, index);
+    s_lruv_block *block = datum_get<s_lruv_block>((s_data_array *)cache->blocks.block_data, index);
     return (font_cache_character_data *)(g_font_cache_globals->character_base_address + (block->page_index << cache->page_size_bits));
 }
 
@@ -1008,8 +1008,8 @@ extern "C" long font_cache_try_and_get_character(void *font_cache, long font_id,
     void *out_key, void *out_index, void *out_character)
 {
     long font_index = -1;
-    if (g_font_globals.package && font_id >= 0 && (unsigned long)font_id < 16)
-        font_index = g_font_globals.package->font_mapping[font_id];
+    if (g_font_globals.package_file_header && font_id >= 0 && (unsigned long)font_id < 16)
+        font_index = g_font_globals.package_file_header->font_mapping[font_id];
 
     const s_font_cache_character_metrics *cached_character = 0;
     const void *pixels;

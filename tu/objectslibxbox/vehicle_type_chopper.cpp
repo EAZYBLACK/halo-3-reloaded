@@ -90,7 +90,7 @@ static __forceinline float vehicle_type_chopper_gear_ratio(const s_vehicle_engin
     if (gear_index != -1) {
         if (gear_index >= 0 && gear_index < definition->gears.count) {
             const s_vehicle_gear_definition *gear_definition = &((const s_vehicle_gear_definition *)definition->gears.address)[gear_index];
-            result = gear_definition->ratio;
+            result = gear_definition->gear_ratio;
         }
     } else {
         result = 0.0f;
@@ -476,7 +476,7 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
     bool any_active = false;
     {
         for (long point_index = 0; point_index < instance->physics->friction_points.count; point_index++) {
-            if (instance->friction_points[point_index].grounded != 0) {
+            if (instance->friction_points[point_index].on_ground != 0) {
                 any_active = true;
                 break;
             }

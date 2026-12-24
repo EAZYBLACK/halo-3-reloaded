@@ -138,11 +138,11 @@ struct cache_file_tag_instance;
 struct s_screen_widget_definition
 {
     s_core_widget_definition core;
-    s_gui_tag_reference string_list;
-    s_gui_tag_reference parent_screen;
+    s_gui_tag_reference string_list_tag_reference;
+    s_gui_tag_reference template_reference;
     long initial_button_key_name;
-    s_tag_block datasources, groups, button_keys;
-    s_gui_tag_reference sound_overrides;
+    s_tag_block datasource_blocks, group_blocks, button_key_blocks;
+    s_gui_tag_reference sound_override_reference;
     char script_name[32];
     short script_index;
 };
@@ -156,7 +156,7 @@ const s_tag_block *port_get_screen_widget_groups(long name)
         return 0;
     const s_screen_widget_definition *screen = (const s_screen_widget_definition *)
         ((cache_file_tag_instance *)global_tag_instances)[(unsigned short)index].definition;
-    return &screen->groups;
+    return &screen->group_blocks;
 }
 #endif
 
@@ -235,7 +235,7 @@ void c_gui_screen_widget::initialize()
     m_render_data.render_data_buffer = (char *)datasource_storage;
     if (datasource_storage != 0) {
         memset(datasource_storage, 0, datasource_size);
-        m_render_data.buffer_size = datasource_size;
+        m_render_data.render_data_buffer_length = datasource_size;
     }
     reload_assets();
     c_gui_widget::initialize();
@@ -257,16 +257,16 @@ void c_gui_screen_widget::add_definition_fields(const s_screen_widget_definition
     c_gui_widget::add_definition_fields(m_type, &definition->core, &m_core_definition, 0, require_nonzero_bounds);
     if (definition->initial_button_key_name != 0)
         m_core_definition.initial_button_key_name = definition->initial_button_key_name;
-    if (definition->string_list.index != -1 && definition->string_list.index != 0)
-        m_core_definition.string_list_index = definition->string_list.index;
-    if (definition->datasources.count > 0 && definition->datasources.address != 0)
-        m_core_definition.datasources = definition->datasources;
-    if (definition->groups.count > 0 && definition->groups.address != 0)
-        m_core_definition.groups = definition->groups;
-    if (definition->button_keys.count > 0 && definition->button_keys.address != 0)
-        m_core_definition.button_keys = definition->button_keys;
-    if (definition->sound_overrides.index != -1 && definition->sound_overrides.index != 0)
-        m_core_definition.sound_override_index = definition->sound_overrides.index;
+    if (definition->string_list_tag_reference.index != -1 && definition->string_list_tag_reference.index != 0)
+        m_core_definition.string_list_index = definition->string_list_tag_reference.index;
+    if (definition->datasource_blocks.count > 0 && definition->datasource_blocks.address != 0)
+        m_core_definition.datasources = definition->datasource_blocks;
+    if (definition->group_blocks.count > 0 && definition->group_blocks.address != 0)
+        m_core_definition.groups = definition->group_blocks;
+    if (definition->button_key_blocks.count > 0 && definition->button_key_blocks.address != 0)
+        m_core_definition.button_keys = definition->button_key_blocks;
+    if (definition->sound_override_reference.index != -1 && definition->sound_override_reference.index != 0)
+        m_core_definition.sound_override_index = definition->sound_override_reference.index;
     if (definition->script_name[0])
         csstrnzcpy(m_core_definition.script_name, definition->script_name, 32);
     else
@@ -290,10 +290,10 @@ void c_gui_screen_widget::reload_assets()
             (const s_screen_widget_definition *)((cache_file_tag_instance *)global_tag_instances)[(unsigned short)screen_definition_index]
                 .definition;
         bool require_nonzero_bounds = false;
-        if (screen_definition->parent_screen.index != -1)
+        if (screen_definition->template_reference.index != -1)
         {
             const s_screen_widget_definition *parent_definition =
-                (const s_screen_widget_definition *)((cache_file_tag_instance *)global_tag_instances)[(unsigned short)screen_definition->parent_screen.index]
+                (const s_screen_widget_definition *)((cache_file_tag_instance *)global_tag_instances)[(unsigned short)screen_definition->template_reference.index]
                     .definition;
             add_definition_fields(parent_definition, false);
             require_nonzero_bounds = true;
@@ -793,7 +793,7 @@ void c_gui_screen_widget::post_initialize()
         }
         // match: 0x49c830: the script type is read sign-extended; hs.h stores it unsigned.
         window_manager->m_script_thread_index = hs_runtime_script_begin(script_index,
-            (e_hs_script_type)(short)((s_hs_script_definition *)global_scenario->scripts.address)[script_index].script_type,
+            (e_hs_script_type)(short)((s_hs_script_definition *)global_scenario->hs_scripts.address)[script_index].script_type,
             _hs_thread_type_script);
     }
     this->c_gui_widget::post_initialize();
@@ -1073,11 +1073,11 @@ bool c_settings_camera_sidebar_items_datasource::get_string_id_value(long index,
                         int expect = -1;
                         int k;
                         switch (found) {
-                        case _start_menu_string_camera_horizontal_inversion: expect = profile->camera.attached_horizontal; break;
-                        case _start_menu_string_camera_panning: expect = profile->camera.panning; break;
-                        case _start_menu_string_camera_look_sensitivity: expect = profile->camera.look_sensitivity; break;
-                        case _start_menu_string_camera_speed: expect = profile->camera.flying_movement; break;
-                        case _start_menu_string_camera_thrust: expect = profile->camera.flying_thrust; break;
+                        case _start_menu_string_camera_horizontal_inversion: expect = profile->m_camera.attached_horizontal; break;
+                        case _start_menu_string_camera_panning: expect = profile->m_camera.panning; break;
+                        case _start_menu_string_camera_look_sensitivity: expect = profile->m_camera.look_sensitivity; break;
+                        case _start_menu_string_camera_speed: expect = profile->m_camera.flying_movement; break;
+                        case _start_menu_string_camera_thrust: expect = profile->m_camera.flying_thrust; break;
                         }
                         k = item->get_first_element_handle();
                         while (k != -1) {

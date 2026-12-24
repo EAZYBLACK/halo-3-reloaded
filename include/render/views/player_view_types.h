@@ -41,23 +41,23 @@ public:
     void create_frame_textures(long view_index);
     void setup_camera(long user_index, long window_count, long window_index, long controller_index,
         const struct s_observer_result *observer, bool unused);
-    render_player_view_camera_settings *camera_settings;
-    float exposure, exposure_multiplier;
-    render_player_view_observer_flags observer_flags;
-    c_patchy_fog patchy_fog;
+    render_player_view_camera_settings *m_window_game_state;
+    float m_render_exposure, m_illum_render_scale;
+    render_player_view_observer_flags m_observer_depth_of_field;
+    c_patchy_fog m_patchy_fog;
     real_point3d last_position;
     real_vector3d last_forward;
     real_vector3d last_up;
     unsigned long : 32;
     real_matrix4x3 last_world_to_view;
     float last_projection_matrix[4][4];
-    c_first_person_view first_person_view;
-    c_ui_view ui_view;
-    c_lights_view lights_view;
-    c_lightmap_shadows_view lightmap_shadows_view;
-    c_reflection_view reflection_view;
-    c_occlusion_view occlusion_view;
-    __forceinline render_projection &get_occlusion_projection() { return occlusion_view.render_projection_state; }
+    c_first_person_view m_first_person_view;
+    c_ui_view m_ui_view;
+    c_lights_view m_lights_view;
+    c_lightmap_shadows_view m_lightmap_shadows_view;
+    c_reflection_view m_reflection_view;
+    c_occlusion_view m_occlusion_view;
+    __forceinline render_projection &get_occlusion_projection() { return m_occlusion_view.render_projection_state; }
     __declspec(property(get=get_occlusion_projection)) render_projection occlusion_projection;
     long user_index;
     long window_count, window_index;
@@ -66,7 +66,7 @@ public:
     long antialiasing_mode;
     long window_type;
 
-    bool last_view;
+    bool m_stall_cpu_to_wait_for_gpu;
     void setup_camera_fx_parameters(float value);
     long get_player_view_user_index();
     static void get_player_render_camera_orientation(real_matrix4x3 *camera);
@@ -88,20 +88,20 @@ public:
 };
 
 typedef char player_view_occlusion_projection_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_player_view, occlusion_view) + offsetof(c_occlusion_view, render_projection_state) == 0x28b0))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_player_view, m_occlusion_view) + offsetof(c_occlusion_view, render_projection_state) == 0x28b0))) ? 1 : -1];
 
-typedef char player_view_last_view_offset[(sizeof(void *) != 4 || ((offsetof(c_player_view, last_view) == 0x29d0))) ? 1 : -1];
+typedef char player_view_m_stall_cpu_to_wait_for_gpu_offset[(sizeof(void *) != 4 || ((offsetof(c_player_view, m_stall_cpu_to_wait_for_gpu) == 0x29d0))) ? 1 : -1];
 typedef char player_view_size[(sizeof(void *) != 4 || ((sizeof(c_player_view) == 0x29e0))) ? 1 : -1];
 
 typedef char verified_exposure_range[
-    (sizeof(void *) != 4 || ((offsetof(c_player_view, lights_view) + offsetof(c_lights_view, exposure) == 0x2168))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_player_view, m_lights_view) + offsetof(c_lights_view, exposure) == 0x2168))) ? 1 : -1];
 
 typedef char verified_values[(offsetof(render_player_view_camera_settings, values) == 0xe4) ? 1 : -1];
-typedef char verified_camera_settings[(sizeof(void *) != 4 || ((offsetof(c_player_view, camera_settings) == 0x298))) ? 1 : -1];
+typedef char verified_m_window_game_state[(sizeof(void *) != 4 || ((offsetof(c_player_view, m_window_game_state) == 0x298))) ? 1 : -1];
 typedef char verified_last_position[(sizeof(void *) != 4 || ((offsetof(c_player_view, last_position) == 0x60c))) ? 1 : -1];
 typedef char verified_last_world_to_view[(sizeof(void *) != 4 || ((offsetof(c_player_view, last_world_to_view) == 0x634))) ? 1 : -1];
 typedef char verified_last_projection[(sizeof(void *) != 4 || ((offsetof(c_player_view, last_projection_matrix) == 0x668))) ? 1 : -1];
 
-typedef char verified_exposure[(sizeof(void *) != 4 || ((offsetof(c_player_view, exposure) == 0x29c))) ? 1 : -1];
+typedef char verified_m_render_exposure[(sizeof(void *) != 4 || ((offsetof(c_player_view, m_render_exposure) == 0x29c))) ? 1 : -1];
 
 #endif // RENDER_VIEWS_PLAYER_VIEW_TYPES_H

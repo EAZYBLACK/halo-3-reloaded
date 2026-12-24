@@ -426,7 +426,7 @@ static __forceinline long scenario_soft_ceilings_next_active_bsp(long index)
 static __forceinline const s_soft_ceiling_design *scenario_soft_ceilings_structure_design_get(long structure_bsp_index)
 {
   scenario_structure_bsp_reference *bsp =
-      &((scenario_structure_bsp_reference *)global_scenario->structure_bsps.address)[structure_bsp_index];
+      &((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[structure_bsp_index];
   return bsp->structure_design.index != -1 ?
       (const s_soft_ceiling_design *)global_tag_instances[datum_index_to_absolute_index(bsp->structure_design.index)].definition : 0;
 }
@@ -467,7 +467,7 @@ extern "C" bool scenario_soft_ceilings_pin_camera_position(real_point3d *point, 
   real_vector3d best_normal;
   real_plane3d best_plane;
   for (; bsp_index != -1; bsp_index = scenario_soft_ceilings_next_active_bsp(bsp_index)) {
-    long design_index = ((scenario_structure_bsp_reference *)global_scenario->structure_bsps.address)[bsp_index].structure_design.index;
+    long design_index = ((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[bsp_index].structure_design.index;
     if (design_index != -1) {
       s_soft_ceiling_design *design = (s_soft_ceiling_design *)global_tag_instances[datum_index_to_absolute_index(design_index)].definition;
       if (design && design->mopp_size != 0) {
@@ -566,7 +566,7 @@ extern "C" void scenario_soft_ceilings_get_features(
 
 static __forceinline const s_soft_ceiling_design *scenario_soft_ceilings_design_get(long bsp_index)
 {
-  long design_index = ((const scenario_structure_bsp_reference *)global_scenario->structure_bsps.address)[bsp_index].structure_design.index;
+  long design_index = ((const scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[bsp_index].structure_design.index;
   return design_index != -1 ?
       (const s_soft_ceiling_design *)global_tag_instances[datum_index_to_absolute_index(design_index)].definition : 0;
 }

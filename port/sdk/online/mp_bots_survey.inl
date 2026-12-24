@@ -603,12 +603,12 @@ static void sv_begin(long now_tick)
     memset(&g_sv, 0, sizeof(g_sv));
     g_sv.phase = 1;
     g_sv.start_tick = now_tick;
-    if (global_scenario && global_scenario->player_starting_locations.address &&
-        global_scenario->player_starting_locations.count > 0)
+    if (global_scenario && global_scenario->players.address &&
+        global_scenario->players.count > 0)
     {
         const s_scenario_player_starting_location *locs =
-            (const s_scenario_player_starting_location *)global_scenario->player_starting_locations.address;
-        for (long i = 0; i < global_scenario->player_starting_locations.count; i++)
+            (const s_scenario_player_starting_location *)global_scenario->players.address;
+        for (long i = 0; i < global_scenario->players.count; i++)
             sv_add_seed(locs[i].position, 0);
     }
     s_data_array *objs = tls_object_header_data();
@@ -634,8 +634,8 @@ static void sv_begin(long now_tick)
                 continue; // (players come in once there are some: sv_add_player_seeds)
             const s_multiplayer_object_properties *mp = (obj->multiplayer_data_offset != NONE) ?
                 (const s_multiplayer_object_properties *)((const char *)obj + obj->multiplayer_properties.offset) : 0;
-            if (mp && mp->object_type >= _multiplayer_object_type_spawn_point &&
-                mp->object_type <= _multiplayer_object_type_juggernaut_destination)
+            if (mp && mp->type >= _multiplayer_object_type_spawn_point &&
+                mp->type <= _multiplayer_object_type_juggernaut_destination)
             {
                 sv_add_seed(obj->relative_position, 2);
             }

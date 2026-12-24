@@ -67,7 +67,7 @@ static __forceinline float human_jeep_gear_ratio(const s_vehicle_engine *engine,
  if(gear_index!=-1) {
   if(gear_index>=0 && gear_index<definition->gears.count) {
    const s_vehicle_gear_definition *gear_definition=&((const s_vehicle_gear_definition *)definition->gears.address)[gear_index];
-   result=gear_definition->ratio;
+   result=gear_definition->gear_ratio;
   }
  } else {
   result=0.0f;
@@ -130,7 +130,7 @@ void c_vehicle_type_human_jeep::update_physics(long vehicle_index,s_havok_vehicl
  engine.torque_from_wheels=instance->wheel_total_frictional_torque;
  bool any_active=false;
  for(long point_index=0;point_index<instance->physics->friction_points.count;point_index++) {
-  if(instance->friction_points[point_index].grounded) {
+  if(instance->friction_points[point_index].on_ground) {
    any_active=true;
    break;
   }
@@ -150,7 +150,7 @@ void c_vehicle_type_human_jeep::update_physics(long vehicle_index,s_havok_vehicl
  long point_count=0;
  up=instance->world_matrix.rotation.up;
  for(long point_index=0;point_index<instance->physics->friction_points.count;point_index++) {
-  if(instance->friction_points[point_index].grounded) {
+  if(instance->friction_points[point_index].on_ground) {
    positions[point_count]=instance->friction_points[point_index].ground_position;
    point_count++;
   }

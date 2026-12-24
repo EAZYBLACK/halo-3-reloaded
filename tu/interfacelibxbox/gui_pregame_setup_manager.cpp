@@ -261,7 +261,7 @@ void global_preferences_set_last_game_setup(const s_gui_game_setup_storage *last
  if(!global_preferences_should_use_defaults()) {
   c_thread_globals_lock lock;
   s_global_preferences *preferences=thread_global_preferences;
-  memcpy(&preferences->primary_file.data.mode_settings,last_game_setup,sizeof(*last_game_setup));
+  memcpy(&preferences->primary_file.data.last_game_setup,last_game_setup,sizeof(*last_game_setup));
   preferences->dirty=true;
  }
 }
@@ -473,7 +473,7 @@ void c_gui_pregame_setup_manager::set_default_privacy(e_gui_game_mode, bool is_n
 
 static __forceinline bool pregame_setup_controller_in_use(const c_controller_interface *controller)
 {
-    return ((const c_controller_interface *)controller)->is_signed_in_to_machine() || _rotl(controller->flags, 30) & 1;
+    return ((const c_controller_interface *)controller)->is_signed_in_to_machine() || _rotl(controller->m_state_flags, 30) & 1;
 }
 // @address 0x1aa7a8 ??0game_options@@QAA@XZ
 // @address 0x1ac280 ?game_state_read_game_options_from_persistent_storage_blocking@@YA_NW4e_controller_index@@PAUgame_options@@@Z
@@ -539,8 +539,8 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
                     campaign_id = options_buffer.options().campaign_id;
                     map_id = options_buffer.options().map_id;
                     difficulty = options_buffer.options().campaign_difficulty;
-                    primary_skulls = options_buffer.options().primary_skulls;
-                    secondary_skulls = options_buffer.options().secondary_skulls;
+                    primary_skulls = options_buffer.options().campaign_active_primary_skulls;
+                    secondary_skulls = options_buffer.options().campaign_active_secondary_skulls;
                     metagame_scoring = options_buffer.options().campaign_metagame_scoring;
                     insertion_point = options_buffer.options().campaign_insertion_point;
                 }
@@ -560,8 +560,8 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
                         campaign_id = options_buffer.options().campaign_id;
                         map_id = options_buffer.options().map_id;
                         difficulty = options_buffer.options().campaign_difficulty;
-                        primary_skulls = options_buffer.options().primary_skulls;
-                        secondary_skulls = options_buffer.options().secondary_skulls;
+                        primary_skulls = options_buffer.options().campaign_active_primary_skulls;
+                        secondary_skulls = options_buffer.options().campaign_active_secondary_skulls;
                         metagame_scoring = options_buffer.options().campaign_metagame_scoring;
                         insertion_point = options_buffer.options().campaign_insertion_point;
                         break;
@@ -1195,8 +1195,8 @@ void c_gui_pregame_setup_manager::set_selected_item(
                 {
                     user_interface_squad_set_map((e_campaign_id)setup.theater().options.campaign_id, setup.theater().options.map_id);
                     network_squad_session_set_campaign_difficulty((e_campaign_difficulty_level)setup.theater().options.campaign_difficulty);
-                    network_squad_session_set_campaign_active_primary_skulls(setup.theater().options.primary_skulls);
-                    network_squad_session_set_campaign_active_secondary_skulls(setup.theater().options.secondary_skulls);
+                    network_squad_session_set_campaign_active_primary_skulls(setup.theater().options.campaign_active_primary_skulls);
+                    network_squad_session_set_campaign_active_secondary_skulls(setup.theater().options.campaign_active_secondary_skulls);
                     network_squad_session_set_campaign_metagame_scoring(setup.theater().options.campaign_metagame_scoring);
                     network_squad_session_set_campaign_insertion_point(setup.theater().options.campaign_insertion_point);
                 }

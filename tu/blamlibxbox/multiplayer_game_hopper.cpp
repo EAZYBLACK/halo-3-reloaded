@@ -141,21 +141,21 @@ typedef char hopper_table_sigma_offset[(offsetof(s_hopper_configuration_table_en
 
 static __forceinline bool multiplayer_game_hopper_history_controller_valid(long controller_index)
 {
-    return (g_network_banhammer_globals.controllers[controller_index].flags & 1) != 0;
+    return (g_network_banhammer_globals.controller_data[controller_index].flags & 1) != 0;
 }
 static __forceinline long multiplayer_game_hopper_history_controller_flags(long controller_index)
 {
   long flags = 0;
   if (multiplayer_game_hopper_history_controller_valid(controller_index))
-    flags = g_network_banhammer_globals.controllers[controller_index].ban_flags |
-        g_network_banhammer_globals.ban_flags;
+    flags = g_network_banhammer_globals.controller_data[controller_index].ban_flags |
+        g_network_banhammer_globals.machine_ban_flags;
   return flags;
 }
 static __forceinline s_network_banhammer_repeated_play_list *multiplayer_game_hopper_history_controller_get_history(long controller_index)
 {
   s_network_banhammer_repeated_play_list *history = 0;
   if (multiplayer_game_hopper_history_controller_valid(controller_index))
-    history = &g_network_banhammer_globals.controllers[controller_index].repeated_play_list;
+    history = &g_network_banhammer_globals.controller_data[controller_index].repeated_play_list;
   return history;
 }
 
@@ -742,16 +742,16 @@ long multiplayer_game_hopper_compute_match_quality(const c_network_session_membe
     const s_network_session_player *player = membership->get_player(player_index);
     long team_index;
     for (team_index = 0; team_index < team_count; ++team_index) {
-      if (player->configuration.host.team_index == teams[team_index])
+      if (player->player_data.host.team_index == teams[team_index])
         break;
     }
     if (team_index == team_count) {
-      teams[team_count] = player->configuration.host.team_index;
+      teams[team_count] = player->player_data.host.team_index;
       ++team_count;
     }
     team_player_counts[team_index] += 1.0f;
-    team_skill_means[team_index] += player->configuration.client.hopper_statistics.mu;
-    team_skill_variances[team_index] += player->configuration.client.hopper_statistics.sigma * player->configuration.client.hopper_statistics.sigma;
+    team_skill_means[team_index] += player->player_data.client.hopper_statistics.mu;
+    team_skill_variances[team_index] += player->player_data.client.hopper_statistics.sigma * player->player_data.client.hopper_statistics.sigma;
   }
   last_team = team_count - 1;
   if (last_team > 0) {
@@ -783,13 +783,13 @@ extern "C" void multiplayer_game_hopper_client_compute_repeated_play_adjustment_
   long weight = 100;
   bool allowed = true;
   long maximum_matches = 0;
-  const s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controllers[controller_index];
+  const s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[controller_index];
   unsigned long flags = 0;
   if (controller->flags & 1)
-    flags = controller->ban_flags | g_network_banhammer_globals.ban_flags;
+    flags = controller->ban_flags | g_network_banhammer_globals.machine_ban_flags;
   const s_network_banhammer_repeated_play_list *history = multiplayer_game_hopper_history_controller_get_history(controller_index);
   long entry_count = history->entry_count;
-  const s_network_banhammer_repeated_play_entry *entries = history->entries;
+  const s_network_banhammer_repeated_play_entry *entries = history->list;
   for (long player_index = 0; player_index < player_count; ++player_index) {
     unsigned __int64 player_identifier = player_identifiers[player_index];
     long matches = 0;
@@ -824,7 +824,7 @@ extern "C" void multiplayer_game_hopper_client_modify_repeated_play_list(
 {
   s_network_banhammer_repeated_play_list *history = multiplayer_game_hopper_history_controller_get_history(controller_index);
   long entry_count = history->entry_count;
-  s_network_banhammer_repeated_play_entry *entries = history->entries;
+  s_network_banhammer_repeated_play_entry *entries = history->list;
   long overflow = entry_count + player_count - 384;
   if (overflow > 0) {
     memmove(entries, &entries[overflow], (384 - overflow) * sizeof(s_network_banhammer_repeated_play_entry));
@@ -1350,10 +1350,10 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
             check->players |= player_mask;
             if (multiplayer_game_hopper_status_is_guest(session_membership->get_player_xuid(player_index)))
                 check->guests |= player_mask;
-            if (!(player->configuration.client.ban_flags & 2))
+            if (!(player->player_data.client.ban_flags & 2))
                 check->allowed_in_matchmaking |= player_mask;
-            if (player->configuration.client.global_statistics.valid && player->configuration.client.hopper_statistics.valid &&
-                player->configuration.host.global_stats_valid && player->configuration.host.hopper_stats_valid)
+            if (player->player_data.client.global_statistics.valid && player->player_data.client.hopper_statistics.valid &&
+                player->player_data.host.global_stats_valid && player->player_data.host.hopper_stats_valid)
                 check->have_stats |= player_mask;
             long peer_hopper_identifier = peer->properties.hopper_identifier;
             if (peer_hopper_identifier == hopper_identifier)
@@ -1375,7 +1375,7 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
             {
                 // match: 0x2bb5f8: without it the regions compare reads r29 not r11 and two ors swap operands
                 unsigned long regions = _rotl(hopper_regions, 0);
-                unsigned long player_region = player->configuration.client.gamer_region;
+                unsigned long player_region = player->player_data.client.gamer_region;
                 for (; regions; regions >>= 8)
                 {
                     if ((unsigned char)regions == (unsigned char)player_region)
@@ -1388,7 +1388,7 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
             multiplayer_game_hopper_status_apply_filter(language_filter, player_mask, &check->language);
             multiplayer_game_hopper_status_apply_filter(country_code_filter, player_mask, &check->country_code);
             multiplayer_game_hopper_status_apply_filter(gamerzone_filter, player_mask, &check->gamerzone);
-            long skill = player->configuration.client.global_statistics.experience_base;
+            long skill = player->player_data.client.global_statistics.experience_base;
             if (skill >= minimum_skill)
             {
                 unsigned long *skill_status = &check->match_experience_minimum;
@@ -1396,8 +1396,8 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
             }
             if (maximum_skill == 0 || skill <= maximum_skill)
                 check->match_experience_maximum |= player_mask;
-            long experience = player->configuration.client.displayed_statistics.matchmade_ranked_games_played
-                + player->configuration.client.displayed_statistics.matchmade_unranked_games_played;
+            long experience = player->player_data.client.displayed_statistics.matchmade_ranked_games_played
+                + player->player_data.client.displayed_statistics.matchmade_unranked_games_played;
             if (experience >= minimum_experience)
                 check->match_games_played_minimum |= player_mask;
             if (maximum_experience == 0 || experience <= maximum_experience)
@@ -1405,7 +1405,7 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
                 unsigned long *experience_status = &check->match_games_played_maximum;
                 *experience_status |= player_mask;
             }
-            if (hopper_access_bit == -1 || (player->configuration.client.hopper_access_flags & (1UL << hopper_access_bit)))
+            if (hopper_access_bit == -1 || (player->player_data.client.hopper_access_flags & (1UL << hopper_access_bit)))
             {
                 unsigned long *access_status = &check->access;
                 *access_status |= player_mask;
@@ -1415,7 +1415,7 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
                 *live_status |= player_mask;
             else
             {
-                unsigned char account_type = player->configuration.client.is_free_live_gold_account;
+                unsigned char account_type = player->player_data.client.is_free_live_gold_account;
                 if (account_type_access == 0)
                 {
                     if (!account_type)
@@ -1552,7 +1552,7 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
                 for (long player_index = (membership)->get_first_player(); player_index != -1;
                     player_index = (membership)->get_next_player(player_index))
                 {
-                    if (!membership->get_player(player_index)->configuration.client.is_online_enabled)
+                    if (!membership->get_player(player_index)->player_data.client.is_online_enabled)
                         player_error_mask |= (unsigned short)(1 << player_index);
                 }
                 error = _session_game_start_error_must_have_online_enabled_profiles_for_match;
@@ -1572,7 +1572,7 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
         for (long player_index = (membership)->get_first_player(); player_index != -1;
             player_index = (membership)->get_next_player(player_index))
         {
-            if (!membership->get_player(player_index)->configuration.client.is_online_enabled)
+            if (!membership->get_player(player_index)->player_data.client.is_online_enabled)
             {
                 error = _session_game_start_error_account_not_online_enabled;
                 player_error_mask |= (unsigned short)(1 << player_index);
@@ -1586,7 +1586,7 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
         for (long peer_index = (membership)->get_first_peer(); peer_index != -1;
             peer_index = (membership)->get_next_peer(peer_index))
         {
-            const s_network_session_peer *peer = &membership->m_current_membership.peers[peer_index];
+            const s_network_session_peer *peer = &membership->m_shared_network_membership.peers[peer_index];
             if (peer->player_count > g_network_configuration.maximum_players_per_peer)
             {
                 for (long user_index = 0; user_index < 4; user_index++)
@@ -2106,7 +2106,7 @@ static __forceinline e_hopper_load_status multiplayer_game_hopper_manifest_get_l
 
 static __forceinline e_hopper_load_status multiplayer_game_hopper_user_file_loaded_for_controller(e_controller_index controller_index)
 {
-    const s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controllers[controller_index];
+    const s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[controller_index];
     long status = 0;
     if (controller->flags & 1)
     {
@@ -2205,7 +2205,7 @@ extern "C" e_session_game_start_error multiplayer_game_hopper_check_required_fil
             for (long user_index = 0; user_index < 4; user_index++)
             {
                 const s_leaderboard_user *user =
-                    &network_leaderboard_globals.users[user_index];
+                    &network_leaderboard_globals.query_user_stats[user_index];
                 if (user->valid)
                 {
                     if (user->failure_count > 0)

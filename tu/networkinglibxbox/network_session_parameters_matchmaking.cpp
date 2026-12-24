@@ -181,7 +181,7 @@ bool matchmaking_requested_hopper_decode_function(c_bitstream *stream, void *dat
   unsigned short *value = (unsigned short *)data;
   unsigned char overflow;
   *value = ((c_bitstream *)(stream))->read_integer("requested_hopper_identifier", 16);
-  overflow = (stream->m_current.current_stream_bit_position > (stream->m_data_size_bytes << 3)) ? 1 : 0;
+  overflow = (stream->m_bitstream_data.current_stream_bit_position > (stream->m_data_size_bytes << 3)) ? 1 : 0;
   if (stream->m_data_error_detected)
     overflow = 1;
   return (!overflow && 1) ? 1 : 0;
@@ -348,7 +348,7 @@ void matchmaking_progress_encode_function(c_bitstream *stream, const void *data,
 // 0x4148e0
 static __forceinline bool network_session_parameters_matchmaking_progress_overflowed(c_bitstream *stream)
 {
-    bool overflowed = stream->m_current.current_stream_bit_position > (stream->m_data_size_bytes << 3);
+    bool overflowed = stream->m_bitstream_data.current_stream_bit_position > (stream->m_data_size_bytes << 3);
     if (stream->m_data_error_detected)
         overflowed = true;
     return overflowed;
@@ -564,7 +564,7 @@ static __forceinline bool network_session_parameters_matchmaking_valid_type(cons
 }
 static __forceinline bool network_session_parameters_matchmaking_stream_overflow(c_bitstream *stream)
 {
-    bool overflow = stream->m_current.current_stream_bit_position > (stream->m_data_size_bytes << 3);
+    bool overflow = stream->m_bitstream_data.current_stream_bit_position > (stream->m_data_size_bytes << 3);
     if (stream->m_data_error_detected)
         overflow = true;
     return overflow;

@@ -192,7 +192,7 @@ static bool bot_search(path_state *state, const s_bot_brain *brain, long my_unit
 {
     path_input input;
     memset(&input, 0, sizeof(input));
-    input.radius = hard ? 0.2f : 0.3f;
+    input.pathfinding_radius = hard ? 0.2f : 0.3f;
     input.ignore_source_object_index = my_unit;
     input.ignore_target_object_index = goal_unit;
     input.attractor_object_index = NONE;
@@ -201,25 +201,25 @@ static bool bot_search(path_state *state, const s_bot_brain *brain, long my_unit
     input.start_valid = true;
     input.hint_link_penalty = fighting ? 1.0f : 5.0f; // a jump or a climb is worth going round for, less so in a fight
     if (!goal) {
-        input.bounded_search = true;
-        input.maximum_distance = radius;
+        input.search_bounded = true;
+        input.search_maximum_distance = radius;
     }
     if (brain && now < brain->blocked_until) {
         // Where it was held up just now is a place to go round, the way the AI goes round a danger.
         input.attractor_valid = true;
         input.obstacle_avoid_attractor = true;
-        input.attractor = brain->blocked;
+        input.attractor_point = brain->blocked;
         input.attractor_radius = 1.2f;
-        input.attractor_strength = 1.2f;
+        input.attractor_obstacle_radius = 1.2f;
         input.attractor_weight = 10.0f;
     }
     special_movement movement;
     memset(&movement, 0, sizeof(movement));
     // The links every actor takes, jumps (1) and climbs (5). Climbs of every height (step, crouch and stand): the
     // highest are about a unit, and a person jumps higher than that.
-    movement.hint_types = 0x301 | (1ul << 1) | (1ul << 5);
+    movement.flags = 0x301 | (1ul << 1) | (1ul << 5);
     movement.hint_type_flags = 0x400 | 0x800 | 0x1000;
-    movement.jump_heights = (1 << (hard ? 4 : 3)) - 1;
+    movement.jump_height_flags = (1 << (hard ? 4 : 3)) - 1;
     // path_error: the links it has been held up on, left out of the search as the AI leaves out its own.
     path_error_info error;
     memset(&error, 0, sizeof(error));
@@ -472,15 +472,15 @@ static bool bot_route_plan(s_bot_brain &brain, long my_unit, const real_point3d 
     bool finished = false;
     const bool clear = path_state_build_path(NONE, state, &result);
     if (brain.path_error.error_stage == 0) {
-        brain.path_error = result.error; // the links on this route
+        brain.path_error = result.error_info; // the links on this route
         brain.path_error.error_stage = 0;
     }
-    if (clear && result.count > 0) {
-        count = result.count;
+    if (clear && result.step_count > 0) {
+        count = result.step_count;
         finished = result.steps_finish_path;
         // The engine keeps its path_steps in the result as they are (path_point names the first two fields the
         // other way about), so they are read back as path_steps.
-        memcpy(steps, result.points, (size_t)count * sizeof(steps[0]));
+        memcpy(steps, result.steps, (size_t)count * sizeof(steps[0]));
     } else {
         // Something fills the way (someone in a doorway, a door that opens to them): go up to it all the same.
         path_step raw[40];

@@ -323,9 +323,9 @@ void simulation_initialize(void)
   struct { long entity_count; long event_count; } out;
   data_new_result = (s_data_array *)data_new("sim. gamestate entities", 2048, 16, 0, (c_allocation_base *)&g_simulation_gamestate_entity_data_allocator);
   g_simulation_gamestate_entity_data = data_new_result;
-  g_simulation_globals.world = &network_base_memory_globals.world;
-  g_simulation_globals.watcher = &network_base_memory_globals.watcher;
-  g_simulation_globals.type_collection = &network_base_memory_globals.types;
+  g_simulation_globals.world = &network_base_memory_globals.simulation_world;
+  g_simulation_globals.watcher = &network_base_memory_globals.simulation_watcher;
+  g_simulation_globals.type_collection = &network_base_memory_globals.simulation_type_collection;
   g_simulation_globals.type_collection->initialize();
   simulation_game_register_types((c_simulation_type_collection *)g_simulation_globals.type_collection, &out.entity_count, &out.event_count);
   type_collection = g_simulation_globals.type_collection;
@@ -595,7 +595,7 @@ void simulation_initialize_for_new_map(void)
         g_simulation_globals.performed_main_save_and_exit_campaign_immediately_this_map = false;
         simulation_film_start_recording();
         if (game_simulation::game_is_distributed() && !game_is_playback())
-            distributed_world = (c_simulation_distributed_world *)network_shared_memory_globals.distributed_world;
+            distributed_world = (c_simulation_distributed_world *)network_shared_memory_globals.simulation_distributed_world;
         c_simulation_world *world = (c_simulation_world *)g_simulation_globals.world;
         c_simulation_watcher *watcher = (c_simulation_watcher *)g_simulation_globals.watcher;
         world->initialize_world((e_game_simulation_type)simulation_game_simulation_type_get(), tls_game_globals()->options.game_playback, true,
@@ -642,9 +642,9 @@ static __forceinline void simulation_remove_view_memory_delete(c_simulation_view
 {
     s_simulation_distributed_view *distributed_view = (s_simulation_distributed_view *)view->m_distributed_view;
     long datum_index = view->m_view_datum_index;
-    ::datum_delete(network_shared_memory_globals.views, datum_index);
+    ::datum_delete(network_shared_memory_globals.simulation_view_data_array, datum_index);
     if (distributed_view != 0) {
-        s_data_array *distributed_views = network_shared_memory_globals.distributed_views;
+        s_data_array *distributed_views = network_shared_memory_globals.simulation_distributed_view_data_array;
         distributed_view->~s_simulation_distributed_view();
         ::datum_delete(distributed_views, datum_index);
     }
@@ -774,10 +774,10 @@ namespace {
 static __forceinline void simulation_game_engine_detach_from_simulation()
 {
   s_game_engine_globals *engine_globals = game_engine_globals;
-  engine_globals->long_2c = -1;
+  engine_globals->game_engine_gamestate_index = -1;
   engine_globals->statborg_gamestate_index = -1;
   for (long i = 0; i < 16; ++i)
-    engine_globals->longs_34[i] = -1;
+    engine_globals->player_gamestate_indices[i] = -1;
 }
 static __forceinline void simulation_objects_detach_from_simulation()
 {

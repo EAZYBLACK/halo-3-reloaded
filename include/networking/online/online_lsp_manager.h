@@ -47,17 +47,17 @@ private:
     };
     __forceinline void clear_client(long client_index)
     {
-        m_connections[client_index].client_state = 0;
-        m_connections[client_index].service_type = -1;
-        m_connections[client_index].connection_token = -1;
-        m_connections[client_index].client_description.clear();
+        m_current_clients[client_index].client_state = 0;
+        m_current_clients[client_index].service_type = -1;
+        m_current_clients[client_index].connection_token = -1;
+        m_current_clients[client_index].client_description.clear();
     }
     __forceinline long find_slot_index_from_token(long token) const
     {
         long slot_index = -1;
         for (long client_index = 0; client_index < 16; client_index++)
         {
-            if (m_connections[client_index].client_state != 0 && m_connections[client_index].connection_token == token)
+            if (m_current_clients[client_index].client_state != 0 && m_current_clients[client_index].connection_token == token)
             {
                 slot_index = client_index;
                 break;
@@ -77,13 +77,13 @@ private:
     bool m_available;
     bool m_allow_raw_connections;
     s_activated_server m_activated_servers[5];
-    long m_activated_server_count;
-    unsigned long m_timestamp;
-    long m_state;
-    long m_substate;
-    long m_counts[20];
-    s_lsp_connection m_connections[16];
-    long m_next_connection_token;
+    long m_last_search_start_time;
+    unsigned long m_last_use_time;
+    long m_lsp_server_count;
+    long m_raw_server_count;
+    long m_server_failure_counts[20];
+    s_lsp_connection m_current_clients[16];
+    long m_next_client_token;
 };
 
 extern c_online_lsp_manager g_online_lsp_manager;

@@ -200,7 +200,7 @@ void c_start_menu_game_campaign::initialize_datasource()
                     {
                         game_globals_storage *globals = tls_game_globals();
                         if (globals->options.game_mode == 1 && !game_is_cooperative() &&
-                            (((unsigned int)(globals->options.game_mode == 1 ? globals->options.primary_skulls : 0) & 1u) != 0))
+                            (((unsigned int)(globals->options.game_mode == 1 ? globals->options.campaign_active_primary_skulls : 0) & 1u) != 0))
                             item->set_disabled_element(0x29c, 0x11f);
                     }
                     const long max_coop_players = saved_game_files_get_max_coop_players();
@@ -354,7 +354,7 @@ bool c_gui_start_menu_hq_service_record::handle_list_item_chosen(const c_control
                 auto *menu = (c_start_menu_screen_widget *)get_parent_screen();
                 if (menu)
                 {
-                    menu->load_pane(BLAM_CATEGORIES, false, _screen_transition_custom0, -1, -1, m_translation, m_rotation);
+                    menu->load_pane(BLAM_CATEGORIES, false, _screen_transition_custom0, -1, -1, m_appearance_camera_zoom, m_appearance_camera_yaw);
                     item->start_animation_at_time(_animation_state_custom0, (unsigned long)-1, true);
                 }
                 handled = true;

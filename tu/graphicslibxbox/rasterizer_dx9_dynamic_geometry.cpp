@@ -298,7 +298,7 @@ extern "C" unsigned char rasterizer_tiling_initialize(short width, short height)
     tiling->pad_to_tile_grid = false;
     tiling->camera_data = 0;
     tiling->fence_destination = 0;
-    tiling->render_bloom = c_screen_postprocess::x_editable_settings.bloom_mode != 0;
+    tiling->render_bloom = c_screen_postprocess::x_editable_settings.m_bloom != 0;
     tiling->render_flares = tiling->render_bloom;
     tiling->skip_postprocess = false;
     tiling->tiling_initialized = true;
@@ -801,10 +801,10 @@ extern "C" void screenshot_render_engine_calculate_bloom(rasterizer_dx9_dynamic_
     tiling->include_ui = saved_tiling_flag;
     c_camera_fx_values *fx_source = parameters->camera_fx;
     c_screen_postprocess::s_settings *settings = &c_screen_postprocess::x_editable_settings;
-    bool saved_bloom_flag = settings->debug;
-    settings->debug = 0;
+    bool saved_bloom_flag = settings->m_allow_debug_display;
+    settings->m_allow_debug_display = 0;
     c_screen_postprocess::postprocess_bloom_buffer((c_rasterizer::e_surface)30, *fx_source, c_rasterizer::_multires_full);
-    settings->debug = saved_bloom_flag;
+    settings->m_allow_debug_display = saved_bloom_flag;
 }
 
 // @address 0x2b6c60 ?screenshot_render_engine_render_screenshot@@YAXPBUrasterizer_dynamic_screen_geometry_parameters@@@Z
