@@ -544,7 +544,7 @@ __forceinline long gui_screen_matchmaking_searching_tip_downloader::get_data(con
     long status = downloader.get_data(&buffer, &size);
     if (status == 2 && buffer != 0) {
         if (last_attempt_index != downloader.m_attempt_index)
-            last_chunk_data = (const s_matchmaking_tips *)network_blf_find_chunk_in_file(buffer, size, 0x6d6d7470, 1, _blf_file_authentication_none, &last_data_length);
+            last_chunk_data = (const s_matchmaking_tips *)network_blf_buffer_reader_find_chunk(buffer, size, 0x6d6d7470, 1, _blf_file_authentication_none, &last_data_length);
     } else {
         last_chunk_data = 0;
         last_data_length = 0;
@@ -680,7 +680,7 @@ void c_gui_screen_matchmaking_searching::update(unsigned long time)
         c_gui_screen_widget::update(time);
         return;
     }
-    gui_screen_widget_set_display_group(this, 1, group);
+    gui_screen_widget_load_display_group_by_name(this, 1, group);
     c_gui_screen_widget::update(time);
 }
 

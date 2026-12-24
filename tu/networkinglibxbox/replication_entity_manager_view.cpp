@@ -248,7 +248,7 @@ bool c_replication_entity_manager_view::write_creation_to_packet(
     packet->write_integer("code", 1, 3);
     packet->write_integer("entity-index", entity_index & 0x3ff, 10);
     packet->write_value_internal((unsigned long)entity_index >> 28, 4);
-    if (entity_manager->get_client()->entity_write_update(entity_index, entries[absolute_index].update_mask, (const s_simulation_view_telemetry_data
+    if (entity_manager->get_client()->write_creation_to_packet(entity_index, entries[absolute_index].update_mask, (const s_simulation_view_telemetry_data
         *)data, packet, bits_reserved, &written_mask)
         && packet->get_space_left_in_bits() >= bits_reserved) {
         packet->pop_position(false);

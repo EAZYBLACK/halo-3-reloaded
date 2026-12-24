@@ -13,7 +13,7 @@ enum e_sound_pause_state;
 
 extern "C++" bool sound_definition_can_start_new_impulse_sound(long definition_index, const s_sound_impulse_definition *impulse,
     long *sound_priority, e_sound_impulse_new_failure_reason *failure_reason);
-extern "C" unsigned char sound_make_permutation_ready_by_index(unsigned short sound_index, bool *out_ready);
+extern "C" unsigned char sound_update_readiness(unsigned short sound_index, bool *out_ready);
 bool sound_track_and_update(long sound_index, const s_sound_tracker *tracker, c_flags<e_sound_datum_flag_bits, unsigned short, 11> *flags);
 extern "C" void sound_stop_and_unlock(unsigned long sound_index, e_sound_event_stop_reason reason);
 void sound_pause(e_sound_pause_state mode, bool paused);

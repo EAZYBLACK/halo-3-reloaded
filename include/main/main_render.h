@@ -12,7 +12,7 @@ void main_render_purge_effect_messages(bool flush_pending);
 void main_render_update_last_milliseconds();
 extern "C" void main_render_update_loading_progress(float value);
 extern "C" unsigned char main_render_test_loading_buttons(void);
-extern "C" void main_render_draw_message_screen(const wchar_t *text);
+extern "C" void main_render_status_message(const wchar_t *text);
 extern "C" void main_render_user_interface_blank_frame(void);   // TU2 (12070) 0x21d980
 extern "C" void main_render_draw_loading_screen();
 
@@ -23,7 +23,7 @@ typedef c_tag_resource_cache_controller s_main_render_resource_controller;
 struct c_visitor;
 
 extern "C" void main_render_submit_model_section(c_visitor *target, unsigned long tag_handle, long section_index);
-extern "C" void main_render_process_demanded_resource(s_main_render_resource_controller *controller, long external_handle, long optional,
+extern "C" void tag_resource_cache_controller_demand_resource(s_main_render_resource_controller *controller, long external_handle, long optional,
 	s_main_render_address_interface *address, c_tag_resource_controller_page_table_io_listener *listener, bool *load);
 void main_render_game();
 

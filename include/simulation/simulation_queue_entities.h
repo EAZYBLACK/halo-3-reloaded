@@ -64,7 +64,7 @@ void simulation_queue_entity_promotion_apply(struct s_simulation_queue_element c
 extern "C" unsigned char decode_simulation_queue_update_from_buffer(unsigned char *buffer, long buffer_size, s_simulation_queue_decoded_update_data *update);
 
 class c_bitstream;
-extern "C" bool simulation_queue_decode_entity_reference(c_bitstream *packet, long *entity_type, long *gamestate_index);
+extern "C" bool simulation_queue_entity_decode_header(c_bitstream *packet, long *entity_type, long *gamestate_index);
 bool encode_simulation_queue_creation_to_buffer(unsigned char *buffer, long buffer_size, long gamestate_index,
     s_simulation_queue_entity_data *data, unsigned long initial_update_mask, long *out_buffer_size);
 bool encode_simulation_queue_update_to_buffer(unsigned char *buffer, long buffer_size, s_simulation_queue_entity_data *data,

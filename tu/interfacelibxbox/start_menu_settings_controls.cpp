@@ -678,7 +678,7 @@ void c_start_menu_settings_display::update(unsigned long current_milliseconds)
         c_gui_widget *focused = m_focused_widget;
         if (focused != 0 && focused->m_type == _gui_list_item_widget)
         {
-            c_gui_list_widget *list = (c_gui_list_widget *)gui_widget_get_parent_list_widget(focused);
+            c_gui_list_widget *list = (c_gui_list_widget *)gui_widget_get_parent_list(focused);
             if (list != 0)
             {
                 c_gui_data *data = list->get_data();
@@ -919,7 +919,7 @@ bool c_start_menu_settings_voice::handle_controller_input_message(const c_contro
     if (candidate && candidate->m_type == _gui_list_item_widget)
     {
         focused = candidate;
-        list = (c_gui_list_widget *)gui_widget_get_parent_list_widget((c_gui_widget *)candidate);
+        list = (c_gui_list_widget *)gui_widget_get_parent_list((c_gui_widget *)candidate);
         data = list ? ((c_gui_data *)(list)->get_data()) : 0;
     }
     else
@@ -971,7 +971,7 @@ extern "C" bool parse_xml_appearance_description(void *context, wchar_t *output,
         c_gui_screen_widget *state = (c_gui_screen_widget *)context;
         c_gui_list_widget *focused;
         if (!state->m_suppress_focus && state->m_focused_widget)
-            focused = (c_gui_list_widget *)gui_widget_get_parent_list_widget(state->m_focused_widget);
+            focused = (c_gui_list_widget *)gui_widget_get_parent_list(state->m_focused_widget);
         else
             focused = 0;
         c_gui_list_widget *sidebar = (c_gui_list_widget *)widget->get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items);
@@ -1035,7 +1035,7 @@ extern "C" bool parse_xml_flags_description(void *context, wchar_t *output, long
         c_gui_screen_widget *state = (c_gui_screen_widget *)context;
         c_gui_list_widget *focused;
         if (!state->m_suppress_focus && state->m_focused_widget)
-            focused = (c_gui_list_widget *)gui_widget_get_parent_list_widget(state->m_focused_widget);
+            focused = (c_gui_list_widget *)gui_widget_get_parent_list(state->m_focused_widget);
         else
             focused = 0;
         c_gui_list_widget *sidebar = (c_gui_list_widget *)widget->get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items);
@@ -1112,7 +1112,7 @@ bool c_start_menu_settings_controls::handle_controller_input_message(const c_con
     focused = candidate && candidate->m_type == _gui_list_item_widget ? candidate : 0;
     if (focused)
     {
-        list = (c_gui_list_widget *)gui_widget_get_parent_list_widget((c_gui_widget *)candidate);
+        list = (c_gui_list_widget *)gui_widget_get_parent_list((c_gui_widget *)candidate);
         data = list ? ((c_gui_data *)(list)->get_data()) : 0;
     }
     else
@@ -1203,7 +1203,7 @@ bool c_start_menu_settings_display::handle_controller_input_message(const c_cont
     focused = candidate && candidate->m_type == _gui_list_item_widget ? candidate : 0;
     if (focused)
     {
-        list = (c_gui_list_widget *)gui_widget_get_parent_list_widget(candidate);
+        list = (c_gui_list_widget *)gui_widget_get_parent_list(candidate);
         data = list ? list->get_data() : 0;
     }
     else
@@ -1257,7 +1257,7 @@ bool c_start_menu_settings_film_autosave::handle_controller_input_message(const 
     focused = candidate && candidate->m_type == _gui_list_item_widget ? candidate : 0;
     if (focused)
     {
-        list = (c_gui_list_widget *)gui_widget_get_parent_list_widget((c_gui_widget *)candidate);
+        list = (c_gui_list_widget *)gui_widget_get_parent_list((c_gui_widget *)candidate);
         data = list ? ((c_gui_data *)(list)->get_data()) : 0;
     }
     else

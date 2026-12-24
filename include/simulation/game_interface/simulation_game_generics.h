@@ -78,6 +78,6 @@ public:
 };
 #endif
 
-extern "C" unsigned long simulation_generic_object_get_rigid_body_mask(long object_index);
+extern "C" unsigned long simulation_generic_entity_definition_object_get_rigid_body_mask(long object_index);
 
 #endif // SIMULATION_GAME_INTERFACE_SIMULATION_GAME_GENERICS_H

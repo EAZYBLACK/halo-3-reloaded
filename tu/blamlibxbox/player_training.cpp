@@ -515,7 +515,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
                 {
                     unit_datum *target = (unit_datum *)object_try_and_get_and_verify_type(unit->unit.aim_assist_data.object_index, ~0UL);
                     if (unit->unit.aim_assist_data.primary_autoaim_level >= 1.0f && target && ((1 << target->object.object_type) & 1)
-                        && unit_can_be_assassinated(unit->unit.aim_assist_data.object_index, &unit->object.relative_position,
+                        && unit_unsuspecting(unit->unit.aim_assist_data.object_index, &unit->object.relative_position,
                             &unit->unit.aiming_vector)
                         && player_training_target_distance_squared(&unit->object.bounding_center, &target->object.bounding_center) < 4.0f)
                     {

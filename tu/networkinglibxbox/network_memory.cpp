@@ -386,9 +386,9 @@ void network_memory_track_physical_allocation(long size, void *address)
     network_shared_memory_globals.physical_memory_size += size;
 }
 
-// @address 0x3cd160 network_shared_memory_new_view
+// @address 0x3cd160 network_memory_allocate_simulation_view
 // match: 0x3cd160: pointer __restrict qualifier prevents alias reload
-extern "C" long network_shared_memory_new_view(view **out_view, s_network_distributed_view **__restrict out_distributed) {
+extern "C" long network_memory_allocate_simulation_view(view **out_view, s_network_distributed_view **__restrict out_distributed) {
     view *result = 0;
     s_network_distributed_view *distributed = 0;
     s_data_array *view_data = network_shared_memory_globals.views;
@@ -564,8 +564,8 @@ static __forceinline void network_memory_publish_interfaces(
     *session_parameter_types = &network_base_memory_globals.session_parameter_types;
 }
 
-// @address 0x3ccbb8 network_memory_initialize
-extern "C" bool network_memory_initialize(c_network_link **, c_network_message_type_collection **, c_network_message_gateway **,
+// @address 0x3ccbb8 network_memory_base_initialize
+extern "C" bool network_memory_base_initialize(c_network_link **, c_network_message_type_collection **, c_network_message_gateway **,
     c_network_message_handler **, c_network_observer **, c_network_session **, c_network_session_manager **,
     c_network_session_parameter_type_collection **) {
     network_memory_publish_interfaces(&network_life_cycle_parameter_storage(), &network_globals_link_storage(),

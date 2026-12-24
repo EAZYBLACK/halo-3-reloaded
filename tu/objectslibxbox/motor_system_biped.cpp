@@ -585,7 +585,7 @@ bool motor_system_biped_move(long object_index, bool b1, bool b2, bool b3, bool 
         long mover_offset = biped->unit.motor_offset;
         c_motor_program_state *mover = (c_motor_program_state *)((char *)biped + mover_offset);
         mover->generic_flags &= ~1;
-        if (havok_component_has_active_entity(havok_entry) || !motor_system_biped_input_test_flag(biped->object.physics_flags, 7)) {
+        if (havok_component_is_active(havok_entry) || !motor_system_biped_input_test_flag(biped->object.physics_flags, 7)) {
             biped->biped.flags &= ~8;
             object_get_origin(object_index, &biped->biped.pathfinding_point);
             biped_clear_pathfinding_cache(object_index);
@@ -810,7 +810,7 @@ void biped_physics_update_crouch(long biped_index, s_character_physics_update_ou
     *crouching = was_crouching;
     bool running_melee = crouch_biped_is_running_invisible_crouched_uber_melee(biped_index);
 
-    if (biped->biped.physics.get_mode() != c_character_physics_component::_mode_sentinel && !running_melee && !game_time_is_paused())
+    if (biped->biped.physics.get_mode() != c_character_physics_component::_mode_sentinel && !running_melee && !game_time_get_paused())
     {
         if ((!was_crouching && crouch_control) || (was_crouching && !crouch_control && crouch_requested))
         {

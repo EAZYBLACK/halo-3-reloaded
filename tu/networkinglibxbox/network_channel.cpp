@@ -128,7 +128,7 @@ void c_network_channel::open(const transport_address *remote_address, bool shoul
     m_connection.reset();
     c_network_message_queue *queue = &m_message_queue;
     queue->reset();
-    c_network_message_queue::s_outgoing_fragment_record *fragment = network_message_queue_allocate_outgoing_fragment(queue, 32);
+    c_network_message_queue::s_outgoing_fragment_record *fragment = network_message_queue_allocate_last_outgoing_fragment(queue, 32);
     if (fragment != 0)
     {
         queue->m_outgoing_window.open(queue->m_outgoing_window.newest_sequence_number() + 1);

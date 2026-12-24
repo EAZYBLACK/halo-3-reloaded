@@ -764,7 +764,7 @@ extern "C" void rasterizer_text_initialize_bitmap_slot(s_rasterizer_text_bitmap_
                     bitmap_texture_ref(slot->texture_ref.get_datum_ref());
                 ((bitmap_data *)slot->resource)->flags |= 128;
                 long *pitch = &slot->pitch;
-                unsigned char *destination = (unsigned char *)rasterizer_texture_lock_bits(
+                unsigned char *destination = (unsigned char *)rasterizer_texture_lock(
                     rasterizer_text_slot_make_ref(slot->texture_ref.get_datum_ref()), 0, pitch);
                 long index = 0;
                 for (long y = 0; y < slot->height; ++y)
@@ -1430,7 +1430,7 @@ extern "C" long rasterizer_text_allocate_and_upload_glyph(
             flags = 1;
         long pitch;
         texture_ref = c_rasterizer_texture_ref(g_rasterizer_text_glyph_cache.handle);
-        base = rasterizer_texture_lock_bits(texture_ref, flags, &pitch);
+        base = rasterizer_texture_lock(texture_ref, flags, &pitch);
         if (base != 0)
         {
             rectangle2d dirty_rect;

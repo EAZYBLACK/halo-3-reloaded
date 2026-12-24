@@ -1101,8 +1101,8 @@ bool calculate_shape_fixed_position(const phys_shape *shape, long object_index, 
     return found;
 }
 
-// @address 0x26e590 havok_try_and_get_sphere_fixed_position
-extern "C" bool havok_try_and_get_sphere_fixed_position(float radius, float height, e_havok_group group, long attempt_count, long ignore_object_index,
+// @address 0x26e590 calculate_sphere_fixed_position
+extern "C" bool calculate_sphere_fixed_position(float radius, float height, e_havok_group group, long attempt_count, long ignore_object_index,
     const real_point3d *point, const real_point3d *raycast_origin, long raycast_object_index, real_point3d *fixed_point, bool search_everywhere)
 {
     phys_sphere_shape sphere(radius);
@@ -1591,7 +1591,7 @@ extern "C" void calculate_havok_shape_properties(const phys_shape *shape, const 
             long surface = packed_surface & 0xffff;
             switch (kind) {
             case 1: {
-                c_global_material_type collision_material = collision_get_surface_material(
+                c_global_material_type collision_material = collision_calculate_structure_global_material_type(
                     bsp_index, g_collision_bsp_cache.thread_users[get_current_thread_index()].collision_bsps[bsp_index],
                     position, surface, -1);
                 *material = collision_material;
@@ -1728,7 +1728,7 @@ static __forceinline c_global_material_type havok_utilities_collision_calculate_
     } else {
         bsp = havok_utilities_collision_bsp_get(structure_bsp_index);
     }
-    return collision_get_surface_material(structure_bsp_index, bsp, position, surface_index, instance_index);
+    return collision_calculate_structure_global_material_type(structure_bsp_index, bsp, position, surface_index, instance_index);
 }
 static __forceinline real_plane3d *havok_utilities_bsp3d_get_plane_from_designator(const collision_bsp *bsp, long designator, real_plane3d *plane)
 {

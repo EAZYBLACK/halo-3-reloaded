@@ -12,7 +12,7 @@ public:
         : model(definition) { init(); }
     __forceinline s_physics_model_constraint_bodies *get()
     {
-        return physics_model_try_and_get_constraint(model, &reference);
+        return physics_model_constraint_reference_get_constraint_bodies(model, &reference);
     }
     __forceinline e_physics_model_constraint_type get_constraint_type() const { return (e_physics_model_constraint_type)reference.type; }
     __forceinline long get_constraint_type_index() const { return reference.index; }

@@ -110,8 +110,8 @@ static __forceinline void facial_animation_channel_blend_phoneme(float *phoneme_
     }
 }
 
-// @address 0x313410 facial_animation_channel_compute_phoneme_weights
-extern "C" void facial_animation_channel_compute_phoneme_weights(const c_facial_animation_channel *channel, float *phoneme_weights)
+// @address 0x313410 facial_animation_channel_update_track_weights_from_audio
+extern "C" void facial_animation_channel_update_track_weights_from_audio(const c_facial_animation_channel *channel, float *phoneme_weights)
 {
     bool success = false;
     if (channel->m_sound_index != -1 && channel->m_permutation_info_index != -1) {
@@ -278,7 +278,7 @@ void c_facial_animation_channel::apply_node_orientations(
                     float phoneme_weights[34];
                     c_static_array<float, 9> track_weights;
                     flags256 node_mask;
-                    facial_animation_channel_compute_phoneme_weights(this, phoneme_weights);
+                    facial_animation_channel_update_track_weights_from_audio(this, phoneme_weights);
                     float total_weight = 0.0f;
                     for (long i = 0; i < 9; i++) {
                         track_weights[i] = m_emotions[i].m_weight.unpack();

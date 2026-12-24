@@ -525,7 +525,7 @@ e_movement_result actor_move_calculate_directional_ground_movement(long actor_in
                 special_movement special;
                 actor_special_movement_new(actor_index, &special);
                 directional_ground_obstacles_new(&obstacle_storage);
-                obstacles_add_nearby_discs(actor_index, 129, 2, true, &special, &obstacle_storage, 0, &position, 0,
+                obstacles_get_discs_in_sphere(actor_index, 129, 2, true, &special, &obstacle_storage, 0, &position, 0,
                     radius * 3.0f, &direction, 0, vehicle_index, NONE);
                 obstacles_recompute(&obstacle_storage, properties->pathfinding_radius);
             }

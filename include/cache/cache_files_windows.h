@@ -11,10 +11,10 @@
 
 // Functions defined in tu/blamlibxbox/cache_files_windows.cpp.
 
-extern "C" long cache_files_windows_get_map_status(const char *path);
+extern "C" long cache_files_get_file_status(const char *path);
 
 void cache_file_block_until_not_busy();
-extern "C" void cache_files_windows_idle(void);
+extern "C" void cache_files_copy_do_work(void);
 
 struct s_cache_file_header;
 struct s_cache_files_windows_load_status;
@@ -25,7 +25,7 @@ extern "C" long cache_files_windows_get_active_map_level(const char *path);
 extern "C" long cache_files_windows_get_pending_map_level(const char *path);
 extern "C" void cache_files_windows_call_pending_load_procs();
 extern "C" bool cache_files_windows_get_active_copy_progress(float *progress_out);
-extern "C" float cache_files_windows_get_map_copy_progress(const char *path);
+extern "C" float cache_files_individual_map_progress(const char *path);
 extern "C" void cached_map_file_close(long index);
 extern "C" void cache_files_windows_initialize(void);
 extern "C" bool cache_files_windows_set_active_map(const char *path, s_cache_file_header *header);
@@ -96,7 +96,7 @@ extern "C" c_cache_files_pending_load_listener g_cache_files_pending_load_listen
 // Shared storage read by the Windows cache implementation.
 struct s_xenon_game_state_globals;
 extern "C" {
-long cache_files_windows_request_map_load(const char *, long);
+long cache_files_copy_map(const char *, long);
 void cache_files_windows_process_loading_requests(void);
 }
 

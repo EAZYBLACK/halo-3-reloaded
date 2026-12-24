@@ -171,8 +171,8 @@ void *c_restricted_memory::internal_lock_mirror(bool wait)
     return result;
 }
 
-// @address 0x1e5988 ?internal_unlock_mirror@c_restricted_memory@@AAAX_N@Z
-void c_restricted_memory::internal_unlock_mirror(bool clear)
+// @address 0x1e5988 ?unlock_mirror_internal@c_restricted_memory@@AAAX_N@Z
+void c_restricted_memory::unlock_mirror_internal(bool clear)
 {
     m_primary_locked.peek();
     long mirror_index = m_mirror_readers.peek() % m_mirror_count;

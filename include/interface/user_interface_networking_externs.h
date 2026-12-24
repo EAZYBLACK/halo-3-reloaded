@@ -11,12 +11,12 @@ class c_gui_queued_error;
 enum e_controller_index;
 
 extern "C" unsigned char user_interface_global_string_get(int handle, unsigned short *out);
-extern "C" void gui_pregame_setup_manager_save_current_setup(long mode, const void *source, s_advert_storage *storage);
+extern "C" void gui_pregame_setup_manager_save_game_setup(long mode, const void *source, s_advert_storage *storage);
 extern "C" unsigned char network_squad_session_set_primary_skulls(int);
 extern "C" unsigned char network_squad_session_set_secondary_skulls(int);
 extern "C" unsigned char network_squad_session_set_campaign_metagame_scoring(unsigned short);
 extern "C" unsigned char network_squad_session_set_campaign_insertion_point(unsigned short);
-extern "C" c_gui_queued_error *gui_error_manager_find_queued_error(c_gui_queued_error *, e_controller_index, long, const wchar_t *);
+extern "C" c_gui_queued_error *gui_error_manager_get_error(c_gui_queued_error *, e_controller_index, long, const wchar_t *);
 
 class c_network_session;
 class c_gui_screen_widget;

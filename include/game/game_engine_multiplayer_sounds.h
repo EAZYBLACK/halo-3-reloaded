@@ -41,8 +41,8 @@ extern const s_sound_tracker k_game_engine_multiplayer_sound_tracker;
 
 void game_engine_on_announcer_sound_stop_proc(long sound_index, long sound_event_index, e_sound_event_stop_reason reason);
 
-extern "C" void game_engine_queue_multiplayer_sound(long sound_index, long sound_param, const s_game_engine_event_data *event, bool queue);
-extern "C" void game_engine_initialize_multiplayer_sounds();
+extern "C" void game_engine_play_multiplayer_sound(long sound_index, long sound_param, const s_game_engine_event_data *event, bool queue);
+extern "C" void game_engine_intialize_queued_sounds();
 void game_engine_update_multiplayer_sound(void);
 
 extern "C" void game_engine_remove_expired_queued_sounds();

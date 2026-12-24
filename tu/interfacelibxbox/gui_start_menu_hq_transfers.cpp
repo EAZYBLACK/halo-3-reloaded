@@ -23,11 +23,11 @@
 // @address 0x4a3180 ?get_child_widget@c_gui_widget@@QAAPAV1@W4e_gui_widget_type@@J@Z
 // @address 0x4a0b10 ?set_visible@c_gui_widget@@QAAX_N@Z
 // @address 0x4a2408 ?set_full_animation_state@c_gui_widget@@QAAXPBUs_animation_transform@@_N@Z
-// @address 0x4a3250 gui_widget_find_child_by_name
-// @address 0x4a33c8 gui_widget_get_next_list_item
+// @address 0x4a3250 gui_widget_get_first_child_widget_by_type
+// @address 0x4a33c8 gui_widget_get_next_list_item_widget
 // @address 0x3cde30 online_files_is_transfer_ready
 // @address 0x3d1b20 ?get_transfer_status@c_online_files_active_transfer_tracker@@QBA_NJPAUs_queued_work_item_status@@@Z
-// @address 0x4a3438 gui_widget_set_alternate_state
+// @address 0x4a3438 gui_widget_set_use_alternate_ambient_state
 // @address 0x4a9b38 gui_start_menu_hq_service_record_file_share_set_map_image
 // @address 0x5024a8 ?update@c_start_menu_pane_screen_widget@@UAAXK@Z
 // @address 0x4d0390 ?update@c_gui_start_menu_hq_transfers@@UAAXK@Z
@@ -144,7 +144,7 @@ bool c_active_transfers_datasource::get_integer_value(long element_handle, long 
                 result = true;
             }
             if (!result)
-                return saved_game_files_try_and_get_metadata_property(
+                return saved_game_item_metadata_get_metadata_integer(
                     &transfer->description.metadata, value_name, value);
         }
     }
@@ -251,7 +251,7 @@ void c_gui_start_menu_hq_transfers::update_render_state(unsigned long current_mi
     c_gui_data *data = ((c_gui_list_widget *)list_widget)->get_data();
     if (data == 0)
         return;
-    for (c_gui_widget *item = gui_widget_find_child_by_name(list_widget, _gui_list_item_widget); item != 0; item = gui_widget_get_next_list_item(item, true)) {
+    for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list_widget, _gui_list_item_widget); item != 0; item = gui_widget_get_next_list_item_widget(item, true)) {
         float scale = 0.0f;
         if (data->get_real_value(item->get_element_handle(), _start_menu_string_progress, &scale)) {
             c_gui_widget *animated = item->get_child_widget(_gui_bitmap_widget, _start_menu_string_progress);
@@ -299,7 +299,7 @@ static __forceinline void gui_start_menu_hq_transfers_set_child_flag(c_gui_widge
 {
     c_gui_widget *child = w->get_child_widget(type, name);
     if (child != 0)
-        gui_widget_set_alternate_state(child, value);
+        gui_widget_set_use_alternate_ambient_state(child, value);
 }
 
 void c_gui_start_menu_hq_transfers::update(unsigned long current_milliseconds)
@@ -327,7 +327,7 @@ void c_gui_start_menu_hq_transfers::update(unsigned long current_milliseconds)
         && !c_online_file_manager::get()->m_status_known);
     if (list != 0 && data != 0) {
         c_gui_widget *selected_group = screen->get_child_widget(_gui_group_widget, _start_menu_string_file_info_block);
-        for (c_gui_widget *item = gui_widget_find_child_by_name(list, _gui_list_item_widget); item != 0; item = gui_widget_get_next_list_item(item, true)) {
+        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item != 0; item = gui_widget_get_next_list_item_widget(item, true)) {
             c_gui_custom_bitmap_widget *progress_bitmap = (c_gui_custom_bitmap_widget *)item->get_child_widget(
                 _gui_bitmap_widget, _start_menu_string_game_variant);
             s_queued_work_item_status status;

@@ -979,7 +979,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *contro
             if (bit_test(vehicle->object.physics_flags, 12))
                 force = true;
         }
-        havok_component_update_phantom_state(component, force);
+        havok_component_update_phantoms(component, force);
         vehicle_motor_program_rebuild_phantom(component);
         if (force)
             result = true;

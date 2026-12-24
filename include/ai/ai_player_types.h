@@ -21,7 +21,7 @@ struct ai_player_state
     bool needs_vehicle;
     char pad1b;
     long needs_vehicle_time;
-    // ai_player_update low-pass filters the unit's forward vector into this member.
+    // ai_player_state_update low-pass filters the unit's forward vector into this member.
     real_vector3d battle_vector;
 };
 

@@ -22,12 +22,12 @@ struct s_levels_campaign_source;
 
 
 extern "C" bool levels_try_and_get_insertion(long unique_id, levels_insertion_datum *result);
-extern "C" long levels_find_campaign_for_map_name(const char *name);
+extern "C" long levels_get_campaign_id_from_path(const char *name);
 extern "C" short levels_get_campaign_map_index(long campaign_id, long map_id);
 extern "C" long levels_get_default_multiplayer_map_id(void);
 extern "C" bool levels_is_map_type_allowed(long type);
 extern "C" void levels_get_multiplayer_map_ids(long *unique_ids, long *count);
-extern "C" char *levels_get_map_scenario_path(long campaign_id, long map_id, char *name, long name_size);
+extern "C" char *levels_get_path(long campaign_id, long map_id, char *name, long name_size);
 // TU2 (guessed names)
 extern "C" char *levels_get_map_original_scenario_path(long campaign_id, long map_id, char *name, long name_size);
 extern "C" char *levels_get_unredirected_map_path(const char *path, char *result);

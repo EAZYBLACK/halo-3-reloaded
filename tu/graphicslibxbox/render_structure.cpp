@@ -1632,15 +1632,15 @@ struct s_render_structure_instance_part_context
 void render_structure_draw_instance_part(s_render_structure_instance_part_context &context, long part_index, long mode, long count);
 }
 
-// @address 0x192700 structure_renderer_render_transparent_instance_part
-extern "C" void structure_renderer_render_transparent_instance_part(long unused, long part_index)
+// @address 0x192700 structure_renderer_render_transparent_instance_mesh_part
+extern "C" void structure_renderer_render_transparent_instance_mesh_part(long unused, long part_index)
 {
   long mode = 3;
   if (render_structure_get_lightmap_bsp_data(g_render_structure_globals.parts[part_index].structure_bsp_index) == 0) {
     mode = 5;
     c_lighting_interface::setup_default_lighting();
   }
-  structure_renderer_render_instance_part(part_index, mode, 4);
+  structure_renderer_render_instance_mesh_part(part_index, mode, 4);
   g_render_structure_globals.stack_b[5] = -1;
   g_render_structure_globals.cached_definition_index = -1;
   g_render_structure_globals.cached_instance_marker = -1;
@@ -1883,8 +1883,8 @@ void render_structure_draw_instance_part(s_render_structure_instance_part_contex
 }
 }
 
-// @address 0x185508 structure_renderer_render_instance_part
-extern "C" void structure_renderer_render_instance_part(long part_index, long mode, long count)
+// @address 0x185508 structure_renderer_render_instance_mesh_part
+extern "C" void structure_renderer_render_instance_mesh_part(long part_index, long mode, long count)
 {
     s_render_structure_instance_part_context context;
     render_structure_draw_instance_part(context, part_index, mode, count);
@@ -2039,7 +2039,7 @@ void c_structure_renderer::submit_visibility(bool render_transparents)
                                     materials[part->render_method_index].render_method.index)
                                                                           ->get_sort_layer();
                                 render_objects_add_transparent_element(&point, &plane, 0.0f, sort_layer,
-                                    (void (*)(const void *, long))structure_renderer_render_transparent_instance_part, 0,
+                                    (void (*)(const void *, long))structure_renderer_render_transparent_instance_mesh_part, 0,
                                     g_render_structure_globals.current_b, radius);
                             }
                             g_render_structure_globals.current_b++;

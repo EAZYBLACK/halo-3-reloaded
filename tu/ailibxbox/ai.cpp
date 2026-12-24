@@ -725,8 +725,8 @@ static __forceinline float u_ai_normalize2d(real_vector2d *v)
         u_ai_scale_vector2d(v, 1.0f / length, v);
     return length;
 }
-// @address 0xb9390 ai_can_resurrect_unit
-extern "C" bool ai_can_resurrect_unit(long index)
+// @address 0xb9390 actor_resurrection_biped_safe
+extern "C" bool actor_resurrection_biped_safe(long index)
 {
  s_game_globals *g = global_game_globals;
  biped_datum *biped = u_ai_object_get_and_verify_type(index);
@@ -759,7 +759,7 @@ extern "C" bool ai_can_resurrect_unit(long index)
     clump_actor_cursor it;
     u_ai_clump_iterator_new(&it);
     clump_datum *c;
-    while ((c = (clump_datum *)clump_actor_cursor_next(&it)) != 0) {
+    while ((c = (clump_datum *)clump_iterator_next(&it)) != 0) {
      if (c->active && game_team_is_enemy((e_game_team)biped->unit.team, (e_game_team)c->team)) {
       float radius = c->behavior_current_state > 0 ? combat_radius : clump_radius;
       float distance = distance3d(&origin, &c->position);
@@ -1428,7 +1428,7 @@ void ai_initialize_for_new_structure_bsp(unsigned long mask)
             const s_flock_instance *flock = &((s_flock_instance *)scenario->flocks.address)[index];
             short bsp_index = flock->bsp_index;
             if (bsp_index >= 0 && bsp_index < scenario->structure_bsps.count && ((1 << bsp_index) & mask) != 0 && (flock->flags & 1) == 0)
-                flock_new_from_scenario(index);
+                flock_place(index);
         }
     }
 }
@@ -1481,7 +1481,7 @@ void ai_initialize()
         static_cast<void (*)(void *)>(0), &__tls_set_g_team_dialogue_state_allocator> *)&g_team_dialogue_state_layout)
         ->reserve_memory("vocalization timers", 0, 0xfb8, 0);
     g_ai_dialogue_records = data_new("vocalization records", 0xf, 0x5c, 0, (c_allocation_base *)&g_ai_dialogue_records_allocator);
-    ai_initialize_avoidance_rays();
+    actor_move_initialize();
     behaviors_initialize();
     g_flocks_data = data_new("flocks", 10, 76, 0, (c_allocation_base *)&g_ai_flocks_allocator);
 }
@@ -1818,7 +1818,7 @@ static __forceinline bool ai_death_is_mission_critical(long unit_index, actor_da
         clump_actor_cursor iterator;
         u_ai_clump_iterator_new(&iterator);
         clump_datum *clump;
-        while ((clump = (clump_datum *)clump_actor_cursor_next(&iterator)) != 0) {
+        while ((clump = (clump_datum *)clump_iterator_next(&iterator)) != 0) {
             if (unit->unit.team == clump->team || !game_team_is_enemy(unit->unit.team, (e_game_team)clump->team)) {
                 float radius = clump->radius + 30.0f;
                 if (u_ai_distance_squared(&clump->position, &actor->position.body) < radius * radius) {
@@ -2227,8 +2227,8 @@ static __forceinline float ai_avoidance_cosine(float angle)
 
 }
 
-// @address 0x574ae8 ai_initialize_avoidance_rays
-extern "C" void ai_initialize_avoidance_rays(void)
+// @address 0x574ae8 actor_move_initialize
+extern "C" void actor_move_initialize(void)
 {
     for (short i = 0; i < 9; i++)
     {
@@ -2409,7 +2409,7 @@ void ai_update(void)
     bool update = ai_globals->gate && !u_ai_game_is_predicted();
     if (update) {
         if (ai_globals->active) {
-            ai_player_update();
+            ai_player_state_update();
             ai_globals_update();
             squads_update();
             objectives_update();
@@ -2755,7 +2755,7 @@ void ai_globals_update()
             character_vitality_properties *vitality = character_definition_vitality_properties_get(character_definition_index);
             if (TEST_BIT(ai_globals->mission_critical[index].flags, 0))
                 resurrect = true;
-            else if (vitality && TEST_BIT(vitality->flags, 0) && ai_can_resurrect_unit(unit_index))
+            else if (vitality && TEST_BIT(vitality->flags, 0) && actor_resurrection_biped_safe(unit_index))
                 resurrect = true;
             if (resurrect) {
                 short resurrect_type = 2;
@@ -2800,7 +2800,7 @@ void ai_globals_update()
                     }
                 }
             }
-            if (bring_forward && actor_bring_forward_to_firing_position(unit->unit.actor_index)) {
+            if (bring_forward && actor_bring_forward(unit->unit.actor_index)) {
                 SET_BIT(ai_globals->mission_critical[index].flags, 1, false);
                 ai_globals->mission_critical[index].teleport_ticks = 0;
             }

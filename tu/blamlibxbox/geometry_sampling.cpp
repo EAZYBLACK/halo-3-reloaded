@@ -1401,8 +1401,8 @@ static __forceinline const s_visibility_cached_object_render_state *geometry_sam
     return (const s_visibility_cached_object_render_state *)geometry_sampling_cached_render_state_get(index);
 }
 
-// @address 0x16d410 geometry_sampling_sample_point_lighting
-extern "C" e_geometry_sample_result geometry_sampling_sample_point_lighting(const real_point3d &point, const real_vector3d &vector, bool test_objects,
+// @address 0x16d410 geometry_sampler_sample
+extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &point, const real_vector3d &vector, bool test_objects,
     long ignore_object_index, bool sample_lightprobe, bool sample_diffuse, s_geometry_sample &sample)
 {
     e_geometry_sample_result result;
@@ -1598,7 +1598,7 @@ extern "C" e_geometry_sample_result geometry_sampling_sample_point_lighting(cons
                 }
                 else
                 {
-                    lighting_interface_get_visible_sky_lighting(
+                    lighting_interface_get_default_sky_lightprobe(
                         sample.light_probe_r, sample.light_probe_g, sample.light_probe_b, &sample.dominant_light_direction, &sample.dominant_light_intensity);
                     sample.normal = k_real_math_identity_matrix_storage.up;
                     sample.dominant_light_contrast = 10.0f;

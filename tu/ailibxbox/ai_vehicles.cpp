@@ -1100,8 +1100,8 @@ bool ai_vehicle_evaluate_seat(long actor_index, long unit_index, short seat_inde
     return result;
 }
 
-// @address 0x5333b0 ai_player_handle_seat_enter
-extern "C" void ai_player_handle_seat_enter(long player_index, long vehicle_index, short seat_index)
+// @address 0x5333b0 ai_player_handle_seat_entry
+extern "C" void ai_player_handle_seat_entry(long player_index, long vehicle_index, short seat_index)
 {
     if (tls_actor_globals()->ai_initialized_for_map
         && object_header_get(vehicle_index)->object_type == 1) {

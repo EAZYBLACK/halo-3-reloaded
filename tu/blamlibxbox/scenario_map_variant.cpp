@@ -100,7 +100,7 @@
 // @address 0x1e42d8 ?apply_multiplayer_properties@c_map_variant@@QBAXJJ@Z
 // @address 0x1e4338 ?apply_multiplayer_properties@c_map_variant@@QBAXPBUs_variant_multiplayer_object_properties_definition@@J@Z
 // @address 0x1e44f8 ?setup_object_properties@c_map_variant@@SAXPAUs_variant_object_datum@@@Z
-// @address 0x1e4788 ?map_variant_set_placement_marker_visibility@@YAXPAVc_map_variant@@_N@Z
+// @address 0x1e4788 ?map_variant_show_helpers@@YAXPAVc_map_variant@@_N@Z
 // @address 0x1e5210 ?scenario_multiplayer_object_properties_try_and_get@@YAPBUs_scenario_multiplayer_object_properties@@W4e_object_type@@J@Z
 
 struct s_variant_multiplayer_object_properties_definition;
@@ -290,7 +290,7 @@ void c_map_variant::create_default(e_map_id map_id)
   this->m_showing_helpers = 0;
   s_datum level;
   if (map_id != _map_id_none && levels_try_and_get_datum(g_level_globals.multiplayer_levels, map_id, (s_datum *)&level)) {
-    saved_game_files_initialize_metadata(&m_metadata, -1, 10, level.name, level.description, 0, 0xe1f0);
+    saved_game_item_metadata_initialize(&m_metadata, -1, 10, level.name, level.description, 0, 0xe1f0);
     m_metadata.map_id = map_id;
   }
   m_original_map_signature_hash = -1;
@@ -450,8 +450,8 @@ bool map_variant_reset_transient_state(c_map_variant *map_variant, c_map_variant
 struct s_map_variant_validation;
 
 // 0x1d0e00
-// @address 0x1e0c58 map_variant_can_create_scenario_object
-bool map_variant_can_create_scenario_object(c_map_variant *map_variant, e_object_type object_type, long scenario_index,
+// @address 0x1e0c58 map_variant_can_place_scenario_object
+bool map_variant_can_place_scenario_object(c_map_variant *map_variant, e_object_type object_type, long scenario_index,
     s_variant_multiplayer_object_properties_definition *properties)
 {
   bool result = true;
@@ -647,7 +647,7 @@ const float k_scenario_map_variant_real_epsilon = 0.0001f;
 
 
 // 0x1d4930
-void map_variant_set_placement_marker_visibility(c_map_variant *map_variant, bool show_objects)
+void map_variant_show_helpers(c_map_variant *map_variant, bool show_objects)
 {
     long player_count = 0;
     c_player_in_game_iterator players;
@@ -2221,7 +2221,7 @@ extern "C" void map_variant_initialize_for_new_map(c_map_variant *map_variant)
         quota->placed_on_map = placed_on_map + 1;
       } else {
         if (variant->object_index != -1)
-          objects_purge_deleted_object(variant->object_index);
+          object_delete_immediately(variant->object_index);
         map_variant->remove_object(index, _map_variant_object_removed_from_editor);
         quota->placed_on_map = placed_on_map;
       }

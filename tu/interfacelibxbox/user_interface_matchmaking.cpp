@@ -363,7 +363,7 @@ void user_interface_matchmaking_update_hopper_statistics_for_screen(
     long download_status = downloader->get_data(&downloaded_data, &downloaded_size);
     if (download_status == 2 && downloaded_data != 0) {
       if (downloader->m_last_attempt_index != downloader->get_retry_count())
-        downloader->m_last_chunk_data = (const s_dynamic_matchmaking_hopper_statistics *)network_blf_find_chunk_in_file(
+        downloader->m_last_chunk_data = (const s_dynamic_matchmaking_hopper_statistics *)network_blf_buffer_reader_find_chunk(
             downloaded_data, downloaded_size, 0x6d6d6873, 3, _blf_file_authentication_none,
             (unsigned long *)&downloader->m_last_data_length);
     } else {

@@ -52,7 +52,7 @@ The collision path checks [`effect_created`](../../tu/objectslibxbox/projectiles
 
 We supplied X=12 at a node translated by 10, then moved the node to 15 before receipt. The [`c_simulation_projectile_object_impact_effect_event_definition::apply_game_event`](../../tu/networkinglibxbox/simulation_game_projectiles.cpp#L1061) reconstructed X=17. The [`c_simulation_projectile_impact_effect_event_definition::apply_game_event`](../../tu/networkinglibxbox/simulation_game_projectiles.cpp#L969) retained X=12. Each handler also returned true for a missing definition, invalid material or out-of-range scale or error while requesting no effects. A missing object or invalid node suppressed the object effect.
 
-[`projectile_create_scaled_impact_effect`](../../tu/objectslibxbox/projectiles.cpp#L1297) requested the ordinary impact effect when the object-specific entry was absent. With neither entry nor material effects configured there was no request. Two synthetic material effects plus an object effect yielded three creation calls and one sound. A configured detonation-start effect took the early return, producing a single creation call. These observations end at effect and sound requests.
+[`projectile_impact_detonation_effect`](../../tu/objectslibxbox/projectiles.cpp#L1297) requested the ordinary impact effect when the object-specific entry was absent. With neither entry nor material effects configured there was no request. Two synthetic material effects plus an object effect yielded three creation calls and one sound. A configured detonation-start effect took the early return, producing a single creation call. These observations end at effect and sound requests.
 
 ## Local shot accounting
 

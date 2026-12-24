@@ -420,7 +420,7 @@ static __forceinline prop_ref_datum *ai_player_prop_ref_iterator_next(actor_prop
     return result;
 }
 
-// match: 0xb8a70: shared game_engine_team_is_enemy stays out of line (bl) and resizes ai_player_update.
+// match: 0xb8a70: shared game_engine_team_is_enemy stays out of line (bl) and resizes ai_player_state_update.
 static __forceinline bool ai_player_game_engine_team_is_enemy(e_game_team team, e_game_team other_team)
 {
     bool result = false;
@@ -461,8 +461,8 @@ static const float ai_player_slow_weight = 0.005f;
 static const float ai_player_fast_weight = 0.1f;
 
 // match: 0xb8a70: direct TLS reads keep the load schedule.
-// @address 0xb8a70 ai_player_update
-extern "C" void ai_player_update()
+// @address 0xb8a70 ai_player_state_update
+extern "C" void ai_player_state_update()
 {
     for (short player_number = 0; player_number < 4; ++player_number)
     {

@@ -30,7 +30,7 @@ bool havok_object_apply_acceleration(long object_index, long node_index, const r
 void havok_update(void);
 void impacts_update(void);
 class c_havok_component;
-extern "C" unsigned char havok_component_has_active_entity(c_havok_component *component);
+extern "C" unsigned char havok_component_is_active(c_havok_component *component);
 extern "C" bool havok_object_needs_physics(long object_index, long definition_index);
 extern "C" void havok_component_release(long object_index, bool recursive);
 extern "C" void havok_memory_garbage_collect_locked(void);

@@ -33,7 +33,7 @@ class c_message;
 // @address 0x4a3180 ?get_child_widget@c_gui_widget@@QAAPAV1@W4e_gui_widget_type@@J@Z
 // @address 0x49d848 ?get_render_window@c_gui_screen_widget@@QAA?AW4e_window_index@@XZ
 // @address 0x502ac0 ?handle_controller_input_message@c_start_menu_pane_screen_widget@@UAA_NPBVc_controller_input_message@@@Z
-// @address 0x4a2918 gui_widget_get_parent_list_widget
+// @address 0x4a2918 gui_widget_get_parent_list
 // @address 0x4a0e28 ?get_element_handle@c_gui_widget@@UAAJXZ
 // @address 0x4a0b88 ?get_enabled@c_gui_widget@@UBA_NXZ
 
@@ -61,16 +61,16 @@ void c_start_menu_pane_screen_widget::update(unsigned long current_milliseconds)
         c_gui_data *source = list->get_data();
         long value = -1;
         if (source && source->get_string_id_value(list->get_focused_element_handle(), 0x10012, &value))
-            gui_screen_widget_set_display_group(this, 0, value);
+            gui_screen_widget_load_display_group_by_name(this, 0, value);
     }
     if (m_automatic_button_key != -1) {
         c_gui_group_widget *button_key_group = m_current_display_group_widgets[_display_group_type_button_key];
         bool selected = false;
-        for (c_gui_widget *column = gui_widget_find_child_by_name(this, _gui_group_widget); column && !selected;
-            column = gui_widget_get_next_sibling_of_type(column, _gui_group_widget))
+        for (c_gui_widget *column = gui_widget_get_first_child_widget_by_type(this, _gui_group_widget); column && !selected;
+            column = gui_widget_get_next_widget_of_type(column, _gui_group_widget))
         {
-            for (c_gui_widget *item = gui_widget_find_child_by_name(column, _gui_list_widget); item;
-                item = gui_widget_get_next_sibling_of_type(item, _gui_list_widget)) {
+            for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(column, _gui_list_widget); item;
+                item = gui_widget_get_next_widget_of_type(item, _gui_list_widget)) {
                 if (static_cast<c_gui_list_widget *>(item)->m_submenu_owner_list_item) {
                     selected = true;
                     break;
@@ -83,7 +83,7 @@ void c_start_menu_pane_screen_widget::update(unsigned long current_milliseconds)
         else
             shown = get_initial_button_key_name();
         if (button_key_group && button_key_group->get_name() != shown)
-            gui_screen_widget_set_display_group(this, 1, shown);
+            gui_screen_widget_load_display_group_by_name(this, 1, shown);
     }
     c_gui_screen_widget::update(current_milliseconds);
 }
@@ -121,8 +121,8 @@ bool c_start_menu_pane_screen_widget::controller_event_should_go_to_parent(const
     } else {
         c_start_menu_screen_widget *parent = (c_start_menu_screen_widget *)get_parent_screen();
         c_gui_widget *focused = get_focused_widget();
-        if (parent && focused && focused->m_type == 5 && gui_widget_get_parent_list_widget(focused)) {
-            c_gui_widget *list = (c_gui_widget *)gui_widget_get_parent_list_widget(focused);
+        if (parent && focused && focused->m_type == 5 && gui_widget_get_parent_list(focused)) {
+            c_gui_widget *list = (c_gui_widget *)gui_widget_get_parent_list(focused);
             if (list->name == _start_menu_string_start_menu_items || (unsigned long)(list->name - 0x10594) <= 1) {
                 bool handle = false;
                 long event = message->m_event_type;
@@ -166,7 +166,7 @@ bool c_start_menu_pane_screen_widget::handle_list_item_chosen(const c_controller
                 }
                 handled = true;
             } else if (data->get_string_id_value(element, 0x10006, &name) && name != -1 && name != 0 && item->get_enabled()) {
-                (gui_widget_get_parent_list_widget(item))->invoke_submenu(name, -1, false);
+                (gui_widget_get_parent_list(item))->invoke_submenu(name, -1, false);
                 handled = true;
             } else if (data->get_string_id_value(element, 0x10064, &name) && name != -1 && name != 0 && item->get_enabled()) {
                 g_gui_error_manager.post_error_with_custom_message(name, 0, 0, message->get_controller(), false, true);

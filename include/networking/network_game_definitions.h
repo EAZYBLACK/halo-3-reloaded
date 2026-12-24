@@ -30,7 +30,7 @@ void player_configuration_host_encode(c_bitstream *packet, const s_player_config
 bool player_configuration_host_decode(c_bitstream *packet, s_player_configuration_from_host *from_host, e_player_configuration_encoding_type encoding_type);
 bool player_configuration_client_decode( c_bitstream *packet, s_player_configuration_from_client *from_client,
     e_player_configuration_encoding_type encoding_type);
-extern "C" void player_configuration_client_encode_packet(c_bitstream *packet,
+extern "C" void player_configuration_client_encode(c_bitstream *packet,
     const s_network_game_definitions_client_configuration *player_configuration_from_client,
     e_player_configuration_encoding_type encoding_type);
 

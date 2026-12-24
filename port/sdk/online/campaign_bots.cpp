@@ -538,7 +538,7 @@ static bool bot_ground_sector(const real_point3d &position, c_ai_point3d *point,
     collision_result collision;
     memset(&collision, 0, sizeof(collision));
     collision.global_material.m_index = -1;
-    *sector = pathfinding_find_ground_sector(&position, &up, point, &collision, 0.5f);
+    *sector = sector_from_point(&position, &up, point, &collision, 0.5f);
     return sector->sector_index != 0xffff && sector->structure_bsp_index != -1;
 }
 

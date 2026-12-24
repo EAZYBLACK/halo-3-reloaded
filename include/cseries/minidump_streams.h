@@ -28,10 +28,10 @@ typedef char main_minidump_file_header_flags_offset[(offsetof(_MINIDUMP_HEADER, 
 struct s_minidump_writer;
 
 extern "C" {
-bool minidump_writer_write_system_info(s_minidump_writer *writer);
-bool minidump_writer_write_thread_list(s_minidump_writer *writer);
+bool minidump_writer_write_system_information_stream(s_minidump_writer *writer);
+bool minidump_writer_write_thread_list_stream(s_minidump_writer *writer);
 bool minidump_writer_write_module_list(s_minidump_writer *writer);
-bool minidump_writer_write_module_names(s_minidump_writer *writer);
+bool minidump_writer_write_module_list_names(s_minidump_writer *writer);
 bool minidump_writer_write_exception_stream(s_minidump_writer *writer);
 bool minidump_writer_write_version_block(s_minidump_writer *writer);
 int minidump_writer_write_memory_list(s_minidump_writer *writer);

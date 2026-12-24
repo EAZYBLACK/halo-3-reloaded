@@ -529,7 +529,7 @@ bool c_gui_map_subitem_selectable_item_datasource::initialize(long name, e_map_i
         if (levels_try_and_get_datum(g_level_globals.multiplayer_levels, map_id, &level))
         {
             s_saved_game_item_metadata_packed record;
-            saved_game_files_initialize_metadata((s_saved_game_item_metadata_record *)&record,
+            saved_game_item_metadata_initialize((s_saved_game_item_metadata_record *)&record,
                 controller_index, 10, level.name, (const wchar_t *)L"", 0, 0);
             record.map_id = map_id;
             s_gui_selected_items_block metadata;

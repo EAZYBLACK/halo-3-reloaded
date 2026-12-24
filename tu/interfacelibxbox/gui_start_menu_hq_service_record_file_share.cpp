@@ -409,9 +409,9 @@ bool c_gui_file_share_slots_datasource::get_integer_value(long element_handle, l
         }
         default:
             if (slot->state == 1)
-                result = saved_game_files_try_and_get_metadata_property(&slot->transfer.description.metadata, value_name, value);
+                result = saved_game_item_metadata_get_metadata_integer(&slot->transfer.description.metadata, value_name, value);
             else if (slot->state == 2)
-                result = saved_game_files_try_and_get_metadata_property(&slot->file.metadata, value_name, value);
+                result = saved_game_item_metadata_get_metadata_integer(&slot->file.metadata, value_name, value);
             break;
         }
     }
@@ -580,7 +580,7 @@ void c_gui_start_menu_hq_service_record_file_share::initialize_datasource()
     if (storage)
     {
         long controller_index = get_any_responding_controller();
-        bool show_quota = gui_start_menu_hq_service_record_file_share_is_owner(this);
+        bool show_quota = gui_start_menu_hq_service_record_file_share_file_share_is_owned_by_current_user(this);
         datasource = new (storage) c_gui_file_share_slots_datasource(
             (c_online_files_enumerator *)&m_enumerator, controller_index, show_quota);
     }
@@ -634,7 +634,7 @@ static __forceinline void gui_start_menu_hq_service_record_file_share_set_child_
 {
     c_gui_widget *child = widget->get_child_widget(type, name);
     if (child)
-        gui_widget_set_alternate_state(child, value);
+        gui_widget_set_use_alternate_ambient_state(child, value);
 }
 
 static __forceinline void gui_start_menu_hq_service_record_file_share_show_child(c_gui_widget *widget, e_gui_widget_type type, long name, bool visible)
@@ -655,7 +655,7 @@ void c_gui_start_menu_hq_service_record_file_share::update_slots()
         return;
     bool image_requested = false;
     s_queued_work_item_status status;
-    for (c_gui_widget *item = gui_widget_find_child_by_name(list, _gui_list_item_widget); item; item = gui_widget_get_next_list_item(item, true))
+    for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item; item = gui_widget_get_next_list_item_widget(item, true))
     {
         c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)item->get_child_widget(_gui_bitmap_widget, _start_menu_string_game_variant);
         long element_handle = item->get_element_handle();
@@ -712,7 +712,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_update_quota(c_gui_s
     c_gui_widget *quota_widget;
     screen->m_quota_used = -1;
     screen->m_slots_used = 0;
-    if (screen->m_enumerator.m_request_cookie == 0 && (unsigned char)gui_start_menu_hq_service_record_file_share_is_owner(screen) != 0) {
+    if (screen->m_enumerator.m_request_cookie == 0 && (unsigned char)gui_start_menu_hq_service_record_file_share_file_share_is_owned_by_current_user(screen) != 0) {
         long *quota_slot_count = &((c_online_files_enumerator *)&screen->m_enumerator)->m_visible_slots;
         int slot_count = *quota_slot_count;
         int slot_index = 0;
@@ -803,8 +803,8 @@ void c_gui_start_menu_hq_service_record_file_share::update_render_state(unsigned
 #undef MIN
 #undef MAX
 
-// @address 0x4c9728 gui_start_menu_hq_service_record_file_share_is_owner
-bool gui_start_menu_hq_service_record_file_share_is_owner(void *screen)
+// @address 0x4c9728 gui_start_menu_hq_service_record_file_share_file_share_is_owned_by_current_user
+bool gui_start_menu_hq_service_record_file_share_file_share_is_owned_by_current_user(void *screen)
 {
     c_gui_start_menu_hq_service_record_file_share *file_share_screen = (c_gui_start_menu_hq_service_record_file_share *)screen;
     unsigned __int64 owner_xuid = file_share_screen->get_owner_xuid();
@@ -967,9 +967,9 @@ void c_gui_start_menu_hq_service_record_file_share::update_empty()
         empty_slot = !occupied && !transferring && !has_first;
     }
     gui_start_menu_hq_service_record_file_share_set_child_visible(this, _gui_group_widget, _start_menu_string_empty_owner,
-        empty_slot && gui_start_menu_hq_service_record_file_share_is_owner(this) && m_meets_file_share_requirements && !m_enumeration_failed);
+        empty_slot && gui_start_menu_hq_service_record_file_share_file_share_is_owned_by_current_user(this) && m_meets_file_share_requirements && !m_enumeration_failed);
     gui_start_menu_hq_service_record_file_share_set_child_visible(this, _gui_group_widget, _start_menu_string_empty,
-        empty_slot && !gui_start_menu_hq_service_record_file_share_is_owner(this) && m_meets_file_share_requirements && !m_enumeration_failed);
+        empty_slot && !gui_start_menu_hq_service_record_file_share_file_share_is_owned_by_current_user(this) && m_meets_file_share_requirements && !m_enumeration_failed);
     gui_start_menu_hq_service_record_file_share_set_child_visible(this, _gui_group_widget, _start_menu_string_bnet_pro,
         has_first && m_meets_file_share_requirements && !m_enumeration_failed);
     gui_start_menu_hq_service_record_file_share_set_child_visible(this, _gui_group_widget, _start_menu_string_file_info_block,
@@ -1065,7 +1065,7 @@ bool c_gui_start_menu_hq_service_record_file_share::handle_list_item_chosen(
                     user_interface_messaging_post(load_message);
                 }
             }
-            else if (gui_start_menu_hq_service_record_file_share_is_owner(this))
+            else if (gui_start_menu_hq_service_record_file_share_file_share_is_owned_by_current_user(this))
             {
                 if (file_share_is_available(message->get_controller()))
                 {
@@ -1170,7 +1170,7 @@ void c_gui_start_menu_hq_service_record_file_share::update(unsigned long current
     if (m_meets_file_share_requirements)
     {
         if (dirty_token != m_enumerator.m_active_transfer_token ||
-            (gui_start_menu_hq_service_record_file_share_is_owner(this) && controller_state != m_subscription_details_cookie))
+            (gui_start_menu_hq_service_record_file_share_file_share_is_owned_by_current_user(this) && controller_state != m_subscription_details_cookie))
         {
             ((c_online_files_enumerator *)&m_enumerator)->stop();
             gui_start_menu_hq_service_record_file_share_update_reset_enumerator(&m_enumerator, m_owner_xuid, m_share_xuid);

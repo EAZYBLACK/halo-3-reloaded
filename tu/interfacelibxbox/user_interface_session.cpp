@@ -1052,7 +1052,7 @@ bool user_interface_squad_set_map(e_campaign_id campaign_id, e_map_id map_id)
 {
   bool result = false;
   char scenario_path[256];
-  levels_get_map_scenario_path(campaign_id, map_id, scenario_path, sizeof(scenario_path));
+  levels_get_path(campaign_id, map_id, scenario_path, sizeof(scenario_path));
   if (scenario_path[0])
     result = network_squad_session_set_map(campaign_id, map_id, scenario_path);
   return result;
@@ -1083,10 +1083,10 @@ bool user_interface_session_parameters_are_valid_for_ui_game_mode(class c_networ
   return valid;
 }
 
-// @address 0x483f20 user_interface_squad_can_user_join
+// @address 0x483f20 user_interface_session_can_new_user_join
 // whether the local user user_index may take part: not while the squad refuses joins, not past the local player limit,
 // and not while the user's slot is in state 1
-bool user_interface_squad_can_user_join(long user_index)
+bool user_interface_session_can_new_user_join(long user_index)
 {
   bool result = true;
   long local_player_count = 0;
@@ -1385,7 +1385,7 @@ static __forceinline bool user_interface_session_global_string(long id, c_static
   text->m_string[0] = 0;
   const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
   if (globals && globals->ui_string_list.index != -1)
-    result = text_group_get_string(globals->ui_string_list.index, id, text);
+    result = string_list_get_interface_string(globals->ui_string_list.index, id, text);
   return result;
 }
 
@@ -1473,7 +1473,7 @@ extern "C" void user_interface_session_update_string_verification()
             if (description_valid)
             {
               wchar_string_to_utf8_string(task_slot.description.m_string, description, 128, 0);
-              game_engine_variant_set_description(user_interface_session_game_writeable(&variant), description);
+              game_engine_base_variant_set_description(user_interface_session_game_writeable(&variant), description);
             }
             else
             {
@@ -1482,7 +1482,7 @@ extern "C" void user_interface_session_update_string_verification()
               if (user_interface_session_global_string(0x1031a, &text))
               {
                 wchar_string_to_utf8_string(text.m_string, description, 128, 0);
-                game_engine_variant_set_description(user_interface_session_game_writeable(&variant), description);
+                game_engine_base_variant_set_description(user_interface_session_game_writeable(&variant), description);
                 description_valid = true;
               }
             }
@@ -1596,7 +1596,7 @@ extern "C" bool user_interface_squad_set_game_variant(const c_game_variant *sour
           gui_screen_game_options_set_variant_name(user_interface_session_game_writeable(&variant), name.m_string);
           char utf8_description[128];
           wchar_string_to_utf8_string(description.m_string, utf8_description, 128, 0);
-          game_engine_variant_set_description(user_interface_session_game_writeable(&variant), utf8_description);
+          game_engine_base_variant_set_description(user_interface_session_game_writeable(&variant), utf8_description);
           result = true;
           g_user_interface_content_globals.tasks[0].state = 1;
         }
@@ -1607,7 +1607,7 @@ extern "C" bool user_interface_squad_set_game_variant(const c_game_variant *sour
         if (c_gui_game_variant_selected_item::get_game_engine_item_count(type) > 0)
           game_engine_tag_defined_variant_get_built_in_variant(type, 0, &variant);
         else
-          game_engine_variant_initialize_default(&variant, type);
+          build_default_game_variant(&variant, type);
         result = network_squad_session_set_game_variant(&variant);
       }
     }
@@ -1669,7 +1669,7 @@ extern "C" unsigned char user_interface_squad_set_map_variant(const c_map_varian
   if (ready)
   {
     result = 0;
-    levels_get_map_scenario_path(_campaign_id_none, variant.map_id, scenario_path, sizeof(scenario_path));
+    levels_get_path(_campaign_id_none, variant.map_id, scenario_path, sizeof(scenario_path));
     if (scenario_path[0])
     {
       bool map_set = network_squad_session_set_map(_campaign_id_none, variant.m_map_id, scenario_path);

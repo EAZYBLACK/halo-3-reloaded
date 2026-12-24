@@ -405,7 +405,7 @@ extern "C" void hs_object_teleport_to_position(
             {
                 if (update_player)
                 {
-                    player_move_unit_to_position(player_index, -1, false, position);
+                    player_teleport(player_index, -1, false, position);
                     update_player = false;
                 }
                 player_set_facing(player_index, &facing);
@@ -516,7 +516,7 @@ void hs_effect_new_on_ground(long effect_index, long object_index)
         if (collision_test_vector(flags, false, &origin, global_down3d, -1, -1, -1, &collision)) {
             real_point3d effect_point;
             point_from_line3d(&collision.point, &collision.plane.normal, 0.01f, &effect_point);
-            effect_new_unattached_from_point(effect_index, &effect_point, global_down3d, &collision.plane.normal, 0, 1, 0, 0);
+            effect_new_from_point_vector(effect_index, &effect_point, global_down3d, &collision.plane.normal, 0, 1, 0, 0);
         }
     }
 }
@@ -804,7 +804,7 @@ void hs_effect_new(long effect_index, short flag_index)
         real_vector3d forward;
         vector3d_from_euler_angles2d(&forward, &flag->facing);
         if (group_tag == 0x65666665) {
-            effect_new_unattached_from_point(effect_index, &flag->position, &forward, global_up3d, 1, 1, 0, 0);
+            effect_new_from_point_vector(effect_index, &flag->position, &forward, global_up3d, 1, 1, 0, 0);
             return;
         }
         if (group_tag == 0x6a707421) {
@@ -835,7 +835,7 @@ void hs_effect_new_at_ai_point(long effect_index, long point_reference)
         vector3d_from_euler_angles2d(&forward, &point->facing);
         ai_point_get_position(&point->position, &position);
         if (group_tag == 0x65666665) {
-            effect_new_unattached_from_point(effect_index, &position, &forward, global_up3d, 1, 1, 0, 0);
+            effect_new_from_point_vector(effect_index, &position, &forward, global_up3d, 1, 1, 0, 0);
             return;
         }
         if (group_tag == 0x6a707421) {

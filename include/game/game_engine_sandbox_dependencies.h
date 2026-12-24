@@ -29,7 +29,7 @@ extern "C" void object_set_movable(long object_index, unsigned char enable);
 #else
 extern "C" int object_set_movable(...);
 #endif
-extern "C" void simulation_queue_editor_action_insert(game_engine_sandbox_editor_action *action);
+extern "C" void simulation_queue_sandbox_event_insert(game_engine_sandbox_editor_action *action);
 extern "C" void object_update_soft_ceiling(long object_index, const real_vector3d *position);
 
 // Window manager the sandbox engine reads.

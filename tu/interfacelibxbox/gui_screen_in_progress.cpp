@@ -107,7 +107,7 @@ void c_gui_screen_spartan_milestone_dialog::update(unsigned long current_millise
         name = _string_id_button_key_a_ok;
     else
         name = _string_id_button_key_wait;
-    gui_screen_widget_set_display_group(this, 1, name);
+    gui_screen_widget_load_display_group_by_name(this, 1, name);
 }
 
 // @address 0x4d9670 gui_screen_in_progress_update_player_display

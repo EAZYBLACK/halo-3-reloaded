@@ -137,8 +137,8 @@ void c_game_engine_infection_variant::initialize()
 void c_game_engine_infection_variant::validate()
 {
     c_game_engine_infection_variant validated;
-    game_engine_infection_variant_copy((s_infection_variant_storage *)&validated, (s_infection_variant_storage *)this);
-    game_engine_infection_variant_copy((s_infection_variant_storage *)this, (s_infection_variant_storage *)&validated);
+    game_engine_infection_variant_set((s_infection_variant_storage *)&validated, (s_infection_variant_storage *)this);
+    game_engine_infection_variant_set((s_infection_variant_storage *)this, (s_infection_variant_storage *)&validated);
 }
 
 // @address 0x27aee0 ?encode@c_game_engine_infection_variant@@UBAXPAVc_bitstream@@@Z

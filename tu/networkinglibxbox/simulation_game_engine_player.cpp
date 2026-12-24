@@ -25,7 +25,7 @@
 #include "simulation/simulation_game_entity_definitions.h"
 #include "simulation/game_interface/simulation_game_internal.h"
 // @address 0x222ec k_real_constant_pool
-// @address 0x441950 simulation_game_engine_player_index_from_gamestate_index
+// @address 0x441950 simulation_game_engine_player_entity_definition_game_engine_get_player_index_by_gamestate_index
 
 #include "game/game_engine_default.h"
 #include "game/game_engine_event_data.h"
@@ -189,7 +189,7 @@ bool c_simulation_game_engine_player_entity_definition::promote_game_entity_to_a
 {
     bool result = false;
     long player_index = -1;
-    player_index = simulation_game_engine_player_index_from_gamestate_index(gamestate_index);
+    player_index = simulation_game_engine_player_entity_definition_game_engine_get_player_index_by_gamestate_index(gamestate_index);
     if (player_index != -1) {
         if (gameworld_attachment_valid(gamestate_index)) {
             result = true;
@@ -202,7 +202,7 @@ bool c_simulation_game_engine_player_entity_definition::gameworld_attachment_val
 {
     bool result = false;
     long player_index = -1;
-    player_index = simulation_game_engine_player_index_from_gamestate_index(gamestate_index);
+    player_index = simulation_game_engine_player_entity_definition_game_engine_get_player_index_by_gamestate_index(gamestate_index);
     if (player_index != -1) {
         long player_gamestate_index = game_engine_globals_get_player_gamestate_index((short)player_index);
         if (player_gamestate_index == gamestate_index)
@@ -271,7 +271,7 @@ void c_simulation_game_engine_player_entity_definition::build_creation_data(
     long gamestate_index, long creation_data_size, void *creation_data)
 {
     s_simulation_game_engine_player_creation_data *data = (s_simulation_game_engine_player_creation_data *)creation_data;
-    data->absolute_player_index = (short)simulation_game_engine_player_index_from_gamestate_index(gamestate_index);
+    data->absolute_player_index = (short)simulation_game_engine_player_entity_definition_game_engine_get_player_index_by_gamestate_index(gamestate_index);
 }
 // @address 0x440db8 ?entity_creation_encode@c_simulation_game_engine_player_entity_definition@@UAAXJPBXPBUs_simulation_view_telemetry_data@@PAVc_bitstream@@_N@Z
 void c_simulation_game_engine_player_entity_definition::entity_creation_encode(
@@ -306,7 +306,7 @@ bool c_simulation_game_engine_player_entity_definition::delete_game_entity(long 
 {
     bool result = false;
     long player_index = -1;
-    player_index = simulation_game_engine_player_index_from_gamestate_index(gamestate_index);
+    player_index = simulation_game_engine_player_entity_definition_game_engine_get_player_index_by_gamestate_index(gamestate_index);
     if (player_index != -1) {
         if (gameworld_attachment_valid(gamestate_index)) {
             game_engine_globals_set_player_gamestate_index((short)player_index, -1);
@@ -329,7 +329,7 @@ bool c_simulation_game_engine_player_entity_definition::build_updated_state_data
     const s_simulation_entity *entity, unsigned long *update_mask, long state_data_size, void *state_data)
 {
     bool result = false;
-    long player_index = simulation_game_engine_player_index_from_gamestate_index(entity->gamestate_index);
+    long player_index = simulation_game_engine_player_entity_definition_game_engine_get_player_index_by_gamestate_index(entity->gamestate_index);
     if (player_index != -1) {
         game_engine_globals_build_player_update((short)player_index, update_mask, state_data_size, state_data);
         result = true;
@@ -341,7 +341,7 @@ bool c_simulation_game_engine_player_entity_definition::update_game_entity(
     long gamestate_index, unsigned long update_mask, long state_data_size, const void *state_data)
 {
     bool result = false;
-    long player_index = simulation_game_engine_player_index_from_gamestate_index(gamestate_index);
+    long player_index = simulation_game_engine_player_entity_definition_game_engine_get_player_index_by_gamestate_index(gamestate_index);
     if (player_index != -1) {
         if (gameworld_attachment_valid(gamestate_index) &&
             game_engine_globals_apply_player_update((short)player_index, update_mask, state_data_size, state_data)) {
@@ -576,7 +576,7 @@ void c_simulation_game_engine_player_entity_definition::write_creation_descripti
     simulation_calculate_entity_creation_priority(entity, telemetry, &relevance);
     csnzprintf(buffer, buffer_size, "player creation: relevance=%5.3f", relevance);
 }
-int simulation_game_engine_player_index_from_gamestate_index(int gamestate_index)
+int simulation_game_engine_player_entity_definition_game_engine_get_player_index_by_gamestate_index(int gamestate_index)
 {
     int result = -1;
     for (int player_index = 0; player_index < 16; player_index++) {

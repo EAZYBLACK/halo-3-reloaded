@@ -9,7 +9,7 @@ class c_bitstream;
 class c_map_variant;
 
 extern "C" unsigned __int64 map_variant_compute_unique_id(const c_map_variant *variant);
-void map_variant_set_placement_marker_visibility(c_map_variant *map_variant, bool show_objects);
+void map_variant_show_helpers(c_map_variant *map_variant, bool show_objects);
 extern "C" void map_variant_update_object_parents(c_map_variant *map_variant);
 void map_variant_update_flag_bomb_placements(c_map_variant *map_variant, long game_engine);
 extern "C" void map_variant_reset_from_encoding(c_map_variant *map_variant);
@@ -37,7 +37,7 @@ extern "C" void map_variant_detach_object(c_map_variant *map_variant, long objec
 extern "C" bool map_variant_decode_simulation_chunk(c_map_variant *map_variant, long chunk_index, unsigned long update_mask,
 	long state_count, const s_map_variant_object_simulation_decode_state *states);
 void map_variant_create_helper_object(long placement_index);
-extern "C" bool map_variant_can_create_scenario_object(c_map_variant *map_variant, e_object_type object_type,
+extern "C" bool map_variant_can_place_scenario_object(c_map_variant *map_variant, e_object_type object_type,
 	long scenario_index, s_variant_multiplayer_object_properties_definition *properties);
 const s_scenario_multiplayer_object_properties *scenario_multiplayer_object_properties_try_and_get(e_object_type type, long index);
 extern "C" void map_variant_set_scenario_object_removed(c_map_variant *map_variant, e_object_type object_type,

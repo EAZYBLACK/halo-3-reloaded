@@ -36,7 +36,7 @@ bool c_start_menu_settings_controls_thumbstick::handle_controller_input_message(
     c_gui_list_widget *list;
     c_gui_data *data;
     if (!screen->m_suppress_focus && screen->m_focused_widget && screen->m_focused_widget->type == 5) {
-        list = gui_widget_get_parent_list_widget(screen->m_focused_widget);
+        list = gui_widget_get_parent_list(screen->m_focused_widget);
         data = list ? list->get_data() : 0;
     } else {
         list = 0;

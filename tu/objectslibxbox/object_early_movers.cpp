@@ -227,8 +227,8 @@ void object_early_movers_dispose_from_old_map(void)
 
 
 // the early mover's first-frame state: its component's velocities and the nodes of its collision bsps
-// @address 0x344d50 object_early_mover_update_state
-extern "C" void object_early_mover_update_state(long object_index, long early_mover_index)
+// @address 0x344d50 object_early_mover_update
+extern "C" void object_early_mover_update(long object_index, long early_mover_index)
 {
     s_mover *mover = &object_early_movers_globals()->meta[early_mover_index];
     object_datum *object = object_get(object_index);

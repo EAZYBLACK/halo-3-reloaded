@@ -191,7 +191,7 @@ static __forceinline void gui_screen_boot_betrayer_record_ejection()
     if (!game_is_playback()) {
         long count = global_preferences_get_ejection_count();
         g_game_grief_globals.quit_decay_time = GetTickCount();
-        global_preferences_set_ejection_count(count + 1);
+        global_preferences_set_eviction_count(count + 1);
     }
 }
 static __forceinline bool gui_screen_boot_betrayer_is_predicted()

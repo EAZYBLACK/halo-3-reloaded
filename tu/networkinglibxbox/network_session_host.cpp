@@ -39,7 +39,7 @@ struct s_game_state;
 bool c_network_session::does_peer_have_gamestate(long peer_index)
 {
     bool result = false;
-    if (game_in_progress() && !game_is_ui_shell())
+    if (game_in_progress_inline() && !game_is_ui_shell())
     {
         c_simulation_world *world = simulation_get_world();
         c_simulation_view *view = 0;

@@ -434,7 +434,7 @@ void c_gui_screen_pregame_lobby_matchmaking::update_nightmap()
                     long height = (long)(definition->authored_bounds.y1 - definition->authored_bounds.y0);
                     if (width > 0 && height > 0)
                     {
-                        gui_custom_bitmap_widget_load_bitmap_from_buffer((c_gui_custom_bitmap_widget *)bitmap_widget, true, buffer, buffer_size, 0);
+                        gui_custom_bitmap_widget_load_from_buffer((c_gui_custom_bitmap_widget *)bitmap_widget, true, buffer, buffer_size, 0);
                         c_gui_widget *child1 = this->get_child_widget(_gui_bitmap_widget, 0x105b9);
                         if (child1)
                             child1->set_visible(false);

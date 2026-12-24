@@ -622,7 +622,7 @@ bool handle_tab_title(c_gui_screen_widget *screen, const pointer_hit &hit, port_
 
     const bool on_game = tabs->get_focused_element_handle() == _start_menu_sidebar_game;
     constexpr long top_menu_display_item1 = 0x1010d;
-    long title_name = on_game ? top_menu_display_item1 : start_menu_get_game_screen_name();
+    long title_name = on_game ? top_menu_display_item1 : start_menu_screen_widget_get_current_game_pane_name();
     if (title_name == -1)
         title_name = _start_menu_string_top_menu_display_item0;
     if (auto *title = screen->get_child_text_widget(title_name)) {
@@ -1027,7 +1027,7 @@ bool handle_pointer(c_gui_screen_widget *screen, e_window_index window, const po
     pointer_hit hit;
     const bool wheel = event.action == port_ui_mouse_up || event.action == port_ui_mouse_down;
     auto *focused = screen->get_focused_widget();
-    auto *list = focused ? gui_widget_get_parent_list_widget(focused) : nullptr;
+    auto *list = focused ? gui_widget_get_parent_list(focused) : nullptr;
     auto *root = list && list->is_submenu() ? static_cast<c_gui_widget *>(list) : screen;
     const bool inside = locate_pointer(event, window, hit);
 
@@ -1053,7 +1053,7 @@ bool handle_pointer(c_gui_screen_widget *screen, e_window_index window, const po
         return true;
 
     if (item && focused != item) {
-        auto *hovered = gui_widget_get_parent_list_widget(item);
+        auto *hovered = gui_widget_get_parent_list(item);
         if (!wheel || hovered != list) {
             screen->transfer_focus_to_list(hovered, item->get_element_handle(), true, true);
             if (screen->get_focused_widget() != item)

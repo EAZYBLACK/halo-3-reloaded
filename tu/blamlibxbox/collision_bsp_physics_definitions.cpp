@@ -8,11 +8,11 @@
 #include "physics/physics_model_shape_internal.h"
 #include <new>
 
-// @address 0x274180 ?collision_bsp_physics_definition_fixup@@YA_NPAUs_collision_bsp_physics_definition@@JPAUs_tag_block@@PBUcollision_bsp@@@Z
+// @address 0x274180 ?collision_bsp_physics_fixup@@YA_NPAUs_collision_bsp_physics_definition@@JPAUs_tag_block@@PBUcollision_bsp@@@Z
 // @address 0x40c24 k_collision_geometry_shape_vtable
 // @address 0x40c44 k_collision_geometry_container_vtable
 // @address 0x138c ??_7c_mopp_bv_tree_shape@@6B@
-bool collision_bsp_physics_definition_fixup(s_collision_bsp_physics_definition *definition,
+bool collision_bsp_physics_fixup(s_collision_bsp_physics_definition *definition,
     long index, s_tag_block *mopp_codes, const collision_bsp *bsp)
 {
     bool result = false;

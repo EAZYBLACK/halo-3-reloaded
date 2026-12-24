@@ -22,7 +22,7 @@ bool actor_target_choose_target_marker(long actor_index, long object_index);
 bool actor_weapon_aim(long actor_index, long weapon_index, short barrel_index, const real_point3d *origin, const real_point3d *target, bool high_arc,
     real_vector3d *aim_vector, float *unused, float *result_distance, float *result_speed, bool *linear);
 void actor_combat_update(long actor_index);
-extern "C" bool actor_combat_try_and_get_throw_velocity(long actor_index, long object_index, real_vector3d *velocity);
+extern "C" bool actor_aim_equipment(long actor_index, long object_index, real_vector3d *velocity);
 
 struct character_firing_pattern;
 

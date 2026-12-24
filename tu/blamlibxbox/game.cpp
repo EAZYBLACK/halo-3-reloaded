@@ -354,7 +354,7 @@ extern "C" unsigned char game_is_scoreboard_blocked(int *out_reason)
     }
     can_run = can_run && state->options.game_mode != 3;
     if (state->options.game_mode == 1) {
-        can_run = can_run && network_squad_session_get_peer_count() > 1;
+        can_run = can_run && user_interface_squad_get_machine_count() > 1;
     }
     if (can_run) {
         int reason = 0;
@@ -430,8 +430,8 @@ static __forceinline long game_decrement_grief_count(long count)
     return count - 1 > 0 ? count - 1 : 0;
 }
 
-// @address 0x129a60 game_update_grief_decay
-extern "C" void game_update_grief_decay(void)
+// @address 0x129a60 game_grief_update
+extern "C" void game_grief_update(void)
 {
     if (!game_is_playback())
     {
@@ -462,7 +462,7 @@ extern "C" void game_update_grief_decay(void)
         {
             quit_count = game_decrement_grief_count(quit_count);
             g_game_grief_globals.quit_decay_time = now;
-            global_preferences_set_ejection_count(quit_count);
+            global_preferences_set_eviction_count(quit_count);
         }
         if (g_game_grief_globals.reprieve_time > 0 && now - g_game_grief_globals.reprieve_time >= 10000)
             g_game_grief_globals.reprieve_time = 0;
@@ -867,9 +867,9 @@ void game_dispose_from_old_map(void)
         if (g_game_systems[system_index].dispose_from_old_map_proc)
             g_game_systems[system_index].dispose_from_old_map_proc();
     }
-    main_set_status_value("game_instance", 0);
-    main_set_status_value("game_simulation", 0);
-    main_set_status_value("game_playback", 0);
+    main_status("game_instance", 0);
+    main_status("game_simulation", 0);
+    main_status("game_playback", 0);
     game_globals->map_active = 0;
     unlock_resources_and_resume_render_thread(wait_flags);
 }
@@ -889,9 +889,9 @@ extern "C" void game_dispose_from_old_structure_bsp(const game_options *options)
     game_globals->finished = false;
     game_globals->pvs_activation_type = 0;
     game_globals->ragdoll_count = 0;
-    main_set_status_value("game_instance", "%016I64X", options->game_instance);
-    main_set_status_value("game_simulation", "%s", k_game_simulation_names[options->game_simulation]);
-    main_set_status_value("game_playback", "%s", k_game_playback_names[options->game_playback]);
+    main_status("game_instance", "%016I64X", options->game_instance);
+    main_status("game_simulation", "%s", k_game_simulation_names[options->game_simulation]);
+    main_status("game_playback", "%s", k_game_playback_names[options->game_playback]);
 }
 
 // @address 0x1c70b0 ?game_initialize_for_new_map@@YAXPBUgame_options@@@Z
@@ -981,8 +981,8 @@ void game_create_players()
     }
 }
 
-// @address 0x1c75f8 game_options_initialize_default
-extern "C" void game_options_initialize_default(game_options *options)
+// @address 0x1c75f8 game_options_new
+extern "C" void game_options_new(game_options *options)
 {
     memset(options, 0, sizeof(game_options));
     options->game_mode = 1;
@@ -1019,7 +1019,7 @@ extern "C" void game_options_initialize_default(game_options *options)
     options->map_variant.create_default(_map_id_none);
 }
 
-static __forceinline void game_options_validate(game_options *options)
+static __forceinline void game_options_validate_inline(game_options *options)
 {
     game_engine_variant_validate(&options->multiplayer_variant);
     c_map_variant *map_variant = &options->map_variant;
@@ -1030,13 +1030,13 @@ static __forceinline void game_options_validate(game_options *options)
 // @address 0x1c7728 game_options_validate_active_variants
 extern "C" void game_options_validate_active_variants(void)
 {
-    game_options_validate(&game_globals->options);
+    game_options_validate_inline(&game_globals->options);
 }
 
-// @address 0x1c7788 game_options_validate_variants
-extern "C" void game_options_validate_variants(game_options *options)
+// @address 0x1c7788 game_options_validate
+extern "C" void game_options_validate(game_options *options)
 {
-    game_options_validate(options);
+    game_options_validate_inline(options);
 }
 // @address 0x3b190 k_zero_identifier
 #if !defined(_XBOX) || defined(__clang__)
@@ -1442,7 +1442,7 @@ void game_start(e_game_create_mode mode)
 void game_simulation_set(e_game_simulation_type simulation_type)
 {
     game_globals->options.game_simulation = simulation_type;
-    main_set_status_value("game_simulation", "%s", k_game_simulation_names[simulation_type]);
+    main_status("game_simulation", "%s", k_game_simulation_names[simulation_type]);
 }
 
 static __forceinline bool game_skull_active_inline(long skull)
@@ -1674,7 +1674,7 @@ extern "C" void game_pvs_update()
     {
         structure_bsp *bsp = game_pvs_active_bsp_get(bsp_index);
         unsigned long active_clusters[8];
-        if (structure_bsp_get_actor_clusters(bsp_index, active_clusters, bsp->clusters.count))
+        if (ai_get_active_clusters(bsp_index, active_clusters, bsp->clusters.count))
             game_pvs_bit_vector_or(bsp->clusters.count, game_globals->cluster_pvs[bsp_index], active_clusters,
                 game_globals->cluster_activation[bsp_index]);
         else
@@ -2099,21 +2099,21 @@ extern "C" void game_record_campaign_completion(void)
     if (!game_main_requests().ui_saving_files)
     {
         game_main_requests().ui_saving_files = true;
-        if (game_is_in_progress())
+        if (game_in_progress())
             chud_messaging_special_progress(true);
     }
 }
 
 class c_interlocked_long;
 
-// @address 0xb36f8 game_update_ticks
-extern "C" void game_update_ticks(long count, float *output)
+// @address 0xb36f8 game_update
+extern "C" void game_update(long count, float *output)
 {
     g_render_thread_enabled.peek();
     long i;
     for (i = 0; i < count; i++)
     {
-        if (main_has_pending_state_changes() || simulation_aborted())
+        if (main_events_pending() || simulation_aborted())
             break;
         game_tick();
     }
@@ -2155,7 +2155,7 @@ void game_won(void)
     // A predicted campaign host's win (its script's) reaches its clients.
     simulation_campaign_state_record_global_event(2);
 #endif
-    if (game_is_in_progress())
+    if (game_in_progress())
     {
         long game_mode = game_globals->options.game_mode;
         if (game_mode == 1)
@@ -2249,10 +2249,10 @@ void game_tick()
     {
         simulation_update update;
         s_simulation_update_metadata metadata;
-        main_set_status_value(status_name, "time %d", time);
+        main_status(status_name, "time %d", time);
         if (g_shell_floating_point_exceptions_enabled)
             _controlfp(0x100001f, 0xfffff);
-        simulation_build_game_update(1, &update, &metadata);
+        simulation_build_update(1, &update, &metadata);
         saved_film_update_recording(&update);
         g_water_interaction_event_count = 0;
         ((s_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->implicit_object_count = 0;
@@ -2345,7 +2345,7 @@ void game_tick()
             game_save_update();
             cinematic_update();
             g_depth_of_field_game_globals->update();
-            game_update_grief_decay();
+            game_grief_update();
             for (long user = 0; user < 4; ++user)
                 if (first_person_weapon_attach(user, game_tick_user_unit(user), false))
                     first_person_weapon_update(user);
@@ -2362,7 +2362,7 @@ void game_tick()
             ++game_time_globals->time;
         game_tick_destroy_update(&update);
     }
-    main_set_status_value(status_name, 0);
+    main_status(status_name, 0);
 }
 
 static __forceinline bool game_options_decode_validate_map(c_map_variant *variant)

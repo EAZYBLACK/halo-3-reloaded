@@ -72,9 +72,9 @@ static struct { long time; } game_time_globals;
 static auto *tls_game_time_globals() { return &game_time_globals; }
 static bool in_game, paused, wall;
 static unsigned long rate;
-static bool game_in_progress() { return in_game; }
+static bool game_in_progress_inline() { return in_game; }
 static __int64 rasterizer_get_vblank_index() { return rasterizer_globals.vblank_index.value; }
-static unsigned long rasterizer_get_refresh_rate() { return 60; }
+static unsigned long main_time_get_vblank_rate() { return 60; }
 static unsigned long port_d3d_vertical_blank_rate() { return rate <= 60 ? 60 : rate; }
 static unsigned long port_d3d_frame_blanks() { return rate == 30 ? 2 : 1; }
 static unsigned long port_d3d_frames_between_ticks() { return rate != 30; }

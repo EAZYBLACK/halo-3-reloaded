@@ -598,8 +598,8 @@ long actor_resurrect(long unit_index, short team, short resurrect_type, short sq
     return actor_index;
 }
 
-// @address 0x569378 actor_set_berserk
-extern "C" void actor_set_berserk(long actor_index, bool berserk, bool latch)
+// @address 0x569378 actor_berserk
+extern "C" void actor_berserk(long actor_index, bool berserk, bool latch)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (berserk == (unsigned char)actor->desired_berserk)

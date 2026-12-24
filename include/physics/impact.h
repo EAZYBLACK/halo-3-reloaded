@@ -91,17 +91,13 @@ public:
         long object_index_b, long node_index_b, c_global_material_type material_b,
         const real_point3d *position, const real_vector3d *normal, long vehicle_friction_point_index,
         const s_physics_model_constraint_reference *constraint_reference);
-    static __forceinline float calculate_score(const real_point3d *point, e_states state)
-    {
-        return get_closest_observer_distance_squared(point, state);
-    }
+    static float calculate_score(const real_point3d *point, e_states state);
     __forceinline void add_reference(long impact_index)
     {
         physics_reference_count++;
     }
 private:
     static inline float get_impact_state_score_scale(e_states state);
-    static float get_closest_observer_distance_squared(const real_point3d *point, e_states state);
     void calculate_rigid_body_indexes(long, long *, long *);
     bool currently_playing_looping_sound(long impact_index, long looping_sound_index);
     void halt_managed_effects(bool, bool stop_looping_sounds);

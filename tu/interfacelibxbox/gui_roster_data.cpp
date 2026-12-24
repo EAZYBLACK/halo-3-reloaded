@@ -296,7 +296,7 @@ static __forceinline bool gui_roster_data_global_string_get(long string_id, c_st
         if (globals != 0) {
             long string_list = globals->ui_string_list.index;
             if (string_list != -1)
-                result = text_group_get_string(string_list, string_id, string);
+                result = string_list_get_interface_string(string_list, string_id, string);
         }
     }
     return result;
@@ -519,7 +519,7 @@ void gui_roster_data_add_joinable_controllers(c_gui_roster_data *roster)
         const c_controller_interface *controller = controller_get((e_controller_index)controller_index);
         if (!controller->is_attached())
             continue;
-        if (!user_interface_squad_can_user_join(controller->user_index))
+        if (!user_interface_session_can_new_user_join(controller->user_index))
             continue;
         if (roster->m_player_count >= 16)
             continue;

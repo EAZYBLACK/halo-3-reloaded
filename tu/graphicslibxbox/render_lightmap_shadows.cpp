@@ -266,7 +266,7 @@ void c_lightmap_shadows_view::setup_camera(long user_index)
     {
         long player = tls_player_mapping_globals()->output_user_unit_mapping[user_index];
         globals->object_index = player;
-        globals->model_count = render_camera_build_first_person_models(user_index, player, 4, globals->models);
+        globals->model_count = first_person_weapon_build_models(user_index, player, 4, globals->models);
     }
 
     g_first_person_object_index = -1;
@@ -611,7 +611,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
     c_view::begin(view);
     c_rasterizer::setup_targets_dynamic_light();
     c_view::end();
-    rasterizer_main_setup_hdr_render_targets(true, true);
+    rasterizer_setup_targets_static_lighting_alpha_blend(true, true);
     render_lightmap_shadows_color_write(7);
     if (c_rasterizer::set_explicit_shaders(52, _vertex_type_tiny_position, _transfer_vector_vertex_none, _entry_point_default))
     {
@@ -947,7 +947,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
     c_rasterizer::resolve_surface((c_rasterizer::e_surface)2, 4, &bounds, 0, 0);
     c_rasterizer::setup_targets_dynamic_light();
     c_view::end();
-    rasterizer_main_setup_hdr_render_targets(true, true);
+    rasterizer_setup_targets_static_lighting_alpha_blend(true, true);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 7);
     D3DDevice_SetRenderState_ColorWriteEnable1(c_rasterizer::get_device(), 7);
     if (c_rasterizer::set_explicit_shaders(52, _vertex_type_tiny_position, _transfer_vector_vertex_none, _entry_point_default))
@@ -1207,7 +1207,7 @@ void c_lightmap_shadows_view::render(long ignored_object_index)
                     float scale = 0.0f;
                     if (c_player_view::get_current())
                     {
-                        long pixels = (long)render_camera_compute_projected_diameter(
+                        long pixels = (long)render_projection_sphere_diameter_in_pixels(
                             (const render_projection *)&c_player_view::get_current()->render_projection_state,
                             &object->bounding_center, object->scale * object->bounding_radius);
 #if !defined(_XBOX) || defined(__clang__)

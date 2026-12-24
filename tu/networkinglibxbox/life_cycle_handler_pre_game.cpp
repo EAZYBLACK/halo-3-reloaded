@@ -124,7 +124,7 @@ void c_life_cycle_state_handler_pre_game::reset_map_request()
     memset(&request, 0, sizeof(request));
     request.campaign_id = _campaign_id_pre_game_fallback;
     request.map_id = _map_id_pre_game_fallback;
-    levels_get_map_scenario_path(_campaign_id_pre_game_fallback, _map_id_pre_game_fallback, request.scenario_path, sizeof(request.scenario_path));
+    levels_get_path(_campaign_id_pre_game_fallback, _map_id_pre_game_fallback, request.scenario_path, sizeof(request.scenario_path));
     ((c_generic_network_session_parameter<s_network_session_parameter_map> *)&parameters->map)->request_change(&request);
 }
 

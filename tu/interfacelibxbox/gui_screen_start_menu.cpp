@@ -216,7 +216,7 @@ void c_start_menu_screen_widget::update_pane()
     } else if (pane && pane->get_focused_widget() && m_breadcrumb_to_load_valid) {
         c_gui_widget *focused = pane->get_focused_widget();
         if (focused->m_type == _gui_list_item_widget) {
-            c_gui_widget *parent = gui_widget_get_parent_list_widget(focused);
+            c_gui_widget *parent = gui_widget_get_parent_list(focused);
             if (parent->m_name == _start_menu_string_start_menu_items)
                 focused->start_animation_at_time(static_cast<e_animation_state>(k_start_menu_sidebar_focus_animation), (unsigned long)-1, true);
         }
@@ -235,8 +235,8 @@ void c_start_menu_screen_widget::clean_up_old_panes(void)
     if (focused_handle != -1) {
         c_gui_widget *focused = get_child_widget(_gui_screen_widget, focused_handle);
         if (focused && !static_cast<c_gui_screen_widget *>(focused)->transitioning_out()) {
-            for (c_gui_widget *widget = gui_widget_find_child_by_name(this, _gui_screen_widget); widget;
-                widget = gui_widget_get_next_sibling_of_type(widget, _gui_screen_widget))
+            for (c_gui_widget *widget = gui_widget_get_first_child_widget_by_type(this, _gui_screen_widget); widget;
+                widget = gui_widget_get_next_widget_of_type(widget, _gui_screen_widget))
             {
                 if (widget != focused && !static_cast<c_gui_screen_widget *>(widget)->transitioning_out())
                     static_cast<c_gui_screen_widget *>(widget)->transition_out_with_transition_type(0, _screen_transition_type_custom1);
@@ -299,7 +299,7 @@ void c_start_menu_screen_widget::load_pane(long pane, bool clear, e_screen_trans
                 c_gui_widget *focused = current->get_focused_widget();
                 if (focused)
                 {
-                    c_gui_widget *list_item = focused->m_type == _gui_list_item_widget ? focused : gui_widget_get_parent_list_item_widget(focused);
+                    c_gui_widget *list_item = focused->m_type == _gui_list_item_widget ? focused : gui_widget_get_parent_list_item(focused);
                     index = list_item ? list_item->get_element_handle() : -1;
                 }
             }
@@ -351,7 +351,7 @@ static __forceinline bool gui_screen_start_menu_get_alpha_is_locked_down()
     return g_user_interface_is_alpha && (g_network_configuration.alpha_locked_down == 0 || !g_eula_accepted);
 }
 
-static __forceinline bool game_time_get_paused()
+static __forceinline bool game_time_get_paused_inline()
 {
     bool result;
     if (tls_game_time_globals()->initialized)
@@ -368,8 +368,8 @@ static __forceinline bool game_time_get_paused()
 // @address 0x4afad0 ?transition_out_with_transition_type@c_start_menu_screen_widget@@UAAXJW4e_screen_transition_type@@@Z
 void c_start_menu_screen_widget::transition_out_with_transition_type(long state, e_screen_transition_type message)
 {
-    for (c_gui_widget *widget = gui_widget_find_child_by_name(this, _gui_screen_widget); widget;
-        widget = gui_widget_get_next_sibling_of_type(widget, _gui_screen_widget))
+    for (c_gui_widget *widget = gui_widget_get_first_child_widget_by_type(this, _gui_screen_widget); widget;
+        widget = gui_widget_get_next_widget_of_type(widget, _gui_screen_widget))
     {
         if (!static_cast<c_gui_screen_widget *>(widget)->transitioning_out())
             static_cast<c_gui_screen_widget *>(widget)->transition_out_with_transition_type(state, (e_screen_transition_type)message);
@@ -377,11 +377,11 @@ void c_start_menu_screen_widget::transition_out_with_transition_type(long state,
     window_manager_close_screen_animated(&g_window_manager, this, message);
 }
 
-// @address 0x4afe00 start_menu_get_game_screen_name
-extern "C" long start_menu_get_game_screen_name(void)
+// @address 0x4afe00 start_menu_screen_widget_get_current_game_pane_name
+extern "C" long start_menu_screen_widget_get_current_game_pane_name(void)
 {
     long name = -1;
-    if (game_in_progress())
+    if (game_in_progress_inline())
     {
         if (game_is_playback())
             name = _start_menu_string_start_menu_game_cooperative;
@@ -405,7 +405,7 @@ bool c_start_menu_screen_widget_sidebar_items_datasource::get_string_id_value(lo
 {
     bool result = false;
     if (element_handle != -1 && (value_name == _start_menu_string_screen_name || value_name == _start_menu_string_display_name)) {
-        if ((unsigned char)game_is_in_progress() != 0 && tls_game_globals()->options.game_mode == 3) {
+        if ((unsigned char)game_in_progress() != 0 && tls_game_globals()->options.game_mode == 3) {
             switch (element_handle) {
             case _start_menu_sidebar_game:
                 *value = _start_menu_string_start_menu_game_saved_film;
@@ -420,7 +420,7 @@ bool c_start_menu_screen_widget_sidebar_items_datasource::get_string_id_value(lo
             switch (element_handle) {
             case _start_menu_sidebar_game:
                 {
-                int name = start_menu_get_game_screen_name();
+                int name = start_menu_screen_widget_get_current_game_pane_name();
                 if (name != -1) {
                     *value = name;
                     result = true;
@@ -478,7 +478,7 @@ bool c_start_menu_screen_widget::load_start_menu_for_file_share(e_controller_ind
     const s_service_record_identity *identity, long slot_index, bool)
 {
     bool result = false;
-    if (game_in_progress() && game_is_ui_shell())
+    if (game_in_progress_inline() && game_is_ui_shell())
     {
         s_start_menu_breadcrumb breadcrumbs[8];
         long count = 0;
@@ -535,7 +535,7 @@ void c_start_menu_screen_widget::initialize()
         saved_film_set_playback_game_speed(0.0f);
     }
     if (tls_game_globals()->options.game_mode == 1)
-        state->m_pause_game = !(game_is_cooperative() && network_squad_session_get_peer_count() > 1);
+        state->m_pause_game = !(game_is_cooperative() && user_interface_squad_get_machine_count() > 1);
 }
 
 // 0x498ef0
@@ -545,7 +545,7 @@ bool c_start_menu_screen_widget::load_start_menu_for_service_record(e_controller
     const s_service_record_identity *identity, bool)
 {
     bool result = false;
-    if (game_in_progress() && game_is_ui_shell())
+    if (game_in_progress_inline() && game_is_ui_shell())
     {
         s_start_menu_breadcrumb breadcrumbs[8];
         long count = 0;
@@ -574,7 +574,7 @@ void c_start_menu_screen_widget::dispose()
     else
         paused = 0;
     if (paused != 0)
-        game_time_set_pause_reason(0, 2);
+        game_time_set_paused(0, 2);
 }
 
 // 0x4977d0
@@ -649,7 +649,7 @@ static __forceinline bool gui_screen_start_menu_can_pause_game()
 {
     bool result;
     if (game_campaign_has_multiple_players() && (!game_simulation::game_is_server()
-        || network_squad_session_get_peer_count() > 1))
+        || user_interface_squad_get_machine_count() > 1))
         result = false;
     else
         result = true;
@@ -682,9 +682,9 @@ void c_start_menu_screen_widget::update(unsigned long current_milliseconds)
         }
     }
     if (m_pause_game && !transitioning_in() && !transitioning_out() &&
-        !game_time_get_paused() && gui_screen_start_menu_can_pause_game())
+        !game_time_get_paused_inline() && gui_screen_start_menu_can_pause_game())
     {
-        game_time_set_pause_reason(true, 2);
+        game_time_set_paused(true, 2);
         m_pause_game = false;
     }
     c_gui_screen_widget::update(current_milliseconds);
@@ -712,9 +712,9 @@ void c_start_menu_screen_widget::update_render_state(unsigned long current_milli
             for (;;)
             {
                 tint_widget_to_change_color(widget, color, false);
-                c_gui_widget *next = gui_widget_get_next_sibling_of_type(widget, _gui_bitmap_widget);
+                c_gui_widget *next = gui_widget_get_next_widget_of_type(widget, _gui_bitmap_widget);
                 while (next && next->m_name != _start_menu_string_base_color)
-                    next = gui_widget_get_next_sibling_of_type(next, _gui_bitmap_widget);
+                    next = gui_widget_get_next_widget_of_type(next, _gui_bitmap_widget);
                 if (!next)
                     break;
                 widget = next;
@@ -747,7 +747,7 @@ bool c_start_menu_screen_widget::handle_controller_input_message(const c_control
     else if (gui_screen_start_menu_root_pane(m_is_rooted, m_breadcrumbs.count()) && (event == 2 || event == 4))
     {
         long pane_name = -1;
-        c_gui_list_widget *list = (c_gui_list_widget *)gui_widget_get_parent_list_widget(focused);
+        c_gui_list_widget *list = (c_gui_list_widget *)gui_widget_get_parent_list(focused);
         long element = ((c_gui_list_widget *)list)->get_focused_element_handle();
         e_screen_transition_type transition;
         if (event == 4)

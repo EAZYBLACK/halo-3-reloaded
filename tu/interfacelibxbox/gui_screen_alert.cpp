@@ -61,7 +61,7 @@ void c_gui_alert_screen_widget::update(unsigned long current_milliseconds)
         {
             long name = !queued_error->requires_resolution ? get_initial_button_key_name() : 0x10043;
             if (footer->m_name != name)
-                gui_screen_widget_set_display_group(this, 1, name);
+                gui_screen_widget_load_display_group_by_name(this, 1, name);
         }
         if (icon)
         {

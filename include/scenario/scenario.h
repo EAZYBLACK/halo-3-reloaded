@@ -53,8 +53,8 @@ extern "C" bool scenario_apply_zone_set_change(long zone_set_index, unsigned lon
     long touched_structure_bsp_mask, s_scenario_bits_state *state, long touched_cinematic_zone_mask, bool);
 extern "C" void scenario_update_designer_zones(const s_scenario_bits_change *changes);
 extern "C" bool scenario_switch_zone_set(long zone_set_index, bool unknown);
-extern "C" bool scenario_set_game_state(const s_scenario_game_state *p0);
-extern "C" unsigned char scenario_activate_zone_set(long zone_set_index);
+extern "C" bool scenario_prepare_for_game_state_revert(const s_scenario_game_state *p0);
+extern "C" unsigned char scenario_activate_initial_zone_set(long zone_set_index);
 
 // Data defined in tu/blamlibxbox/scenario.cpp that other units use.
 

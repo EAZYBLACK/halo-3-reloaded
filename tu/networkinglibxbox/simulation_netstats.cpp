@@ -669,7 +669,7 @@ void simulation_netstats_update()
     }
     if (frame_msec >= k_hitch_msec)
         record_hitch(frame_msec, tick_delta, stalled, now);
-    if (g_netstats.gap.update(frame_msec, tick_delta, !world->m_time_running || game_time_is_paused()) &&
+    if (g_netstats.gap.update(frame_msec, tick_delta, !world->m_time_running || game_time_get_paused()) &&
         ++period.gaps <= k_hitch_lines) {
         char clock[16], text[192];
         clock_text(clock, sizeof(clock));

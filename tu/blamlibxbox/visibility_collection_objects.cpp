@@ -197,7 +197,7 @@ void c_visibility_collection::object_try_and_add_to_collection(long object_index
                 bool add = get_collection_type() == _visibility_collection_type_camera ||
                     ((object_datum *)object_get_and_verify_type(object_index, -1))->object_identifier.get_source() != 4;
                 if (add)
-                    render_objects_add_visible_hierarchy(object_index, &payload->bounding_sphere_center, payload->bounding_sphere_radius,
+                    visibility_collection_add_root_object(object_index, &payload->bounding_sphere_center, payload->bounding_sphere_radius,
                         m_input->player_window_index, lit, shadow, fully_contained, -1, alphas, get_collection_type() == _visibility_collection_type_camera, true,
                         m_input->user_index);
             }

@@ -637,28 +637,28 @@ extern "C" void game_engine_grant_kill_achievements(long killer, long object_ind
             object_root = -1;
         }
         if (vehicle_has_element_value(object_root, 868) != 0)
-            game_results_try_and_grant_achievement(killer, 40);
+            game_grant_achievement_to_player(killer, 40);
     }
     if ((flags & 0x1ff00) != 0 && killer_player) {
         long shifted_31a = killer_player->achievement_damage_info[0] >> 2;
         if (shifted_31a == 21 && ((killer_player->achievement_damage_info[1] & ~3u) == 84))
-            game_results_try_and_grant_achievement(killer, shifted_31a + 13);
+            game_grant_achievement_to_player(killer, shifted_31a + 13);
     }
     if ((_rotl(flags, 23) & 1) != 0) {
-        game_results_try_and_grant_achievement(killer, 36);
+        game_grant_achievement_to_player(killer, 36);
         if (killer_player) {
             long shifted_31a = killer_player->achievement_damage_info[0] >> 2;
             long shifted_31b = killer_player->achievement_damage_info[1] >> 2;
             if (shifted_31a == 25 && shifted_31b == 25 && ((killer_player->achievement_damage_info[2] & ~3u) == 100))
-                game_results_try_and_grant_achievement(killer, shifted_31a + shifted_31b - 11);
+                game_grant_achievement_to_player(killer, shifted_31a + shifted_31b - 11);
         }
     }
     if ((_rotl(flags, 22) & 1) != 0)
-        game_results_try_and_grant_achievement(killer, 37);
+        game_grant_achievement_to_player(killer, 37);
     if ((_rotl(flags, 29) & 1) != 0 && killer_index <= 15 && g_current_game_results.initialized &&
         g_current_game_results.players[killer_index].player_exists &&
         ((stat_91 = g_current_game_results.statistics.player[killer_index].values[91] >> 1) >= 5) && (stat_91 >= 5))
-        game_results_try_and_grant_achievement(killer, 42);
+        game_grant_achievement_to_player(killer, 42);
     if ((_rotl(flags, 15) & 1) != 0 && killer_player) {
         long shifted_31a = killer_player->achievement_damage_info[0] >> 2;
         long shifted_31b = killer_player->achievement_damage_info[1] >> 2;
@@ -670,10 +670,10 @@ extern "C" void game_engine_grant_kill_achievements(long killer, long object_ind
             && (shifted_31c == 3 || shifted_31c == 31 || shifted_31c == 32 || shifted_31c == 34)
             && (shifted_31d == 3 || shifted_31d == 31 || shifted_31d == 32 || shifted_31d == 34)
             && (shifted_31e == 3 || shifted_31e == 31 || shifted_31e == 32 || shifted_31e == 34))
-            game_results_try_and_grant_achievement(killer, 41);
+            game_grant_achievement_to_player(killer, 41);
     }
     if ((_rotl(flags, 14) & 1) != 0)
-        game_results_try_and_grant_achievement(killer, 38);
+        game_grant_achievement_to_player(killer, 38);
     if (((unsigned long)flags & 1) != 0 && killer_index <= 15) {
         long medal_count_a = -1;
         if (g_current_game_results.initialized && g_current_game_results.players[killer_index].player_exists)
@@ -682,7 +682,7 @@ extern "C" void game_engine_grant_kill_achievements(long killer, long object_ind
         if (g_current_game_results.initialized && g_current_game_results.players[killer_index].player_exists)
             medal_count_b = g_current_game_results.statistics.player[killer_index].values[93] >> 1;
         if (medal_count_b + medal_count_a >= 5)
-            game_results_try_and_grant_achievement(killer, 41);
+            game_grant_achievement_to_player(killer, 41);
     }
     if ((_rotl(flags, 31) & 1) != 0 && killer_index <= 15) {
         long medal_count_a = -1;
@@ -692,11 +692,11 @@ extern "C" void game_engine_grant_kill_achievements(long killer, long object_ind
         if (g_current_game_results.initialized && g_current_game_results.players[killer_index].player_exists)
             medal_count_b = g_current_game_results.statistics.player[killer_index].values[93] >> 1;
         if (medal_count_b + medal_count_a >= 5)
-            game_results_try_and_grant_achievement(killer, 41);
+            game_grant_achievement_to_player(killer, 41);
     }
     if ((_rotl(flags, 28) & 1) != 0 && killer_player
         && game_results_count_damage_statistic(killer_index, _game_results_damage_statistic_headshots, _game_results_damage_breakdown_type_all) >= 10)
-        game_results_try_and_grant_achievement(killer, 46);
+        game_grant_achievement_to_player(killer, 46);
 }
 
 // @address 0x2f75a8 game_engine_handle_player_killed
@@ -840,7 +840,7 @@ void c_game_engine::player_update(long player_index) const
                                 if (player_index != -1)
                                     perspective = ((long)::director_get_perspective(player_index, perspective));
                                 if (perspective != -1) {
-                                    chud_post_grenade_pickup(perspective, entry->item.index);
+                                    chud_picked_up_grenade(perspective, entry->item.index);
                                 }
                             } while (perspective != -1);
                         }

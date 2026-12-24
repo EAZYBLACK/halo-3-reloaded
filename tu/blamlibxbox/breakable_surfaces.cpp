@@ -407,8 +407,8 @@ void breakable_surfaces_reset(void)
 }
 
 // 0x22b628
-// @address 0x23c1d8 breakable_surface_is_valid_set
-unsigned char breakable_surface_is_valid_set(long slot_index, long variant_index, long surface_a, long surface_b, long set_index)
+// @address 0x23c1d8 breakable_surface_valid
+unsigned char breakable_surface_valid(long slot_index, long variant_index, long surface_a, long surface_b, long set_index)
 {
     const collision_bsp *table = 0;
     bool result = false;
@@ -536,8 +536,8 @@ extern "C" void breakable_surfaces_new_broken_event(const real_point3d *position
     }
 }
 
-// @address 0x23c650 breakable_surface_break_from_record
-extern "C" void breakable_surface_break_from_record(long bsp_index, long instance_index, long surface_index, const real_point3d *position,
+// @address 0x23c650 distributed_client_breakable_surface_damage_effect
+extern "C" void distributed_client_breakable_surface_damage_effect(long bsp_index, long instance_index, long surface_index, const real_point3d *position,
     const s_breakable_surfaces_event_material *material)
 {
     const collision_bsp *table;

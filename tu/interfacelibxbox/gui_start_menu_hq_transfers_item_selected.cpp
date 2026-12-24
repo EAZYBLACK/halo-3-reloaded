@@ -105,7 +105,7 @@ bool c_gui_start_menu_hq_transfers_item_selected::handle_list_item_chosen(
         if(data->get_string_id_value(item->get_element_handle(),_transfer_menu_name,&chosen)) {
             switch(chosen) {
             case _transfer_menu_cancel:
-                online_file_manager_delete_transfer(&g_online_file_manager, filename);
+                online_file_manager_cancel_transfer(&g_online_file_manager, filename);
                 transition_out_with_transition_type(0, _screen_transition_normal);
                 break;
             case _transfer_menu_prioritize:

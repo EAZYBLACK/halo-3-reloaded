@@ -120,7 +120,7 @@ long c_gui_custom_bitmap_storage_manager::allocate_bitmap(long width, long heigh
         c_gui_custom_bitmap_storage_item *item = &slot->item;
         if (!item->initialize(width, height, use_compressed_format))
         {
-            gui_custom_bitmap_storage_release(&m_bitmap_storage_items, index);
+            gui_custom_bitmap_storage_manager_release_bitmap(&m_bitmap_storage_items, index);
             index = 0xffffffff;
         }
     }
@@ -128,8 +128,8 @@ long c_gui_custom_bitmap_storage_manager::allocate_bitmap(long width, long heigh
     return index;
 }
 
-// @address 0x4bdec0 gui_custom_bitmap_storage_release
-extern "C" void gui_custom_bitmap_storage_release(s_data_array **array_reference, unsigned long index)
+// @address 0x4bdec0 gui_custom_bitmap_storage_manager_release_bitmap
+extern "C" void gui_custom_bitmap_storage_manager_release_bitmap(s_data_array **array_reference, unsigned long index)
 {
     internal_critical_section_enter(0x14);
     s_data_array *array = *array_reference;
@@ -141,8 +141,8 @@ extern "C" void gui_custom_bitmap_storage_release(s_data_array **array_reference
     internal_critical_section_leave(0x14);
 }
 
-// @address 0x4bdf58 gui_custom_bitmap_storage_try_and_get
-extern "C" c_gui_custom_bitmap_storage_item *gui_custom_bitmap_storage_try_and_get(s_data_array **array_reference, unsigned long index)
+// @address 0x4bdf58 gui_custom_bitmap_storage_manager_get_bitmap
+extern "C" c_gui_custom_bitmap_storage_item *gui_custom_bitmap_storage_manager_get_bitmap(s_data_array **array_reference, unsigned long index)
 {
     internal_critical_section_enter(0x14);
     s_data_array *array = *array_reference;
@@ -213,7 +213,7 @@ static __forceinline s_async_queue_element *gui_custom_bitmap_storage_free_list_
         {
             if (!block)
                 break;
-            main_update_idle_tasks();
+            main_loop_pregame();
             SwitchToThread();
         }
     }
@@ -273,7 +273,7 @@ extern "C" bool gui_custom_bitmap_storage_load_chunk_into_widget(
         if (manager->selected_index >= 0 && manager->selected_index < NUMBEROF(manager->items))
         {
             long chunk_size = 0;
-            const s_custom_bitmap_chunk *chunk = (const s_custom_bitmap_chunk *)network_blf_find_chunk_in_file(
+            const s_custom_bitmap_chunk *chunk = (const s_custom_bitmap_chunk *)network_blf_buffer_reader_find_chunk(
                 (const char *)manager->buffer, manager->buffer_size, 'scnd', 1, _blf_file_authentication_none, (unsigned long *)&chunk_size);
 #if !defined(_XBOX) || defined(__clang__)
             // File-share screenshots may still be big-endian. Locally saved and imported images are native.
@@ -281,10 +281,10 @@ extern "C" bool gui_custom_bitmap_storage_load_chunk_into_widget(
             if (chunk_size > 4 && chunk_size - 4 != chunk_data_size)
                 chunk_data_size = (long)byte_swap_long((unsigned long)chunk_data_size);
             if (chunk && chunk_size > 4 && chunk_size - 4 == chunk_data_size &&
-                gui_custom_bitmap_widget_load_bitmap_from_buffer(widget, use_compressed_format, chunk->data, chunk_data_size, aspect_index))
+                gui_custom_bitmap_widget_load_from_buffer(widget, use_compressed_format, chunk->data, chunk_data_size, aspect_index))
 #else
             if (chunk && chunk_size - 4 == chunk->size &&
-                gui_custom_bitmap_widget_load_bitmap_from_buffer(widget, use_compressed_format, chunk->data, chunk->size, aspect_index))
+                gui_custom_bitmap_widget_load_from_buffer(widget, use_compressed_format, chunk->data, chunk->size, aspect_index))
 #endif
                 success = true;
             if (!success)

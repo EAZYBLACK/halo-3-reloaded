@@ -193,8 +193,8 @@ static __forceinline unsigned long actor_looking_classify(
 
     return true;
 }
-// @address 0xcc9c8 actor_compute_look_interest
-extern "C" float actor_compute_look_interest(long actor_index, const real_vector3d *reference, long object_index)
+// @address 0xcc9c8 actor_look_compute_object_interest
+extern "C" float actor_look_compute_object_interest(long actor_index, const real_vector3d *reference, long object_index)
 {
     actor_datum *actor = datum_get_typed<actor_datum>(tls_actor_data(), actor_index);
     object_header_datum *header = object_header_get(object_index);
@@ -534,7 +534,7 @@ void actor_update_look_interest(long actor_index)
             long object = results[i];
             if (object != actor->unit_index)
             {
-                float value = actor_compute_look_interest(actor_index, &actor->desired_aiming_vector, object);
+                float value = actor_look_compute_object_interest(actor_index, &actor->desired_aiming_vector, object);
                 if (object == old_interest && value > actor_looking_minimum_interest)
                     value *= actor_looking_current_interest_scale;
                 short match_slot = 0;
@@ -763,8 +763,8 @@ bool test_stupid_aiming_direction(long actor_index, bool allow_search, const rea
     return result;
 }
 
-// @address 0xe12d8 actor_find_idle_look_direction
-bool actor_find_idle_look_direction(long actor_index, const real_vector3d *reference, bool direction_from_idle, bool aiming, c_ai_direction *direction_out)
+// @address 0xe12d8 find_new_random_vector
+bool find_new_random_vector(long actor_index, const real_vector3d *reference, bool direction_from_idle, bool aiming, c_ai_direction *direction_out)
 {
     bool result = false;
     actor_datum *actor = &((actor_datum *)actor_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_index)];
@@ -946,7 +946,7 @@ extern "C" unsigned char actor_update_idle_look_direction(long actor_index, cons
         if ((idle_valid & 0xff) == 0)
         {
             c_ai_direction *idle_direction = &actor->idle_major_direction;
-            changed = actor_find_idle_look_direction(actor_index, reference, true, true, idle_direction);
+            changed = find_new_random_vector(actor_index, reference, true, true, idle_direction);
             if ((changed & 0xff) != 0)
             {
                 if (idle_direction->direction_type == 7)
@@ -968,7 +968,7 @@ extern "C" unsigned char actor_update_idle_look_direction(long actor_index, cons
         {
             if (actor->idle_minor_timer == 0 ||
                 (actor_looking_valid_idle_direction(actor_index, reference, 0, &actor->idle_minor_direction) & 0xff) == 0)
-                changed = actor_find_idle_look_direction(actor_index, reference, false, false, &actor->idle_minor_direction);
+                changed = find_new_random_vector(actor_index, reference, false, false, &actor->idle_minor_direction);
         }
         if ((changed & 0xff) != 0)
         {

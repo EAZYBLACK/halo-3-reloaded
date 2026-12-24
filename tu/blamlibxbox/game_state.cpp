@@ -337,7 +337,7 @@ static bool game_state_is_local_saveable_campaign(const game_options *options)
         return false;
     if (game_is_playback() || game_is_predicted())
         return false;
-    if (network_squad_session_get_peer_count() > 1)
+    if (user_interface_squad_get_machine_count() > 1)
         return false;
     const long player_count = game_state_count_options_players(options);
     const long max_coop_players = saved_game_files_get_max_coop_players();
@@ -475,7 +475,7 @@ void game_state_save()
         game_state_update_hash(0, g_game_state_async_file_state.memory_save_address);
         g_game_state_async_file_state.memory_save_valid = true;
     }
-    game_state_unlock_and_resume_render_thread(0x200);
+    game_state_call_after_save_procs(0x200);
     game_state_globals.active = true;
     memcpy(&game_state_globals.headers[game_state_globals.index], game_state_globals.current_state, sizeof(game_state_globals.headers[0]));
     if (g_game_state_async_file_state.storage_mode == 1)
@@ -556,7 +556,7 @@ no_simulation:
     }
     else
     {
-        if (game_in_progress())
+        if (game_in_progress_inline())
             simulation_globals_get()->world->m_gamestate_flushed_outside_game_tick = true;
     }
     game_state_lock_and_halt_render_thread(mode);
@@ -573,7 +573,7 @@ no_simulation:
         success = file_write(reference, k_game_state_file_size, buffer);
         file_close(reference);
     }
-    game_state_unlock_and_resume_render_thread(mode);
+    game_state_call_after_save_procs(mode);
     if (g_game_state_pending_request.armed != 0 && strncmp(g_game_state_pending_request.name, name, 128) == 0)
     {
         if (success != 0 && g_suppress_upload_debug == 0)
@@ -722,7 +722,7 @@ extern "C" bool game_state_verify_hash(s_game_state_header *external_header, boo
 void game_state_set_revert_time(long)
 {
     game_state_globals.revert_time = game_time_globals->time;
-    game_time_set_pause_reason(0, 2);
+    game_time_set_paused(0, 2);
 }
 
 // 0x19c240
@@ -794,22 +794,22 @@ bool game_state_read_game_options_from_persistent_storage_blocking(e_controller_
 
 
 
-// @address 0x1ac3e0 game_state_compress_current_state
-extern "C" bool game_state_compress_current_state(
+// @address 0x1ac3e0 game_state_compressor_game_state_get_compressed
+extern "C" bool game_state_compressor_game_state_get_compressed(
     s_game_state_compressed_buffer *context, long unused, unsigned long flags, void **buffer_out, unsigned long *size_out)
 {
     char *buffer = game_state_globals.game_state_buffer;
     game_state_lock_and_halt_render_thread(0);
-    bool result = game_state_compress_buffer(context, flags, buffer, k_game_state_file_size, buffer_out, size_out);
-    game_state_unlock_and_resume_render_thread(0);
+    bool result = game_state_compressor_game_state_get_compressed_from_buffer(context, flags, buffer, k_game_state_file_size, buffer_out, size_out);
+    game_state_call_after_save_procs(0);
     if (result)
         context->status = 3;
     return result;
 }
 
 
-// @address 0x1ac460 game_state_compress_buffer
-extern "C" bool game_state_compress_buffer(s_game_state_compressed_buffer *context, unsigned long flags, const void *data,
+// @address 0x1ac460 game_state_compressor_game_state_get_compressed_from_buffer
+extern "C" bool game_state_compressor_game_state_get_compressed_from_buffer(s_game_state_compressed_buffer *context, unsigned long flags, const void *data,
     // match: 0x1ac460: pointer __restrict qualifier prevents alias reload
     unsigned long data_size, void **__restrict buffer_out, unsigned long *size_out)
 {
@@ -857,7 +857,7 @@ extern "C" unsigned char game_state_load_from_compressed_buffer(s_game_state_com
     else
     {
         bool valid = false;
-        game_options_validate_variants(&header->game_options);
+        game_options_validate(&header->game_options);
         if (!game_state_prepare_game_from_header(header, true, false, &valid))
             state->status = 7;
         else if (game_state_header_matches((const s_game_state_header *)game_state_globals.current_state, header))
@@ -1416,7 +1416,7 @@ static __forceinline bool game_state_user_is_active(long user)
 extern "C" void game_state_handle_coop_load(void)
 {
     game_globals_storage *game_globals = tls_game_globals();
-    if (game_in_progress() && game_is_playback()) {
+    if (game_in_progress_inline() && game_is_playback()) {
         if (game_globals->options.game_mode == 1)
             game_state_save();
         long lock = ::tag_resources_lock_game();
@@ -1494,7 +1494,7 @@ void game_state_revert(unsigned long flags)
             }
             if (loaded && game_state_header_matches(game_state_current_header(), &header)) {
                 players_update_for_checkpoint();
-                if (game_in_progress())
+                if (game_in_progress_inline())
                     simulation_globals_get()->watcher->m_game_revert_occurred = true;
                 reverted = true;
             }
@@ -1525,7 +1525,7 @@ void game_state_revert(unsigned long flags)
                 sizeof(s_game_state_header),
                 game_state_globals.game_state_buffer,
                 k_game_state_file_size);
-            game_state_unlock_and_resume_render_thread(0);
+            game_state_call_after_save_procs(0);
         }
     }
 #if !defined(_XBOX) || defined(__clang__)
@@ -1554,7 +1554,7 @@ extern "C" void game_state_save_for_exit(void)
     const bool saved = saved_game_files_try_write_checkpoint(
         (const game_state_header *)game_state_globals.game_state_buffer,
         game_state_globals.game_state_buffer, k_game_state_file_size);
-    game_state_unlock_and_resume_render_thread(0);
+    game_state_call_after_save_procs(0);
     if (!saved)
         guide_toast_post(GUIDE_TOAST_NOTICE, "Could not save campaign",
             "Check your profile and storage space.", "", "");
@@ -1575,7 +1575,7 @@ extern "C" unsigned char game_state_prepare_game_from_header(s_game_state_header
     header->game_options.game_playback = 0;
     game_state_current_header()->game_options.game_simulation = 1;
     game_globals_storage *game = tls_game_globals();
-    if (!(game_in_progress() &&
+    if (!(game_in_progress_inline() &&
           game_options_match(&game->options, &header->game_options))) {
         if (change_game) {
             if (game_changed)
@@ -1585,7 +1585,7 @@ extern "C" unsigned char game_state_prepare_game_from_header(s_game_state_header
             result = false;
         }
     }
-    bool loaded = result && scenario_set_game_state(&header->scenario.scenario_game_state);
+    bool loaded = result && scenario_prepare_for_game_state_revert(&header->scenario.scenario_game_state);
     if (loaded) {
         long zone_set = global_zone_set_index;
         unsigned long active_bsps = g_active_structure_bsp_mask;
@@ -1777,7 +1777,7 @@ extern "C" void game_state_process_pending_changes()
                 if (tls_game_globals() != 0 && game_state_is_local_saveable_campaign(&tls_game_globals()->options))
                     game_state_delete_campaign_session_autosave(&tls_game_globals()->options);
                 bool advanced_to_next_level = false;
-                if (game_is_in_progress() && tls_game_globals()->options.game_mode == 1)
+                if (game_in_progress() && tls_game_globals()->options.game_mode == 1)
                     advanced_to_next_level = main_game_goto_next_level();
                 if (advanced_to_next_level == false) {
                     bool session_is_established = false;
@@ -1806,9 +1806,9 @@ extern "C" void game_state_process_pending_changes()
                         }
                     }
                     if (!session_is_established || local_peer_is_leader) {
-                        if (!game_is_in_progress() || tls_game_globals()->options.game_mode != 3)
+                        if (!game_in_progress() || tls_game_globals()->options.game_mode != 3)
                             simulation_abort_immediate(_simulation_abort_reason_failed_to_find_next_level);
-                        if (user_interface_networking_set_pre_game_state() == false)
+                        if (user_interface_reset_networking_to_pregame() == false)
                             main_menu_launch();
                     }
                 }

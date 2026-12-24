@@ -17,7 +17,7 @@ bool simulation_protocol_decode_function(c_bitstream *stream, void *data, long s
 bool campaign_difficulty_decode_function(c_bitstream *stream, void *data, long size);
 void random_seed_encode_function(c_bitstream *stream, const void *data, long size);
 void end_game_encode_function(c_bitstream *stream, const void *data, long size);
-bool privacy_mode_decode_function(c_bitstream *stream, void *data, long size);
+bool start_mode_decode_function(c_bitstream *stream, void *data, long size);
 void voice_repeater_encode_function(c_bitstream *stream, const void *data, long size);
 bool voice_repeater_decode_function(c_bitstream *stream, void *data, long size);
 void game_instance_encode_function(c_bitstream *stream, const void *data, long size);
@@ -41,7 +41,7 @@ extern "C" void campaign_difficulty_encode_function(c_bitstream *stream, const v
 extern "C" void campaign_metagame_scoring_encode_function(c_bitstream *stream, const void *data, long size);
 extern "C" bool campaign_metagame_scoring_decode_function(c_bitstream *stream, void *data, long size);
 extern "C" void privacy_mode_encode_function(c_bitstream *stream, const void *data, long size);
-extern "C" bool privacy_mode_extended_decode_function(c_bitstream *stream, void *data, long size);
+extern "C" bool privacy_mode_decode_function(c_bitstream *stream, void *data, long size);
 extern "C" void synchronous_out_of_sync_encode_function(c_bitstream *stream, const void *data, long size);
 extern "C" void request_campaign_quit_encode_function(c_bitstream *stream, const void *data, long size);
 

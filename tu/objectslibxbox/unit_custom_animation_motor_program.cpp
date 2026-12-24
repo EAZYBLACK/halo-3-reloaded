@@ -85,7 +85,7 @@ e_motor_result unit_custom_animation_play_animation_submit(long object_index, co
  {
   unit_datum *datum = OBJECT_GET(object_index, unit_datum, _object_mask_all);
   if (land_index != -1 && datum->unit.parent_seat_index != -1)
-   motor_animation_exit_seat_reset_velocity(object_index, 0, 0, false, 0, 0);
+   motor_animation_exit_seat_immediate(object_index, 0, 0, false, 0, 0);
   bool clear_custom;
   if (request->m_custom_animation.hold_last_frame || tls_object_runtime_globals()->custom_animations_hold_on_last_frame)
    clear_custom = true;

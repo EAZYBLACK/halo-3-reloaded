@@ -272,10 +272,10 @@ void c_main_menu_screen_widget::update_main_menu()
     // TU2 (12070) 0x4c0590: skipped on the alternate title (Mythic).
     c_gui_widget *child = g_user_interface_is_alternate_title ? 0 : this->get_child_widget(_gui_list_widget, _main_menu_string_main_menu);
     if (child) {
-        c_gui_widget *target = gui_widget_find_child_by_name(child, 5);
+        c_gui_widget *target = gui_widget_get_first_child_widget_by_type(child, 5);
         if (target) {
             long signed_in_count = gui_screen_main_menu_signed_in_count();
-            gui_widget_set_alternate_state(target, !has_storage && signed_in_count > 1);
+            gui_widget_set_use_alternate_ambient_state(target, !has_storage && signed_in_count > 1);
         }
     }
 }
@@ -360,7 +360,7 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
                 g_window_manager.m_fade_in = 0;
         }
     }
-    gui_screen_widget_set_display_group(
+    gui_screen_widget_load_display_group_by_name(
         this, 1, ::online_local_xuid_is_online_enabled() ? _main_menu_string_main_menu_online : _main_menu_string_main_menu_offline);
 
     long mode = 1;
@@ -386,9 +386,9 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
     if (this->m_catalogues_busy && !g_user_interface_is_alternate_title) { // TU2 (12070) 0x4c0820: not on Mythic
         c_gui_widget *child = this->get_child_widget(_gui_list_widget, _main_menu_string_main_menu);
         if (child) {
-            c_gui_widget *target = gui_widget_find_child_by_name(child, 5);
+            c_gui_widget *target = gui_widget_get_first_child_widget_by_type(child, 5);
             if (target)
-                gui_widget_set_alternate_state(target, 1);
+                gui_widget_set_use_alternate_ambient_state(target, 1);
         }
     }
     c_gui_screen_widget::update(current_milliseconds);
@@ -545,7 +545,7 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                 break;
             case _main_menu_string_start_new_campaign:
                 if (!this->m_catalogues_busy) {
-                    global_preferences_set_last_menu_selection(value);
+                    global_preferences_set_last_main_menu_item(value);
                     if (gui_screen_main_menu_signed_in_count() == 1) {
                         c_player_profile_interface *profile =
                             g_controller_globals.controllers[message->m_controller].get_player_profile_interface();
@@ -577,7 +577,7 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                 break;
             case _main_menu_string_resume_campaign:
                 if (!this->m_catalogues_busy) {
-                    global_preferences_set_last_menu_selection(value);
+                    global_preferences_set_last_main_menu_item(value);
                     const long max_coop_players = saved_game_files_get_max_coop_players();
                     long active_count = gui_screen_main_menu_signed_in_count();
                     if (active_count >= 1 && active_count <= max_coop_players) {
@@ -629,7 +629,7 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                 break;
             }
             if (game_mode != _gui_game_mode_none) {
-                global_preferences_set_last_menu_selection(value);
+                global_preferences_set_last_main_menu_item(value);
                 gui_pregame_setup_manager_initialize_squad_for_mode(game_mode);
                 handled = true;
             }

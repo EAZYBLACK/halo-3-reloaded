@@ -39,7 +39,7 @@ struct s_network_session;
 struct s_network_session_peer;
 struct s_network_session_player;
 
-extern "C" long network_squad_session_get_peer_count(void);
+extern "C" long user_interface_squad_get_machine_count(void);
 extern "C" bool network_squad_session_get_membership(long *a, long *local_peer_index, long *c, long *leader_peer_index,
 	long *peer_count, unsigned long *peer_valid_mask, const s_network_session_peer **peers, long *player_count, unsigned long *player_valid_mask,
 	const s_network_session_player **players);
@@ -53,7 +53,7 @@ extern "C" long network_squad_session_get_campaign_difficulty(void);
 extern "C" bool network_squad_session_delegate_leadership(long peer_index);
 extern "C" void network_session_interface_set_player_and_session_names(const wchar_t *name, const wchar_t *description);
 long network_session_interface_get_user_team_index(long user_index);
-extern "C" bool network_session_interface_get_network_quality(s_network_quality_data *quality, long *nat_type,
+extern "C" bool network_session_interface_get_live_connection_info(s_network_quality_data *quality, long *nat_type,
 	long *value_a, long *value_b);
 extern "C" bool network_session_get_membership(const s_network_session *session, long *update_number, long *local_peer_index, long *host_peer_index,
 	long *leader_peer_index, long *peer_count, unsigned long *peer_valid_mask, const s_network_session_peer **peers,

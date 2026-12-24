@@ -481,7 +481,7 @@ extern "C" float rasterizer_xenon_decode_10bit_float(unsigned short index)
 // PC (port/GAME-CHANGES.md, "Custom resolutions"): the size the game renders at. The 360 renders its own 1152x640 for
 // every display (the video scaler fits it to the TV); a custom resolution ([display] resolution = WxH, halo3.ini or
 // HALO3_RESOLUTION) renders at the display's size instead, in square pixels (XGetVideoMode reports that display), so the
-// back buffer (rasterizer_get_presentation_parameters), every screen-sized surface (rasterizer_render_targets.cpp) and the
+// back buffer (get_presentation_parameters), every screen-sized surface (rasterizer_render_targets.cpp) and the
 // views follow c_rasterizer::render_globals.
 extern "C" int port_config_resolution(unsigned long *width, unsigned long *height);
 extern "C" unsigned int __cdecl port_config_shadow_resolution(void);
@@ -539,7 +539,7 @@ static void rasterizer_xenon_main_check_live_resolution(D3DDevice *device)
     c_rasterizer::render_globals.height = new_h;
     rasterizer_render_targets_update_tiling_settings();
     D3DPRESENT_PARAMETERS parameters;
-    rasterizer_get_presentation_parameters((presentation_parameters *)&parameters);
+    get_presentation_parameters((presentation_parameters *)&parameters);
     parameters.BackBufferWidth = new_w;
     parameters.BackBufferHeight = new_h;
     parameters.VideoScalerParameters.ScalerSourceRect.x2 = new_w;
@@ -565,7 +565,7 @@ bool c_rasterizer::initialize_device(bool, bool)
     g_rasterizer_direct3d = Direct3DCreate9(D3D_SDK_VERSION);
     rasterizer_globals.presentation_interval = 0;
     D3DPRESENT_PARAMETERS parameters;
-    rasterizer_get_presentation_parameters((presentation_parameters *)&parameters);
+    get_presentation_parameters((presentation_parameters *)&parameters);
     if (SUCCEEDED(Direct3D_CreateDevice(0, D3DDEVTYPE_HAL, NULL, 0, &parameters, &g_device)))
     {
         g_thread_owning_device.set(get_current_thread_index());
@@ -1074,7 +1074,7 @@ void c_rasterizer::update_tiling_configuration()
         k_screen_resolution_count - 1);
         c_rasterizer::g_screen_resolution_debug = c_rasterizer::g_screen_resolution;
         D3DPRESENT_PARAMETERS parameters;
-        rasterizer_get_presentation_parameters((presentation_parameters *)&parameters);
+        get_presentation_parameters((presentation_parameters *)&parameters);
         if (c_rasterizer::g_screen_resolution == 0)
         {
 #if !defined(_XBOX) || defined(__clang__)

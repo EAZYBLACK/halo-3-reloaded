@@ -448,7 +448,7 @@ extern "C" bool content_item_load_metadata(s_content_item *content_item)
                                 index--;
                             display_name[index] = 0;
                         }
-                        saved_game_files_initialize_metadata((s_saved_game_item_metadata_record *)&content_item->metadata,
+                        saved_game_item_metadata_initialize((s_saved_game_item_metadata_record *)&content_item->metadata,
                             content_item->content_catalogue->get_controller_index(), file_type, display_name, L"", 0, 0);
                         content_item->flags.set_bit(4, true);
                         content_item->flags.set_bit(1, true);

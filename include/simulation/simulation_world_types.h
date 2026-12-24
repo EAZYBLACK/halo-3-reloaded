@@ -30,7 +30,7 @@ struct s_server_update_queue_element;
 enum e_simulation_queue_element_type;
 enum e_game_simulation_type;
 class c_simulation_world;
-extern "C" void simulation_world_update_active(c_simulation_world *);
+extern "C" void simulation_world_update_authority_active(c_simulation_world *);
 extern "C" bool simulation_world_handle_synchronous_update(c_simulation_world *, const simulation_update *, const s_simulation_update_metadata *);
 
 enum e_simulation_world_type
@@ -275,7 +275,7 @@ private:
     void delete_all_actors();
     bool update_queue_handle_server_update(const simulation_update *, const s_simulation_update_metadata *);
     friend unsigned char simulation_film_read_updates(long, long *);
-    friend void simulation_world_update_active(c_simulation_world *);
+    friend void simulation_world_update_authority_active(c_simulation_world *);
     friend bool simulation_world_handle_synchronous_update(c_simulation_world *, const simulation_update *, const s_simulation_update_metadata *);
     // match: 0xa7f10: removing the accepted distribution helper grows its caller by 8B (SW3 checks 2..4).
     friend void simulation_world_distribute_update(c_simulation_world *, const simulation_update *, const s_simulation_update_metadata *);

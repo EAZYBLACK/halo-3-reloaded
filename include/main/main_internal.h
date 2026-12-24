@@ -13,7 +13,7 @@ extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), stat
 struct D3DDevice;
 struct simulation_update;
 struct s_simulation_update_metadata;
-extern "C" void simulation_build_game_update(bool, struct simulation_update *, s_simulation_update_metadata *);
+extern "C" void simulation_build_update(bool, struct simulation_update *, s_simulation_update_metadata *);
 #include "rasterizer/xenon/rasterizer_xenon_device.h"
 #include "cache/cache_files_windows.h"
 extern "C" long _InterlockedAnd(long volatile *destination, long value);

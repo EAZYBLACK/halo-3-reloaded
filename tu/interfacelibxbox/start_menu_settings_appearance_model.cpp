@@ -294,7 +294,7 @@ void c_start_menu_settings_appearance_model::update_render_state(unsigned long c
     {
         if (child->m_name == _start_menu_string_base_color)
             tint_widget_to_change_color(child, color, false);
-        child = gui_widget_get_next_sibling_of_type(child, _gui_bitmap_widget);
+        child = gui_widget_get_next_widget_of_type(child, _gui_bitmap_widget);
     }
 }
 
@@ -304,8 +304,8 @@ void c_start_menu_settings_appearance_model::update_model_widget(bool force)
     s_player_appearance appearance;
     if (get_current_model_selection_area_and_item_index((c_gui_screen_widget *)this, &area, &item))
     {
-        c_gui_widget *group = gui_widget_find_child_by_name(this, _gui_group_widget);
-        c_gui_widget *model = group ? gui_widget_find_child_by_name(group, _gui_model_widget) : 0;
+        c_gui_widget *group = gui_widget_get_first_child_widget_by_type(this, _gui_group_widget);
+        c_gui_widget *model = group ? gui_widget_get_first_child_widget_by_type(group, _gui_model_widget) : 0;
         c_gui_data *data = find_data(area, 0);
         if (model && data)
         {
@@ -397,7 +397,7 @@ bool c_start_menu_settings_appearance_model::handle_controller_input_message(con
     {
         c_gui_widget *focused = get_focused_widget();
         c_gui_widget *item = focused && focused->get_type() == _gui_list_item_widget ? focused : 0;
-        c_gui_list_widget *list = item ? gui_widget_get_parent_list_widget(item) : 0;
+        c_gui_list_widget *list = item ? gui_widget_get_parent_list(item) : 0;
         c_gui_data *data = list ? list->get_data() : 0;
         if (list && data)
         {
@@ -493,7 +493,7 @@ bool get_current_model_selection_area_and_item_index(c_gui_screen_widget *screen
     c_gui_widget *focused = screen->get_focused_widget();
     if (list && focused)
     {
-        c_gui_list_widget *parent = gui_widget_get_parent_list_widget(focused);
+        c_gui_list_widget *parent = gui_widget_get_parent_list(focused);
         if (list->has_active_submenu() && parent && parent->is_submenu())
         {
             *area = parent->m_name;

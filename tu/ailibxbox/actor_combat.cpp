@@ -751,8 +751,8 @@ static __forceinline real_point3d *actor_combat_prop_get_position(long prop_inde
 }
 
 static __forceinline float actor_combat_dot_vec(const real_vector3d *a,const real_vector3d *b){return a->i*b->i+a->j*b->j+a->k*b->k;}
-// @address 0x537f68 actor_combat_try_and_get_throw_velocity
-extern "C" bool actor_combat_try_and_get_throw_velocity(long actor_index, long object_index, real_vector3d *velocity)
+// @address 0x537f68 actor_aim_equipment
+extern "C" bool actor_aim_equipment(long actor_index, long object_index, real_vector3d *velocity)
 {
     bool result = false;
     if (object_index != -1) {
@@ -1186,8 +1186,8 @@ long actor_aim_grenade(long actor_index, const real_point3d *point, real_vector3
 // @address 0xd12d0 ?scenario_structure_index_from_point@@YAFPBTreal_point3d@@@Z
 // @address 0x10cdf8 ?internal_object_get_markers_by_string_id@@YAFJJPAUobject_marker@@F_N@Z
 
-// @address 0xd0c00 actor_get_target_position
-bool actor_get_target_position(long actor_index, long prop_ref_index, real_point3d *position, c_ai_point3d *ref_frame)
+// @address 0xd0c00 actor_target_get_target_point
+bool actor_target_get_target_point(long actor_index, long prop_ref_index, real_point3d *position, c_ai_point3d *ref_frame)
 {
  prop_ref_datum *prop_ref = actor_combat_prop_ref_get(prop_ref_index);
  actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
@@ -1712,7 +1712,7 @@ void actor_combat_update(long actor_index)
   if (unit)
   {
    if ((!actor->passenger && TEST_BIT(properties->flags, 1) && unit->unit.crouch_amount < k_actor_combat_update_one) ||
-    (actor_combat_update_header_get(unit_index)->object_type == 12 && giant_is_animation_state_current(unit_index)))
+    (actor_combat_update_header_get(unit_index)->object_type == 12 && giant_waiting_to_buckle_or_buckling(unit_index)))
     { should_fire = false; goto fire_decided; }
   }
 
@@ -1778,7 +1778,7 @@ void actor_combat_update(long actor_index)
     prop_ref_datum *prop_ref = actor_combat_prop_ref_get(prop_ref_index);
     prop_state *state = prop_state_get((const prop_ref_datum *)prop_ref);
     actor->current_fire_target_range = prop_ref->distance;
-    actor_get_target_position(actor_index, prop_ref_index, &target_position, &actor->current_fire_target_position);
+    actor_target_get_target_point(actor_index, prop_ref_index, &target_position, &actor->current_fire_target_position);
     target_valid = true;
     if (TEST_BIT(prop_ref->flags, 2))
     {
@@ -2110,7 +2110,7 @@ fire_decided:
      real_point3d target_point;
      real_vector3d delta;
      ai_point_get_position(&actor->burst_initial_position, &burst_position);
-     actor_get_target_position(actor_index, prop_ref_index, &target_point, 0);
+     actor_target_get_target_point(actor_index, prop_ref_index, &target_point, 0);
      vector_from_points3d(&burst_position, &target_point, &delta);
      point_from_line3d(&actor->burst_origin, &delta, tracking, &actor->burst_origin);
     }

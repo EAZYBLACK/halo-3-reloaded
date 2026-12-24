@@ -20,9 +20,9 @@ extern "C" bool parse_xml_campaign_difficulty_scale(void *context, wchar_t *buff
 extern "C" bool parse_xml_campaign_time_multiplier(void *context, wchar_t *buffer, long buffer_length);
 extern "C" bool parse_xml_campaign_total_multiplier(void *context, wchar_t *buffer, long buffer_length);
 extern "C" bool parse_xml_campaign_total_score(void *context, wchar_t *buffer, long buffer_length);
-extern "C" void text_group_get_string(long tag_index, long string_id, c_static_wchar_string<1024> *string);
-extern "C" c_gui_widget *gui_widget_find_child_by_name(c_gui_widget *widget, long type);
-extern "C" c_gui_widget *gui_widget_get_next_sibling_of_type(c_gui_widget *widget, long type);
+extern "C" void string_list_get_interface_string(long tag_index, long string_id, c_static_wchar_string<1024> *string);
+extern "C" c_gui_widget *gui_widget_get_first_child_widget_by_type(c_gui_widget *widget, long type);
+extern "C" c_gui_widget *gui_widget_get_next_widget_of_type(c_gui_widget *widget, long type);
 extern "C" short players_get_nearest_player_distance(const cs_point *);
 extern "C" float scripted_sound_new_mission_dialogue_at_point(const real_point3d *, const real_vector3d *, long, long);
 

@@ -9,6 +9,6 @@ struct s_tag_block;
 extern "C" long object_new_from_scenario_internal(long object_type, short scenario_index,
     s_scenario_object *scenario_object, s_tag_block *palette, long definition_override,
     bool query_simulation, bool force, bool cinematic);
-extern "C" void objects_purge_deleted_object(long object_index);
+extern "C" void object_delete_immediately(long object_index);
 
 #endif // OBJECTS_OBJECT_LIFECYCLE_H

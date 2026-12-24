@@ -483,7 +483,7 @@ float c_visibility_collection::compute_instance_alpha(structure_instanced_geomet
   float scale=PIN(g_player_render_tuning.instance_fade_modifier,0.001f,1.0f);
   if(view){
    float fade_range=(float)(fade_start-fade_end);
-   long diameter=(long)render_camera_compute_projected_diameter(view->get_render_projection(),
+   long diameter=(long)render_projection_sphere_diameter_in_pixels(view->get_render_projection(),
        &geometry->world_bounding_sphere_center,geometry->world_bounding_sphere_radius);
    diameter=(long)((float)diameter*scale);
    if(fade_start!=fade_end) alpha=PIN((float)(diameter-fade_end)/fade_range,0.0f,1.0f);

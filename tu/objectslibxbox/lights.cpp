@@ -1494,8 +1494,8 @@ extern "C" {
 unsigned char g_light_multiple_markers_warning_issued;
 }
 
-// @address 0x34abd0 light_render_lens_flare
-void light_render_lens_flare(long light_index, long player_index)
+// @address 0x34abd0 light_submit_lens_flares
+void light_submit_lens_flares(long light_index, long player_index)
 {
     light_datum *light = datum_get<light_datum>(light_data, light_index);
     light_definition *definition = (light_definition *)tag_get('ligh', light->definition_index);

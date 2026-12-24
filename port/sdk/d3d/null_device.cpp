@@ -3640,7 +3640,7 @@ void WINAPI D3DDevice_Swap(D3DDevice *pDevice, D3DBaseTexture *pFrontBuffer, CON
 }
 
 // The rate of the vertical blanks above, for the game's frame clock (main_time_update divides the blanks a frame took
-// by it; on the console that is the display's refresh rate, rasterizer_get_refresh_rate). A port extension: the game
+// by it; on the console that is the display's refresh rate, main_time_get_vblank_rate). A port extension: the game
 // calls it only in its PC build (port/GAME-CHANGES.md section M).
 extern "C" unsigned long port_d3d_vertical_blank_rate(void)
 {

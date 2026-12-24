@@ -230,7 +230,7 @@ static __forceinline void gui_screen_object_properties_menu_sandbox_get_string(l
         {
             const s_multiplayer_universal_globals_definition *universal =
                 (const s_multiplayer_universal_globals_definition *)multiplayer_globals->universal.address;
-            text_group_get_string(universal->sandbox_strings.index, string_id, text);
+            string_list_get_interface_string(universal->sandbox_strings.index, string_id, text);
         }
     }
 }
@@ -590,7 +590,7 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
         if (data->get_string_id_value(item->get_element_handle(), _object_properties_string_name, &property_name) &&
             property_name != -1 && property_name != 0 && item->get_enabled())
         {
-            gui_widget_get_parent_list_widget(item)->invoke_submenu(_object_properties_string_common_spinner, property_name, false);
+            gui_widget_get_parent_list(item)->invoke_submenu(_object_properties_string_common_spinner, property_name, false);
             c_gui_widget *list = get_child_widget(_gui_list_widget, _object_properties_string_common_spinner);
             if (list)
             {

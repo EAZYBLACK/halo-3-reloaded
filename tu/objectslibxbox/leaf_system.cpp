@@ -308,7 +308,7 @@ void leaf_system_sample_lighting(long leaf_system_index)
         direction.j *= 20.0f;
         direction.k *= 20.0f;
         s_geometry_sample samples;
-        if (geometry_sampling_sample_point_lighting(datum->position, direction, true, -1, true, false, samples) == 0)
+        if (geometry_sampler_sample(datum->position, direction, true, -1, true, false, samples) == 0)
         {
             datum->lighting.i = samples.light_probe_r[0] * 0.282095f;
             datum->lighting.j = samples.light_probe_g[0] * 0.282095f;
@@ -755,7 +755,7 @@ static __forceinline void leaf_system_render_dynamic_mesh_inline(void *vertices,
     bool valid = true;
     if (shader_extern_info != 0)
     {
-        render_method_submit_set_extern_info(
+        render_method_submit_data(
             31 - _CountLeadingZeros(-((long)g_active_structure_bsp_mask) & ((long)g_active_structure_bsp_mask)), shader_extern_info);
         if (entry_point >= 5)
             render_objects_set_lighting_constants(&shader_extern_info->lighting, 0, entry_point);

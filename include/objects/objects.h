@@ -58,7 +58,7 @@ long objects_get_contiguous_free_memory_size(void);
 bool object_start_interpolation(long object_index, float interpolation_time);
 bool object_get_localized_velocities(long object_index, real_vector3d *linear_velocity, real_vector3d *angular_velocity,
 	real_vector3d *early_mover_linear_velocity, real_vector3d *early_mover_angular_velocity);
-void object_notify_deactivated(long object_index);
+void havok_object_deactivate(long object_index);
 void __tls_set_g_cinematic_new_globals_allocator(void *value);
 void reset_object_cached_render_state(long object_index);
 void object_delete(long object_index);
@@ -129,7 +129,7 @@ long effects_node_attachment_try_and_get_object(effects_node_attachment *attachm
 void effects_node_attachment_new(long owner, long object_index, short node_index, const real_point3d *point);
 extern "C" void object_attach_to_marker_with_type(long parent_object_index, long parent_marker_name, long child_object_index, long child_marker_name);
 extern "C" void object_reset(long object_index);
-extern "C" void object_clamp_melee_velocity(const s_melee_clamp_data *clamp_data, long object_index);
+extern "C" void character_physics_mode_melee_datum_dispose(const s_melee_clamp_data *clamp_data, long object_index);
 extern "C" void object_apply_acceleration_info(const s_object_acceleration_info *info);
 extern "C" void objects_flush_tracked_accelerations(void);
 extern "C" void object_attach_to_node_with_type(long parent_index, long child_index, short node_index);
@@ -169,7 +169,7 @@ void object_pre_delete_recursive(long object_index, bool recursive);
 void object_delete_recursive(long object_index, bool recursive);
 void attachments_delete(long object_index);
 void object_reconnect_to_map(long object_index, bool broadphase, const s_location *location);
-extern "C" void objects_initialize_structure_widgets(unsigned long mask);
+extern "C" void widgets_initialize_for_new_structure_bsp(unsigned long mask);
 bool object_compute_bounding_sphere(long object_index);
 void object_compute_node_matrices_non_recursive(long object_index);
 void object_attach_to_marker(long parent_index, long parent_marker_name, long child_index, long child_marker_name);

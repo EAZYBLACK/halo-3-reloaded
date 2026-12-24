@@ -112,8 +112,8 @@ const real_vector3d c_editable_property_type_base<real_vector3d>::interpolate(fl
 
 
 
-// @address 0x15aa68 particle_emitter_clear_particles
-extern "C" unsigned short particle_emitter_clear_particles(c_particle_emitter *emitter)
+// @address 0x15aa68 particle_emitter_release_particles
+extern "C" unsigned short particle_emitter_release_particles(c_particle_emitter *emitter)
 {
     long particle_index = emitter->m_particle_list_head;
     while (particle_index != -1)

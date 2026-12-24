@@ -343,7 +343,7 @@ void player_control_initialize()
 // @address 0x2227e8 player_control_can_use_debug_controls
 extern "C" bool player_control_can_use_debug_controls(void)
 {
-    return game_in_progress() && game_globals->options.game_mode != 3 && game_globals->options.game_network_type != 3;
+    return game_in_progress_inline() && game_globals->options.game_mode != 3 && game_globals->options.game_network_type != 3;
 }
 
 struct s_input_abstraction_globals;
@@ -815,7 +815,7 @@ extern "C" bool player_control_is_ui_blocking_input(e_controller_index controlle
         actions[2] = -1;
         actions[0] = -1;
     }
-    return window_manager_is_controller_input_suppressed(&g_window_manager, controller_index);
+    return window_manager_controller_input_should_be_suppressed(&g_window_manager, controller_index);
 }
 
 // 0x214700: true when anything (director, scoreboard, ui, player control globals, cinematics) blocks this user's input
@@ -827,7 +827,7 @@ extern "C" unsigned char player_control_is_input_inhibited(
 {
     unsigned char inhibited = tls_director_globals()->directors[user_index].get_director()->inhibits_input();
     inhibited |= player_control_is_ui_blocking_input(controller_index, input);
-    inhibited |= main_has_pending_state_changes();
+    inhibited |= main_events_pending();
     bool globals_inhibited = false;
     s_campaing_metagame_globals *globals = g_campaing_metagame_globals;
     if (globals)
@@ -928,7 +928,7 @@ static __forceinline bool player_control_object_get_early_mover_transform(long o
 static __forceinline bool player_control_look_allowed()
 {
     bool input_enabled = !PLAYER_CONTROL_TEST_BIT(player_control_globals->input_disabled_flags, 0);
-    return input_enabled && !game_time_is_paused();
+    return input_enabled && !game_time_get_paused();
 }
 
 static __forceinline long object_get_ultimate_parent_unchecked_inline(long object_index)
@@ -1996,7 +1996,7 @@ static void player_control_latch_taps(long input_user_index, control *action, fl
 {
     s_player_control_tap_latch *latch = &g_player_control_tap_latches[input_user_index];
     const long time = game_time_globals->time;
-    const bool paused = game_time_is_paused();
+    const bool paused = game_time_get_paused();
     if (time != latch->time || paused)
     {
         // A tick consumed the previous action, or the pause menu owns input.

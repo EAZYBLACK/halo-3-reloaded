@@ -48,7 +48,7 @@ extern "C" void ai_handle_spatial_effect(long object_index, const real_point3d *
 struct line_of_fire_pill;
 
 short ai_find_line_of_fire_friend_pills(long object_index, short maximum_count, line_of_fire_pill *shapes);
-extern "C" void ai_initialize_avoidance_rays(void);
+extern "C" void actor_move_initialize(void);
 void ai_globals_update();
 short ai_test_line_of_sight(const real_point3d *start, s_cluster_reference start_cluster, const real_point3d *end, s_cluster_reference end_cluster,
     short mode, bool transparent, long ignore_a, long ignore_b, bool skip_objects, bool alternate, long *hit_object, bool *transparent_hit);

@@ -22,7 +22,7 @@ static __forceinline long player_index_from_user_index_render(long user_index)
 }
 
 // Preserve the accepted legacy caller ABI until its owner and callers are unified.
-extern "C" void game_results_try_and_grant_achievement(long player_index, long achievement);
+extern "C" void game_grant_achievement_to_player(long player_index, long achievement);
 
 
 #endif

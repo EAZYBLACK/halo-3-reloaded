@@ -239,12 +239,12 @@ void teleporter_update(class c_teleporter_area * _sym_p0, long player_index, lon
                     }
                 }
                 c_sandbox_engine::player_unlock_object(player_index, k_teleporter_zero, 0);
-                map_variant_set_placement_marker_visibility(&teleporter_sandbox_globals()->runtime_map_variant, false);
+                map_variant_show_helpers(&teleporter_sandbox_globals()->runtime_map_variant, false);
             }
             else
             {
                 teleporter_sandbox_globals()->sandbox.edit_times[absolute_index] = g_sandbox_default_edit_distance;
-                map_variant_set_placement_marker_visibility((c_map_variant *)&teleporter_sandbox_globals()->runtime_map_variant, true);
+                map_variant_show_helpers((c_map_variant *)&teleporter_sandbox_globals()->runtime_map_variant, true);
             }
         }
     }

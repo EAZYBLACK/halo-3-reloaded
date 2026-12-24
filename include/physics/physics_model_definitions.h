@@ -12,7 +12,7 @@ struct s_physics_model_constraint_reference;
 struct s_physics_model_definition;
 struct s_physics_model_constraint_bodies;
 
-s_physics_model_constraint_bodies *physics_model_try_and_get_constraint(s_physics_model_definition *model,
+s_physics_model_constraint_bodies *physics_model_constraint_reference_get_constraint_bodies(s_physics_model_definition *model,
     const s_physics_model_constraint_reference *reference);
 class phys_shape;
 extern "C" bool physics_model_is_shape_static(const phys_shape *target_shape);

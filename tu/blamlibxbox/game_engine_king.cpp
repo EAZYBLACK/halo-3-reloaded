@@ -168,7 +168,7 @@ void c_king_engine::build_simulation_baseline(long state_data_size, void *state_
 {
     s_king_engine_state_data *king_state = (s_king_engine_state_data *)state_data;
     memset(king_state, 0, sizeof(s_king_engine_state_data));
-    king_state->hill_timer = (short)(king_get_hill_move_in_seconds(g_king_variant) * tls_game_time_globals()->ticks_per_second);
+    king_state->hill_timer = (short)(game_engine_king_variant_get_hill_move_in_seconds(g_king_variant) * tls_game_time_globals()->ticks_per_second);
     build_global_baseline((s_game_engine_state_data *)king_state);
 }
 
@@ -438,7 +438,7 @@ bool c_king_engine::initialize_for_new_round() const
     short value;
     s_game_engine_globals *engine;
     engine = tls_game_engine_globals();
-    value = king_get_hill_move_in_seconds(g_king_variant);
+    value = game_engine_king_variant_get_hill_move_in_seconds(g_king_variant);
     short factor = tls_game_time_globals()->ticks_per_second;
     engine->king().hill_timer = (int)value * (int)factor;
     king_initialize_areas(&engine->king().the_hills, 0x440, 0x800, 8);
@@ -563,10 +563,10 @@ void c_king_engine::update() const
             simulation_action_game_engine_globals_update(64);
         }
         king_engine_update_scoring();
-        if (king_get_hill_move_in_seconds(g_king_variant) != 0) {
+        if (game_engine_king_variant_get_hill_move_in_seconds(g_king_variant) != 0) {
             --king_globals_get()->hill_timer;
             if (king_globals_get()->hill_timer <= 0) {
-                king_globals_get()->hill_timer = king_get_hill_move_in_seconds(g_king_variant) * tls_game_time_globals()->ticks_per_second;
+                king_globals_get()->hill_timer = game_engine_king_variant_get_hill_move_in_seconds(g_king_variant) * tls_game_time_globals()->ticks_per_second;
                 ((c_area_set<c_area, 10> *)&tls_game_engine_globals()->king().the_hills)
                     ->select_area((e_area_cycle_options)g_king_variant->m_moving_hill_order);
                 s_game_engine_event_data event;

@@ -35,7 +35,7 @@
 // @address 0x76b8d0 g_geometry_globals
 // @address 0x9900b8 ?g_level_globals@@3Us_levels_globals@@A
 // @address 0x200e68 loading_update_progress
-// @address 0x91ac8 cache_files_windows_idle
+// @address 0x91ac8 cache_files_copy_do_work
 
 struct s_cache_files_windows_load_status;
 extern "C" {
@@ -69,7 +69,7 @@ char *get_next_scenario_path(char *path,long path_size)
     if (options && options->game_mode == 1) {
         long campaign = options->campaign_id;
         long map = options->map_id;
-        if (campaign == -1) campaign = levels_find_campaign_for_map_name(options->scenario_path);
+        if (campaign == -1) campaign = levels_get_campaign_id_from_path(options->scenario_path);
         if (campaign != -1) {
             e_map_id next_map = levels_get_campaign_next_map_id((e_campaign_id)campaign,(e_map_id)map);
             if (next_map != _map_id_none) {
@@ -104,7 +104,7 @@ extern "C" bool loading_get_next_scenario_path(s_next_scenario_path *result)
     bool has_scenario = current != 0;
     bool is_mainmenu = false;
     bool is_campaign = false;
-    long intro_state = cache_files_windows_get_map_status("levels\\solo\\005_intro\\005_intro");
+    long intro_state = cache_files_get_file_status("levels\\solo\\005_intro\\005_intro");
     bool is_intro;
     {
         int campaign_id;
@@ -134,9 +134,9 @@ extern "C" bool loading_get_next_scenario_path(s_next_scenario_path *result)
     path.matchmaking = false;
     path.path[0] = 0;
     path.type = 0;
-    if (cache_files_windows_get_map_status("levels\\shared\\shared\\shared") == 0)
+    if (cache_files_get_file_status("levels\\shared\\shared\\shared") == 0)
         next_scenario_path_set(&path, "levels\\shared\\shared\\shared", 5);
-    else if (cache_files_windows_get_map_status("levels\\ui\\mainmenu\\mainmenu") == 0)
+    else if (cache_files_get_file_status("levels\\ui\\mainmenu\\mainmenu") == 0)
         next_scenario_path_set(&path, "levels\\ui\\mainmenu\\mainmenu", 6);
     else if (matchmaking)
         path.matchmaking = true;
@@ -146,7 +146,7 @@ extern "C" bool loading_get_next_scenario_path(s_next_scenario_path *result)
         path.has_path = false;
         next_scenario_path_set(&path, "levels\\solo\\005_intro\\005_intro", 0);
     }
-    else if (cache_files_windows_get_map_status("levels\\shared\\shared\\campaign") == 0)
+    else if (cache_files_get_file_status("levels\\shared\\shared\\campaign") == 0)
         next_scenario_path_set(&path, "levels\\shared\\shared\\campaign", 3);
     else if (is_campaign) {
         char name[256];
@@ -165,7 +165,7 @@ extern "C" bool loading_get_next_scenario_path(s_next_scenario_path *result)
             }
             else {
                 map_name[0] = 0;
-                levels_get_map_scenario_path(campaign, map, map_name, 256);
+                levels_get_path(campaign, map, map_name, 256);
                 strncpy(g_loading_map_path_cache.path, map_name, 260);
                 g_loading_map_path_cache.campaign = campaign;
                 g_loading_map_path_cache.map = map;
@@ -207,7 +207,7 @@ void loading_update_progress(unsigned int units)
 extern "C" long loading_load_map_with_progress(short progress,const char *path,long type)
 {
     long result = 1;
-    long state = cache_files_windows_get_map_status(path);
+    long state = cache_files_get_file_status(path);
     if (state != 3 && state != 4) {
         bool full = false;
         long level;
@@ -227,7 +227,7 @@ extern "C" long loading_load_map_with_progress(short progress,const char *path,l
         if (cached == -1)
             cached = cache_files_windows_get_pending_map_level(path);
         if (cached < level)
-            cache_files_windows_request_map_load(path,level);
+            cache_files_copy_map(path,level);
         if (full) {
             long total = game_state_xenon_get_file_version(path);
             if (g_loading_progress.visible) {
@@ -236,24 +236,24 @@ extern "C" long loading_load_map_with_progress(short progress,const char *path,l
             }
             float one = 1.0f;
             do {
-                float done_fraction = cache_files_windows_get_map_copy_progress(path);
+                float done_fraction = cache_files_individual_map_progress(path);
                 float remain = one - done_fraction;
                 unsigned int done = (unsigned int)game_state_xenon_get_file_version(path);
                 loading_update_progress((unsigned int)((float)done * remain));
                 cache_files_windows_process_loading_requests();
-                state = cache_files_windows_get_map_status(path);
+                state = cache_files_get_file_status(path);
                 if (state == 0)
-                    cache_files_windows_request_map_load(path,level);
-                cache_files_windows_idle();
+                    cache_files_copy_map(path,level);
+                cache_files_copy_do_work();
                 SwitchToThread();
-                main_update_idle_tasks();
-                state = cache_files_windows_get_map_status(path);
+                main_loop_pregame();
+                state = cache_files_get_file_status(path);
             } while (state == 2 || state == 1 || state == 0);
             if (g_loading_progress.visible) {
                 loading_update_progress(0);
                 g_loading_progress.stage = (unsigned long)-1;
             }
-            state = cache_files_windows_get_map_status(path);
+            state = cache_files_get_file_status(path);
         }
     }
     if (type == 2) {
@@ -283,7 +283,7 @@ static __forceinline unsigned char loading_resources_loaded(c_cache_file_tag_res
 extern "C" long loading_get_map_load_state(short map_index, const char *path)
 {
     long result;
-    switch (cache_files_windows_get_map_status(path)) {
+    switch (cache_files_get_file_status(path)) {
     case 0:
         result = 0;
         break;
@@ -301,7 +301,7 @@ extern "C" long loading_get_map_load_state(short map_index, const char *path)
         // match: 0x200838: unreachable hint omits dead branch check
         __assume(0);
     }
-    if (game_in_progress() && result == 3) {
+    if (game_in_progress_inline() && result == 3) {
         unsigned char loaded = true;
         if (g_geometry_globals.manager)
             loaded = loading_resources_loaded(g_geometry_globals.manager, map_index, path);

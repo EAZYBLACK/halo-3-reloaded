@@ -12,7 +12,7 @@
 // @address 0x526990 ?ai_refresh_reference_frames@@YAXXZ
 // @address 0x526a58 ?ai_reference_frame_get_by_node_index@@YAFJF@Z
 // @address 0x526b08 ?ai_reference_frame_transform_point@@YA_NFPBTreal_point3d@@PAT1@@Z
-// @address 0xc22a0 ai_point_set_from_world_position
+// @address 0xc22a0 ai_point3d_new
 #include "ai/ai_reference_frame.h"
 #include "ai/sector_environment_objects.h"
 #include "math/matrix_math.h"
@@ -307,7 +307,7 @@ bool ai_reference_frame_inverse_transform_vector(short index, const real_vector3
 }
 
 // 0xb24b8
-extern "C" bool ai_point_set_from_world_position(const real_point3d *point, long object_index, long node_index, c_ai_point3d *result)
+extern "C" bool ai_point3d_new(const real_point3d *point, long object_index, long node_index, c_ai_point3d *result)
 {
     if (object_index == -1) {
         result->point = *point;

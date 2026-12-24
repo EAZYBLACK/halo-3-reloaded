@@ -7,7 +7,7 @@
 // @address 0x3c39b0 ?network_blf_read_for_known_chunk@@YA_NPBDJ_NJFPAJPAPBD2PAFPA_N@Z
 // @address 0x3c3b88 ?network_blf_read_next_known_chunk@@YA_NPBDJ_NJFPAJPAPBD2PAFPA_N@Z
 // @address 0x3c3c68 ?network_blf_verify_end_of_file@@YA_NPBDJ_N0W4e_blf_file_authentication_type@@@Z
-// @address 0x3c3e70 ?network_blf_find_chunk_in_file@@YAPAXPBDKJFW4e_blf_file_authentication_type@@PAK@Z
+// @address 0x3c3e70 ?network_blf_buffer_reader_find_chunk@@YAPAXPBDKJFW4e_blf_file_authentication_type@@PAK@Z
 #include <string.h>
 // match: 0x3c3798: pragma keeps the 3 memset calls out of line (bl) in the author chunk ctor; without it c2 inline-expands stores plus a bdnz zero loop
 #pragma function(memset)
@@ -263,7 +263,7 @@ bool network_blf_verify_end_of_file(
     return result;
 }
 
-void *network_blf_find_chunk_in_file(const char *buffer, unsigned long size, long chunk_type, short major_version,
+void *network_blf_buffer_reader_find_chunk(const char *buffer, unsigned long size, long chunk_type, short major_version,
     e_blf_file_authentication_type authentication_type, unsigned long *out_size)
 {
     const char *chunk = 0;

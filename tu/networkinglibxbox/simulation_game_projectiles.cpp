@@ -655,7 +655,7 @@ bool c_simulation_projectile_effect_event_definition::apply_game_event(long refe
                 location_valid = true;
         }
         if (((event_data->flags & 1) != 0 || (event_data->flags & 2) != 0) && location_valid)
-            projectile_create_detonation_effect(event_data->definition_index, &event_data->position, &event_data->forward, 0, 0, 0,
+            projectile_detonation_effect(event_data->definition_index, &event_data->position, &event_data->forward, 0, 0, 0,
                 (event_data->flags & 2) != 0, (event_data->flags & 16) != 0, &effect_location, 0);
         if ((event_data->flags & 8) != 0)
             simulation_game_projectiles_sound_detonation_effect(event_data->definition_index, &event_data->position, &event_data->forward);
@@ -663,7 +663,7 @@ bool c_simulation_projectile_effect_event_definition::apply_game_event(long refe
         {
             c_global_material_type material = simulation_game_projectiles_material_from_index((short)event_data->material_index);
             if ((event_data->material_index == -1 || material.m_index != -1) && location_valid)
-                projectile_create_impact_effects(event_data->definition_index, &event_data->position, &event_data->forward, 0, material,
+                projectile_material_detonation_effect(event_data->definition_index, &event_data->position, &event_data->forward, 0, material,
                     &event_data->material_normal, &effect_location);
         }
     }
@@ -979,7 +979,7 @@ bool c_simulation_projectile_impact_effect_event_definition::apply_game_event(
   c_global_material_type material = simulation_game_projectiles_material_from_index(event_data->material_index);
   if (event_data->material_index != -1 && material.m_index == -1)
     return true;
-  projectile_create_scaled_impact_effect(event_data->definition_index, event_data->material_effect_scale, event_data->error, &event_data->impact_direction_normal,
+  projectile_impact_detonation_effect(event_data->definition_index, event_data->material_effect_scale, event_data->error, &event_data->impact_direction_normal,
       &event_data->collision_point, &event_data->normal, material, false, -1, -1, false, event_data->generated_from_impact);
   return true;
 }
@@ -1082,7 +1082,7 @@ bool c_simulation_projectile_object_impact_effect_event_definition::apply_game_e
     return true;
   real_point3d position;
   matrix4x3_transform_point(&matrices[event_data->node_index], &event_data->collision_point, &position);
-  projectile_create_scaled_impact_effect(event_data->projectile_definition_index, event_data->material_effect_scale, event_data->error, &event_data->impact_direction_normal,
+  projectile_impact_detonation_effect(event_data->projectile_definition_index, event_data->material_effect_scale, event_data->error, &event_data->impact_direction_normal,
       &position, &event_data->normal, material, true, object_index, event_data->node_index, event_data->detonation_timer_started, event_data->generated_from_impact);
   return true;
 }

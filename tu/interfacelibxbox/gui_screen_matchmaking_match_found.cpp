@@ -497,7 +497,7 @@ void c_gui_screen_matchmaking_match_found::update_status()
             text_d->set_text_from_string_id(this, 0x10409);
             text_d->set_visible(true);
             text_f->set_text_from_string_id(this, all_local_players_vetoed ? 0x10415 : 0x10414);
-            gui_widget_set_alternate_state(text_f, all_local_players_vetoed == 0);
+            gui_widget_set_use_alternate_ambient_state(text_f, all_local_players_vetoed == 0);
             text_f->set_visible(true);
             bitmap_a->set_visible(true);
             text_e->set_text_from_string_id(this, 0x1040f);

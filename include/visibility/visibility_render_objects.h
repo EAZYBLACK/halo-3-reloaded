@@ -8,7 +8,7 @@
 struct s_model_fade_parameters;
 
 rasterizer_main_memory_globals *rasterizer_memory_get_globals();
-extern "C" void visibility_render_objects_add_first_person(long p0, long p1, bool , bool );
+extern "C" void render_visibility_add_first_person_object_to_items(long p0, long p1, bool , bool );
 bool visibility_render_objects_update_geometry_cache(int target_object_index, unsigned int render_model_index,
     unsigned int render_view_index, short *object_lod, int previous_lod_value,
     unsigned char *region_mask, int *region_total, bool *geometry_changed);

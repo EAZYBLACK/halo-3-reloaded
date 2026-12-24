@@ -531,7 +531,7 @@ static __forceinline void gui_game_browser_global_string_get(long string_id, c_s
     string->m_string[0] = 0;
     const s_user_interface_shared_globals *globals = ((const s_user_interface_shared_globals *)::user_interface_shared_tag_globals_try_and_get());
     if (globals && globals->ui_string_list.index != -1)
-        text_group_get_string(globals->ui_string_list.index, string_id, string);
+        string_list_get_interface_string(globals->ui_string_list.index, string_id, string);
 }
 
 // @address 0x4ea0f0 ?get_text_value@c_games_datasource@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
@@ -830,9 +830,9 @@ void c_gui_game_browser::update(unsigned long current_milliseconds)
     c_gui_widget *list = get_child_widget(_gui_list_widget, _string_id_game_browser);
     if (datasource && list)
     {
-        for (c_gui_widget *item = gui_widget_find_child_by_name(list, _gui_list_item_widget);
+        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget);
              item;
-             item = gui_widget_get_next_list_item(item, true))
+             item = gui_widget_get_next_list_item_widget(item, true))
         {
             c_gui_widget *first = item->get_child_widget(_gui_bitmap_widget, _player_select_string_base_color);
             c_gui_widget *second = item->get_child_widget(_gui_bitmap_widget, _player_select_string_base_color_hilite);
@@ -868,7 +868,7 @@ void c_gui_game_browser::update_render_state(unsigned long current_milliseconds)
     }
     c_gui_widget *list = get_child_widget(_gui_list_widget, wanted);
     if (games != 0 && list != 0) {
-        for (c_gui_widget *item = gui_widget_find_child_by_name(list, 5); item != 0; item = gui_widget_get_next_list_item(item, true)) {
+        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, 5); item != 0; item = gui_widget_get_next_list_item_widget(item, true)) {
             c_gui_widget *first_tint = item->get_child_widget(_gui_bitmap_widget, 0x10127);
             c_gui_widget *second_tint = item->get_child_widget(_gui_bitmap_widget, 0x103b8);
             long element_handle = item->get_element_handle();
@@ -980,7 +980,7 @@ void c_gui_game_browser::show_list_item_details(e_controller_index controller)
     if (this->m_suppress_focus == 0) {
         c_gui_widget *focused = this->m_focused_widget;
         if (focused != 0) {
-            c_gui_widget *list = gui_widget_get_parent_list_widget(focused);
+            c_gui_widget *list = gui_widget_get_parent_list(focused);
             if (focused->m_type != _gui_list_item_widget)
                 focused = 0;
             if (list != 0 && focused != 0) {

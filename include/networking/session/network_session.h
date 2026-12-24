@@ -91,7 +91,7 @@ public:
     virtual void notify_channel_died(long observer_channel_index) = 0;
 };
 
-extern "C" void network_session_update_membership(c_network_session *session);
+extern "C" void network_session_check_to_send_membership_update(c_network_session *session);
 struct s_network_session_election_state;
 
 // Pending and local player-add requests.
@@ -356,7 +356,7 @@ private:
         bool unknown, unsigned __int64 nonce,
         s_network_session_join_request *join_request, const s_online_context *online_context, long managed_session_flags);
     friend void network_session_refuse_pending_player(c_network_session *session, long reason);
-    friend void network_session_update_membership(c_network_session *session);
+    friend void network_session_check_to_send_membership_update(c_network_session *session);
     void update_membership();
     void process_pending_joins();
     void add_pending_join_to_session(unsigned __int64 join_nonce);

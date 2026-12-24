@@ -249,7 +249,7 @@ static __forceinline void user_interface_text_global_string_get(long string_id, 
         if (globals) {
             long string_list_index = globals->ui_string_list.index;
             if (string_list_index != -1)
-                text_group_get_string(string_list_index, string_id, string);
+                string_list_get_interface_string(string_list_index, string_id, string);
         }
     }
 }
@@ -967,7 +967,7 @@ void parse_live_service_qos_string(long, e_utf32 character, c_static_wchar_strin
     long nat_type, bandwidth, flags;
     s_network_quality_data quality;
     float bandwidth_kilobytes = 0.0f;
-    if (network_session_interface_get_network_quality(&quality, &nat_type, &bandwidth, &flags)) {
+    if (network_session_interface_get_live_connection_info(&quality, &nat_type, &bandwidth, &flags)) {
         switch (character) {
         case _ui_character_qprs: value = quality.latency_minimum; break;
         case _ui_character_qprr: value = quality.latency_average; break;

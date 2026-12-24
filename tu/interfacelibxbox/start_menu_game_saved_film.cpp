@@ -172,7 +172,7 @@ bool c_start_menu_game_saved_film::handle_list_item_chosen(const c_controller_in
   handled=source->get_string_id_value(chosen->get_element_handle(), _start_menu_string_name, &action);
   if(handled) {
    switch(action) {
-   case _start_menu_string_leave_game:start_menu_game_multiplayer_handle_leave_game(this,input->get_controller());break;
+   case _start_menu_string_leave_game:start_menu_game_multiplayer_handle_leave_game_choice(this,input->get_controller());break;
    case _start_menu_string_lobby_privacy: {
     c_load_dialog_screen_message *load=0;void *memory=::user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), (char const *)(0), 0);
     if (memory)

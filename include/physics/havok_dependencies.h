@@ -25,7 +25,7 @@ struct havok_shape_collides_phantom;
 #include "physics/impacts_globals_types.h"
 #include "effects/effect_lightprobe_memory.h"
 extern "C" {
-unsigned char havok_component_has_active_entity(c_havok_component *component);
+unsigned char havok_component_is_active(c_havok_component *component);
 void havok_component_scalar_delete(c_havok_component *component, long flag);
 extern bool g_shell_floating_point_exceptions_enabled;
 }
@@ -42,7 +42,7 @@ extern "C" unsigned int _clearfp(void);
 extern "C" unsigned int _controlfp(unsigned int new_value, unsigned int mask);
 extern "C" void object_activation_regions_update_for_object(int object_index, unsigned char allocate_region);
 extern "C" void impacts_post_process_havok_entity(phys_entity *entity);
-extern "C" long effect_new_unattached_from_point(c_tag_index definition_index, const real_point3d *position, const real_vector3d *forward,
+extern "C" long effect_new_from_point_vector(c_tag_index definition_index, const real_point3d *position, const real_vector3d *forward,
     const real_vector3d *up, long match_all_markers, long deterministic, const void *plane, const void *velocity);
 #if defined(_MSC_VER) && !defined(__clang__)
 // match: 0x1cd0a0: havok_cleanup_large_simulation_islands reads g_havok_world through this C function symbol, so the

@@ -1082,7 +1082,7 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
     command->flags = 0;
     command->horizontal_field_of_view = scripted_camera_get_field_of_view();
     command->flags |= 8;
-    if (game_time_is_paused())
+    if (game_time_get_paused())
         command->flags |= 128;
     else
         command->flags &= ~128;

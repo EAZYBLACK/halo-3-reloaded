@@ -250,7 +250,7 @@ bool creature_update(long creature_index)
       parent_index = object_get(parent_index)->parent_object_index;
     }
     if (!(bool)TEST_BIT(((creature_datum *)object_get_and_verify_type(root_index, NONE))->object.physics_flags, 9) &&
-        scenario_kill_trigger_volumes_test_object(creature_index, 0))
+        scenario_kill_trigger_volume_test_object(creature_index, 0))
     {
       creature->object.damage_flags |= 64;
     }

@@ -87,7 +87,7 @@ static __forceinline const bitmap_data *gui_custom_bitmap_widget_ready_bitmap(c_
 // @address 0x4a9308 ?get_current_bitmap@c_gui_custom_bitmap_widget@@UBAPBUbitmap_data@@XZ
 const bitmap_data *c_gui_custom_bitmap_widget::get_current_bitmap() const
 {
-    c_gui_custom_bitmap_storage_item *item = gui_custom_bitmap_storage_try_and_get(&g_gui_custom_bitmap_storage_data.data, m_storage_index);
+    c_gui_custom_bitmap_storage_item *item = gui_custom_bitmap_storage_manager_get_bitmap(&g_gui_custom_bitmap_storage_data.data, m_storage_index);
     if (item != 0)
         return gui_custom_bitmap_widget_ready_bitmap(item);
     return 0;
@@ -96,7 +96,7 @@ const bitmap_data *c_gui_custom_bitmap_widget::get_current_bitmap() const
 // @address 0x4a9358 ?get_allocated_size@c_gui_custom_bitmap_widget@@QAAJXZ
 long c_gui_custom_bitmap_widget::get_allocated_size()
 {
-    c_gui_custom_bitmap_storage_item *item = gui_custom_bitmap_storage_try_and_get(
+    c_gui_custom_bitmap_storage_item *item = gui_custom_bitmap_storage_manager_get_bitmap(
         &g_gui_custom_bitmap_storage_data.data, m_storage_index);
     if (item != 0)
         return item->m_bitmap_pixel_buffer;
@@ -106,7 +106,7 @@ long c_gui_custom_bitmap_widget::get_allocated_size()
 // @address 0x4a93a8 ?get_overhang_size@c_gui_custom_bitmap_widget@@QAAJXZ
 long c_gui_custom_bitmap_widget::get_overhang_size()
 {
-    c_gui_custom_bitmap_storage_item *item = gui_custom_bitmap_storage_try_and_get(
+    c_gui_custom_bitmap_storage_item *item = gui_custom_bitmap_storage_manager_get_bitmap(
         &g_gui_custom_bitmap_storage_data.data, m_storage_index);
     if (item != 0)
         return item->m_bitmap_pixel_buffer_length;
@@ -182,7 +182,7 @@ void c_gui_custom_bitmap_widget::reset()
     }
     if (m_storage_index != -1)
     {
-        gui_custom_bitmap_storage_release(&g_gui_custom_bitmap_storage_data.data, m_storage_index);
+        gui_custom_bitmap_storage_manager_release_bitmap(&g_gui_custom_bitmap_storage_data.data, m_storage_index);
         m_storage_index = -1;
     }
     if (m_async_load_buffer)
@@ -192,8 +192,8 @@ void c_gui_custom_bitmap_widget::reset()
     }
 }
 
-// @address 0x4a9740 gui_custom_bitmap_widget_load_bitmap_from_buffer
-extern "C" unsigned char gui_custom_bitmap_widget_load_bitmap_from_buffer(
+// @address 0x4a9740 gui_custom_bitmap_widget_load_from_buffer
+extern "C" unsigned char gui_custom_bitmap_widget_load_from_buffer(
     c_gui_custom_bitmap_widget *widget, bool use_compressed_format, const char *buffer, long size, long aspect_index)
 {
     bool success = false;
@@ -244,8 +244,8 @@ const char k_custom_map_image_filename_format[8] = "%s.blf";
 }
 // @rdata-end
 
-// @address 0x4a9988 gui_custom_bitmap_widget_get_map_image_path
-extern "C" bool gui_custom_bitmap_widget_get_map_image_path(
+// @address 0x4a9988 gui_custom_bitmap_widget_get_map_filename
+extern "C" bool gui_custom_bitmap_widget_get_map_filename(
     e_custom_map_image_type type, int map_id, c_static_string<256> *path)
 {
     bool result = false;
@@ -291,7 +291,7 @@ void c_gui_custom_bitmap_widget::set_map_image(e_custom_map_image_type type, e_m
     bool loaded = false;
     c_static_string<256> path;
     path.m_string[0] = '\0';
-    if (gui_custom_bitmap_widget_get_map_image_path(type, map_id, &path))
+    if (gui_custom_bitmap_widget_get_map_filename(type, map_id, &path))
     {
         strncpy(m_map_image, path.m_string, sizeof(m_map_image));
         loaded = true;

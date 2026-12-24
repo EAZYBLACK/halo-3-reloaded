@@ -249,7 +249,7 @@ bool c_gui_screen_postgame_lobby::handle_dialog_result(const c_dialog_result_mes
   handled=true;
   break;
  case _postgame_lobby_string_post_game_leave_voted_to_party_up:
-  if(message->get_dialog_result()==0) user_interface_networking_set_pre_game_state();
+  if(message->get_dialog_result()==0) user_interface_reset_networking_to_pregame();
   handled=true;
   break;
  }
@@ -484,7 +484,7 @@ bool c_gui_screen_postgame_lobby::handle_controller_input_message(const c_contro
       ::user_interface_messaging_post((c_message const *)(c_deletable *)dialog);
      }
     } else
-     user_interface_networking_set_pre_game_state();
+     user_interface_reset_networking_to_pregame();
     handled = true;
    } else {
     c_load_dialog_screen_message *dialog;

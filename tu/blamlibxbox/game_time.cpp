@@ -62,12 +62,12 @@ struct s_flags_iterator {
 
 // 0x80668
 
-// @address 0x90668 game_time_is_paused
-extern "C" bool game_time_is_paused(void)
+// @address 0x90668 game_time_get_paused
+extern "C" bool game_time_get_paused(void)
 {
     bool result = false;
     if (game_time_globals->initialized) {
-        // match: 0x2a2f98: preserve the original volatile TLS read in game_time_is_paused.
+        // match: 0x2a2f98: preserve the original volatile TLS read in game_time_get_paused.
         bool campaign = static_cast<game_globals_storage *volatile &>(game_globals)->options.game_mode == 1;
         bool paused = game_is_playback() && !game_is_film_playback_active();
         const bool allowed = campaign && !paused;
@@ -290,7 +290,7 @@ static __forceinline long game_time_pausing_allowed(game_globals_storage *game_g
         bool local_simulation = true;
         if (game_globals->options.game_simulation == 2 || game_globals->options.game_simulation == 4)
             local_simulation = false;
-        if (local_simulation && network_squad_session_get_peer_count() <= 1)
+        if (local_simulation && user_interface_squad_get_machine_count() <= 1)
             return true;
         return false;
     }
@@ -315,8 +315,8 @@ static __forceinline bool game_time_user_interface_active()
     return bink_globals.active && bink_globals.enabled;
 }
 
-// @address 0x1e6e40 game_time_set_pause_reason
-extern "C" void game_time_set_pause_reason(bool set, long reason)
+// @address 0x1e6e40 game_time_set_paused
+extern "C" void game_time_set_paused(bool set, long reason)
 {
     game_time_globals_definition *globals = game_time_globals;
     if (set)
@@ -324,8 +324,8 @@ extern "C" void game_time_set_pause_reason(bool set, long reason)
     else
         globals->flags = globals->flags & ~(1 << reason);
     game_time_update_pause_state();
-    cinematic_set_paused(game_time_is_paused());
-    if (game_time_is_paused()) {
+    cinematic_set_paused(game_time_get_paused());
+    if (game_time_get_paused()) {
         if (g_sound_manager_globals->paused != 1)
             sound_pause(_sound_pause_paused, true);
     } else if (g_sound_manager_globals->paused != 0) {
@@ -349,7 +349,7 @@ extern "C" void game_time_update_pause_state(void)
         can_pause = false;
 
     if (flag_test(globals->flags, 2) && !can_pause)
-        game_time_set_pause_reason(0, 2);
+        game_time_set_paused(0, 2);
 
     const long *pause_reasons = k_game_time_controller_pause_reasons;
     e_controller_index controller_index = _controller0;
@@ -357,18 +357,18 @@ extern "C" void game_time_update_pause_state(void)
         c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
         // match: 0x1e6fa0: unsigned-short read keeps the controller flag test an unsigned compare (cmplwi).
         if (controller_in_use(controller) && !((unsigned short)controller->flags.m_storage & 1) && can_pause && controller->user_index != -1) {
-            game_time_set_pause_reason(1, pause_reasons[controller_index]);
+            game_time_set_paused(1, pause_reasons[controller_index]);
         } else if (game_time_pause_reason_mask_test(pause_reasons[controller_index])) {
-            game_time_set_pause_reason(0, pause_reasons[controller_index]);
+            game_time_set_paused(0, pause_reasons[controller_index]);
         }
         controller_index = next_controller(controller_index);
     } while (controller_index != _controller_none);
 
     if (g_message_globals.flag) {
         if (can_pause && !game_time_pause_reason_test(7))
-            game_time_set_pause_reason(1, 7);
+            game_time_set_paused(1, 7);
     } else if (game_time_pause_reason_test(7)) {
-        game_time_set_pause_reason(0, 7);
+        game_time_set_paused(0, 7);
     }
     game_time_pause_flag_set(0, false);
 }
@@ -449,7 +449,7 @@ static __forceinline long game_time_simulation_time_get_maximum_available(bool *
             if (world->is_out_of_sync())
                 maximum_available = 0;
             else
-                maximum_available = simulation_world_get_available_updates(world, match_remote_time, 0);
+                maximum_available = simulation_world_time_get_available(world, match_remote_time, 0);
         }
     }
     return maximum_available;
@@ -503,7 +503,7 @@ bool game_time_update(float world_seconds_elapsed, float *game_seconds_elapsed_o
         }
     }
 
-    if (game_time_update_in_progress(game) && !game_time_is_paused() && game_time_globals->speed > 0.0f)
+    if (game_time_update_in_progress(game) && !game_time_get_paused() && game_time_globals->speed > 0.0f)
     {
         game_time_globals_definition *globals = game_time_globals;
         bool match_remote_time = false;

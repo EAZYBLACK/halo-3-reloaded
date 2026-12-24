@@ -242,8 +242,8 @@ void c_lighting_interface::set_object_dominant_light_direction_and_intensity(con
  c_rasterizer::get_device()->SetPixelShaderConstantF(13,(const float *)&constant,1);
 }
 
-// @address 0x4731c0 lighting_interface_get_visible_sky_lighting
-extern "C" unsigned char lighting_interface_get_visible_sky_lighting(long *dst0, long *dst1, long *dst2, real_vector3d *dir, real_rgb_color *intensity)
+// @address 0x4731c0 lighting_interface_get_default_sky_lightprobe
+extern "C" unsigned char lighting_interface_get_default_sky_lightprobe(long *dst0, long *dst1, long *dst2, real_vector3d *dir, real_rgb_color *intensity)
 {
     bool result = false;
     if (c_visible_items::m_items.skies.count != 0) {

@@ -657,7 +657,7 @@ static __forceinline bool gui_game_details_global_string_get(long string_id, c_s
         if (globals) {
             long string_list_index = globals->ui_string_list.index;
             if (string_list_index != -1) {
-                text_group_get_string(string_list_index, string_id, string);
+                string_list_get_interface_string(string_list_index, string_id, string);
                 result = true;
             }
         }
@@ -1011,7 +1011,7 @@ void c_gui_game_details::initialize_datasource()
 bool c_gui_game_details::handle_controller_input_message(const c_controller_input_message *input) {
     bool handled = false;
     c_gui_widget *focused = get_focused_widget();
-    c_gui_list_widget *parent = focused && focused->get_type() == _gui_list_item_widget ? gui_widget_get_parent_list_widget(focused) : 0;
+    c_gui_list_widget *parent = focused && focused->get_type() == _gui_list_item_widget ? gui_widget_get_parent_list(focused) : 0;
     c_gui_list_widget *menu = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _game_details_string_game_details_menu);
     c_gui_list_widget *players = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _game_details_string_roster);
     const s_network_squad_status_data_game_details *details = &m_game_details.details;

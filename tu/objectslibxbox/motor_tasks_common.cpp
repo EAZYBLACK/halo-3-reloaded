@@ -285,7 +285,7 @@ e_motor_result unit_exit_submit(long object_index, const c_motor_request *reques
         if (request->force() || motor_task_allow(object_index, request->action, 1))
         {
             motor_task_interrupt(object_index, 1, 0);
-            motor_animation_exit_seat_reset_velocity(object_index, 0, 0, false, 0, (long *)&program);
+            motor_animation_exit_seat_immediate(object_index, 0, 0, false, 0, (long *)&program);
             if (object_header_get(object_index)->object_type == _object_type_biped)
             {
                 c_motor_program_state *state = (c_motor_program_state *)((char *)unit + unit->unit.motor_state.offset);
@@ -843,7 +843,7 @@ e_motor_result unit_die_submit(long object_index, const c_motor_request *request
     bool was_seated = false;
     if (object->unit.parent_seat_index != -1)
     {
-        motor_animation_exit_seat_reset_velocity(object_index, 0, 0, false, 0, 0);
+        motor_animation_exit_seat_immediate(object_index, 0, 0, false, 0, 0);
         motor_task_interrupt(object_index, 15, 0);
         was_seated = true;
         if (object_type == 0)
@@ -1005,7 +1005,7 @@ bool unit_exit_finished(long object_index, c_motor_task *motor_task)
     unsigned long *seat_flags = (unsigned long *)object_header_block_get(object_get(object_index), &object->unit.action);
     unsigned long immediate = *seat_flags & 1;
     unsigned long detach = (*seat_flags >> 1) & 1;
-    motor_animation_exit_seat_reset_velocity(object_index, immediate, 0, true, detach, &result);
+    motor_animation_exit_seat_immediate(object_index, immediate, 0, true, detach, &result);
     if (detach != 0)
         unit_perform_detach_and_damage(object_index, parent_object);
     if (result != -1)

@@ -1841,8 +1841,8 @@ long first_person_impulse_sound_new_internal(
     return object_impulse_sound_new_internal(
         object_index, sound_index, _sound_spatialization_mode_none, &attachment, game_sound_get_first_person_tracker(), volume, -1, 0);
 }
-// @address 0x20d3f0 object_impulse_sound_new_at_location
-extern "C" long object_impulse_sound_new_at_location(long object_index, long sound_index, const s_sound_location *location, float volume)
+// @address 0x20d3f0 object_unattached_impulse_sound_new
+extern "C" long object_unattached_impulse_sound_new(long object_index, long sound_index, const s_sound_location *location, float volume)
 {
     long listener_index = -1;
     if (object_unattached_impulse_sound_new_internal(object_index, sound_index, &listener_index))
@@ -2283,7 +2283,7 @@ void game_sound_get_object_velocity(long object_index, real_vector3d *out_veloci
     object_get_velocities(object_index, out_velocity, 0);
     real_vector3d root_velocity;
     if (((1 << object_type) & 0x1003) && unit_is_playing_custom_animation(object_index) &&
-        biped_get_animation_root_velocity(object_index, &root_velocity))
+        unit_get_custom_animation_root_velocity(object_index, &root_velocity))
     {
         out_velocity->i = out_velocity->i + root_velocity.i;
         out_velocity->j = out_velocity->j + root_velocity.j;
@@ -2899,8 +2899,8 @@ static __forceinline void game_sound_background_loop_stop(long sound_index)
     sound->flags.set(1, true);
 }
 
-// @address 0x10d2e0 game_sound_update_background_sounds
-extern "C" void game_sound_update_background_sounds(const s_cluster_reference &cluster, long user_index, const real_matrix4x3 *matrix,
+// @address 0x10d2e0 game_sound_update_background_sound
+extern "C" void game_sound_update_background_sound(const s_cluster_reference &cluster, long user_index, const real_matrix4x3 *matrix,
     long, const s_default_acoustics_definition *override_sound, float delta)
 {
     c_static_stack<s_active_background_sound, 3> active;
@@ -3350,7 +3350,7 @@ void game_sound_update_listeners(float delta)
                 const real_matrix4x3 *matrix = &listener->matrix;
                 real_point3d position = listener->matrix.position;
                 const structure_bsp *bsp = (const structure_bsp *)global_structure_bsp_get(structure_bsp_index);
-                game_sound_update_background_sounds(*cluster, user_index, matrix, -1,
+                game_sound_update_background_sound(*cluster, user_index, matrix, -1,
                     game_sound_try_and_get_default_acoustics_definition(listener->underwater), delta);
 
                 if (cluster_index != -1) {

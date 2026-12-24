@@ -267,8 +267,8 @@ extern "C" bool game_engine_spawn_influencer_test_point(const real_point3d *poin
 
 const float k_real_max = 3.4028234663852886e+38f;
 const float k_real_min = -3.4028234663852886e+38f;
-// @address 0x28d3d0 game_engine_spawn_influencer_compute_score
-extern "C" float game_engine_spawn_influencer_compute_score(const real_point3d *point, bool enabled, bool unbounded, float initial,
+// @address 0x28d3d0 game_engine_calculate_cumulative_spawn_location_weight
+extern "C" float game_engine_calculate_cumulative_spawn_location_weight(const real_point3d *point, bool enabled, bool unbounded, float initial,
     float adjustment, const s_dynamic_spawn_influencer_collection *collection)
 {
     float total = initial + adjustment;

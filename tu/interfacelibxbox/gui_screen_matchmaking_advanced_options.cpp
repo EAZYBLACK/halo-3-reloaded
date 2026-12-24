@@ -293,7 +293,7 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
             if (!m_histogram_loaded)
             {
                 m_histogram_loaded = true;
-                gui_custom_bitmap_widget_load_bitmap_from_buffer(histogram, true, buffer, buffer_size, 0);
+                gui_custom_bitmap_widget_load_from_buffer(histogram, true, buffer, buffer_size, 0);
                 ((c_gui_widget *)histogram)->start_animation_at_time((e_animation_state)k_histogram_reveal_animation, -1, true);
             }
         }

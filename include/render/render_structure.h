@@ -13,7 +13,7 @@ extern "C" void structure_renderer_render_lighting();
 
 struct render_structure_globals;
 
-extern "C" void structure_renderer_render_instance_part(long part_index, long mode, long count);
+extern "C" void structure_renderer_render_instance_mesh_part(long part_index, long mode, long count);
 
 // Data defined in tu/graphicslibxbox/render_structure.cpp that other units use.
 extern render_structure_globals g_render_structure_globals;

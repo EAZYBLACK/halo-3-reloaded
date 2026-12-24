@@ -14,7 +14,7 @@ def run(build, tmp):
     codec = source[source.index("template<typename t_field>\nstatic void game_options_blf_swap"):
                    source.index("\n#endif\n\nbool s_blffile_game_variant::copy_to_and_validate")]
     methods = definitions("game_options.cpp", """
-        game_variant_get_size c_game_variant::encode game_variant_decode game_variant_set_from c_game_variant::is_equal_to game_variant_compute_unique_id
+        game_variant_get_size c_game_variant::encode game_variant_decode game_variant_copy_from_unsafe c_game_variant::is_equal_to game_variant_compute_unique_id
     """)
     types = definitions("saved_game_files.cpp", "game_engine_index_to_saved_game_file_type")
     metadata = definitions("saved_game_files.cpp", """

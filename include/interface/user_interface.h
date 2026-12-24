@@ -48,9 +48,9 @@ extern "C" void user_interface_set_player_count_mode(void);
 extern "C" void user_interface_get_projection_plane_distances(float *first, float *second, float *third);
 extern "C" bool get_alpha_is_external_beta(void);
 extern "C" bool get_alpha_custom_games_disabled(void);
-extern "C" void user_interface_render_windows(long user_index, long controller_index, long render_flags,
+extern "C" void user_interface_render(long user_index, long controller_index, long render_flags,
     const rectangle2d *window_bounds, long render_target, bool is_screenshot);
-extern "C" bool user_interface_is_idle_timeout_expired(void);
+extern "C" bool attract_mode_should_start(void);
 struct s_gui_custom_bitmap_storage_globals;
 extern "C" void user_interface_dispose_custom_bitmaps(s_gui_custom_bitmap_storage_globals *storage);
 extern "C" void user_interface_get_number_of_render_windows(long user, long *horizontal, long *vertical);

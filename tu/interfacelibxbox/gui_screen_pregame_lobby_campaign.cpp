@@ -172,7 +172,7 @@ void c_gui_screen_pregame_lobby_campaign::update_start_widget()
             start_text->set_text(gui_screen_pregame_lobby_campaign_mythic_players_text());
         else
             start_text->set_text_from_string_id(this, label);
-        gui_widget_set_alternate_state(start_text, start_status_is_seven);
+        gui_widget_set_use_alternate_ambient_state(start_text, start_status_is_seven);
     }
     if (start_item)
     {

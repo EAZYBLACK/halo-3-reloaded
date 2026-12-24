@@ -100,7 +100,7 @@
 // @address 0x257e10 ?game_results_count_damage_statistic@@YAJJW4e_game_results_damage_statistic@@W4e_game_results_damage_breakdown_type@@@Z
 // @address 0x257ea8 ?game_results_get_maximum_rounds_completed@@YAJXZ
 // @address 0x30a438 infection_award_last_human_points
-// @address 0x2bbdf8 game_results_try_and_grant_achievement
+// @address 0x2bbdf8 game_grant_achievement_to_player
 
 // @address 0x765118 ?g_game_results_statistic_definitions@@3PAUs_integer_statistic_definition@@A
 s_integer_statistic_definition g_game_results_statistic_definitions[k_game_results_statistic_count] = {
@@ -1187,7 +1187,7 @@ extern "C" void infection_award_last_human_points(long player_index)
 }
 
 
-extern "C" void game_results_try_and_grant_achievement(short player_index, e_achievement achievement)
+extern "C" void game_grant_achievement_to_player(short player_index, e_achievement achievement)
 {
     if (game_is_playback())
         return;
@@ -1302,8 +1302,8 @@ extern "C" void game_results_grant_top_player_achievement(c_game_results *game_r
 }
 
 
-// @address 0x255fa8 game_results_decode_statistics
-extern "C" bool game_results_decode_statistics(c_bitstream *packet, s_game_results_statistic *statistics, long count,
+// @address 0x255fa8 game_results_statistics_decode
+extern "C" bool game_results_statistics_decode(c_bitstream *packet, s_game_results_statistic *statistics, long count,
     const s_integer_statistic_definition *definitions, long definition_count)
 {
     bool success = true;
@@ -1344,8 +1344,8 @@ static __forceinline bool &game_results_packet_damage_active(s_game_results_stat
     return *(bool *)((char *)values - offsetof(s_game_results_damage_statistics, values));
 }
 
-// @address 0x256598 game_results_decode_packet
-extern "C" bool game_results_decode_packet(c_bitstream *packet, s_game_results_incremental_update *results)
+// @address 0x256598 game_results_incremental_update_decode
+extern "C" bool game_results_incremental_update_decode(c_bitstream *packet, s_game_results_incremental_update *results)
 {
     bool success = true;
     memset(results, 0, sizeof(*results));
@@ -1401,13 +1401,13 @@ extern "C" bool game_results_decode_packet(c_bitstream *packet, s_game_results_i
         {
             player->statistics_valid = packet->read_bool("statistics-valid");
             if (player->statistics_valid)
-                success = success && game_results_decode_statistics(packet, player->statistics, 51, g_game_results_statistic_definitions, 51);
+                success = success && game_results_statistics_decode(packet, player->statistics, 51, g_game_results_statistic_definitions, 51);
             player->statistics_58_valid = packet->read_bool("statistics-58-valid");
             if (player->statistics_58_valid)
-                success = success && game_results_decode_statistics(packet, player->statistics_58, 58, g_game_results_medal_statistic_definitions, 58);
+                success = success && game_results_statistics_decode(packet, player->statistics_58, 58, g_game_results_medal_statistic_definitions, 58);
             player->statistics_49_valid = packet->read_bool("statistics-49-valid");
             if (player->statistics_49_valid)
-                success = success && game_results_decode_statistics(packet, player->statistics_49, 49, g_game_results_achievement_statistic_definitions, 49);
+                success = success && game_results_statistics_decode(packet, player->statistics_49, 49, g_game_results_achievement_statistic_definitions, 49);
             for (long damage_index = 0; damage_index < 61; ++damage_index)
             {
                 s_game_results_damage_statistics *damage = &player->damage[damage_index];
@@ -1415,7 +1415,7 @@ extern "C" bool game_results_decode_packet(c_bitstream *packet, s_game_results_i
                 bool &active = game_results_packet_damage_active(values);
                 active = packet->read_bool("active");
                 if (active)
-                    success = success && game_results_decode_statistics(packet, values, 5, g_game_results_damage_statistic_definitions, 5);
+                    success = success && game_results_statistics_decode(packet, values, 5, g_game_results_damage_statistic_definitions, 5);
             }
         }
     }
@@ -1427,7 +1427,7 @@ extern "C" bool game_results_decode_packet(c_bitstream *packet, s_game_results_i
             statistics->valid = packet->read_bool("valid");
             if (statistics->valid)
                 success = success &&
-                    game_results_decode_statistics(
+                    game_results_statistics_decode(
                         packet, statistics->statistics, 2, g_game_results_player_vs_player_statistic_definitions, 2);
         }
     }
@@ -1436,7 +1436,7 @@ extern "C" bool game_results_decode_packet(c_bitstream *packet, s_game_results_i
         s_game_results_packet_team_statistics *statistics = &results->team_statistics[team_index];
         statistics->valid = packet->read_bool("valid");
         if (statistics->valid)
-            success = success && game_results_decode_statistics(packet, statistics->statistics, 51, g_game_results_statistic_definitions, 51);
+            success = success && game_results_statistics_decode(packet, statistics->statistics, 51, g_game_results_statistic_definitions, 51);
     }
     for (long machine_index = 0; machine_index < 16; ++machine_index)
     {
@@ -2167,7 +2167,7 @@ void game_results_update()
         }
     }
     // TU2: local players earn the map pack achievements from the running game's results.
-    if (game_in_progress() && tls_game_globals()->options.game_mode == 2 &&
+    if (game_in_progress_inline() && tls_game_globals()->options.game_mode == 2 &&
         (g_game_results_globals.updating || g_game_results_globals.recording))
         game_results_update_map_pack_achievements();
 }

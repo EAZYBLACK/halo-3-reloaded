@@ -891,7 +891,7 @@ extern "C" void particle_block_frame_advance_emitter(s_particle_emitter_gpu_bloc
     BOOL use_fade = flag_test_mask(system->m_flags, 7) && system->m_effect_index != -1;
     c_rasterizer::get_device()->SetVertexShaderConstantB(20, &use_fade, 1);
     if (use_fade)
-        render_setup_fade_constants(0, definition->lod_in_distance, definition->lod_out_distance);
+        render_setup_tiling_constants(0, definition->lod_in_distance, definition->lod_out_distance);
 
     BOOL use_occlusion = flag_test_mask(system->m_flags, 8) && flag_test_mask(definition->flags, 13) && system->m_effect_index != -1;
     c_rasterizer::get_device()->SetVertexShaderConstantB(21, &use_occlusion, 1);

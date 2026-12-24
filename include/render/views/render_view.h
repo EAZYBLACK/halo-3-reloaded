@@ -7,8 +7,8 @@ struct render_camera;
 struct s_observer_result;
 
 class c_ui_view;
-extern "C" void render_view_initialize_surface(c_ui_view *view, long, long surface);
-extern "C" void render_view_initialize_camera(render_camera *camera, const s_observer_result *observer);
+extern "C" void ui_view_setup_camera(c_ui_view *view, long, long surface);
+extern "C" void render_camera_build(render_camera *camera, const s_observer_result *observer);
 
 union rectangle2d;
 struct render_projection;

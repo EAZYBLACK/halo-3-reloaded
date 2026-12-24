@@ -682,7 +682,7 @@ void actor_erase(long actor_index, bool immediately)
   {
     if (immediately)
     {
-      objects_purge_deleted_object(unit_index);
+      object_delete_immediately(unit_index);
       return;
     }
     ::object_delete(unit_index);
@@ -2948,8 +2948,8 @@ static __forceinline void actors_direction_flush_object(c_ai_direction *directio
     direction->clear();
 }
 
-// @address 0x583438 actor_handle_deleted_object_directions
-extern "C" void actor_handle_deleted_object_directions(long actor_index, long object_index)
+// @address 0x583438 actor_looking_flush_deleted_object
+extern "C" void actor_looking_flush_deleted_object(long actor_index, long object_index)
 {
   actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
   actors_direction_flush_object(&actor->aim_direction, object_index);
@@ -3027,7 +3027,7 @@ void actor_handle_deleted_object(long actor_index, long object_index)
     actor_attach_to_vehicle(actor_index, -1, false);
   if (actor->grenade_current_ignore_object_index == object_index)
     actor->grenade_current_ignore_object_index = -1;
-  actor_handle_deleted_object_directions(actor_index, object_index);
+  actor_looking_flush_deleted_object(actor_index, object_index);
   actors_direction_flush_object(&actor->action.alignment, object_index);
   if (actors_path_executing(actor_index) && actor->destination_orders.action.valid())
     actor->destination_orders.action.alignment.flush_object(object_index);
@@ -3070,7 +3070,7 @@ void actor_berserk_update(long actor_index)
     else
     {
       if (--actor->berserk_ticks <= 0)
-        actor_set_berserk(actor_index, false, false);
+        actor_berserk(actor_index, false, false);
     }
   }
 }
@@ -3455,8 +3455,8 @@ void actors_update()
     }
 }
 
-// @address 0x51a0f8 actor_new_child_from_object
-extern "C" long actor_new_child_from_object(
+// @address 0x51a0f8 actor_spawn_death_character
+extern "C" long actor_spawn_death_character(
     long object_index, long swarm_index, long character_index, unsigned short initial_state, short movement_mode, real_point3d *origin)
 {
     long result = -1;

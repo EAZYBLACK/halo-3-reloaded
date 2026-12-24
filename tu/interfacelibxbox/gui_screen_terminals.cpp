@@ -131,7 +131,7 @@ extern "C" bool gui_screen_terminal_try_and_get_string(long tag_index, short ind
             break;
         }
         if (string != 0) {
-            result = text_group_get_string(tag_index, string_id, string);
+            result = string_list_get_interface_string(tag_index, string_id, string);
         } else {
             result = true;
         }
@@ -374,8 +374,8 @@ static const float k_gui_screen_terminals_exit_fade_seconds = 1.5f;
 // @rdata 0x82032ef4
 static const float k_gui_screen_terminals_exit_seconds = 20.0f;
 
-// @address 0x4ad7b0 gui_screen_terminal_update_translated_text
-void gui_screen_terminal_update_translated_text(c_gui_screen_terminal *terminal, float progress)
+// @address 0x4ad7b0 gui_screen_terminal_update_translation
+void gui_screen_terminal_update_translation(c_gui_screen_terminal *terminal, float progress)
 {
     c_static_wchar_string<1024> display_text(terminal->m_text.get_string());
     wchar_t *translated = terminal->m_garbled_text.get_buffer();
@@ -529,8 +529,8 @@ extern "C" bool gui_screen_terminal_has_string(c_gui_screen_terminal *terminal, 
     return result;
 }
 
-// @address 0x4ae3f8 gui_screen_terminal_set_selected_string
-extern "C" int gui_screen_terminal_set_selected_string(c_gui_screen_terminal *terminal, short selected_index)
+// @address 0x4ae3f8 gui_screen_terminal_set_screen_index
+extern "C" int gui_screen_terminal_set_screen_index(c_gui_screen_terminal *terminal, short selected_index)
 {
     int result = 0;
     game_globals_storage *game_globals;
@@ -580,7 +580,7 @@ extern "C" int gui_screen_terminal_set_selected_string(c_gui_screen_terminal *te
         string_id = screen_state_names[terminal->m_state][selected_index];
         if (!multilingual_unicode_string_list_test_string(string_list, string_id)) break;
         text = &terminal->m_text;
-        if (!text_group_get_string(string_list, string_id, text)) break;
+        if (!string_list_get_interface_string(string_list, string_id, text)) break;
         if (terminal->m_state == 2) {
             text_id = 0x104ee;
         } else {
@@ -675,7 +675,7 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
     terminal->m_state = state;
     terminal->m_screen_index = 0;
     terminal->m_state_timer = 0;
-    gui_screen_terminal_set_selected_string(terminal, 0);
+    gui_screen_terminal_set_screen_index(terminal, 0);
     show_text = true;
     show_progress = false;
     show_icons = false;
@@ -777,13 +777,13 @@ bool c_gui_screen_terminal::handle_controller_input_message(const c_controller_i
         {
             if (message->get_component() == 2)
             {
-                gui_screen_terminal_set_selected_string(this, m_screen_index - 1);
+                gui_screen_terminal_set_screen_index(this, m_screen_index - 1);
                 handled = true;
             }
         }
         else
         {
-            gui_screen_terminal_set_selected_string(this, m_screen_index + 1);
+            gui_screen_terminal_set_screen_index(this, m_screen_index + 1);
             handled = true;
         }
     }
@@ -838,7 +838,7 @@ void c_gui_screen_terminal::update(unsigned long current_milliseconds)
         {
             float fraction = (float)m_screen_timer / (float)game_seconds_to_ticks_round(2.0f);
             fraction = PIN(fraction, 0.0f, 1.0f);
-            gui_screen_terminal_update_translated_text(this, fraction);
+            gui_screen_terminal_update_translation(this, fraction);
         }
         break;
     }

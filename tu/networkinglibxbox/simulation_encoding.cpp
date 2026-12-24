@@ -74,7 +74,7 @@ union real_rectangle3d;
 // @address 0x3df3c8 ?player_configuration_host_decode@@YA_NPAVc_bitstream@@PAUs_player_configuration_from_host@@W4e_player_configuration_encoding_type@@@Z
 // @address 0x231858 ?compare_quantized_reals@c_bitstream@@SA_NMMMMJ_N0@Z
 // @address 0x2319b0 ?compare_vectors@c_bitstream@@SA_NPBTreal_vector3d@@0MMJ@Z
-// @address 0x3dec58 player_configuration_client_encode_packet
+// @address 0x3dec58 player_configuration_client_encode
 // @address 0x3df2a0 ?player_configuration_host_encode@@YAXPAVc_bitstream@@PBUs_player_configuration_from_host@@W4e_player_configuration_encoding_type@@@Z
 
 struct scenario;
@@ -418,7 +418,7 @@ bool player_action_decode(c_bitstream *bitstream, player_action *action)
         action->action_context.melee_target_unit = NONE;
     aim_assist_targeting_decode(bitstream, &action->aim_assist);
     action->player_velocity_exceeds_motion_sensor_threshold = bitstream->read_bool("velocity-exceeds-motion-tracker-threshold");
-    success = success && player_is_action_valid(action);
+    success = success && player_action_valid(action);
     return success;
 }
 
@@ -488,7 +488,7 @@ void simulation_player_update_encode(c_bitstream *packet, const simulation_playe
     }
     if (player_update->update_type == 3 || player_update->update_type == 4)
     {
-        player_configuration_client_encode_packet(packet,
+        player_configuration_client_encode(packet,
             (const s_network_game_definitions_client_configuration *)&player_update->player_data.client,
             _player_configuration_encoding_full);
         player_configuration_host_encode(

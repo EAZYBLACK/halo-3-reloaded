@@ -42,8 +42,8 @@
 extern "C" void saved_film_snippet_handle_message(long message_a, long message_b, const void *message_c, long message_d)
 {
     if (g_saved_film_timer_globals.seek_film_tick != -1 && g_saved_film_recording_globals.current_state != 0)
-        saved_film_encode_game_state(message_b, message_c, message_d);
-    if (game_in_progress())
+        saved_film_write_game_state_from_buffer(message_b, message_c, message_d);
+    if (game_in_progress_inline())
         simulation_world_update_views_with_message(g_simulation_globals.world, 0, message_a, message_b);
 }
 

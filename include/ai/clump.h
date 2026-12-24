@@ -36,7 +36,7 @@ long clump_new_prop_internal(clump_datum *clump, float weight);
 extern "C" short clump_calculate_postombat_result(int p0);
 void clump_perception_update(long index);
 void clump_add_prop(long clump_index, long prop_index);
-extern "C" void clump_delete_stale_props(long clump_index);
+extern "C" void clump_remove_dead_references(long clump_index);
 void clump_update_behavior_state(long index);
 void clump_absorb_memory(long destination_index, long source_index);
 

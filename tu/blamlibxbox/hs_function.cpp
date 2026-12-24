@@ -1338,7 +1338,7 @@ static __forceinline void scenario_kill_trigger_volume_disable(long trigger_volu
 // @address 0x2d1f70 ?hs_players_evaluate@@YAXFJ_N@Z
 void hs_players_evaluate(short function_index, long thread_index, bool initialize)
 {
-    hs_return(thread_index, hs_players_new_unit_list());
+    hs_return(thread_index, hs_players());
 }
 
 
@@ -1521,7 +1521,7 @@ extern "C" void object_list_count_excluding_dead_evaluate(short function_index, 
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.short_value = object_list_get_count_not_dead(arguments[0].long_value);
+        result.short_value = object_list_count_not_dead(arguments[0].long_value);
         hs_return(thread_index, result.long_value);
     }
 }
@@ -2621,7 +2621,7 @@ extern "C" void render_texture_camera_position_object_evaluate(short function_in
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        render_texture_camera_set_position_object(arguments[0].long_value, arguments[1].long_value);
+        render_texture_camera_attach_to_object(arguments[0].long_value, arguments[1].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -3591,7 +3591,7 @@ void units_scripting_set_maximum_vitality_evaluate(short function_index, long th
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        unit_scripting_list_set_maximum_vitality(arguments[0].long_value, arguments[1].real_value, arguments[2].real_value);
+        units_scripting_set_maximum_vitality(arguments[0].long_value, arguments[1].real_value, arguments[2].real_value);
         hs_return(thread_index, 0);
     }
 }
@@ -3602,7 +3602,7 @@ void units_scripting_set_current_vitality_evaluate(short function_index, long th
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        unit_scripting_list_set_current_vitality(arguments[0].long_value, arguments[1].real_value, arguments[2].real_value);
+        units_scripting_set_current_vitality(arguments[0].long_value, arguments[1].real_value, arguments[2].real_value);
         hs_return(thread_index, 0);
     }
 }
@@ -3936,7 +3936,7 @@ void unit_scripting_doesnt_drop_items_evaluate(short function_index, long thread
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        unit_scripting_list_set_object_flag_8000(arguments[0].long_value);
+        unit_scripting_doesnt_drop_items(arguments[0].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -8174,7 +8174,7 @@ extern "C" void cs_cs_custom_animation_evaluate(short function_index, long threa
         if (actor_index != -1) {
             long command_script_index = cs_index_from_thread(actor_index, thread_index, false);
             if (command_script_index != -1) {
-                cs_custom_animation_point(actor_index, command_script_index, true, arguments[0].long_value, (short)arguments[1].short_value);
+                cs_action(actor_index, command_script_index, true, arguments[0].long_value, (short)arguments[1].short_value);
                 thread->sleep_until = -3;
             }
         }
@@ -8198,7 +8198,7 @@ extern "C" void vs_cs_custom_animation_evaluate(short function_index, long threa
             long command_script_index = cs_index_from_thread(actor_index, thread_index, true);
             if (command_script_index != -1) {
                 started = true;
-                cs_custom_animation_point(actor_index, command_script_index, active, arguments[2].long_value, (short)arguments[3].short_value);
+                cs_action(actor_index, command_script_index, active, arguments[2].long_value, (short)arguments[3].short_value);
             }
         }
         if (started && active) {
@@ -9562,7 +9562,7 @@ static __forceinline void cs_cs_face(long thread_index, hs_value *arguments)
     if (actor_index != -1) {
         long command_script_index = cs_index_from_thread(actor_index, thread_index, false);
         if (command_script_index != -1) {
-            cs_face_point(actor_index, command_script_index, arguments[0].boolean_value, arguments[1].long_value);
+            cs_face(actor_index, command_script_index, arguments[0].boolean_value, arguments[1].long_value);
         }
     }
 }
@@ -9574,7 +9574,7 @@ static __forceinline void vs_cs_face(long ai_index, long thread_index, hs_value 
         long actor_index = iterator.actor_index;
         long command_script_index = cs_index_from_thread(actor_index, thread_index, true);
         if (command_script_index != -1) {
-            cs_face_point(actor_index, command_script_index, arguments[1].boolean_value, arguments[2].long_value);
+            cs_face(actor_index, command_script_index, arguments[1].boolean_value, arguments[2].long_value);
         }
     }
 }
@@ -11779,7 +11779,7 @@ void cinematic_destroy_evaluate(short function_index, long thread_index, bool in
 // @address 0x2eb750 cinematic_reset_object_groups_evaluate
 extern "C" void cinematic_reset_object_groups_evaluate(short function_index, long thread_index, bool initialize)
 {
-    cinematic_reset_groups();
+    cinematic_reset();
     hs_return(thread_index, 0);
 }
 
@@ -12144,7 +12144,7 @@ static __forceinline void game_can_use_flashlights_set(bool can_use)
     lights_game_globals_definition *globals = (lights_game_globals_definition *)lights_game_globals;
     if (globals->can_use_flashlights != can_use) {
         globals->can_use_flashlights = can_use;
-        globals->game_time_at_last_flashlight_change = game_is_in_progress() ? game_time_globals->time : 0;
+        globals->game_time_at_last_flashlight_change = game_in_progress() ? game_time_globals->time : 0;
     }
 }
 }
@@ -12755,7 +12755,7 @@ void chud_texture_cam_set_evaluate(short function_index, long thread_index, bool
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        chud_set_texture_cam_enabled(arguments[0].boolean_value);
+        chud_texture_cam_set(arguments[0].boolean_value);
         hs_return(thread_index, 0);
     }
 }
@@ -13844,7 +13844,7 @@ void game_engine_active_player_count_by_team_evaluate(short function_index, long
 // @address 0x2f1730 game_engine_queue_global_event_evaluate
 extern "C" void game_engine_queue_global_event_evaluate(short function_index, long thread_index, bool initialize)
 {
-    if (game_in_progress() && game_globals->options.game_mode == 2) {
+    if (game_in_progress_inline() && game_globals->options.game_mode == 2) {
         bool playback = false;
         if (game_globals->options.game_simulation == 4)
             playback = true;
@@ -15245,7 +15245,7 @@ extern "C" void bink_play_by_index_evaluate(short function_index, long thread_in
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        bink_playback_play_by_name(arguments[0].long_value);
+        play_bink_movie(arguments[0].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -15296,7 +15296,7 @@ extern "C" void ai_migrate_evaluate(short function_index, long thread_index, boo
 // @address 0x2f3fd8 bink_stop_evaluate
 extern "C" void bink_stop_evaluate(short function_index, long thread_index, bool initialize)
 {
-    bink_playback_stop_and_cleanup();
+    bink_playback_stop();
     hs_return(thread_index, 0);
 }
 
@@ -15593,8 +15593,8 @@ void vs_cs_stop_sound_evaluate(short function_index, long thread_index, bool ini
 
 // ---- u-blamlibxbox-hs_function-21: scenario / player / cinematic evaluates ----
 
-// @address 0x130160 hs_players_new_unit_list
-extern "C" long hs_players_new_unit_list(void)
+// @address 0x130160 hs_players
+extern "C" long hs_players(void)
 {
     long object_list_index = object_list_new();
     if (object_list_index != -1) {
@@ -16629,7 +16629,7 @@ void ai_scripting_berserk_evaluate(short function_index, long thread_index, bool
             ai_index_actor_iterator_new(actor_index, &iterator);
             if (ai_index_actor_iterator_next(&iterator) != 0) {
                 do {
-                    actor_set_berserk(iterator.actor_index, berserk, 0);
+                    actor_berserk(iterator.actor_index, berserk, 0);
                 } while (ai_index_actor_iterator_next(&iterator) != 0);
             }
         }

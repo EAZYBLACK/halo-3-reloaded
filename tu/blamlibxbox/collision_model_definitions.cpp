@@ -1,7 +1,7 @@
 // blamlibxbox/collision_model_definitions.obj: from the records 0x1c15c0 0x1c16b8
 // @flags /TP /O2 /Oc
 // @address 0x1d13f0 ?collision_model_fixup@@YAXJ@Z
-// @address 0x274180 ?collision_bsp_physics_definition_fixup@@YA_NPAUs_collision_bsp_physics_definition@@JPAUs_tag_block@@PBUcollision_bsp@@@Z
+// @address 0x274180 ?collision_bsp_physics_fixup@@YA_NPAUs_collision_bsp_physics_definition@@JPAUs_tag_block@@PBUcollision_bsp@@@Z
 // @address 0x2742a0 ?collision_instanced_geometry_definition_fixup@@YAXPAUs_collision_instanced_geometry_definition@@JJ@Z
 // @address 0x7f0f8c ?global_tag_instances@@3PBUcache_file_tag_instance@@B
 #include <stddef.h>
@@ -85,7 +85,7 @@ void collision_model_fixup(long index)
                     s_collision_bsp_physics_definition *physics = (s_collision_bsp_physics_definition *)permutation->physics.address;
                     if (permutation->mopp_codes.count > 0) {
                         s_collision_model_bsp *bsps = (s_collision_model_bsp *)permutation->bsps.address;
-                        collision_bsp_physics_definition_fixup((s_collision_bsp_physics_definition *)&physics[physics_index],
+                        collision_bsp_physics_fixup((s_collision_bsp_physics_definition *)&physics[physics_index],
                             physics_index, &permutation->mopp_codes,
                             &bsps[physics_index].bsp);
                     }
@@ -113,7 +113,7 @@ bool collision_model_instance_list_fixup(long handle, void *list)
         s_structure_instanced_geometry_resource *entry = &((s_structure_instanced_geometry_resource *)
             resources->instanced_geometry_definitions.address)[instance->definition_index];
         if (instance->physics_count > 0) {
-            collision_bsp_physics_definition_fixup((s_collision_bsp_physics_definition *)instance->physics.address, 0,
+            collision_bsp_physics_fixup((s_collision_bsp_physics_definition *)instance->physics.address, 0,
                 &entry->collision_mopp_codes, &entry->bsp);
         }
     }

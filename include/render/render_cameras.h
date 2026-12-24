@@ -22,7 +22,7 @@ extern "C" void rectangle2d_scale_around_origin(rectangle2d *bounds, const real_
 struct render_camera_projection;
 
 bool render_camera_build_viewport_frustum_bounds(const render_camera * camera, real_rectangle2d *frustum_bounds);
-extern "C" void render_camera_compute_projection_parameters(const render_camera *camera, const real_rectangle2d *bounds,
+extern "C" void render_camera_build_view_parameters(const render_camera *camera, const real_rectangle2d *bounds,
     render_camera_projection * projection, float aspect_override);
 
 extern "C" const float k_render_camera_width_scale;

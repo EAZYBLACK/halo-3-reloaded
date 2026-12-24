@@ -30,7 +30,7 @@ struct s_game_engine_infection_variant_definition
     long traits[4];
 };
 extern "C" {
-void game_engine_infection_variant_copy(s_infection_variant_storage *, const s_infection_variant_storage *);
+void game_engine_infection_variant_set(s_infection_variant_storage *, const s_infection_variant_storage *);
 void game_engine_infection_variant_set_from_definition(s_infection_variant_storage *, const s_game_engine_infection_variant_definition *);
 }
 #endif

@@ -164,7 +164,7 @@ struct s_structure_bsp_entry_fraction {
 // @address 0xad370 ?collision_test_line@@YA_NUs_collision_test_flags@@PBTreal_point3d@@1JJPAUcollision_result@@@Z
 // @address 0xaed80 ?collision_compute_cull_flags@@YAGUs_collision_test_flags@@@Z
 // @address 0xae8e8 collision_test_cluster_instanced_geometry
-// @address 0xaf170 collision_test_object
+// @address 0xaf170 test_object
 // @address 0xca7a8 ?build_collision_result_from_bsp_result@@YAXPAUcollision_result@@PBUcollision_bsp_test_vector_result@@PBUreal_matrix4x3@@@Z
 // @address 0xf3790 ?collision_compute_object_cull_flags@@YAGJ@Z
 // @address 0x29c358 ?collisions_compare_floats@@YAHPBM0@Z
@@ -429,7 +429,7 @@ static __forceinline bool collisions_object_is_boarding(long index)
     return result;
 }
 
-extern "C" bool collision_test_object(long index, const s_object_header *header, const object_datum *object,
+extern "C" bool test_object(long index, const s_object_header *header, const object_datum *object,
     s_collision_test_flags flags, long ignore_a, long ignore_b, long ignore_c)
 {
     bool result = false;
@@ -618,7 +618,7 @@ extern "C" bool object_test_point_internal(long object_index, bool pretested, s_
         header = object_header_get(index);
         object = (object_datum *)header->datum;
         if (!already_pretested) {
-            if (!collision_test_object(index, header, object, flags, first_ignore_object_index, second_ignore_object_index, -1))
+            if (!test_object(index, header, object, flags, first_ignore_object_index, second_ignore_object_index, -1))
                 continue;
             collisions_distance_vector_from_points(point, &object->attached_bounds_center, &vector);
             radius = object->attached_bounds_radius;
@@ -947,8 +947,8 @@ static __forceinline const s_collision_material *collisions_structure_material_g
         const s_collision_material);
 }
 
-// @address 0x116688 collision_get_surface_material
-extern "C" c_global_material_type collision_get_surface_material(long structure_bsp_index,
+// @address 0x116688 collision_calculate_structure_global_material_type
+extern "C" c_global_material_type collision_calculate_structure_global_material_type(long structure_bsp_index,
     const collision_bsp *structure_bsp_tag, const real_point3d *position, long surface_index,
     long instance_index)
 {
@@ -1030,7 +1030,7 @@ extern "C" c_global_material_type collision_get_bsp_surface_material(long struct
     } else {
         bsp = collisions_global_bsp_get(structure_bsp_index);
     }
-    return collision_get_surface_material(structure_bsp_index, bsp, position, surface_index,
+    return collision_calculate_structure_global_material_type(structure_bsp_index, bsp, position, surface_index,
         instance_index);
 }
 
@@ -1090,7 +1090,7 @@ void object_get_features_in_sphere(long object_index, s_collision_test_flags fla
     do {
         const s_object_header *header = object_header_get(object_index);
         const object_datum *object = (const object_datum *)header->datum;
-        if (collision_test_object(object_index, header, object, flags, first_ignore_object_index, second_ignore_object_index, -1)) {
+        if (test_object(object_index, header, object, flags, first_ignore_object_index, second_ignore_object_index, -1)) {
             real_vector3d vec;
             collisions_object_features_vector_from_points3d(point, &object->attached_bounds_center, &vec);
             float combined_radius = object->attached_bounds_radius + radius;
@@ -2080,7 +2080,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ex
         c_global_material_type material;
         compute_location = collision->type != 1 && !collision_flag_test(result_flags, 16);
         if (test_exit && collision->structure_bsp_index != -1 && collision->object_index == -1) {
-            if ((material = collision_get_surface_material(collision->structure_bsp_index,
+            if ((material = collision_calculate_structure_global_material_type(collision->structure_bsp_index,
                 (const collision_bsp *)collision->bsp, &collision->point, collision->surface_index,
                     collision->instance_index)) != k_global_material_type_invalid)
                 collision->global_material = material;
@@ -2187,7 +2187,7 @@ bool object_test_vector_internal(long object_index, bool test_children, s_collis
     {
         const s_object_header *header = object_header_get(object_index);
         const object_datum *object = (const object_datum *)header->datum;
-        if (collision_test_object(object_index, header, object, flags,
+        if (test_object(object_index, header, object, flags,
                 first_ignore_object_index, second_ignore_object_index, ignore_index)
             && fast_vector_intersects_sphere(point, vector, &object->attached_bounds_center, object->attached_bounds_radius)
             && collision_model_instance_new(&instance, object_index)

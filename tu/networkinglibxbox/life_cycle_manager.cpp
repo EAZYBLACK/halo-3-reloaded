@@ -720,7 +720,7 @@ extern "C" void life_cycle_update_session_qos_address(c_life_cycle_state_handler
         s_transport_qos_listener_stats address;
         if (::managed_session_get_security_information(handler->get_manager()->get_group_session()->managed_session_index(), false,
                 &description, 0) &&
-            life_cycle_initialize_qos_request(&description, &address))
+            transport_qos_listener_get_stats(&description, &address))
         {
             if (!state->logged_initial)
                 state->logged_initial = true;
@@ -1211,7 +1211,7 @@ void c_life_cycle_state_handler::matchmaking_update_required_files_for_hopper()
 extern "C" void life_cycle_manager_handle_game_end_errors(c_life_cycle_state_manager *manager)
 {
     c_network_session *squad = manager->get_active_squad_session();
-    if (life_cycle_manager_states_established(squad) && game_is_in_progress() && tls_game_globals()->options.game_mode == 3) {
+    if (life_cycle_manager_states_established(squad) && game_in_progress() && tls_game_globals()->options.game_mode == 3) {
         c_network_session_parameters *parameters = squad->get_session_parameters();
         s_transport_secure_identifier identifier;
         if (managed_session_get_id(squad->managed_session_index(), &identifier)) {

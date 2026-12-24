@@ -511,7 +511,7 @@ bool item_update(long item_index)
                 c_tag_index *effect = new (&effect_storage) c_tag_index(definition->detonating_effect.index);
                 vector.forward = *global_up3d;
                 vector.marker_name = 187;
-                effect_new_with_damage_owner(*effect, &damage_owner, 16, 1, &vector, 0, &location, _effect_deterministic);
+                effect_new_unattached_from_markers_lite(*effect, &damage_owner, 16, 1, &vector, 0, &location, _effect_deterministic);
                 object_delete(item_index);
             }
             result = true;

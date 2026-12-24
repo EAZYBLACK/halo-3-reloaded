@@ -145,7 +145,7 @@ void c_gui_start_menu_hq_service_record_pane::update_render_state(unsigned long 
 {
     c_gui_widget::update_render_state(current_milliseconds);
     for (c_gui_widget *child = get_child_widget(_gui_bitmap_widget, _start_menu_string_base_color); child != 0;
-        child = gui_widget_get_next_sibling_of_type(child, _gui_bitmap_widget))
+        child = gui_widget_get_next_widget_of_type(child, _gui_bitmap_widget))
     {
         if (child->m_name == _start_menu_string_base_color)
             tint_widget_to_change_color(child, m_service_record_identity.appearance.primary_color, false);
@@ -255,7 +255,7 @@ void c_gui_start_menu_hq_service_record::update(unsigned long current_millisecon
         if (motd_status == 2 && motd_data != 0)
         {
             if (motd_fetcher->m_last_attempt_index != motd_fetcher->get_retry_count())
-                motd_fetcher->m_last_chunk_data = (const s_service_record_motd_chunk *)network_blf_find_chunk_in_file(
+                motd_fetcher->m_last_chunk_data = (const s_service_record_motd_chunk *)network_blf_buffer_reader_find_chunk(
                     motd_data, motd_size, 0x6d6f7464, 1, _blf_file_authentication_none, (unsigned long *)&motd_fetcher->m_last_data_length);
         }
         else
@@ -320,7 +320,7 @@ void c_gui_start_menu_hq_service_record::update(unsigned long current_millisecon
         {
             if (!m_image_applied)
             {
-                gui_custom_bitmap_widget_load_bitmap_from_buffer(image_widget, true, image_data, image_size, 0);
+                gui_custom_bitmap_widget_load_from_buffer(image_widget, true, image_data, image_size, 0);
                 image_widget->start_animation_at_time(_animation_state_custom0, 0xffffffff, true);
                 m_image_applied = true;
             }
@@ -413,7 +413,7 @@ static __forceinline bool get_global_string(long string_id, c_static_wchar_strin
     {
         const s_user_interface_shared_globals *globals = user_interface_shared_tag_globals_try_and_get();
         if (globals != 0 && globals->ui_string_list.index != -1)
-            result = text_group_get_string(globals->ui_string_list.index, string_id, string);
+            result = string_list_get_interface_string(globals->ui_string_list.index, string_id, string);
     }
     return result;
 }
@@ -555,7 +555,7 @@ void c_gui_start_menu_hq_service_record_pane::update(unsigned long current_milli
         data->set_selected_item(2, skill_value);
         data->set_selected_item(3, color_index);
         list->set_visible(true);
-        c_gui_widget *item = gui_widget_find_child_by_name(list, _gui_list_item_widget);
+        c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget);
         while (item != 0)
         {
             for (long i = 0; i < 4; ++i)
@@ -575,8 +575,8 @@ void c_gui_start_menu_hq_service_record_pane::update(unsigned long current_milli
                 }
             }
             long frame;
-            gui_widget_set_alternate_state(item, !data->get_sprite_frame(item->get_element_handle(), &frame));
-            item = gui_widget_get_next_sibling_of_type(item, _gui_list_item_widget);
+            gui_widget_set_use_alternate_ambient_state(item, !data->get_sprite_frame(item->get_element_handle(), &frame));
+            item = gui_widget_get_next_widget_of_type(item, _gui_list_item_widget);
         }
     }
 }

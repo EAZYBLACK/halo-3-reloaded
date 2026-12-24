@@ -219,7 +219,7 @@ void muffins_render_opaque(long muffin_index, long entry_point)
         render_model_definition *model = TAG_GET('mode', render_model_definition, definition->render_model.index);
         render_mesh_submit_compression((const s_compression_info *)model->render_geometry.compression_info.address);
         unsigned long active_mask = g_active_structure_bsp_mask;
-        render_method_submit_set_extern_info(31 - _CountLeadingZeros(-active_mask & active_mask), &state->render_info);
+        render_method_submit_data(31 - _CountLeadingZeros(-active_mask & active_mask), &state->render_info);
         if (entry_point >= 5)
             render_objects_set_lighting_constants(&state->render_info.lighting, 0, entry_point);
         for (long piece_index = 0; piece_index < muffin->muffin_count; ++piece_index)
@@ -377,7 +377,7 @@ extern "C" void muffins_destroy_piece_with_effect(s_muffin_piece *piece, s_muffi
             }
             if ((piece->flags & 0x10) != 0)
             {
-                effect_new_unattached_from_point(piece_definition->death_effect.index, &piece->fixed_world_to_muffin_matrices[0].position,
+                effect_new_from_point_vector(piece_definition->death_effect.index, &piece->fixed_world_to_muffin_matrices[0].position,
                     &piece->fixed_world_to_muffin_matrices[0].rotation.forward, &piece->fixed_world_to_muffin_matrices[0].rotation.forward, 1, 0, 0, 0);
             }
         }

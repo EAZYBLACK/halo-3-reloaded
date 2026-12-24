@@ -125,7 +125,7 @@ extern "C" void threads_unlock_restricted_region(s_field_layout *region_layout)
                 if (section != 0 && (section->m_internal_flags & 1) != 0) {
                     if (threads_section_owned_by_current_thread(section)) {
                         if (mirror_index == current_slot)
-                            region->internal_unlock_mirror(false);
+                            region->unlock_mirror_internal(false);
                         else
                             section->unlock();
                     }

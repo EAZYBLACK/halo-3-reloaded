@@ -79,7 +79,7 @@
 // @address 0x2c9698 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_memory_pool_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 // @address 0x2c9738 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_memory_pool_allocator@@YAXPAX@Z@@UAAXPAX@Z
 // @address 0x2c9758 ?__tls_set_g_particle_system_data_array_allocator@@YAXPAX@Z
-// @address 0x2c9770 particle_system_create_data_arrays
+// @address 0x2c9770 particle_system_initialize_for_game
 // @address 0x2c9848 ?initialize_for_map@c_particle_system@@SAXXZ
 // @address 0x2c9900 ?dispose_from_map@c_particle_system@@SAXXZ
 // @address 0x2c99a0 ?initialize_for_new_structure_bsp@c_particle_system@@SAXXZ
@@ -242,7 +242,7 @@ void c_particle_system::frame_advance_all(float dt)
         if (!(dt <= 0.0f))
             system->frame_advance(dt);
         if (bit_test(system->m_flags, 5)) {
-            long count = particle_system_pulse_emitters(system, dt);
+            long count = particle_system_pulse(system, dt);
             if (!(dt <= 0.0f))
                 system->m_particle_count = (unsigned short)count;
         }
@@ -403,8 +403,8 @@ long c_particle_system::frame_advance(float delta)
     }
     return particle_count;
 }
-// @address 0x15a060 particle_system_pulse_emitters
-extern "C" long particle_system_pulse_emitters(c_particle_system *system, float delta)
+// @address 0x15a060 particle_system_pulse
+extern "C" long particle_system_pulse(c_particle_system *system, float delta)
 {
     c_particle_state_list list;
     list.set_particle_system(system);
@@ -460,7 +460,7 @@ void c_particle_system::release_particles()
         long next_index;
         do {
             next_index = datum_get<s_particle_location_datum>(g_particle_location_data_array, location_index)->next_sibling_index;
-            particle_location_delete(location_index);
+            particle_location_destroy(location_index);
             location_index = next_index;
         } while (next_index != -1);
     }
@@ -579,7 +579,7 @@ void __tls_set_g_particle_system_data_array_allocator(void *object)
 {
     data_set_new_base_address((s_data_array **)&g_particle_system_data_array, (s_data_array *)object);
 }
-extern "C" void particle_system_create_data_arrays(void)
+extern "C" void particle_system_initialize_for_game(void)
 {
     g_particle_system_data_array = (s_data_array *)data_new("particle_system", 0x140, 0x58, 0,
         (c_allocation_base *)&g_particle_system_allocator);
@@ -637,7 +637,7 @@ void c_particle_system::remove_further_particle_locations(long location_index)
     }
     while (next_index != -1) {
         long next = datum_get<s_particle_location_datum>(g_particle_location_data_array, next_index)->next_sibling_index;
-        particle_location_delete(next_index);
+        particle_location_destroy(next_index);
         next_index = next;
     }
 }

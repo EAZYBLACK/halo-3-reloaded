@@ -6,9 +6,9 @@
 // Functions defined in tu/objectslibxbox/unit_scripting.cpp that other units call.
 
 void unit_scripting_set_maximum_vitality(long object_index, float maximum_body, float maximum_shield);
-void unit_scripting_list_set_maximum_vitality(long list_index, float maximum_body, float maximum_shield);
-extern "C" void unit_scripting_list_set_current_vitality(long list_index, float current_body, float current_shield);
-void unit_scripting_list_set_object_flag_8000(long list_index);
+void units_scripting_set_maximum_vitality(long list_index, float maximum_body, float maximum_shield);
+extern "C" void units_scripting_set_current_vitality(long list_index, float current_body, float current_shield);
+void unit_scripting_doesnt_drop_items(long list_index);
 void unit_scripting_list_set_object_flag_40000(long list_index, bool set);
 void unit_scripting_set_component_flag_8(long object_index, bool set);
 bool unit_scripting_start_user_animation_list(long list_index, long animation, long flags, bool relative);

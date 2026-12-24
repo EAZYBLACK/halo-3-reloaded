@@ -510,7 +510,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
         }
     }
 
-    if (life_cycle_handler_post_match_flag_test(&m_flags, 5) && life_cycle_handler_post_match_is_settled(this)) {
+    if (life_cycle_handler_post_match_flag_test(&m_flags, 5) && life_cycle_state_handler_post_match_squad_host_ready_for_matchmaking_start(this)) {
         c_network_session_parameters::s_network_session_parameters_internal *squad_parameters = &squad_session->get_session_parameters()->m_parameters;
         const c_network_session_membership *squad_membership = squad_session->get_session_membership();
         if (squad_membership->peer_property_flag_test_any_peer(_network_session_peer_properties_status_match_has_idle_controller_bit)) {
@@ -577,8 +577,8 @@ long c_life_cycle_state_handler_post_match::get_peer_rematch_team_index(long pee
     return team_index;
 }
 
-// @address 0x4056c0 life_cycle_handler_post_match_is_settled
-bool life_cycle_handler_post_match_is_settled(c_life_cycle_state_handler_post_match *handler)
+// @address 0x4056c0 life_cycle_state_handler_post_match_squad_host_ready_for_matchmaking_start
+bool life_cycle_state_handler_post_match_squad_host_ready_for_matchmaking_start(c_life_cycle_state_handler_post_match *handler)
 {
     bool result;
     result = 0;
@@ -688,7 +688,7 @@ void c_life_cycle_state_handler_post_match::update()
     c_network_session *squad_session = manager->get_active_squad_session();
     matchmaking_update_required_files_for_hopper();
     update_leader_idle_controllers();
-    if (!life_cycle_handler_post_match_flag_test(&m_flags, 0) && game_is_in_progress() && main_game_globals.map_change_pending == 0 &&
+    if (!life_cycle_handler_post_match_flag_test(&m_flags, 0) && game_in_progress() && main_game_globals.map_change_pending == 0 &&
         game_globals->options.game_mode == 3) {
         network_session_interface_set_peer_status_flag(11, true);
         m_flags |= 1;

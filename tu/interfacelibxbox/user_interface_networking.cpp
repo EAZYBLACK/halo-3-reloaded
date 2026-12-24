@@ -316,8 +316,8 @@ bool user_interface_networking_build_is_compatible(long type, long version, long
 }
 
 
-// @address 0x490228 user_interface_networking_set_pre_game_state
-bool user_interface_networking_set_pre_game_state(void)
+// @address 0x490228 user_interface_reset_networking_to_pregame
+bool user_interface_reset_networking_to_pregame(void)
 {
     bool result = false;
     if (::network_life_cycle_squad_local_peer_is_leader() && network_life_cycle_set_pre_game_state())
@@ -403,8 +403,8 @@ extern "C" void user_interface_networking_post_error_message(s_saved_game_item_m
     g_gui_error_manager.post_error_with_custom_message(string_id, 0, message.get_string(), k_any_controller, false, false);
 }
 
-// @address 0x490e58 user_interface_networking_is_team_switching_allowed
-extern "C" int user_interface_networking_is_team_switching_allowed(void)
+// @address 0x490e58 user_interface_networking_should_allow_team_switching
+extern "C" int user_interface_networking_should_allow_team_switching(void)
 {
     int result = 0;
     if (!network_life_cycle_in_matchmaking() && ((long)::network_life_cycle_squad_session_get_ui_game_mode()) != 4) {
@@ -788,7 +788,7 @@ extern "C" bool user_interface_networking_set_session_advertisement(long adverti
                     success = changed;
                 } else {
                     long maximum_players = network_squad_session_get_maximum_player_count();
-                    gui_pregame_setup_manager_save_current_setup(storage.game_mode, global_preferences_get_game_setup_storage(), &storage);
+                    gui_pregame_setup_manager_save_game_setup(storage.game_mode, global_preferences_get_game_setup_storage(), &storage);
                     ::network_life_cycle_end();
                     success = network_life_cycle_create_local_squad((e_network_session_class)new_class);
                     if (success) {
@@ -871,8 +871,8 @@ extern "C" int user_interface_networking_has_found_game(void)
 }
 
 // 0x48c070: first child of a widget whose type (m_type, 0x08) matches.
-// @address 0x4a3250 gui_widget_find_child_by_name
-extern "C" c_gui_widget *gui_widget_find_child_by_name(c_gui_widget *widget, e_gui_widget_type type)
+// @address 0x4a3250 gui_widget_get_first_child_widget_by_type
+extern "C" c_gui_widget *gui_widget_get_first_child_widget_by_type(c_gui_widget *widget, e_gui_widget_type type)
 {
     c_gui_widget *child;
 
@@ -1033,8 +1033,8 @@ void user_interface_join_remote_session(bool from_title, e_network_session_class
 }
 
 
-// @address 0x490ad0 ?user_interface_networking_handle_join_dialog_result@@YA_NPBVc_dialog_result_message@@@Z
-bool user_interface_networking_handle_join_dialog_result(const c_dialog_result_message *message)
+// @address 0x490ad0 ?user_interface_networking_handle_dialog_result@@YA_NPBVc_dialog_result_message@@@Z
+bool user_interface_networking_handle_dialog_result(const c_dialog_result_message *message)
 {
     s_user_interface_networking_globals &uinl_join_globals = g_user_interface_networking_globals;
     bool result = false;
@@ -1174,9 +1174,9 @@ void user_interface_networking_start_game_when_ready_update(void)
     }
     long start_state = uinl_start_globals.start_state;
     if (start_state == 1) {
-        if (game_is_in_progress() && globals->options.game_mode != 3)
+        if (game_in_progress() && globals->options.game_mode != 3)
             uinl_start_globals.start_state = 2;
-    } else if (start_state == 2 && game_is_in_progress() && globals->options.game_mode == 3) {
+    } else if (start_state == 2 && game_in_progress() && globals->options.game_mode == 3) {
         uinl_start_globals.start_state = 0;
         user_interface_leave_squad(1);
     }
@@ -1269,7 +1269,7 @@ void user_interface_network_dialogs_update()
     long error = -1;
     long dialog = -1;
     if (globals.error != -1 &&
-        !gui_error_manager_find_queued_error(g_gui_error_manager.errors, k_any_controller, globals.error, 0)) {
+        !gui_error_manager_get_error(g_gui_error_manager.errors, k_any_controller, globals.error, 0)) {
         for (long user_index = 0; user_index < k_number_of_controllers; ++user_index) {
             if (session_interface.users[user_index].user_state >= _network_session_interface_user_state_error_first)
                 session_interface.users[user_index].user_state = _network_session_interface_user_state_zombie;

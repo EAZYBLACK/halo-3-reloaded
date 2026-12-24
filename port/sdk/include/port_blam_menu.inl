@@ -219,7 +219,7 @@ public:
         c_start_menu_pane_screen_widget::update(time);
         auto *group = m_current_display_group_widgets[_display_group_type_group];
         if (rows && group) {
-            auto *help = static_cast<c_gui_text_widget *>(gui_widget_find_child_by_name(group, _gui_text_widget));
+            auto *help = static_cast<c_gui_text_widget *>(gui_widget_get_first_child_widget_by_type(group, _gui_text_widget));
             if (help) {
                 help->definition.value_override_list = k_items;
                 help->definition.value_identifier = k_hint;
@@ -367,7 +367,7 @@ public:
         const void *data;
         unsigned size;
         if (!want || !spare || port_blam_thumb_acquire(file, &data, &size) != 1) return;
-        if (!gui_custom_bitmap_widget_load_bitmap_from_buffer(widget, false, (const char *)data, (long)size, 1)) {
+        if (!gui_custom_bitmap_widget_load_from_buffer(widget, false, (const char *)data, (long)size, 1)) {
             port_blam_thumb_release(data);
             data = nullptr;
         }
@@ -483,8 +483,8 @@ public:
         auto *list = get_child_list_widget(k_items);
         // Page controls occupy ordinary selectable slots, but have no file icon.
         if (list) {
-            for (auto *item = gui_widget_find_child_by_name(list, _gui_list_item_widget); item;
-                 item = gui_widget_get_next_list_item(item, true)) {
+            for (auto *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item;
+                 item = gui_widget_get_next_list_item_widget(item, true)) {
                 long index = item->get_element_handle();
                 if (index < 0 || (browser->state > 0 && (unsigned)index < browser->page.count)) continue;
                 gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_type, false);
@@ -511,8 +511,8 @@ public:
             show_thumb(preview, file_selected ? &browser->page.files[list->get_focused_element_handle()] : nullptr);
         }
         if (list) {
-            for (auto *item = gui_widget_find_child_by_name(list, _gui_list_item_widget); item;
-                 item = gui_widget_get_next_list_item(item, true)) {
+            for (auto *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item;
+                 item = gui_widget_get_next_list_item_widget(item, true)) {
                 long index = item->get_element_handle();
                 show_thumb((c_gui_custom_bitmap_widget *)item->get_child_widget(_gui_bitmap_widget, _start_menu_string_game_variant),
                     index >= 0 && browser->state > 0 && (unsigned)index < browser->page.count ? &browser->page.files[index] : nullptr);

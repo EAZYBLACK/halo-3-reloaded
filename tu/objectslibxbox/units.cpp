@@ -175,7 +175,7 @@ struct s_game_sound_deterministic_permutation;
 // @address 0x361030 ?weapon_can_be_dual_wielded@@YA_NJ@Z
 // @address 0x33b5d0 ?unit_check_ping_thresholds@@YAXJMMPAJ@Z
 // @address 0x33b6e8 ?unit_compute_ping_type@@YAJJ_N00000MM@Z
-// @address 0x343c58 unit_get_boarding_progress
+// @address 0x343c58 unit_get_open_amount
 // @address 0xe92c0 ?unit_weapon_next_index@@YAFJJFF@Z
 // @address 0x342608 ?unit_start_running_blindly@@YAXJ@Z
 // @address 0x33f000 ?unit_can_use_weapon_in_seat@@YA_NJJJ@Z
@@ -1284,8 +1284,8 @@ void unit_create_children(long unit_index)
 
 struct effect_vector_field;
 
-// @address 0x337510 unit_apply_emp_stun
-extern "C" void unit_apply_emp_stun(long unit_index, bool discharge_shield)
+// @address 0x337510 unit_respond_to_emp
+extern "C" void unit_respond_to_emp(long unit_index, bool discharge_shield)
 {
     s_emp_stun_globals *emp_globals = NULL;
     unit_datum *unit = unit_get(unit_index);
@@ -2129,7 +2129,7 @@ void unit_add_equipment_to_inventory(long unit_index, long equipment_index)
     unit->unit.equipment_pickup_time = game_time_globals->time;
     ::simulation_action_object_update(unit_index, 0x10000000);
     if (unit->unit.player_index != NONE)
-        projectile_play_pickup_sound(unit->unit.player_index, unit_get(equipment_index)->object.definition_index);
+        equipment_definition_handle_pickup(unit->unit.player_index, unit_get(equipment_index)->object.definition_index);
 }
 
 // 0x329148 natural source
@@ -3476,7 +3476,7 @@ void unit_dialogue_set_variant(long object_index, unsigned char alternate)
 
 
 // ---- NEW ----
-float unit_get_boarding_progress(long object_index)
+float unit_get_open_amount(long object_index)
 {
     float result = real_constant_pool_one();
     if (object_index != NONE) {
@@ -4083,8 +4083,8 @@ static __forceinline bool units_actor_is_unsuspecting(long actor_index)
     }
     return result;
 }
-// @address 0x33d290 unit_can_be_assassinated
-bool unit_can_be_assassinated(long unit_index, const real_point3d *point, const real_vector3d *direction)
+// @address 0x33d290 unit_unsuspecting
+bool unit_unsuspecting(long unit_index, const real_point3d *point, const real_vector3d *direction)
 {
     unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, 0x1003);
     bool result = false;
@@ -4314,7 +4314,7 @@ bool unit_add_grenade_to_inventory(long unit_index, long equipment_index)
                 ::simulation_action_object_update(unit_index, 0x4000000);
                 simulation_action_pickup_equipment(unit_index, equipment->object.definition_index);
                 if (unit->unit.player_index != NONE)
-                    projectile_play_pickup_sound(unit->unit.player_index, unit_get(equipment_index)->object.definition_index);
+                    equipment_definition_handle_pickup(unit->unit.player_index, unit_get(equipment_index)->object.definition_index);
                 object_delete(equipment_index);
                 result = true;
             }
@@ -4522,7 +4522,7 @@ extern "C" void unit_detach_and_reset_motor_program(long unit_index)
         {
             motor_task_interrupt(unit_index, 15, 0);
             if (unit->unit.parent_seat_index != -1)
-                motor_animation_exit_seat_reset_velocity(unit_index, 0, 0, false, 0, 0);
+                motor_animation_exit_seat_immediate(unit_index, 0, 0, false, 0, 0);
             if (unit->object.parent_object_index != -1)
                 object_detach(unit_index);
 
@@ -4896,7 +4896,7 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
         bool shielded = true;
         if (result->shield_damage == 0.0f)
             shielded = false;
-        unit_apply_emp_stun(unit_index, shielded);
+        unit_respond_to_emp(unit_index, shielded);
     }
     if (killed) {
         if (game_globals->options.game_mode == 2) {
@@ -5154,7 +5154,7 @@ extern "C" void unit_handle_synchronized_melee_damage(long unit_index, long dama
                     midpoint.x = (unit_camera.x + target_camera.x) * 0.5f;
                     midpoint.y = (unit_camera.y + target_camera.y) * 0.5f;
                     midpoint.z = (unit_camera.z + target_camera.z) * 0.5f;
-                    effect_new_unattached_from_point(definition->clang_effect, &midpoint, &unit->unit.aiming_vector,
+                    effect_new_from_point_vector(definition->clang_effect, &midpoint, &unit->unit.aiming_vector,
                         &k_real_math_identity_matrix_storage.up, 1, 1, NULL, NULL);
                     simulation_action_unit_melee_clang(definition->clang_effect, &midpoint, &unit->unit.aiming_vector);
                 }
@@ -5423,8 +5423,8 @@ void unit_euler_axis_buildplan(float position, float velocity, float maximum_vel
     plan->coast_t = 0.0f;
 }
 
-// @address 0x33ffd0 unit_force_drop_inventory_weapon
-extern "C" void unit_force_drop_inventory_weapon(long unit_index, long weapon_index, bool unknown, long zero)
+// @address 0x33ffd0 unit_force_drop_weapon
+extern "C" void unit_force_drop_weapon(long unit_index, long weapon_index, bool unknown, long zero)
 {
     unit_datum *unit = unit_get(unit_index);
     long inventory_index = -1;
@@ -5497,7 +5497,7 @@ void unit_set_weapon_type(long unit_index, long inventory_index, long definition
             return;
         if (weapon_index != NONE)
         {
-            unit_force_drop_inventory_weapon(unit_index_loc, weapon_index, false, 1);
+            unit_force_drop_weapon(unit_index_loc, weapon_index, false, 1);
             weapon_index = NONE;
         }
         if (definition_index != NONE)
@@ -7006,7 +7006,7 @@ bool unit_fix_position(long unit_index, long p1, real_point3d const *point, real
                 }
             }
             if (reset_on_exit && (header->flags & 1) == 0)
-                object_notify_deactivated(unit_index);
+                havok_object_deactivate(unit_index);
         }
     }
     else if (point2 != 0)
@@ -7409,8 +7409,8 @@ void unit_cause_melee_damage_response(long unit_index, long effect_index, long d
     }
 }
 
-// @address 0x342a58 unit_cause_self_damage
-extern "C" void unit_cause_self_damage(long unit_index, long damage_index, float scale)
+// @address 0x342a58 unit_create_reflexive_damage
+extern "C" void unit_create_reflexive_damage(long unit_index, long damage_index, float scale)
 {
     unit_datum *unit = unit_get(unit_index);
     unsigned long group_tag = tag_get_group_tag(damage_index);
@@ -7473,7 +7473,7 @@ bool vehicle_update(long vehicle_index)
                     else
                         damage_index = definition->boost_rider_response.index;
                     if (damage_index != NONE)
-                        unit_cause_self_damage(passenger_index, damage_index, boost);
+                        unit_create_reflexive_damage(passenger_index, damage_index, boost);
                 }
             } while (iterator.next());
         }

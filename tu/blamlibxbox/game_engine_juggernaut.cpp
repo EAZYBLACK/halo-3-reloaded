@@ -458,7 +458,7 @@ void c_juggernaut_engine::update() const
         int *juggernaut_player_index_ptr = &tls_game_engine_globals()->juggernaut().juggernaut_player_index;
         int lone_player_index = *juggernaut_player_index_ptr;
         bool lone_juggernaut_exists = lone_player_index != -1 && tls_game_engine_globals()->juggernaut().juggernaut_delay_ticks == 0;
-        if (lone_juggernaut_exists && game_is_in_progress())
+        if (lone_juggernaut_exists && game_in_progress())
         {
             bool lone_juggernaut = true;
             {

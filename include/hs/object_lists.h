@@ -22,9 +22,9 @@ static __forceinline long object_list_get_first_or_none(long object_list_index, 
 }
 void __tls_set_g_memory_pool_allocator(void *object);
 void __tls_set_g_contrail_system_allocator(void *object);
-extern "C" short object_list_get_count_not_dead(long object_list_index);
+extern "C" short object_list_count_not_dead(long object_list_index);
 void object_list_set_ignored(long cluster_index, unsigned char set);
-extern "C" void object_lists_dispose_empty_lists(void);
+extern "C" void object_list_gc(void);
 extern "C" void object_list_add(long object_list_index, long object_index);
 extern "C" unsigned char object_list_delete_object(unsigned short object_list_index, long object_index);
 extern "C" void object_lists_initialize(void);

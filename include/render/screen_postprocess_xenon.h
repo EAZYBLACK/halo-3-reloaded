@@ -5,7 +5,7 @@
 
 class c_player_view;
 
-extern "C" void screen_postprocess_downsample_surface(float *width_scale, float *height_scale, float width, float height, long surface);
+extern "C" void screenshot_render_engine_preshrink_surface(float *width_scale, float *height_scale, float width, float height, long surface);
 extern "C" void screen_postprocess_blit_scaled_surface(long surface, long surface2, long width, long height, long shader);
 extern "C" void screen_postprocess_blit_player_view(const c_player_view *view);
 

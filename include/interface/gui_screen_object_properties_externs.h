@@ -7,7 +7,7 @@
 struct scenario;
 
 #include "scenario/scenario.h"
-extern "C" void text_group_get_string(long tag_index, long string_id, c_static_wchar_string<1024> *string);
+extern "C" void string_list_get_interface_string(long tag_index, long string_id, c_static_wchar_string<1024> *string);
 
 long map_variant_value_pair_get_value_index(long property_name, long search_value);
 

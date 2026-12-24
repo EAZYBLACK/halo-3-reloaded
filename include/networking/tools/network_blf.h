@@ -36,7 +36,7 @@ bool network_blf_read_next_known_chunk(const char *buffer, long buffer_count, bo
 	short *out_minor_version, bool *out_eof_found);
 bool network_blf_verify_end_of_file( const char *buffer, long buffer_count, bool byte_swap, const char *chunk,
 	e_blf_file_authentication_type authentication_type);
-void *network_blf_find_chunk_in_file(const char *buffer, unsigned long size, long chunk_type, short major_version,
+void *network_blf_buffer_reader_find_chunk(const char *buffer, unsigned long size, long chunk_type, short major_version,
 	e_blf_file_authentication_type authentication_type, unsigned long *out_size);
 
 #endif // NETWORKING_TOOLS_NETWORK_BLF_H

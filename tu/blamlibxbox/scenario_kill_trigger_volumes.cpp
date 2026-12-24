@@ -18,8 +18,8 @@
 // @address 0x120202c g_scenario_kill_trigger_volumes_state
 extern "C" { __declspec(thread) s_kill_trigger_volume_runtime_state *g_scenario_kill_trigger_volumes_state; }
 
-// @address 0xf0b20 ?scenario_kill_trigger_volumes_test_object@@YA_NJPA_N@Z
-bool scenario_kill_trigger_volumes_test_object(long object_index, bool *always_kill)
+// @address 0xf0b20 ?scenario_kill_trigger_volume_test_object@@YA_NJPA_N@Z
+bool scenario_kill_trigger_volume_test_object(long object_index, bool *always_kill)
 {
     scenario *scenario = global_scenario;
     bool result = false;

@@ -49,7 +49,7 @@ struct audibility_table;
 union real_vector3d;
 
 extern "C" void actor_perception_initialize_audibility_table(audibility_table *table, long scenario_index, long zone_set_index);
-extern "C" short actor_perception_compute_target_blockage(const real_point3d *origin, const real_vector3d *aiming,
+extern "C" short actor_perception_aiming_vector_test_blockage(const real_point3d *origin, const real_vector3d *aiming,
 	const real_point3d *target, long object_index, real_vector3d *out_vector, float *out_distance);
 bool squad_ancestor_of_squad_group(unsigned int squad_index, int group_index);
 extern "C" void actor_perception_update_best_target(long actor_index);

@@ -210,7 +210,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
             float hover_urgency = 0.0f;
             real_vector3d hover_avoidance = *global_zero_vector3d;
             real_vector3d hover_direction = *global_down3d;
-            actor_moving_flying_vehicle_compute_avoidance(
+            actor_moving_nondirectional_flying_vector_avoidance(
                 actor_index, object_index, &hover_direction, &hover_direction, &hover_avoidance, &hover_throttle, &hover_urgency, false);
 
             long time = game_time_get();
@@ -321,12 +321,12 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
                 actor->flying_turn_servo_to_target = true;
                 if (movement_length < radius)
                     desired = actor->facing_vector;
-                actor_moving_flying_vehicle_compute_avoidance(
+                actor_moving_nondirectional_flying_vector_avoidance(
                     actor_index, object_index, &desired, movement, &avoidance, &throttle_scale, &avoidance_urgency, false);
             }
             else
             {
-                bool avoided = actor_moving_flying_vehicle_compute_avoidance(
+                bool avoided = actor_moving_nondirectional_flying_vector_avoidance(
                     actor_index, object_index, &desired, movement, &avoidance, &throttle_scale, &avoidance_urgency, true);
                 if (!avoided)
                 {

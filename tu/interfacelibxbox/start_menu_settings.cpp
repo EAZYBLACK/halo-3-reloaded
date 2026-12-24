@@ -145,7 +145,7 @@ extern "C" bool parse_xml_focused_item_name(c_gui_widget *widget, wchar_t *buffe
         if (list)
         {
             c_gui_list_item_widget *item =
-                (c_gui_list_item_widget *)gui_list_widget_find_item_by_element_handle(list, (list)->get_focused_element_handle());
+                (c_gui_list_item_widget *)gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(list, (list)->get_focused_element_handle());
             c_gui_data *data = ((c_gui_data *)(list)->get_data());
             if (data && item)
             {
@@ -173,7 +173,7 @@ extern "C" bool parse_xml_focused_item_description(c_gui_widget *widget, wchar_t
     if (list)
     {
         c_gui_list_item_widget *item =
-            (c_gui_list_item_widget *)gui_list_widget_find_item_by_element_handle(list, (list)->get_focused_element_handle());
+            (c_gui_list_item_widget *)gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(list, (list)->get_focused_element_handle());
         c_gui_data *data = ((c_gui_data *)(list)->get_data());
         if (data && item)
         {
@@ -200,7 +200,7 @@ extern "C" bool parse_xml_focused_item_author(c_gui_widget *widget, wchar_t *buf
     if (list)
     {
         c_gui_list_item_widget *item =
-            (c_gui_list_item_widget *)gui_list_widget_find_item_by_element_handle(list, (list)->get_focused_element_handle());
+            (c_gui_list_item_widget *)gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(list, (list)->get_focused_element_handle());
         c_gui_data *data = ((c_gui_data *)(list)->get_data());
         if (data && item)
         {
@@ -227,7 +227,7 @@ extern "C" bool parse_xml_focused_item_date(c_gui_widget *widget, wchar_t *buffe
     if (list)
     {
         c_gui_list_item_widget *item =
-            (c_gui_list_item_widget *)gui_list_widget_find_item_by_element_handle(list, (list)->get_focused_element_handle());
+            (c_gui_list_item_widget *)gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(list, (list)->get_focused_element_handle());
         c_gui_data *data = ((c_gui_data *)(list)->get_data());
         if (data && item)
         {
@@ -254,7 +254,7 @@ extern "C" bool parse_xml_focused_item_size(c_gui_widget *widget, wchar_t *buffe
     if (list)
     {
         c_gui_list_item_widget *item =
-            (c_gui_list_item_widget *)gui_list_widget_find_item_by_element_handle(list, (list)->get_focused_element_handle());
+            (c_gui_list_item_widget *)gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(list, (list)->get_focused_element_handle());
         c_gui_data *data = ((c_gui_data *)(list)->get_data());
         if (data && item)
         {
@@ -444,8 +444,8 @@ extern "C" void start_menu_settings_refresh_list_bitmaps(s_gui_start_menu_settin
         start_menu_settings_update_list_bitmaps(screen);
         if (list && data)
         {
-            for (c_gui_widget *item = gui_widget_find_child_by_name((c_gui_widget *)list, 5); item;
-                item = gui_widget_get_next_list_item(item, true))
+            for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type((c_gui_widget *)list, 5); item;
+                item = gui_widget_get_next_list_item_widget(item, true))
             {
                 long value;
                 if (data->get_integer_value(
@@ -530,7 +530,7 @@ bool s_gui_start_menu_settings_screenshots::handle_list_item_chosen(
                 state = queue->busy;
                 if (state == 0 || state == 1 || state == 2)
                 {
-                    if (gui_list_widget_find_item_by_element_handle((c_gui_list_widget *)list_widget,
+                    if (gui_list_widget_try_and_get_child_list_item_widget_by_element_handle((c_gui_list_widget *)list_widget,
                             ((c_gui_list_widget *)list_widget)->get_focused_element_handle()) != 0)
                     {
                         element = item->get_element_handle();
@@ -584,7 +584,7 @@ template<class T> class c_robust_pointer;
 // @address 0x4ceb98 start_menu_settings_update_list_bitmaps
 extern "C" void start_menu_settings_update_list_bitmaps(s_gui_start_menu_settings_screenshots *screen)
 {
-    if (!gui_widget_find_child_by_name(screen, 8) && screen->array)
+    if (!gui_widget_get_first_child_widget_by_type(screen, 8) && screen->array)
     {
         c_gui_list_widget *list = static_cast<c_gui_list_widget *>(
             screen->get_child_widget(_gui_list_widget, _start_menu_string_screenshots_list));
@@ -595,7 +595,7 @@ extern "C" void start_menu_settings_update_list_bitmaps(s_gui_start_menu_setting
             screen->last_scroll_position = scroll_position;
             c_gui_widget *item;
             if (forwards)
-                item = gui_widget_find_child_by_name(list, 5);
+                item = gui_widget_get_first_child_widget_by_type(list, 5);
             else
             {
                 c_gui_widget *child = list->get_children();
@@ -620,7 +620,7 @@ extern "C" void start_menu_settings_update_list_bitmaps(s_gui_start_menu_setting
                 {
                     long element_handle = list->get_element_handle_from_list_item_index(previous_handle);
                     if (element_handle != -1)
-                        previous = gui_list_widget_find_item_by_element_handle(list, element_handle);
+                        previous = gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(list, element_handle);
                     else
                         previous = 0;
                 }
@@ -651,12 +651,12 @@ extern "C" void start_menu_settings_update_list_bitmaps(s_gui_start_menu_setting
                     else
                         start_menu_settings_reset_item_bitmap(screen, list_item);
                 }
-                item = forwards ? gui_widget_get_next_list_item(item, false) : gui_widget_get_previous_list_item(item, false);
+                item = forwards ? gui_widget_get_next_list_item_widget(item, false) : gui_widget_get_previous_list_item_widget(item, false);
             }
             for (long index = 0; index < screen->array->item_count; ++index)
             {
                 c_gui_screenshot_selected_item *slot = start_menu_settings_find_slot(screen->array, index);
-                c_gui_list_item_widget *item = (c_gui_list_item_widget *)gui_list_widget_find_item_by_element_handle(list, index);
+                c_gui_list_item_widget *item = (c_gui_list_item_widget *)gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(list, index);
                 if (slot && !item)
                     slot->bitmap_list_item_index = -1;
             }
@@ -680,7 +680,7 @@ bool s_gui_start_menu_settings_screenshots::handle_controller_input_message(cons
         case 2:
             if (array != 0 && array->busy != 1)
             {
-                c_gui_list_item_widget *item = (c_gui_list_item_widget *)gui_list_widget_find_item_by_element_handle(
+                c_gui_list_item_widget *item = (c_gui_list_item_widget *)gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(
                     (c_gui_list_widget *)list, ((c_gui_list_widget *)list)->get_focused_element_handle());
                 if (item != 0)
                 {
@@ -719,7 +719,7 @@ void s_gui_start_menu_settings_screenshots::update(unsigned long current_millise
     c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)get_child_widget(
         _gui_bitmap_widget, _start_menu_string_screenshots_preview);
     c_gui_list_item_widget *item =
-        (c_gui_list_item_widget *)gui_list_widget_find_item_by_element_handle(list, list->get_focused_element_handle());
+        (c_gui_list_item_widget *)gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(list, list->get_focused_element_handle());
     c_gui_widget *button_key = get_child_widget(_gui_group_widget, _start_menu_string_screenshots_metadata);
     c_gui_widget *no_items_button_key = get_child_widget(_gui_group_widget, _start_menu_string_screenshots_help);
     bool busy = array && array->busy == 1;
@@ -738,7 +738,7 @@ void s_gui_start_menu_settings_screenshots::update(unsigned long current_millise
     {
         long count = array->item_count;
         bool more_items = item->get_element_handle() < count;
-        gui_screen_widget_set_display_group(this, 1, more_items ? 0x10056 : 0x10048);
+        gui_screen_widget_load_display_group_by_name(this, 1, more_items ? 0x10056 : 0x10048);
     }
     if (button_key)
         button_key->set_visible(!busy && has_items);
@@ -834,7 +834,7 @@ extern "C" void start_menu_settings_update_preview_bitmap(s_gui_start_menu_setti
     c_gui_custom_bitmap_widget *source;
     if (element_handle != -1)
     {
-        item = static_cast<c_gui_list_item_widget *>(gui_list_widget_find_item_by_element_handle(list, element_handle));
+        item = static_cast<c_gui_list_item_widget *>(gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(list, element_handle));
         if (item)
             source = static_cast<c_gui_custom_bitmap_widget *>(item->get_child_widget(_gui_bitmap_widget, _start_menu_string_image));
         else
@@ -962,7 +962,7 @@ static void start_menu_settings_add_reset_slot(c_gui_list_widget *list)
     c_gui_list_item_widget *item = list->get_parent_screen()->create_list_item_widget(&extra);
     if (item)
     {
-        gui_widget_append_child(list, item);
+        gui_widget_add_child_widget(list, item);
         item->set_list_item_index(count);
         item->initialize(&extra);
         const s_gui_skin_definition *skin = (const s_gui_skin_definition *)tag_get('skn3', list->m_definition.skin_index);
@@ -1020,7 +1020,7 @@ void c_start_menu_settings::initialize()
 // @address 0x4d0dd8 ?update@c_start_menu_settings@@UAAXK@Z
 void c_start_menu_settings::update(unsigned long current_milliseconds)
 {
-    int controller_name = start_menu_get_game_screen_name();
+    int controller_name = start_menu_screen_widget_get_current_game_pane_name();
     int selected_name;
     if (controller_name != -1)
         selected_name = controller_name;
@@ -1054,7 +1054,7 @@ void c_start_menu_settings::update(unsigned long current_milliseconds)
     if (list && group && list->get_data() && list->get_data()->get_string_id_value(
         list->get_focused_element_handle(), _start_menu_string_description, &hint) && hint >= PORT_SETTINGS_HINT_ID)
     {
-        c_gui_text_widget *description = static_cast<c_gui_text_widget *>(gui_widget_find_child_by_name(group, _gui_text_widget));
+        c_gui_text_widget *description = static_cast<c_gui_text_widget *>(gui_widget_get_first_child_widget_by_type(group, _gui_text_widget));
         if (description)
         {
             if (m_pc_reset_state == _pc_reset_confirm && hint == PORT_SETTINGS_HINT_ID + count)

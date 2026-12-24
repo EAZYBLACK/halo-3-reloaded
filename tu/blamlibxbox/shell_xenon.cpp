@@ -197,7 +197,7 @@ int shell_start_main_thread(void)
 static __forceinline long shell_xenon_exception_filter(unsigned long exception_code, _EXCEPTION_POINTERS *exception_pointers)
 {
     thread_record_first_exception(exception_pointers);
-    return main_exception_handle_crash();
+    return exceptions_update();
 }
 
 // @address 0x1a82a8 main
@@ -232,7 +232,7 @@ int main(void)
     }
     __except (shell_xenon_exception_filter(GetExceptionCode(), GetExceptionInformation()))
     {
-        main_halt_and_spin_forever();
+        main_halt_and_catch_fire();
     }
     physical_memory_pop_stage(1);
     memset(&g_physical_memory_globals, 0, sizeof(g_physical_memory_globals));
@@ -263,7 +263,7 @@ void shell_test_dvd_presence(void)
         CACHE_FILES_ENABLED = active;
     }
     const char *status = CACHE_FILES_ENABLED ? "yes" : "no";
-    main_set_status_value("running from dvd", status);
+    main_status("running from dvd", status);
 }
 
 /* ---- shell dispose: inlined dispose code of the subsystems torn down at shell exit ---- */

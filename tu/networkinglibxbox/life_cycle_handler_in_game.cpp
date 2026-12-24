@@ -129,7 +129,7 @@ void c_life_cycle_state_handler_in_game::update()
                 if (session->is_host())
                     host_end = true;
             }
-            else if (life_cycle_in_game_initialize_options_from_session(session, 0)) {
+            else if (life_cycle_state_handler_in_game_begin_load_map(session, 0)) {
                 m_flags.set(0, false);
             }
             else {
@@ -148,7 +148,7 @@ void c_life_cycle_state_handler_in_game::update()
                 host_end = true;
         }
         else {
-            if (game_is_in_progress() && session->is_host()) {
+            if (game_in_progress() && session->is_host()) {
                 bool handled = false;
                 bool coop = game_is_playback();
                 float elapsed;
@@ -166,7 +166,7 @@ void c_life_cycle_state_handler_in_game::update()
                         const s_network_session_parameter_request_campaign_quit *request_campaign_quit = params->m_parameters.request_campaign_quit.get();
                         if (request_campaign_quit->quit_reason != 0) {
                             bool solo = false;
-                            if (game_time_is_paused() && membership->get_peer_count() == 1 && membership->get_player_count() > 1)
+                            if (game_time_get_paused() && membership->get_peer_count() == 1 && membership->get_player_count() > 1)
                                 solo = true;
                             if (::simulation_in_progress() && !solo)
                                 simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_type_save_and_quit);
@@ -206,7 +206,7 @@ void c_life_cycle_state_handler_in_game::update()
                     }
                 }
             }
-            if (game_is_in_progress()) {
+            if (game_in_progress()) {
                 const game_globals_storage *game = tls_game_globals();
                 if (game->options.game_instance == (unsigned __int64)m_game_instance && params->m_parameters.map.get_allowed()) {
                     const s_network_session_parameter_map *map_value = life_cycle_in_game_parameter_get(&params->m_parameters.map);
@@ -251,7 +251,7 @@ void c_life_cycle_state_handler_in_game::update()
             params->m_parameters.game_start_status.set(&status);
     }
     if (host_end) {
-        if (game_is_in_progress() && tls_game_globals()->options.game_mode == 1)
+        if (game_in_progress() && tls_game_globals()->options.game_mode == 1)
             main_globals.save_map_and_exit = 1;
         if (!session->is_host())
             session->disband_and_reestablish_as_host(false);
@@ -266,13 +266,13 @@ extern "C" bool life_cycle_handle_simulation_abort(c_network_session *session, b
     if (!*error_posted) {
         switch (g_simulation_globals.abort_reason) {
         case 6:
-            if (game_is_in_progress() && game_is_playback() && !game_is_film_playback_active())
+            if (game_in_progress() && game_is_playback() && !game_is_film_playback_active())
                 (&g_gui_error_manager)
                     ->post_error_with_custom_message(
                         0x20059, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
             break;
         case 7:
-            if (game_is_in_progress() && game_is_playback())
+            if (game_in_progress() && game_is_playback())
                 (&g_gui_error_manager)
                     ->post_error_with_custom_message(
                         0x2005a, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
@@ -282,7 +282,7 @@ extern "C" bool life_cycle_handle_simulation_abort(c_network_session *session, b
                         0x20033, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
             break;
         case 9:
-            if (game_is_in_progress() && game_is_playback())
+            if (game_in_progress() && game_is_playback())
                 (&g_gui_error_manager)
                     ->post_error_with_custom_message(
                         0x2005b, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
@@ -290,10 +290,10 @@ extern "C" bool life_cycle_handle_simulation_abort(c_network_session *session, b
         }
         *error_posted = true;
     }
-    if (!gui_error_manager_find_queued_error(g_gui_error_manager.errors, k_any_controller, 0x20059, 0) &&
-        !gui_error_manager_find_queued_error(g_gui_error_manager.errors, k_any_controller, 0x2005a, 0) &&
-        !gui_error_manager_find_queued_error(g_gui_error_manager.errors, k_any_controller, 0x2005b, 0)) {
-        gui_error_manager_find_queued_error(g_gui_error_manager.errors, k_any_controller, 0x20033, 0);
+    if (!gui_error_manager_get_error(g_gui_error_manager.errors, k_any_controller, 0x20059, 0) &&
+        !gui_error_manager_get_error(g_gui_error_manager.errors, k_any_controller, 0x2005a, 0) &&
+        !gui_error_manager_get_error(g_gui_error_manager.errors, k_any_controller, 0x2005b, 0)) {
+        gui_error_manager_get_error(g_gui_error_manager.errors, k_any_controller, 0x20033, 0);
     }
     long elapsed;
     if (*start_time == ~0u) {
@@ -462,8 +462,8 @@ static __forceinline void life_cycle_in_game_extract_identifier(const s_network_
     memcpy(identifier, peer->secure_address.identifier, sizeof(peer->secure_address.identifier));
 }
 
-// @address 0x3fac30 life_cycle_in_game_initialize_options_from_session
-extern "C" bool life_cycle_in_game_initialize_options_from_session(c_network_session *session, s_game_matchmaking_options *matchmaking_options)
+// @address 0x3fac30 life_cycle_state_handler_in_game_begin_load_map
+extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_session *session, s_game_matchmaking_options *matchmaking_options)
 {
     bool valid = true;
     c_network_session_parameters::s_network_session_parameters_internal *parameters = &session->get_session_parameters()->m_parameters;
@@ -603,7 +603,7 @@ extern "C" bool life_cycle_in_game_initialize_options_from_session(c_network_ses
             case 1: protocol = host ? 3 : 2; break;
             default: protocol = host ? 5 : 4; break;
             }
-            game_options_initialize_default(&options);
+            game_options_new(&options);
             options.campaign_id = map->campaign_id;
             options.map_id = map->map_id;
             strncpy(options.scenario_path, map->scenario_path, sizeof(options.scenario_path));
@@ -670,8 +670,8 @@ extern "C" bool life_cycle_in_game_initialize_options_from_session(c_network_ses
     }
     char error_string[512];
     if (valid && game_options_verify(&options, error_string, sizeof(error_string))) {
-        game_options_validate_variants(&options);
-        main_game_set_pending_options(&options);
+        game_options_validate(&options);
+        main_game_change(&options);
         return true;
     }
     return false;

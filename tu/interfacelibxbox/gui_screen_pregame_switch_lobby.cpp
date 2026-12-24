@@ -91,7 +91,7 @@ bool c_gui_screen_pregame_switch_lobby::handle_list_item_chosen(
             }
             if (game_mode != -1 && game_mode != ((long)::network_life_cycle_squad_session_get_ui_game_mode()))
             {
-                global_preferences_set_last_menu_selection(value);
+                global_preferences_set_last_main_menu_item(value);
                 if (game_mode == 1)
                     user_interface_matchmaking_squad_set_search_preference(0);
                 gui_pregame_setup_manager_initialize_squad_for_mode(game_mode);

@@ -3,7 +3,7 @@
 
 class c_havok_component;
 
-extern "C" { unsigned char havok_component_has_active_entity(c_havok_component *component); }
+extern "C" { unsigned char havok_component_is_active(c_havok_component *component); }
 
 #include "game/game_time_types.h"
 #include "multithreading/registered_thread_index.h"

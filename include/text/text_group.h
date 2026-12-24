@@ -35,7 +35,7 @@ typedef char s_string_definition_languages_offset[(sizeof(void *) != 4 || offset
 
 extern "C" bool string_list_get_normal_string(long string_list_index, long string_id, c_static_wchar_string<256> *string);
 extern "C" bool string_list_get_normal_string_by_language(long tag_index, long string_id, long language, c_static_wchar_string<256> *string);
-extern "C" bool text_group_get_string(long tag_index, long string_id, c_static_wchar_string<1024> *string);
+extern "C" bool string_list_get_interface_string(long tag_index, long string_id, c_static_wchar_string<1024> *string);
 extern "C" bool string_list_get_interface_string_by_language(long tag_index, long string_id, long language, c_static_wchar_string<1024> *string);
 
 // The language whose pack is loaded (main_game.cpp).

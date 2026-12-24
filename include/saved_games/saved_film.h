@@ -56,7 +56,7 @@ bool saved_film_can_control_playback(void);
 extern "C" wchar_t *saved_film_get_map_display_name(wchar_t *destination, long size);
 extern "C" bool saved_film_initialize_from_name(long controller_index, const char *name);
 extern "C" void saved_film_update_playback_screen(s_saved_film_playback *playback);
-extern "C" bool saved_film_update_storage_bytes(c_saved_film *film, const void *data, long size);
+extern "C" bool saved_film_write_data(c_saved_film *film, const void *data, long size);
 extern "C" bool saved_film_initialize_from_file(c_saved_film *film, const char *file_path, long controller_index, bool ignore_version);
 extern "C" void saved_film_initialize_history_storage(e_map_memory_configuration configuration);
 void saved_film_close(void);

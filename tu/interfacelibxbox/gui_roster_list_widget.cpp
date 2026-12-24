@@ -43,7 +43,7 @@ __forceinline void c_gui_roster_list_widget::update_team_mode()
     if (m_game_roster_is_local_party)
     {
         m_team_game = user_interface_networking_should_show_teams();
-        m_team_switching_enabled = user_interface_networking_is_team_switching_allowed();
+        m_team_switching_enabled = user_interface_networking_should_allow_team_switching();
     }
     if (!m_team_switching_enabled)
     {
@@ -69,8 +69,8 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
     update_team_mode();
     if (data)
     {
-        for (c_gui_widget *list_item = gui_widget_find_child_by_name(this, _gui_list_item_widget); list_item;
-            list_item = gui_widget_get_next_list_item(list_item, 1))
+        for (c_gui_widget *list_item = gui_widget_get_first_child_widget_by_type(this, _gui_list_item_widget); list_item;
+            list_item = gui_widget_get_next_list_item_widget(list_item, 1))
         {
             c_gui_bitmap_widget *base_color_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 295);
             c_gui_bitmap_widget *rank_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 952);
@@ -136,7 +136,7 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
                     selectable_item_count++;
 
                 for (c_gui_widget *child = list_item->get_children(); child; child = child->get_next())
-                    gui_widget_set_alternate_state(child, voice == 1);
+                    gui_widget_set_use_alternate_ambient_state(child, voice == 1);
 
                 list_item->set_enabled(player_present);
                 searching_bitmap->set_visible(player_searching);
@@ -288,8 +288,8 @@ void c_gui_roster_list_widget::update_render_state(unsigned long current_millise
     if (!data)
         return;
 
-    for (c_gui_widget *list_item = gui_widget_find_child_by_name(this, _gui_list_item_widget); list_item;
-        list_item = gui_widget_get_next_list_item(list_item, 1))
+    for (c_gui_widget *list_item = gui_widget_get_first_child_widget_by_type(this, _gui_list_item_widget); list_item;
+        list_item = gui_widget_get_next_list_item_widget(list_item, 1))
     {
         c_gui_widget *base_color_bitmap = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 295);
         c_gui_widget *rank_bitmap = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 952);

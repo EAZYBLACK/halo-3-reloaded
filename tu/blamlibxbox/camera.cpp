@@ -34,7 +34,7 @@ unsigned char camera_responding_gate(e_controller_index controller_index)
         long screen_type = camera_responding_gate_field_64(responding_screen);
         responding_unlisted = (screen_type != 0x100cb && screen_type != 0x100cc && screen_type != 0x100c2);
     }
-    return (unsigned char)(((unsigned char)main_has_pending_state_changes()) | named_screen_done | responding_unlisted);
+    return (unsigned char)(((unsigned char)main_events_pending()) | named_screen_done | responding_unlisted);
 }
 
 // @address 0x4b0010 camera_input_inhibited

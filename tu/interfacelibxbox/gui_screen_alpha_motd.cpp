@@ -55,12 +55,12 @@ void c_gui_screen_alpha_legal::update(unsigned long current_milliseconds)
         c_gui_widget *spinner = get_child_widget(_gui_group_widget, _string_id_in_progress);
         if (spinner != 0)
             spinner->set_visible(false);
-        gui_screen_widget_set_display_group(this, _display_group_type_button_key, _gui_dialog_string_default_button_key);
+        gui_screen_widget_load_display_group_by_name(this, _display_group_type_button_key, _gui_dialog_string_default_button_key);
     } else {
         c_gui_widget *spinner = get_child_widget(_gui_group_widget, _string_id_in_progress);
         if (spinner != 0)
             spinner->set_visible(true);
-        gui_screen_widget_set_display_group(this, _display_group_type_button_key, _start_menu_string_empty);
+        gui_screen_widget_load_display_group_by_name(this, _display_group_type_button_key, _start_menu_string_empty);
     }
     if (m_dismissed != 0) {
         unsigned long scale_ready = g_window_manager.m_fade == 1.0f;
@@ -173,7 +173,7 @@ bool c_gui_screen_alpha_motd_editor::handle_controller_input_message(const c_con
             tls_game_engine_globals()->sandbox.legal_accepted = true;
             if (m_save_as) {
                 c_start_menu_game_editor *editor = m_editor;
-                start_menu_game_editor_request_save_variant_as(editor, message->get_controller());
+                start_menu_game_editor_begin_save_as_current_edited_variant(editor, message->get_controller());
                 editor->m_confirmation_action = -1;
                 editor->m_confirmation_result = 0;
             }

@@ -291,7 +291,7 @@ void network_send(void)
         if (!simulation_globals_get()->aborted) {
             c_simulation_world *session = simulation_globals_get()->world;
             long mode = session->m_world_type;
-            if (mode != 0 && game_is_in_progress() && network_send_mode_is_custom(mode) && network_send_mode_allows_object(mode))
+            if (mode != 0 && game_in_progress() && network_send_mode_is_custom(mode) && network_send_mode_allows_object(mode))
                 session->m_distributed_world->m_entity_database.process_pending_updates();
         }
 #if defined(_XBOX) && !defined(__clang__)
@@ -311,9 +311,9 @@ void network_send(void)
 // --- 0x8f578 transport transition ---
 
 
-// @address 0x9f440 network_update_transport
+// @address 0x9f440 transport_global_update
 
-void network_update_transport(void)
+void transport_global_update(void)
 {
     if (transport_startup_state.initialized) {
         bool available = transport_network_available();
@@ -522,7 +522,7 @@ void network_update_online_users(void)
 // @address 0x9f178 network_update
 extern "C" void network_update(void)
 {
-    network_update_transport();
+    transport_global_update();
     if (network_globals.initialized)
     {
         network_globals.entered = true;
@@ -591,7 +591,7 @@ extern "C" void network_update(void)
         if (storage_manifest)
             network_storage_manifest_update(storage_manifest);
         network_storage_cache_update(&g_network_storage_cache);
-        network_webstats_update_upload_state();
+        network_webstats_update();
         online_guide_update_gamercard_dynamic_actions();
         online_guide_update_get_game_details();
         online_guide_update_service_record();
@@ -887,7 +887,7 @@ void network_initialize()
         c_network_session_parameter_type_collection *&parameter_types = network_life_cycle_parameter_storage();
         c_network_session_manager *&manager = network_life_cycle_manager_storage();
 #endif
-        bool memory_initialized = network_memory_initialize(&link, &message_types, &gateway,
+        bool memory_initialized = network_memory_base_initialize(&link, &message_types, &gateway,
             &handler, &observer, &sessions,
             &manager, &parameter_types);
         if (memory_initialized)

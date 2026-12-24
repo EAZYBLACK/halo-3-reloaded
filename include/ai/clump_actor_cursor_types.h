@@ -13,6 +13,6 @@ struct clump_actor_cursor {
 
 extern "C" squad_datum *squad_iterator_next(clump_actor_cursor *iterator);
 
-extern "C" void *clump_actor_cursor_next(clump_actor_cursor *cursor);
+extern "C" void *clump_iterator_next(clump_actor_cursor *cursor);
 
 #endif // AI_CLUMP_ACTOR_CURSOR_TYPES_H

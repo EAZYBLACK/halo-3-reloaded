@@ -32,7 +32,7 @@ struct flock_boid_iterator {
 
 creature_datum *flock_boid_iterator_next(flock_boid_iterator *iterator);
 bool flock_volume_test_point(long flock_index, real_point3d *point, float radius);
-extern "C" bool flock_new_from_scenario(long scenario_index);
+extern "C" bool flock_place(long scenario_index);
 extern "C" void flock_update_oldest_boid_target(long flock_index);
 extern "C" void boid_update_target(long flock_index, long object_index);
 void boid_update(long flock_index, long boid_index);

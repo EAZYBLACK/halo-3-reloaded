@@ -17,7 +17,7 @@
 #include "networking/online/online_service_record.h"
 #include "shell/shell_types.h"
 
-extern "C" long start_menu_get_game_screen_name(void);
+extern "C" long start_menu_screen_widget_get_current_game_pane_name(void);
 
 class c_controller_input_message;
 

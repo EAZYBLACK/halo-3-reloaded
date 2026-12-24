@@ -46,7 +46,7 @@ union real_vector3d;
 extern "C" void *prop_state_get_by_index(int owner_index);
 extern "C" void prop_view_new(prop_view *view);
 extern "C" bool prop_get_battle_vector(long prop_ref_index, real_vector3d *battle_vector, bool *unused);
-extern "C" bool prop_track_reclaim_inactive_tracks(long actor_index, float distance);
+extern "C" bool tracking_data_cleanup(long actor_index, float distance);
 extern "C" void actor_prop_update_new_position(long actor_index, long prop_ref_index, bool update_salience);
 extern "C" void prop_perceive_target_for_trackers(long object_index, long target_object_index);
 void __tls_set_g_hs_thread_deterministic_data_allocator(void *object);
@@ -57,7 +57,7 @@ struct s_flock_instance;
 struct flock_datum;
 struct boid_flock_definition;
 
-extern "C" void prop_compute_avoidance_vector(flock_datum *group, s_flock_instance *flags, boid_flock_definition *properties, boid_state *actor,
+extern "C" void accumulate_danger_vector(flock_datum *group, s_flock_instance *flags, boid_flock_definition *properties, boid_state *actor,
     const real_point3d *position, float *strength, real_vector3d *vector, bool unused, float *result);
 
 #endif // AI_PROPS_H

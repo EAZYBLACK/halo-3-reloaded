@@ -14,8 +14,8 @@ class c_player_select_focus_item;
 extern "C" unsigned long XUserAreUsersFriends(unsigned long user_index, const unsigned __int64 *xuids, unsigned long xuid_count,
     int *results, void *overlapped);
 extern "C" long g_experience_rank_icon_element_handles[14][4];        // 14 ranks by 4 grades of the rank icon element handles
-extern "C" c_player_select_focus_item *gui_widget_find_child_by_name(c_gui_widget *widget, long type);
-extern "C" c_player_select_focus_item *gui_widget_get_next_list_item(c_gui_widget *widget, bool require_valid);
+extern "C" c_player_select_focus_item *gui_widget_get_first_child_widget_by_type(c_gui_widget *widget, long type);
+extern "C" c_player_select_focus_item *gui_widget_get_next_list_item_widget(c_gui_widget *widget, bool require_valid);
 extern "C" unsigned long XShowPlayerReviewUI(unsigned long user_index, unsigned __int64 xuid);
 extern "C" unsigned long XShowFriendRequestUI(unsigned long user_index, unsigned __int64 xuid);
 

@@ -35,7 +35,7 @@ extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stat
     &__tls_set_g_particle_emitter_gpu_proxy_allocator> g_particle_emitter_gpu_proxy_allocator;
 extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &particle_emitter_gpu_set_storage_address> g_particle_gpu_storage_allocator;
-long particle_system_pulse_emitters(c_particle_system *system, float delta);
+long particle_system_pulse(c_particle_system *system, float delta);
 void particle_block_refresh_vertex_buffers(void *storage);
 }
 

@@ -204,7 +204,7 @@ void user_interface_update(float elapsed_seconds)
         }
         g_window_manager.update(milliseconds);
         gui_error_manager_update(&g_gui_error_manager, milliseconds);
-        if (g_pregame_setup_manager.get_pending_setup()->mode != -1 && game_is_in_progress() && tls_game_globals()->options.game_mode == 3)
+        if (g_pregame_setup_manager.get_pending_setup()->mode != -1 && game_in_progress() && tls_game_globals()->options.game_mode == 3)
         {
             gui_pregame_setup_manager_apply_pending_setup(&g_pregame_setup_manager, g_pregame_setup_manager.get_pending_setup());
             g_pregame_setup_manager.get_pending_setup()->mode = -1;
@@ -220,7 +220,7 @@ void user_interface_update(float elapsed_seconds)
             __lwsync();
             _InterlockedExchange(&clock->last_event_handled_milliseconds.value, now);
         }
-        if (user_interface_is_idle_timeout_expired())
+        if (attract_mode_should_start())
             bink_playback_play_idle_movie();
         g_user_interface_globals.music_manager.update();
         if (tls_game_globals()->options.game_mode == 3)
@@ -493,8 +493,8 @@ static __forceinline bool user_interface_idle_screen_is_open()
     return screen_name == 0x10080 || screen_name == 0x10005;
 }
 
-// @address 0x9dc80 user_interface_is_idle_timeout_expired
-extern "C" bool user_interface_is_idle_timeout_expired(void)
+// @address 0x9dc80 attract_mode_should_start
+extern "C" bool attract_mode_should_start(void)
 {
     bool timeout_expired = false;
     game_globals_storage *game = tls_game_globals();
@@ -818,7 +818,7 @@ void user_interface_dispose(void)
   g_user_interface_networking_globals.error = -1;
   g_user_interface_networking_globals.dialog = -1;
   g_user_interface_networking_globals.last_join_error = -1;
-  content_catalogue_dispose_all();
+  content_catalogue_dispose();
   internal_critical_section_enter(20);
   if (g_gui_custom_bitmap_storage_data.data != 0) {
     data_dispose(g_gui_custom_bitmap_storage_data.data);
@@ -848,15 +848,15 @@ void user_interface_dispose(void)
 extern "C" void lobby_friends_render(long user_index, const rectangle2d *window_bounds, bool is_screenshot);
 #endif
 
-// @address 0x485d50 user_interface_render_windows
-extern "C" void user_interface_render_windows(
+// @address 0x485d50 user_interface_render
+extern "C" void user_interface_render(
     long user_index, long controller_index, long render_flags, const rectangle2d *window_bounds, long render_target, bool is_screenshot)
 {
     c_rasterizer::begin_high_quality_blend();
     c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)render_target);
     c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
     if (VALID_INDEX(render_flags, 5))
-        window_manager_render_window(&g_window_manager, (e_window_index)render_flags, controller_index, window_bounds, is_screenshot);
+        window_manager_render(&g_window_manager, (e_window_index)render_flags, controller_index, window_bounds, is_screenshot);
 #if !defined(_XBOX) || defined(__clang__)
     // PC: the lobby's friends online, drawn under its roster as more of its rows (port/probe/extra/lobby_friends.h)
     if (render_flags == _console_window)

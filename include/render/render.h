@@ -17,9 +17,9 @@ void combine_projection_and_view_matrix(const real_matrix4x3 *view, const float 
 
 struct s_render_text_style;
 
-extern "C" void render_draw_pregame_text(const s_render_text_style *style, bool simple);
+extern "C" void render_fullscreen_text(const s_render_text_style *style, bool simple);
 extern "C" void render_initialize_loading_screen(void);
-extern "C" void render_setup_fade_constants(long user_index, float near_distance, float far_distance);
+extern "C" void render_setup_tiling_constants(long user_index, float near_distance, float far_distance);
 extern "C" bool render_is_load_recently_complete(void);
 extern "C" bool render_is_loading_complete(void);
 

@@ -18,21 +18,21 @@ void main_halt_and_display_errors();
 
 struct s_main_block_writer;
 
-extern "C" unsigned char main_has_pending_state_changes(void);
-extern "C" void main_set_status_value(const char *status_type, const char *format, ...);
+extern "C" unsigned char main_events_pending(void);
+extern "C" void main_status(const char *status_type, const char *format, ...);
 #include "main/main_idle.h"
 extern "C" void main_set_designer_zone_active(int bit_index);
 void main_set_cinematic_zone_inactive(int bit_index);
 extern "C" void main_set_cinematic_zone_active(int bit_index);
 void main_set_active_zone_set(int actor_index);
-extern "C" void main_crash_render_message(const char *text);
+extern "C" void crash_uploading_render_pregame_safe(const char *text);
 extern "C" int main_write_memory_list_stream(s_main_block_writer *writer);
 extern "C" int main_write_minidump_memory_list(s_main_block_writer *writer);
 extern "C" int main_write_minidump_memory64_list(s_main_block_writer *writer);
 extern "C" int main_write_minidump_memory_list_excluding_sections(s_main_block_writer *writer);
-extern "C" void main_update_idle_tasks();
-extern "C" void main_halt_and_spin_forever(void);
-extern "C" long main_exception_handle_crash(void);
+extern "C" void main_loop_pregame();
+extern "C" void main_halt_and_catch_fire(void);
+extern "C" long exceptions_update(void);
 
 struct s_main_stream_block;
 
@@ -40,7 +40,7 @@ void __tls_set_g_main_render_timing_data_allocator(void *address);
 void main_thread_combine_timing_data(void *address);
 extern "C" const char *main_get_exception_name(unsigned long status);
 extern "C" void main_crash_handle_minidump_upload(bool minidump_success, void *context);
-extern "C" int main_crash_update_user_input_file();
+extern "C" int write_crash_text_buffer_to_disk();
 extern "C" void main_crash_set_user_input(const char *source, long size);
 extern "C" bool main_test_range_excluded(s_main_block_writer *writer, unsigned long start, long length);
 extern "C" void main_encode_stream_block(s_main_stream_block *data);

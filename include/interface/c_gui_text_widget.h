@@ -12,7 +12,7 @@ class c_user_interface_text;
 class c_font_cache;
 struct s_text_widget_definition;
 struct s_text_widget_block;
-extern "C" c_gui_list_item_widget *gui_widget_get_parent_list_item_widget(c_gui_widget *widget);
+extern "C" c_gui_list_item_widget *gui_widget_get_parent_list_item(c_gui_widget *widget);
 
 class c_gui_text_widget : public c_gui_widget
 {
@@ -30,7 +30,7 @@ public:
     virtual s_runtime_core_widget_definition *get_core_definition() { return &definition.core; }
     virtual bool within_focus_chain()
     {
-        c_gui_widget *list_item = gui_widget_get_parent_list_item_widget(this);
+        c_gui_widget *list_item = gui_widget_get_parent_list_item(this);
         if (list_item != 0)
             return list_item->within_focus_chain();
         return c_gui_widget::within_focus_chain();

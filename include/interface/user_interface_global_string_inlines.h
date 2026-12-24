@@ -5,10 +5,10 @@
 #include "interface/user_interface_shared_globals.h"
 
 #if !defined(_XBOX) || defined(__clang__)
-extern "C" bool text_group_get_string(int controller, int id, wchar_t *buffer);
+extern "C" bool string_list_get_interface_string(int controller, int id, wchar_t *buffer);
 #else
 // Xbox codegen uses the full result register.
-extern "C" int text_group_get_string(int controller, int id, wchar_t *buffer);
+extern "C" int string_list_get_interface_string(int controller, int id, wchar_t *buffer);
 #endif
 
 static __forceinline int user_interface_global_string_get_unchecked(int id, wchar_t *buffer)
@@ -18,7 +18,7 @@ static __forceinline int user_interface_global_string_get_unchecked(int id, wcha
     buffer[0] = 0;
     shared = ::user_interface_shared_tag_globals_try_and_get();
     if (shared && shared->ui_string_list.index != -1)
-        result = text_group_get_string(shared->ui_string_list.index, id, buffer);
+        result = string_list_get_interface_string(shared->ui_string_list.index, id, buffer);
     return result;
 }
 

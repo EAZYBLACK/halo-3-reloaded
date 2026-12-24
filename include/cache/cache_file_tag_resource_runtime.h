@@ -51,7 +51,7 @@ struct s_cache_file_resource_element_set;
 
 extern "C" void cache_file_tag_resource_compute_required_flags(
     c_cache_file_tag_resource_runtime_manager *runtime, void *resource_bits, void *tag_bits);
-extern "C" void cache_file_tag_resource_compute_zone_flags(
+extern "C" void cache_file_tag_resource_runtime_manager_set_active_zone_set(
     c_cache_file_tag_resource_runtime_manager *runtime, void *resource_bits);
 extern "C" void cache_file_tag_resource_compute_scenario_flags(
     c_cache_file_tag_resource_runtime_manager_storage *runtime, unsigned long mask0, unsigned long mask1,
@@ -61,7 +61,7 @@ extern "C" void cache_file_tag_resource_runtime_initialize(c_cache_file_tag_reso
 struct s_geometry_globals;
 extern "C" int cache_file_tag_resource_runtime_dispose(s_geometry_globals *globals);
 extern "C" long cache_file_resource_get_first_handle_datum(const s_cache_file_resource_element_set *set, long index);
-extern "C" c_tag_resource_cache_file_access_cache *tag_resource_cache_thread_lock_lock_freeish_acquire(c_tag_resource_cache_thread_lock_lock_freeish *lock);
+extern "C" c_tag_resource_cache_file_access_cache *tag_resource_cache_thread_lock_lock_freeish_acquire_access_cache(c_tag_resource_cache_thread_lock_lock_freeish *lock);
 extern "C" long tag_resource_fixed_array_get_second_handle(const s_cache_file_resource_element_set *set, long index);
 extern "C" bool asynchronous_io_arena_open_file(c_asynchronous_io_arena *arena, long file_index, long flags, const char *file_name);
 
@@ -147,8 +147,8 @@ extern "C" void cache_file_bulk_reader_initialize_hash_state(s_sound_cache_hash_
 extern "C" long indirect_cache_file_read_blocking(c_asynchronous_io_arena *arena, c_indirect_cache_file_location_atlas *atlas,
     c_indirect_cache_file_bulk_read_iterator *iterator, const void *request, unsigned long offset,
     unsigned long limit, const c_basic_buffer<void> *override_buffer, unsigned long *out_size, unsigned long *total_bytes);
-extern "C" void tag_resource_cache_update_resources_from_active_set(void *state, void *filter, void *state2, unsigned char *changed);
-extern "C" void main_update_idle_tasks(void);
+extern "C" void tag_resource_cache_controller_mark_necessary_resources(void *state, void *filter, void *state2, unsigned char *changed);
+extern "C" void main_loop_pregame(void);
 extern "C" void tag_resource_cache_external_access_track_resource(c_tag_resource_cache_new *cache, long resource, long unknown);
 extern "C" bool tag_resource_page_table_read_pages(c_tag_resource_page_table *table, s_cache_file_tag_resource_page_reader *reader,
     c_tag_resource_controller_page_table_io_listener *listener);

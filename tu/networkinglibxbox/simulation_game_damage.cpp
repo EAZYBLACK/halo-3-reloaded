@@ -429,7 +429,7 @@ void c_simulation_breakable_surface_damage_event_definition::event_payload_encod
 bool c_simulation_breakable_surface_damage_event_definition::apply_game_event(long, const long *, long, const void *payload)
 {
     const s_simulation_breakable_surface_damage_event_data *event_data = (const s_simulation_breakable_surface_damage_event_data *)payload;
-    breakable_surface_break_from_record(31 - _CountLeadingZeros(-g_active_structure_bsp_mask & g_active_structure_bsp_mask),
+    distributed_client_breakable_surface_damage_effect(31 - _CountLeadingZeros(-g_active_structure_bsp_mask & g_active_structure_bsp_mask),
         event_data->instanced_geometry_instance_index, event_data->seed_surface_index,
         &event_data->epicenter, (const s_breakable_surfaces_event_material *)event_data->location);
     return false;

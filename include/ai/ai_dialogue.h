@@ -18,8 +18,8 @@ void dialogue_emotion(long actor_index, short emotion, short emotion_type);
 team_dialogue_state *team_dialogue_state_get(short team);
 void ai_dialogue_started(long unit_index, unit_speech_item *item);
 float dialogue_player_weighting(long unit_index);
-extern "C" bool ai_dialogue_trigger_actor_scream(long actor_index, short type);
-extern "C" bool ai_dialogue_event_has_valid_pattern(c_dialogue_event *event);
+extern "C" bool actor_grunt(long actor_index, short type);
+extern "C" bool ai_dialogue_test(c_dialogue_event *event);
 
 struct vocalization_pattern;
 

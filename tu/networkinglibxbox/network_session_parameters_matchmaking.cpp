@@ -230,8 +230,8 @@ void matchmaking_hopper_encode_function(c_bitstream *stream, const void *data, l
     stream->write_bool("restrict_open_channel", hopper->restrict_open_channel);
 }
 
-// @address 0x42ac98 matchmaking_hopper_decode
-bool matchmaking_hopper_decode(c_bitstream *stream, void *data, long size)
+// @address 0x42ac98 matchmaking_hopper_decode_function
+bool matchmaking_hopper_decode_function(c_bitstream *stream, void *data, long size)
 {
     s_network_session_matchmaking_hopper *hopper = (s_network_session_matchmaking_hopper *)data;
     hopper->hopper_identifier = stream->read_integer("hopper_identifier", 16);
@@ -266,8 +266,8 @@ bool matchmaking_hopper_decode(c_bitstream *stream, void *data, long size)
 }
 
 // 0x4144d0
-// @address 0x42afd0 matchmaking_search_preference_decode
-bool matchmaking_search_preference_decode(c_bitstream *stream, void *data, long size)
+// @address 0x42afd0 matchmaking_search_preference_decode_function
+bool matchmaking_search_preference_decode_function(c_bitstream *stream, void *data, long size)
 {
     long *status = (long *)data;
     *status = stream->read_integer("search-preference", 2);
@@ -390,8 +390,8 @@ bool matchmaking_progress_decode_function(c_bitstream *stream, void *data, long 
     return success && !network_session_parameters_matchmaking_progress_overflowed(stream);
 }
 
-// @address 0x42b568 matchmaking_progress_search_criteria_encode
-void matchmaking_progress_search_criteria_encode(c_bitstream *stream, const void *data, long size)
+// @address 0x42b568 matchmaking_progress_search_criteria_encode_function
+void matchmaking_progress_search_criteria_encode_function(c_bitstream *stream, const void *data, long size)
 {
     const s_matchmaking_settings_9 *settings = (const s_matchmaking_settings_9 *)data;
     stream->write_integer("party_skill_range_min", settings->party_skill_range_min, 6);
@@ -406,8 +406,8 @@ void matchmaking_progress_search_criteria_encode(c_bitstream *stream, const void
 }
 
 // 0x414b08
-// @address 0x42b608 matchmaking_progress_search_criteria_decode
-bool matchmaking_progress_search_criteria_decode(c_bitstream *stream, void *data, long size)
+// @address 0x42b608 matchmaking_progress_search_criteria_decode_function
+bool matchmaking_progress_search_criteria_decode_function(c_bitstream *stream, void *data, long size)
 {
     bool success = true;
     s_matchmaking_settings_9 *criteria = (s_matchmaking_settings_9 *)data;
@@ -439,8 +439,8 @@ void matchmaking_assembly_peer_evict_mask_encode(c_bitstream *stream, const void
     stream->write_integer("peer-evict-mask", *value, 16);
 }
 
-// @address 0x42b860 matchmaking_assembly_peer_evict_mask_decode
-bool matchmaking_assembly_peer_evict_mask_decode(c_bitstream *stream, void *data, long size)
+// @address 0x42b860 matchmaking_assembly_peer_evict_mask_decode_function
+bool matchmaking_assembly_peer_evict_mask_decode_function(c_bitstream *stream, void *data, long size)
 {
     long *value = (long *)data;
     unsigned long identifier = stream->read_integer("peer-evict-mask", 16);

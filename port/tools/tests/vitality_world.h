@@ -258,7 +258,7 @@ void unit_damage_aftermath_apply(long target,const s_damage_aftermath_result_dat
     seen.unit_request=*data;
 }
 void damage_handle_kill_achievements(...) {}
-void campaign_metagame_handle_kill(...) {}
+void campaign_metagame_process_kill(...) {}
 void player_training_notify_kill(...) {}
 void weapon_report_kill(...) { assert(false); }
 void creature_damage_aftermath_apply(...) { assert(false); }
@@ -276,13 +276,13 @@ void object_set_damage_owner(...) {}
 void effect_new_from_object(...) {}
 void damage_handle_acceleration(...) {}
 bool damage_unit_seat_allows_assassination(long) { return false; }
-bool unit_can_be_assassinated(...) { assert(false); return false; }
+bool unit_unsuspecting(...) { assert(false); return false; }
 bool unit_seat_test_flag(...) { assert(false); return false; }
 void object_kill_instantly(...) { assert(false); }
 void object_damage_constraints(...) { assert(false); }
 void object_delete(...) { assert(false); }
 void creature_damage_aftermath_compute(...) { assert(false); }
-void game_results_try_and_grant_achievement(...) { assert(false); }
+void game_grant_achievement_to_player(...) { assert(false); }
 int damage_reporting_info_get_type(int) { return 0; }
 void handle_vehicle_damage_transfer(...) { assert(false); }
 #if defined(IMPORT_CONTACTS)

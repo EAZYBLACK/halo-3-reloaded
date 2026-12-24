@@ -28,7 +28,7 @@ extern "C" const render_lighting *object_get_cached_render_lighting(long object_
 
 struct s_render_objects_static_lighting_setup;
 
-extern "C" void render_object_initialize_setup(s_render_objects_static_lighting_setup *setup);
+extern "C" void render_object_info_new(s_render_objects_static_lighting_setup *setup);
 
 struct s_geometry_sample;
 

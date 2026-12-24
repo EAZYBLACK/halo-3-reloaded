@@ -112,8 +112,8 @@ void c_network_message_synchronous_update::dispose(long, void *p1)
 
 // @address 0xb25f0 ?player_action_encode@@YAXPAVc_bitstream@@PBUplayer_action@@@Z
 
-// @address 0x40c548 network_message_synchronous_encode_actions
-void network_message_synchronous_encode_actions(c_bitstream *stream, long message_storage_size, const void *message_data)
+// @address 0x40c548 network_message_synchronous_actions_encode
+void network_message_synchronous_actions_encode(c_bitstream *stream, long message_storage_size, const void *message_data)
 {
     const s_network_message_synchronous_actions *message = (const s_network_message_synchronous_actions *)message_data;
     stream->write_integer("action-number", message->action_number, 32);
@@ -127,8 +127,8 @@ void network_message_synchronous_encode_actions(c_bitstream *stream, long messag
     stream->write_integer("action-test-flags", message->action_test_flags, 27);
 }
 
-// @address 0x40c5d8 network_message_synchronous_decode_actions
-bool network_message_synchronous_decode_actions(c_bitstream *stream, long message_storage_size, void *message_storage)
+// @address 0x40c5d8 network_message_synchronous_actions_decode
+bool network_message_synchronous_actions_decode(c_bitstream *stream, long message_storage_size, void *message_storage)
 {
     s_network_message_synchronous_actions *message = (s_network_message_synchronous_actions *)message_storage;
     bool success = true;
@@ -218,8 +218,8 @@ int network_message_synchronous_decode_update_received(c_bitstream *stream, long
     return success;
 }
 
-// @address 0x40c888 network_message_synchronous_encode_gamestate
-void network_message_synchronous_encode_gamestate(
+// @address 0x40c888 network_message_synchronous_gamestate_encode
+void network_message_synchronous_gamestate_encode(
     c_bitstream *stream, long message_storage_size, const s_network_message_simulation_synchronous_payload *message)
 {
     const unsigned char *data = message->data;
@@ -258,8 +258,8 @@ bool c_network_message_synchronous_gamestate::decode(c_bitstream *stream, long m
 // @address 0xb57e0 ?simulation_update_decode@@YA_NPAVc_bitstream@@PAUsimulation_update@@@Z
 // @address 0x12a990 ?simulation_destroy_update@@YAXPAUsimulation_update@@@Z
 
-// @address 0x40c0d8 network_message_synchronous_encode_update
-void network_message_synchronous_encode_update(c_bitstream *stream, long message_storage_size, s_network_message_synchronous_update *message)
+// @address 0x40c0d8 network_message_synchronous_update_encode
+void network_message_synchronous_update_encode(c_bitstream *stream, long message_storage_size, s_network_message_synchronous_update *message)
 {
     simulation_update_encode(stream, &message->update);
     stream->write_integer("key-flags", message->metadata.flags, 3);
@@ -273,8 +273,8 @@ void network_message_synchronous_encode_update(c_bitstream *stream, long message
 
 
 
-// @address 0x40c150 network_message_synchronous_decode_update
-bool network_message_synchronous_decode_update(c_bitstream *stream, long message_storage_size, s_network_message_synchronous_update *message)
+// @address 0x40c150 network_message_synchronous_update_decode
+bool network_message_synchronous_update_decode(c_bitstream *stream, long message_storage_size, s_network_message_synchronous_update *message)
 {
     bool result = false;
     bool game_ready = false;
@@ -343,14 +343,14 @@ void network_message_types_register_simulation_synchronous(class c_network_messa
 #ifdef HALO3_64BIT
     network_messages_simulation_synchronous_register_type(collection, 38, "synchronous-update", 0,
         sizeof(s_network_message_synchronous_update), sizeof(s_network_message_synchronous_update),
-        (network_messages_simulation_synchronous_encode_proc)network_message_synchronous_encode_update,
-        (network_messages_simulation_synchronous_decode_proc)network_message_synchronous_decode_update,
+        (network_messages_simulation_synchronous_encode_proc)network_message_synchronous_update_encode,
+        (network_messages_simulation_synchronous_decode_proc)network_message_synchronous_update_decode,
         c_network_message_synchronous_update::compare,
         c_network_message_synchronous_update::dispose);
 #else
     network_messages_simulation_synchronous_register_type(collection, 38, "synchronous-update", 0, 5300, 5300,
-        (network_messages_simulation_synchronous_encode_proc)network_message_synchronous_encode_update,
-        (network_messages_simulation_synchronous_decode_proc)network_message_synchronous_decode_update,
+        (network_messages_simulation_synchronous_encode_proc)network_message_synchronous_update_encode,
+        (network_messages_simulation_synchronous_decode_proc)network_message_synchronous_update_decode,
         c_network_message_synchronous_update::compare,
         c_network_message_synchronous_update::dispose);
 #endif
@@ -359,7 +359,7 @@ void network_message_types_register_simulation_synchronous(class c_network_messa
         (network_messages_simulation_synchronous_decode_proc)network_message_synchronous_decode_update_ack,
         0, 0);
     network_messages_simulation_synchronous_register_type(collection, 40, "synchronous-actions", 0, 480, 480,
-        network_message_synchronous_encode_actions, network_message_synchronous_decode_actions,
+        network_message_synchronous_actions_encode, network_message_synchronous_actions_decode,
         c_network_message_synchronous_actions::compare,
         c_network_message_synchronous_actions::dispose);
     network_messages_simulation_synchronous_register_type(collection, 41, "synchronous-acknowledge", 0, 4, 4,
@@ -367,7 +367,7 @@ void network_message_types_register_simulation_synchronous(class c_network_messa
         (network_messages_simulation_synchronous_decode_proc)network_message_synchronous_decode_update_received,
         0, 0);
     network_messages_simulation_synchronous_register_type(collection, 42, "synchronous-gamestate", 1, 16, 65536,
-        (network_messages_simulation_synchronous_encode_proc)network_message_synchronous_encode_gamestate,
+        (network_messages_simulation_synchronous_encode_proc)network_message_synchronous_gamestate_encode,
         c_network_message_synchronous_gamestate::decode,
         0, 0);
     network_messages_simulation_synchronous_register_type(collection, 44, "synchronous-client-ready", 2, 0, 0,
@@ -403,6 +403,6 @@ bool network_message_synchronous_decode_game_results(c_bitstream *stream, long m
     bool success = true;
     network_messages_simulation_synchronous_read_bytes(stream, message->header, 32);
     network_messages_simulation_synchronous_read_bytes(stream, message->header + 4, 32);
-    success = success && game_results_decode_packet(stream, (s_game_results_incremental_update *)message->game_results);
+    success = success && game_results_incremental_update_decode(stream, (s_game_results_incremental_update *)message->game_results);
     return success;
 }

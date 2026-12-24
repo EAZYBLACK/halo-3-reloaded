@@ -360,7 +360,7 @@ void c_network_message_queue::send_message(e_network_message_type network_messag
                     fragment_bits = 256;
                     fragment_bytes = 32;
                 }
-                s_outgoing_fragment_record *fragment = network_message_queue_allocate_outgoing_fragment(this, fragment_bytes);
+                s_outgoing_fragment_record *fragment = network_message_queue_allocate_last_outgoing_fragment(this, fragment_bytes);
                 if (fragment != 0) {
 #if defined(_XBOX) && !defined(__clang__)
                     m_outgoing_window.open(m_outgoing_window.newest_sequence_number() + 1);
@@ -395,8 +395,8 @@ void c_network_message_queue::send_message(e_network_message_type network_messag
         }
     }
 }
-// @address 0x42ce40 network_message_queue_allocate_outgoing_fragment
-c_network_message_queue::s_outgoing_fragment_record *network_message_queue_allocate_outgoing_fragment(c_network_message_queue *queue, long size) {
+// @address 0x42ce40 network_message_queue_allocate_last_outgoing_fragment
+c_network_message_queue::s_outgoing_fragment_record *network_message_queue_allocate_last_outgoing_fragment(c_network_message_queue *queue, long size) {
 #ifdef HALO3_64BIT
     long total_size = (long)offsetof(c_network_message_queue::s_outgoing_fragment_record, payload) + size;
     c_network_message_queue::s_outgoing_fragment_record *fragment =

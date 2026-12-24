@@ -12,7 +12,7 @@ class c_tag_resource_error_receiver;
 extern "C" void tag_resource_cache_new_release_page(c_tag_resource_cache_new *self, long page_handle);
 extern "C" void tag_resource_cache_new_handle_page_move(c_tag_resource_cache_new *self, long page_handle);
 extern "C" void tag_resource_cache_new_commit_dirty(c_tag_resource_cache_new *cache);
-extern "C" void tag_resource_cache_new_update_zones(c_tag_resource_cache_new *cache, long unused, bool synchronous,
+extern "C" void tag_resource_cache_new_load_required_data_blocking_internal(c_tag_resource_cache_new *cache, long unused, bool synchronous,
     c_tag_resource_error_receiver *flag_receiver);
 extern "C" void tag_resource_cache_new_update(c_tag_resource_cache_new *cache);
 

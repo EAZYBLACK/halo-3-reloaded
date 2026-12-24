@@ -1392,11 +1392,11 @@ extern "C" void assault_trigger_bomb_effect(long weapon_index, long effect_index
         vectors[2].marker_name = _string_id_up;
         vectors[3].marker_name = _string_id_backward;
         vectors[4].marker_name = _string_id_root;
-        effect_new_with_damage_owner(effect_index, &owner, 0, 5, vectors, 0, 0, _effect_deterministic);
+        effect_new_unattached_from_markers_lite(effect_index, &owner, 0, 5, vectors, 0, 0, _effect_deterministic);
         simulation_action_weapon_effect(weapon_index, &origin, effect_type);
         if (sound_index != -1)
         {
-            effect_new_with_damage_owner(sound_index, &owner, 0, 5, vectors, 0, 0, _effect_deterministic);
+            effect_new_unattached_from_markers_lite(sound_index, &owner, 0, 5, vectors, 0, 0, _effect_deterministic);
             simulation_action_weapon_effect(weapon_index, &origin, effect_type);
         }
     }

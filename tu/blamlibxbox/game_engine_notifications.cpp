@@ -465,8 +465,8 @@ void game_engine_player_rejoined(long player_index)
     }
 }
 
-// @address 0x288cb8 game_engine_mark_user_unit_changed
-extern "C" void game_engine_mark_user_unit_changed(long player_index, long object_index)
+// @address 0x288cb8 game_engine_user_has_new_unit_index
+extern "C" void game_engine_user_has_new_unit_index(long player_index, long object_index)
 {
     if (!game_is_playback() &&
         ((1u << ((s_controllers *)g_director_globals)->slots[player_index].perspective) & 3) &&
@@ -606,7 +606,7 @@ void item_update_player_inventory(long weapon_index)
     }
 }
 
-// @address 0x2bbdf8 game_results_try_and_grant_achievement
+// @address 0x2bbdf8 game_grant_achievement_to_player
 
 static __forceinline void notifications_event_initialize(long type, long event, s_game_engine_event_data *data)
 {
@@ -670,7 +670,7 @@ void game_engine_unit_entered_vehicle(long unit_index, long vehicle_index)
                 if (player != 0 && player->last_vehicle_exit_index == vehicle_index) {
                     float elapsed = (float)(double)(int)(game_time_get() - player->last_vehicle_exit_time) * game_tick_length();
                     if (!(elapsed > 1e+01f))
-                        game_results_try_and_grant_achievement(player_index, 43);
+                        game_grant_achievement_to_player(player_index, 43);
                 }
             }
         }
@@ -834,8 +834,8 @@ static __forceinline void notifications_kill_apply_penalties(long killer, long v
     }
 }
 
-// @address 0x286ec0 game_engine_notify_player_killed
-extern "C" void game_engine_notify_player_killed(long killer,
+// @address 0x286ec0 game_engine_player_killed
+extern "C" void game_engine_player_killed(long killer,
     long dead_unit,
     long victim,
     bool betrayal,

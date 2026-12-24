@@ -1376,13 +1376,13 @@ void pre_evaluator_combatmove(long actor_index, firing_position_evaluation_conte
     for (short test_index = 0; test_index < context->attack_vector_count; test_index++) {
      float distance = 0.0f;
      if (context->combat_tests[test_index].type == 0 || context->combat_tests[test_index].type == 1) {
-      short blockage = actor_perception_compute_target_blockage(&context->combat_tests[test_index].origin,
+      short blockage = actor_perception_aiming_vector_test_blockage(&context->combat_tests[test_index].origin,
           &context->combat_tests[test_index].vector, &position->position, actor->unit_index, 0, &distance);
       if (distance < minimum_distance) minimum_distance = distance;
       if (context->combat_tests[test_index].type == 0) secondary_blockage = MAX(secondary_blockage, blockage);
       else if (context->combat_tests[test_index].type == 1) primary_blockage = MAX(primary_blockage, blockage);
       if (blockage == 0 && context->find_direction_from_target) {
-       short reverse = actor_perception_compute_target_blockage(&context->combat_tests[test_index].origin, &position->direction_from_target,
+       short reverse = actor_perception_aiming_vector_test_blockage(&context->combat_tests[test_index].origin, &position->direction_from_target,
            &position->position, context->combat_tests[test_index].object_index, 0, 0);
        reverse_blockage = MAX(reverse_blockage, reverse);
       }
@@ -1627,8 +1627,8 @@ static __forceinline bool actor_firing_position_relocate_set_active_camo(long ac
  return ((bool (*)(long, bool, float))actor_set_active_camo)(actor_index, camo, transition_time);
 }
 
-// @address 0x569c60 actor_bring_forward_to_firing_position
-extern "C" bool actor_bring_forward_to_firing_position(long actor_index)
+// @address 0x569c60 actor_bring_forward
+extern "C" bool actor_bring_forward(long actor_index)
 {
  actor_datum *actor = actor_firing_position_relocate_actor_get(actor_index);
  bool result = false;
@@ -2080,7 +2080,7 @@ void actor_setup_evaluation_context(long actor_index, firing_position_evaluation
   }
  }
  if (!context->disallow_dynamic_positions && (context->allow_cornering || context->evaluation_mode == 2))
-  context->dynamic_markers_valid = dynamic_firing_set_find_and_attach(actor_index, context, context->allow_cornering, context->evaluation_mode == 2);
+  context->dynamic_markers_valid = dynamic_firing_positions_find(actor_index, context, context->allow_cornering, context->evaluation_mode == 2);
  context->flight_cache.point_count = 0;
 }
 // @address 0x12ac40 ?actor_select_firing_position@@YA?AUfiring_position_ref@@JPAUfiring_position_evaluation_context@@PAUfiring_position@@PAJPAUpath_state@@PA_N@Z
@@ -2339,7 +2339,7 @@ firing_position_ref actor_select_firing_position_internal(long actor_index, firi
                 *area_path_state_valid = true;
         }
         float danger_distance = 0.0f;
-        actor_get_weapon_range(actor_index, 0, 0, &danger_distance);
+        combat_range_get_actor_weapon_bounds(actor_index, 0, 0, &danger_distance);
         for (short index = 0; index < count; index++) {
             firing_position *position = &firing_positions[index];
             if (context->evaluate_danger) {
@@ -3039,7 +3039,7 @@ void pre_evaluator_obstacles(long actor_index, firing_position_evaluation_contex
  float limit;
  if (actor->root_vehicle_index == -1) limit = 10.0f;
  else limit = 20.0f;
- obstacles_add_nearby_discs(actor_index, obstacle_flags, projection_axis, projection_sign, &movement_data, &obstacle_list, 0,
+ obstacles_get_discs_in_sphere(actor_index, obstacle_flags, projection_axis, projection_sign, &movement_data, &obstacle_list, 0,
      &actor->position.body, 0, limit, global_zero_vector3d, 0, ignored_object_index, -1);
  obstacles_recompute(&obstacle_list, speed);
  short obstacle_count = obstacle_list.disc_count;

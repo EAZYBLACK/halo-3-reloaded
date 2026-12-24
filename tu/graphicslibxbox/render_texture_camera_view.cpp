@@ -452,7 +452,7 @@ void c_texture_camera_view::render_setup()
     render_player_view_update_particle_systems(view->view_index);
     s_cluster_reference cluster;
     view->get_starting_cluster(&cluster);
-    render_objects_update_element_weights(cluster, &view->get_rasterizer_camera()->position);
+    atmosphere_fog_interface_compute_cluster_weights(cluster, &view->get_rasterizer_camera()->position);
     atmosphere_constants_index = -1;
     s_weighted_atmosphere_parameters parameters;
     parameters.atmosphere_enabled = false;
@@ -494,7 +494,7 @@ void c_texture_camera_view::setup_camera(const s_observer_result *observer, long
         camera->window_pixel_bounds.x1 = camera->window_title_safe_pixel_bounds.x1 = (short)width;
     camera->render_pixel_bounds.y1 = camera->render_title_safe_pixel_bounds.y1 =
         camera->window_pixel_bounds.y1 = camera->window_title_safe_pixel_bounds.y1 = (short)height;
-    render_view_initialize_camera(camera, observer);
+    render_camera_build(camera, observer);
     float camera_value = observer->vertical_field_of_view;
     float &field_of_view_output = camera->vertical_field_of_view;
     camera->field_of_view_scale = observer->field_of_view_scale;

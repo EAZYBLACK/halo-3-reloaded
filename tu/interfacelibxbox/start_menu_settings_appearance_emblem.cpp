@@ -75,12 +75,12 @@ void c_start_menu_settings_appearance_emblem::post_initialize() {
 // @address 0x4d3f88 ?update@c_start_menu_settings_appearance_emblem@@UAAXK@Z
 void c_start_menu_settings_appearance_emblem::update(unsigned long current_milliseconds) {
     if (!m_suppress_focus && m_focused_widget) {
-        c_gui_widget *list = gui_widget_get_parent_list_widget(m_focused_widget);
+        c_gui_widget *list = gui_widget_get_parent_list(m_focused_widget);
         if (list) {
             c_gui_data *data = ((c_gui_list_widget *)list)->get_data();
             if (data) {
                 long value = -1;
-                if (data->get_string_id_value(0, 0x10012, &value)) gui_screen_widget_set_display_group(this, 0, value);
+                if (data->get_string_id_value(0, 0x10012, &value)) gui_screen_widget_load_display_group_by_name(this, 0, value);
             }
         }
     }
@@ -97,7 +97,7 @@ void c_start_menu_settings_appearance_emblem::update_render_state(unsigned long 
     c_gui_widget *child = get_child_widget(_gui_bitmap_widget, _start_menu_string_base_color);
     while (child != 0) {
         if (child->m_name == _start_menu_string_base_color) tint_widget_to_change_color(child, color, false);
-        child = gui_widget_get_next_sibling_of_type(child, _gui_bitmap_widget);
+        child = gui_widget_get_next_widget_of_type(child, _gui_bitmap_widget);
     }
 }
 // @address 0x4d4040 ?handle_list_item_chosen@c_start_menu_settings_appearance_emblem@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
@@ -137,17 +137,17 @@ bool c_start_menu_settings_appearance_emblem::handle_controller_input_message(co
     case 4: {
         c_gui_widget *focused = get_focused_widget();
         if (focused) {
-            c_gui_widget *list = gui_widget_get_parent_list_widget(focused);
+            c_gui_widget *list = gui_widget_get_parent_list(focused);
             if (list) {
                 c_gui_widget *next_list = 0;
                 if (message->get_event_type() == 2)
-                    next_list = gui_widget_get_previous_sibling_of_type(list, _gui_list_widget);
+                    next_list = gui_widget_get_previous_widget_of_type(list, _gui_list_widget);
                 else if (message->get_event_type() == 4)
-                    next_list = gui_widget_get_next_sibling_of_type(list, _gui_list_widget);
+                    next_list = gui_widget_get_next_widget_of_type(list, _gui_list_widget);
                 if (next_list) {
                     long element = ((c_gui_list_widget *)next_list)->get_focused_element_handle();
                     if (element != -1) {
-                        c_gui_widget *item = gui_list_widget_find_item_by_element_handle(next_list, element);
+                        c_gui_widget *item = gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(next_list, element);
                         if (item) {
                             gui_screen_widget_transfer_focus_without_animations(this, item, true, true);
                             handled = true;

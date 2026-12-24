@@ -97,7 +97,7 @@ bool c_dialog_screen_widget_dialog_items_datasource::get_string_id_value(long in
 void c_sandbox_object_menu_screen_widget::update(unsigned long time)
 {
     gui_screen_widget_update(this, time);
-    gui_screen_widget_set_display_group(this, 0, m_category);
+    gui_screen_widget_load_display_group_by_name(this, 0, m_category);
     c_gui_list_widget *list = get_child_list_widget(m_category);
     if (list)
     {
@@ -109,7 +109,7 @@ void c_sandbox_object_menu_screen_widget::update(unsigned long time)
         }
         list->set_enabled(true);
         c_gui_placeable_object_datasource *source = ((c_gui_placeable_object_datasource *)list->get_data());
-        for (c_gui_widget *child = gui_widget_find_child_by_name(list, _gui_list_item_widget); child; child = gui_widget_get_next_list_item(child, true))
+        for (c_gui_widget *child = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); child; child = gui_widget_get_next_list_item_widget(child, true))
         {
             long index = child->get_element_handle();
             update_placeable_object(child, index, source);
@@ -131,7 +131,7 @@ void c_gui_dialog_screen_widget::update(unsigned long time)
     set_text_widget_string_id(_string_id_title, m_title);
     set_text_widget_string_id(_start_menu_string_message, m_message);
     if (button_key_group && button_key_group->m_name != m_button_key)
-        gui_screen_widget_set_display_group(this, 1, m_button_key);
+        gui_screen_widget_load_display_group_by_name(this, 1, m_button_key);
     gui_screen_widget_update(this, time);
 }
 

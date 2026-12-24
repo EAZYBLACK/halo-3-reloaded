@@ -428,7 +428,7 @@ void c_rasterizer::dispose()
     main_loop_body();
     if (!g_main_gamestate_timing_data->publishing_flags_empty()) {
         font_cache_update();
-        main_time_update_sync_milliseconds();
+        main_time_mark_publishing_start_time();
         c_restricted_memory *region = &g_restricted_regions[3];
         if (region->mirror_contents()) {
             main_render_update_last_milliseconds();
@@ -506,7 +506,7 @@ void rasterizer_get_view_title_safe_pixel_bounds(rectangle2d *bounds, bool full_
 #if !defined(_XBOX) || defined(__clang__)
     // PC: the HUD, the closed captions and the split-screen views were made for 16:9 displays. On a wider one (21:9,
     // 32:9) the title-safe area is that of the centred 16:9 frame, so the HUD keeps its proportions (chud lays out
-    // between these bounds: chud_initialize_draw_state) and stays in view, while the 3D view fills the screen (Hor+). A
+    // between these bounds: chud_draw_begin) and stays in view, while the 3D view fills the screen (Hor+). A
     // narrower display (16:10, 4:3) takes the full-width 16:9 band: the widescreen HUD layouts are all laid out for 16:9,
     // those chud_get_layout_index picks for displays narrower than about 1.54 (aspect ratio squared under 64:27: 4:3)
     // included, as a 16:9 picture the 360 letterboxes (one player's: 1138x640). 16:9 displays (the 360's, and 1280x720
@@ -546,7 +546,7 @@ float rasterizer_main_get_video_aspect_ratio(void)
 {
     if (rasterizer_main_get_video_mode()->fIsWideScreen != 0) {
 #if !defined(_XBOX) || defined(__clang__)
-        // PC: the display's (render_camera_compute_projection_parameters fits each view's aspect to it: at a custom
+        // PC: the display's (render_camera_build_view_parameters fits each view's aspect to it: at a custom
         // resolution the display is the render size, so the views keep their own aspect, Hor+ on 21:9)
         return rasterizer_main_get_display_aspect_ratio();
 #else
@@ -605,8 +605,8 @@ __asm__(
     "\"?m_use_floating_point_z_buffer@c_rasterizer@@0_NA\"\n");
 #endif
 
-// @address 0x18bf90 ?rasterizer_main_setup_hdr_render_targets@@YAX_N0@Z
-void rasterizer_main_setup_hdr_render_targets(bool use_second_target, bool hdr_alpha_blend)
+// @address 0x18bf90 ?rasterizer_setup_targets_static_lighting_alpha_blend@@YAX_N0@Z
+void rasterizer_setup_targets_static_lighting_alpha_blend(bool use_second_target, bool hdr_alpha_blend)
 {
     c_rasterizer::g_HDR_alpha_blend = hdr_alpha_blend;
     c_rasterizer::set_render_target(0, c_rasterizer::_surface_accum_LDR);
@@ -2448,7 +2448,7 @@ void rasterizer_main_initialize_shared_shaders(void)
 {
     rasterizer_main_shader_cache *shader_cache = &g_rasterizer_shared_shader_cache;
     // TU2 (12070) adds shared shaders 8 and 9: explicit shader index -2/-3 in rasterizer_draw_dynamic_screen_quad, which
-    // c_gui_bitmap_widget_render asks for to draw a matchmaking lobby's rank badges and player bitmaps.
+    // render_bitmap asks for to draw a matchmaking lobby's rank badges and player bitmaps.
     for (long i = 0; i < k_rasterizer_shared_shader_count; i++) {
         {
             const DWORD *pixel_shader_functions[k_rasterizer_shared_shader_count] = {

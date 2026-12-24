@@ -3,7 +3,7 @@
 
 #include "saved_games/text_stream_types.h"
 
-extern "C" bool online_file_game_api_parser_skip_to_next_section(s_text_stream *stream, const char *prefix);
+extern "C" bool online_file_game_api_parser_read_line(s_text_stream *stream, const char *prefix);
 
 class c_online_file_game_api_parser : public s_text_stream
 {

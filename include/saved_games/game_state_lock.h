@@ -12,7 +12,7 @@ struct s_game_state_shared_lock
 extern "C++" c_synchronized_long g_game_state_lock;
 
 // Load and revert paths set this before callbacks run and clear it
-// before unlocking resources (game_state_unlock_and_resume_render_thread).
+// before unlocking resources (game_state_call_after_save_procs).
 // The announcer stop callback must leave its game-state queue untouched then.
 
 static __forceinline bool game_state_is_locked()

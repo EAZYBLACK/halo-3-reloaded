@@ -41,11 +41,11 @@ bool render_method_submit(long index, class c_render_method const *render_method
 bool set_pixel_and_vertex_shaders(const c_render_method *render_method, e_vertex_type vertex_type, e_transfer_vector_vertex_types transfer_type,
     e_entry_point entry_point);
 
-extern "C" void render_method_submit_set_extern_info(long structure_bsp_index, void *shader_extern_info);
+extern "C" void render_method_submit_data(long structure_bsp_index, void *shader_extern_info);
 
 struct D3DDevice;
 struct s_rasterizer_xenon_memory_entry;
-extern "C" bool render_method_submit_set_dynamic_texture(D3DDevice *device, long sampler, long texture_type);
+extern "C" bool set_extern_texture(D3DDevice *device, long sampler, long texture_type);
 extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_rasterizer_xenon_memory_entry *memory_entry, long index, long sampler);
 
 extern "C" bool render_method_submit_set_shader_state(const c_render_method *render_method, int vertex_type, int transfer_type, int entry_point, bool force);

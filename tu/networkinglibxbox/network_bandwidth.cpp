@@ -37,10 +37,10 @@ void network_bandwidth_update(void)
 {
   bool tracking = false;
   bool restricted = false;
-  if (network_bandwidth_globals.online_network_environment && game_is_in_progress() &&
+  if (network_bandwidth_globals.online_network_environment && game_in_progress() &&
       game_simulation::game_is_distributed() && game_simulation::game_is_server() && !game_is_playback())
     tracking = true;
-  if (!game_in_progress()) {
+  if (!game_in_progress_inline()) {
     restricted = network_bandwidth_globals.in_game;
   } else if (tls_game_globals()->options.game_mode != 3) {
     restricted = true;

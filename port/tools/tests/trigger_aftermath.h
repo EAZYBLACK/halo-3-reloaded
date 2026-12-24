@@ -79,6 +79,6 @@ void normalize3d(...) { std::abort(); }
 void player_effect_start(...) { std::abort(); }
 void player_waypoint_set_action(...) { std::abort(); }
 void ai_handle_stun(...) { std::abort(); }
-void unit_apply_emp_stun(...) { std::abort(); }
+void unit_respond_to_emp(...) { std::abort(); }
 void data_mine_insert_sp_actor_death(...) { std::abort(); }
 } // namespace aftermath

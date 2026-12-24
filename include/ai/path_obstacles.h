@@ -16,9 +16,9 @@ void obstacles_recompute(struct obstacles * list, float margin);
 struct profile_source;
 struct special_movement;
 
-extern "C" void obstacle_profile_initialize(s_obstacle_profile *profile, const real_point3d *position, float radius, long flags,
+extern "C" void obstacle_profile_new(s_obstacle_profile *profile, const real_point3d *position, float radius, long flags,
     profile_source *source, const real_vector3d *direction, long index1, long index2);
-extern "C" void obstacles_add_nearby_discs(long p0, long p1, short p2, bool p3, special_movement *movement, obstacles *obs, obstacles *obs2,
+extern "C" void obstacles_get_discs_in_sphere(long p0, long p1, short p2, bool p3, special_movement *movement, obstacles *obs, obstacles *obs2,
     const real_point3d *point, const real_point3d *actor_position, float radius, const real_vector3d *vect, const real_vector3d *vect2, long p11, long p12);
 
 union real_point2d;

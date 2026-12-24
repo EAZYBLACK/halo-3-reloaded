@@ -147,7 +147,7 @@ void activity(char *out, unsigned long capacity, long *match_seconds)
     out[0] = 0;
     *match_seconds = -1;
     const e_gui_game_mode mode = network_life_cycle_squad_session_get_ui_game_mode();
-    if (game_in_progress() && !game_is_ui_shell()) {
+    if (game_in_progress_inline() && !game_is_ui_shell()) {
         if (game_time_initialized())
             *match_seconds = (long)game_ticks_to_seconds((float)game_time_get());
         const game_options &options = tls_game_globals()->options;
@@ -950,7 +950,7 @@ bool lobby_friends_pointer(float x, float y, bool choose)
     return true;
 }
 
-// The UI render pass (user_interface_render_windows), after the console window's screens: the list, drawn as the
+// The UI render pass (user_interface_render), after the console window's screens: the list, drawn as the
 // window manager draws its widgets.
 extern "C" void lobby_friends_render(long user_index, const rectangle2d *window_bounds, bool is_screenshot)
 {

@@ -18,9 +18,9 @@ class c_chud_point_tracker;
 struct s_directional_damage;
 union real_point2d;
 
-extern "C" float chud_draw_get_string_width(long, const wchar_t *string);
+extern "C" float chud_get_string_width(long, const wchar_t *string);
 extern "C" void chud_draw_get_normalized_screen_point(long user_index, real_point2d *screen_point);
-extern "C" void chud_point_tracker_update_screen_position(c_chud_point_tracker *tracker, float maximum_distance);
+extern "C" void chud_point_tracker_prepare_for_draw(c_chud_point_tracker *tracker, float maximum_distance);
 extern "C" void chud_draw_damage_indicators_and_curvature(s_directional_damage *entries, long user_index);
 
 union real_point3d;

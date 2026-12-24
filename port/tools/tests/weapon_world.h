@@ -288,9 +288,9 @@ real_vector3d up_vector{0,0,1}, *global_up3d = &up_vector;
 #define WEAPONS_UPDATE_TRIGGER_SET_STATE(...) std::abort()
 #define WEAPONS_UPDATE_TRIGGER_SET_STATE_H(...) std::abort()
 #define UNEXPECTED(name) void name(...) { std::fprintf(stderr,"Unexpected %s\n",#name); std::abort(); }
-UNEXPECTED(havok_component_update_phantom_state)
+UNEXPECTED(havok_component_update_phantoms)
 UNEXPECTED(item_detonate)
-UNEXPECTED(unit_cause_self_damage)
+UNEXPECTED(unit_create_reflexive_damage)
 void unit_notify_of_tracking_or_locking(...) {}
 UNEXPECTED(weapons_inl_reload_clear_empty_click_bit)
 UNEXPECTED(player_effect_start)

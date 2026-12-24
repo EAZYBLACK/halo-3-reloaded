@@ -476,7 +476,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_game_and_map_dow
         memset(&settings, 0, sizeof(settings));
         settings.campaign_id = _campaign_id_none;
         settings.map_id = (e_map_id)picked_games->games[progress->game_map_index].map_id;
-        levels_get_map_scenario_path(NONE, settings.map_id, settings.scenario_path, sizeof(settings.scenario_path));
+        levels_get_path(NONE, settings.map_id, settings.scenario_path, sizeof(settings.scenario_path));
         if (settings.scenario_path[0] == 0)
             failed = true;
         else if (!parameters->m_parameters.map.set(&settings))

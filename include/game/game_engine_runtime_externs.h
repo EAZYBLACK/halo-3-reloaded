@@ -29,7 +29,7 @@ struct s_player_waypoint_timers;
 typedef c_map_variant s_game_engine_map_variant_quotas;
 
 extern "C" bool string_list_get_normal_string(long string_list_index, long string_index, c_static_wchar_string<256> *string);
-extern "C" void text_group_get_string(long tag_index, long string_id, c_static_wchar_string_1024 *string);
+extern "C" void string_list_get_interface_string(long tag_index, long string_id, c_static_wchar_string_1024 *string);
 extern "C" void game_results_grant_top_player_achievement(c_game_results *game_results);
 extern "C" void game_engine_set_map_info_name(s_game_engine_map_info *info, const unsigned short *source);
 extern "C" c_game_variant *game_engine_get_current_variant(void);

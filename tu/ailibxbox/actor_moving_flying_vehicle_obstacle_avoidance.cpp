@@ -42,8 +42,8 @@ static __forceinline real_vector3d *obstacle_avoidance_cross_product3d(const rea
     return result;
 }
 
-// @address 0xc9ef0 actor_moving_flying_vehicle_compute_avoidance
-extern "C" bool actor_moving_flying_vehicle_compute_avoidance(long actor_index, long object_index, real_vector3d *desired_vector,
+// @address 0xc9ef0 actor_moving_nondirectional_flying_vector_avoidance
+extern "C" bool actor_moving_nondirectional_flying_vector_avoidance(long actor_index, long object_index, real_vector3d *desired_vector,
     // match: 0xc9ef0: pointer __restrict qualifier prevents alias reload
     const real_vector3d *current_vector, real_vector3d *avoidance_vector, float *__restrict throttle, float *__restrict urgency,
     bool use_object_axes)

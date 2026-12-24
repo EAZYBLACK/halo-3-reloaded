@@ -1,6 +1,6 @@
 // networkinglibxbox/network_webstats.obj: from the records 0x95f68 0x3a7798 0x3a7840 0x3a7850 0x3a7a58 0x3a7ba8 0x3a7ce0 0x3a7e28 0x3a7e88
 // @flags /TP /O2 /Oc
-// @address 0xa5d18 ?network_webstats_update_upload_state@@YAXXZ
+// @address 0xa5d18 ?network_webstats_update@@YAXXZ
 // @address 0x3bdba8 network_webstats_initialize
 // @address 0x3bdc50 network_webstats_dispose
 // @address 0x3bdfb8 ?do_uploading_work@@YAXXZ
@@ -49,7 +49,7 @@ struct s_upload_response
 };
 
 // 0x95f68
-void network_webstats_update_upload_state(void)
+void network_webstats_update(void)
 {
   if (g_webstats_enabled && !update_lsp() && g_webstats_globals.upload_ready != 0) {
     upload_failed(false);

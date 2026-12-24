@@ -25,7 +25,7 @@ extern "C" long geometry_sampling_get_lightmap_probe(const real_point3d *point, 
 struct s_geometry_sample;
 enum e_geometry_sample_result;
 
-extern "C" e_geometry_sample_result geometry_sampling_sample_point_lighting(const real_point3d &point, const real_vector3d &vector, bool test_objects,
+extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &point, const real_vector3d &vector, bool test_objects,
     long ignore_object_index, bool sample_lightprobe, bool sample_diffuse, s_geometry_sample &sample);
 
 extern "C" {

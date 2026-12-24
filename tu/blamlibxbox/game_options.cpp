@@ -493,7 +493,7 @@ extern "C" bool game_variant_decode(c_game_variant *variant, c_bitstream *packet
     decoded.get_active_variant_writeable()->decode(packet);
     if (read_failed())
         return false;
-    game_variant_set_from(variant, &decoded);
+    game_variant_copy_from_unsafe(variant, &decoded);
     return true;
 #else
     bool result = false;
@@ -9834,8 +9834,8 @@ void c_game_variant::recreate_variant_vtable_for_game_engine_index(e_game_engine
     }
 }
 
-// @address 0x1d2780 game_variant_set_from
-extern "C" void game_variant_set_from(c_game_variant *variant, const c_game_variant *source)
+// @address 0x1d2780 game_variant_copy_from_unsafe
+extern "C" void game_variant_copy_from_unsafe(c_game_variant *variant, const c_game_variant *source)
 {
 #if !defined(_XBOX) || defined(__clang__)
     if (variant == source)
@@ -9862,7 +9862,7 @@ void c_game_variant::set_game_engine_index(e_game_engine_type engine_type)
 void c_game_variant::copy_from_and_validate(const c_game_variant *source)
 {
     if (source->get_game_engine_index() >= _game_engine_ctf && source->get_game_engine_index() <= _game_engine_infection)
-        game_variant_set_from(this, source);
+        game_variant_copy_from_unsafe(this, source);
     else
         set_game_engine_index(_game_engine_base_variant);
     bool built_in = get_active_variant()->get_built_in();
@@ -9951,7 +9951,7 @@ extern "C" unsigned __int64 game_variant_compute_unique_id(const c_game_variant 
     if (variant->get_active_variant()->get_built_in())
     {
         c_game_variant copy;
-        game_variant_set_from(&copy, variant);
+        game_variant_copy_from_unsafe(&copy, variant);
         s_saved_game_item_metadata_packed metadata;
         memcpy(&metadata, &copy.get_active_variant()->m_metadata, sizeof(metadata));
         metadata.date = 0;
@@ -9972,7 +9972,7 @@ extern "C" unsigned __int64 game_variant_compute_unique_id(const c_game_variant 
     if (variant->get_active_variant()->get_built_in())
     {
         c_game_variant copy;
-        game_variant_set_from(&copy, variant);
+        game_variant_copy_from_unsafe(&copy, variant);
         memcpy(&metadata, &copy.get_active_variant()->m_metadata, sizeof(metadata));
         metadata.date = 0;
         game_engine_variant_set_metadata(copy.variant_storage, &metadata);

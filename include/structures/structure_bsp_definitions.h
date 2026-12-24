@@ -5,7 +5,7 @@
 
 // Functions defined in tu/blamlibxbox/structure_bsp_definitions.cpp that other units call.
 
-extern "C" bool structure_bsp_get_actor_clusters(long index, unsigned long *bit_vector, long count);
+extern "C" bool ai_get_active_clusters(long index, unsigned long *bit_vector, long count);
 
 struct s_game_cluster_bit_vectors;
 

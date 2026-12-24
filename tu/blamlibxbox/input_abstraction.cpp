@@ -62,16 +62,16 @@ c_gui_screen_widget *input_abstraction_keyboard_screen(e_window_index *window)
 
 static e_kbm_context input_abstraction_keyboard_context(unsigned *weapons, long *unit)
 {
-    if (game_in_progress() && game_is_ui_shell() && g_window_manager.m_active_screens) {
+    if (game_in_progress_inline() && game_is_ui_shell() && g_window_manager.m_active_screens) {
         c_gui_screen_widget *screen = g_window_manager.get_responding_screen_in_window(_controller0, _console_window);
         return screen && screen->get_name() == _main_menu_string_main_menu ? k_kbm_main_menu : k_kbm_menu;
     }
-    if (!game_in_progress() || !tls_player_mapping_globals() ||
+    if (!game_in_progress_inline() || !tls_player_mapping_globals() ||
         !g_window_manager.m_active_screens)
         return k_kbm_menu;
     if (c_gui_screen_widget *screen = input_abstraction_keyboard_screen(0))
         return keyboard_scoreboard(screen) ? k_kbm_scoreboard : k_kbm_menu;
-    if (window_manager_is_controller_input_suppressed(&g_window_manager, _controller0))
+    if (window_manager_controller_input_should_be_suppressed(&g_window_manager, _controller0))
         return k_kbm_menu;
 
     long user = controller_get(_controller0)->user_index;

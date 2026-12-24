@@ -185,7 +185,7 @@ public:
         slot.section->unlock();
         return 0;
     }
-    void unlock_mirror() { internal_unlock_mirror(true); }
+    void unlock_mirror() { unlock_mirror_internal(true); }
     // A readiness hint. The claim rechecks validity under the slot lock.
     bool has_available_mirror() const
     {
@@ -214,7 +214,7 @@ private:
     friend void game_state_call_before_load_procs();
     void uninitialize();
     void *internal_lock_mirror(bool wait);
-    void internal_unlock_mirror(bool clear);
+    void unlock_mirror_internal(bool clear);
     void clear_user_addresses_internal();
     void set_user_addresses_internal(unsigned char *address);
 

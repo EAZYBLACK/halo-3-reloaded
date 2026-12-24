@@ -4,7 +4,7 @@
 #include "memory/bitstream.h"
 #include "game/player_traits.h"
 #include "game/game_engine_group.h"
-// @address 0x27aad0 game_engine_infection_variant_copy
+// @address 0x27aad0 game_engine_infection_variant_set
 // @address 0x27acc0 game_engine_infection_variant_set_from_definition
 // @address 0x277ea0 ?set@c_player_traits@@QAAXPBV1@_N@Z
 // @address 0x277f98 ?set@c_player_traits@@QAAXPBUs_game_engine_player_traits@@_N@Z
@@ -17,7 +17,7 @@
 // @address 0x231fc8 ?write_value_internal@c_bitstream@@QAAXKJ@Z
 // @address 0x276498 ?decode@c_game_engine_base_variant@@UAAXPAVc_bitstream@@@Z
 // @address 0x2782f8 ?decode@c_player_traits@@QAAXPAVc_bitstream@@@Z
-// @address 0x27b9b0 king_get_hill_move_in_seconds
+// @address 0x27b9b0 game_engine_king_variant_get_hill_move_in_seconds
 // @address 0x27b2a8 ?initialize@c_game_engine_king_variant@@UAAXXZ
 // @address 0x276190 ?initialize@c_game_engine_base_variant@@UAAXXZ
 // @address 0x276278 ?encode@c_game_engine_base_variant@@UBAXPAVc_bitstream@@@Z
@@ -28,7 +28,7 @@
 
 #include "game/game_engine_king_settings_types.h"
 
-extern "C" void game_engine_infection_variant_copy(s_infection_variant_storage *target, const s_infection_variant_storage *source)
+extern "C" void game_engine_infection_variant_set(s_infection_variant_storage *target, const s_infection_variant_storage *source)
 {
     ((c_game_engine_base_variant *)target)->set((const c_game_engine_base_variant *)source);
     target->base.m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_game_engine_miscellaneous_option_teams_enabled, false);
@@ -156,7 +156,7 @@ void c_game_engine_king_variant::encode(c_bitstream *packet) const
 }
 
 
-extern "C" int king_get_hill_move_in_seconds(void)
+extern "C" int game_engine_king_variant_get_hill_move_in_seconds(void)
 {
     short seconds;
     switch (g_king_variant->m_moving_hill) {

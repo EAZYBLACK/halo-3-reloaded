@@ -1275,7 +1275,7 @@ bool motor_task_enter_seat_internal(long unit_index, long vehicle_index, short s
             if (unit->unit.actor_index != NONE)
                 actor_handle_seat_exit(unit->unit.actor_index, unit->object.parent_object_index, unit->unit.parent_seat_index);
             if (unit->unit.player_index != NONE)
-                ai_player_handle_seat_enter(unit->unit.player_index, unit->object.parent_object_index, unit->unit.parent_seat_index);
+                ai_player_handle_seat_entry(unit->unit.player_index, unit->object.parent_object_index, unit->unit.parent_seat_index);
             if (unit->unit.player_index != NONE && seat->test_flag(_unit_seat_driver_bit))
                 player_set_facing(unit->unit.player_index, &parent->unit.facing_vector);
             result = true;
@@ -1622,7 +1622,7 @@ bool motor_animation_execute_state_change_settings(long object_index, const s_an
                     motor_animation_update_impulses_on_mode_change(object_index);
                     if (((1 << object_header_get(object_index)->object_type) & 0x1003) != 0) {
                         unsigned short *unit_flags = (unsigned short *)((char *)object + object->unit.animation_storage.offset);
-                        bool acceleration = animation_manager_has_acceleration_overlay(manager);
+                        bool acceleration = animation_manager_current_mode_contains_acceleration_screen(manager);
                         if (acceleration)
                             *unit_flags |= 2;
                         else
@@ -1792,8 +1792,8 @@ extern "C" void motor_animation_exit_seat(long unit_index, long fast, long, long
     motor_enter_seat_unit_reset_seat_acceleration_data(unit_index);
 }
 
-// @address 0x36d4e8 ?motor_animation_exit_seat_reset_velocity@@YAXJJJ_NJPAJ@Z
-void motor_animation_exit_seat_reset_velocity(long object_index, long a, long b, bool c, long d, long *e)
+// @address 0x36d4e8 ?motor_animation_exit_seat_immediate@@YAXJJJ_NJPAJ@Z
+void motor_animation_exit_seat_immediate(long object_index, long a, long b, bool c, long d, long *e)
 {
     real_vector3d velocity, camera_velocity;
     velocity = *global_zero_vector3d;
@@ -1824,7 +1824,7 @@ extern "C" bool motor_animation_try_and_exit_seat(long unit_index, long state, b
         if (seat_index != NONE) {
             action_submit_event(unit_index, 47);
             if (unit->object.object_type == 1) {
-                motor_animation_exit_seat_reset_velocity(unit_index, 0, 0, false, 0, NULL);
+                motor_animation_exit_seat_immediate(unit_index, 0, 0, false, 0, NULL);
                 result = true;
                 if (exited)
                     *exited = true;
@@ -2051,7 +2051,7 @@ void motor_animation_update_analog_blending(long object_index)
             } else {
                 object->unit.animation_throttle = target;
             }
-            animation_manager_update_analog_blending(manager, object_index, &object->unit.animation_throttle, throttle_scale,
+            animation_manager_update_analog_movement_from_throttle(manager, object_index, &object->unit.animation_throttle, throttle_scale,
                 (object->unit.control_flags >> 17 & 1) | g_force_unit_walking);
         }
     }

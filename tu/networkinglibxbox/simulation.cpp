@@ -115,7 +115,7 @@ struct s_world_update_queue;
 
 // @address 0x1201f80 g_simulation_gamestate_entity_data
 // @address 0x1a81c0 ??_H@YAXPAXIHP6APAX0@Z@Z
-// @address 0x90618 ?game_is_in_progress@@YA_NXZ
+// @address 0x90618 ?game_in_progress@@YA_NXZ
 // @address 0x1bd3e8 ?print@?$c_static_string@$0BAE@@@QAAPBDPBDZZ
 // @address 0x3b5610 ?simulation_prepare_to_load_saved_game@@YAXJ@Z
 
@@ -123,7 +123,7 @@ struct s_world_update_queue;
 
 __declspec(thread) s_data_array *g_simulation_gamestate_entity_data;
 
-bool game_is_in_progress(void)
+bool game_in_progress(void)
 {
   bool result = false;
   game_globals_storage *game_globals = tls_game_globals();
@@ -151,7 +151,7 @@ extern "C" bool simulation_is_pending_start(void)
 // @address 0xa80b8 ?simulation_in_progress@@YA_NXZ
 static __forceinline bool game_step_a(void)
 {
-  return game_is_in_progress() && tls_game_globals()->active_structure_bsp_mask != 0;
+  return game_in_progress() && tls_game_globals()->active_structure_bsp_mask != 0;
 }
 static __forceinline bool game_step_b(void)
 {
@@ -678,7 +678,7 @@ void simulation_add_view_to_world(int view_type, const unsigned char *machine_id
 {
     struct { s_simulation_distributed_view *distributed; c_simulation_view *view; } allocation;
     int view_datum_index;
-    view_datum_index = network_shared_memory_new_view(&allocation.view, &allocation.distributed);
+    view_datum_index = network_memory_allocate_simulation_view(&allocation.view, &allocation.distributed);
     if (view_datum_index != -1) {
         c_simulation_view *view = allocation.view;
         view->m_view_type = view_type;
@@ -885,7 +885,7 @@ extern "C" unsigned char simulation_film_read_updates(long maximum_updates, long
   long update_limit = (long)((float)game_time_globals->ticks_per_second * game_time_globals->speed * 0.25f + 0.5f);
   {
     long queued_updates;
-    simulation_world_get_available_updates((c_simulation_world *)g_simulation_globals.world, 0, &queued_updates);
+    simulation_world_time_get_available((c_simulation_world *)g_simulation_globals.world, 0, &queued_updates);
     if (queued_updates == 0 && update_limit < 1)
       update_limit = 1;
   }
@@ -893,7 +893,7 @@ extern "C" unsigned char simulation_film_read_updates(long maximum_updates, long
     update_limit = maximum_updates;
   do {
     long queued_updates;
-    simulation_world_get_available_updates((c_simulation_world *)g_simulation_globals.world, 0, &queued_updates);
+    simulation_world_time_get_available((c_simulation_world *)g_simulation_globals.world, 0, &queued_updates);
     if (queued_updates >= update_limit)
       break;
     long size = g_saved_film_timer_globals.film.get_async_buffer()->get_position();
@@ -918,7 +918,7 @@ extern "C" unsigned char simulation_film_read_updates(long maximum_updates, long
         else
           expected_update_number = world->m_update_queue_next_update_number_to_dequeue;
         if (expected_update_number != -1 && update.update_number != expected_update_number)
-          simulation_world_set_out_of_sync(world, false);
+          simulation_world_go_out_of_sync(world, false);
         else if (world->update_queue_handle_server_update(&update, &metadata))
           handled = true;
         else
@@ -1112,8 +1112,8 @@ static __forceinline float simulation_range_fraction(float value, const s_simula
     return fraction;
 }
 
-// @address 0x3b68d0 simulation_compute_connection_rating
-bool simulation_compute_connection_rating(long index, const s_simulation_connection_statistics *statistics, long *result)
+// @address 0x3b68d0 simulation_format_player_netdebug_data
+bool simulation_format_player_netdebug_data(long index, const s_simulation_connection_statistics *statistics, long *result)
 {
     bool valid = false;
     long maximum_value = g_network_configuration.maximum_value;
@@ -1266,7 +1266,7 @@ extern "C" void simulation_write_snippet_snapshot(bool force)
         if (bytes_written == 0x7e0000 && g_saved_film_work_globals.buffer->flush())
           success = true;
       }
-      game_state_unlock_and_resume_render_thread(0x100);
+      game_state_call_after_save_procs(0x100);
 #if !defined(_XBOX) || defined(__clang__)
       if (!success)
         entry->recorded = false;
@@ -1278,7 +1278,7 @@ extern "C" void simulation_write_snippet_snapshot(bool force)
     }
   } else {
     game_state_lock_and_halt_render_thread(0x100);
-    game_state_unlock_and_resume_render_thread(0x100);
+    game_state_call_after_save_procs(0x100);
   }
 }
 
@@ -1301,12 +1301,12 @@ static __forceinline void simulation_describe_status(char *buffer, long length)
 // @address 0xa6b40 ?simulation_update@@YAXXZ
 void simulation_update(void)
 {
-  if (g_simulation_globals.initialized && g_simulation_globals.aborted && game_is_in_progress()
+  if (g_simulation_globals.initialized && g_simulation_globals.aborted && game_in_progress()
       && tls_game_globals()->options.game_mode == 3)
     main_menu_update_launch_options();
   if (g_simulation_globals.initialized && g_simulation_globals.simulation_deferred)
     g_simulation_globals.simulation_deferred = saved_film_is_update_pending();
-  if (g_simulation_globals.initialized && !g_simulation_globals.aborted && game_is_in_progress()) {
+  if (g_simulation_globals.initialized && !g_simulation_globals.aborted && game_in_progress()) {
     if (g_simulation_globals.fatal_error)
       simulation_abort_immediate(_simulation_abort_reason_fatal_error);
     if (!g_simulation_globals.aborted && !((c_simulation_watcher *)g_simulation_globals.watcher)->maintain_connection())
@@ -1351,7 +1351,7 @@ void simulation_update(void)
           long updates_required = (long)((float)game_time_globals->ticks_per_second * game_time_globals->speed * 0.25f + 0.5f);
           if (updates_required > 0) {
             long update_queue_length;
-            simulation_world_get_available_updates((c_simulation_world *)g_simulation_globals.world, 0, &update_queue_length);
+            simulation_world_time_get_available((c_simulation_world *)g_simulation_globals.world, 0, &update_queue_length);
             if (film_ticks_remaining != 0 && update_queue_length == 0)
               update_failed = true;
           }
@@ -1438,7 +1438,7 @@ void simulation_apply_before_game(const struct simulation_update *update)
         if (!simulation_world_type_is_client(world->m_world_type)) {
             if (!world->m_gamestate_flush_client_skip) {
                 game_state_lock_and_halt_render_thread(0x100);
-                game_state_unlock_and_resume_render_thread(0x100);
+                game_state_call_after_save_procs(0x100);
             }
             world->m_gamestate_flush_client_skip = false;
         }
@@ -1620,7 +1620,7 @@ __forceinline void c_simulation_world::gamestate_flush()
 {
     if (!m_gamestate_flush_client_skip) {
         game_state_lock_and_halt_render_thread(0x100);
-        game_state_unlock_and_resume_render_thread(0x100);
+        game_state_call_after_save_procs(0x100);
     }
     m_gamestate_flush_client_skip = false;
 }
@@ -1628,8 +1628,8 @@ static __forceinline bool simulation_update_flags_test(short flags, long bit)
 {
     return (flags & (1 << bit)) != 0;
 }
-// @address 0xb3e78 simulation_build_game_update
-extern "C" void simulation_build_game_update(bool in_progress, struct simulation_update *update, s_simulation_update_metadata *metadata)
+// @address 0xb3e78 simulation_build_update
+extern "C" void simulation_build_update(bool in_progress, struct simulation_update *update, s_simulation_update_metadata *metadata)
 {
     memset(update, 0, sizeof(struct simulation_update));
     memset(metadata, 0, sizeof(s_simulation_update_metadata));
@@ -1703,7 +1703,7 @@ extern "C" void simulation_build_game_update(bool in_progress, struct simulation
         }
 #endif
         if (determinism_failure)
-            simulation_world_set_out_of_sync(simulation_build_update_get_world(), true);
+            simulation_world_go_out_of_sync(simulation_build_update_get_world(), true);
     }
     simulation_apply_update_to_film(update, metadata);
 }

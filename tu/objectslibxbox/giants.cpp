@@ -170,7 +170,7 @@ extern "C" float giant_get_slider_value(long giant_index)
 {
     float result = 0.0f;
     s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
-    if ((unsigned char)giant_is_animation_state_current(giant_index) != 0 && !flag_test(giant->giant_flags, 2L))
+    if ((unsigned char)giant_waiting_to_buckle_or_buckling(giant_index) != 0 && !flag_test(giant->giant_flags, 2L))
     {
         const c_animation_manager *animation = (const c_animation_manager *)((const char *)giant + giant->object.animation.offset);
         result = animation->get_mixing_board_slider(6)->get_value().export_real();
@@ -249,7 +249,7 @@ bool giant_update(long giant_index)
             {
                 long havok_component_index = giant->object.havok_component_index;
                 if (havok_component_index != -1)
-                    havok_component_update_phantom_state(objects_havok_component_get(havok_component_index), (bool)((giant->object.physics_flags >> 12) & 1));
+                    havok_component_update_phantoms(objects_havok_component_get(havok_component_index), (bool)((giant->object.physics_flags >> 12) & 1));
             }
             s_giant_datum *object = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
             if (giants_control_flag_test(object, 0))
@@ -500,7 +500,7 @@ static __forceinline short giants_game_difficulty_level_get(void)
 extern "C" void giant_update_variant_scale(long object_index)
 {
     s_giant_datum *giant = OBJECT_GET(object_index, s_giant_datum, 0x2000);
-    bool active = (unsigned char)giant_is_animation_state_current(object_index) && giant->buckling_type == 0;
+    bool active = (unsigned char)giant_waiting_to_buckle_or_buckling(object_index) && giant->buckling_type == 0;
     if (!active)
     {
         unsigned long *flags = &giant->giant_flags;
@@ -535,8 +535,8 @@ extern "C" void giant_update_variant_scale(long object_index)
 }
 
 // 0x35fb98: the giant's animation state is its variant's value, else the giant's flag bit 0
-// @address 0x375a78 giant_is_animation_state_current
-extern "C" long giant_is_animation_state_current(long giant_index)
+// @address 0x375a78 giant_waiting_to_buckle_or_buckling
+extern "C" long giant_waiting_to_buckle_or_buckling(long giant_index)
 {
     s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
     // match: 0x375a78: volatile read preserves memory access order

@@ -49,7 +49,7 @@ static __forceinline bool game_state_xenon_header_matches(long file_index)
 {
     unsigned long mismatch_mask;
     bool result = true;
-    if (!game_state_xenon_compare_file_times(
+    if (!file_compare_last_modification_dates(
             &xenon_game_state_globals.files[file_index].header, &mismatch_mask))
     {
 #if !defined(_XBOX) || defined(__clang__)
@@ -144,7 +144,7 @@ extern "C" long game_state_xenon_get_file_version(const char *path)
     long file_index = game_state_xenon_find_file_by_path(path);
     if (file_index != -1 && game_state_xenon_file_index_valid(file_index))
         result = xenon_game_state_globals.files[file_index].header.file_size;
-    else if (cache_files_windows_get_map_status(path) == 2 &&
+    else if (cache_files_get_file_status(path) == 2 &&
         g_cache_files_windows_pending_load.copy_state >= _cache_file_copy_create_destination)
         result = g_cache_files_windows_pending_load.source_file_size;
     return result;
@@ -201,8 +201,8 @@ bool game_state_read_from_file(long file_index)
 #endif
 }
 
-// @address 0x205b80 game_state_xenon_compare_file_times
-bool game_state_xenon_compare_file_times(const s_cache_file_header *snapshot, unsigned long *mismatch_mask)
+// @address 0x205b80 file_compare_last_modification_dates
+bool file_compare_last_modification_dates(const s_cache_file_header *snapshot, unsigned long *mismatch_mask)
 {
     bool all_match = true;
 

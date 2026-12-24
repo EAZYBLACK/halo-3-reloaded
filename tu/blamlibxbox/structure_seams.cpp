@@ -250,9 +250,9 @@ static __forceinline long structure_seams_other_bsp(long first_bsp, long second_
         result = second_bsp;
     return result;
 }
-// @address 0x1c6c18 structure_seams_try_and_get_connected_edge
+// @address 0x1c6c18 structure_seams_connected_edge_get
 // match: 0x1c6c18: pointer __restrict qualifier prevents alias reload
-extern "C" bool structure_seams_try_and_get_connected_edge(long bsp_index, long edge_index, long * __restrict other_bsp_index, long *other_edge_index)
+extern "C" bool structure_seams_connected_edge_get(long bsp_index, long edge_index, long * __restrict other_bsp_index, long *other_edge_index)
 {
     scenario_structure_bsp_reference *references = (scenario_structure_bsp_reference *)((scenario *)global_scenario)->structure_bsps.address;
     structure_bsp *bsp = structure_seams_global_bsp_get(references, bsp_index);

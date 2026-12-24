@@ -565,7 +565,7 @@ extern "C" void network_banhammer_find_cheaters_in_current_session(void)
     {
         const c_network_session_membership *membership = session->get_session_membership();
         long local_peer_index = membership->local_peer_index();
-        unsigned __int64 game_instance = game_is_in_progress() ? tls_game_globals()->options.game_instance : 0;
+        unsigned __int64 game_instance = game_in_progress() ? tls_game_globals()->options.game_instance : 0;
         for (long player_index = membership->get_first_player(); player_index != -1; player_index = membership->get_next_player(player_index))
         {
             const s_network_session_player *player = membership->get_player(player_index);
@@ -699,7 +699,7 @@ static __forceinline long network_banhammer7_simple_get_data(c_http_blf_simple_d
     if (result == 2 && data != 0)
     {
         if (downloader->m_last_attempt_index != downloader->get_retry_count())
-            downloader->m_last_chunk_data = (const t_blf_type *)network_blf_find_chunk_in_file(
+            downloader->m_last_chunk_data = (const t_blf_type *)network_blf_buffer_reader_find_chunk(
                 data, size, chunk_type, major_version, _blf_file_authentication_none, (unsigned long *)&downloader->m_last_data_length);
     }
     else
@@ -908,7 +908,7 @@ void network_banhammer_update_controllers()
                 long chunk_size = size;
                 if (status != _http_download_status_failed_file_not_found && status == _http_download_status_succeeded)
                 {
-                    s_banhammer_ban_chunk *ban_chunk = (s_banhammer_ban_chunk *)network_blf_find_chunk_in_file(
+                    s_banhammer_ban_chunk *ban_chunk = (s_banhammer_ban_chunk *)network_blf_buffer_reader_find_chunk(
                         chunk_data, chunk_size, 0x66756268, 1, _blf_file_authentication_none, 0);
                     if (ban_chunk != 0)
                     {
@@ -933,7 +933,7 @@ void network_banhammer_update_controllers()
                         }
                     }
 
-                    s_banhammer_ban_upload *ban_upload = (s_banhammer_ban_upload *)network_blf_find_chunk_in_file(
+                    s_banhammer_ban_upload *ban_upload = (s_banhammer_ban_upload *)network_blf_buffer_reader_find_chunk(
                         chunk_data, chunk_size, 0x66757064, 3, _blf_file_authentication_none, 0);
                     if (ban_upload != 0)
                     {
@@ -965,7 +965,7 @@ void network_banhammer_update_controllers()
                             user_interface_controller_update_network_properties((e_controller_index)controller_index);
                     }
 
-                    s_banhammer_file_chunk *file_chunk = (s_banhammer_file_chunk *)network_blf_find_chunk_in_file(
+                    s_banhammer_file_chunk *file_chunk = (s_banhammer_file_chunk *)network_blf_buffer_reader_find_chunk(
                         chunk_data, chunk_size, 0x66696c71, 1, _blf_file_authentication_none, 0);
                     if (file_chunk != 0)
                     {
@@ -983,7 +983,7 @@ void network_banhammer_update_controllers()
                                 memset(&description, 0, sizeof(description));
                                 description.overwrite_if_needed = false;
                                 description.task_owner = controller_data->xuid;
-                                saved_game_files_initialize_metadata(&description.metadata, -1, entry->file_type, entry->display_name,
+                                saved_game_item_metadata_initialize(&description.metadata, -1, entry->file_type, entry->display_name,
                                     empty_description, entry->server_id, entry->file_size);
                                 description.metadata.campaign_id = entry->campaign_id;
                                 description.metadata.map_id = entry->map_id;
@@ -1175,7 +1175,7 @@ void network_banhammer_update_machine(void)
    if (status==4 || status==2) {
     unsigned long ban_flags=0,ban_types=0;
     if (status!=4 && status==2) {
-     s_banhammer_ban_chunk *chunk=(s_banhammer_ban_chunk *)network_blf_find_chunk_in_file(data,size,0x66756268,1,_blf_file_authentication_none,0);
+     s_banhammer_ban_chunk *chunk=(s_banhammer_ban_chunk *)network_blf_buffer_reader_find_chunk(data,size,0x66756268,1,_blf_file_authentication_none,0);
      if (chunk && chunk->ban_count>=0 && (unsigned long)chunk->ban_count<=32) {
       __int64 now=0; _time64(&now);
       for (long i=0;i<chunk->ban_count;++i) {
@@ -1190,7 +1190,7 @@ void network_banhammer_update_machine(void)
        }
       }
      }
-     s_network_quality_statistics *stats=(s_network_quality_statistics *)network_blf_find_chunk_in_file(data,size,0x66756e73,1,_blf_file_authentication_none,0);
+     s_network_quality_statistics *stats=(s_network_quality_statistics *)network_blf_buffer_reader_find_chunk(data,size,0x66756e73,1,_blf_file_authentication_none,0);
      if (stats) {
       c_network_observer *observer=0; network_banhammer_life_cycle_get_observer(&observer);
       if (!observer->m_quality_statistics_valid) {
@@ -1268,7 +1268,7 @@ static long network_banhammer_get_map_manifest(
     if (result == 2 && data != 0)
     {
         if (downloader->m_last_attempt_index != downloader->get_retry_count())
-            downloader->m_last_chunk_data = (const s_map_file_manifest *)network_blf_find_chunk_in_file(data, size,
+            downloader->m_last_chunk_data = (const s_map_file_manifest *)network_blf_buffer_reader_find_chunk(data, size,
                 0x6d61706d, 1, _blf_file_authentication_none, (unsigned long *)&downloader->m_last_data_length);
     }
     else

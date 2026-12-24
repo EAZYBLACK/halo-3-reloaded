@@ -6,7 +6,7 @@
 class c_gui_file_share_slots_datasource;
 template<long k_maximum_count> class c_static_wchar_string;
 
-extern "C" bool gui_start_menu_hq_service_record_file_share_is_owner(void *screen);
+extern "C" bool gui_start_menu_hq_service_record_file_share_file_share_is_owned_by_current_user(void *screen);
 bool parse_xml_quota_used(void *context, wchar_t *buffer, long buffer_length);
 bool parse_xml_quota_total(void *context, wchar_t *buffer, long buffer_length);
 bool parse_xml_quota_remaining(void *context, wchar_t *buffer, long buffer_length);

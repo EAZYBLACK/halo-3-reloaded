@@ -14,7 +14,7 @@ void simulation_dispose();
 void simulation_initialize_for_new_map(void);
 void simulation_initialize_for_saved_game(long flags);
 void simulation_dispose_from_old_map();
-bool game_is_in_progress(void);
+bool game_in_progress(void);
 bool simulation_aborted();
 bool simulation_in_progress(void);
 void simulation_destroy_update(simulation_update *update);
@@ -48,11 +48,11 @@ struct s_simulation_connection_statistics;
 
 void simulation_prepare_to_load_saved_game(long);
 bool simulation_film_start_recording();
-extern "C" bool simulation_compute_connection_rating(long index, const s_simulation_connection_statistics *statistics, long *result);
+extern "C" bool simulation_format_player_netdebug_data(long index, const s_simulation_connection_statistics *statistics, long *result);
 bool simulation_film_retrieve_updates(const simulation_update *update, s_simulation_update_metadata *);
 
 extern "C" bool g_simulation_authority_enabled;
 
 struct s_simulation_distributed_view;
-extern "C" long network_shared_memory_new_view(c_simulation_view **, s_simulation_distributed_view **);
+extern "C" long network_memory_allocate_simulation_view(c_simulation_view **, s_simulation_distributed_view **);
 #endif // SIMULATION_SIMULATION_H

@@ -107,9 +107,9 @@ static bool check_rules(int engine, int span)
     CHECK(!memcmp(disk.engine_data, source.variant_storage + 8, span - 4));
     for (int i = span - 4; i < 604; ++i)
         CHECK(!disk.engine_data[i]);
-    game_variant_set_from(&decoded, &source);
+    game_variant_copy_from_unsafe(&decoded, &source);
     CHECK(source.is_equal_to(&decoded) && decoded.variant_storage[0] == 0x53);
-    game_variant_set_from(&decoded, &decoded);
+    game_variant_copy_from_unsafe(&decoded, &decoded);
     CHECK(source.is_equal_to(&decoded));
     c_game_variant *copies[] = { &source, &decoded };
     for (auto variant : copies) {
@@ -135,7 +135,7 @@ static bool check_rules(int engine, int span)
     CHECK(game_variant_decode_blf(payload, sizeof(disk), false, &decoded));
     CHECK(decoded.m_checksum == 0x12345678 && decoded.flags == 1 && decoded.variant_storage[0] == 0x53);
     c_game_variant legacy;
-    game_variant_set_from(&legacy, &decoded);
+    game_variant_copy_from_unsafe(&legacy, &decoded);
     memset(legacy.variant_storage, 0x61, 8);
     CHECK(game_variant_decode_blf((const char *)&legacy, sizeof(legacy), false, &decoded));
     CHECK(legacy.is_equal_to(&decoded) && decoded.variant_storage[0] == 0x53);
@@ -175,7 +175,7 @@ static bool check_rules(int engine, int span)
     CHECK(!decoded.get_active_variant()->get_built_in());
     if (engine == _game_engine_slayer)
         CHECK(decoded.get_slayer_variant_writeable()->m_score_to_win == 25);
-    game_variant_set_from(&legacy, &decoded);
+    game_variant_copy_from_unsafe(&legacy, &decoded);
     decoded.flags ^= 1;
     CHECK(!legacy.is_equal_to(&decoded));
     disk.engine_type = k_game_engine_type_count;

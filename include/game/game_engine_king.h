@@ -6,7 +6,7 @@
 
 extern "C" {
 // Legacy call signature retained with the koth-traits owner.
-short king_get_hill_move_in_seconds(c_game_engine_king_variant *variant);
+short game_engine_king_variant_get_hill_move_in_seconds(c_game_engine_king_variant *variant);
 }
 
 class c_king_engine : public c_game_engine {

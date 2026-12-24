@@ -139,12 +139,12 @@ private:
 
 class c_saved_film;
 
-extern "C" bool saved_film_encode_game_state(long zone_set_index, const void *data, long data_size);
+extern "C" bool saved_film_write_game_state_from_buffer(long zone_set_index, const void *data, long data_size);
 
 extern "C" {
 bool saved_film_try_and_get_update_header(long *output);
 unsigned char saved_film_try_and_get_verified_game_state(c_saved_film *, long *, void *, long, long *, long *);
-bool saved_film_update_storage_bytes(c_saved_film *film, const void *data, long size);
+bool saved_film_write_data(c_saved_film *film, const void *data, long size);
 bool saved_film_initialize_from_file(c_saved_film *film, const char *file_path, long controller_index, bool ignore_version);
 bool saved_film_initialize_from_name(long controller_index, const char *name);
 bool saved_film_try_and_get_game_state(void);
@@ -191,7 +191,7 @@ private:
     friend bool saved_film_load_game_state(long index);
     friend bool saved_film_try_and_get_update_header(long *output);
     friend unsigned char saved_film_try_and_get_verified_game_state(c_saved_film *, long *, void *, long, long *, long *);
-    friend bool saved_film_update_storage_bytes(c_saved_film *film, const void *data, long size);
+    friend bool saved_film_write_data(c_saved_film *film, const void *data, long size);
     friend bool saved_film_initialize_from_file(c_saved_film *film, const char *file_path, long controller_index, bool ignore_version);
     friend bool saved_film_initialize_from_name(long controller_index, const char *name);
 #ifdef HALO3_64BIT
@@ -203,7 +203,7 @@ private:
     friend void saved_film_update_recording(const simulation_update *update);
     friend void saved_film_close(void);
     friend void saved_film_encode_screenshot_header(char *, long, e_controller_index, long, const wchar_t *, const wchar_t *, __int64, long, const void *); // TU2
-    friend bool saved_film_encode_game_state(long, const void *, long);
+    friend bool saved_film_write_game_state_from_buffer(long, const void *, long);
     bool write_game_state_internal(long zone_set_index, void *buffer, long size);
 #ifdef HALO3_64BIT
     bool restore_variant_vtable();

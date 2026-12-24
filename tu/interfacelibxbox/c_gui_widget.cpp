@@ -285,7 +285,7 @@ void c_saved_film_load_in_progress_screen_message::apply_initial_state(c_gui_scr
     if (!m_blocking)
         in_progress_screen->m_responds_to_controller_events = false;
     in_progress_screen->m_loaded_manually = m_loaded_manually;
-    gui_widget_set_alternate_state(screen, m_alternate_state);
+    gui_widget_set_use_alternate_ambient_state(screen, m_alternate_state);
 }
 
 static __forceinline void c_gui_widget_offset_real_rectangle2d(real_rectangle2d *rectangle, float dx, float dy)
@@ -426,7 +426,7 @@ e_controller_index c_gui_widget::get_any_responding_controller() const
 // 0x489b58
 long c_gui_widget::get_element_handle()
 {
-    c_gui_widget *list_item = gui_widget_get_parent_list_item_widget(this);
+    c_gui_widget *list_item = gui_widget_get_parent_list_item(this);
     if (list_item != 0)
         return list_item->get_element_handle();
     return -1;
@@ -435,7 +435,7 @@ long c_gui_widget::get_element_handle()
 // 0x489ba8
 long c_gui_widget::get_datasource_index()
 {
-    c_gui_widget *list = gui_widget_get_parent_list_widget(this);
+    c_gui_widget *list = gui_widget_get_parent_list(this);
     if (list != 0)
         return list->get_datasource_index();
     return -1;
@@ -576,7 +576,7 @@ c_gui_text_widget *c_gui_widget::create_and_add_child_text_widget(const s_text_w
     c_gui_text_widget *text_widget = create_text_widget(&text_widget_definition);
     if (text_widget)
     {
-        gui_widget_append_child(this, text_widget);
+        gui_widget_add_child_widget(this, text_widget);
         text_widget->initialize(text_widget_block);
     }
     return text_widget;
@@ -679,7 +679,7 @@ c_gui_bitmap_widget *c_gui_widget::create_and_add_child_bitmap_widget(const s_bi
     c_gui_bitmap_widget *bitmap_widget = create_bitmap_widget(&bitmap_widget_definition);
     if (bitmap_widget)
     {
-        gui_widget_append_child(this, bitmap_widget);
+        gui_widget_add_child_widget(this, bitmap_widget);
         bitmap_widget->initialize(bitmap_widget_block);
     }
     return bitmap_widget;
@@ -690,7 +690,7 @@ extern "C" c_gui_widget *gui_widget_create_and_add_child_list_widget(c_gui_widge
 {
     c_gui_widget *child = parent->create_list_widget((const s_list_widget_block *)source);
     if (child) {
-        gui_widget_append_child(parent, child);
+        gui_widget_add_child_widget(parent, child);
         ((c_gui_bitmap_widget *)child)->initialize((const s_bitmap_widget_block *)source);
     }
     return child;
@@ -735,7 +735,7 @@ void c_gui_widget::create_and_add_child_list_item_widgets(const s_tag_block *lis
             if (!list_item_widget)
                 break;
 
-            gui_widget_append_child(this, list_item_widget);
+            gui_widget_add_child_widget(this, list_item_widget);
             list_item_widget->m_list_item_index = list_item_index;
             list_item_widget->initialize(list_item_block);
             list_item_widget->create_and_add_children_from_skin_definition(gui_skin,
@@ -792,7 +792,7 @@ void c_gui_widget::update_animation(unsigned long current_milliseconds)
 // 0x48a6d8 ?get_ambient_state@c_gui_widget@@MAA?AW4e_animation_state@@XZ
 e_animation_state c_gui_widget::get_ambient_state()
 {
-    c_gui_list_widget *list = gui_widget_get_parent_list_widget(this);
+    c_gui_list_widget *list = gui_widget_get_parent_list(this);
     if (list != 0 && list->m_submenu_owner_list_item != 0) {
         int state = (within_focus_chain() == 0) + 28;
         if (state != -1)
@@ -801,7 +801,7 @@ e_animation_state c_gui_widget::get_ambient_state()
 
     bool selected = within_focus_chain();
     if (!selected && m_type != _gui_list_widget && list != 0 && (bool)(_rotl(list->m_definition.flags, 26) & 1)) {
-        c_gui_widget *list_item = m_type == _gui_list_item_widget ? this : (c_gui_widget *)gui_widget_get_parent_list_item_widget(this);
+        c_gui_widget *list_item = m_type == _gui_list_item_widget ? this : (c_gui_widget *)gui_widget_get_parent_list_item(this);
         if (list_item != 0) {
             long focused = list->m_focused_item_index;
             long scroll = list->m_scroll_position;
@@ -846,7 +846,7 @@ void c_gui_widget::animate(unsigned long current_milliseconds)
                 unsigned long start_time = get_animation_state_timer(animation_state);
                 const s_widget_animation_definition *animation_definition = get_widget_animation_definition(animation_state);
                 bool finished = false;
-                gui_widget_apply_animation_state(this, animation_state, start_time, current_milliseconds, animation_definition,
+                gui_widget_calculate_animation_transform(this, animation_state, start_time, current_milliseconds, animation_definition,
                     &m_animated_state, &aspect_ratio_scale, false, false, &finished);
                 ambient_animated = true;
                 if (finished)
@@ -891,7 +891,7 @@ void c_gui_widget::animate(unsigned long current_milliseconds)
                 unsigned long start_time = get_animation_state_timer(animation_state);
                 const s_widget_animation_definition *animation_definition = get_widget_animation_definition(animation_state);
                 bool finished = false;
-                gui_widget_apply_animation_state(this, animation_state, start_time, current_milliseconds, animation_definition,
+                gui_widget_calculate_animation_transform(this, animation_state, start_time, current_milliseconds, animation_definition,
                     &m_animated_state, &aspect_ratio_scale, false, ambient_animated, &finished);
                 focus_animated = true;
                 bool done = finished;
@@ -927,7 +927,7 @@ void c_gui_widget::animate(unsigned long current_milliseconds)
             m_animated_state = saved_state;
         if (!m_animated_state.timer_ambient_start)
             m_animated_state.timer_ambient_start = current_milliseconds;
-        gui_widget_apply_animation_state(this, ambient_state, start_time, current_milliseconds, animation_definition, &m_animated_state,
+        gui_widget_calculate_animation_transform(this, ambient_state, start_time, current_milliseconds, animation_definition, &m_animated_state,
             &aspect_ratio_scale, false, ambient_animated, &finished);
         m_animated_state.animation_state_flags |= 1ui64 << ambient_state;
     }
@@ -1006,7 +1006,7 @@ extern "C" void gui_widget_render_data(long user_index, const s_gui_widget_rende
             user_interface_text_render((const s_user_interface_text_render_data *)render_data, window_bounds);
             break;
         case _gui_bitmap_widget:
-            c_gui_bitmap_widget_render(static_cast<const s_gui_bitmap_widget_render_data *>(render_data), window_bounds);
+            render_bitmap(static_cast<const s_gui_bitmap_widget_render_data *>(render_data), window_bounds);
             break;
         case _gui_model_widget: {
             const s_gui_model_widget_render_data *model_render_data = static_cast<const s_gui_model_widget_render_data *>(render_data);
@@ -1020,7 +1020,7 @@ extern "C" void gui_widget_render_data(long user_index, const s_gui_widget_rende
             bitmap_render_data.texture_offset.x = 0.0f;
             bitmap_render_data.frame_buffer_blend_function = 3;
             bitmap_render_data.explicit_shader_index = -1;
-            c_gui_bitmap_widget_render(&bitmap_render_data, window_bounds);
+            render_bitmap(&bitmap_render_data, window_bounds);
             break;
         }
         }
@@ -1127,8 +1127,8 @@ c_gui_screen_widget *c_gui_widget::get_parent_screen()
     return m_type == _gui_screen_widget ? (c_gui_screen_widget *)this : (c_gui_screen_widget *)widget;
 }
 
-// @address 0x4a28b0 gui_widget_get_parent_group_widget
-extern "C" c_gui_widget *gui_widget_get_parent_group_widget(c_gui_widget *widget)
+// @address 0x4a28b0 gui_widget_get_parent_group
+extern "C" c_gui_widget *gui_widget_get_parent_group(c_gui_widget *widget)
 {
     c_gui_widget *ancestor;
     for (ancestor = widget->get_parent(); ancestor; ancestor = ancestor->get_parent()) {
@@ -1140,8 +1140,8 @@ extern "C" c_gui_widget *gui_widget_get_parent_group_widget(c_gui_widget *widget
     return ancestor;
 }
 
-// @address 0x4a2918 gui_widget_get_parent_list_widget
-extern "C" c_gui_list_widget *gui_widget_get_parent_list_widget(c_gui_widget *widget)
+// @address 0x4a2918 gui_widget_get_parent_list
+extern "C" c_gui_list_widget *gui_widget_get_parent_list(c_gui_widget *widget)
 {
     c_gui_widget *ancestor;
 
@@ -1154,8 +1154,8 @@ extern "C" c_gui_list_widget *gui_widget_get_parent_list_widget(c_gui_widget *wi
     return (c_gui_list_widget *)ancestor;
 }
 
-// @address 0x4a2980 gui_widget_get_parent_list_item_widget
-extern "C" c_gui_list_item_widget *gui_widget_get_parent_list_item_widget(c_gui_widget *widget)
+// @address 0x4a2980 gui_widget_get_parent_list_item
+extern "C" c_gui_list_item_widget *gui_widget_get_parent_list_item(c_gui_widget *widget)
 {
     c_gui_widget *ancestor;
 
@@ -1245,8 +1245,8 @@ bool c_gui_widget::handle_alt_tab(const c_controller_input_message *message)
     return 0;
 }
 
-// @address 0x4a2da0 gui_widget_append_child
-extern "C" void gui_widget_append_child(c_gui_widget *parent, c_gui_widget *child)
+// @address 0x4a2da0 gui_widget_add_child_widget
+extern "C" void gui_widget_add_child_widget(c_gui_widget *parent, c_gui_widget *child)
 {
     if (parent->get_children()) {
         c_gui_widget *last = parent->get_children();
@@ -1262,8 +1262,8 @@ extern "C" void gui_widget_append_child(c_gui_widget *parent, c_gui_widget *chil
 
 // match: 0x4a2e40: optimize("s") keeps the 0x70 manual-save frame (default emits __savegprlr + 0x80 frame)
 #pragma optimize("s", on)
-// @address 0x4a2e40 gui_widget_remove_child
-extern "C" void gui_widget_remove_child(c_gui_widget *parent, c_gui_widget *child)
+// @address 0x4a2e40 gui_widget_remove_child_widget
+extern "C" void gui_widget_remove_child_widget(c_gui_widget *parent, c_gui_widget *child)
 {
     c_gui_widget *previous = child->get_previous();
     c_gui_widget *next = child->get_next();
@@ -1316,17 +1316,17 @@ bool c_gui_widget::within_focus_chain()
     if (screen_widget != 0 && !((c_gui_screen_widget *)screen_widget)->m_suppress_focus) {
         c_gui_widget *focused = ((c_gui_screen_widget *)screen_widget)->m_focused_widget;
         if (focused != 0) {
-            if (m_type != _gui_list_item_widget && gui_widget_get_parent_list_item_widget(this) != 0)
-                result = gui_widget_is_descendant_or_self(focused, (c_gui_widget *)gui_widget_get_parent_list_item_widget(this));
+            if (m_type != _gui_list_item_widget && gui_widget_get_parent_list_item(this) != 0)
+                result = gui_widget_leaf_node_of_widget(focused, (c_gui_widget *)gui_widget_get_parent_list_item(this));
             else
-                result = gui_widget_is_descendant_or_self(focused, this);
+                result = gui_widget_leaf_node_of_widget(focused, this);
         }
     }
     return result;
 }
 
-// @address 0x4a3078 gui_widget_is_descendant_or_self
-extern "C" bool gui_widget_is_descendant_or_self(c_gui_widget *object, c_gui_widget *target)
+// @address 0x4a3078 gui_widget_leaf_node_of_widget
+extern "C" bool gui_widget_leaf_node_of_widget(c_gui_widget *object, c_gui_widget *target)
 {
     bool result;
     if (target == object) {
@@ -1381,8 +1381,8 @@ c_gui_widget *c_gui_widget::get_child_widget(e_gui_widget_type type, long name)
     return result;
 }
 
-// @address 0x4a32a8 gui_widget_get_previous_sibling_of_type
-extern "C" c_gui_widget *gui_widget_get_previous_sibling_of_type(c_gui_widget *widget, e_gui_widget_type type)
+// @address 0x4a32a8 gui_widget_get_previous_widget_of_type
+extern "C" c_gui_widget *gui_widget_get_previous_widget_of_type(c_gui_widget *widget, e_gui_widget_type type)
 {
     c_gui_widget *previous = widget->get_previous();
     while (previous != 0 && previous->m_type != type)
@@ -1390,8 +1390,8 @@ extern "C" c_gui_widget *gui_widget_get_previous_sibling_of_type(c_gui_widget *w
     return previous;
 }
 
-// @address 0x4a3300 gui_widget_get_next_sibling_of_type
-extern "C" c_gui_widget *gui_widget_get_next_sibling_of_type(c_gui_widget *widget, e_gui_widget_type type)
+// @address 0x4a3300 gui_widget_get_next_widget_of_type
+extern "C" c_gui_widget *gui_widget_get_next_widget_of_type(c_gui_widget *widget, e_gui_widget_type type)
 {
     c_gui_widget *next;
 
@@ -1402,10 +1402,10 @@ extern "C" c_gui_widget *gui_widget_get_next_sibling_of_type(c_gui_widget *widge
     return next;
 }
 
-// @address 0x4a3358 gui_widget_get_previous_list_item
-extern "C" c_gui_widget *gui_widget_get_previous_list_item(c_gui_widget *widget, bool require_valid)
+// @address 0x4a3358 gui_widget_get_previous_list_item_widget
+extern "C" c_gui_widget *gui_widget_get_previous_list_item_widget(c_gui_widget *widget, bool require_valid)
 {
-    c_gui_widget *result = gui_widget_get_previous_sibling_of_type(widget, _gui_list_item_widget);
+    c_gui_widget *result = gui_widget_get_previous_widget_of_type(widget, _gui_list_item_widget);
     if (result) {
         if (!require_valid)
             return result;
@@ -1415,10 +1415,10 @@ extern "C" c_gui_widget *gui_widget_get_previous_list_item(c_gui_widget *widget,
     return result;
 }
 
-// @address 0x4a33c8 gui_widget_get_next_list_item
-extern "C" c_gui_widget *gui_widget_get_next_list_item(c_gui_widget *widget, bool require_valid)
+// @address 0x4a33c8 gui_widget_get_next_list_item_widget
+extern "C" c_gui_widget *gui_widget_get_next_list_item_widget(c_gui_widget *widget, bool require_valid)
 {
-    c_gui_widget *result = gui_widget_get_next_sibling_of_type(widget, _gui_list_item_widget);
+    c_gui_widget *result = gui_widget_get_next_widget_of_type(widget, _gui_list_item_widget);
     if (result) {
         if (!require_valid)
             return result;
@@ -1428,12 +1428,12 @@ extern "C" c_gui_widget *gui_widget_get_next_list_item(c_gui_widget *widget, boo
     return result;
 }
 
-// @address 0x4a3438 gui_widget_set_alternate_state
-extern "C" void gui_widget_set_alternate_state(c_gui_widget *widget, unsigned char value)
+// @address 0x4a3438 gui_widget_set_use_alternate_ambient_state
+extern "C" void gui_widget_set_use_alternate_ambient_state(c_gui_widget *widget, unsigned char value)
 {
     widget->m_use_alternate_ambient_state = value;
     for (c_gui_widget *child = widget->get_children(); child != 0; child = child->get_next())
-        gui_widget_set_alternate_state(child, value);
+        gui_widget_set_use_alternate_ambient_state(child, value);
 }
 
 // @address 0x4a3a70 ?get_animation_state_timer@c_gui_widget@@AAAKW4e_animation_state@@@Z
@@ -1887,13 +1887,13 @@ extern "C" void robust_pointer_set_value(c_robust_pointer<c_gui_widget> *pointer
     c_gui_widget_robust_pointer_store(pointer, value);
 }
 
-// @address 0x4fceb8 gui_list_widget_find_item_by_element_handle
-extern "C" c_gui_widget *gui_list_widget_find_item_by_element_handle(c_gui_widget *list_widget, long index)
+// @address 0x4fceb8 gui_list_widget_try_and_get_child_list_item_widget_by_element_handle
+extern "C" c_gui_widget *gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(c_gui_widget *list_widget, long index)
 {
     c_gui_widget *result = 0;
     if (index != -1) {
-        for (c_gui_widget *current = gui_widget_find_child_by_name(list_widget,
-            _gui_list_item_widget); current; current = gui_widget_get_next_list_item(current, true)) {
+        for (c_gui_widget *current = gui_widget_get_first_child_widget_by_type(list_widget,
+            _gui_list_item_widget); current; current = gui_widget_get_next_list_item_widget(current, true)) {
             if (current->get_element_handle() == index) {
                 result = current;
                 break;
@@ -2028,8 +2028,8 @@ static __forceinline bool c_gui_widget_verify_animation_period(long period)
 }
 
 
-// @address 0x4a34a8 gui_widget_apply_animation_state
-extern "C" void gui_widget_apply_animation_state(c_gui_widget *widget, e_animation_state animation_state, unsigned long start_time,
+// @address 0x4a34a8 gui_widget_calculate_animation_transform
+extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e_animation_state animation_state, unsigned long start_time,
     unsigned long current_milliseconds,
     const s_widget_animation_definition *animation_definition, s_animation_transform *transform, real_vector2d *aspect_ratio_scale,
     bool initialize, bool combine_states, bool *finished)

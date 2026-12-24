@@ -444,7 +444,7 @@ void equipment_update(long equipment_index, long unit_index)
 
 static __forceinline void havok_component_wake_all_bodies_in_phantoms(c_havok_component *component)
 {
-    for (long body_index = 0; body_index < component->get_body_in_phantom_count(); body_index++)
+    for (long body_index = 0; body_index < component->get_bodies_in_phantoms_count(); body_index++)
     {
         long object_index = (*component->m_bodies_in_phantom)[body_index].object_index;
         if (object_index != -1)
@@ -520,7 +520,7 @@ bool equipment_update(long equipment_index)
             object_set_at_rest(equipment_index, false);
         if (equipment->last_use_time == -1 || age >= duration_ticks)
         {
-            havok_component_update_phantom_state(component, true);
+            havok_component_update_phantoms(component, true);
             phantoms_updated = true;
         }
     }
@@ -582,7 +582,7 @@ bool equipment_update(long equipment_index)
                     if (equipment->item.object.havok_component_index != -1)
                     {
                         c_havok_component *component = havok_component_get(equipment->item.object.havok_component_index);
-                        for (long body_index = 0; body_index < component->get_body_in_phantom_count(); body_index++)
+                        for (long body_index = 0; body_index < component->get_bodies_in_phantoms_count(); body_index++)
                         {
                             long object_index = (*component->m_bodies_in_phantom)[body_index].object_index;
                             if (object_index != -1 && object_index != equipment_index)
@@ -612,7 +612,7 @@ bool equipment_update(long equipment_index)
                                 object_get_center_of_mass(equipment_index, &center);
                                 long effect_storage;
                                 c_tag_index *effect = new (&effect_storage) c_tag_index(mine->explosion_effect.index);
-                                effect_new_unattached_from_point(*effect, &center, global_up3d, global_up3d, 1, 1, NULL, &equipment->item.object.location);
+                                effect_new_from_point_vector(*effect, &center, global_up3d, global_up3d, 1, 1, NULL, &equipment->item.object.location);
                             }
                             if (mine->explosion_damage_effect.index != -1)
                             {
@@ -671,7 +671,7 @@ bool equipment_update(long equipment_index)
                 if (game_is_predicted() || equipment->item.object.havok_component_index == -1)
                     break;
                 c_havok_component *component = havok_component_get(equipment->item.object.havok_component_index);
-                for (long body_index = 0; body_index < component->get_body_in_phantom_count(); body_index++)
+                for (long body_index = 0; body_index < component->get_bodies_in_phantoms_count(); body_index++)
                 {
                     long object_index = (*component->m_bodies_in_phantom)[body_index].object_index;
                     if (object_index != -1 && object_index != equipment_index)

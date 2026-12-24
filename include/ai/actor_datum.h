@@ -282,7 +282,7 @@ struct actor_datum {
     long last_damage_vocalization_time;
     short most_recent_interest;
     actor_dialogue_entry recent_interest_objects[4];
-    long current_interest_object_index;                    // actor_handle_deleted_object_directions clears this pair
+    long current_interest_object_index;                    // actor_looking_flush_deleted_object clears this pair
     float current_interest_object_interest;
     long postcombat_flags;
     c_sector_ref last_valid_sector;

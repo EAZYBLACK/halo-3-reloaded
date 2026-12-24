@@ -209,6 +209,6 @@ typedef char game_variant_off_base_variant_flags[(offsetof(c_game_variant, base_
 typedef char game_variant_off_team_scoring_method[(offsetof(c_game_variant, team_scoring_method) == 0x1ae) ? 1 : -1];
 #endif
 
-extern "C" void game_variant_set_from(c_game_variant *variant, const c_game_variant *source);
+extern "C" void game_variant_copy_from_unsafe(c_game_variant *variant, const c_game_variant *source);
 
 #endif // GAME_GAME_VARIANT_H

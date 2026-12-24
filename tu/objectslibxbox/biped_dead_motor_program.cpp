@@ -425,7 +425,7 @@ void biped_update_out_of_map_status(long biped_index)
             real_point3d center_of_mass;
             real_point3d fixed_position;
             component->get_rigid_body_center_of_mass(rigid_body_index, &center_of_mass);
-            if (!havok_try_and_get_sphere_fixed_position(g_havok_constants.minimum_radius, radius, _havok_group_ragdoll_biped, 1, biped_index,
+            if (!calculate_sphere_fixed_position(g_havok_constants.minimum_radius, radius, _havok_group_ragdoll_biped, 1, biped_index,
                     &center_of_mass, 0, -1, &fixed_position, false))
             {
                 biped->biped.m_flags.set(_biped_out_of_map, true);
@@ -571,7 +571,7 @@ void biped_relaxation_pose_update_scale(long biped_index)
     s_biped_dead_holder *relaxation = (s_biped_dead_holder *)object_header_block_get(biped, &biped->unit.motor_state);
     if ((unsigned char)relaxation->pose != 0xff && biped->object.havok_component_index != NONE) {
         c_havok_component *component = havok_component_get(biped->object.havok_component_index);
-        if (havok_component_has_active_entity(component) && component->is_physics_model_havok_component()) {
+        if (havok_component_is_active(component) && component->is_physics_model_havok_component()) {
             float scale = 0.0f;
             {
                 real_vector3d linear_velocity;
@@ -682,7 +682,7 @@ void biped_keyframe_ragdoll_motors_to_nodes(long biped_index)
         union { real_matrix3x3 rotation; __vector4 quad[3]; } basis;
         quaternions_multiply(&node_rotation, (const real_quaternion *)(node_base + (node_b << 5)), &out_rotation);
         matrix3x3_rotation_from_quaternion(&basis.rotation, &out_rotation);
-        physics_model_try_and_get_constraint((s_physics_model_definition *)physics_def, &reference);
+        physics_model_constraint_reference_get_constraint_bodies((s_physics_model_definition *)physics_def, &reference);
         if (type != 1)
         {
             if (type == 2)
@@ -1125,7 +1125,7 @@ e_motor_result biped_dead_handle_simulation_warp(long biped_index, const c_motor
                 real_point3d fixed_position;
                 component
                     ->get_rigid_body_center_of_mass(biped_dead_controlling_rigid_body_index(component), &center_of_mass);
-                if (havok_try_and_get_sphere_fixed_position(g_havok_constants.minimum_radius, k_biped_relaxation_key_scale,
+                if (calculate_sphere_fixed_position(g_havok_constants.minimum_radius, k_biped_relaxation_key_scale,
                         (biped_dead_test_recent_death(biped_index)
                             ? _havok_group_recently_dead_biped : _havok_group_ragdoll_biped),
                         10, biped_index, &center_of_mass, 0, -1,

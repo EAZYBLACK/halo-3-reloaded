@@ -20,7 +20,7 @@ extern "C" void predicted_resources_add_resources_from_render_geometry_instances
 
 void predict_structure_cluster_resources(c_tag_resource_collector *, long, const s_cluster_reference &);
 
-extern "C" void predicted_resources_iterate_object_instance(c_visitor *visitor, long object_index);
+extern "C" void predicted_resources_add_resources_from_object_index(c_visitor *visitor, long object_index);
 extern "C" void predicted_resources_iterate_object_definition(c_visitor *visitor, long object_index);
 extern "C" void predicted_resources_add_resources_from_render_geometry_parts(c_visitor *visitor,
     const s_render_geometry *definition, s_tag_block *instance, long group_index);

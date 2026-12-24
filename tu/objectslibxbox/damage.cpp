@@ -1010,7 +1010,7 @@ float compute_adjusted_body_damage(long object_index, const damage_definition *d
 extern "C" {
 // @address 0x34c268 object_deplete_body_internal
 
-// @address 0x51a0f8 actor_new_child_from_object
+// @address 0x51a0f8 actor_spawn_death_character
 // @address 0x3468a8 object_activation_regions_update_for_object
 }
 // @address 0x10c428 ?object_delete@@YAXJ@Z
@@ -1032,7 +1032,7 @@ static __forceinline void damage_destroy_biped_children(long object_index)
     if (effect != -1 && (unsigned char)((definition->flags >> 8) & 1)) {
         real_point3d origin;
         object_get_origin(object_index, &origin);
-        actor_new_child_from_object(object_index, -1, effect, definition->death_spawn_count, true, &origin);
+        actor_spawn_death_character(object_index, -1, effect, definition->death_spawn_count, true, &origin);
     }
 }
 }
@@ -1290,7 +1290,7 @@ extern "C" void damage_handle_kill_achievements(int object_index, int player_ind
                         value = value & 255;
                         player->achievement_kill_counters[0] = (unsigned char)value;
                         if ((unsigned int)value >= 5) {
-                            game_results_try_and_grant_achievement(player_index, _achievement_fear_the_pink_mist);
+                            game_grant_achievement_to_player(player_index, _achievement_fear_the_pink_mist);
                             return;
                         } else {
                             return;
@@ -1311,7 +1311,7 @@ extern "C" void damage_handle_kill_achievements(int object_index, int player_ind
                                             value = object_header_get(value)->datum->parent_object_index;
                                         } while (value != -1);
                                         if ((unsigned char)vehicle_has_element_value(result, 863) != 0) {
-                                            game_results_try_and_grant_achievement(player_index, _achievement_too_close_to_the_sun);
+                                            game_grant_achievement_to_player(player_index, _achievement_too_close_to_the_sun);
                                             return;
                                         } else {
                                             return;
@@ -1339,7 +1339,7 @@ extern "C" void damage_handle_kill_achievements(int object_index, int player_ind
                             value = value & 255;
                             player->achievement_kill_counters[1] = (unsigned char)value;
                             if ((unsigned int)value >= 10) {
-                                game_results_try_and_grant_achievement(player_index, _achievement_headshot_honcho);
+                                game_grant_achievement_to_player(player_index, _achievement_headshot_honcho);
                                 return;
                             }
                         }
@@ -2327,7 +2327,7 @@ void object_apply_damage_aftermath(long object_index, const s_damage_aftermath_r
             if (result->owner_player_index != -1)
                 damage_handle_kill_achievements(object_index, result->owner_player_index, result->owner.team, result->reporting_info, friendly_fire);
             if (game_globals->options.game_mode == 1)
-                campaign_metagame_handle_kill(object_index, result->owner_player_index, result->damage_owner_object_index,
+                campaign_metagame_process_kill(object_index, result->owner_player_index, result->damage_owner_object_index,
                     result->owner.team, result->reporting_info, total_damage, friendly_fire);
             c_game_statborg *statborg = game_engine_get_statborg();
             if (statborg && statborg->m_track_stats)
@@ -2866,7 +2866,7 @@ void damage_spawn_effect_from_marker_name(long effect_index, long object_index, 
         vectors[2].point = marker.matrix.position;
         vectors[2].forward = marker.matrix.forward;
         c_tag_index *tag = new (&tag_storage) c_tag_index(effect_index);
-        effect_create_damage_effect(*tag, damage_owner, marker_name, &velocity, 3, vectors, 0, &object->location, 1.0f, 1.0f, 0, 0, flags != 0, 1);
+        effect_new_unattached_from_markers_ex(*tag, damage_owner, marker_name, &velocity, 3, vectors, 0, &object->location, 1.0f, 1.0f, 0, 0, flags != 0, 1);
     }
 }
 
@@ -3972,7 +3972,7 @@ void object_cause_damage(s_damage_data *damage_data, long object_index, short no
 
                 if (i == 0 && damage_unit_seat_allows_assassination(damaged_object_index) &&
                     !TEST_BIT(damage_data->flags, 9) && damage->side_effect == 2 &&
-                    unit_can_be_assassinated(damaged_object_index, &damage_data->epicenter, &damage_data->direction) &&
+                    unit_unsuspecting(damaged_object_index, &damage_data->epicenter, &damage_data->direction) &&
                     !(unsigned char)((object->damage_flags >> 8) & 1))
                 {
                     const s_object_header *header = object_header_get(damaged_object_index);
@@ -4063,9 +4063,9 @@ void object_cause_damage(s_damage_data *damage_data, long object_index, short no
             if (player_index != NONE)
             {
                 if (damage_reporting_info_get_type(damage_data->reporting_info) == 59 && driver_is_enemy)
-                    game_results_try_and_grant_achievement(player_index, _achievement_we_re_in_for_some_chop);
+                    game_grant_achievement_to_player(player_index, _achievement_we_re_in_for_some_chop);
                 if (enemy_passenger_count >= 3)
-                    game_results_try_and_grant_achievement(player_index, _achievement_used_car_salesman);
+                    game_grant_achievement_to_player(player_index, _achievement_used_car_salesman);
             }
         }
         if (game_is_predicted())

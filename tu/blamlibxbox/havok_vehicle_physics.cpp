@@ -149,7 +149,7 @@ long havok_vehicle_physics_update_contact_description(s_havok_vehicle_physics_in
             contact_description->vehicle_friction_point_index, contact_description->vehicle_friction_point_sound_only);
         if (component->make_space_for_new_impact(score, -1))
         {
-            impact_index = impact_new_from_contact(contact_description, 1);
+            impact_index = impact_new(contact_description, 1);
             c_impact *impact = havok_vehicle_physics_impact_datum_get(impact_index);
             component->add_impact(impact_index);
             impact->add_reference(impact_index);

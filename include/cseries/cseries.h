@@ -125,7 +125,7 @@ e_language get_e_language_from_xbox_language(unsigned long xbox_language);
 // Functions defined in tu/blamlibxbox/cseries.cpp that other units call.
 
 extern "C" int get_dense_index_from_xbox_value(int xbox_value);
-extern "C" unsigned char scenario_tags_try_and_load(long campaign_id, long map_id, char const *scenario_path);
+extern "C" unsigned char scenario_load(long campaign_id, long map_id, char const *scenario_path);
 
 // Data defined in tu/blamlibxbox/cseries.cpp that other units use.
 

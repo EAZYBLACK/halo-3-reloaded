@@ -155,8 +155,8 @@ long c_gui_scoreboard_data::get_current_item_count_internal()
  return count;
 }
 
-// @address 0x4a54e0 gui_scoreboard_data_add_row
-extern "C" bool gui_scoreboard_data_add_row(c_gui_scoreboard_data *data, long type, long player_index, long team_index,
+// @address 0x4a54e0 gui_scoreboard_data_add_player_internal
+extern "C" bool gui_scoreboard_data_add_player_internal(c_gui_scoreboard_data *data, long type, long player_index, long team_index,
     const s_player_appearance *block, const wchar_t *text_2a, const wchar_t *text_8a, long rank, long score, unsigned char flag,
     long controller, long voice, long rating, const wchar_t *text_104, const wchar_t *text_164, const wchar_t *text_1c4,
     unsigned char dead, unsigned char alternate_state)
@@ -394,7 +394,7 @@ void c_gui_screen_scoreboard::translate_widget_recursive(c_gui_widget *gui_widge
 
 extern "C" bool gui_screen_scoreboard_is_starting_up(long mode) {
  bool campaign = mode == 1 || mode == 2;
- bool starting_up = campaign && game_is_in_progress() && tls_game_globals()->options.game_mode == 2;
+ bool starting_up = campaign && game_in_progress() && tls_game_globals()->options.game_mode == 2;
  return starting_up;
 }
 
@@ -841,7 +841,7 @@ void c_gui_screen_scoreboard::update_player_list()
     c_gui_data *data = gui_screen_scoreboard_find_data(this, _string_id_scoreboard);
     if (list && data) {
         bool teams = game_engine_has_teams();
-        for (c_gui_widget *item = gui_widget_find_child_by_name(list, _gui_list_item_widget); item; item = gui_widget_get_next_list_item(item, true)) {
+        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item; item = gui_widget_get_next_list_item_widget(item, true)) {
             c_gui_widget *score = item->get_child_widget(_gui_text_widget, _scoreboard_column_place);
             c_gui_widget *name = item->get_child_widget(_gui_text_widget, _string_id_name);
             c_gui_widget *team_name = item->get_child_widget(_gui_text_widget, _scoreboard_string_team_bar);
@@ -891,7 +891,7 @@ void c_gui_screen_scoreboard::update_player_list()
                 scoreboard_make_mark_widget((c_gui_bitmap_widget *)unknown, (c_gui_bitmap_widget *)party, name);
                 unknown->set_visible(player_row && scoreboard_row_has_mark(data, element));
                 team_color->set_visible(team_row);
-                gui_widget_set_alternate_state(item, player_row && alternate_state != 0);
+                gui_widget_set_use_alternate_ambient_state(item, player_row && alternate_state != 0);
                 rank->set_visible(rank_frame != -1);
                 long last_frame = gui_screen_scoreboard_frame_count(((c_gui_bitmap_widget *)rank)->m_definition.bitmap_definition_index) - 1;
                 gui_screen_scoreboard_set_frame(rank, scoreboard_minimum(rank_frame, last_frame));
@@ -1036,7 +1036,7 @@ void c_gui_screen_scoreboard::update_render_state(unsigned long current_millisec
     c_gui_data *data = gui_screen_scoreboard_find_data(this, _string_id_scoreboard);
     this->c_gui_widget::update_render_state(current_milliseconds);
     if (list && data) {
-        for (c_gui_widget *item = gui_widget_find_child_by_name(list, _gui_list_item_widget); item; item = gui_widget_get_next_list_item(item, true)) {
+        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item; item = gui_widget_get_next_list_item_widget(item, true)) {
             c_gui_widget *base_color = item->get_child_widget(_gui_bitmap_widget, _scoreboard_column_base_color);
             c_gui_widget *name = item->get_child_widget(_gui_text_widget, _string_id_name);
             c_gui_widget *team_name = item->get_child_widget(_gui_text_widget, _scoreboard_string_team_bar);
@@ -1079,10 +1079,10 @@ void c_gui_screen_scoreboard::update_render_state(unsigned long current_millisec
         }
     }
     c_gui_widget *player_list = this->get_child_widget(_gui_list_widget, _string_id_scoreboard);
-    c_gui_widget *footer = gui_widget_find_child_by_name((c_gui_widget *)this, _gui_button_key_widget);
+    c_gui_widget *footer = gui_widget_get_first_child_widget_by_type((c_gui_widget *)this, _gui_button_key_widget);
     if (player_list && footer) {
         long last_valid_bottom = 0;
-        c_gui_widget *item = gui_widget_find_child_by_name(player_list, _gui_list_item_widget);
+        c_gui_widget *item = gui_widget_get_first_child_widget_by_type(player_list, _gui_list_item_widget);
         if (item) {
         long last_bottom;
         do {
@@ -1094,7 +1094,7 @@ void c_gui_screen_scoreboard::update_render_state(unsigned long current_millisec
             }
             else
                 last_bottom = gui_screen_scoreboard_pixel_coordinate(bounds.y0);
-            item = gui_widget_get_next_list_item(item, false);
+            item = gui_widget_get_next_list_item_widget(item, false);
         } while (item);
         if (last_valid_bottom != last_bottom)
             translate_widget_recursive(footer, 0, last_valid_bottom - last_bottom);
@@ -1220,7 +1220,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool teams, bool round)
                         ? user_interface_session_get_controller_index(session_player_index)
                         : -1;
                     long color = player_data->client.appearance.primary_color;
-                    gui_scoreboard_data_add_row(
+                    gui_scoreboard_data_add_player_internal(
                         this,
                         0,
                         -1,
@@ -1252,7 +1252,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool teams, bool round)
             if (player_data->host.team_index != -1) {
                 bool is_dead = !TEST_BIT(player->flags, 3) &&
                     player->unit_index == -1 &&
-                    game_is_in_progress() &&
+                    game_in_progress() &&
                     !scoreboard_game_is_finished() &&
                     !simulation_is_pending_start() &&
                     game_engine_in_round();
@@ -1282,7 +1282,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool teams, bool round)
                         ? user_interface_session_get_controller_index(session_player_index)
                         : -1;
                     long color = player_data->client.appearance.primary_color;
-                    gui_scoreboard_data_add_row(
+                    gui_scoreboard_data_add_player_internal(
                         this,
                         0,
                         player_index,
@@ -1302,7 +1302,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool teams, bool round)
                         is_dead,
                         0);
                 } else {
-                    gui_scoreboard_data_add_row(
+                    gui_scoreboard_data_add_player_internal(
                         this,
                         0,
                         player_index,
@@ -1346,7 +1346,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool teams, bool round)
                     game_engine_get_score_string(team_round_score, &round_score_string);
                 }
                 scoreboard_get_team_name(team_index, &team_name);
-                gui_scoreboard_data_add_row(
+                gui_scoreboard_data_add_player_internal(
                     this,
                     1,
                     -1,
@@ -1403,9 +1403,9 @@ void c_gui_screen_scoreboard::update(unsigned long current_milliseconds)
     update_button_key();
 
     if (gui_screen_scoreboard_is_rounds_visible(this, get_driving_controller(), m_scoreboard_mode))
-        gui_screen_widget_set_display_group(this, 0, _scoreboard_column_round_score);
+        gui_screen_widget_load_display_group_by_name(this, 0, _scoreboard_column_round_score);
     else
-        gui_screen_widget_set_display_group(this, 0, _scoreboard_column_score);
+        gui_screen_widget_load_display_group_by_name(this, 0, _scoreboard_column_score);
 
     c_gui_widget *list = get_child_widget(_gui_list_widget, _string_id_scoreboard);
     if (list && !list->within_focus_chain())
@@ -1455,17 +1455,17 @@ void c_gui_screen_scoreboard::update_button_key()
         default_button_key = _scoreboard_string_button_key_empty;
         switch (pause_reason) {
         case 1:
-            gui_screen_widget_set_display_group(screen, 1, _scoreboard_string_scoreboard_busy_start_game);
+            gui_screen_widget_load_display_group_by_name(screen, 1, _scoreboard_string_scoreboard_busy_start_game);
             return;
         case 3:
-            gui_screen_widget_set_display_group(screen, 1, _scoreboard_string_scoreboard_busy_selecting_new_host);
+            gui_screen_widget_load_display_group_by_name(screen, 1, _scoreboard_string_scoreboard_busy_selecting_new_host);
             return;
         case 4:
-            gui_screen_widget_set_display_group(screen, 1, _scoreboard_string_scoreboard_busy_connecting_new_host);
+            gui_screen_widget_load_display_group_by_name(screen, 1, _scoreboard_string_scoreboard_busy_connecting_new_host);
             return;
         case 2:
         case 5:
-            gui_screen_widget_set_display_group(screen, 1, _scoreboard_string_scoreboard_busy_end_game);
+            gui_screen_widget_load_display_group_by_name(screen, 1, _scoreboard_string_scoreboard_busy_end_game);
             return;
         default:
             break;
@@ -1497,32 +1497,32 @@ void c_gui_screen_scoreboard::update_button_key()
                     const s_player_identifier *destination = user_interface_session_get_player_identifier(session_player_index);
                     if (VALID_INDEX(controller, 4) && source && destination) {
                         if (same_player || guest || local_player)
-                            gui_screen_widget_set_display_group(screen, 1, _scoreboard_string_button_key_a_select);
+                            gui_screen_widget_load_display_group_by_name(screen, 1, _scoreboard_string_button_key_a_select);
                         else if (voice_get_mute(local_player_index, session_player_index))
-                            gui_screen_widget_set_display_group(screen, 1, _scoreboard_string_button_key_x_unmute_a_select);
+                            gui_screen_widget_load_display_group_by_name(screen, 1, _scoreboard_string_button_key_x_unmute_a_select);
                         else
-                            gui_screen_widget_set_display_group(screen, 1, _scoreboard_string_button_key_x_mute_a_select);
+                            gui_screen_widget_load_display_group_by_name(screen, 1, _scoreboard_string_button_key_x_mute_a_select);
                     } else {
-                        gui_screen_widget_set_display_group(screen, 1, _scoreboard_string_button_key_empty);
+                        gui_screen_widget_load_display_group_by_name(screen, 1, _scoreboard_string_button_key_empty);
                     }
                     updated = true;
                 } else {
                     if (xuid != 0 && !guest && VALID_INDEX(controller, 4) &&
                         ((c_controller_interface *)&g_controller_globals.controllers[controller])->is_signed_in_to_machine())
-                        gui_screen_widget_set_display_group(screen, 1, _scoreboard_string_button_key_a_select);
+                        gui_screen_widget_load_display_group_by_name(screen, 1, _scoreboard_string_button_key_a_select);
                     else
-                        gui_screen_widget_set_display_group(screen, 1, _scoreboard_string_button_key_empty);
+                        gui_screen_widget_load_display_group_by_name(screen, 1, _scoreboard_string_button_key_empty);
                     updated = true;
                 }
             }
             if (!updated)
-                gui_screen_widget_set_display_group(screen, 1, _scoreboard_string_button_key_empty);
+                gui_screen_widget_load_display_group_by_name(screen, 1, _scoreboard_string_button_key_empty);
         }
         return;
     } else {
         default_button_key = _scoreboard_string_back;
     }
-    gui_screen_widget_set_display_group(screen, 1, default_button_key);
+    gui_screen_widget_load_display_group_by_name(screen, 1, default_button_key);
 }
 
 typedef char scoreboard_row_value_offset[(offsetof(s_gui_scoreboard_player_row, controller) == 0xf8) ? 1 : -1];

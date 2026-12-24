@@ -24,7 +24,7 @@ struct s_screen_widget_definition;
 struct s_emblem_info;
 enum e_render_data_size;
 struct s_runtime_screen_widget_definition : s_runtime_core_widget_definition {
-    long string_list_index;                 // the strings tag (text_group_get_string)
+    long string_list_index;                 // the strings tag (string_list_get_interface_string)
     long initial_button_key_name;
     s_tag_block datasources;
     s_tag_block groups;
@@ -62,13 +62,13 @@ struct s_window_manager_screen_render_data {
 typedef char window_manager_screen_render_data_size[(sizeof(void *) != 4 || ((sizeof(s_window_manager_screen_render_data) == 0x1818) )) ? 1 : -1];
 
 class c_gui_screen_widget;
-extern "C" void gui_screen_widget_set_display_group(c_gui_screen_widget *screen, long type, long name);
+extern "C" void gui_screen_widget_load_display_group_by_name(c_gui_screen_widget *screen, long type, long name);
 extern "C" void start_menu_settings_appearance_initialize_parser(c_gui_screen_widget *screen);
 extern "C" void start_menu_settings_flags_initialize_parser(c_gui_screen_widget *screen);
 extern "C" void start_menu_settings_appearance_colors_initialize_parser(c_gui_screen_widget *screen);
 
 class c_gui_screen_widget : public c_gui_widget {
-    friend void gui_screen_widget_set_display_group(c_gui_screen_widget *screen, long type, long name);
+    friend void gui_screen_widget_load_display_group_by_name(c_gui_screen_widget *screen, long type, long name);
     friend void start_menu_settings_appearance_initialize_parser(c_gui_screen_widget *screen);
     friend void start_menu_settings_flags_initialize_parser(c_gui_screen_widget *screen);
     friend class c_window_manager;

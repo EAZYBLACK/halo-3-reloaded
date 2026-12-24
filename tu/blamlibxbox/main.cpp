@@ -1,6 +1,6 @@
 #include "game/campaign_bots_hooks.h"
 // blamlibxbox/main.obj: from the records 0x80278 0x84820 0x84af0 0xa3ea0 0x126b38 0x13f858 0x13f958 0x141ea0 0x142720 0x192420 0x1a8388 0x1a8398 0x1a83e8 0x1a8480 0x1a8838 0x1a8a08 0x1a8ed8 0x1a9678 0x1a9790 0x1a9940 0x1a9a68 0x1a9c08 0x1a9c70 0x1a9cd0 0x1a9da8 0x1a9e28 0x1a9f50 0x1a9fd8 0x1aa040 0x1aa0f0 0x1aa1d0 0x1aa240 0x1aa2e8 0x1aa350 0x1aa498 0x1aab08 0x1aac60 0x1aad00 0x1aade0 0x1aae88 0x1aaec0 0x1aaf60 0x1aaf78 0x1acce8 0x1acf10 0x1ad0f0 0x1ad158 0x1ad2d8 0x1ad470 0x1b2f48 0x1ba700 0x1ba720 0x1ba740 0x1e4828 0x1e4900 0x1e4a28 0x1e4a40 0x1e4c00 0x1e4ca8 0x1e4e30 0x1e7420 0x1f0630 0x211690 0x211810 0x211ab8 0x2197d0 0x2261a8 0x2263b8 0x2a7050 0x2a7188 0x2a74f0 0x2a7678 0x2a83c8 0x2a84e8 0x2a8798 0x2a8a60 0x2a8cc0 0x2a8da0 0x2a8e70 0x2a8f10 0x2a9058 0x2a9198 0x2a9308 0x2a9458 0x2a95a0 0x2a9708 0x2a9798 0x2a9898 0x2a9938 0x2a9b70 0x2a9e58 0x2a9f28 0x2aa040 0x2ff870 0x2ff8d8 0x44a9d8 0x46b000
-// @address 0x91ac8 cache_files_windows_idle
+// @address 0x91ac8 cache_files_copy_do_work
 // @address 0x91dc8 cache_files_windows_process_loading_requests
 // @address 0x119cb88 g_controller_globals
 // @address 0x8295e0 g_simulation_globals
@@ -56,8 +56,8 @@
 // @address 0x4917d8 ?chud_messaging_special_load@@YAX_N@Z
 // @address 0x1bace0 ?main_startup_sequence@@YA_NXZ
 // @address 0x152790 ?_internal_halt_render_thread_and_lock_resources@@YAKPBDJ@Z
-// @address 0x94820 main_update_startup_menu_launch
-// @address 0x94af0 main_has_pending_state_changes
+// @address 0x94820 main_game_launch_default
+// @address 0x94af0 main_events_pending
 // @address 0x1f78e8 main_reset_saved_film_state
 #include <stdarg.h>
 #include <stddef.h>
@@ -497,7 +497,7 @@ static __forceinline bool main_restricted_region_publish_to_mirror(long index)
 void publish_waiting_gamestate()
 {
     if (main_render_thread_enabled() && !g_main_gamestate_timing_data->publishing_flags_empty()) {
-        main_time_update_sync_milliseconds();
+        main_time_mark_publishing_start_time();
         if (main_restricted_region_publish_to_mirror(3)) {
             rasterizer_main_wake_render_thread();
             g_main_gamestate_timing_data->reset();
@@ -508,7 +508,7 @@ void publish_waiting_gamestate()
 }
 
 
-extern "C" void main_update_startup_menu_launch(void)
+extern "C" void main_game_launch_default(void)
 {
     if (main_game_globals.status != 2 && main_game_globals.status != 6)
     {
@@ -526,7 +526,7 @@ extern "C" {
 
 }
 
-extern "C" unsigned char main_has_pending_state_changes(void)
+extern "C" unsigned char main_events_pending(void)
 {
     bool startup = false;
     if (main_game_globals.map_change_pending != 0)
@@ -619,8 +619,8 @@ extern "C" void main_update_resource_demands(c_tag_resource_cache_new *globals, 
     }
 }
 
-// @address 0xb3c80 main_set_status_value
-extern "C" void main_set_status_value(const char *status_type, const char *format, ...)
+// @address 0xb3c80 main_status
+extern "C" void main_status(const char *status_type, const char *format, ...)
 {
     long index = -1;
     char buffer[512];
@@ -903,7 +903,7 @@ extern "C" void main_render_blank_frame(const wchar_t *message)
     unsigned long lock = ((int)::_internal_halt_render_thread_and_lock_resources("..\\main\\main.cpp", 1448));
     c_rasterizer::begin_frame();
     rasterizer_set_default_render_targets();
-    main_render_draw_message_screen(L"");
+    main_render_status_message(L"");
     main_time_throttle(0);
     c_rasterizer::end_frame();
     unlock_resources_and_resume_render_thread(lock);
@@ -1070,8 +1070,8 @@ extern "C" void main_reset_global_requests(void)
     if (main_globals.drop_cheat_tag) main_globals.drop_cheat_tag = 0;
 }
 
-// @address 0x1baae8 main_encode_status_file
-extern "C" void main_encode_status_file(s_file_reference *output)
+// @address 0x1baae8 main_status_dump
+extern "C" void main_status_dump(s_file_reference *output)
 {
     char buffer[256];
     if (output != 0) {
@@ -1288,7 +1288,7 @@ extern "C" void main_crash_handle_exception(long exception_code, s_thread_except
     {
         text[0] = 0;
         csstrnzcat(text, "\r\nbuilding crash report, please wait...", sizeof(text));
-        main_crash_render_message(text);
+        crash_uploading_render_pregame_safe(text);
     }
     input_clear_gamepads_rumble();
     crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string, crash_report_path.m_folder.m_string,
@@ -1322,12 +1322,12 @@ extern "C" void main_crash_handle_exception(long exception_code, s_thread_except
     {
         text[0] = 0;
         csstrnzcat(text, "\r\nCompressing crash report, please wait...", sizeof(text));
-        main_crash_render_message(text);
+        crash_uploading_render_pregame_safe(text);
     }
 }
 
-// @address 0x1bd0d0 main_crash_render_message
-extern "C" void main_crash_render_message(const char *text)
+// @address 0x1bd0d0 crash_uploading_render_pregame_safe
+extern "C" void crash_uploading_render_pregame_safe(const char *text)
 {
     if (text)
     {
@@ -1377,7 +1377,7 @@ extern template const char *c_static_string<260>::print(const char *format, ...)
 // @address 0x200af8 main_loop_handle_loading_transition
 extern "C" void main_loop_handle_loading_transition(void)
 {
-    main_update_idle_tasks();
+    main_loop_pregame();
 }
 
 
@@ -1396,8 +1396,8 @@ extern "C" void main_crash_update_upload_progress(long current, long total)
 
 
 
-// @address 0x1f4878 main_crash_get_upload_status
-extern "C" bool main_crash_get_upload_status(char *buffer, long buffer_size)
+// @address 0x1f4878 upload_debug_get_output
+extern "C" bool upload_debug_get_output(char *buffer, long buffer_size)
 {
     if (buffer != NULL)
     {
@@ -1522,8 +1522,8 @@ extern "C" void main_crash_handle_minidump_upload(bool minidump_success, void *)
 
 
 
-// @address 0x1f49b8 main_crash_update_user_input_file
-extern "C" int main_crash_update_user_input_file()
+// @address 0x1f49b8 write_crash_text_buffer_to_disk
+extern "C" int write_crash_text_buffer_to_disk()
 {
     bool success = false;
     unsigned long error = 0;
@@ -1555,7 +1555,7 @@ extern "C" void main_crash_set_user_input(const char *source, long size)
     char *destination = g_main_crash_report_globals.buffer;
     strncpy(destination, source, size);
     g_main_crash_report_globals.buffer[size - 1] = 0;
-    main_crash_update_user_input_file();
+    write_crash_text_buffer_to_disk();
     c_main_crash_report_path crash_report_path;
     g_main_crash_report_globals.upload_in_progress = true;
     crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string, crash_report_path.m_folder.m_string,
@@ -2290,7 +2290,7 @@ extern "C" void main_update_effects_and_sound(float delta_time)
 // @address 0x1ba020 ?main_reset_map_private@@YAXXZ
 void main_reset_map_private()
 {
-    if (game_in_progress() && !game_time_is_paused())
+    if (game_in_progress_inline() && !game_time_get_paused())
     {
         main_reset_zone_requests(-1);
 #if !defined(_XBOX) || defined(__clang__)
@@ -2306,7 +2306,7 @@ void main_reset_map_private()
 extern "C" void main_update_scenario_bits(void)
 {
     main_globals.modify_zone_activation = 0;
-    if (game_in_progress())
+    if (game_in_progress_inline())
         scenario_update_designer_zones((const s_scenario_bits_change *)&main_globals.deactivating_designer_zone_mask);
     main_globals.deactivating_designer_zone_mask = 0;
     main_globals.activating_designer_zone_mask = 0;
@@ -2613,7 +2613,7 @@ extern "C" void main_loading_update_progress(void *context, void *user_data, lon
 {
     if (g_loading_progress.visible && (unsigned long)g_loading_progress.stage <= 2)
         loading_update_progress((unsigned int)((1.0f - (float)percent_complete * 0.01f) * g_loading_progress.maximum[g_loading_progress.stage]));
-    main_update_idle_tasks();
+    main_loop_pregame();
 }
 
 struct game_options;
@@ -2726,7 +2726,7 @@ void main_loop_enter()
     g_main_gamestate_timing_data->initialize();
     g_main_render_timing_data->initialize();
     main_render_purge_pending_messages_inline();
-    main_time_update_sync_milliseconds();
+    main_time_mark_publishing_start_time();
     main_render_update_last_milliseconds();
     rasterizer_main_initialize_render_thread_wake();
     // TU2 (12070): draws one frame of the user interface over black before the render threads start.
@@ -2752,8 +2752,8 @@ static __forceinline bool main_bink_playback_enabled()
         result = bink_globals.enabled != 0;
     return result;
 }
-// @address 0x1b9920 main_update_idle_tasks
-extern "C" void main_update_idle_tasks()
+// @address 0x1b9920 main_loop_pregame
+extern "C" void main_loop_pregame()
 {
     unsigned long now = GetTickCount();
     bool main_thread = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 1;
@@ -2775,7 +2775,7 @@ extern "C" void main_update_idle_tasks()
             sound_idle();
             if (bink_globals.active && main_bink_playback_enabled() &&
                 bink_globals.runtime.frame_index != 0) {
-                bink_playback_stop_and_cleanup();
+                bink_playback_stop();
             }
             main_globals.main_loop_pregame_entered = main_globals.main_loop_pregame_entered - 1;
         }
@@ -2795,7 +2795,7 @@ static __forceinline bool main_save_map_should_write_state()
         || tls_game_globals()->options.game_playback
         || game_is_playback()
         || game_is_predicted()
-        || network_squad_session_get_peer_count() > 1)
+        || user_interface_squad_get_machine_count() > 1)
     {
         return false;
     }
@@ -2821,7 +2821,7 @@ void main_save_map_and_exit_private()
             game_state_lock_and_halt_render_thread(0);
             ::saved_game_files_write_saved_game_state((game_state_header const *)game_state_globals.game_state_buffer,
                 0xf998, (void const *)(game_state_globals.game_state_buffer), 0x7e0000);
-            game_state_unlock_and_resume_render_thread(0);
+            game_state_call_after_save_procs(0);
 #endif
         }
         game_finish();
@@ -2934,7 +2934,7 @@ void main_loop_body()
 #if !defined(_XBOX) || defined(__clang__)
     simulation_netstats_phase(_net_resources);
 #endif
-    cache_files_windows_idle();
+    cache_files_copy_do_work();
     cache_files_windows_process_loading_requests();
 #if !defined(_XBOX) || defined(__clang__)
     simulation_netstats_phase(_net_other);
@@ -3012,7 +3012,7 @@ void main_loop_body()
 #if !defined(_XBOX) || defined(__clang__)
             simulation_netstats_phase(_net_ticks);
 #endif
-            game_update_ticks(game_ticks_elapsed, &game_seconds_elapsed);
+            game_update(game_ticks_elapsed, &game_seconds_elapsed);
 #if !defined(_XBOX) || defined(__clang__)
             simulation_netstats_phase(_net_send);
 #endif
@@ -3042,12 +3042,12 @@ void main_loop_body()
         }
         else
         {
-            if (g_simulation_globals.initialized && game_is_in_progress() && g_simulation_globals.watcher->need_to_generate_updates())
+            if (g_simulation_globals.initialized && game_in_progress() && g_simulation_globals.watcher->need_to_generate_updates())
             {
                 struct simulation_update update;
                 update.flags = 0;
                 s_simulation_update_metadata metadata;
-                simulation_build_game_update(0, &update, &metadata);
+                simulation_build_update(0, &update, &metadata);
                 saved_film_update_recording(&update);
                 g_tracked_object_globals->active = true;
                 simulation_apply_before_game(&update);
@@ -3070,11 +3070,11 @@ void main_loop_body()
     }
     else
         g_main_gamestate_timing_data->flags.set(1, true);
-    if (game_time_is_paused())
+    if (game_time_get_paused())
         g_main_gamestate_timing_data->flags.set(3, true);
     if (game_time_initialized() && fabs(game_time_get_speed() - 1.0f) >= main_loop_rate_scale_epsilon)
         g_main_gamestate_timing_data->flags.set(7, true);
-    if (game_in_progress() && game_is_playback() && !game_is_film_playback_active())
+    if (game_in_progress_inline() && game_is_playback() && !game_is_film_playback_active())
         g_main_gamestate_timing_data->flags.set(10, true);
     s_game_tick_time_samples *timing = g_main_gamestate_timing_data;
     float elapsed = timing->world_dt;
@@ -3082,16 +3082,16 @@ void main_loop_body()
         timing->flags.set(11, true);
 #if !defined(_XBOX) || defined(__clang__)
     // Above 30 frames a second a film's frames are published like any other game's (flags 2 and 4), paused or not.
-    else if (!port_d3d_frames_between_ticks() && game_is_in_progress() && game_is_playback() && elapsed > 0.0f &&
+    else if (!port_d3d_frames_between_ticks() && game_in_progress() && game_is_playback() && elapsed > 0.0f &&
         elapsed < 0.025f && !timing->flags.test(8) &&
 #else
-    else if (game_is_in_progress() && game_is_playback() && elapsed > 0.0f && elapsed < 0.025f && !timing->flags.test(8) &&
+    else if (game_in_progress() && game_is_playback() && elapsed > 0.0f && elapsed < 0.025f && !timing->flags.test(8) &&
 #endif
         !timing->flags.test(9) && !timing->flags.test(0))
         timing->flags.clear();
     timing->flags.set(8, !main_time_is_throttled());
     main_demand_update();
-    main_exception_handle_crash();
+    exceptions_update();
 }
 
 extern "C" {
@@ -3300,7 +3300,7 @@ extern "C" void main_render_loading_frame()
             main_render_update_loading_progress((1.0f - g_loading_progress.progress) * 100.0f);
         main_render_draw_loading_screen();
     } else if (mode == 3) {
-        main_render_draw_message_screen((const wchar_t *)wide_text);
+        main_render_status_message((const wchar_t *)wide_text);
     } else {
         unsigned short *source = wide_text;
         char *destination = text;
@@ -3350,9 +3350,9 @@ void main_loop_process_global_state_changes()
 
     if (main_globals.run_xdemos != 0)
         main_globals.run_xdemos = 0;
-    main_update_startup_menu_launch();
+    main_game_launch_default();
     game_state_process_pending_changes();
-    if ((unsigned char)main_has_pending_state_changes() == 0)
+    if ((unsigned char)main_events_pending() == 0)
         return;
 
     unsigned long lock = (int)::_internal_halt_render_thread_and_lock_resources((char const *)"..\\main\\main.cpp", 758);
@@ -3421,7 +3421,7 @@ void main_loop_process_global_state_changes()
         main_globals.reset_zone_resources = 0;
     if (main_globals.prepare_to_switch_zone_set != 0)
     {
-        if (scenario_activate_zone_set(main_globals.prepare_to_switch_to_zone_set_index) == 0)
+        if (scenario_activate_initial_zone_set(main_globals.prepare_to_switch_to_zone_set_index) == 0)
             main_game_load_panic();
         main_globals.prepare_to_switch_zone_set = 0;
         main_globals.prepare_to_switch_to_zone_set_index = -1;
@@ -3433,7 +3433,7 @@ void main_loop_process_global_state_changes()
     if (main_globals.save_map != 0)
     {
         chud_messaging_special_save(false);
-        if (game_in_progress())
+        if (game_in_progress_inline())
         {
             game_state_set_checkpoint_autosave_armed(main_globals.save_map_and_exit == 0);
             game_state_save();
@@ -3445,7 +3445,7 @@ void main_loop_process_global_state_changes()
         main_save_map_and_exit_private();
     if (main_globals.save_core != 0)
     {
-        if (game_in_progress())
+        if (game_in_progress_inline())
         {
             game_state_write_scratch_file((const char *)&main_globals.core_file_name[0]);
             main_globals.save_core = 0;
@@ -3453,13 +3453,13 @@ void main_loop_process_global_state_changes()
     }
     if (main_globals.load_core != 0)
     {
-        if (game_in_progress())
+        if (game_in_progress_inline())
             main_globals.load_core = 0;
     }
     if (main_globals.ui_saving_files)
     {
         main_globals.ui_saving_files = false;
-        if (game_in_progress())
+        if (game_in_progress_inline())
             chud_messaging_special_progress(false);
     }
     if (main_globals.reload_active_zone_set != 0)
@@ -3491,7 +3491,7 @@ static __forceinline bool main_write_minidump_modules(s_main_block_writer *write
     if (writer->device->is_valid() && writer->source != NULL)
     {
         result = minidump_writer_write_module_list((s_minidump_writer *)writer);
-        result = result && minidump_writer_write_module_names((s_minidump_writer *)writer);
+        result = result && minidump_writer_write_module_list_names((s_minidump_writer *)writer);
     }
     return result;
 }
@@ -3532,8 +3532,8 @@ extern "C" bool main_write_minidump_streams(s_main_block_writer *writer)
                 bool success = true;
                 success = success && main_write_minidump_header(writer);
                 success = success && main_write_minidump_directory(writer);
-                success = success && minidump_writer_write_system_info((s_minidump_writer *)writer);
-                success = success && minidump_writer_write_thread_list((s_minidump_writer *)writer);
+                success = success && minidump_writer_write_system_information_stream((s_minidump_writer *)writer);
+                success = success && minidump_writer_write_thread_list_stream((s_minidump_writer *)writer);
                 success = success && main_write_minidump_modules(writer);
                 success = success && minidump_writer_write_exception_stream((s_minidump_writer *)writer);
                 success = success && minidump_writer_write_version_block((s_minidump_writer *)writer);
@@ -3804,7 +3804,7 @@ static void main_crash_set_test_options()
     g_force_upload_even_if_untracked = true;
     g_suppress_keyboard_for_minidump = true;
     g_suppress_upload_debug = false;
-    main_set_status_value("test-type", "%s", "default");
+    main_status("test-type", "%s", "default");
 }
 
 static __forceinline void network_webstats_force_reset()
@@ -3813,13 +3813,13 @@ static __forceinline void network_webstats_force_reset()
         upload_failed(true);
 }
 
-static __forceinline void network_webstats_update()
+static __forceinline void network_webstats_update_inline()
 {
     if (g_webstats_enabled && !update_lsp() && g_webstats_globals.upload_ready != 0)
         upload_failed(false);
 }
 
-static __forceinline void transport_global_update()
+static __forceinline void transport_global_update_inline()
 {
     if (transport_startup_state.initialized)
     {
@@ -3861,8 +3861,8 @@ static __forceinline bool main_crash_upload_complete(bool *out_success)
 
 // main_halt_and_catch_fire: the spin is an inline-asm nop (unique in the image); with /Oz c2 keeps
 // global optimisation for this asm function but skips the post-RA li dedup (FUN_108744d0)
-// @address 0x1ba478 main_halt_and_spin_forever
-extern "C" void main_halt_and_spin_forever(void)
+// @address 0x1ba478 main_halt_and_catch_fire
+extern "C" void main_halt_and_catch_fire(void)
 {
     main_set_idle_recursion(true);
     if (!g_main_halt_recursion_lock)
@@ -3884,8 +3884,8 @@ extern "C" void main_halt_and_spin_forever(void)
         upload_success = false;
         bool enabled = g_network_configuration.crash_reporting_enabled || g_main_crash_reporting_enabled;
         g_main_halt_recursion_lock = true;
-        main_set_status_value("system_milliseconds", "time %d", GetTickCount());
-        main_encode_status_file(NULL);
+        main_status("system_milliseconds", "time %d", GetTickCount());
+        main_status_dump(NULL);
         font_cache_initialize();
         transport_initialize();
         input_clear_gamepads_rumble();
@@ -3926,7 +3926,7 @@ extern "C" void main_halt_and_spin_forever(void)
 
             text[0] = 0;
             char upload_output[1024];
-            if (upload_started && main_crash_get_upload_status(upload_output, sizeof(upload_output)))
+            if (upload_started && upload_debug_get_output(upload_output, sizeof(upload_output)))
                 main_crash_csstrnzcat(text, upload_output, sizeof(text));
 
             if (keyboard_active)
@@ -3971,8 +3971,8 @@ extern "C" void main_halt_and_spin_forever(void)
             overlapped_update();
             input_update();
             g_online_lsp_manager.update();
-            network_webstats_update();
-            transport_global_update();
+            network_webstats_update_inline();
+            transport_global_update_inline();
             if (upload_started && !upload_complete)
                 upload_complete = main_crash_upload_complete(&upload_success);
             Sleep(0);
@@ -4050,8 +4050,8 @@ static __forceinline void main_exception_screenshot(bool release_sections)
     rasterizer_save_screenshot(crash_report_path.m_path.m_string, true);
 }
 
-// @address 0x151f10 main_exception_handle_crash
-extern "C" long main_exception_handle_crash(void)
+// @address 0x151f10 exceptions_update
+extern "C" long exceptions_update(void)
 {
     long result = 0;
     if (g_main_crash_data.state.peek())
@@ -4113,7 +4113,7 @@ extern "C" long main_exception_handle_crash(void)
                 }
                 main_exception_screenshot(false);
                 main_crash_handle_exception(exception_code, &g_main_crash_data);
-                main_halt_and_spin_forever();
+                main_halt_and_catch_fire();
                 result = 1;
             }
             else

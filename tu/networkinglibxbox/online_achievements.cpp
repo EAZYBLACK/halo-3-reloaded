@@ -349,7 +349,7 @@ void achievements_update(float elapsed)
    globals->enumeration_pending[enumeration_controller] = 0;
  }
  c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, 0x10081);
- if (game_time_is_paused() || online_guide_is_active() || screen)
+ if (game_time_get_paused() || online_guide_is_active() || screen)
   globals->last_update = 0.0f;
  else if (achievement_game_suppressed())
   globals->last_update = 2.0f;

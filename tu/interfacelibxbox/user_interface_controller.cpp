@@ -18,7 +18,7 @@
 // @address 0x486fa8 ?user_interface_controller_voice_is_for_friends_only@@YA_NW4e_controller_index@@@Z
 // @address 0x487080 user_interface_controller_has_blocked_communications
 // @address 0x487158 user_interface_controller_has_friends_only_communications
-// @address 0x487238 ?user_interface_controller_update_profile_error@@YAXW4e_controller_index@@@Z
+// @address 0x487238 ?user_interface_controller_detached@@YAXW4e_controller_index@@@Z
 // @address 0x487310 ?event_manager_update@@YAXK@Z
 // @address 0x487ce8 ?event_manager_button_pressed@@YAXW4e_controller_index@@E@Z
 // @address 0x487de0 ?user_interface_controller_reset@@YAXW4e_controller_index@@@Z
@@ -477,7 +477,7 @@ void user_interface_controller_update(void)
 {
   unsigned long milliseconds = g_user_interface_globals.milliseconds.value;
   __lwsync();
-  if (game_in_progress()) {
+  if (game_in_progress_inline()) {
     s_user_interface_controller_globals *ui_globals = &g_user_interface_controller_globals;
     if (ui_globals->events[0].type) {
       g_window_manager.handle_global_controller_event(&ui_globals->events[0]);
@@ -495,11 +495,11 @@ void user_interface_controller_update(void)
 }
 
 
-void user_interface_controller_update_profile_error(e_controller_index controller_index)
+void user_interface_controller_detached(e_controller_index controller_index)
 {
   if (user_interface_controller_is_player_profile_valid(controller_index) &&
       (user_interface_controller_is_unsigned_in_user(controller_get(controller_index)) ||
-       !game_is_in_progress() || tls_game_globals()->options.game_mode != 3)) {
+       !game_in_progress() || tls_game_globals()->options.game_mode != 3)) {
     g_user_interface_controller_globals.controler_removed_dialog_required[controller_index] = 1;
     g_gui_error_manager.post_error_with_custom_message(0x20014, 0, 0, controller_index, true, true);
   } else {

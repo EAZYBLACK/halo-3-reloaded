@@ -116,7 +116,7 @@ void c_life_cycle_state_handler_in_match::exit(c_life_cycle_state_handler *next)
         ((s_life_cycle_handler_in_match_session *)session)->speculative_host_migration_enabled = false;
 #endif
     }
-    if (game_in_progress() && tls_game_globals()->options.game_instance == m_match_game_instance)
+    if (game_in_progress_inline() && tls_game_globals()->options.game_instance == m_match_game_instance)
         simulation_abort_immediate(_simulation_abort_reason_leaving_match);
     if (active_squad_session->is_host())
     {
@@ -178,7 +178,7 @@ void c_life_cycle_state_handler_in_match::update()
                 options.trueskill_tau_dynamics_factor = hopper->trueskill_tau_dynamics_factor;
                 options.experience_base_increment = hopper->experience_base_increment;
                 options.experience_penalty_decrement = hopper->experience_penalty_decrement;
-                if (life_cycle_in_game_initialize_options_from_session(session, &options))
+                if (life_cycle_state_handler_in_game_begin_load_map(session, &options))
                     m_flags.set(0, false);
                 else
                     leave_group = true;
@@ -198,7 +198,7 @@ void c_life_cycle_state_handler_in_match::update()
             if (!life_cycle_handle_simulation_abort(session, &m_simulation_aborted, &m_simulation_aborted_timestamp))
                 leave_group = true;
         }
-        else if (game_is_in_progress())
+        else if (game_in_progress())
         {
             game_globals_storage *game_globals = tls_game_globals();
             bool finished = game_globals->game_finished != 0 && game_globals->game_finished_timer == 0;

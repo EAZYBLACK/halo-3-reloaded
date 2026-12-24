@@ -17,6 +17,6 @@ extern "C" long g_chud_navpoint_companion_search_timer;
 
 class c_chud_navpoint_manager;
 
-extern "C" void chud_draw_navpoints(c_chud_navpoint_manager *manager, long user_index);
+extern "C" void chud_navpoint_manager_draw(c_chud_navpoint_manager *manager, long user_index);
 
 #endif // INTERFACE_CHUD_CHUD_NAVPOINTS_H

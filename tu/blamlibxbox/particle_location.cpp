@@ -128,7 +128,7 @@ extern "C" int particle_location_update(s_particle_location_datum *location, flo
             if (update_emitters)
                 count += particle_emitter_spawn_particles(emitter, delta, state_list);
             else if (remove_emitters)
-                count -= particle_emitter_clear_particles((c_particle_emitter *)emitter);
+                count -= particle_emitter_release_particles((c_particle_emitter *)emitter);
             emitter_index = emitter->m_next_sibling_index;
         } while (emitter_index != -1);
     }
@@ -163,8 +163,8 @@ extern "C" int particle_location_update(s_particle_location_datum *location, flo
     }
     return count;
 }
-// @address 0x15b510 particle_location_delete
-extern "C" void particle_location_delete(unsigned long location_index)
+// @address 0x15b510 particle_location_destroy
+extern "C" void particle_location_destroy(unsigned long location_index)
 {
     c_particle_location *location = datum_get<c_particle_location>(g_particle_location_data_array, location_index);
     long emitter_index = location->emitter_list_head;
@@ -172,7 +172,7 @@ extern "C" void particle_location_delete(unsigned long location_index)
     {
         c_particle_emitter *emitter = datum_get<c_particle_emitter>(g_particle_emitter_data, emitter_index);
         long next_emitter_index = emitter->m_next_sibling_index;
-        particle_emitter_clear_particles((c_particle_emitter *)emitter);
+        particle_emitter_release_particles((c_particle_emitter *)emitter);
         long gpu_index = emitter->m_gpu_index;
         if (gpu_index != -1)
         {

@@ -318,8 +318,8 @@ static __forceinline bool simulation_game_generics_rigid_body_is_dynamic(unsigne
     return motion_type != 7 && motion_type != 6;
 }
 // Specialized rigid-body mask query without an unused entity-definition receiver.
-// @address 0x44be48 simulation_generic_object_get_rigid_body_mask
-extern "C" unsigned long simulation_generic_object_get_rigid_body_mask(long object_index)
+// @address 0x44be48 simulation_generic_entity_definition_object_get_rigid_body_mask
+extern "C" unsigned long simulation_generic_entity_definition_object_get_rigid_body_mask(long object_index)
 {
     unsigned long rigid_body_mask = 0;
     if ((unsigned char)havok_crate_needs_physics_update(object_index) != 0) {
@@ -349,7 +349,7 @@ unsigned long c_simulation_generic_entity_definition::handle_object_update(long 
     unsigned long result = 0;
     if (update_mask & 0x4000)
     {
-        unsigned long rigid_body_mask = simulation_generic_object_get_rigid_body_mask(object_index);
+        unsigned long rigid_body_mask = simulation_generic_entity_definition_object_get_rigid_body_mask(object_index);
         real_matrix4x3 transforms[8] = {0};
         if (rigid_body_mask)
         {
@@ -383,7 +383,7 @@ void c_simulation_generic_entity_definition::apply_object_update(long object_ind
     if (update_mask & 0x4000)
     {
         object_activate(object_index);
-        unsigned long rigid_body_mask = simulation_generic_object_get_rigid_body_mask(object_index);
+        unsigned long rigid_body_mask = simulation_generic_entity_definition_object_get_rigid_body_mask(object_index);
         if (rigid_body_mask != 0 && rigid_body_mask == state->mask)
         {
             object_datum *object = (object_datum *)object_get_and_verify_type(object_index, ~0);

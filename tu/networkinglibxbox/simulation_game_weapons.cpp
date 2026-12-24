@@ -506,7 +506,7 @@ bool c_simulation_weapon_entity_definition::entity_update_decode(
 {
     s_simulation_weapon_update_state *state = (s_simulation_weapon_update_state *)state_data;
     bool success = true;
-    bool item_success = simulation_item_decode_update(this, initial_update, update_mask, state, packet, final_update);
+    bool item_success = simulation_item_entity_definition_item_update_decode(this, initial_update, update_mask, state, packet, final_update);
     success = success && item_success;
     if (packet->read_bool("multiplayer-flags-exist"))
     {
@@ -796,7 +796,7 @@ bool c_simulation_weapon_reload_event_definition::apply_game_event(long event_in
                             simulation_game_weapons_interrupt_action(unit_index, 61);
                             simulation_game_weapons_interrupt_action(unit_index, 62);
                             if (weapon_index != -1)
-                                weapon_interrupt_reload(weapon_index, false);
+                                weapon_stop_reload(weapon_index, false);
                         }
                         else
                         {
@@ -816,7 +816,7 @@ bool c_simulation_weapon_reload_event_definition::apply_game_event(long event_in
                             simulation_game_weapons_interrupt_action(unit_index, 61);
                             simulation_game_weapons_interrupt_action(unit_index, 62);
                             if (weapon_index != -1)
-                                weapon_interrupt_reload(weapon_index, false);
+                                weapon_stop_reload(weapon_index, false);
                         }
                         else
                         {

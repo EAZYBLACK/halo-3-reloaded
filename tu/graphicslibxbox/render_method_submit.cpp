@@ -436,8 +436,8 @@ static __forceinline void render_method_submit_set_data_from_extern(float cubema
         g_render_method_submit_cached_definition_index = structure_bsp_index;
     }
 }
-// @address 0x181248 render_method_submit_set_extern_info
-extern "C" void render_method_submit_set_extern_info(long structure_bsp_index, void *shader_extern_info)
+// @address 0x181248 render_method_submit_data
+extern "C" void render_method_submit_data(long structure_bsp_index, void *shader_extern_info)
 {
     const s_shader_extern_info *extern_info = (const s_shader_extern_info *)shader_extern_info;
     if (extern_info)
@@ -1236,7 +1236,7 @@ void render_method_submit_apply_bindings(const s_render_method_postprocess_defin
             (c_rasterizer::e_sampler_address_mode)(texture->address_mode >> 4),
             (c_rasterizer::e_sampler_address_mode)address_mode);
         c_rasterizer::set_sampler_filter_mode(sampler, static_cast<c_rasterizer::e_sampler_filter_mode>(texture->filter_mode));
-        if (!render_method_submit_set_dynamic_texture(0, sampler, texture->extern_texture_mode))
+        if (!set_extern_texture(0, sampler, texture->extern_texture_mode))
         {
             long bitmap_index = texture->bitmap.index;
             if (bitmap_index != -1)
@@ -1367,7 +1367,7 @@ extern "C" void render_method_submit_set_cached_state(c_rasterizer_xenon_memory 
     if (shader_entry_point != 1)
     {
         if (method->flags & 2)
-            render_player_view_set_atmosphere_index(method->atmosphere_index);
+            atmosphere_fog_interface_set_atmosphere_constants_by_index(method->atmosphere_index);
         else if (method->flags & 1)
             c_atmosphere_fog_interface::disable_atmosphere();
         else if (atmosphere_constants_index != -2)
@@ -1400,7 +1400,7 @@ extern "C" void render_method_submit_set_cached_state(c_rasterizer_xenon_memory 
             {
                 long sampler = route.destination + route.sampler_offset;
                 c_rasterizer::x_last_sampler_textures[sampler] = -1;
-                if (!render_method_submit_set_dynamic_texture(0, sampler, texture->extern_texture_mode))
+                if (!set_extern_texture(0, sampler, texture->extern_texture_mode))
                 {
                     long bitmap_index = texture->bitmap.index;
                     if (bitmap_index != -1)
@@ -1618,8 +1618,8 @@ static __forceinline s_dynamic_render_target *render_method_submit_dynamic_targe
 // @address 0x8e6910 g_frame_texture_flags
 // @address 0x8e691c g_uses_scene_texture
 // match: 0x184c68: canonical owner takes c_player_view *, while this caller retains long.
-// @address 0x184c68 render_method_submit_set_dynamic_texture
-extern "C" bool render_method_submit_set_dynamic_texture(D3DDevice *device, long sampler, long texture_type)
+// @address 0x184c68 set_extern_texture
+extern "C" bool set_extern_texture(D3DDevice *device, long sampler, long texture_type)
 {
     bool result = false;
     long target_type = 0;
@@ -1628,7 +1628,7 @@ extern "C" bool render_method_submit_set_dynamic_texture(D3DDevice *device, long
     case 1:
         {
             s_render_texture_camera camera;
-            if (render_texture_camera_try_and_get(1, &camera, 0))
+            if (frame_texture_get_source(1, &camera, 0))
             {
                 target_type = 1;
                 g_frame_texture_flags |= 1;
@@ -1969,7 +1969,7 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_rasterizer_
             unsigned long filter = texture->filter_mode;
             if (filter <= 7)
                 rasterizer_device_set_sampler_filter_modes(g_command_buffer_device, sampler, filter, filter);
-            if (render_method_submit_set_dynamic_texture(g_command_buffer_device, sampler, texture->extern_texture_mode) == 0)
+            if (set_extern_texture(g_command_buffer_device, sampler, texture->extern_texture_mode) == 0)
             {
                 if (texture->bitmap.index != -1)
                 {
@@ -2212,7 +2212,7 @@ extern "C" void render_method_submit_get_extern_constant(long index, real_vector
         {
             render_method_submit_constant(value->n, 1.0f, 0.0f, 0.0f, 0.0f);
             s_render_texture_camera camera;
-            if (render_texture_camera_try_and_get(1, &camera, 0))
+            if (frame_texture_get_source(1, &camera, 0))
             {
                 real_vector3d right;
                 render_method_submit_cross(&camera.forward, &camera.up, &right);
@@ -2224,7 +2224,7 @@ extern "C" void render_method_submit_get_extern_constant(long index, real_vector
         {
             render_method_submit_constant(value->n, 0.0f, 0.0f, 1.0f, 0.0f);
             s_render_texture_camera camera;
-            if (render_texture_camera_try_and_get(1, &camera, 0))
+            if (frame_texture_get_source(1, &camera, 0))
                 render_method_submit_constant(value->n, -camera.up.n[0], -camera.up.n[1], -camera.up.n[2], 0.0f);
         }
         break;
@@ -2232,7 +2232,7 @@ extern "C" void render_method_submit_get_extern_constant(long index, real_vector
         {
             render_method_submit_constant(value->n, 0.0f, 1.0f, 0.0f, 0.0f);
             s_render_texture_camera camera;
-            if (render_texture_camera_try_and_get(1, &camera, 0))
+            if (frame_texture_get_source(1, &camera, 0))
                 render_method_submit_constant(value->n, -camera.forward.n[0], -camera.forward.n[1], -camera.forward.n[2], 0.0f);
         }
         break;

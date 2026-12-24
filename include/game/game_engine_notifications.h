@@ -23,8 +23,8 @@ void game_engine_player_damaged_player(long player_index, long damage_index, lon
 extern "C" void game_engine_record_vehicle_exit(long object_index, long weapon_index);
 extern "C" void game_engine_notify_player_activated(long object_index);
 extern "C" void game_engine_player_prepare_to_change_team(long player_index, long new_team);
-extern "C" void game_engine_mark_user_unit_changed(long player_index, long object_index);
-extern "C" void game_engine_notify_player_killed(long killer, long dead_unit, long victim, bool betrayal, unsigned char damage, bool airborne);
+extern "C" void game_engine_user_has_new_unit_index(long player_index, long object_index);
+extern "C" void game_engine_player_killed(long killer, long dead_unit, long victim, bool betrayal, unsigned char damage, bool airborne);
 void game_engine_player_changed_teams(long player_index, e_game_team team, e_game_team team2);
 
 #endif // GAME_GAME_ENGINE_NOTIFICATIONS_H

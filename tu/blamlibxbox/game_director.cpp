@@ -209,7 +209,7 @@ extern "C" void director_update_scoreboard_focus(c_director *director)
         if (player_query_result[1] == 2 && player_query_result[0] != -1 && player_query_result[0] == wanted_player)
         {
             focused_widget->get_parent_screen()->transfer_focus_to_list(
-                gui_widget_get_parent_list_widget(focused_widget), element_handle, false, false);
+                gui_widget_get_parent_list(focused_widget), element_handle, false, false);
             focus_updated = true;
         }
         element_handle = datasource->get_next_element_handle(element_handle);
@@ -226,7 +226,7 @@ extern "C" void director_show_scoreboard_screen(c_director *director)
     c_gui_screen_widget *screen = director_get_scoreboard_screen(window_index);
     if (!screen || game_is_playback())
         return;
-    gui_widget_set_alternate_state(screen, true);
+    gui_widget_set_use_alternate_ambient_state(screen, true);
     screen->start_animation_at_time((e_animation_state)k_scoreboard_multiplayer_animation, -1, true);
 }
 
@@ -276,10 +276,10 @@ extern "C" void director_update_scoreboard_screen(c_director *director)
             if (screen2) {
                 long animation;
                 if (game_is_playback()) {
-                    gui_widget_set_alternate_state(screen2, 0);
+                    gui_widget_set_use_alternate_ambient_state(screen2, 0);
                     animation = k_scoreboard_cooperative_animation;
                 } else {
-                    gui_widget_set_alternate_state(screen2, 1);
+                    gui_widget_set_use_alternate_ambient_state(screen2, 1);
                     animation = k_scoreboard_multiplayer_animation;
                 }
                 screen2->start_animation_at_time((e_animation_state)animation, 0, true);

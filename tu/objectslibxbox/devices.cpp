@@ -1099,7 +1099,7 @@ bool device_update(long object_index)
             if (device->havok_component_index != -1)
             {
                 c_havok_component *component = datum_get<c_havok_component>(g_havok_component_data, device->havok_component_index);
-                havok_component_update_phantom_state((c_havok_component *)component,
+                havok_component_update_phantoms((c_havok_component *)component,
                     device->power > 0.0f || devices_update_flag_test(device->physics_flags, 12));
                 result = true;
             }

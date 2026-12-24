@@ -25,7 +25,7 @@ class c_network_message_gateway;
 
 void network_startup_transport(void *);
 void network_shutdown_transport(void *);
-extern "C" void network_update_transport(void);
+extern "C" void transport_global_update(void);
 extern "C" void network_update_online_users(void);
 c_network_message_gateway *&network_globals_gateway_storage();
 void network_initialize();

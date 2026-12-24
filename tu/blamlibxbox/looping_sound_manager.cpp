@@ -968,7 +968,7 @@ extern "C" void looping_sound_mark_distant_duplicates(long index, long definitio
 }
 
 extern "C" {
-// @address 0x10a6b0 sound_set_permutation
+// @address 0x10a6b0 sound_set_playing_permutation
 // @address 0x14b0c0 sound_stop_and_unlock
 }
 // @address 0x14b390 ?sound_channel_summary_build@@YAXPAUsound_channel_summary@@J@Z
@@ -1012,7 +1012,7 @@ bool sound_commit_looping_definition(struct looping_sound_datum * loop, struct l
             short permutation = ::sound_definition_next_permutation_deterministic(queued_definition,
                 range, (short)last, (unsigned long *)((int *)&flags), (unsigned long *)(random), (bool *)(0), false);
             looping_sound_track_set_range_permutation_flags(queued_definition, loop_definition, loop, state->track_index, range, permutation, flags);
-            sound_set_permutation(index, queued, range, permutation, 0);
+            sound_set_playing_permutation(index, queued, range, permutation, 0);
             if ((unsigned short)sound->playing_channel_index != 65535)
             {
                 short count = 0;
@@ -1358,7 +1358,7 @@ long looping_sound_new_sound(long loop_index, long sound_definition_index, long 
                     range, (short)last, (unsigned long *)((int *)&flags), (unsigned long *)(random_seed), (bool *)(0), false);
                 looping_sound_track_set_range_permutation_flags(
                     sound_definition, (looping_sound_definition *)definition, loop, track_index, range, permutation, flags);
-                sound_set_permutation(result, sound_definition_index, range, permutation, 0);
+                sound_set_playing_permutation(result, sound_definition_index, range, permutation, 0);
                 sound_make_permutation_ready((sound_datum *)sound, 0);
                 looping_sound_new_link(loop_index, track_index, result);
                 loop->components++;
@@ -2390,7 +2390,7 @@ void update_channel_for_looping_sound(short channel_index, real_decibel decibel,
                             }
                             if (permutation_index != -1)
                             {
-                                sound_set_permutation(channel->sound_index, sound->definition_index, sound->pitch_range_index, permutation_index, chunk_index);
+                                sound_set_playing_permutation(channel->sound_index, sound->definition_index, sound->pitch_range_index, permutation_index, chunk_index);
                                 sound->flags.set(3, true);
                             }
                             else
@@ -2403,7 +2403,7 @@ void update_channel_for_looping_sound(short channel_index, real_decibel decibel,
                     if (sound->flags.test(3))
                     {
                         s_cache_file_sound_permutation *permutation = looping_sound_channel_permutation_get(pitch_range, sound->permutation_index);
-                        if (sound_make_permutation_ready_by_index(channel->sound_index, 0) && state != 5)
+                        if (sound_update_readiness(channel->sound_index, 0) && state != 5)
                         {
                             channel_queue_sound(channel_index, permutation, sound->chunk_index);
                             sound->flags.set(3, false);

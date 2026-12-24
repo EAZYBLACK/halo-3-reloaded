@@ -350,7 +350,7 @@ void game_engine_base_variant_set(c_game_engine_base_variant *variant, const s_g
     description.get_buffer()[0] = 0;
     game_engine_get_multiplayer_string(definition->name, (c_static_wchar_string_1024 *)&name);
     game_engine_get_multiplayer_string(definition->description, (c_static_wchar_string_1024 *)&description);
-    saved_game_files_initialize_metadata(
+    saved_game_item_metadata_initialize(
         &variant->m_metadata, -1, game_engine_index_to_saved_game_file_type(engine_type), name.get_string(), description.get_string(), 0, 0x3bc);
     variant->m_metadata.game_engine_index = engine_type;
     variant->m_flags.set(_base_variant_flags_built_in, true);
@@ -537,7 +537,7 @@ extern "C" void game_results_encode_packet(c_bitstream *stream, const s_game_res
                 stream->write_bool("player-definition-exists", game_results_packet_player(player_identifier)->definition.player_exists);
                 stream->write_integer("player-machine-index", game_results_packet_player(player_identifier)->definition.machine_index + 1, 5);
                 stream->write_raw_data("player-identifier", game_results_packet_player(player_identifier)->definition.identifier, 64);
-                player_configuration_client_encode_packet(stream,
+                player_configuration_client_encode(stream,
                     (const s_network_game_definitions_client_configuration *)&game_results_packet_player(player_identifier)->definition.configuration,
                     _player_configuration_encoding_full);
                 player_configuration_host_encode(

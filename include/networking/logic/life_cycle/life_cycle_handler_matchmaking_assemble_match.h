@@ -39,6 +39,6 @@ private:
     __declspec(align(8)) s_qos_listener_data m_address_state;
 };
 
-extern "C" bool life_cycle_initialize_qos_request(const void *description, s_transport_qos_listener_stats *request);
+extern "C" bool transport_qos_listener_get_stats(const void *description, s_transport_qos_listener_stats *request);
 
 #endif // NETWORKING_LOGIC_LIFE_CYCLE_LIFE_CYCLE_HANDLER_MATCHMAKING_ASSEMBLE_MATCH_H

@@ -92,30 +92,30 @@ void c_start_menu_settings_appearance_colors::update_color_picker_enabled_state(
 {
     c_gui_widget *list = get_child_widget(_gui_list_widget, 0x1012f);
     c_gui_widget *parent_list = get_focused_widget()
-        ? gui_widget_get_parent_list_widget(get_focused_widget())
+        ? gui_widget_get_parent_list(get_focused_widget())
         : 0;
     c_gui_widget *parent_item = get_focused_widget()
-        ? gui_widget_get_parent_list_item_widget(get_focused_widget())
+        ? gui_widget_get_parent_list_item(get_focused_widget())
         : 0;
     c_gui_widget *group = get_child_widget(_gui_group_widget, _start_menu_string_color_swatch_focus);
     if (list && parent_list && parent_item && group) {
         list->set_enabled(true);
         group->set_visible(!list->within_focus_chain());
-        for (c_gui_widget *item = gui_widget_find_child_by_name(list, _gui_list_item_widget); item;
-            item = gui_widget_get_next_list_item(item, true)) {
+        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item;
+            item = gui_widget_get_next_list_item_widget(item, true)) {
             c_gui_widget *item_group = get_child_widget(_gui_group_widget, item->get_name());
             c_gui_widget *item_list = get_child_widget(_gui_list_widget, item->get_name());
             bool enabled = true;
             if (parent_list == list) {
                 if (parent_item != item) item->set_enabled(false);
                 enabled = false;
-                gui_screen_widget_set_display_group(this, 1, 0x10046);
+                gui_screen_widget_load_display_group_by_name(this, 1, 0x10046);
             } else {
                 if (parent_list->get_name() != item->get_name()) {
                     item->set_enabled(false);
                     enabled = false;
                 }
-                gui_screen_widget_set_display_group(this, 1, _string_id_a_confirm_b_cancel);
+                gui_screen_widget_load_display_group_by_name(this, 1, _string_id_a_confirm_b_cancel);
             }
             if (item_list && item_group) {
                 bool visible = item->get_element_handle() == ((c_gui_list_widget *)list)->get_focused_element_handle();
@@ -132,7 +132,7 @@ void c_start_menu_settings_appearance_colors::update_color_picker_enabled_state(
 // @address 0x4d4340 ?within_focus_chain@c_color_swatch_focus_list_item_widget@@MAA_NXZ
 bool c_color_swatch_focus_list_item_widget::within_focus_chain()
 {
-    c_gui_list_widget *list = gui_widget_get_parent_list_widget(this);
+    c_gui_list_widget *list = gui_widget_get_parent_list(this);
     long focused_item = list->m_focused_item_index;
     long item_index = get_list_item_index();
     return focused_item == item_index;
@@ -326,7 +326,7 @@ extern "C" bool start_menu_settings_appearance_colors_get_focused_item_text(void
     c_gui_screen_widget *screen = (c_gui_screen_widget *)context;
     bool success = false;
     c_gui_widget *focused = screen->get_focused_widget();
-    c_gui_widget *parent = focused ? gui_widget_get_parent_list_widget(focused) : 0;
+    c_gui_widget *parent = focused ? gui_widget_get_parent_list(focused) : 0;
     c_gui_widget *sidebar = screen->get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items);
     c_gui_data *data = sidebar ? ((c_gui_list_widget *)sidebar)->get_data() : 0;
     long value;
@@ -419,7 +419,7 @@ void c_start_menu_settings_appearance_colors::update_render_state(unsigned long 
         return;
     long color = start_menu_settings_appearance_colors_color_index(primary);
     for (c_gui_widget *frame = get_child_widget(_gui_bitmap_widget, _start_menu_string_base_color);
-         frame; frame = gui_widget_get_next_sibling_of_type(frame, _gui_bitmap_widget))
+         frame; frame = gui_widget_get_next_widget_of_type(frame, _gui_bitmap_widget))
         if (frame->m_name == _start_menu_string_base_color)
             tint_widget_to_change_color(frame, color, false);
 }
@@ -446,8 +446,8 @@ void c_start_menu_settings_appearance_colors::update_model_widget()
         c_gui_widget *emblem_background = get_child_widget(_gui_list_widget, _appearance_color_emblem_background);
         if (primary && secondary && tertiary && emblem_primary && emblem_secondary && emblem_background)
         {
-            c_gui_widget *group = gui_widget_find_child_by_name(this, _gui_group_widget);
-            c_gui_widget *model = group ? gui_widget_find_child_by_name(group, _gui_model_widget) : 0;
+            c_gui_widget *group = gui_widget_get_first_child_widget_by_type(this, _gui_group_widget);
+            c_gui_widget *model = group ? gui_widget_get_first_child_widget_by_type(group, _gui_model_widget) : 0;
             if (model)
             {
                 s_player_appearance appearance;
@@ -472,7 +472,7 @@ bool c_start_menu_settings_appearance_colors::handle_controller_input_message(co
     long event_type = message->get_event_type();
     long component = message->get_component();
     c_gui_widget *focused = get_focused_widget();
-    c_gui_widget *parent = focused ? gui_widget_get_parent_list_widget(focused) : 0;
+    c_gui_widget *parent = focused ? gui_widget_get_parent_list(focused) : 0;
     c_gui_widget *list = get_child_widget(_gui_list_widget, 0x1012f);
     if (parent && list)
     {
@@ -483,7 +483,7 @@ bool c_start_menu_settings_appearance_colors::handle_controller_input_message(co
                 if (component == 0)
                 {
                     c_gui_widget *current = get_focused_widget();
-                    c_gui_widget *parent_item = current ? gui_widget_get_parent_list_item_widget(current) : 0;
+                    c_gui_widget *parent_item = current ? gui_widget_get_parent_list_item(current) : 0;
 #if !defined(_XBOX) || defined(__clang__)
                     if (!parent_item)
                         return false;
@@ -492,8 +492,8 @@ bool c_start_menu_settings_appearance_colors::handle_controller_input_message(co
                     if (picker)
                     {
                         long selected = ((c_gui_list_widget *)picker)->m_focused_item_index;
-                        for (c_gui_widget *item = gui_widget_find_child_by_name(picker, _gui_list_item_widget); item;
-            item = gui_widget_get_next_list_item(item, true))
+                        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(picker, _gui_list_item_widget); item;
+            item = gui_widget_get_next_list_item_widget(item, true))
                         {
                             if (selected == start_menu_settings_appearance_colors_item_index(item))
                             {
@@ -513,8 +513,8 @@ bool c_start_menu_settings_appearance_colors::handle_controller_input_message(co
         else if (event_type == _event_type_button_press && (component == 0 || component == 1))
         {
             long name = parent->m_name;
-            for (c_gui_widget *item = gui_widget_find_child_by_name(list, _gui_list_item_widget); item;
-            item = gui_widget_get_next_list_item(item, true))
+            for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item;
+            item = gui_widget_get_next_list_item_widget(item, true))
             {
                 if (item->m_name == name)
                 {
@@ -590,7 +590,7 @@ bool c_start_menu_settings_camera::handle_controller_input_message(const c_contr
     c_gui_data *data;
     if (focused)
     {
-        list = gui_widget_get_parent_list_widget(focused);
+        list = gui_widget_get_parent_list(focused);
         data = list ? ((c_gui_list_widget *)list)->get_data() : 0;
     }
     else

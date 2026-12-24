@@ -46,9 +46,9 @@ struct s_unit_scripting_request : action_request {
 };
 // @address 0x2f2da0 unit_scripting_set_component_flag_8_evaluate
 // @address 0x370838 ?unit_scripting_set_maximum_vitality@@YAXJMM@Z
-// @address 0x3708a0 ?unit_scripting_list_set_maximum_vitality@@YAXJMM@Z
+// @address 0x3708a0 ?units_scripting_set_maximum_vitality@@YAXJMM@Z
 // @address 0x370be8 ?unit_scripting_list_set_object_flag_40000@@YAXJ_N@Z
-// @address 0x370d58 ?unit_scripting_list_set_object_flag_8000@@YAXJ@Z
+// @address 0x370d58 ?unit_scripting_doesnt_drop_items@@YAXJ@Z
 // @address 0x370e50 ?unit_scripting_set_component_flag_8@@YAXJ_N@Z
 // @address 0x370ef0 ?unit_scripting_start_user_animation_list@@YA_NJJJ_N@Z
 // @address 0x371070 ?unit_scripting_vehicle_test_seat@@YA_NJJJ@Z
@@ -131,7 +131,7 @@ void unit_scripting_set_maximum_vitality(long object_index, float maximum_body, 
 
 
 
-void unit_scripting_list_set_maximum_vitality(long list_index, float maximum_body, float maximum_shield)
+void units_scripting_set_maximum_vitality(long list_index, float maximum_body, float maximum_shield)
 {
     long iterator;
     long reference;
@@ -152,8 +152,8 @@ void unit_scripting_list_set_maximum_vitality(long list_index, float maximum_bod
 }
 
 
-// @address 0x370af8 unit_scripting_list_set_current_vitality
-extern "C" void unit_scripting_list_set_current_vitality(long list_index, float current_body, float current_shield)
+// @address 0x370af8 units_scripting_set_current_vitality
+extern "C" void units_scripting_set_current_vitality(long list_index, float current_body, float current_shield)
 {
     long iterator;
     long reference;
@@ -167,7 +167,7 @@ extern "C" void unit_scripting_list_set_current_vitality(long list_index, float 
     }
 }
 
-void unit_scripting_list_set_object_flag_8000(long list_index)
+void unit_scripting_doesnt_drop_items(long list_index)
 {
     long iterator;
     long reference;

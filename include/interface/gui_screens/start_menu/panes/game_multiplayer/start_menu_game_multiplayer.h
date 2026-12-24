@@ -33,7 +33,7 @@ typedef char c_start_menu_game_multiplayer_size[(sizeof(void *) != 4 || ((sizeof
 
 // Functions defined in tu/interfacelibxbox/start_menu_game_multiplayer.cpp that other units call.
 
-extern "C" void start_menu_game_multiplayer_set_player_team(long controller_index, long value);
+extern "C" void start_menu_game_multiplayer_change_team(long controller_index, long value);
 bool is_change_teams_allowed(e_controller_index controller_index);
 
 #endif // INTERFACE_GUI_SCREENS_START_MENU_PANES_GAME_MULTIPLAYER_START_MENU_GAME_MULTIPLAYER_H

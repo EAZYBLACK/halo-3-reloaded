@@ -54,7 +54,7 @@ static __forceinline void group_widget_create_and_add_child_list_widget(c_gui_wi
     c_gui_list_widget *list_widget = parent->create_list_widget(list_widget_block);
     if (list_widget != 0)
     {
-        gui_widget_append_child(parent, list_widget);
+        gui_widget_add_child_widget(parent, list_widget);
         list_widget->initialize(list_widget_block);
     }
 }
@@ -113,7 +113,7 @@ void c_gui_group_widget::create_and_add_children_from_definition()
         c_gui_model_widget *model_widget = widget->create_model_widget(model_widget_block);
         if (model_widget == 0)
             continue;
-        gui_widget_append_child(widget, model_widget);
+        gui_widget_add_child_widget(widget, model_widget);
         model_widget->initialize(model_widget_block);
     }
 }
@@ -187,7 +187,7 @@ bool c_gui_button_key_widget::get_string_by_string_id(long string_identifier, c_
     bool result = false;
     if (string_identifier != 0 && string_identifier != -1 && m_definition.string_list_index != -1)
     {
-        text_group_get_string(m_definition.string_list_index, string_identifier, buffer);
+        string_list_get_interface_string(m_definition.string_list_index, string_identifier, buffer);
 #if !defined(_XBOX) || defined(__clang__)
         if (string_identifier == _main_menu_string_main_menu_offline ||
             string_identifier == _main_menu_string_main_menu_online) {

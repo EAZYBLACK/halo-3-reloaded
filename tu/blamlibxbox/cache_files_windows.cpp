@@ -411,10 +411,10 @@ s_cache_files_windows_pending_load g_cache_files_windows_pending_load;
 static bool g_cache_files_windows_stopping;
 #endif
 
-// @address 0x204930 cache_files_windows_cancel_map_request
-extern "C" void cache_files_windows_cancel_map_request(const char *path)
+// @address 0x204930 cache_files_copy_stop
+extern "C" void cache_files_copy_stop(const char *path)
 {
-    long status = cache_files_windows_get_map_status(path);
+    long status = cache_files_get_file_status(path);
     if (status == 2 || status == 1)
     {
         if (cache_files_windows_test_map_paths_equal(path, g_cache_files_windows_pending_load.m_cached_maps[0].name.m_string))
@@ -603,12 +603,12 @@ extern "C" bool cache_files_windows_get_active_copy_progress(float *progress_out
 // 0x1f5390
 /* __real@3f800000 (a literal pool owned by another object): 1.0f at [0] */
 
-// @address 0x205920 cache_files_windows_get_map_copy_progress
-extern "C" float cache_files_windows_get_map_copy_progress(const char *path)
+// @address 0x205920 cache_files_individual_map_progress
+extern "C" float cache_files_individual_map_progress(const char *path)
 {
     float result = real_constant_pool_zero();
     float progress = real_constant_pool_zero();
-    long status = cache_files_windows_get_map_status(path);
+    long status = cache_files_get_file_status(path);
     if (status == 3) {
         result = real_constant_pool_one();
     } else if (status == 2 && cache_files_windows_test_map_paths_equal(g_cache_files_windows_pending_load.m_copying_map_file_path.m_string, path)) {
@@ -1471,7 +1471,7 @@ extern "C" bool cache_files_windows_update_map_copy()
         if (cache_files_windows_request_pending())
         {
             if (!cache_files_windows_map_failed_too_often(g_cache_files_windows_pending_load.m_cached_maps[1].name.m_string)
-                && cache_files_windows_get_map_status(g_cache_files_windows_pending_load.m_cached_maps[1].name.m_string) != 3)
+                && cache_files_get_file_status(g_cache_files_windows_pending_load.m_cached_maps[1].name.m_string) != 3)
             {
                 cache_files_windows_get_canonical_map_path(g_cache_files_windows_pending_load.m_cached_maps[1].name.m_string,
                     &g_cache_files_windows_pending_load.m_copying_map_file_path);
@@ -1521,7 +1521,7 @@ extern "C" bool cache_files_windows_update_map_copy()
         if (success)
         {
             unsigned long mismatch_mask;
-            if (!game_state_xenon_compare_file_times(&g_cache_files_windows_pending_load.header, &mismatch_mask))
+            if (!file_compare_last_modification_dates(&g_cache_files_windows_pending_load.header, &mismatch_mask))
                 success = false;
         }
         next_state = _cache_file_copy_get_size;
@@ -1742,7 +1742,7 @@ extern "C" bool cache_files_windows_update_map_copy()
                 g_cache_files_windows_pending_load.m_copying_map_file_path.m_string[0] = 0;
 #endif
                 if (!cache_files_windows_map_failed_too_often(request.name.m_string))
-                    cache_files_windows_request_map_load(request.name.m_string, request.level);
+                    cache_files_copy_map(request.name.m_string, request.level);
                 break;
             }
             cache_files_windows_call_pending_load_procs();
@@ -1819,15 +1819,15 @@ void cache_files_windows_dispose_files()
 }
 #endif
 
-// @address 0x91c70 cache_files_windows_request_map_load
-extern "C" long cache_files_windows_request_map_load(const char *path, long level)
+// @address 0x91c70 cache_files_copy_map
+extern "C" long cache_files_copy_map(const char *path, long level)
 {
 #if !defined(_XBOX) || defined(__clang__)
     if (g_cache_files_windows_stopping)
         return 0;
 #endif
     long result = 0;
-    long status = cache_files_windows_get_map_status(path);
+    long status = cache_files_get_file_status(path);
     c_static_string<256> canonical_path;
     cache_files_windows_get_canonical_map_path(path, &canonical_path);
     if (status == 0)
@@ -1887,27 +1887,27 @@ extern "C" void cache_files_windows_process_loading_requests(void)
     {
         c_static_string<256> shared_path;
         cache_files_windows_get_canonical_map_path("levels\\shared\\shared\\campaign", &shared_path);
-        cache_files_windows_cancel_map_request(shared_path.get_string());
+        cache_files_copy_stop(shared_path.get_string());
         c_static_string<256> intro_path;
         cache_files_windows_get_canonical_map_path("levels\\solo\\005_intro\\005_intro", &intro_path);
-        cache_files_windows_cancel_map_request(intro_path.get_string());
+        cache_files_copy_stop(intro_path.get_string());
         return;
     }
 
     if (next.has_path)
     {
         long type = next.type;
-        if (cache_files_windows_get_map_status(next.path) == 0)
-            cache_files_windows_request_map_load(next.path, type);
+        if (cache_files_get_file_status(next.path) == 0)
+            cache_files_copy_map(next.path, type);
     }
     else
     {
-        cache_files_windows_request_map_load(next.path, next.type);
+        cache_files_copy_map(next.path, next.type);
     }
 }
 
-// @address 0x91e90 cache_files_windows_get_map_status
-extern "C" long cache_files_windows_get_map_status(const char *path)
+// @address 0x91e90 cache_files_get_file_status
+extern "C" long cache_files_get_file_status(const char *path)
 {
     c_static_string<256> canonical_path;
     cache_files_windows_get_canonical_map_path(path, &canonical_path);
@@ -1922,8 +1922,8 @@ extern "C" long cache_files_windows_get_map_status(const char *path)
     return 0;
 }
 
-// @address 0x91ac8 cache_files_windows_idle
-extern "C" void cache_files_windows_idle(void)
+// @address 0x91ac8 cache_files_copy_do_work
+extern "C" void cache_files_copy_do_work(void)
 {
 #if !defined(_XBOX) || defined(__clang__)
     if (g_cache_files_windows_stopping)
@@ -1942,7 +1942,7 @@ extern "C" void cache_files_windows_idle(void)
 
     s_failed_map *failed_map = find_failed_map(request->name.m_string);
     bool failed_too_often = failed_map && failed_map->failure_count >= 3;
-    if (!failed_too_often && cache_files_windows_get_map_status(request->name.m_string) != 3)
+    if (!failed_too_often && cache_files_get_file_status(request->name.m_string) != 3)
     {
         long level = request->level;
         if (xenon_game_state_globals.active_file_index != xenon_game_state_globals.cached_map_file_index)

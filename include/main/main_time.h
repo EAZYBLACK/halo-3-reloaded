@@ -7,14 +7,14 @@ bool main_time_is_throttled();
 void main_time_globals_post_copy_update(void *allocation);
 void main_time_reset();
 void main_time_restore(long saved_time);
-int rasterizer_get_refresh_rate();
+int main_time_get_vblank_rate();
 void __tls_set_g_game_save_globals_allocator(void *allocator);
 #if !defined(_XBOX) || defined(__clang__)
 bool main_time_wait_for_frame();
 #endif
 void main_time_throttle(__int64 target);
 float main_time_update();
-extern "C" void main_time_update_sync_milliseconds(void);
+extern "C" void main_time_mark_publishing_start_time(void);
 
 struct s_main_time_globals;
 

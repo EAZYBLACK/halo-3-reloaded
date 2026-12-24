@@ -13,7 +13,7 @@ struct s_transport_security_globals;
 
 
 
-extern "C" bool text_group_get_string(int tag_index, int handle, unsigned short *out);
+extern "C" bool string_list_get_interface_string(int tag_index, int handle, unsigned short *out);
 
 
 #endif // INTERFACE_USER_INTERFACE_UTILITIES_EXTERNS_H

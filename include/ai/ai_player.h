@@ -8,7 +8,7 @@ struct ai_player_state;
 void ai_players_reset(void);
 void ai_player_state_create(long id);
 ai_player_state *ai_player_state_get(long id);
-extern "C" void ai_player_update();
+extern "C" void ai_player_state_update();
 extern "C" bool ai_player_has_no_nearby_vehicle(short index);
 extern "C" void ai_player_update_vehicle_boarding(long actor_index);
 extern "C" void ai_player_update_boarding_dialogue(long actor_index);

@@ -78,7 +78,7 @@ bool user_interface_messaging_get_next_message(long screen_name, e_controller_in
     // match: 0x99778: value range assumption guides branch lowering
     __assume(controller == k_any_controller);
     bool result = false;
-    if (game_in_progress())
+    if (game_in_progress_inline())
     {
         message_globals_get()->get_next_message(screen_name, controller, window, message_reference);
         result = *message_reference != 0;
@@ -124,7 +124,7 @@ inline void c_message_globals::get_next_message(long screen_name, e_controller_i
 bool user_interface_message_queue_is_empty()
 {
     bool result = true;
-    if (game_in_progress())
+    if (game_in_progress_inline())
         result = !message_globals_get()->can_read();
     return result;
 }
@@ -162,7 +162,7 @@ __forceinline void c_message_globals::dequeue(const c_message *message)
 // @address 0x499f18 ?user_interface_messaging_pop@@YAXPBVc_message@@@Z
 void user_interface_messaging_pop(const c_message *message)
 {
-    if (game_in_progress()) message_globals_get()->dequeue(message);
+    if (game_in_progress_inline()) message_globals_get()->dequeue(message);
 }
 
 // @address 0x49a408 ??0c_controller_input_message@@QAA@JW4e_controller_index@@W4e_window_index@@W4e_event_type@@W4e_controller_component@@J@Z

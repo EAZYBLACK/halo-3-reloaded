@@ -14,7 +14,7 @@ class c_network_session;
 class c_network_session_manager;
 class c_network_session_parameter_type_collection;
 
-extern "C" bool network_memory_initialize(c_network_link **, c_network_message_type_collection **, c_network_message_gateway **,
+extern "C" bool network_memory_base_initialize(c_network_link **, c_network_message_type_collection **, c_network_message_gateway **,
     c_network_message_handler **, c_network_observer **, c_network_session **, c_network_session_manager **,
     c_network_session_parameter_type_collection **);
 

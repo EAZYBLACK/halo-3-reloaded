@@ -31,7 +31,7 @@ void unit_action_weapon_ready(long unit_index, long animation, bool immediate, b
 extern "C" bool unit_throw_grenade_create(long unit_index, long projectile_definition_index, long *projectile_index);
 extern "C" long unit_throw_grenade(long unit_index, const real_point3d *position, const real_vector3d *direction,
     const real_point3d *origin, const real_vector3d *forward, const real_vector3d *up, real_vector3d *velocity, bool primary, bool keep);
-extern "C" bool unit_action_weapon_put_away_submit(long unit_index, long action, bool immediate, bool simulated, bool flags, bool primary);
+extern "C" bool unit_action_weapon_put_away(long unit_index, long action, bool immediate, bool simulated, bool flags, bool primary);
 void unit_throw_grenade_release(long unit_index, bool release, const real_point3d *position, const real_vector3d *direction);
 
 #endif // MOTOR_WEAPON_ACTIONS_H

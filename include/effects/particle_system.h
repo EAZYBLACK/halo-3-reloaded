@@ -5,7 +5,7 @@
 #include "math/real_math_types.h"
 #include "tag_files/tag_index.h"
 
-extern "C" void particle_system_create_data_arrays(void);
+extern "C" void particle_system_initialize_for_game(void);
 struct s_game_non_bsp_zone_set;
 class c_scenario_resource_registry;
 extern "C" void effects_delete_unused_for_new_map(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,

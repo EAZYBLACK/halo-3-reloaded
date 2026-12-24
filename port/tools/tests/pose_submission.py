@@ -5,7 +5,7 @@ import tempfile
 
 source = (Path(__file__).resolve().parents[3] / "tu/graphicslibxbox/render_objects.cpp").read_text()
 start = source.index("void c_object_renderer::render_object_context_mesh_part(")
-end = source.index("  render_method_submit_set_extern_info(", start)
+end = source.index("  render_method_submit_data(", start)
 branch = source[source.index("  if (mesh->vertex_type == 2)", start):end]
 fixture = """
 #include <cassert>

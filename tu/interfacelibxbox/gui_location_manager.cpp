@@ -48,7 +48,7 @@ class c_message;
 e_gui_location c_gui_location_manager::get_current_ui_location()
 {
     e_gui_location location = _gui_location_none;
-    if (game_in_progress() && !game_is_ui_shell()) {
+    if (game_in_progress_inline() && !game_is_ui_shell()) {
         location = _gui_location_in_game;
     } else {
         c_gui_screen_widget *screen = get_location_screen();
@@ -198,7 +198,7 @@ void c_gui_location_manager::update()
     bool in_session = network_life_cycle_in_session(session);
     do
     {
-        if (game_is_in_progress() && tls_game_globals()->options.game_mode == 3 && network_location == 4)
+        if (game_in_progress() && tls_game_globals()->options.game_mode == 3 && network_location == 4)
         {
             bool map_load_pending = false;
             if (g_network_life_cycle_globals.initialized)

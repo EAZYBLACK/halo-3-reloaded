@@ -3079,7 +3079,7 @@ long network_observer_update_stream_bandwidth(c_network_observer *observer, long
 
     s_network_quality_data quality;
     long latency, loss, flags;
-    if (network_session_interface_get_network_quality(&quality, &latency, &loss, &flags))
+    if (network_session_interface_get_live_connection_info(&quality, &latency, &loss, &flags))
     {
         long scaled_upstream_bps = network_observer_clamp_bps_64(
             (int64)quality.upstream_bandwidth * (int64)observer->m_configuration->bandwidth_estimate_multiplier_qos / 100);

@@ -803,7 +803,7 @@ void c_decal_system::add_cluster_to_pvs(const s_cluster_reference *cluster_refer
             forward.i = -matrix.forward.i;
             forward.j = -matrix.forward.j;
             forward.k = -matrix.forward.k;
-            decal_system_create(0, -1, definition_index, -1, true, &orientation->translation, &up, &forward);
+            decal_system_create_at_index(0, -1, definition_index, -1, true, &orientation->translation, &up, &forward);
         }
     }
     g_decal_system_pvs.bit_vectors[cluster_reference->bsp_index].set(cluster_reference->cluster_index, true);
@@ -1700,8 +1700,8 @@ static __forceinline void decals_project_quad_point(const real_plane3d *plane, c
     decals_quad_point_from_line(point, &matrix->rotation.forward, distance, point);
 }
 static __forceinline bool decals_definition_needs_normals(const c_decal_definition *definition) { return ((definition->flags >> 1) & 1) != 0; }
-// @address 0x2418f0 decals_build_floating_quad
-extern "C" void decals_build_floating_quad(
+// @address 0x2418f0 decal_build_floating_quad
+extern "C" void decal_build_floating_quad(
     c_decal *decal, const real_plane3d *plane, const real_matrix4x3 *transform, const real_matrix4x3 *projection)
 {
     const c_decal_system *system = &((c_decal_system *)(g_decal_system_data)->data)[(unsigned short)decal->m_system_index];
@@ -1879,7 +1879,7 @@ void c_decal_system::render_all(c_decal_definition::e_pass pass)
     else
         D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(),
             D3DCOLORWRITEENABLE_RED | D3DCOLORWRITEENABLE_GREEN | D3DCOLORWRITEENABLE_BLUE);
-    render_method_submit_set_extern_info(global_structure_bsp_first_active_index_get(), const_cast<s_shader_extern_info *>(&c_decal::x_shader_extern_info));
+    render_method_submit_data(global_structure_bsp_first_active_index_get(), const_cast<s_shader_extern_info *>(&c_decal::x_shader_extern_info));
     c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_decals);
     decal_system_render_queued_decals(pass);
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), D3DCULL_CW);
@@ -2100,7 +2100,7 @@ bool c_collision_surface_edge_iterator::get_opposing_surface_fold(
     if (material != -1) {
         if (this->instance_index == -1 && decals_fold_material((const structure_bsp *)this->structure, material)->seam_index != -1) {
             long other_structure, other_edge;
-            if (structure_seams_try_and_get_connected_edge(this->bsp_index, this->surface_edge_index, &other_structure, &other_edge)) {
+            if (structure_seams_connected_edge_get(this->bsp_index, this->surface_edge_index, &other_structure, &other_edge)) {
                 structure_bsp *structure = global_structure_bsp_get(other_structure);
                 collision_bsp *bsp = decals_fold_bsp(other_structure);
                 const collision_edge *connected_edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, other_edge, collision_edge);
@@ -2325,7 +2325,7 @@ extern "C" bool decals_build_collision_batch(c_decal *decal, s_decals_weld_buffe
         if (result && builder.floating && allow_floating)
         {
             decal->m_flags |= 2;
-            decals_build_floating_quad(decal, &plane, batch->transform, &projection_builder->projection);
+            decal_build_floating_quad(decal, &plane, batch->transform, &projection_builder->projection);
             buffers->item_count = batch->start;
             buffers->index_count = batch->index_start;
         }
@@ -2525,8 +2525,8 @@ static __forceinline void decals_cluster_reference_initialize(s_cluster_referenc
         *reference = value;
 }
 
-// @address 0x23fdc8 decal_system_create
-extern "C" long decal_system_create(unsigned char type, long system_index, long definition_index, long ignore_object_index, bool preplaced,
+// @address 0x23fdc8 decal_system_create_at_index
+extern "C" long decal_system_create_at_index(unsigned char type, long system_index, long definition_index, long ignore_object_index, bool preplaced,
     const real_point3d *point, const real_vector3d *forward, const real_vector3d *up)
 {
     const s_decals_system_definition *definition = s_decals_system_definition::get(definition_index);

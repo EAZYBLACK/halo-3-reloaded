@@ -43,7 +43,7 @@ extern "C" void saved_game_files_delete_content_item(long controller_index, long
 extern "C" int saved_game_write_metadata_to_file(s_file_reference *reference, const s_saved_game_item_metadata_packed *metadata, int file_type);
 extern "C" bool saved_game_files_get_film_description(long controller_index, unsigned long type, const wchar_t *first_string, const wchar_t *second_string,
     long campaign_difficulty, wchar_t *output, long output_capacity);
-extern "C" bool saved_game_files_try_and_get_metadata_property(const s_saved_game_item_metadata *metadata, long property, long *out_value);
+extern "C" bool saved_game_item_metadata_get_metadata_integer(const s_saved_game_item_metadata *metadata, long property, long *out_value);
 extern "C" long saved_game_files_compute_film_type(const s_saved_game_item_metadata_packed *metadata);
 extern "C" void saved_game_files_encode_metadata(const s_saved_game_item_metadata_packed *metadata, c_bitstream *stream);
 extern "C" void saved_game_files_decode_metadata(s_saved_game_item_metadata_packed *metadata, c_bitstream *stream);
@@ -61,7 +61,7 @@ extern "C" int saved_game_files_update_variant_metadata(s_file_reference *file, 
 
 class c_synchronized_long;
 
-extern "C" long saved_game_files_delete_content_item_async(long catalogue_index, long content_item_index, c_synchronized_long *completion,
+extern "C" long saved_game_files_delete(long catalogue_index, long content_item_index, c_synchronized_long *completion,
     c_synchronized_long *done);
 extern "C" long saved_game_files_copy_screenshot(long catalogue_index, long content_type, const wchar_t *display_name, const char *source_file_name,
     c_synchronized_long *done, c_synchronized_long *completion, long *out_content_item_index);

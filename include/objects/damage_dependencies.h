@@ -12,10 +12,10 @@ enum e_achievement;
 // be reconciled together, including the floating-point metagame argument.
 extern "C" {
 void map_variant_get_object_transform(c_map_variant *, long, real_point3d *, real_vector3d *, real_vector3d *);
-void actor_new_child_from_object(long object_index, long swarm_index, long character_index, unsigned short initial_state,
+void actor_spawn_death_character(long object_index, long swarm_index, long character_index, unsigned short initial_state,
     bool movement_mode, real_point3d *origin);
-void game_results_try_and_grant_achievement(int player_index, e_achievement achievement);
-void campaign_metagame_handle_kill(long object_index, long owner_player_index, long damage_owner_object_index, int team,
+void game_grant_achievement_to_player(int player_index, e_achievement achievement);
+void campaign_metagame_process_kill(long object_index, long owner_player_index, long damage_owner_object_index, int team,
     unsigned char reporting_info, float damage, bool friendly);
 void breakable_surface_damage_area_of_effect(const s_location *location, const real_point3d *position, float radius);
 void giant_update_variant_scale(long object_index, bool update);

@@ -25,7 +25,7 @@ extern s_async_xoverlapped_memory g_game_state_proc_default_handler;
 
 extern "C" unsigned char game_state_try_and_get_compressed_buffer(s_game_state_compressed_buffer *buffer);
 extern "C" void game_state_dispose_compressed_buffer(s_game_state_compressed_buffer *buffer);
-extern "C" void game_state_unlock_and_resume_render_thread(long arg);
+extern "C" void game_state_call_after_save_procs(long arg);
 extern "C" void game_state_lock_and_halt_render_thread(int lock_mode);
 extern "C" void game_state_procs_dispose_active_entries(void);
 extern "C" void *game_state_procs_try_and_get_slot(long index, long allocation_parameter, long allocation_size, c_game_state_proc_listener *listener);

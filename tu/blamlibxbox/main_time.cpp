@@ -72,8 +72,8 @@ static __forceinline long restricted_region_add_main_time_member(const char *nam
 }
 }
 
-// @address 0x152228 main_time_update_sync_milliseconds
-extern "C" void main_time_update_sync_milliseconds(void)
+// @address 0x152228 main_time_mark_publishing_start_time
+extern "C" void main_time_mark_publishing_start_time(void)
 {
     __int64 milliseconds = GetTickCount();
     milliseconds |= g_main_time_globals->milliseconds & 0xffffffff00000000ui64;
@@ -91,7 +91,7 @@ void __tls_set_g_main_time_globals(s_main_time_globals *globals)
 bool main_time_is_throttled()
 {
     bool result = true;
-    if (!game_in_progress())
+    if (!game_in_progress_inline())
         result = false;
     else if (g_main_time_globals->temporary_throttle_control)
         result = g_main_time_globals->temporary_throttle;
@@ -149,8 +149,8 @@ void main_time_restore(long saved_time)
     main_time_reset();
 }
 
-// @address 0x1b81f8 ?rasterizer_get_refresh_rate@@YAHXZ
-int rasterizer_get_refresh_rate()
+// @address 0x1b81f8 ?main_time_get_vblank_rate@@YAHXZ
+int main_time_get_vblank_rate()
 {
     int rate = (int)(rasterizer_main_get_video_mode()->RefreshRate + 0.5f);
     if (rate <= 0)
@@ -273,7 +273,7 @@ float main_time_update()
         milliseconds += 0x100000000ui64;
     __int64 initial_vblank = rasterizer_get_vblank_index();
     __int64 vblank = initial_vblank;
-    long game_time = game_in_progress() ? tls_game_time_globals()->time : 0;
+    long game_time = game_in_progress_inline() ? tls_game_time_globals()->time : 0;
     __int64 target_vblank = globals->vblank_index + 1;
 #if !defined(_XBOX) || defined(__clang__)
     const unsigned long vblank_rate = port_d3d_vertical_blank_rate();
@@ -327,7 +327,7 @@ float main_time_update()
         vblank = rasterizer_get_vblank_index();
     }
     float elapsed_vblanks = (float)(vblank - g_main_time_globals->vblank_index);
-    float elapsed = elapsed_vblanks / (float)rasterizer_get_refresh_rate();
+    float elapsed = elapsed_vblanks / (float)main_time_get_vblank_rate();
 #endif
     __int64 next_vblank = vblank;
     if (g_render_thread_enabled.peek() != 0)

@@ -13,7 +13,7 @@
 // @address 0x420328 ?entity_capture_creation_data@c_simulation_entity_database@@QAAXJ@Z
 // @address 0x4203e0 ?entity_update@c_simulation_entity_database@@QAAXJK_N@Z
 // @address 0x420460 ?calculate_creation_requirements@c_simulation_entity_database@@QAAJJKPBXPAJ@Z
-// @address 0x4205c0 ?entity_write_update@c_simulation_entity_database@@QAA_NJKPBXPAVc_bitstream@@JPAK@Z
+// @address 0x4205c0 ?write_creation_to_packet@c_simulation_entity_database@@QAA_NJKPBXPAVc_bitstream@@JPAK@Z
 // @address 0x420a70 ?process_creation@c_simulation_entity_database@@QAAXJJKJPAUs_replication_allocation_block@@@Z
 // @address 0x420db8 ?notify_mark_entity_for_deletion@c_simulation_entity_database@@QAAXJ_N@Z
 // @address 0x420e48 ?generate_current_entity_update_mask@c_simulation_entity_database@@QAAKJ@Z
@@ -198,7 +198,7 @@ long c_simulation_entity_database::calculate_creation_requirements(long entity_i
   return required_bits;
 }
 
-bool c_simulation_entity_database::entity_write_update(
+bool c_simulation_entity_database::write_creation_to_packet(
     long entity_index, unsigned long update_mask, const void *data, c_bitstream *packet, long bits_reserved, unsigned long *written_mask)
 {
   s_simulation_entity *entity = entity_get(entity_index);

@@ -427,8 +427,8 @@ c_gui_screen_widget *c_window_manager::get_responding_screen_in_window(e_control
     return result;
 }
 
-// @address 0x9d870 window_manager_get_alert_screen
-extern "C" c_gui_screen_widget *window_manager_get_alert_screen(e_window_index window_index)
+// @address 0x9d870 gui_alert_screen_widget_get_current_alert_ui_for_window
+extern "C" c_gui_screen_widget *gui_alert_screen_widget_get_current_alert_ui_for_window(e_window_index window_index)
 {
     c_gui_screen_widget *result = 0;
     c_window_manager *window_manager = &g_window_manager;
@@ -904,7 +904,7 @@ void c_window_manager::dispose_screen(c_gui_screen_widget *screen)
         }
     }
     if (screen->get_parent() != 0)
-        gui_widget_remove_child(screen->get_parent(), screen);
+        gui_widget_remove_child_widget(screen->get_parent(), screen);
     screen->dispose_child_screens();
     screen->dispose();
     screen->~c_gui_screen_widget();
@@ -1019,7 +1019,7 @@ bool window_manager_handle_dialog_result_message(const c_dialog_result_message *
         handled = g_pregame_setup_manager.handle_dialog_result(dialog_result_message);
         break;
     case _string_id_joining_message:
-        handled = user_interface_networking_handle_join_dialog_result(dialog_result_message);
+        handled = user_interface_networking_handle_dialog_result(dialog_result_message);
         break;
     case _string_id_controller_no_storage_device_chosen:
         handled = window_manager_storage_device_selection_handle_dialog_result(dialog_result_message);
@@ -1084,8 +1084,8 @@ static __forceinline s_window_manager_screen_render_data *window_manager_screen_
 {
     return screen->m_render_data.valid() ? &screen->m_render_data : 0;
 }
-// @address 0x4963b0 window_manager_render_window
-extern "C" void window_manager_render_window(
+// @address 0x4963b0 window_manager_render
+extern "C" void window_manager_render(
     c_window_manager *window_manager, e_window_index window_index, long user_index, const rectangle2d *window_bounds, bool is_screenshot)
 {
     if (window_manager_bink_blocks_rendering())
@@ -1733,8 +1733,8 @@ int gui_widget_depth_sort_proc(const void *first_entry, const void *second_entry
     }
     return first_depth < second_depth ? 1 : (first_depth > second_depth ? -1 : 0);
 }
-// @address 0xaff78 window_manager_is_controller_input_suppressed
-extern "C" bool window_manager_is_controller_input_suppressed(c_window_manager *window_manager, e_controller_index controller_index)
+// @address 0xaff78 window_manager_controller_input_should_be_suppressed
+extern "C" bool window_manager_controller_input_should_be_suppressed(c_window_manager *window_manager, e_controller_index controller_index)
 {
     c_gui_screen_widget *responding_screen = window_manager->get_responding_screen(controller_index, 0);
     c_gui_screen_widget *start_menu = window_manager->get_screen_by_name(_console_window, _start_menu_string_start_menu);
@@ -1795,7 +1795,7 @@ void c_window_manager::handle_global_controller_event(s_event_record *event)
     long screen_name = screen ? screen->m_name : -1;
     c_controller_interface *controller = &g_controller_globals.controllers[event->controller];
     window_manager_update_last_input_time();
-    if (game_is_in_progress() && window_game_is_ui_shell() && g_user_interface_networking_globals.start_pending)
+    if (game_in_progress() && window_game_is_ui_shell() && g_user_interface_networking_globals.start_pending)
     {
         if (event->type == 13 && event->component == 1)
         {
@@ -1889,7 +1889,7 @@ c_gui_screen_widget *c_window_manager::load_screen(
             font_state.active = 1;
             g_font_cache_globals = &g_internal_font_cache_globals;
         }
-        success = screen_stacks->m_active_screens && game_is_in_progress();
+        success = screen_stacks->m_active_screens && game_in_progress();
         font_cache_unlock(&font_state);
     }
     if (success) {
@@ -1969,7 +1969,7 @@ c_gui_screen_widget *c_window_manager::load_screen(
                 if (parent_screen_index != NONE) {
                     s_screen_handle *parent_handle = static_cast<s_screen_handle *>(datum_try_and_get(screen_stacks->m_active_screens, parent_screen_index));
                     if (parent_handle)
-                        gui_widget_append_child(parent_handle->screen, screen);
+                        gui_widget_add_child_widget(parent_handle->screen, screen);
                 }
                 gui_screen_widget_reload_and_update_datasources(screen);
                 long current_milliseconds = g_user_interface_globals.milliseconds.peek();
@@ -2019,7 +2019,7 @@ void c_window_manager::process_unhandled_events(unsigned long current_millisecon
         {
             bool handled = false;
             bool allow = true;
-            if (game_is_scoreboard_blocked(0) != 0 && !(game_is_in_progress() && game_is_playback()))
+            if (game_is_scoreboard_blocked(0) != 0 && !(game_in_progress() && game_is_playback()))
                 allow = false;
             if (allow)
             {

@@ -63,8 +63,8 @@ bool c_bit_vector_iterator::next_index(long *out_index)
     }
 }
 
-// @address 0xe5ad8 structure_bsp_get_actor_clusters
-extern "C" bool structure_bsp_get_actor_clusters(long index, unsigned long *bit_vector, long count)
+// @address 0xe5ad8 ai_get_active_clusters
+extern "C" bool ai_get_active_clusters(long index, unsigned long *bit_vector, long count)
 {
     bool result = false;
     memset(bit_vector, 0, ((count + 31) >> 5) * 4);

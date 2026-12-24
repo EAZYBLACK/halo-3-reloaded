@@ -21,7 +21,7 @@ def sources(tu, film):
     game = load("game.cpp")
     start = "void game_tick()\n{"
     game = replace(game, start, '#include "observe.inl"\n\n' + start)
-    build = "        simulation_build_game_update(1, &update, &metadata);"
+    build = "        simulation_build_update(1, &update, &metadata);"
     game = replace(game, build, """        unsigned n5_seed = game_globals->options.game_mode == 2 ? *tls_random_seed() : 0;
 """ + build)
     # Menu transitions happen outside game_tick, after update cleanup.

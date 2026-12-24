@@ -41,12 +41,12 @@ void impacts_create_orphaned_impacts(void);
 void impacts_create_orphaned_impact(long object_index, c_havok_contact_point *contact_point, bool create);
 void impacts_merge();
 bool impacts_score_compare(long first, long second, void *);
-extern "C" void impacts_create_constraint_impacts(long object_index);
+extern "C" void impacts_create_constraint_impacts_for_havok_component(long object_index);
 
 union real_point3d;
 union real_vector3d;
 
-extern "C" void impacts_find_material_effects(long p0, long p1, const real_vector3d *vector, long p3, bool p4,
+extern "C" void impact_get_material_effects(long p0, long p1, const real_vector3d *vector, long p3, bool p4,
     const real_point3d *point, unsigned short p6, unsigned short p7, long p8, long *p9);
 
 void __tls_set_g_impact_globals_allocator(void *allocation);

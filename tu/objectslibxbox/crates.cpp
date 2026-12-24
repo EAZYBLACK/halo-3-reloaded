@@ -45,7 +45,7 @@ bool crate_new(long object_index, object_placement_data *placement_data, bool *o
             s_render_texture_camera_globals *camera = tls_render_texture_camera_globals();
             camera->active = true;
             camera->render_mode = 0;
-            render_texture_camera_set_position_object(object_index, 0);
+            render_texture_camera_attach_to_object(object_index, 0);
             camera->orientation_type = 4;
         }
         if (definition->object.model.index != -1)

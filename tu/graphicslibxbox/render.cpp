@@ -266,8 +266,8 @@ extern "C" {
 // @address 0x10a0 k_font_cache_vtable
 }
 
-// @address 0x4611d0 render_draw_pregame_text
-extern "C" void render_draw_pregame_text(const s_render_text_style *style, bool simple)
+// @address 0x4611d0 render_fullscreen_text
+extern "C" void render_fullscreen_text(const s_render_text_style *style, bool simple)
 {
     if ((unsigned char)simple != 0)
     {
@@ -460,8 +460,8 @@ void render_setup_window(const render_camera *camera, const render_projection *p
     c_rasterizer::get_device()->SetPixelShaderConstantF(16, position.n, 1);
 }
 
-// @address 0x460b98 render_setup_fade_constants
-extern "C" void render_setup_fade_constants(long user_index, float near_distance, float far_distance)
+// @address 0x460b98 render_setup_tiling_constants
+extern "C" void render_setup_tiling_constants(long user_index, float near_distance, float far_distance)
 {
     const render_camera *camera = &g_rasterizer_player_views[0].render_camera_state;
     real_vector4d position, forward, up;

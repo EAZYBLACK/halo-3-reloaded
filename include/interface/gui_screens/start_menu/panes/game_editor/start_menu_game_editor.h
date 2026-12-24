@@ -88,15 +88,15 @@ typedef char game_editor_screen_size[(sizeof(void *) != 4 || ((sizeof(c_start_me
 typedef char game_editor_progress_message_time_offset[
     (sizeof(void *) != 4 || ((offsetof(c_start_menu_game_editor, m_progress_dialog_start_time_milliseconds) == 0x1e0d0))) ? 1 : -1];
 
-extern "C" void start_menu_game_editor_begin_save_variant(c_start_menu_game_editor *editor, int controller_index);
-extern "C" void start_menu_game_editor_finish_save_variant(c_start_menu_game_editor *screen);
-extern "C" void start_menu_game_editor_finish_save_variant_as(c_start_menu_game_editor *screen);
-extern "C" void start_menu_game_editor_request_save_variant_as(c_start_menu_game_editor *screen, e_controller_index controller_index);
+extern "C" void start_menu_game_editor_begin_save_current_edited_variant(c_start_menu_game_editor *editor, int controller_index);
+extern "C" void start_menu_game_editor_update_save_operation(c_start_menu_game_editor *screen);
+extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu_game_editor *screen);
+extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_start_menu_game_editor *screen, e_controller_index controller_index);
 
 class c_map_variant;
 
 extern "C" void start_menu_game_editor_post_progress_message(c_start_menu_game_editor *editor, e_controller_index controller);
-extern "C" void start_menu_game_editor_build_map_variant_file(c_start_menu_game_editor *screen,
+extern "C" void start_menu_game_editor_setup_map_variant_for_write(c_start_menu_game_editor *screen,
     s_blffile_map_variant *file, const wchar_t *name, const wchar_t *description,
     e_map_id map_id, const c_map_variant *variant);
 

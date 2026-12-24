@@ -546,8 +546,8 @@ void c_tag_resource_cache_controller::release_page_reservation(long resource_han
 
 
 
-// @address 0x964a8 tag_resource_cache_get_resource_cache_data
-extern "C" c_basic_buffer<void> *tag_resource_cache_get_resource_cache_data(c_basic_buffer<void> *out, c_tag_resource_control_datum *datum)
+// @address 0x964a8 tag_resource_cache_controller_optional_resource_get_optional_data
+extern "C" c_basic_buffer<void> *tag_resource_cache_controller_optional_resource_get_optional_data(c_basic_buffer<void> *out, c_tag_resource_control_datum *datum)
 {
     c_tag_resource_cache_controller *controller = datum->owner_info->m_controller;
     long handle = datum->handle;
@@ -643,8 +643,8 @@ static __forceinline void tag_resource_set_wrapped_flag(c_wrapped_flags *flags, 
     else
         bits[index >> 5] &= ~(1 << (index & 31));
 }
-// @address 0x2c4258 tag_resource_cache_update_resource_reservation
-extern "C" void tag_resource_cache_update_resource_reservation(c_tag_resource_cache_controller *controller, long handle)
+// @address 0x2c4258 tag_resource_cache_controller_acquire_page_reservation
+extern "C" void tag_resource_cache_controller_acquire_page_reservation(c_tag_resource_cache_controller *controller, long handle)
 {
     c_tag_resource_control_datum resource(controller->m_optional_caching_enabled, handle, &controller->m_cache_controller,
         (s_tag_resource_control_datum_data *)controller->m_control_data->data + (handle & 0xffff),
@@ -764,7 +764,7 @@ void c_tag_resource_cache_controller::update_required_resources(class c_tag_reso
             (s_tag_resource_control_datum_data *)m_control_data->data + (resource_handle & 0xffff),
             (c_resource_buffer_handler *)m_resource_datum_handler);
         if (resource.always_required())
-            tag_resource_cache_update_resource_address(this, true, resource_handle, &fixed_up, address_cache_control);
+            tag_resource_cache_controller_fixup_resource(this, true, resource_handle, &fixed_up, address_cache_control);
     }
 }
 
@@ -805,7 +805,7 @@ static __forceinline void tag_resource_tear_down_cache_data_references(s_tag_res
 static __forceinline c_basic_buffer<void> tag_resource_cache_fetch_data(c_tag_resource_control_datum *resource)
 {
     c_basic_buffer<void> data(c_basic_buffer<void>::_uninitialized);
-    tag_resource_cache_get_resource_cache_data(&data, resource);
+    tag_resource_cache_controller_optional_resource_get_optional_data(&data, resource);
     return data;
 }
 static __forceinline c_tag_resource_control_datum tag_resource_cache_control_get_resource(
@@ -983,8 +983,8 @@ static __forceinline bool tag_resource_cache_control_valid_state(const c_tag_res
     return resource->resource_datum->state >= 4;
 }
 
-// @address 0x95c20 tag_resource_cache_update_resource_address
-extern "C" void tag_resource_cache_update_resource_address(c_tag_resource_cache_controller *controller, bool required, long resource_handle,
+// @address 0x95c20 tag_resource_cache_controller_fixup_resource
+extern "C" void tag_resource_cache_controller_fixup_resource(c_tag_resource_cache_controller *controller, bool required, long resource_handle,
     bool *fixed_up, c_tag_resource_address_cache_control_interface *address_cache_control)
 {
     c_tag_resource_control_datum resource(controller->m_optional_caching_enabled, resource_handle, &controller->m_cache_controller,
@@ -1044,7 +1044,7 @@ extern "C" void tag_resource_cache_reconcile_published_resources(
         while (iterator.next(expression, &absolute_index))
         {
             bool fixed_up = false;
-            tag_resource_cache_update_resource_address(controller, false,
+            tag_resource_cache_controller_fixup_resource(controller, false,
                 datum_absolute_index_to_index(controller->m_control_data, absolute_index), &fixed_up,
                 address_cache_control);
             *any_changed = *any_changed || fixed_up;
@@ -1067,7 +1067,7 @@ extern "C" void tag_resource_cache_reconcile_published_resources(
         while (iterator.next(expression, &absolute_index))
         {
             bool fixed_up = false;
-            tag_resource_cache_update_resource_address(controller, true,
+            tag_resource_cache_controller_fixup_resource(controller, true,
                 datum_absolute_index_to_index(controller->m_control_data, absolute_index), &fixed_up,
                 address_cache_control);
             *any_changed = *any_changed || fixed_up;
@@ -1085,7 +1085,7 @@ extern "C" void tag_resource_cache_reconcile_published_resources(
         while (iterator.next(expression, &absolute_index))
         {
             bool fixed_up = false;
-            tag_resource_cache_update_resource_address(controller, true,
+            tag_resource_cache_controller_fixup_resource(controller, true,
                 datum_absolute_index_to_index(controller->m_control_data, absolute_index), &fixed_up,
                 address_cache_control);
         }
@@ -1106,8 +1106,8 @@ extern "C" void tag_resource_cache_reconcile_published_resources(
 }
 
 
-// @address 0x2c3430 tag_resource_cache_update_resources_from_active_set
-extern "C" void tag_resource_cache_update_resources_from_active_set(c_tag_resource_cache_controller *controller,
+// @address 0x2c3430 tag_resource_cache_controller_mark_necessary_resources
+extern "C" void tag_resource_cache_controller_mark_necessary_resources(c_tag_resource_cache_controller *controller,
     c_tag_resource_runtime_active_set *active_set, c_tag_resource_address_cache_control_interface *address_cache_control, bool *changed)
 {
     c_data_iterator<void> iterator;
@@ -1136,15 +1136,15 @@ extern "C" void tag_resource_cache_update_resources_from_active_set(c_tag_resour
         if (resource.unneeded())
         {
             address_cache_control->staleify_resource_address(resource_handle);
-            tag_resource_cache_update_resource_reservation(controller, resource_handle);
+            tag_resource_cache_controller_acquire_page_reservation(controller, resource_handle);
         }
         else if (resource.deferred())
         {
-            tag_resource_cache_update_resource_reservation(controller, resource_handle);
+            tag_resource_cache_controller_acquire_page_reservation(controller, resource_handle);
         }
         else if (resource.active())
         {
-            tag_resource_cache_update_resource_reservation(controller, resource_handle);
+            tag_resource_cache_controller_acquire_page_reservation(controller, resource_handle);
         }
         else
         {

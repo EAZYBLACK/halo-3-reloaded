@@ -381,7 +381,7 @@ void antenna_render_proper(antenna_datum *antenna, antenna_definition *definitio
 // @address 0x37d628
 void antenna_update(antenna_datum *antenna, antenna_definition *definition, float delta_time)
 {
-    bool update = game_in_progress() && tls_game_time_globals()->time > antenna->last_update_index;
+    bool update = game_in_progress_inline() && tls_game_time_globals()->time > antenna->last_update_index;
     s_location location;
     real_point3d attachment_point;
     real_vector3d attachment_vector;

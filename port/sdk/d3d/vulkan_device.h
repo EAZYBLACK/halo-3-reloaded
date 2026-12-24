@@ -411,7 +411,7 @@ uint32_t PORT_MS_ABI port_vk_observe_cadence(uint32_t fps, uint32_t display_pace
 
 /* The rate of the D3D device's vertical blanks (D3DDevice_SetVerticalBlankCallback), which pace the game's frames:
  * 60 Hz (the console's display) at HALO3_FPS=30, else HALO3_FPS (1000 for 0). The video mode keeps reporting 60 Hz: the
- * game derives its 30 Hz tick rate from it (game_options_initialize_default). */
+ * game derives its 30 Hz tick rate from it (game_options_new). */
 uint32_t PORT_MS_ABI port_vk_vertical_blank_rate(void);
 
 /* Whether the game interpolates the frames between two 30 Hz ticks (its render-side interpolation): above HALO3_FPS=30,

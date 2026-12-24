@@ -32,7 +32,7 @@ struct D3DTexture;
 
 extern "C" {
 void chud_cortana_effect_new_random_basis(s_chud_cortana_effect_basis *basis);
-void text_group_get_string(long tag_index, long string_id, c_static_wchar_string_1024 *string);
+void string_list_get_interface_string(long tag_index, long string_id, c_static_wchar_string_1024 *string);
 }
 
 #include "interface/chud/chud_sampler_filter_mode.h"

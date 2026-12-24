@@ -49,7 +49,7 @@ bool game_engine_variant_is_valid(const c_game_variant *variant)
     if (main_game_globals.status == 2)
     {
         c_game_variant local;
-        game_variant_set_from(&local, variant);
+        game_variant_copy_from_unsafe(&local, variant);
         return game_engine_variant_validate(&local);
     }
     return true;
@@ -198,8 +198,8 @@ bool game_engine_tag_defined_variant_get_strings(
     return result;
 }
 
-// @address 0x2545b8 game_engine_variant_initialize_default
-extern "C" c_game_variant *game_engine_variant_initialize_default(c_game_variant *output_variant, int game_engine_index)
+// @address 0x2545b8 build_default_game_variant
+extern "C" c_game_variant *build_default_game_variant(c_game_variant *output_variant, int game_engine_index)
 {
     unsigned short storage_flags;
     c_game_variant default_variant;
@@ -209,7 +209,7 @@ extern "C" c_game_variant *game_engine_variant_initialize_default(c_game_variant
     c_game_engine_base_variant *base_variant = (c_game_engine_base_variant *)default_variant.m_variant_storage;
     *(unsigned short *)variant_name = 0;
     base_variant->get_game_engine_name((c_static_wchar_string<1024> *)variant_name);
-    saved_game_files_initialize_metadata((s_saved_game_item_metadata_record *)item_metadata, -1,
+    saved_game_item_metadata_initialize((s_saved_game_item_metadata_record *)item_metadata, -1,
         game_engine_index_to_saved_game_file_type((e_game_engine_type)game_engine_index), (const wchar_t *)variant_name,
         L"", 0, 0x3bc);
     storage_flags = base_variant->m_flags.m_storage;
@@ -217,13 +217,13 @@ extern "C" c_game_variant *game_engine_variant_initialize_default(c_game_variant
     base_variant->m_flags.m_storage = (storage_flags & -2);
     game_engine_variant_set_metadata((s_game_engine_base_variant_metadata_view *)base_variant,
         (const s_saved_game_item_metadata_packed *)item_metadata);
-    game_variant_set_from(output_variant, &default_variant);
+    game_variant_copy_from_unsafe(output_variant, &default_variant);
     return output_variant;
 }
 
 static __forceinline char *game_engine_variant_begin_built_in(c_game_variant *game_variant, long type)
 {
-    game_engine_variant_initialize_default(game_variant, type);
+    build_default_game_variant(game_variant, type);
     char *storage = game_variant->variant_storage;
     ((c_game_engine_base_variant *)storage)->m_flags.m_storage &= ~1;
     return storage;

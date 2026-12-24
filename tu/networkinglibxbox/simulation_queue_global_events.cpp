@@ -402,7 +402,7 @@ void simulation_queue_gamestates_delete_apply(const s_simulation_queue_element *
 }
 
 
-extern "C" void simulation_queue_editor_action_insert(game_engine_sandbox_editor_action *action)
+extern "C" void simulation_queue_sandbox_event_insert(game_engine_sandbox_editor_action *action)
 {
     if (!game_is_playback())
     {
@@ -596,7 +596,7 @@ void simulation_queue_sandbox_event_apply(const s_simulation_queue_element *elem
         simulation_queue_sandbox_event_execute(&action);
     packet.finish_reading();
 }
-// @address 0x3c6240 simulation_queue_editor_action_insert
+// @address 0x3c6240 simulation_queue_sandbox_event_insert
 // @address 0x3c56d0 ?simulation_queue_game_global_event_insert@@YAXW4e_simulation_queue_game_global_event_type@@@Z
 // @address 0x3c5db8 ?simulation_queue_player_event_apply@@YAXPBUs_simulation_queue_element@@@Z
 // @address 0x3c5f70 ?simulation_queue_player_update_insert@@YAXPBUsimulation_player_update@@@Z

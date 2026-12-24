@@ -169,7 +169,7 @@ public:
     const long get_object_index() const { return m_object_index; }
     long get_rigid_body_count() const { return m_rigid_bodies.getSize(); }
     long get_constraint_count() const { return m_component_constraints.getSize(); }
-    long get_body_in_phantom_count() const;
+    long get_bodies_in_phantoms_count() const;
     const bool records_contact_points() const { return (m_flags & 1) != 0; }
     const bool is_physics_model_havok_component() const { return ((m_flags >> 8) & 1) != 0; }
     // match: 0x119158: the owner's direct body accessor preserves calculate_impulse's vector-register colouring.
@@ -399,7 +399,6 @@ public:
     phys_simple_shape_volume *get_simple_shape_phantom();
     long find_constraint(s_physics_model_constraint_reference);
     long find_constraint_connecting_nodes(long, long, long);
-    long get_bodies_in_phantoms_count();
     long get_impact_datum_index(long) const;
     unsigned char *get_stretched_counter(long);
     void add_impact(long);

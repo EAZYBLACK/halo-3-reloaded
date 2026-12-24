@@ -227,7 +227,7 @@ extern "C" void gui_screen_observer_camera_list_update_colors(c_observer_camera_
 {
     c_gui_widget *list = ((c_gui_widget *)screen)->get_child_widget(_gui_list_widget, _string_id_camera_list);
     if (list != 0 && screen->m_camera_list_datasource != 0) {
-        c_gui_widget *widget = gui_widget_find_child_by_name(list, _gui_list_item_widget);
+        c_gui_widget *widget = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget);
         if (widget != 0) {
             do {
                 c_gui_widget *child = widget->get_child_widget(_gui_bitmap_widget, _camera_column_player_color);
@@ -241,7 +241,7 @@ extern "C" void gui_screen_observer_camera_list_update_colors(c_observer_camera_
                     if (screen->m_camera_list_datasource->get_integer_value(widget->get_element_handle(), column, &color_index))
                         tint_widget_to_change_color(child, color_index, game_engine_has_teams());
                 }
-                widget = gui_widget_get_next_list_item(widget, true);
+                widget = gui_widget_get_next_list_item_widget(widget, true);
             } while (widget != 0);
         }
     }

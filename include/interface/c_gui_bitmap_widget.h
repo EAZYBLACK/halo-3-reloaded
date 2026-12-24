@@ -69,6 +69,6 @@ public:
 typedef char gui_bitmap_widget_size[(sizeof(void *) != 4 || ((sizeof(c_gui_bitmap_widget) == 0x120))) ? 1 : -1];
 typedef char gui_bitmap_render_data_size[(sizeof(s_gui_bitmap_widget_render_data) == 0x4c) ? 1 : -1];
 
-extern "C" void c_gui_bitmap_widget_render(const s_gui_bitmap_widget_render_data *render_data, const rectangle2d *window_bounds);
+extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data, const rectangle2d *window_bounds);
 
 #endif

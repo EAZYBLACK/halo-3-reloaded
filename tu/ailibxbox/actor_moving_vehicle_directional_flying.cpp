@@ -76,7 +76,7 @@ e_movement_result actor_move_calculate_directional_flying_movement(long actor_in
         float throttle_scale = 1.0f;
         float avoidance_urgency;
         desired = *movement;
-        actor_moving_flying_vehicle_compute_avoidance(actor_index, object_index, &desired, movement, &avoidance, &throttle_scale, &avoidance_urgency, true);
+        actor_moving_nondirectional_flying_vector_avoidance(actor_index, object_index, &desired, movement, &avoidance, &throttle_scale, &avoidance_urgency, true);
         if (normalize3d(&desired) == 0.0f)
             desired = actor->facing_vector;
 

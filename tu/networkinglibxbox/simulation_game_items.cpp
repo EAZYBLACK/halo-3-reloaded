@@ -125,7 +125,7 @@ bool c_simulation_item_entity_definition::entity_update_encode(bool initial_upda
 bool c_simulation_item_entity_definition::entity_update_decode(
     bool initial_update, unsigned long *update_mask, long size, void *state, c_bitstream *packet, bool final_update)
 {
-    return simulation_item_decode_update(this, initial_update, update_mask, state, packet, final_update);
+    return simulation_item_entity_definition_item_update_decode(this, initial_update, update_mask, state, packet, final_update);
 }
 
 // @address 0x44aff0 ?item_update_encode@c_simulation_item_entity_definition@@IAA_N_NKPAKPBUs_simulation_view_telemetry_data@@PBUs_simulation_item_state_data@@PAVc_bitstream@@J0@Z
@@ -161,8 +161,8 @@ bool c_simulation_item_entity_definition::item_update_encode(bool initial_update
     return result;
 }
 
-// @address 0x44b198 simulation_item_decode_update
-bool simulation_item_decode_update(c_simulation_item_entity_definition *entity_definition, bool initial_update,
+// @address 0x44b198 simulation_item_entity_definition_item_update_decode
+bool simulation_item_entity_definition_item_update_decode(c_simulation_item_entity_definition *entity_definition, bool initial_update,
     unsigned long *update_mask, void *state_data, c_bitstream *packet, bool final_update)
 {
     (void)entity_definition;

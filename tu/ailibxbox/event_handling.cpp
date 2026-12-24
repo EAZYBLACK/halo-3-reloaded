@@ -362,5 +362,5 @@ void actor_handle_bump(long actor_index, long object_index)
   }
  }
  if (actor->root_vehicle_index == NONE && object->unit.player_index != NONE)
-  ai_dialogue_trigger_actor_scream(actor_index, 20);
+  actor_grunt(actor_index, 20);
 }

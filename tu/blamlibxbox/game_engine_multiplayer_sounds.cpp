@@ -2,7 +2,7 @@
 // @compiler xdk6130
 #include "game/game_time_inline.h"
 // @flags /TP /O2 /Oc
-// @address 0x29f2b8 game_engine_initialize_multiplayer_sounds
+// @address 0x29f2b8 game_engine_intialize_queued_sounds
 
 #include <string.h>
 #include "sound/game_sound.h"
@@ -29,8 +29,8 @@ const s_sound_tracker k_game_engine_multiplayer_sound_tracker =
 
 // 0x28da88: records sound_index as a listener of the event's recent-sound slot, then queues the sound
 // (or plays it now when queue is false) if it is new and valid.
-// @address 0x29ef38 game_engine_queue_multiplayer_sound
-extern "C" void game_engine_queue_multiplayer_sound(long sound_index, long sound_param, const s_game_engine_event_data *event, bool queue)
+// @address 0x29ef38 game_engine_play_multiplayer_sound
+extern "C" void game_engine_play_multiplayer_sound(long sound_index, long sound_param, const s_game_engine_event_data *event, bool queue)
 {
     s_recent_sound_event *recent = get_sound_event(event);
     bool inserted = false;
@@ -99,7 +99,7 @@ extern "C" void game_engine_remove_expired_queued_sounds()
     }
 }
 
-extern "C" void game_engine_initialize_multiplayer_sounds()
+extern "C" void game_engine_intialize_queued_sounds()
 {
     memset(&g_game_engine_multiplayer_sound_queue, 0, sizeof(g_game_engine_multiplayer_sound_queue));
     g_game_engine_multiplayer_sound_queue.sound_queue_count = 1;

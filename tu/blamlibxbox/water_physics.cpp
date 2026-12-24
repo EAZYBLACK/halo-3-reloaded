@@ -853,7 +853,7 @@ bool water_physics_update(long object_index)
                     float score = c_impact::calculate_score(&contact.position, c_impact::_state_contact);
                     if (component->make_space_for_new_impact(score, contact.node_index_a))
                     {
-                        long impact_index = impact_new_from_contact(&contact, 1);
+                        long impact_index = impact_new(&contact, 1);
                         component->add_impact(impact_index);
                         datum_get_typed<c_impact>(TLS_IMPACT_DATA, impact_index)->physics_reference_count++;
                     }

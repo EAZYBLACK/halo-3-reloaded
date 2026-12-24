@@ -77,7 +77,7 @@
 __declspec(thread) s_data_array *clump_data;
 // @address 0x3b08c k_real_math_origin3d
 // @address 0xbac50 ?datum_new@@YAJPAUs_data_array@@@Z
-// @address 0xba200 task_group_compute_next_state
+// @address 0xba200 group_state_update
 // @address 0xbc6c0 ?clump_update_behavior_state@@YAXJ@Z
 // @address 0x538220 ??0c_dialogue_event@@QAA@FJJJFPAUai_information_data@@@Z
 // @address 0x538708 ?ai_dialogue_event@@YA_NPAVc_dialogue_event@@@Z
@@ -141,8 +141,8 @@ struct temp_prop { short type,pad2; long object_index; float importance; long pr
 
 
 
-// @address 0xb9240 clump_actor_cursor_next
-extern "C" void *clump_actor_cursor_next(clump_actor_cursor *cursor)
+// @address 0xb9240 clump_iterator_next
+extern "C" void *clump_iterator_next(clump_actor_cursor *cursor)
 {
     void *result = 0;
     if (ai_globals->ai_initialized_for_map)
@@ -1505,7 +1505,7 @@ void clumps_update()
     clump_datum *clump;
     while ((clump = (clump_datum *)clumps_update_iterator_next(&cursor)) != 0) {
         if (clump->active) {
-            clump_delete_stale_props(cursor.index);
+            clump_remove_dead_references(cursor.index);
             clump_invitations_update(cursor.index);
             clump_update_behavior_state(cursor.index);
         }
@@ -1528,7 +1528,7 @@ void clumps_update()
         cursor.iterator.data = clump_data;
     }
     clump_datum *found;
-    while ((found = (clump_datum *)clump_actor_cursor_next(&cursor)) != 0) {
+    while ((found = (clump_datum *)clump_iterator_next(&cursor)) != 0) {
         if (found->active) {
             if (found->refresh_timer == ai_globals->highest_clump_refresh_weight && !updated) {
                 clump_perception_update(cursor.index);
@@ -1547,7 +1547,7 @@ void clumps_update()
     ai_globals->highest_clump_refresh_weight = maximum_age;
 }
 
-// @address 0xbc450 clump_delete_stale_props
+// @address 0xbc450 clump_remove_dead_references
 namespace {
 
 static __forceinline void *clump_stale_object_try_and_get(long object_index) {
@@ -1565,7 +1565,7 @@ static __forceinline void *clump_stale_object_try_and_get(long object_index) {
     return result;
 }
 }
-extern "C" void clump_delete_stale_props(long clump_index)
+extern "C" void clump_remove_dead_references(long clump_index)
 {
     clump_datum *clump=datum_get<clump_datum>(clump_data, clump_index);
     clump_prop_iterator iterator;
@@ -1819,7 +1819,7 @@ void clump_update_behavior_state(long index)
     }
     if (!(clump->group.flags & 1) && totals[7] > 0.0f && !all_flagged) clump->group.flags |= 1;
     c_clump_behavior_state *group = &clump->group;
-    short state = task_group_compute_next_state(group, counts, totals);
+    short state = group_state_update(group, counts, totals);
     if (state != -1 && state != group->current_state) {
         clump_bs_group_set_state(group,state);
         if (state == 0) {

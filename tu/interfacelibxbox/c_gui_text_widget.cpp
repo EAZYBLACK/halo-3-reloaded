@@ -353,7 +353,7 @@ static __forceinline void c_gui_text_widget_global_string_get(long string_id, c_
     string->m_string[0] = 0;
     const s_user_interface_shared_globals *globals = (const s_user_interface_shared_globals *)((char *)::user_interface_shared_tag_globals_try_and_get());
     if (globals != 0 && globals->ui_string_list.index != -1)
-        text_group_get_string(globals->ui_string_list.index, string_id, string);
+        string_list_get_interface_string(globals->ui_string_list.index, string_id, string);
 }
 
 // 0x4e4e08 (c_gui_text_widget::update)
@@ -364,8 +364,8 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
     this->c_gui_widget::update(current_milliseconds);
     if (!m_visible)
         return;
-    c_gui_list_item_widget *list_item = gui_widget_get_parent_list_item_widget(this);
-    c_gui_widget *list = gui_widget_get_parent_list_widget(this);
+    c_gui_list_item_widget *list_item = gui_widget_get_parent_list_item(this);
+    c_gui_widget *list = gui_widget_get_parent_list(this);
     long *definition_flags = (long *)get_core_definition();
     bool left_justified = (*definition_flags & 8) != 0;
     bool centered = !left_justified && (*definition_flags & 0x10) != 0;
@@ -415,7 +415,7 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
             {
                 named_list = 0;
                 if (!parent_screen->m_suppress_focus && parent_screen->m_focused_widget != 0)
-                    named_list = gui_widget_get_parent_list_widget(parent_screen->m_focused_widget);
+                    named_list = gui_widget_get_parent_list(parent_screen->m_focused_widget);
             }
             else
             {
@@ -467,7 +467,7 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
                     long string_id = -1;
                     if (data->get_string_id_value(element_handle, name, &string_id) &&
                         multilingual_unicode_string_list_test_string(globals->ui_string_list.index, string_id) &&
-                        text_group_get_string(globals->ui_string_list.index, string_id, &string))
+                        string_list_get_interface_string(globals->ui_string_list.index, string_id, &string))
                     {
                         source_data.type = 1;
                         source_data.name = string_id;

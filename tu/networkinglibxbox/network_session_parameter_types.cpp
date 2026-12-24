@@ -17,7 +17,7 @@ static __forceinline void network_session_parameter_types_register_all(c_network
     collection->register_session_parameter_type(_network_session_parameter_type_session_mode, "session-mode", session_mode_encode_function,
         session_mode_decode_function, 12, session_mode_encode_function, session_mode_decode_function, 12);
     collection->register_session_parameter_type(_network_session_parameter_type_privacy_mode, "privacy-mode", privacy_mode_encode_function,
-        privacy_mode_extended_decode_function, 16, privacy_mode_encode_function, privacy_mode_extended_decode_function, 16);
+        privacy_mode_decode_function, 16, privacy_mode_encode_function, privacy_mode_decode_function, 16);
     collection->register_session_parameter_type(_network_session_parameter_type_ui_game_mode, "ui-game-mode",
         campaign_difficulty_encode_function, ui_game_mode_param_decode_function, 4, campaign_difficulty_encode_function,
         ui_game_mode_param_decode_function, 4);
@@ -58,8 +58,8 @@ static __forceinline void network_session_parameter_types_register_all(c_network
     collection->register_session_parameter_type(_network_session_parameter_type_end_game, "end-game", end_game_encode_function,
         end_game_decode_function, 1, end_game_encode_function, end_game_decode_function, 1);
     collection->register_session_parameter_type(_network_session_parameter_type_start_mode, "start-mode",
-        simulation_protocol_encode_function, privacy_mode_decode_function, 4, simulation_protocol_encode_function,
-        privacy_mode_decode_function, 4);
+        simulation_protocol_encode_function, start_mode_decode_function, 4, simulation_protocol_encode_function,
+        start_mode_decode_function, 4);
     collection->register_session_parameter_type(_network_session_parameter_type_game_variant, "game-variant",
         network_session_encode_chunked, network_session_decode_chunked, 144, network_session_encode_chunked, network_session_decode_chunked,
         144);
@@ -98,22 +98,22 @@ static __forceinline void network_session_parameter_types_register_all(c_network
         "matchmaking-requested-hopper", matchmaking_requested_hopper_encode_function, matchmaking_requested_hopper_decode_function, 2,
         matchmaking_requested_hopper_encode_function, matchmaking_requested_hopper_decode_function, 2);
     collection->register_session_parameter_type(_network_session_parameter_type_matchmaking_hopper, "matchmaking-hopper",
-        matchmaking_hopper_encode_function, matchmaking_hopper_decode, 76, matchmaking_hopper_encode_function, matchmaking_hopper_decode,
+        matchmaking_hopper_encode_function, matchmaking_hopper_decode_function, 76, matchmaking_hopper_encode_function, matchmaking_hopper_decode_function,
         76);
     collection->register_session_parameter_type(_network_session_parameter_type_matchmaking_abort_requested, "matchmaking-abort",
         end_game_encode_function, end_game_decode_function, 1, end_game_encode_function, end_game_decode_function, 1);
     collection->register_session_parameter_type(_network_session_parameter_type_matchmaking_search_preference,
-        "matchmaking-search-preference", simulation_protocol_encode_function, matchmaking_search_preference_decode, 4,
-        simulation_protocol_encode_function, matchmaking_search_preference_decode, 4);
+        "matchmaking-search-preference", simulation_protocol_encode_function, matchmaking_search_preference_decode_function, 4,
+        simulation_protocol_encode_function, matchmaking_search_preference_decode_function, 4);
     collection->register_session_parameter_type(_network_session_parameter_type_matchmaking_progress, "matchmaking-progress",
         matchmaking_progress_encode, matchmaking_progress_decode_function, 32, matchmaking_progress_encode,
         matchmaking_progress_decode_function, 32);
     collection->register_session_parameter_type(_network_session_parameter_type_matchmaking_progress_search_criteria,
-        "matchmaking-progress-search-criteria", matchmaking_progress_search_criteria_encode, matchmaking_progress_search_criteria_decode,
-        36, matchmaking_progress_search_criteria_encode, matchmaking_progress_search_criteria_decode, 36);
+        "matchmaking-progress-search-criteria", matchmaking_progress_search_criteria_encode_function, matchmaking_progress_search_criteria_decode_function,
+        36, matchmaking_progress_search_criteria_encode_function, matchmaking_progress_search_criteria_decode_function, 36);
     collection->register_session_parameter_type(_network_session_parameter_type_matchmaking_assembly_peer_evict_mask,
-        "matchmaking-assembly-peer-evict-mask", matchmaking_assembly_peer_evict_mask_encode, matchmaking_assembly_peer_evict_mask_decode, 4,
-        matchmaking_assembly_peer_evict_mask_encode, matchmaking_assembly_peer_evict_mask_decode, 4);
+        "matchmaking-assembly-peer-evict-mask", matchmaking_assembly_peer_evict_mask_encode, matchmaking_assembly_peer_evict_mask_decode_function, 4,
+        matchmaking_assembly_peer_evict_mask_encode, matchmaking_assembly_peer_evict_mask_decode_function, 4);
     collection->register_session_parameter_type(_network_session_parameter_type_matchmaking_rematch_data, "matchmaking-rematch-data",
         matchmaking_rematch_encode_function, matchmaking_rematch_decode_function, 1156, matchmaking_rematch_encode_function,
         matchmaking_rematch_decode_function, 1156);

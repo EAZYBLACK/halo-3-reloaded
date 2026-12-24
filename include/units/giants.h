@@ -7,7 +7,7 @@ void giant_setup_foot_tracking_data(long giant_index);
 void giant_setup_buckling_parameters(long giant_index);
 bool giant_handle_motor_update(long giant_index, bool update_node_matrices);
 extern "C" float giant_get_slider_value(long giant_index);
-extern "C" long giant_is_animation_state_current(long giant_index);
+extern "C" long giant_waiting_to_buckle_or_buckling(long giant_index);
 
 class c_animation_manager;
 void giant_animation_setup_mixing_board(c_animation_manager *animation_manager);

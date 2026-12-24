@@ -302,7 +302,7 @@ void task_update_group_state(short objective_index, short task_index)
     if (!(record->group.flags & 1) && cumulative_fractions[7] > 0.0f && !all_actors_changed)
         record->group.flags |= 1;
     c_clump_behavior_state *group = &record->group;
-    short new_state = task_group_compute_next_state(group, state_fractions, cumulative_fractions);
+    short new_state = group_state_update(group, state_fractions, cumulative_fractions);
     if (new_state != NONE && (new_state >= group->current_state || record->current_count <= 0 || group->current_state != 1))
     {
         group->current_state = new_state;
@@ -491,8 +491,8 @@ s_group_state_definition k_task_group_state_definitions[] =
 };
 
 // 0xaa420
-// @address 0xba200 task_group_compute_next_state
-extern "C" short task_group_compute_next_state(c_clump_behavior_state *group, float *a, float *b)
+// @address 0xba200 group_state_update
+extern "C" short group_state_update(c_clump_behavior_state *group, float *a, float *b)
 {
     short new_state = NONE;
     for (long state = 3; state > group->current_state; state--) {

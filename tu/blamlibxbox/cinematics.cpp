@@ -663,7 +663,7 @@ void cinematic_object_destroy_internal(long index)
     long object_index = cinematic_new_globals->entries[index].object_index;
     if (object_index != -1) {
         if (object_try_and_get_and_verify_type(object_index, (unsigned long)-1) != 0) {
-            objects_purge_deleted_object(object_index);
+            object_delete_immediately(object_index);
         }
         cinematic_new_globals->entries[index].object_index = -1;
     }
@@ -685,8 +685,8 @@ void cinematic_destroy()
     cinematic_new_globals->current_shot = 0;
 }
 
-// @address 0x251d98 cinematic_reset_groups
-extern "C" void cinematic_reset_groups(void)
+// @address 0x251d98 cinematic_reset
+extern "C" void cinematic_reset(void)
 {
     cinematic_new_globals->clip_count = 0;
     for (long group_index = 0; group_index < 32; ++group_index) {
@@ -970,8 +970,8 @@ extern "C" float cinematic_compute_letterbox_coverage(void)
 }
 
 
-// @address 0x45ed28 rasterizer_get_presentation_parameters
-extern "C" void rasterizer_get_presentation_parameters(presentation_parameters *parameters) {
+// @address 0x45ed28 get_presentation_parameters
+extern "C" void get_presentation_parameters(presentation_parameters *parameters) {
  memset(parameters,0,sizeof(*parameters));
  parameters->BackBufferWidth=c_rasterizer::render_globals.width;
  parameters->BackBufferHeight=c_rasterizer::render_globals.height;
@@ -1385,7 +1385,7 @@ void XMScalarSinCos(float *pSin, float *pCos, float Value)
 // @address 0x251c08 cinematic_setup_scene_groups
 extern "C" void cinematic_setup_scene_groups(long scene_index)
 {
-    cinematic_reset_groups();
+    cinematic_reset();
     s_cinematic_new_globals_definition *new_globals = cinematic_new_globals;
     if (new_globals->scene_tag_index == -1) {
         return;
@@ -1533,7 +1533,7 @@ static __forceinline long cinematic_render_seconds_to_ticks(float seconds)
 
 static __forceinline long cinematic_render_layout_value(long user_index)
 {
-    chud_table_entry *entry = chud_get_layout_entry(user_index, chud_get_layout_index(user_index));
+    chud_table_entry *entry = chud_compute_curvature_info(user_index, chud_get_layout_index(user_index));
     return entry->delta_message_count;
 }
 
@@ -1838,7 +1838,7 @@ void subtitle_render()
             {
                 c_static_wchar_string<256> text;
                 c_static_wchar_string<1024> full_text;
-                text_group_get_string(scenario->cinematic_subtitles.index, subtitle->string_id, &full_text);
+                string_list_get_interface_string(scenario->cinematic_subtitles.index, subtitle->string_id, &full_text);
                 long line_count = 0;
                 long length = full_text.length();
                 if (length - 1 > 0)

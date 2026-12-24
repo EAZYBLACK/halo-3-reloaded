@@ -6,7 +6,7 @@
 struct obstacles;
 struct s_obstacle_profile;
 
-extern "C" bool path_obstacle_avoidance_add_object_discs(long actor_index, long object_index, s_obstacle_profile *profile,
+extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obstacle_profile *profile,
 	short projection_axis, bool projection_sign, obstacles *obstacle_list, obstacles *ignorable_obstacle_list);
 
 struct obstacle_path;

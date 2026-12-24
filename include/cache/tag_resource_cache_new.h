@@ -150,7 +150,7 @@ typedef char external_controller_prediction_offset[(sizeof(void *) != 4 || ((off
 class c_tag_resource_cache_new {
     void publish_necessary_resources(bool a, bool b);
     friend void tag_resource_cache_new_commit_dirty(c_tag_resource_cache_new *cache);
-    friend void tag_resource_cache_new_update_zones(c_tag_resource_cache_new *cache, long unused, bool synchronous,
+    friend void tag_resource_cache_new_load_required_data_blocking_internal(c_tag_resource_cache_new *cache, long unused, bool synchronous,
         c_tag_resource_error_receiver *flag_receiver);
     friend void tag_resource_cache_new_update(c_tag_resource_cache_new *cache);
     friend void tag_resource_cache_new_update_pages(c_tag_resource_cache_new *cache, bool force);

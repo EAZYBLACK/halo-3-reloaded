@@ -211,7 +211,7 @@ bool user_interface_global_string_get(int handle, unsigned short *out)
     if (handle != -1) {
         const s_user_interface_shared_globals *definition = ::user_interface_shared_tag_globals_try_and_get();
         if (definition && definition->ui_string_list.index != -1)
-            result = text_group_get_string(definition->ui_string_list.index, handle, out);
+            result = string_list_get_interface_string(definition->ui_string_list.index, handle, out);
     }
     return result;
 }
@@ -225,7 +225,7 @@ static __forceinline bool user_interface_utilities_global_string_get(long string
     {
         const s_user_interface_shared_globals *definition = ::user_interface_shared_tag_globals_try_and_get();
         if (definition && definition->ui_string_list.index != -1)
-            result = text_group_get_string(definition->ui_string_list.index, string_id, (unsigned short *)string->m_string);
+            result = string_list_get_interface_string(definition->ui_string_list.index, string_id, (unsigned short *)string->m_string);
     }
     return result;
 }

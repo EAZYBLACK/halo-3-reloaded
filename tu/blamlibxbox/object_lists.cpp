@@ -46,8 +46,8 @@ struct s_list_object_reference_data_publisher
 };
 }
 
-// @address 0xe5068 object_lists_dispose_empty_lists
-void object_lists_dispose_empty_lists(void)
+// @address 0xe5068 object_list_gc
+void object_list_gc(void)
 {
     long object_list_index = ::data_next_index(tls_object_list_header_data(), -1);
     while (object_list_index != -1)
@@ -181,8 +181,8 @@ unsigned char object_list_delete_object(unsigned short object_list_index, long o
     return result;
 }
 
-// @address 0x275190 object_list_get_count_not_dead
-extern "C" short object_list_get_count_not_dead(long object_list_index)
+// @address 0x275190 object_list_count_not_dead
+extern "C" short object_list_count_not_dead(long object_list_index)
 {
     short count = 0;
     if (object_list_index != -1)

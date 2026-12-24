@@ -35,7 +35,7 @@ void unit_animation_reset_interpolators(long unit_index);
 class c_animation_manager;
 
 void unit_animation_setup_mixing_board(c_animation_manager *animation_manager);
-void unit_animation_setup_mixing_board_channels(c_animation_manager *animation_manager);
+void biped_setup_mixing_board(c_animation_manager *animation_manager);
 extern "C" void unit_animation_setup_weapon_aux_channels(long unit_index);
 
 // Data defined in tu/objectslibxbox/unit_animation.cpp that other units use.

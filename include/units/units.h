@@ -9,7 +9,7 @@ void unit_cause_melee_damage_response(long unit_index, long effect_index, long d
 
 extern "C" {
 extern float k_unit_assassination_angle;
-bool unit_can_be_assassinated(long unit_index, const real_point3d *point, const real_vector3d *direction);
+bool unit_unsuspecting(long unit_index, const real_point3d *point, const real_vector3d *direction);
 }
 
 // Functions defined in tu/objectslibxbox/units.cpp.
@@ -111,8 +111,8 @@ extern "C" bool unit_is_player_controlled(long unit_index);
 extern "C" int unit_calculate_is_in_illegal_position(int unit_index);
 extern "C" void unit_cause_random_idle_action(long unit_index);
 extern "C" void unit_detach_and_reset_motor_program(long unit_index);
-extern "C" void unit_force_drop_inventory_weapon(long unit_index, long weapon_index, bool unknown, long zero);
-extern "C" void unit_cause_self_damage(long unit_index, long damage_index, float scale);
+extern "C" void unit_force_drop_weapon(long unit_index, long weapon_index, bool unknown, long zero);
+extern "C" void unit_create_reflexive_damage(long unit_index, long damage_index, float scale);
 
 struct euler_axis_plan;
 
@@ -128,7 +128,7 @@ void unit_update_team_index(long unit_index);
 void unit_euler_axis_couple(struct euler_axis_plan * plan1, struct euler_axis_plan * plan2, float max_velocity, float acceleration);
 void unit_delete_all_weapons_internal(long unit_index);
 extern "C" void unit_dialogue_set_variant(long object_index, unsigned char alternate);
-extern "C" float unit_get_boarding_progress(long object_index);
+extern "C" float unit_get_open_amount(long object_index);
 void unit_running_blind(long unit_index, real_vector3d *run_vector);
 void unit_arbiter_active_camouflage_play_sound(long unit_index, short sound);
 void unit_seat_acceleration_update(long index);

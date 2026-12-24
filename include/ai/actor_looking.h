@@ -14,8 +14,8 @@ union real_point3d;
 bool actor_look_find_random_vector(
     const real_point3d *, const real_vector3d *, bool, float, float, float, float, real_vector3d *);
 
-extern "C" float actor_compute_look_interest(long actor_index, const real_vector3d *reference, long object_index);
-extern "C" bool actor_find_idle_look_direction(long actor_index, const real_vector3d *reference,
+extern "C" float actor_look_compute_object_interest(long actor_index, const real_vector3d *reference, long object_index);
+extern "C" bool find_new_random_vector(long actor_index, const real_vector3d *reference,
     bool direction_from_idle, bool aiming, c_ai_direction *direction_out);
 
 // Idle-vector validation.

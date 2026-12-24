@@ -847,7 +847,7 @@ extern "C" void havok_collision_damage_update_object(long object_index, long hav
 {
   c_havok_component *havok_component_a = havok_collision_damage_get_havok_component(havok_component_index);
   object_datum *object = object_get(object_index);
-  if (havok_component_has_active_entity(havok_component_a) && !havok_collision_damage_is_disabled() &&
+  if (havok_component_is_active(havok_component_a) && !havok_collision_damage_is_disabled() &&
       (!((1 << object->identifier_type) & 1) || object_accepted_local_physics_object_get(object_index) == NONE)) {
     bool environment_penetration = false;
     if (havok_collision_damage_has_contact_points(object_index)) {

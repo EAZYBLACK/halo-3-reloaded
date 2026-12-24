@@ -1325,8 +1325,8 @@ static __forceinline bool actor_perception_blockage_object_valid(long index)
     }
     return valid;
 }
-// @address 0x12e138 actor_perception_compute_target_blockage
-extern "C" short actor_perception_compute_target_blockage(const real_point3d *origin, const real_vector3d *aiming,
+// @address 0x12e138 actor_perception_aiming_vector_test_blockage
+extern "C" short actor_perception_aiming_vector_test_blockage(const real_point3d *origin, const real_vector3d *aiming,
     const real_point3d *target, long object_index, real_vector3d *out_vector, float *out_distance)
 {
     short result = 0;
@@ -1609,7 +1609,7 @@ void actor_acknowledged_props_update(long actor_index)
                 if (actor_perception_find_sense_position(actor_index, &target_position.body, &sense_position)) {
                     prop_ref->tracking_index = datum_new(TLS_PROP_DATA);
                     if (prop_ref->tracking_index == NONE && !cleanup_attempted) {
-                        if (prop_track_reclaim_inactive_tracks(actor_index, track->score))
+                        if (tracking_data_cleanup(actor_index, track->score))
                             prop_ref->tracking_index = datum_new(TLS_PROP_DATA);
                         cleanup_attempted = true;
                     }

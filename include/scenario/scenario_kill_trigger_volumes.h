@@ -3,7 +3,7 @@
 
 // Functions defined in tu/blamlibxbox/scenario_kill_trigger_volumes.cpp that other units call.
 
-bool scenario_kill_trigger_volumes_test_object(long object_index, bool *always_kill);
+bool scenario_kill_trigger_volume_test_object(long object_index, bool *always_kill);
 
 void __tls_set_g_scenario_kill_trigger_volumes_state_allocator(void *allocator);
 

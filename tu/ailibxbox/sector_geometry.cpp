@@ -172,7 +172,7 @@ bool pathfinding_test_vector(const real_point3d *point, c_sector_ref sector_ref,
                 flags |= 16;
         }
     }
-    return pathfinding_test_vector_with_flags(point, sector_ref, sector_ref2, vector, length, flags, error_info, result);
+    return pathfinding_test_ray2d(point, sector_ref, sector_ref2, vector, length, flags, error_info, result);
 }
 
 // @address 0x12d7e0 ?pathfinding_test_line@@YA_NPBTreal_point3d@@Vc_sector_ref@@01PBUpath_error_info@@PAUpath_collision_result@@@Z
@@ -334,8 +334,8 @@ c_sector_ref collision_surface_get_sector(short bsp, long surface, long instance
     return result;
 }
 
-// @address 0x5354c8 pathfinding_find_ground_sector
-extern "C" c_sector_ref pathfinding_find_ground_sector(
+// @address 0x5354c8 sector_from_point
+extern "C" c_sector_ref sector_from_point(
     const real_point3d *point, const real_vector3d *up, c_ai_point3d *ai_point, collision_result *collision, float offset)
 {
     c_sector_ref sector_ref;
@@ -411,8 +411,8 @@ static __forceinline bool path_error_info_contains_link(const path_error_info *e
 }
 
 
-// @address 0xd9a40 pathfinding_test_vector_with_flags
-bool pathfinding_test_vector_with_flags(const real_point3d *point, c_sector_ref sector_ref, c_sector_ref sector_ref2,
+// @address 0xd9a40 pathfinding_test_ray2d
+bool pathfinding_test_ray2d(const real_point3d *point, c_sector_ref sector_ref, c_sector_ref sector_ref2,
     const real_vector3d *vector, float length, unsigned long flags, const path_error_info *error_info, path_collision_result *result)
 {
     bool success = false;
@@ -528,7 +528,7 @@ bool pathfinding_test_vector_with_flags(const real_point3d *point, c_sector_ref 
                     side2 = plane2d_distance_to_point(&plane, &p2);
                     if (!(side1 > 0.0f) && !(side2 < 0.0f))
                     {
-                        sector_geometry_cross_link(current_data, link, current_sector, flags, current_link_index, &projected_point, &projected_vector, &plane,
+                        pathfinding_test_ray2d_helper(current_data, link, current_sector, flags, current_link_index, &projected_point, &projected_vector, &plane,
                             &next_sector, &data, forward, &p1, &p2, result);
                         advanced = true;
                         point_from_line3d(point, vector, result->t, &result->point);
@@ -623,8 +623,8 @@ done:
     return success;
 }
 
-// @address 0xdeb88 sector_geometry_cross_link
-extern "C" inline void sector_geometry_cross_link(pathfinding_data *data, sector_link *link, c_sector_ref sector_ref,
+// @address 0xdeb88 pathfinding_test_ray2d_helper
+extern "C" inline void pathfinding_test_ray2d_helper(pathfinding_data *data, sector_link *link, c_sector_ref sector_ref,
     unsigned long flags, long link_index, const real_point3d *point, const real_vector2d *vector,
     // match: 0xdeb88: pointer __restrict qualifier prevents alias reload
     const void *plane, c_sector_ref *__restrict next_sector, pathfinding_data **__restrict next_data, bool forward,
@@ -730,7 +730,7 @@ bool __cdecl pathfinding_test_pill2d(bool, const obstacles *list, short ignore_i
                     flags |= 16;
             }
             path_collision_result first;
-            if (pathfinding_test_vector_with_flags(point, sector, sector2, vector, max_distance, flags, error_info, &first))
+            if (pathfinding_test_ray2d(point, sector, sector2, vector, max_distance, flags, error_info, &first))
             {
                 if (first.t < limit || (sector2 != NONE && first.sector != sector2))
                 {
@@ -746,7 +746,7 @@ bool __cdecl pathfinding_test_pill2d(bool, const obstacles *list, short ignore_i
             pathfinding_test_vector(point, sector, none, &perp, radius, 0, &perp_collision);
             {
                 path_collision_result side;
-                if (pathfinding_test_vector_with_flags(&perp_collision.point, perp_collision.sector, none, vector, max_distance, flags, error_info, &side))
+                if (pathfinding_test_ray2d(&perp_collision.point, perp_collision.sector, none, vector, max_distance, flags, error_info, &side))
                 {
                     float t = side.t;
                     if (!(t >= limit))
@@ -772,7 +772,7 @@ bool __cdecl pathfinding_test_pill2d(bool, const obstacles *list, short ignore_i
             pathfinding_test_vector(point, sector, none, &perp, radius, 0, &perp_collision);
             {
                 path_collision_result side;
-                if (pathfinding_test_vector_with_flags(&perp_collision.point, perp_collision.sector, none, vector, max_distance, flags, error_info, &side))
+                if (pathfinding_test_ray2d(&perp_collision.point, perp_collision.sector, none, vector, max_distance, flags, error_info, &side))
                 {
                     float t = side.t;
                     if (!(t >= limit))

@@ -11,7 +11,7 @@ struct s_cluster_reference;
 struct c_atmosphere_setting;
 struct s_weighted_atmosphere_parameters;
 
-extern "C" void render_objects_accumulate_atmosphere(s_cluster_reference cluster_reference,
+extern "C" void atmosphere_fog_interface_accumulate_atmosphere_settings(s_cluster_reference cluster_reference,
     const c_atmosphere_setting *setting, s_weighted_atmosphere_parameters *parameters, float weight);
 
 union real_rectangle2d;

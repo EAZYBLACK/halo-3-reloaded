@@ -419,7 +419,7 @@ static __forceinline bool online_guide_xenon_global_string_get(long string_id, c
     text->string[0] = 0;
     const s_user_interface_shared_globals *table = ::user_interface_shared_tag_globals_try_and_get();
     if (table && table->ui_string_list.index != -1)
-        found = reinterpret_cast<bool (*)(long, long, c_static_wchar_string_1024 *)>(text_group_get_string)(table->ui_string_list.index, string_id, text);
+        found = reinterpret_cast<bool (*)(long, long, c_static_wchar_string_1024 *)>(string_list_get_interface_string)(table->ui_string_list.index, string_id, text);
     return found;
 }
 
@@ -794,14 +794,14 @@ extern "C" void online_guide_update_service_record(void)
             c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), 0x100b3);
             if (g_online_guide_globals.service_record_mode == 1)
             {
-                void *identity = network_blf_find_chunk_in_file(
+                void *identity = network_blf_buffer_reader_find_chunk(
                     session_data->buffer, session_data->buffer_length, 0x73726964, 2, _blf_file_authentication_none, 0);
                 c_start_menu_screen_widget::load_start_menu_for_service_record(
                     g_online_guide_globals.controller_index, 0, &g_online_guide_globals.xuid, (const s_service_record_identity *)identity, true);
             }
             else
             {
-                void *identity = network_blf_find_chunk_in_file(
+                void *identity = network_blf_buffer_reader_find_chunk(
                     session_data->buffer, session_data->buffer_length, 0x73726964, 2, _blf_file_authentication_none, 0);
                 c_start_menu_screen_widget::load_start_menu_for_file_share(g_online_guide_globals.controller_index, 0,
         &g_online_guide_globals.xuid, (const s_service_record_identity *)identity, -1, true);

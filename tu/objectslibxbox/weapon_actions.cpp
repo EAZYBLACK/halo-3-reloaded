@@ -189,7 +189,7 @@ void unit_action_weapon_put_away_end(long unit_index, bool primary)
         unit_index, ((unit_datum *)object_get(unit_index))->unit.current_weapon_indices[hand]);
     if (weapon_index != -1) {
         unit_datum *unit = ((unit_datum *)object_get(unit_index));
-        weapon_interrupt_reload(weapon_index, false);
+        weapon_stop_reload(weapon_index, false);
         weapon_put_away(weapon_index, false, true);
         weapon_actions_weapon_unready(weapon_index);
         if (weapon_can_be_stowed(weapon_index, unit_index))
@@ -251,7 +251,7 @@ bool unit_action_weapon_switch_submit(long unit_index, const action_request *req
         if ((unsigned char)unit->unit.desired_weapon_indices[weapon_set_index] == 255 ||
             (weapon_index != -1 && weapon_actions_unit_can_use_weapon(unit_index, weapon_index)))
         {
-            if (unit_action_weapon_put_away_submit(unit_index, request->action, request->immediate, request->simulated, request->force, primary)) {
+            if (unit_action_weapon_put_away(unit_index, request->action, request->immediate, request->simulated, request->force, primary)) {
                 bool ready = request->force;
                 unit_action_weapon_ready(unit_index, 226, ready, request->force, primary);
             }
@@ -265,7 +265,7 @@ bool unit_action_weapon_switch_submit(long unit_index, const action_request *req
 void unit_action_weapon_switch_interrupt(long unit_index, e_action action)
 {
     bool primary = action == 54;
-    if (unit_action_weapon_put_away_submit(unit_index, 54, true, false, false, primary))
+    if (unit_action_weapon_put_away(unit_index, 54, true, false, false, primary))
         unit_action_weapon_ready(unit_index, 226, true, false, primary);
 }
 
@@ -273,12 +273,12 @@ void unit_action_weapon_switch_interrupt(long unit_index, e_action action)
 void unit_action_weapon_switch_finished(long unit_index, e_action action)
 {
     bool primary = action == 54;
-    if (unit_action_weapon_put_away_submit(unit_index, 54, true, false, false, primary))
+    if (unit_action_weapon_put_away(unit_index, 54, true, false, false, primary))
         unit_action_weapon_ready(unit_index, 226, false, false, primary);
 }
 
-// @address 0x3945c8 unit_action_weapon_put_away_submit
-bool unit_action_weapon_put_away_submit(long unit_index, long action, bool immediate, bool simulated, bool flags, bool primary)
+// @address 0x3945c8 unit_action_weapon_put_away
+bool unit_action_weapon_put_away(long unit_index, long action, bool immediate, bool simulated, bool flags, bool primary)
 {
     long weapon_index = weapon_actions_inventory_get_weapon(
         unit_index, ((unit_datum *)object_get(unit_index))->unit.current_weapon_indices[!primary]);
@@ -567,7 +567,7 @@ void unit_action_weapon_reload_interrupt_helper(long unit_index, e_action action
         }
         if (weapon != -1)
         {
-            weapon_interrupt_reload(weapon, false);
+            weapon_stop_reload(weapon, false);
             simulation_action_unit_reload_interrupt(unit_index, successful, empty);
         }
     }
@@ -1053,7 +1053,7 @@ bool unit_action_weapon_stow_immediate(long unit_index, bool immediate)
     long actor_index = ((unit_datum *)object_get(unit_index))->unit.actor_index;
     if (actor_index == -1 || weapon_actions_actor_allow_weapon_stow(actor_index))
     {
-        if (unit_action_weapon_put_away_submit(unit_index, -1, true, false, false, true))
+        if (unit_action_weapon_put_away(unit_index, -1, true, false, false, true))
         {
             ((unit_datum *)object_get(unit_index))->unit.desired_weapon_indices[0] = -1;
             result = true;
@@ -1509,7 +1509,7 @@ bool unit_action_throw_grenade_submit(long unit_index, const action_request *req
                     if (clear_task)
                         motor_system_interrupted(unit_index, clear_task, true);
                     if (held_weapon != -1)
-                        weapon_interrupt_reload(held_weapon, false);
+                        weapon_stop_reload(held_weapon, false);
                     c_motor_task *throw_task = motor_task_find_by_action(unit_index, (e_action)request->action);
                     c_animation_channel *channel = motor_animation_task_get_channel(unit_index, throw_task);
                     float duration = channel->get_playback_duration();
@@ -1602,7 +1602,7 @@ bool unit_action_weapon_trade_submit(long unit_index, const action_request *requ
                     if (player_weapon_index != NONE)
                     {
                         if (weapon_actions_ready_weapon_get(player_weapon_index)->inventory_state != 0)
-                            unit_force_drop_inventory_weapon(player_unit_index, player_weapon_index, false, 0);
+                            unit_force_drop_weapon(player_unit_index, player_weapon_index, false, 0);
                         traded = ::unit_add_weapon_to_inventory(unit_index, player_weapon_index, (::e_weapon_addition_method)3);
                     }
                     if (unit->unit.actor_index != NONE)

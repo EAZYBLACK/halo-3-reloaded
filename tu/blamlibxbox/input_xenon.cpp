@@ -111,7 +111,7 @@ void input_update_gamepads_rumble(void)
     {
         game_running = true;
     }
-    if (!game_running || game_time_is_paused())
+    if (!game_running || game_time_get_paused())
         suppress_rumble = true;
 
     for (short controller_index = 0; controller_index < 4; controller_index++)

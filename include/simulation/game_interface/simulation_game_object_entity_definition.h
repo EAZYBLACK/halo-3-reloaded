@@ -17,7 +17,7 @@ class c_simulation_generic_entity_definition;
 class c_simulation_item_entity_definition;
 class c_simulation_object_entity_definition;
 
-extern "C" bool simulation_item_decode_update(c_simulation_item_entity_definition *entity_definition, bool initial_update,
+extern "C" bool simulation_item_entity_definition_item_update_decode(c_simulation_item_entity_definition *entity_definition, bool initial_update,
     unsigned long *update_mask, void *state_data, c_bitstream *packet, bool final_update);
 
 class c_simulation_object_entity_definition : public c_simulation_entity_definition
@@ -33,7 +33,7 @@ class c_simulation_object_entity_definition : public c_simulation_entity_definit
     friend class c_simulation_unit_entity_definition;
     friend class c_simulation_vehicle_entity_definition;
     friend class c_simulation_item_entity_definition;
-    friend bool simulation_item_decode_update(c_simulation_item_entity_definition *entity_definition, bool initial_update,
+    friend bool simulation_item_entity_definition_item_update_decode(c_simulation_item_entity_definition *entity_definition, bool initial_update,
         unsigned long *update_mask, void *state_data, c_bitstream *packet, bool final_update);
 
 public:

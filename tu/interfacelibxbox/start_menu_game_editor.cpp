@@ -217,7 +217,7 @@ bool c_gui_gametype_category_datasource::get_text_value(long element_handle, lon
     if (gametype != _game_engine_none)
     {
         c_game_variant variant;
-        game_engine_variant_initialize_default(&variant, gametype);
+        build_default_game_variant(&variant, gametype);
         ((c_game_engine_base_variant *)variant.m_variant_storage)->get_game_engine_name((c_static_wchar_string<1024> *)value);
     }
     else
@@ -229,7 +229,7 @@ bool c_gui_gametype_category_datasource::get_text_value(long element_handle, lon
                 &global_tag_instances[datum_index_to_absolute_index(global_game_globals->multiplayer_globals_index)];
             s_tag_block *block = &((s_multiplayer_globals_definition *)instance->definition)->universal;
             if (block->count > 0)
-                text_group_get_string(((s_multiplayer_universal_globals_definition *)block->address)->strings_index, 0x3db, value);
+                string_list_get_interface_string(((s_multiplayer_universal_globals_definition *)block->address)->strings_index, 0x3db, value);
         }
     }
     return true;
@@ -294,7 +294,7 @@ extern "C" void start_menu_game_editor_request_save_variant(c_start_menu_game_ed
     }
     else
     {
-        start_menu_game_editor_begin_save_variant(p0, p1->m_controller);
+        start_menu_game_editor_begin_save_current_edited_variant(p0, p1->m_controller);
         p0->m_confirmation_action = -1;
         p0->m_confirmation_result = 0;
     }
@@ -305,8 +305,8 @@ extern "C" {
 
 }
 
-// @address 0x4c5090 start_menu_game_editor_begin_save_variant
-extern "C" void start_menu_game_editor_begin_save_variant(c_start_menu_game_editor *editor, int controller_index)
+// @address 0x4c5090 start_menu_game_editor_begin_save_current_edited_variant
+extern "C" void start_menu_game_editor_begin_save_current_edited_variant(c_start_menu_game_editor *editor, int controller_index)
 {
     wchar_t variant_description[128];
     s_file_reference reference;
@@ -326,10 +326,10 @@ extern "C" void start_menu_game_editor_begin_save_variant(c_start_menu_game_edit
             if (editor->m_content_item.peek() != -1) {
                 const c_map_variant *variant = &game_engine_globals->runtime_map_variant;
                 utf8_string_to_wchar_string((const utf8 *)variant->m_metadata.description, variant_description, 128, 0);
-                start_menu_game_editor_build_map_variant_file(editor, &editor->m_variant_on_disk, variant->m_metadata.display_name,
+                start_menu_game_editor_setup_map_variant_for_write(editor, &editor->m_variant_on_disk, variant->m_metadata.display_name,
                     variant_description, variant->m_map_id, variant);
                 long write_catalogue_item_index = editor->m_content_item.peek();
-                editor->m_write_variant_task = saved_game_files_write_content_item(controller_index,
+                editor->m_write_variant_task = saved_game_files_write(controller_index,
                     write_catalogue_item_index, 10, &editor->m_variant_on_disk, sizeof(editor->m_variant_on_disk),
                     &editor->m_async_success, &editor->m_async_complete);
             }
@@ -491,7 +491,7 @@ void c_start_menu_game_editor::initialize_datasource()
         // TU2 (12070) 0x4c3540: both edit-mode toggles are disabled unless a sandbox game is running
         // and this player may edit (the leader, or anyone when the edit mode is not "leader only").
         bool can_toggle_edit_mode = false;
-        if (game_is_in_progress() && game_engine_sandbox_is_active())
+        if (game_in_progress() && game_engine_sandbox_is_active())
         {
             can_toggle_edit_mode = true;
             if (!::network_life_cycle_squad_local_peer_is_leader())
@@ -545,13 +545,13 @@ void c_start_menu_game_editor::initialize_datasource()
 }
 
 
-// @address 0x4c39d8 start_menu_game_editor_build_map_variant_file
-extern "C" void start_menu_game_editor_build_map_variant_file(c_start_menu_game_editor *screen,
+// @address 0x4c39d8 start_menu_game_editor_setup_map_variant_for_write
+extern "C" void start_menu_game_editor_setup_map_variant_for_write(c_start_menu_game_editor *screen,
     s_blffile_map_variant *file, const wchar_t *name, const wchar_t *description, e_map_id map_id,
     const c_map_variant *variant)
 {
     e_controller_index controller = ((const c_gui_widget *)screen)->get_any_responding_controller();
-    saved_game_files_initialize_metadata((s_saved_game_item_metadata_record *)&file->get_metadata(), controller, 10, name, description,
+    saved_game_item_metadata_initialize((s_saved_game_item_metadata_record *)&file->get_metadata(), controller, 10, name, description,
         map_variant_compute_unique_id(variant), 0xe1f0);
     variant->save_to(&file->map_variant.map_variant);
     file->get_metadata().map_id = map_id;
@@ -594,10 +594,10 @@ void c_start_menu_game_editor::update(unsigned long current_milliseconds)
         break;
     }
     case 1:
-        start_menu_game_editor_finish_save_variant(this);
+        start_menu_game_editor_update_save_operation(this);
         break;
     case 2:
-        start_menu_game_editor_finish_save_variant_as(this);
+        start_menu_game_editor_update_save_as_new_operation(this);
         break;
     default:
         // match: 0x4c3a70: __assume(0) omits the switch bound check; removal emits cmplwi r11,3 and renumbers the find_data loop registers
@@ -649,7 +649,7 @@ bool c_start_menu_game_editor::handle_dialog_result(const c_dialog_result_messag
                         int editor_index = game_engine_globals->runtime_map_variant.m_game_engine_subtype;
                         action.player_absolute_index = player_index & 0xffff;
                         action.selected_gametype = editor_index;
-                        simulation_queue_editor_action_insert(&action);
+                        simulation_queue_sandbox_event_insert(&action);
                     }
                 }
                 close_start_menu();
@@ -672,7 +672,7 @@ bool c_start_menu_game_editor::handle_dialog_result(const c_dialog_result_messag
             case 0:
                 m_confirmation_result = 1;
                 if (m_confirmation_action == 0) {
-                    start_menu_game_editor_begin_save_variant(this, message->get_controller());
+                    start_menu_game_editor_begin_save_current_edited_variant(this, message->get_controller());
                     m_confirmation_action = -1;
                     m_confirmation_result = 0;
                 }
@@ -739,7 +739,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
             switch (choice)
             {
             case _start_menu_string_leave_editor:
-                start_menu_game_multiplayer_handle_leave_game(this, message->get_controller());
+                start_menu_game_multiplayer_handle_leave_game_choice(this, message->get_controller());
                 break;
             case _start_menu_string_end_session:
             {
@@ -790,7 +790,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                         start_menu_game_editor_load_variant(this, message, true);
                     else
                     {
-                        start_menu_game_editor_request_save_variant_as(this, controller_index);
+                        start_menu_game_editor_begin_save_as_current_edited_variant(this, controller_index);
                         m_confirmation_action = -1;
                         m_confirmation_result = 0;
                     }
@@ -804,7 +804,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
             {
                 // TU2 (12070) 0x4c4790: the toggle now needs a running sandbox game, and when the
                 // sandbox variant's edit mode is "leader only" a non-leader may not toggle it.
-                if (!game_is_in_progress() || !game_engine_sandbox_is_active())
+                if (!game_in_progress() || !game_engine_sandbox_is_active())
                     break;
                 c_controller_interface *controller = &g_controller_globals.controllers[message->get_controller()];
                 if (controller)
@@ -837,7 +837,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                             memset(&action, 0, sizeof(action));
                             action.type = 2;
                             action.player_absolute_index = player_index & 0xffff;
-                            simulation_queue_editor_action_insert(&action);
+                            simulation_queue_sandbox_event_insert(&action);
                             close_start_menu();
                         }
                     }
@@ -914,7 +914,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                         action.selected_gametype = game_engine;
                         action.player_absolute_index = player_index & 0xffff;
                         if (game_engine != game_engine_globals->runtime_map_variant.m_game_engine_subtype)
-                            simulation_queue_editor_action_insert(&action);
+                            simulation_queue_sandbox_event_insert(&action);
                         close_start_menu();
                     }
                 }
@@ -931,7 +931,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
             if ((value >= 0 && value < 16) || value == -1)
             {
                 long controller = this->get_any_responding_controller();
-                start_menu_game_multiplayer_set_player_team(controller, value);
+                start_menu_game_multiplayer_change_team(controller, value);
                 close_start_menu();
             }
         }
@@ -947,8 +947,8 @@ extern "C" {
 
 }
 
-// @address 0x4c5270 start_menu_game_editor_request_save_variant_as
-extern "C" void start_menu_game_editor_request_save_variant_as(c_start_menu_game_editor *screen, e_controller_index controller_index)
+// @address 0x4c5270 start_menu_game_editor_begin_save_as_current_edited_variant
+extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_start_menu_game_editor *screen, e_controller_index controller_index)
 {
     wchar_t name[256];
     struct { wchar_t title[1024]; wchar_t description[1024]; } text;
@@ -1046,8 +1046,8 @@ extern "C" {
 
 }
 
-// @address 0x4c3cd0 start_menu_game_editor_finish_save_variant
-extern "C" void start_menu_game_editor_finish_save_variant(c_start_menu_game_editor *screen)
+// @address 0x4c3cd0 start_menu_game_editor_update_save_operation
+extern "C" void start_menu_game_editor_update_save_operation(c_start_menu_game_editor *screen)
 {
     bool complete = false;
     if (screen->m_write_variant_task != -1)
@@ -1101,8 +1101,8 @@ extern "C" {
 }
 
 
-// @address 0x4c3e88 start_menu_game_editor_finish_save_variant_as
-extern "C" void start_menu_game_editor_finish_save_variant_as(c_start_menu_game_editor *screen)
+// @address 0x4c3e88 start_menu_game_editor_update_save_as_new_operation
+extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu_game_editor *screen)
 {
     bool complete = false;
     wchar_t name[256];
@@ -1124,7 +1124,7 @@ extern "C" void start_menu_game_editor_finish_save_variant_as(c_start_menu_game_
                     if (content_catalogue_is_item_name_valid(catalogue, controller, name, 1))
                     {
                     ustrnzcpy(screen->m_virtual_keyboard_results_buffer, name, 256);
-                    screen->m_create_variant_task = saved_game_files_create_content_item_async(screen->m_operation_controller,
+                    screen->m_create_variant_task = saved_game_files_create(screen->m_operation_controller,
                         screen->m_virtual_keyboard_results_buffer, 10, &screen->m_async_success, &screen->m_async_complete, &screen->m_content_item);
                     if (screen->m_create_variant_task != -1)
                     {
@@ -1146,7 +1146,7 @@ extern "C" void start_menu_game_editor_finish_save_variant_as(c_start_menu_game_
         switch (screen->m_confirmation_result)
         {
         case 1:
-            screen->m_create_variant_task = saved_game_files_create_content_item_async(screen->m_operation_controller, screen->m_virtual_keyboard_results_buffer,
+            screen->m_create_variant_task = saved_game_files_create(screen->m_operation_controller, screen->m_virtual_keyboard_results_buffer,
                 10, &screen->m_async_success, &screen->m_async_complete, &screen->m_content_item);
             if (screen->m_create_variant_task != -1)
                 start_menu_game_editor_post_progress_message(screen, screen->m_operation_controller);
@@ -1177,8 +1177,8 @@ extern "C" void start_menu_game_editor_finish_save_variant_as(c_start_menu_game_
                     const c_map_variant *variant = start_menu_game_editor_game_variant();
                     utf8_string_to_wchar_string((const utf8 *)variant->m_metadata.description, description, 128, 0);
                     s_blffile_map_variant *file = &screen->m_variant_on_disk;
-                    start_menu_game_editor_build_map_variant_file(screen, file, name, description, variant->m_map_id, variant);
-                    screen->m_write_new_variant_task = saved_game_files_write_content_item(screen->m_operation_controller,
+                    start_menu_game_editor_setup_map_variant_for_write(screen, file, name, description, variant->m_map_id, variant);
+                    screen->m_write_new_variant_task = saved_game_files_write(screen->m_operation_controller,
                         screen->m_content_item.peek(), 10, file, sizeof(*file), &screen->m_async_success,
                         &screen->m_async_complete);
                     if (screen->m_write_new_variant_task == -1)

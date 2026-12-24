@@ -10,7 +10,7 @@ enum e_controller_index;
 enum e_async_completion;
 struct s_async_task;
 
-extern "C" void text_group_get_string(long tag_index, long string_id, c_static_wchar_string<1024> *string);
+extern "C" void string_list_get_interface_string(long tag_index, long string_id, c_static_wchar_string<1024> *string);
 extern "C" bool levels_try_and_get_datum(s_data_array *data, int unique_id, levels_map_datum *definition);
 extern "C" bool content_catalogue_is_item_name_valid(c_content_catalogue *catalogue, e_controller_index controller, const wchar_t *name, long content_type);
 extern "C" e_async_completion saved_game_files_write_screenshot(s_async_task *task);

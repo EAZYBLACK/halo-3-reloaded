@@ -380,7 +380,7 @@ long dynamic_firing_set_new_automatic(long object_index)
                     if (!ai_reference_frame_transform_point(firing_set->position.attachment_index, &point,
                         &transformed_point))
                         transformed_point = point;
-                    firing_point->sector = pathfinding_find_ground_sector(&transformed_point, global_up3d,
+                    firing_point->sector = sector_from_point(&transformed_point, global_up3d,
                         &firing_point->point,
                         &collision_info, actor_dynamic_firing_position_point_offset);
                     firing_point->cluster_index = -1;
@@ -563,8 +563,8 @@ static __forceinline long dynamic_firing_set_new_cover_markers(long object_index
     }
     return firing_set;
 }
-// @address 0x5744f8 dynamic_firing_set_find_and_attach
-extern "C" bool dynamic_firing_set_find_and_attach(
+// @address 0x5744f8 dynamic_firing_positions_find
+extern "C" bool dynamic_firing_positions_find(
     long actor_index, firing_position_evaluation_context *context, bool use_primary, bool use_secondary)
 {
     bool attached = false;

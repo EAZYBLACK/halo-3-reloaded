@@ -25,14 +25,14 @@ union real_vector3d;
 
 extern "C" long chud_get_user_skin_index(long id);
 extern "C" long chud_find_slot_containing_point(s_noisemaker_zone *slots, const real_point3d *point, bool use_alternate_radius);
-extern "C" chud_table_entry *chud_get_layout_entry(long id, long flag_index);
+extern "C" chud_table_entry *chud_compute_curvature_info(long id, long flag_index);
 extern "C" float chud_get_scoreboard_fade(long user_index);
 extern "C" long chud_get_layout_index(long user_index);
 extern "C" void chud_draw_composite(int width, int height);
-extern "C" void chud_post_ammo_pickup(long user_index, long definition_index, short count);
-extern "C" void chud_post_grenade_pickup(long user_index, long grenade_index);
+extern "C" void chud_picked_up_ammunition(long user_index, long definition_index, short count);
+extern "C" void chud_picked_up_grenade(long user_index, long grenade_index);
 extern "C" void chud_set_cutscene_title(const wchar_t *text, float seconds);
-extern "C" void chud_set_texture_cam_enabled(bool value);
+extern "C" void chud_texture_cam_set(bool value);
 extern "C" void chud_stop_screen_effect(void);
 extern "C" void chud_start_screen_effect(long index);
 extern "C" void chud_compute_limited_direction(const real_vector3d *desired, const real_vector3d *current, const real_euler_angles2d *reference,
@@ -40,7 +40,7 @@ extern "C" void chud_compute_limited_direction(const real_vector3d *desired, con
 extern "C" float chud_get_cinematic_fov_scale(void);
 extern "C" float chud_get_cinematic_fade(void);
 extern "C" void chud_draw_text_widgets(long user_index);
-extern "C" unsigned char chud_initialize_draw_state(long user_index, float global_hud_alpha, bool draw_cortana_effect, bool curved_hud);
+extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha, bool draw_cortana_effect, bool curved_hud);
 
 class c_chud_cortana_effect;
 class c_chud_persistent_user_data;
@@ -85,7 +85,7 @@ extern "C" float g_chud_turn_yaw_limit;
 // Suppresses network-status collection and forces its authority indicator.
 extern "C" bool g_chud_network_status_override;
 
-unsigned long chud_globals_get_skin_color(const s_chud_globals_definition *definition, long row, long column);
+unsigned long chud_globals_definition_get_skin_color(const s_chud_globals_definition *definition, long row, long column);
 
 // Restricted-memory allocators owned by chud.cpp.
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>

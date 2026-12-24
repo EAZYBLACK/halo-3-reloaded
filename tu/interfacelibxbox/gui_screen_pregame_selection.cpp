@@ -208,7 +208,7 @@ void c_gui_screen_pregame_selection::post_initialize()
     c_gui_screen_widget::post_initialize();
     set_initial_focused_category();
     if (m_selection_type != 7) {
-        gui_screen_widget_set_display_group(this, 1, 0x2e1);
+        gui_screen_widget_load_display_group_by_name(this, 1, 0x2e1);
     }
 }
 
@@ -283,8 +283,8 @@ void c_gui_screen_pregame_selection::shift_subitem_menu()
         long steps = PIN(category_row - (indexed_count - 1) / 2, 0L, max_steps);
         if ((m_selection_type == _gui_selected_item_map || m_selection_type == _gui_selected_item_game_variant) && item_count >= 2) {
             // Slot origins are already in render coordinates. Child icon and text bounds can overhang them.
-            c_gui_widget *first_item = gui_widget_find_child_by_name(item_list, _gui_list_item_widget);
-            c_gui_widget *next_item = gui_widget_get_next_sibling_of_type(first_item, _gui_list_item_widget);
+            c_gui_widget *first_item = gui_widget_get_first_child_widget_by_type(item_list, _gui_list_item_widget);
+            c_gui_widget *next_item = gui_widget_get_next_widget_of_type(first_item, _gui_list_item_widget);
             real_rectangle2d first_bounds;
             real_rectangle2d next_bounds;
             first_item->get_current_bounds(&first_bounds);
@@ -421,7 +421,7 @@ void c_gui_screen_pregame_selection::begin_deletion_of_selected_item(e_controlle
                             &content_catalogues().catalogues[controller],
                             file_reference_create_from_path(&reference, path, false));
                         if (file != -1)
-                            this->m_delete_file_async_task_id = saved_game_files_delete_content_item_async(controller, file, &this->m_async_task_success, &this->m_async_task_signal);
+                            this->m_delete_file_async_task_id = saved_game_files_delete(controller, file, &this->m_async_task_success, &this->m_async_task_signal);
                         if (this->m_delete_file_async_task_id != -1) {
                             if ((unsigned long)this->m_progress_dialog_start_time_milliseconds == 0) {
                                 unsigned long now = g_user_interface_globals.milliseconds.peek();
@@ -463,7 +463,7 @@ void c_gui_screen_pregame_selection::begin_saved_game_file_save_changes(e_contro
                                 &content_catalogues().catalogues[controller],
                                 file_reference_create_from_path(&reference, path, false));
                             if (file != -1) {
-                                this->m_save_file_async_task_id = saved_game_files_update_metadata_async(
+                                this->m_save_file_async_task_id = saved_game_files_update_metadata(
                                     controller, file, name, description, &this->m_async_task_success, &this->m_async_task_signal);
                             }
                             if (this->m_save_file_async_task_id != 0) {
@@ -1073,7 +1073,7 @@ void c_gui_screen_pregame_selection::update(unsigned long current_milliseconds)
     }
     if (list && other && data) {
         {
-            bool list_focused = focused && focused->get_type() == 5 && gui_widget_get_parent_list_widget(focused) == list;
+            bool list_focused = focused && focused->get_type() == 5 && gui_widget_get_parent_list(focused) == list;
             bool focus = list_focused;
             c_gui_data *source = data;
             if (!focus)
@@ -1081,7 +1081,7 @@ void c_gui_screen_pregame_selection::update(unsigned long current_milliseconds)
             if (source) {
                 long value = -1;
                 if (source->get_string_id_value(0, _string_id_image_name, &value))
-                    gui_screen_widget_set_display_group(this, 0, value);
+                    gui_screen_widget_load_display_group_by_name(this, 0, value);
             }
             list->set_enabled(list_focused);
             other->set_enabled(!focus);
@@ -1089,7 +1089,7 @@ void c_gui_screen_pregame_selection::update(unsigned long current_milliseconds)
             gui_screen_pregame_selection_update_list_ui(this);
         }
     }
-    gui_screen_pregame_selection_update_pending_tasks(this);
+    gui_screen_pregame_selection_update_async_tasks(this);
     if ((unsigned long)this->m_progress_dialog_start_time_milliseconds && gui_screen_pregame_selection_clock_now() > (unsigned long)this->m_progress_dialog_start_time_milliseconds + 500) {
         this->m_progress_dialog_start_time_milliseconds = 0;
         this->m_progress_dialog_show_time_milliseconds = gui_screen_pregame_selection_clock_now();
@@ -1118,7 +1118,7 @@ static __forceinline void gui_screen_pregame_selection_set_child_visible(c_gui_w
 extern "C" void gui_screen_pregame_selection_update_list_ui(c_gui_screen_pregame_selection *screen)
 {
     c_gui_list_widget *category_list = (c_gui_list_widget *)screen->get_child_widget(_gui_list_widget, _string_id_category);
-    c_gui_widget *category_item = category_list != 0 ? gui_list_widget_find_item_by_element_handle(category_list,
+    c_gui_widget *category_item = category_list != 0 ? gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(category_list,
         category_list->get_focused_element_handle()) : 0;
     c_gui_list_widget *subitem_list = (c_gui_list_widget *)screen->get_child_widget(_gui_list_widget, _string_id_subitem);
     if (screen->m_subitem_datasource != 0 && subitem_list != 0 && category_list != 0)
@@ -1196,8 +1196,8 @@ extern "C" void gui_screen_pregame_selection_update_list_ui(c_gui_screen_pregame
 #define PREGAME_SELECTION_MIN(a, b) ((a) < (b) ? (a) : (b))
 #define PREGAME_SELECTION_MAX(a, b) ((a) > (b) ? (a) : (b))
 
-// @address 0x4e0980 gui_screen_pregame_selection_update_pending_tasks
-extern "C" void gui_screen_pregame_selection_update_pending_tasks(c_gui_screen_pregame_selection *screen)
+// @address 0x4e0980 gui_screen_pregame_selection_update_async_tasks
+extern "C" void gui_screen_pregame_selection_update_async_tasks(c_gui_screen_pregame_selection *screen)
 {
     bool blocked = false;
     if (network_join_is_busy() && (screen->m_selection_type == 2 || screen->m_selection_type == 3 || screen->m_selection_type == 5))
@@ -1317,7 +1317,7 @@ bool c_gui_screen_pregame_selection::handle_controller_input_message(const c_con
     c_gui_list_widget *item_list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _string_id_subitem);
     c_gui_widget *focused = get_focused_widget();
     bool category_focused = focused && focused->get_type() == 5 &&
-        gui_widget_get_parent_list_widget(focused) == (c_gui_widget *)category_list;
+        gui_widget_get_parent_list(focused) == (c_gui_widget *)category_list;
     if (message->get_event_type() == 13) {
         switch (message->get_component()) {
         case 1:

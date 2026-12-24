@@ -130,7 +130,7 @@ struct s_download_compressed_chunk : s_blf_header
 #pragma pack(pop)
 
 // @address 0x3f13b8 simulation_view_is_join_in_progress
-// @address 0x3eff80 simulation_view_handle_join_timeout
+// @address 0x3eff80 simulation_view_failed_to_join
 // @address 0x3f10d8 ?network_time_since@@YAJPAVc_simulation_view@@@Z
 // @address 0x3f0eb0 ?kill_view@c_simulation_view@@AAAXW4e_simulation_view_reason@@@Z
 // @address 0x3f14e0 ?handle_view_establishment@c_game_results_replicator@@QAAX_N@Z
@@ -157,7 +157,7 @@ struct s_download_compressed_chunk : s_blf_header
 // @address 0xa56040 ?g_current_game_results@@3Vc_game_results@@A
 // @address 0x8298b0 ?g_network_configuration@@3Us_network_configuration@@A
 // @address 0x3f0c20 ?update_view_activation_state@c_simulation_view@@AAAXXZ
-// @address 0x3f1148 simulation_view_send_catchup_state
+// @address 0x3f1148 simulation_view_synchronous_catchup_send_data
 typedef c_replication_scheduler s_simulation_replication_scheduler;
 
 
@@ -381,7 +381,7 @@ extern "C" void simulation_view_send_establishment(c_simulation_view *view)
     view->send_message(_network_message_type_view_establishment, sizeof(message), &message, false);
 }
 
-extern "C" void simulation_view_handle_join_timeout(c_simulation_view *view)
+extern "C" void simulation_view_failed_to_join(c_simulation_view *view)
 {
     bool quiet = view->m_view_type == 3 || view->m_view_type == 4;
     if (!quiet && view->m_synchronous_catchup_buffer_offset != -1)
@@ -806,7 +806,7 @@ static __forceinline bool simulation_view_get_compressed_game_state(c_simulation
     bool is_dedicated = world_type != 4 && world_type != 6 && world_type != 8;
     if (is_dedicated)
         world->m_gamestate_flushed = true;
-    return game_state_compress_current_state(&game_state_globals.compressed, 1, 0,
+    return game_state_compressor_game_state_get_compressed(&game_state_globals.compressed, 1, 0,
         &buffer, &buffer_size);
 }
 
@@ -937,8 +937,8 @@ static __forceinline const char *simulation_view_game_state_get_buffer(
     }
     return buffer;
 }
-// @address 0x3f1148 simulation_view_send_catchup_state
-extern "C" void simulation_view_send_catchup_state(c_simulation_view *view)
+// @address 0x3f1148 simulation_view_synchronous_catchup_send_data
+extern "C" void simulation_view_synchronous_catchup_send_data(c_simulation_view *view)
 {
     s_game_state_compressed_buffer *compressor = simulation_view_game_state_get_compressor();
     if (view->established()) {
@@ -1084,7 +1084,7 @@ extern "C" unsigned char simulation_view_set_download_bitmap(c_gui_widget *widge
         c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)widget->get_child_widget(_gui_bitmap_widget, 0x1029d);
         const char *data = (const char *)header->data;
         if (bitmap && header->data_size <= (long)((const char *)header - data + size))
-            result = gui_custom_bitmap_widget_load_bitmap_from_buffer(bitmap, true, data, header->data_size, 1);
+            result = gui_custom_bitmap_widget_load_from_buffer(bitmap, true, data, header->data_size, 1);
     }
     return result;
 }
@@ -1113,13 +1113,13 @@ extern "C" void gui_screen_download_widget_update(c_gui_screen_download_widget *
             {
                 success = false;
                 unsigned long chunk_size = 0;
-                const s_simulation_view_bitmap_header *bitmap = (const s_simulation_view_bitmap_header *)network_blf_find_chunk_in_file(
+                const s_simulation_view_bitmap_header *bitmap = (const s_simulation_view_bitmap_header *)network_blf_buffer_reader_find_chunk(
                     data, size, 'scnd', 1, _blf_file_authentication_none, &chunk_size);
                 if (bitmap)
                     success = simulation_view_set_download_bitmap(screen, bitmap, chunk_size);
                 else
                 {
-                    const void *payload = network_blf_find_chunk_in_file(data, size, '_cmp', 1, _blf_file_authentication_none, &chunk_size);
+                    const void *payload = network_blf_buffer_reader_find_chunk(data, size, '_cmp', 1, _blf_file_authentication_none, &chunk_size);
                     if (payload && (long)chunk_size <= 0x4d800)
                     {
                         const s_blf_header *header = static_cast<const s_blf_header *>(payload) - 1;

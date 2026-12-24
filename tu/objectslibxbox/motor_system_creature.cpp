@@ -151,7 +151,7 @@ bool motor_system_creature_move(long object_index, s_character_physics_move_outp
     if (creature->object.havok_component_index != -1) {
         c_havok_component *havok_component = datum_get_typed<c_havok_component>(g_havok_component_data,
             creature->object.havok_component_index);
-        if (havok_component_has_active_entity(havok_component) || !test_bit(creature->object.physics_flags, 7)) {
+        if (havok_component_is_active(havok_component) || !test_bit(creature->object.physics_flags, 7)) {
             real_point3d origin;
             object_get_origin(object_index, &origin);
             s_character_physics_move_input_datum input;

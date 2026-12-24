@@ -96,7 +96,7 @@ namespace custom_presets
 {
     static void metadata_for(const preset &entry, s_saved_game_item_metadata_packed *metadata)
     {
-        saved_game_files_initialize_metadata(metadata, -1, game_engine_index_to_saved_game_file_type(entry.engine),
+        saved_game_item_metadata_initialize(metadata, -1, game_engine_index_to_saved_game_file_type(entry.engine),
             entry.name, entry.description, 0, 0x3bc);
         metadata->game_engine_index = entry.engine;
         metadata->author[0] = 0;
@@ -294,7 +294,7 @@ __forceinline void c_game_engine_base_variant::get_game_engine_description(c_sta
             const s_multiplayer_universal_globals_definition *tag = (const s_multiplayer_universal_globals_definition *)tag_instance->universal.address;
             long string_id = get_game_engine_default_description_string_id();
             if (string_id != -1)
-                text_group_get_string(tag->strings_index, string_id, description);
+                string_list_get_interface_string(tag->strings_index, string_id, description);
         }
     }
 }
@@ -306,7 +306,7 @@ void c_gui_game_variant_category_datasource::add_game_engine(c_gui_data *gui_dat
     c_static_wchar_string<1024> description;
     name.m_string[0] = 0;
     c_game_variant variant;
-    game_engine_variant_initialize_default(&variant, game_engine_type);
+    build_default_game_variant(&variant, game_engine_type);
     variant.get_active_variant()->get_game_engine_name(&name);
     variant.get_active_variant()->get_game_engine_description(&description);
     if (name.length() > 0 && c_gui_game_variant_selected_item::get_game_engine_item_count(game_engine_type) > 0)
@@ -757,7 +757,7 @@ bool c_gui_game_variant_subitem_selectable_item_datasource::initialize(long name
                 if (game_engine_tag_defined_variant_get_strings(game_engine_type, item_index, &variant_name, &variant_description) && m_game_variant_count < 151)
                 {
                     s_saved_game_item_metadata_packed metadata;
-                    saved_game_files_initialize_metadata(&metadata, -1, game_engine_index_to_saved_game_file_type(game_engine_type),
+                    saved_game_item_metadata_initialize(&metadata, -1, game_engine_index_to_saved_game_file_type(game_engine_type),
                         variant_name.m_string, (const wchar_t *)L"", 0, 0);
                     metadata.game_engine_index = game_engine_type;
                     s_gui_selected_items_block display;

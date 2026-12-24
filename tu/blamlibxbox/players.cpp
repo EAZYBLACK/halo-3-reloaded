@@ -1024,8 +1024,8 @@ extern "C" void player_teleport_for_zone_switch(long player_index, long unit_ind
     }
 }
 
-// @address 0x1ea238 player_move_unit_to_position
-extern "C" bool player_move_unit_to_position(long player_index, long unit_index, bool teleported, const real_point3d *position)
+// @address 0x1ea238 player_teleport
+extern "C" bool player_teleport(long player_index, long unit_index, bool teleported, const real_point3d *position)
 {
     player_datum *player = player_get(player_index);
     long unit = player->unit_index;
@@ -1732,7 +1732,7 @@ void players_set_user_unit(int user_index, int unit_index)
             player_mapping_globals->output_user_unit_mapping[user_index] = unit_index;
             players_control_set_unit(user_index, unit_index);
             first_person_weapon_attach(user_index, unit_index, true);
-            game_engine_mark_user_unit_changed(user_index, unit_index);
+            game_engine_user_has_new_unit_index(user_index, unit_index);
             effect_update_first_person_user_flags(unit_index, user_index, true);
         } else {
             players_control_set_unit(user_index, NONE);
@@ -2168,8 +2168,8 @@ static __forceinline bool players_action_context_valid(const s_player_action_con
 }
 
 // Whether a player action (as it arrives from a client) holds only values in range.
-// @address 0xb31b8 player_is_action_valid
-bool player_is_action_valid(player_action *action)
+// @address 0xb31b8 player_action_valid
+bool player_action_valid(player_action *action)
 {
     bool valid = true;
     valid = valid && action != 0;
@@ -3180,7 +3180,7 @@ extern "C" void player_pickup_equipment(long player_index, long equipment_index)
     request.unit_index = equipment_index;
     request.type = 58;
     action_submit(player->unit_index, &request);
-    projectile_play_pickup_sound(player_index, equipment->definition_index);
+    equipment_definition_handle_pickup(player_index, equipment->definition_index);
     player_iterator iterator;
     iterator.player_index = player_index;
     iterator.output_user_index = NONE;
@@ -3218,7 +3218,7 @@ extern "C" void player_pickup_powerup(long player_index, long object_index)
         if (player_mapping_globals->active_output_user_count < 2 && !players14_invalid_controller(iterator.output_user_index))
             chud_messaging_post(iterator.output_user_index, players_powerup_definition_get(object)->item.picked_up_message, _chud_message_context_self);
     }
-    projectile_play_pickup_sound(player_index, object->definition_index);
+    equipment_definition_handle_pickup(player_index, object->definition_index);
     if (*type == 0 && !game_simulation::game_is_predicted()) {
         long unit = player->unit_index;
         if (unit != NONE)
@@ -4241,7 +4241,7 @@ extern "C" void player_handle_nearby_item(long player_index, long object_index)
                 last_weapon = weapon_index;
                 iterator.output_user_index = NONE;
                 while (player_iterate_output_users(&iterator))
-                    chud_post_ammo_pickup(iterator.output_user_index, object_get(weapon_index)->definition_index, rounds_picked_up);
+                    chud_picked_up_ammunition(iterator.output_user_index, object_get(weapon_index)->definition_index, rounds_picked_up);
             }
             if (last_weapon != NONE && last_weapon != weapon_index
                 && object_get(last_weapon)->definition_index == object_get(weapon_index)->definition_index)
@@ -4265,7 +4265,7 @@ extern "C" void player_handle_nearby_item(long player_index, long object_index)
                     iterator.player_index = player_index;
                     iterator.output_user_index = NONE;
                     while (player_iterate_output_users(&iterator))
-                        chud_post_grenade_pickup(iterator.output_user_index, type_datum->object.definition_index);
+                        chud_picked_up_grenade(iterator.output_user_index, type_datum->object.definition_index);
                 }
             }
         } else {
@@ -5090,7 +5090,7 @@ void players_update_before_game(const simulation_update *update)
         player_datum *player = player_iterator.get_datum();
         player_action *action = 0;
         unsigned short absolute_index = (unsigned short)player_index;
-        if (((1 << absolute_index) & update->player_valid_mask) && player_is_action_valid((player_action *)&update->actions[absolute_index]))
+        if (((1 << absolute_index) & update->player_valid_mask) && player_action_valid((player_action *)&update->actions[absolute_index]))
             action = (player_action *)&update->actions[absolute_index];
         if (action != 0 && player->unit_index != NONE) {
             unit_datum *unit = ((unit_datum *)object_get(player->unit_index));
@@ -6560,7 +6560,7 @@ static __forceinline float players_weapon_distance_squared(const real_point3d *a
 static bool player_weapon_can_be_picked_up(long weapon_index)
 {
     game_globals_storage *globals = tls_game_globals();
-    if (!game_in_progress(globals) || globals->options.game_mode != 2 || globals->options.determinism_version < 4)
+    if (!game_in_progress_inline(globals) || globals->options.game_mode != 2 || globals->options.determinism_version < 4)
         return true;
     if (game_engine_sandbox_is_active())
         return true;
@@ -6907,7 +6907,7 @@ extern "C" void player_throw_equipment(long unit_handle, long unused, const real
     }
 
     long actor_index = unit_object->unit.actor_index;
-    if (actor_index != NONE && actor_combat_try_and_get_throw_velocity(actor_index, action->source_unit_index, &velocity)) {
+    if (actor_index != NONE && actor_aim_equipment(actor_index, action->source_unit_index, &velocity)) {
         real_vector3d planar_velocity = velocity;
         planar_velocity.k = 0.0f;
         if (normalize3d(&planar_velocity) > 0.0f) {
@@ -6953,7 +6953,7 @@ extern "C" void player_throw_equipment(long unit_handle, long unused, const real
             c_tag_index effect;
             c_tag_index *effect_pointer = &effect;
             new (effect_pointer) c_tag_index(effect_index);
-            effect_new_unattached_from_point(*effect_pointer, &position, &aiming, &global_identity4x3->up,
+            effect_new_from_point_vector(*effect_pointer, &position, &aiming, &global_identity4x3->up,
                 1, 1, 0, 0);
         }
         if (definition != 0) {
@@ -7446,7 +7446,7 @@ extern "C" void player_update_coop_respawn(long player_index)
             if (unit_index != NONE && !TEST_BIT(player->flags, 1) && TEST_BIT(player->flags, 0) &&
                 player->unit_index == NONE) {
                 bool success = player_spawn(player_index, 0, 0);
-                success = success && player_move_unit_to_position(player_index, unit_index, true, &position);
+                success = success && player_teleport(player_index, unit_index, true, &position);
                 player->flags |= 0x800;
                 if (!success) {
                     players_coop_globals_get()->respawn_failure_reason = 11;

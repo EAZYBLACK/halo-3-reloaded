@@ -147,7 +147,7 @@ struct utf8;
 // @address 0x3d2c60 buffered_file_writer_set_position
 // @address 0x3d2d90 ?print@?$c_static_string@$0BB@@@QAAPBDPBDZZ
 // @address 0x3d9d50 online_file_game_api_parser_advance_to_next_line
-// @address 0x3d9de8 online_file_game_api_parser_skip_to_next_section
+// @address 0x3d9de8 online_file_game_api_parser_read_line
 // @address 0x3d9ed8 ?read_long@c_online_file_game_api_parser@@QAA_NPBDPAJ@Z
 // @address 0x3d9ff8 ?read_dword@c_online_file_game_api_parser@@QAA_NPBDPAK@Z
 // @address 0x3da120 ?read_qword@c_online_file_game_api_parser@@QAA_NPBDPA_K@Z
@@ -704,7 +704,7 @@ void c_online_file_manager::enqueue_for_transfer(e_queued_work_item_type type, c
 // 0x3b7a18
 extern "C" unsigned char online_files_is_transfer_ready(c_online_file_manager *manager)
 {
-    bool result = manager->m_active && game_is_in_progress() && tls_game_globals()->options.game_mode == 3 && online_files_is_catalogue_ready() &&
+    bool result = manager->m_active && game_in_progress() && tls_game_globals()->options.game_mode == 3 && online_files_is_catalogue_ready() &&
         manager->m_http_client.get_upstream_quota() > 0;
     return result;
 }
@@ -712,7 +712,7 @@ extern "C" unsigned char online_files_is_transfer_ready(c_online_file_manager *m
 // @address 0x3cd610 ?update@c_online_file_manager@@QAAXXZ
 void c_online_file_manager::update()
 {
-    if (m_active && game_is_in_progress() && tls_game_globals()->options.game_mode == 3 && online_files_is_catalogue_ready())
+    if (m_active && game_in_progress() && tls_game_globals()->options.game_mode == 3 && online_files_is_catalogue_ready())
     {
         switch (m_state)
         {
@@ -2625,7 +2625,7 @@ extern "C" unsigned char online_file_game_api_parser_advance_to_next_line(s_text
   return result;
 }
 
-extern "C" bool online_file_game_api_parser_skip_to_next_section(s_text_stream *stream, const char *prefix)
+extern "C" bool online_file_game_api_parser_read_line(s_text_stream *stream, const char *prefix)
 {
     bool result = false;
     c_static_string<1024> key("EndSlot");
@@ -2993,7 +2993,7 @@ bool c_online_files_enumerator::process_request_result()
                     m_online_files[slot_index].file_state = _online_file_slot_state_invalid;
                 }
 
-                success &= online_file_game_api_parser_skip_to_next_section(&parser, "EndSlot");
+                success &= online_file_game_api_parser_read_line(&parser, "EndSlot");
             }
         }
     }
@@ -3030,7 +3030,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_update_enumerator(c_
     if (file_share_screen->m_transfer.started && file_share_screen->m_transfer.m_request_cookie == 0)
     {
         wchar_t *custom_message = file_share_screen->m_transfer.m_message.m_string;
-        if ((unsigned char)gui_start_menu_hq_service_record_file_share_is_owner((void *)file_share_screen) != 0
+        if ((unsigned char)gui_start_menu_hq_service_record_file_share_file_share_is_owned_by_current_user((void *)file_share_screen) != 0
             && file_share_screen->m_transfer.m_visible_slots > 0)
         {
             long saved_value = file_share_screen->m_transfer.m_subscription_hash;
@@ -3310,8 +3310,8 @@ void c_online_files_enqueuer::update(bool *changed)
     }
 }
 
-// @address 0x3cdd50 online_file_manager_delete_transfer
-extern "C" void online_file_manager_delete_transfer(void *p0, const char *p1)
+// @address 0x3cdd50 online_file_manager_cancel_transfer
+extern "C" void online_file_manager_cancel_transfer(void *p0, const char *p1)
 {
     c_online_file_manager *control = (c_online_file_manager *)p0;
 

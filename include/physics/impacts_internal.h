@@ -4,7 +4,7 @@
 #include "game/player_mapping_globals.h"
 struct s_player_mapping_globals;
 
-extern "C" long impact_new_from_contact(const c_impact::s_contact_description *description, c_impact::e_states state);
+extern "C" long impact_new(const c_impact::s_contact_description *description, c_impact::e_states state);
 
 extern "C" void impact_initialize_contact_description(c_impact::s_contact_description *description, c_impact::e_type type, bool use_marker,
     long object_index_a, long node_index_a, c_global_material_type material_a,
@@ -15,7 +15,7 @@ extern "C" void impact_initialize_contact_description(c_impact::s_contact_descri
 #include "effects/effect_vector_types.h"
 #include "effects/effect_deterministic_types.h"
 struct s_location;
-extern "C" long effect_new_impact_effect(
+extern "C" long effect_new_unattached_from_markers(
     c_tag_index, long, long, long, long, const s_effect_vector *, const real_plane3d *, const s_location *, float, e_effect_deterministic);
 
 #endif

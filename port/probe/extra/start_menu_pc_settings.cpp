@@ -254,7 +254,7 @@ public:
         c_start_menu_pane_screen_widget::update(time);
         auto *group = m_current_display_group_widgets[_display_group_type_group];
         if (rows && group) {
-            auto *help = static_cast<c_gui_text_widget *>(gui_widget_find_child_by_name(group, _gui_text_widget));
+            auto *help = static_cast<c_gui_text_widget *>(gui_widget_get_first_child_widget_by_type(group, _gui_text_widget));
             if (help) {
                 help->definition.value_override_list = k_items;
                 help->definition.value_identifier = k_hint;
@@ -323,7 +323,7 @@ private:
                     long index = static_cast<c_gui_list_item_widget *>(item)->get_list_item_index();
                     auto *indicator = index == 0 ? list->get_more_items_preceeding_indicator() :
                         index == list->get_item_count(false) - 1 ? list->get_more_items_following_indicator() : nullptr;
-                    auto *bar = gui_widget_find_child_by_name(item, _gui_bitmap_widget);
+                    auto *bar = gui_widget_get_first_child_widget_by_type(item, _gui_bitmap_widget);
                     if (!bar || !indicator) continue;
                     auto *core = indicator->get_core_definition();
                     const auto &row = bar->get_core_definition()->authored_bounds;
@@ -608,7 +608,7 @@ void controls_map_update()
                     controller_get((e_controller_index)controller)->get_player_profile_interface()->get_button_preset();
             // Halo 3's own hint gives its room to the controller and its labels (the mockup's page has none)
             c_gui_group_widget *group = page->m_current_display_group_widgets[c_gui_screen_widget::_display_group_type_group];
-            auto *help = group ? static_cast<c_gui_text_widget *>(gui_widget_find_child_by_name(group, _gui_text_widget))
+            auto *help = group ? static_cast<c_gui_text_widget *>(gui_widget_get_first_child_widget_by_type(group, _gui_text_widget))
                                : nullptr;
             if (help) {
                 if (help->get_visible())

@@ -101,7 +101,7 @@ void c_atmosphere_fog_interface::populate_atmosphere_parameters(s_cluster_refere
                 for (long setting_index = 0; setting_index < definition->atmosphere_settings.count; setting_index++)
                 {
                     const c_atmosphere_setting *setting = TAG_BLOCK_GET_ELEMENT(&definition->atmosphere_settings, setting_index, const c_atmosphere_setting);
-                    render_objects_accumulate_atmosphere(cluster, setting, parameters, setting->weight);
+                    atmosphere_fog_interface_accumulate_atmosphere_settings(cluster, setting, parameters, setting->weight);
                 }
             }
         }
@@ -181,8 +181,8 @@ static __forceinline void atmosphere_convert_xyY_to_RGB(const c_color_xyY &xyY, 
     atmosphere_convert_XYZ_to_RGB(xyz, rgb);
 }
 
-// @address 0x17c850 atmosphere_get_sun_parameters
-extern "C" void atmosphere_get_sun_parameters(s_atmosphere_sky_index sky_index, const c_atmosphere_setting *setting,
+// @address 0x17c850 atmosphere_fog_interface_get_sun_parameters
+extern "C" void atmosphere_fog_interface_get_sun_parameters(s_atmosphere_sky_index sky_index, const c_atmosphere_setting *setting,
     // match: 0x17c850: __restrict keeps xyz in fprs across the color stores (removal adds an lfs xyz reload and recolors the fmuls chain)
     real_linear_rgb_color *__restrict color, real_vector3d *__restrict direction)
 {

@@ -33,7 +33,7 @@
 #include "game/game_time.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "camera/camera_effect_interpolation.h"
-#include "main/main_time.h" // rasterizer_get_refresh_rate (observer_rotation_epsilon)
+#include "main/main_time.h" // main_time_get_vblank_rate (observer_rotation_epsilon)
 #endif
 #include "physics/water_physics.h"
 #include "render/render_lens_flares.h"
@@ -944,7 +944,7 @@ void observer_apply_camera_effect(long user_index)
             slot.perspective == 0 ? observer_camera_effect_get_weapon_matrix(user_index) : 0;
         if (weapon_matrix)
             matrix4x3_compute_product(&effect_matrix, weapon_matrix, &effect_matrix);
-        const bool paused = game_time_is_paused();
+        const bool paused = game_time_get_paused();
 #if !defined(_XBOX) || defined(__clang__)
         observer_interpolate_weapon_camera(user_index, weapon_matrix != 0, slot, paused, &effect_matrix);
 #endif
@@ -1435,7 +1435,7 @@ extern "C" unsigned long port_d3d_vertical_blank_rate(void);
 static __forceinline float observer_rotation_epsilon()
 {
     unsigned long device_rate = port_d3d_vertical_blank_rate();
-    unsigned long console_rate = (unsigned long)rasterizer_get_refresh_rate();
+    unsigned long console_rate = (unsigned long)main_time_get_vblank_rate();
     if (device_rate > console_rate)
         return k_real_epsilon * ((float)console_rate / (float)device_rate);
     return k_real_epsilon;

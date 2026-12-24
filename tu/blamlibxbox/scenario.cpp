@@ -443,7 +443,7 @@ static __forceinline void scenario_commit_resources(c_cache_file_tag_resource_ru
     {
         c_tag_resource_cache_new *cache = storage->get_resource_cache();
         if (cache->m_loaded_query->is_loaded())
-            tag_resource_cache_new_update_zones(cache, 0, synchronous, receiver);
+            tag_resource_cache_new_load_required_data_blocking_internal(cache, 0, synchronous, receiver);
 #if !defined(_XBOX) || defined(__clang__)
         // Leave the zone change pending for the caller's retry. Committing
         // dirty resources here would publish after a failed required load.
@@ -651,7 +651,7 @@ extern "C" bool flock_create_from_key(long key)
         s_flock_instance *volume = (s_flock_instance *)tag_block_get_element_with_size(&scenario_definition->flocks,
             volume_index, sizeof(s_flock_instance));
         if (global_structure_bsp_is_active(volume->bsp_index))
-            result = flock_new_from_scenario(volume_index);
+            result = flock_place(volume_index);
     }
     return result;
 }
@@ -790,8 +790,8 @@ extern "C" bool scenario_switch_zone_set(long zone_set_index, bool unknown)
 static __forceinline unsigned long scenario_game_state_structure_bsp_mask_get(const s_scenario_game_state *s) { return
     s->active_structure_bsp_mask; }
 
-// @address 0x1a9ed0 scenario_set_game_state
-extern "C" bool scenario_set_game_state(const s_scenario_game_state *p0)
+// @address 0x1a9ed0 scenario_prepare_for_game_state_revert
+extern "C" bool scenario_prepare_for_game_state_revert(const s_scenario_game_state *p0)
 {
     s_scenario_game_state local;
     bool result = false;
@@ -821,8 +821,8 @@ extern "C" bool scenario_set_game_state(const s_scenario_game_state *p0)
 }
 
 
-// @address 0x1a90e8 scenario_activate_zone_set
-extern "C" unsigned char scenario_activate_zone_set(long zone_set_index)
+// @address 0x1a90e8 scenario_activate_initial_zone_set
+extern "C" unsigned char scenario_activate_initial_zone_set(long zone_set_index)
 {
     game_globals_storage *globals = game_globals;
     unsigned long old_structure_bsp_mask = globals->active_structure_bsp_mask;

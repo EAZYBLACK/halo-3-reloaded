@@ -56,7 +56,7 @@ c_gui_simple_selected_item::c_gui_simple_selected_item(e_gui_selected_item_type 
     m_flag15 = false;
     m_flag16 = false;
     s_saved_game_item_metadata packed;
-    saved_game_files_initialize_metadata(&packed, -1, -1, name, description, 0, 0);
+    saved_game_item_metadata_initialize(&packed, -1, -1, name, description, 0, 0);
     gui_selected_items_unpack_metadata(&m_metadata, (const s_saved_game_item_metadata_packed *)(&packed));
     ustrnzcpy_inline(m_metadata.description, description, 128);
 }

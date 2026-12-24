@@ -39,7 +39,7 @@
 // tick: a 30 Hz sawtooth against it at every frame between two ticks. Each is shown at the display time like the
 // poses it comes from:
 // - the HUD's world points (chud persistent user data), which the HUD projects with the drawn camera
-//   (chud_draw_navpoints, chud_point_tracker_update_screen_position): navpoint positions and scales
+//   (chud_navpoint_manager_draw, chud_point_tracker_prepare_for_draw): navpoint positions and scales
 //   (c_chud_navpoint_manager: teammate, companion, objective and scripted navpoints; kept per slot, blended while the
 //   slot holds the same id and type) and the tracked-target point of a weapon locking on (point_tracker_position),
 //   blended; the directional damage indicators' points, which the chud update places one unit from the published
@@ -1620,7 +1620,7 @@ void blend_antennas(const s_tick_record *previous, float t)
 // Effects attached to a first-person weapon resolve its nodes through fpw_first_person::camera_matrix
 // (effect_get_node_matrix), which the main thread estimates from the published camera every frame
 // (first_person_weapons_update_camera_estimate). The render thread advances effects (effects_frame_advance) before
-// a view rebuilds it (render_camera_build_first_person_models): estimated again from the drawn camera and the
+// a view rebuilds it (first_person_weapon_build_models): estimated again from the drawn camera and the
 // blended camera adjustment, so first-person effects stay on the drawn weapon.
 void estimate_first_person_cameras()
 {

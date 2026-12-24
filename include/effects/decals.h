@@ -24,7 +24,7 @@ extern "C" void decal_system_remove_invalid_definitions(const s_game_non_bsp_zon
     c_scenario_resource_registry *pending_zone_registry);
 extern "C" void decal_system_remove_cluster_from_pvs(const s_cluster_reference *cluster_reference);
 extern "C" void decals_add_visible_system_decals(const s_decals_cluster_request *request);
-extern "C" long decal_system_create(unsigned char type, long system_index, long definition_index, long ignore_object_index, bool preplaced,
+extern "C" long decal_system_create_at_index(unsigned char type, long system_index, long definition_index, long ignore_object_index, bool preplaced,
     const real_point3d *point, const real_vector3d *forward, const real_vector3d *up);
 
 class c_decal;

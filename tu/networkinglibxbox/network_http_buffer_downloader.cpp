@@ -31,12 +31,12 @@ enum e_network_http_request_result;
 enum e_network_http_request_queue_failure_reason;
 // @address 0x7d1930 g_network_storage_cache
 
-// @address 0x90618 ?game_is_in_progress@@YA_NXZ
+// @address 0x90618 ?game_in_progress@@YA_NXZ
 
 // @address 0x946a8 ?internal_critical_section_enter@@YAXJ@Z
 // @address 0x947d0 ?internal_critical_section_leave@@YAXJ@Z
 
-// @address 0x3c3e70 ?network_blf_find_chunk_in_file@@YAPAXPBDKJFW4e_blf_file_authentication_type@@PAK@Z
+// @address 0x3c3e70 ?network_blf_buffer_reader_find_chunk@@YAPAXPBDKJFW4e_blf_file_authentication_type@@PAK@Z
 
 #include "networking/logic/storage/network_http_buffer_variant_queries.h"
 
@@ -84,7 +84,7 @@ static __forceinline float network_http_buffer_downloader_random_scale()
 
 void c_http_buffer_downloader::get_data()
 {
-    if (m_url.m_string.m_string[0] != 0 && (game_is_in_progress() || m_internal_status != 0))
+    if (m_url.m_string.m_string[0] != 0 && (game_in_progress() || m_internal_status != 0))
     {
         long now = (long)GetTickCount();
         s_network_storage_cache_key key;
@@ -111,7 +111,7 @@ void c_http_buffer_downloader::get_data()
                 }
                 else if (state == 1 || state == 2)
                 {
-                    if (network_storage_manifest_copy_hash((c_network_storage_manifest *)manifest, &key, &m_hash))
+                    if (network_storage_manifest_get_hash((c_network_storage_manifest *)manifest, &key, &m_hash))
                         have_hash = true;
                 }
                 else if (state == 3)
@@ -195,7 +195,7 @@ extern "C" long network_http_buffer_downloader_get_game_variant(
     {
         if (downloader->m_last_retry_count != downloader->m_downloader.m_attempt_index)
         {
-            downloader->m_data = network_blf_find_chunk_in_file(data, size, 0x67766172, 10, _blf_file_authentication_none, &downloader->m_data_size);
+            downloader->m_data = network_blf_buffer_reader_find_chunk(data, size, 0x67766172, 10, _blf_file_authentication_none, &downloader->m_data_size);
         }
     }
     else
@@ -464,7 +464,7 @@ extern "C" long network_http_buffer_downloader_get_map_variant(
     {
         if (downloader->m_last_retry_count != downloader->m_downloader.m_attempt_index)
         {
-            downloader->m_data = network_blf_find_chunk_in_file(data, size, 0x6d766172, 12, _blf_file_authentication_none, &downloader->m_data_size);
+            downloader->m_data = network_blf_buffer_reader_find_chunk(data, size, 0x6d766172, 12, _blf_file_authentication_none, &downloader->m_data_size);
         }
     }
     else
@@ -527,7 +527,7 @@ extern "C" unsigned char http_buffer_downloader_is_cache_invalid(
                 if (now > expiration_time + 300000)
                 {
                     s_network_http_request_hash hash;
-                    result = !network_storage_manifest_copy_hash(manifest, key, &hash)
+                    result = !network_storage_manifest_get_hash(manifest, key, &hash)
                         || !network_http_buffer_downloader_hash_equal(&hash, &downloader->m_hash);
                 }
             }
@@ -618,7 +618,7 @@ void c_http_buffer_downloader::update_download()
                             if (manifest->get_entry_state(&key) == 1)
                             {
                                 s_network_http_request_hash expected_hash;
-                                if (!network_storage_manifest_copy_hash(manifest, &key, &expected_hash) ||
+                                if (!network_storage_manifest_get_hash(manifest, &key, &expected_hash) ||
                                     !network_http_buffer_downloader_hash_equal(&hash, &expected_hash))
                                     invalid_hash = true;
                                 else

@@ -7944,12 +7944,12 @@ extern "C" void port_bot_sim_director_tick(void)
         return;
     static bool setup_applied = false;
     static int match_number = 0;
-    if (game_in_progress() && !game_is_ui_shell()) {
+    if (game_in_progress_inline() && !game_is_ui_shell()) {
         if (setup_applied)
             match_number++;
         setup_applied = false; // in a match: the next visit to the lobby sets up the next one
     }
-    if (!game_in_progress() || !game_is_ui_shell() || now_ms - first_ms < 6000)
+    if (!game_in_progress_inline() || !game_is_ui_shell() || now_ms - first_ms < 6000)
         return; // loading, in a match, or the menus are not up yet
 
     // HALO3_BOT_SIM_MM=<playlist id, or 1 for the one the lobby opens on>: Matchmaking instead of Custom Games. Opens
@@ -8018,7 +8018,7 @@ extern "C" void port_bot_sim_director_tick(void)
         const c_game_variant *current = user_interface_game_settings_get_game_variant();
         if (engine_id > 0 && engine_id < k_game_engine_type_count && engine_id != _game_engine_sandbox) {
             static c_game_variant variant;
-            game_engine_variant_initialize_default(&variant, engine_id);
+            build_default_game_variant(&variant, engine_id);
             if (teams && teams[0] && variant.has_teams() != (teams[0] != '0'))
                 variant.m_variant_storage[0x100 + sizeof(void *) - 4] ^= 1;
             // HALO3_BOT_SIM_WEAPON=<n>[,<m>]: what everyone starts with, as numbers in the game's own list of
@@ -8047,7 +8047,7 @@ extern "C" void port_bot_sim_director_tick(void)
             port_write_error(line);
         } else if (teams && teams[0] && current) {
             static c_game_variant variant;
-            game_variant_set_from(&variant, current);
+            game_variant_copy_from_unsafe(&variant, current);
             bool want_teams = (teams[0] != '0');
             if (variant.has_teams() != want_teams) {
                 variant.m_variant_storage[0x100 + sizeof(void *) - 4] ^= 1;

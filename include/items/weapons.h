@@ -60,7 +60,7 @@ bool weapon_aim(long weapon_index, short barrel_index, const real_point3d *origi
     real_vector3d *aim_vector, float *unused, float *result_distance, float *result_speed, bool *linear);
 bool weapon_compute_function_value(long object_index, long function_name, long argument, float *value, bool *active, bool *deterministic);
 void weapon_barrel_fire(long weapon_index, short barrel_index, bool force);
-extern "C" void weapon_interrupt_reload(long weapon_index, bool reload_magazines);
+extern "C" void weapon_stop_reload(long weapon_index, bool reload_magazines);
 extern "C" void weapon_interrupt_reload_and_clear_timer(long weapon_index, long unused, bool clear_timer);
 extern "C" long weapon_replace_with_replacement(long weapon_index);
 bool weapon_is_dual_wielded(long object_index);

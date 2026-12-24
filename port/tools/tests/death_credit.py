@@ -13,7 +13,7 @@ FUNCTIONS = {
         "notifications_game_is_predicted", "notifications_kill_player_get", "notifications_kill_object_get",
         "notifications_kill_event_effect", "notifications_kill_inventory_weapon", "notifications_kill_elapsed",
         "notifications_kill_seconds_to_ticks_round", "notifications_kill_use_shared_life",
-        "notifications_kill_apply_penalties", "game_engine_notify_player_killed",
+        "notifications_kill_apply_penalties", "game_engine_player_killed",
     ),
     "blamlibxbox/game_statborg.cpp": (
         "game_statborg_scoring_leaders_make_dirty", "c_game_statborg::record_player_kill",

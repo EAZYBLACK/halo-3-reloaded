@@ -56,8 +56,8 @@ struct s_player_mapping_globals;
 
 // @address 0x85843c g_player_render_tuning
 static void *visibility_render_objects_reset_memory_get(long handle);
-// @address 0x180320 visibility_render_objects_add_first_person
-extern "C" void visibility_render_objects_add_first_person(long p0, long p1, bool /*p2*/, bool /*p3*/)
+// @address 0x180320 render_visibility_add_first_person_object_to_items
+extern "C" void render_visibility_add_first_person_object_to_items(long p0, long p1, bool /*p2*/, bool /*p3*/)
 {
     s_render_object_first_person_globals *globals = &render_object_globals;
     void *first_person = object_try_and_get_and_verify_type(globals->object_index, (unsigned long)-1);
@@ -104,7 +104,7 @@ extern "C" void visibility_render_objects_add_first_person(long p0, long p1, boo
                                                             ->flags >>
                                                         1) &
                                 1);
-                        render_object_initialize_setup(item);
+                        render_object_info_new(item);
                         long object_index = instance->object_index;
                         long definition_index = instance->render_model_index;
                         item->object_index = object_index;

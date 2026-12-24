@@ -497,7 +497,7 @@ static __forceinline void device_terminals_screen_set_final_state(c_gui_screen_t
     terminal->m_state = 3;
     terminal->m_screen_index = 0;
     terminal->m_state_timer = 0;
-    gui_screen_terminal_set_selected_string(terminal, 0);
+    gui_screen_terminal_set_screen_index(terminal, 0);
     terminal->m_prescreen_delay_ticks = (short)game_seconds_to_ticks_round(1.0f);
     child = ((c_gui_widget *)terminal)->get_child_widget(_gui_text_widget, 0x104ce);
     child->set_visible(false);

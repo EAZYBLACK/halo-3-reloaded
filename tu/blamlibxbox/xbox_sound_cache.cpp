@@ -51,8 +51,8 @@ static __forceinline s_cache_sound_datum *sound_cache_get_datum(long block_index
 // match: 0x147a18, 0x10a8e0: keeps release frameless with shift/add datum scaling; removal adds stwu frame+pdata, mulli scaling, record-form bit tests
 #pragma optimize("t", on)
 
-// @address 0x147a18 sound_cache_sound_release
-extern "C" void sound_cache_sound_release(s_sound_permutation_chunk *sound_permutation_chunk)
+// @address 0x147a18 sound_cache_sound_finished
+extern "C" void sound_cache_sound_finished(s_sound_permutation_chunk *sound_permutation_chunk)
 {
     s_sound_cache_globals *globals = &g_sound_cache_globals;
     s_cache_sound_datum *cache_sound = sound_cache_get_datum(sound_permutation_chunk->cache_index);

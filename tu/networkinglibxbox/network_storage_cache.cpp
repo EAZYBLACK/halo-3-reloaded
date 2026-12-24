@@ -652,7 +652,7 @@ extern "C" int network_storage_cache_handle_bitmap_load_task(s_network_storage_b
     return 1;
 }
 
-// @address 0x3c3e70 ?network_blf_find_chunk_in_file@@YAPAXPBDKJFW4e_blf_file_authentication_type@@PAK@Z
+// @address 0x3c3e70 ?network_blf_buffer_reader_find_chunk@@YAPAXPBDKJFW4e_blf_file_authentication_type@@PAK@Z
 
 #if !defined(_XBOX) || defined(__clang__)
 static const unsigned long k_custom_bitmap_max_file_size = 16u * 1024u * 1024u;
@@ -785,7 +785,7 @@ extern "C" e_async_completion network_storage_cache_load_bitmap_file(s_cache_loa
                 }
             } else {
                 unsigned long chunk_size = 0;
-                s_cache_load_chunk *chunk = static_cast<s_cache_load_chunk *>(network_blf_find_chunk_in_file(
+                s_cache_load_chunk *chunk = static_cast<s_cache_load_chunk *>(network_blf_buffer_reader_find_chunk(
                     operation->buffer, operation->file_size, 0x6d617069, 1, _blf_file_authentication_type_rsa, &chunk_size));
                 // the chunk payload's version and size are big-endian file data, which the Xbox loads natively;
                 // a little-endian host must swap them (0x59c2 would read as 0xc2590000 and reject the image)
@@ -805,7 +805,7 @@ extern "C" e_async_completion network_storage_cache_load_bitmap_file(s_cache_loa
             }
 #else
             unsigned long chunk_size = 0;
-            s_cache_load_chunk *chunk = static_cast<s_cache_load_chunk *>(network_blf_find_chunk_in_file(
+            s_cache_load_chunk *chunk = static_cast<s_cache_load_chunk *>(network_blf_buffer_reader_find_chunk(
                 operation->buffer, operation->file_size, 0x6d617069, 1, _blf_file_authentication_type_rsa, &chunk_size));
             if (chunk && (long)chunk_size > 8 && chunk->size == (long)chunk_size - 8 &&
                 chunk->version >= 0 && chunk->version < 2 &&

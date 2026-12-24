@@ -307,7 +307,7 @@ void render_dynamic_mesh(void *vertices,
     bool submitted = true;
     if (shader_extern_info != 0)
     {
-        render_method_submit_set_extern_info(
+        render_method_submit_data(
             31 - _CountLeadingZeros(-((long)g_active_structure_bsp_mask) & ((long)g_active_structure_bsp_mask)), shader_extern_info);
         if (entry_point >= 5)
             render_objects_set_lighting_constants(&shader_extern_info->lighting, 0, entry_point);

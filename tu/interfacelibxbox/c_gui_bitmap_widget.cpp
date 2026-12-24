@@ -205,7 +205,7 @@ void c_gui_bitmap_widget::update_render_state(unsigned long current_milliseconds
             if (m_definition.value_override_list == 0x10007)
             {
                 if (!screen->m_suppress_focus && screen->m_focused_widget)
-                    list = gui_widget_get_parent_list_widget(screen->m_focused_widget);
+                    list = gui_widget_get_parent_list(screen->m_focused_widget);
             }
             else
             {
@@ -219,8 +219,8 @@ void c_gui_bitmap_widget::update_render_state(unsigned long current_milliseconds
         }
         else
         {
-            data = gui_widget_get_parent_list_widget(this)
-                ? static_cast<c_gui_list_widget *>(gui_widget_get_parent_list_widget(this))->get_data()
+            data = gui_widget_get_parent_list(this)
+                ? static_cast<c_gui_list_widget *>(gui_widget_get_parent_list(this))->get_data()
                 : 0;
             element_handle = get_element_handle();
         }
@@ -252,7 +252,7 @@ void c_gui_bitmap_widget::set_animated_state_baseline(s_animation_transform *bas
 e_animation_state c_gui_bitmap_widget::get_ambient_state()
 {
     int ambient_state = -1;
-    c_gui_widget *parent_list = gui_widget_get_parent_list_widget(this);
+    c_gui_widget *parent_list = gui_widget_get_parent_list(this);
     if (parent_list != 0)
     {
         const c_gui_list_widget *list = (const c_gui_list_widget *)parent_list;
@@ -269,7 +269,7 @@ e_animation_state c_gui_bitmap_widget::get_ambient_state()
 // @address 0x4ff9c8 ?within_focus_chain@c_gui_bitmap_widget@@UAA_NXZ
 bool c_gui_bitmap_widget::within_focus_chain()
 {
-    c_gui_widget *list_item = gui_widget_get_parent_list_item_widget(this);
+    c_gui_widget *list_item = gui_widget_get_parent_list_item(this);
     if (list_item != 0)
         return list_item->within_focus_chain();
     return c_gui_widget::within_focus_chain();
@@ -378,7 +378,7 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
         bitmap_render_data->flags &= ~4;
     // TU2 (12070): two runtime-only definition flags, set by c_gui_roster_list_widget::update on matchmaking
     // rows (0x400 on the rank icons, 0x800 on the player bitmaps 0x103c6/0x103c7), passed on as render
-    // flags 0x40/0x80; c_gui_bitmap_widget_render draws them with explicit shader -2/-3.
+    // flags 0x40/0x80; render_bitmap draws them with explicit shader -2/-3.
     bool alternate_shader_0 = (definition_flags >> 10) & 1;
     bool alternate_shader_1 = (definition_flags >> 11) & 1;
     if (player_emblem)
@@ -407,7 +407,7 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
                 long element_handle = get_element_handle();
                 if (element_handle != -1)
                 {
-                    c_gui_widget *list = gui_widget_get_parent_list_widget(this);
+                    c_gui_widget *list = gui_widget_get_parent_list(this);
                     if (list)
                     {
                         c_gui_data *data = (c_gui_data *)((c_gui_list_widget *)list)->get_data();
@@ -541,8 +541,8 @@ static __forceinline void c_gui_bitmap_widget_offset_bounds(unsigned long remain
 
 extern "C" void *port_get_slopbox_live_logo_texture(void);
 
-// @address 0x500d18 c_gui_bitmap_widget_render
-extern "C" void c_gui_bitmap_widget_render(const s_gui_bitmap_widget_render_data *render_data, const rectangle2d *window_bounds)
+// @address 0x500d18 render_bitmap
+extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data, const rectangle2d *window_bounds)
 {
     real_point2d window_origin;
     window_origin.x = (float)window_bounds->x0;
@@ -677,7 +677,7 @@ extern "C" void c_gui_bitmap_widget_render(const s_gui_bitmap_widget_render_data
             long bitmap_index = render_data->custom_storage_index;
             if (bitmap_index != NONE)
             {
-                c_gui_custom_bitmap_storage_item *item = gui_custom_bitmap_storage_try_and_get(&g_gui_custom_bitmap_storage_data.data, bitmap_index);
+                c_gui_custom_bitmap_storage_item *item = gui_custom_bitmap_storage_manager_get_bitmap(&g_gui_custom_bitmap_storage_data.data, bitmap_index);
                 if (item && item->m_bitmap_ready)
                 {
                     bitmap = &item->m_bitmap;

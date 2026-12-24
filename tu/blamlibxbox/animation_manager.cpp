@@ -64,7 +64,7 @@
 c_mixing_board_definition g_mixing_board_definition_list[3] = {
     {
         "biped_mixing_board_definition", 0x304,
-        unit_animation_setup_mixing_board_channels, unit_animation_snap_mixing_sliders, biped_locate_auxilary_animations,
+        biped_setup_mixing_board, unit_animation_snap_mixing_sliders, biped_locate_auxilary_animations,
         { { 0x0, 8 }, { 0x60, 3 }, { 0xfc, 7 }, { 0x1a4, 5 }, { 0x2a8, 1 } },
         {
             { "aim_on", "look_on", "overlay_on", "weapon_down", "use_look_down", "weapon_ik", "mode_ik", "pendulum_on" },
@@ -387,8 +387,8 @@ bool c_animation_manager::state_channel_paused() const {
 
 
 // a valid id is replaced by the graph's resolved id when the graph has a definition.
-// @address 0x111e08 animation_manager_resolve_animation_id
-extern "C" c_animation_id animation_manager_resolve_animation_id(const c_animation_manager *manager, c_animation_id id)
+// @address 0x111e08 animation_manager_choose_random_variation
+extern "C" c_animation_id animation_manager_choose_random_variation(const c_animation_manager *manager, c_animation_id id)
 {
  c_animation_id result = id;
  if (id.valid())
@@ -415,13 +415,13 @@ void c_animation_manager::apply_random_permutations_to_settings(c_animation_chan
  {
   if (settings->m_animation_id.valid())
   {
-   settings->m_animation_id = animation_manager_resolve_animation_id(this, settings->m_animation_id);
+   settings->m_animation_id = animation_manager_choose_random_variation(this, settings->m_animation_id);
   }
   for (long blend_index = 0; blend_index < 2; ++blend_index)
   {
    if (settings->m_blended_animation_id[blend_index].valid())
    {
-    settings->m_blended_animation_id[blend_index] = animation_manager_resolve_animation_id(this, settings->m_blended_animation_id[blend_index]);
+    settings->m_blended_animation_id[blend_index] = animation_manager_choose_random_variation(this, settings->m_blended_animation_id[blend_index]);
    }
   }
  }
@@ -923,7 +923,7 @@ bool c_animation_manager::internal_setup_auxilary_channel(c_auxilary_channel *ch
  if (m_graph_tag_index != -1 && (unsigned short)settings->m_animation_id.m_animation_index < 0x8000)
  {
   if (settings->m_playback_flags.test(_animation_playback_allow_random_variation))
-   settings->m_animation_id = animation_manager_resolve_animation_id(this, settings->m_animation_id);
+   settings->m_animation_id = animation_manager_choose_random_variation(this, settings->m_animation_id);
   if (settings->m_playback_flags.test(_animation_playback_allow_random_start))
    settings->m_yaw = k_real_zero_storage;
   settings->m_graph_index = m_graph_tag_index;
@@ -975,8 +975,8 @@ c_animation_id c_animation_manager::find_parallel_impulse_animation_id(long weap
  return result;
 }
 
-// @address 0x29fce8 animation_manager_get_auxilary_animation
-extern "C" const c_model_animation *animation_manager_get_auxilary_animation(
+// @address 0x29fce8 animation_manager_find_impulse_or_state_animation
+extern "C" const c_model_animation *animation_manager_find_impulse_or_state_animation(
     const c_animation_manager *manager, long weapon_class, long weapon_type, long impulse)
 {
  const c_model_animation *animation = 0;
@@ -1108,8 +1108,8 @@ bool c_animation_manager::build_model_mapping_table(long model_tag_index, long *
  }
  return result;
 }
-// @address 0x2a0138 animation_manager_has_acceleration_overlay
-bool animation_manager_has_acceleration_overlay(const c_animation_manager *manager)
+// @address 0x2a0138 animation_manager_current_mode_contains_acceleration_screen
+bool animation_manager_current_mode_contains_acceleration_screen(const c_animation_manager *manager)
 {
  const c_model_animation_graph *definition = (const c_model_animation_graph *)tag_get(0, manager->m_graph_tag_index);
  c_animation_id animation = definition->find_overlay(
@@ -1591,9 +1591,9 @@ void c_animation_manager::set_target_emotion_by_name(long name, float value, flo
         channel->set_target_emotion_by_name(name, value, time);
 }
 
-// @address 0xe61f0 animation_manager_update_interpolator
+// @address 0xe61f0 animation_manager_update_interpolators
 
-bool animation_manager_update_interpolator(c_animation_manager *manager)
+bool animation_manager_update_interpolators(c_animation_manager *manager)
 {
     bool result = manager->m_interpolator.update();
     if (manager->m_interpolator.finished())
@@ -2156,8 +2156,8 @@ static __forceinline bool animation_manager_locomotion_state(long state)
  return state == 21 || state == 22 || state == 23 || state == 24;
 }
 
-// @address 0xf90f0 animation_manager_update_analog_blending
-extern "C" bool animation_manager_update_analog_blending(
+// @address 0xf90f0 animation_manager_update_analog_movement_from_throttle
+extern "C" bool animation_manager_update_analog_movement_from_throttle(
     c_animation_manager *manager, long object_index, const real_vector3d *velocity, float blend_ratio, bool limited)
 {
  bool result = false;

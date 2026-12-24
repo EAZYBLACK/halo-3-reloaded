@@ -52,7 +52,7 @@ extern "C" bool biped_vehicle_ejection_end(long object_index, c_motor_task *task
     c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->unit.motor_state);
     bool ejected = (*vehicle_flags >> 2) & 1;
     state->set_program(object_index, _motor_program_airborne);
-    motor_animation_exit_seat_reset_velocity(object_index, 0, 1, true, 0, 0);
+    motor_animation_exit_seat_immediate(object_index, 0, 1, true, 0, 0);
     if (ejected && object_index != -1) {
         OBJECT_GET(object_index, unit_datum, _object_mask_unit)->object.damage_flags |= 0x40;
         object_wake(object_index);
@@ -69,7 +69,7 @@ bool biped_vehicle_ejection_finished(long object_index, c_motor_task *task)
     unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
     if (object->object.parent_object_index != -1 && object->unit.parent_seat_index != -1 &&
         unit_seat_test_flag(object->object.parent_object_index, object->unit.parent_seat_index, _unit_seat_boarding_seat_bit)) {
-        motor_animation_exit_seat_reset_velocity(object_index, 1, 0, false, 0, 0);
+        motor_animation_exit_seat_immediate(object_index, 1, 0, false, 0, 0);
         c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->unit.motor_state);
         state->set_program(object_index, _motor_program_airborne);
     }
@@ -137,7 +137,7 @@ void biped_vehicle_board_end(long object_index)
             if (exit_to_linked_seat)
             {
                 unit_evict_parent_seat_occupant(object_index, false, true);
-                motor_animation_exit_seat_reset_velocity(object_index, 1, 0, false, 0, 0);
+                motor_animation_exit_seat_immediate(object_index, 1, 0, false, 0, 0);
                 if (motor_task_enter_seat_internal(object_index, parent_object_index, seat->linked_seat, true, 16, 0, false))
                 {
                     motor_animation_unit_entry_finished(object_index, 16);
@@ -146,7 +146,7 @@ void biped_vehicle_board_end(long object_index)
             }
             else
             {
-                motor_animation_exit_seat_reset_velocity(object_index, 1, 0, false, 0, 0);
+                motor_animation_exit_seat_immediate(object_index, 1, 0, false, 0, 0);
             }
             c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->unit.motor_state);
             state->set_program(object_index, _motor_program_airborne);

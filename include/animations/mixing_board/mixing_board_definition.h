@@ -16,7 +16,7 @@ extern "C" long g_mixing_board_component_sizes[5];
 // validate_component_index :97) and mixing_board_definition.cpp (get_component_offset :109..114).
 // Layout: each 300-byte entry holds the name
 // "biped_mixing_board_definition", the board's total size 0x304 (March get_total_size reads +4), three callbacks
-// (unit_animation_setup_mixing_board_channels 0x348518, unit_animation_snap_mixing_sliders 0x3483b0, which
+// (biped_setup_mixing_board 0x348518, unit_animation_snap_mixing_sliders 0x3483b0, which
 // c_animation_manager::reset_interpolators calls, and biped_locate_auxilary_animations 0x121058), the five
 // component types (sliders, channels, auxilary, aiming, facial: offset and count each), and up to twelve component
 // names per type (sliders "aim_on", "look_on", ...; channels "primary", ...; the unused rest zero).

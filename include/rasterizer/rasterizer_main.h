@@ -20,7 +20,7 @@ extern "C" bool g_rasterizer_video_mode_needs_init;
 extern "C" XVIDEO_MODE g_rasterizer_video_mode;
 
 XVIDEO_MODE *rasterizer_main_get_video_mode(void);
-void rasterizer_main_setup_hdr_render_targets(bool use_second_target, bool hdr_alpha_blend);
+void rasterizer_setup_targets_static_lighting_alpha_blend(bool use_second_target, bool hdr_alpha_blend);
 
 struct rasterizer_main_line_vertex {
     unsigned long position;

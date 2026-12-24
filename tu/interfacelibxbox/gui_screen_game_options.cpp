@@ -519,8 +519,8 @@ c_load_game_options_screen_message::c_load_game_options_screen_message(
     memset(m_history, 0, sizeof(m_history));
     m_layered_position = layered_position;
     m_history_depth = history_depth;
-    game_variant_set_from(&m_edit_game_variant, original_variant);
-    game_variant_set_from(&m_revert_game_variant, edited_variant);
+    game_variant_copy_from_unsafe(&m_edit_game_variant, original_variant);
+    game_variant_copy_from_unsafe(&m_revert_game_variant, edited_variant);
     if (history && m_interface_category >= 0 && m_interface_category < 217)
     {
         if (history_depth >= 0 && (unsigned long)history_depth < 16)
@@ -720,8 +720,8 @@ void c_gui_screen_game_options::apply_initial_state(
     long depth,
     long item)
 {
-    game_variant_set_from(&m_original_variant, original_variant);
-    game_variant_set_from(&m_edited_variant, edited_variant);
+    game_variant_copy_from_unsafe(&m_original_variant, original_variant);
+    game_variant_copy_from_unsafe(&m_edited_variant, edited_variant);
     if (history)
     {
         if (depth >= 0 && (unsigned long)depth < 16)
@@ -899,16 +899,16 @@ void c_gui_screen_game_options::setup_game_variant_for_write(
 
     c_game_engine_base_variant *base_variant = (c_game_engine_base_variant *)variant->get_active_variant();
     base_variant->set_built_in(false);
-    game_engine_variant_set_description(base_variant, description_utf8);
+    game_engine_base_variant_set_description(base_variant, description_utf8);
 
     unsigned __int64 identifier = game_variant_compute_unique_id(variant);
-    saved_game_files_initialize_metadata((s_saved_game_item_metadata_record *)&blf->get_metadata(), controller,
+    saved_game_item_metadata_initialize((s_saved_game_item_metadata_record *)&blf->get_metadata(), controller,
         game_engine_index_to_saved_game_file_type((e_game_engine_type)engine_type), name, description, identifier, 956);
     blf->get_metadata().game_engine_index = engine_type;
 #ifdef HALO3_64BIT
     game_variant_encode_blf(&blf->game_variant.game_variant, variant);
 #else
-    game_variant_set_from(&blf->game_variant.game_variant, variant);
+    game_variant_copy_from_unsafe(&blf->game_variant.game_variant, variant);
 #endif
 }
 
@@ -932,7 +932,7 @@ bool gui_screen_game_options_can_back_out(c_gui_screen_widget *screen)
     transition_states[11] = _animation_state_custom_transition_out1;
     if (focused_widget != NULL)
     {
-        c_gui_widget *child = gui_widget_find_child_by_name(focused_widget, 0);
+        c_gui_widget *child = gui_widget_get_first_child_widget_by_type(focused_widget, 0);
         if (child != NULL)
         {
             for (unsigned long index = 0; index < NUMBEROF(transition_states); index++)
@@ -1010,7 +1010,7 @@ void c_gui_screen_game_options::begin_save_current_edited_variant(e_controller_i
             c_synchronized_long *completion = &m_variant_success;
             c_synchronized_long *done = &m_variant_done;
             e_saved_game_file_type file_type = game_engine_index_to_saved_game_file_type((e_game_engine_type)engine_type);
-            *async_slot = saved_game_files_write_content_item((long)controller, current, (long)file_type, blf, 0x3bc, completion, done);
+            *async_slot = saved_game_files_write((long)controller, current, (long)file_type, blf, 0x3bc, completion, done);
         }
     }
     if (*async_slot == -1)
@@ -1041,7 +1041,7 @@ bool parse_current_selected_item_nugget(void *context, long value_name, wchar_t 
     c_gui_widget *selected = screen->get_focused_widget();
     for (long element_handle = gui_screen_game_options_get_handle(selected); element_handle != -1; element_handle = -1)
     {
-        c_gui_list_widget *list = gui_widget_get_parent_list_widget(selected);
+        c_gui_list_widget *list = gui_widget_get_parent_list(selected);
         if (!list)
             continue;
         c_gui_data *data = (list->get_data());
@@ -1105,7 +1105,7 @@ bool c_gui_screen_game_options::delete_variant_file(const wchar_t *path)
         c_synchronized_long *completion = &m_variant_success;
         c_synchronized_long *done = &m_variant_done;
         c_synchronized_long *status = &m_variant_content_item;
-        long result = reinterpret_cast<gui_screen_game_options_delete_async_abi>(&saved_game_files_create_content_item_async)(
+        long result = reinterpret_cast<gui_screen_game_options_delete_async_abi>(&saved_game_files_create)(
             m_asynchronous_operation_controller, (const unsigned short *)path, file_type, completion, done, status);
         m_create_request = result;
         if (result != -1)
@@ -1390,7 +1390,7 @@ void c_gui_screen_game_options::update(unsigned long current_milliseconds)
             ? _game_options_string_button_key_game_options_party_leader
             : _game_options_string_button_key_game_options_non_party_leader;
         if (display_group->m_name != name)
-            gui_screen_widget_set_display_group(this, 1, name);
+            gui_screen_widget_load_display_group_by_name(this, 1, name);
     }
     c_gui_screen_widget::update(current_milliseconds);
 }
@@ -1439,7 +1439,7 @@ void c_gui_screen_game_options::update_save_operation()
         this->m_dialog_action = -1;
         this->m_dialog_result = 0;
         if (success)
-            game_variant_set_from(&this->m_edited_variant, &this->m_original_variant);
+            game_variant_copy_from_unsafe(&this->m_edited_variant, &this->m_original_variant);
     }
 }
 
@@ -1467,7 +1467,7 @@ void c_gui_screen_game_options::propagate_changes_from_newly_created_game_varian
         long engine_type = m_original_variant.m_game_engine_index;
         unsigned __int64 unique_id = game_variant_compute_unique_id(&m_original_variant);
         s_saved_game_item_metadata record;
-        saved_game_files_initialize_metadata(&record, controller, game_engine_index_to_saved_game_file_type((e_game_engine_type)engine_type),
+        saved_game_item_metadata_initialize(&record, controller, game_engine_index_to_saved_game_file_type((e_game_engine_type)engine_type),
             m_original_variant.get_name(), description, unique_id, 956);
         record.game_engine_index = m_original_variant.m_game_engine_index;
 
@@ -1671,7 +1671,7 @@ bool c_gui_screen_game_options::handle_list_item_chosen(
 #if !defined(_XBOX) || defined(__clang__)
                 if (option.category_name == custom_game_bots::name)
                 {
-                    c_gui_list_widget *list = gui_widget_get_parent_list_widget(item);
+                    c_gui_list_widget *list = gui_widget_get_parent_list(item);
                     if (list && gui_screen_game_options_can_edit() && !port_config_custom_bots_locked() &&
                         list->invoke_submenu(_game_options_string_spinner, custom_game_bots::name, false))
                     {
@@ -1759,7 +1759,7 @@ bool c_gui_screen_game_options::handle_list_item_chosen(
                                 ? get_player_trait_parameter_from_template_parameter(
                                       (e_game_engine_category)gui_screen_game_options_get_template_setting(this), definition->parameter)
                                 : definition->parameter;
-                            if (((c_gui_list_widget *)gui_widget_get_parent_list_widget((c_gui_widget *)item))
+                            if (((c_gui_list_widget *)gui_widget_get_parent_list((c_gui_widget *)item))
                                     ->invoke_submenu(_game_options_string_spinner, definition->item_count, false))
                             {
                                 c_gui_list_widget *submenu = (c_gui_list_widget *)item->get_child_widget(_gui_list_widget, _game_options_string_spinner);
@@ -1789,7 +1789,7 @@ bool c_gui_screen_game_options::handle_list_item_chosen(
             c_gui_list_item_widget *focused_widget = gui_screen_game_options_get_focused_widget(this);
             c_gui_list_item_widget *focused_item = (focused_widget && focused_widget->m_type == 5) ? focused_widget : 0;
             c_gui_list_widget *parent_list =
-                focused_item ? (c_gui_list_widget *)gui_widget_get_parent_list_widget((c_gui_widget *)focused_item) : 0;
+                focused_item ? (c_gui_list_widget *)gui_widget_get_parent_list((c_gui_widget *)focused_item) : 0;
             c_gui_data *datasource = parent_list ? parent_list->get_data() : 0;
             long handle = focused_item ? focused_item->get_element_handle() : -1;
 #if !defined(_XBOX) || defined(__clang__)
@@ -1953,7 +1953,7 @@ void c_gui_screen_game_options::update_save_as_new_operation()
                     copy_edited = true;
                     s_blffile_game_variant *blf = &m_variant_file;
                     setup_game_variant_for_write(blf, (const wchar_t *)m_virtual_keyboard_results_buffer, &m_original_variant, true);
-                    long write_handle = saved_game_files_write_content_item(m_asynchronous_operation_controller, m_variant_content_item.peek(),
+                    long write_handle = saved_game_files_write(m_asynchronous_operation_controller, m_variant_content_item.peek(),
                         m_variant_file.get_metadata().file_type, blf, 0x3bc, &m_variant_success, &m_variant_done);
                     m_write_request = write_handle;
                     if (write_handle == -1)
@@ -2020,7 +2020,7 @@ void c_gui_screen_game_options::update_save_as_new_operation()
         m_dialog_action = -1;
         m_dialog_result = 0;
         if (copy_edited)
-            game_variant_set_from(&m_edited_variant, &m_original_variant);
+            game_variant_copy_from_unsafe(&m_edited_variant, &m_original_variant);
         if (m_variant_content_item.peek() != -1)
         {
             c_content_catalogue *catalogue = gui_screen_game_options_get_catalogue(m_asynchronous_operation_controller);
@@ -2070,7 +2070,7 @@ void c_gui_screen_game_options::update_rename_operation()
                     s_blffile_game_variant *blf = &m_variant_file;
                     setup_game_variant_for_write(blf, (const wchar_t *)m_virtual_keyboard_results_buffer, &m_original_variant, false);
                     long engine_type = m_original_variant.m_game_engine_index;
-                    long write_handle = saved_game_files_write_content_item(m_asynchronous_operation_controller, m_variant_content_item.peek(),
+                    long write_handle = saved_game_files_write(m_asynchronous_operation_controller, m_variant_content_item.peek(),
                         (long)game_engine_index_to_saved_game_file_type((e_game_engine_type)engine_type), blf, 0x3bc, &m_variant_success, &m_variant_done);
                     m_write_request = write_handle;
                     if (write_handle == -1)
@@ -2110,7 +2110,7 @@ void c_gui_screen_game_options::update_rename_operation()
                     long content_item = content_catalogue_find_item_by_file_reference(catalogue,
                         file_reference_create_from_path(&file, m_saved_setup.settings.game_variant.path, false));
                     if (content_item != -1)
-                        m_delete_request = saved_game_files_delete_content_item_async(
+                        m_delete_request = saved_game_files_delete(
                             m_asynchronous_operation_controller, content_item, &m_variant_success, &m_variant_done);
                     if (m_delete_request != -1)
                         finished = false;
@@ -2147,7 +2147,7 @@ void c_gui_screen_game_options::update_rename_operation()
         m_dialog_action = -1;
         m_dialog_result = 0;
         if (copy_edited)
-            game_variant_set_from(&m_edited_variant, &m_original_variant);
+            game_variant_copy_from_unsafe(&m_edited_variant, &m_original_variant);
     }
 }
 

@@ -3,7 +3,7 @@
 
 // Functions defined in tu/networkinglibxbox/voice_observer.cpp.
 
-extern "C" bool voice_observer_is_push_to_talk_active(void *observer, long player_index);
+extern "C" bool voice_observer_get_player_push_to_talk_mask(void *observer, long player_index);
 
 class c_voice_observer;
 

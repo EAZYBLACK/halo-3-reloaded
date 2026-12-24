@@ -145,7 +145,7 @@ struct effect_vector_field;
 // @address 0xa8fd8 ?weapon_compute_movement_penalty@@YAMJ_N0@Z
 // @address 0x13baf0 ?weapon_rotate_zoom_level@@YAFJF@Z
 // @address 0x140260 ?weapon_send_message_to_unit@@YAXJW4e_unit_messages@@@Z
-// @address 0x360f28 weapon_interrupt_reload
+// @address 0x360f28 weapon_stop_reload
 // @address 0x362c10 ?weapon_magazine_finish_reload@@YAXJF_N@Z
 // @address 0xf2a78 ?object_wake@@YAXJ@Z
 // @address 0x366128 ?projectile_distribute@@YAXPATreal_vector3d@@0FMFF@Z
@@ -707,7 +707,7 @@ bool weapon_update(long weapon_index)
 
     if (bit_test(weapon->item.object.physics_flags, 13) && weapon->item.object.havok_component_index != -1) {
         c_havok_component *havok_component = havok_component_get(weapon->item.object.havok_component_index);
-        havok_component_update_phantom_state(havok_component, true);
+        havok_component_update_phantoms(havok_component, true);
         result = true;
     }
 
@@ -1906,7 +1906,7 @@ bool weapon_uses_charging_melee(long weapon_index)
 }
 
 // 0x34b050 (no dev name)
-extern "C" void weapon_interrupt_reload(long weapon_index, bool reload_magazines)
+extern "C" void weapon_stop_reload(long weapon_index, bool reload_magazines)
 {
     if (weapon_reloading(weapon_index, -1, 0)) {
         weapon_datum *weapon = weapon_get(weapon_index);
@@ -3045,7 +3045,7 @@ bool weapon_handle_potential_inventory_item(long weapon_index, long item_index, 
                     unspatialized_impulse_sound_new(definition->pickup_sound, 1.0f);
             }
             else {
-                projectile_play_pickup_sound(player_index, item->definition_index);
+                equipment_definition_handle_pickup(player_index, item->definition_index);
             }
             simulation_action_pickup_ammo(unit_index, item->definition_index, weapon->definition_index, *rounds_picked_up);
             simulation_action_weapon_state_update(weapon_index);
@@ -3798,7 +3798,7 @@ extern "C" void weapon_interrupt_reload_and_clear_timer(long weapon_index, long 
         bool reload_magazines = false;
         if (rounds_reloaded >= 0 && rounds_reloaded <= threshold)
             reload_magazines = true;
-        weapon_interrupt_reload(weapon_index, reload_magazines);
+        weapon_stop_reload(weapon_index, reload_magazines);
     }
     if (clear_timer) {
         if (weapon->weapon_disabled_by_reload_timer > 0 && weapon->weapon_disabled_by_reload_timer <= threshold)
@@ -4677,7 +4677,7 @@ void weapon_barrel_fire(long weapon_index, short barrel_index, bool force)
                 control_unit_index = owner_unit_index;
             else
                 control_unit_index = ultimate_control_unit_index;
-            unit_cause_self_damage(control_unit_index, damage_effect_index, 1.0f);
+            unit_create_reflexive_damage(control_unit_index, damage_effect_index, 1.0f);
             long parent_index;
             if (rider_damage_effect_index != -1 && (parent_index = object_ultimate_parent_get(control_unit_index)) != -1 &&
                 object_get_type(parent_index) == 1)
@@ -4688,7 +4688,7 @@ void weapon_barrel_fire(long weapon_index, short barrel_index, bool force)
                 {
                     if (iterator.passenger_index != control_unit_index &&
                         ((unit_datum *)weapon_get(iterator.passenger_index))->unit.player_index != -1)
-                        unit_cause_self_damage(iterator.passenger_index, rider_damage_effect_index, 1.0f);
+                        unit_create_reflexive_damage(iterator.passenger_index, rider_damage_effect_index, 1.0f);
                 }
             }
         }

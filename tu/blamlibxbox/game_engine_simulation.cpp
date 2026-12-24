@@ -627,5 +627,5 @@ extern "C" void game_engine_simulation_play_event_sound(long player, const s_gam
     }
     bool blocked = players_get_active_user_count() > 1 && (response->splitscreen_suppression == 1 || response->splitscreen_suppression == 4);
     if (sound != -1 && !blocked)
-        game_engine_queue_multiplayer_sound(sound, delay, event, localized);
+        game_engine_play_multiplayer_sound(sound, delay, event, localized);
 }

@@ -43,7 +43,7 @@ public:
     s_untracked_entry m_untracked_entries[32];
 };
 
-extern "C" bool network_storage_manifest_copy_hash(c_network_storage_manifest *manifest,
+extern "C" bool network_storage_manifest_get_hash(c_network_storage_manifest *manifest,
     const s_network_storage_cache_key *key, s_network_http_request_hash *hash);
 
 #endif // NETWORKING_LOGIC_STORAGE_NETWORK_STORAGE_MANIFEST_H

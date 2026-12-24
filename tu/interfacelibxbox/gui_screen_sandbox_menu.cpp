@@ -120,13 +120,13 @@ static __forceinline void gui_screen_sandbox_menu_global_string_get(long string_
         {
             long string_list_index = globals->ui_string_list.index;
             if (string_list_index != -1)
-                text_group_get_string(string_list_index, string_id, string);
+                string_list_get_interface_string(string_list_index, string_id, string);
         }
     }
 }
 
-// @address 0x4b81d0 gui_screen_sandbox_menu_find_element_by_name
-extern "C" long gui_screen_sandbox_menu_find_element_by_name(c_gui_data *data, long, long name)
+// @address 0x4b81d0 gui_data_find_element_handle_from_string_id_value
+extern "C" long gui_data_find_element_handle_from_string_id_value(c_gui_data *data, long, long name)
 {
     long result = -1;
     for (long element_handle = data->get_first_element_handle(); element_handle != -1;
@@ -355,7 +355,7 @@ static __forceinline void gui_screen_sandbox_menu_adjust_range(
 void c_sandbox_object_menu_screen_widget::post_initialize()
 {
     c_gui_screen_widget::post_initialize();
-    gui_screen_widget_set_display_group(this, 0, m_category);
+    gui_screen_widget_load_display_group_by_name(this, 0, m_category);
     long index = g_sandbox_menu_focused_handle;
     if (index != -1)
     {
@@ -408,7 +408,7 @@ void c_sandbox_object_menu_screen_widget::initialize_datasource()
     }
     if (g_gui_last_dialog_name)
     {
-        long selected = gui_screen_sandbox_menu_find_element_by_name(categories, 668, g_gui_last_dialog_name);
+        long selected = gui_data_find_element_handle_from_string_id_value(categories, 668, g_gui_last_dialog_name);
         if (selected != -1 && categories->get_string_id_value(selected, 668, &m_category))
         {
             c_gui_list_widget *list = gui_screen_sandbox_menu_get_child_list_widget(this, 254);
@@ -524,7 +524,7 @@ bool c_sandbox_object_menu_screen_widget::handle_controller_input_message(const 
             if (categories)
             {
                 long original = m_category;
-                long handle = gui_screen_sandbox_menu_find_element_by_name((c_gui_data *)categories, 668, original);
+                long handle = gui_data_find_element_handle_from_string_id_value((c_gui_data *)categories, 668, original);
                 if (component == 4)
                 {
                     long next = categories->get_next_element_handle(handle);
@@ -591,7 +591,7 @@ bool c_sandbox_object_menu_screen_widget::handle_list_item_chosen(
                     action.player_absolute_index = player_index & 0xffff;
                     s_sandbox_globals *sandbox = &globals->sandbox;
                     action.position = sandbox->cursor_position[action.player_absolute_index];
-                    simulation_queue_editor_action_insert(&action);
+                    simulation_queue_sandbox_event_insert(&action);
                 }
             }
             handled = true;
@@ -927,7 +927,7 @@ bool c_sandbox_budget_summary_screen_widget::handle_global_messages(const c_cont
     bool handled = false;
     if (!g_window_manager.get_responding_screen_in_window(gui_screen_sandbox_menu_message_controller(message),
         gui_screen_sandbox_menu_message_window(message)) &&
-        game_is_in_progress() && tls_game_globals()->options.game_mode == 2 && !game_is_playback() &&
+        game_in_progress() && tls_game_globals()->options.game_mode == 2 && !game_is_playback() &&
         game_engine_in_round() && message->m_event_type == 13 &&
         (message->m_component == 1 || message->m_component == 2))
     {
@@ -1062,7 +1062,7 @@ bool c_sandbox_budget_summary_screen_widget::handle_list_item_chosen(
                 if (quota->placed_on_map != 0 && valid)
                 {
                     const long submenu_name = _sandbox_menu_string_common_spinner;
-                    ((c_gui_list_widget *)gui_widget_get_parent_list_widget((c_gui_widget *)item))->invoke_submenu(submenu_name, element_value, false);
+                    ((c_gui_list_widget *)gui_widget_get_parent_list((c_gui_widget *)item))->invoke_submenu(submenu_name, element_value, false);
                     c_gui_list_widget *child = (c_gui_list_widget *)this->get_child_widget(_gui_list_widget, submenu_name);
                     if (child)
                     {
@@ -1122,7 +1122,7 @@ bool c_sandbox_budget_summary_screen_widget::handle_list_item_chosen(
             break;
             }
             if (action.quota_max != quota->maximum_count || action.quota_min != quota->minimum_count)
-                simulation_queue_editor_action_insert(&action);
+                simulation_queue_sandbox_event_insert(&action);
         }
         item->handle_widget_back_out();
         handled = true;

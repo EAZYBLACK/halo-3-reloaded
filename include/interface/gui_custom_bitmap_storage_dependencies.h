@@ -10,7 +10,7 @@ template<typename T> class c_basic_buffer;
 
 extern "C" void cache_file_bulk_reader_initialize_hash_state(s_sound_cache_hash_state *state, unsigned long read_size,
     c_basic_buffer<void> buffer, c_sound_cache_hash_source *source, bool hash_enabled);
-extern "C" unsigned char gui_custom_bitmap_widget_load_bitmap_from_buffer(
+extern "C" unsigned char gui_custom_bitmap_widget_load_from_buffer(
     c_gui_custom_bitmap_widget *widget, bool a, const char *buffer, long size, long aspect_index);
 extern "C" bool async_block_until_done(
     c_synchronized_long *done, bool (*yield_function)(c_synchronized_long *), bool idle, bool with_idle, long file, long line);

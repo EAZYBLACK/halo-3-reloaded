@@ -406,8 +406,8 @@ static __forceinline bool render_objects_cluster_references_equal(s_cluster_refe
   return a.value() == b.value();
 }
 
-// @address 0x175000 render_objects_update_element_weights
-extern "C" void render_objects_update_element_weights(s_cluster_reference cluster_reference, const real_point3d *point)
+// @address 0x175000 atmosphere_fog_interface_compute_cluster_weights
+extern "C" void atmosphere_fog_interface_compute_cluster_weights(s_cluster_reference cluster_reference, const real_point3d *point)
 {
   if (g_effect_render_globals->camera_relative == 0)
     return;
@@ -480,8 +480,8 @@ typedef char render_objects_material_size[(sizeof(geometry_material) == 36) ? 1 
 typedef char render_objects_mesh_size[(sizeof(s_mesh) == 0x4c) ? 1 : -1];
 typedef char render_objects_mesh_type_offset[(offsetof(s_mesh, vertex_type) == 0x2e) ? 1 : -1];
 struct s_part;
-// @address 0x174428 render_objects_add_instance_mesh_part
-extern "C" void render_objects_add_instance_mesh_part(s_mesh_part_counter *counter, s_render_object_info *object_info, unsigned long flags)
+// @address 0x174428 object_renderer_submit_object_instances
+extern "C" void object_renderer_submit_object_instances(s_mesh_part_counter *counter, s_render_object_info *object_info, unsigned long flags)
 {
   render_model_definition *definition =
       (render_model_definition *)tag_get(0, object_info->definition_index);
@@ -559,7 +559,7 @@ void c_object_renderer::render_object_contexts(e_entry_point entry_point, long p
   long index = globals->marker_object_counts[globals->marker_depth];
   if (index < globals->object_count) {
     do {
-      render_objects_render_object_context(index, entry_point, p1, 0);
+      object_renderer_render_object_context(index, entry_point, p1, 0);
       index++;
     } while (index < globals->object_count);
   }
@@ -619,7 +619,7 @@ void c_object_renderer::submit_visibility(long render)
   for (; hierarchy != 0; hierarchy = render_objects_visible_hierarchy_next(hierarchies, &index)) {
     if ((hierarchy->flags & 8) != 0) {
       if (hierarchy->visibility_object_index_count != 0) {
-        render_objects_submit_visible_hierarchy(hierarchy->first_visibility_object_index, hierarchy->visibility_object_index_count, hierarchy->lod_transparency_word,
+        object_renderer_submit_object_hierarchy(hierarchy->first_visibility_object_index, hierarchy->visibility_object_index_count, hierarchy->lod_transparency_word,
             hierarchy->flags & 3, render);
       }
     }
@@ -880,9 +880,9 @@ void *t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), stati
     return (void *)reserve_memory(name, "", size, 0);
 }
 
-// @address 0x175660 render_objects_accumulate_atmosphere
+// @address 0x175660 atmosphere_fog_interface_accumulate_atmosphere_settings
 
-extern "C" void render_objects_accumulate_atmosphere(s_cluster_reference cluster, const c_atmosphere_setting *setting,
+extern "C" void atmosphere_fog_interface_accumulate_atmosphere_settings(s_cluster_reference cluster, const c_atmosphere_setting *setting,
                              // match: 0x175660: pointer __restrict qualifier prevents alias reload
                              s_weighted_atmosphere_parameters *__restrict parameters, float weight)
 {
@@ -891,7 +891,7 @@ extern "C" void render_objects_accumulate_atmosphere(s_cluster_reference cluster
       parameters->atmosphere_enabled = true;
     real_rgb_color color;
     real_vector3d direction;
-    atmosphere_get_sun_parameters(cluster, setting, &color, &direction);
+    atmosphere_fog_interface_get_sun_parameters(cluster, setting, &color, &direction);
     parameters->sun_color.red = color.red * weight + parameters->sun_color.red;
     parameters->sun_color.green = color.green * weight + parameters->sun_color.green;
     parameters->sun_color.blue = color.blue * weight + parameters->sun_color.blue;
@@ -1052,7 +1052,7 @@ void c_object_renderer::render_object_context_mesh_part(s_context_mesh_part *mes
       g_last_skinning_matrix_count != matrix_count)
 #endif
     render_mesh_submit_skinning(matrices, matrix_count);
-  render_method_submit_set_extern_info(31 - _CountLeadingZeros(-((long)g_active_structure_bsp_mask) & ((long)g_active_structure_bsp_mask)),
+  render_method_submit_data(31 - _CountLeadingZeros(-((long)g_active_structure_bsp_mask) & ((long)g_active_structure_bsp_mask)),
       mesh_part->object_info->shader_extern_info);
 }
 
@@ -1142,8 +1142,8 @@ extern "C" void render_objects_render_transparent_part(s_object_render_context *
     c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_off);
 }
 
-// @address 0x180b20 render_objects_render_object_context
-extern "C" void render_objects_render_object_context(long object_index, long entry_point, long p2, char p3)
+// @address 0x180b20 object_renderer_render_object_context
+extern "C" void object_renderer_render_object_context(long object_index, long entry_point, long p2, char p3)
 {
   s_render_object_globals *globals = g_render_object_globals;
   s_object_render_context *context = &globals->contexts[object_index];
@@ -1309,7 +1309,7 @@ extern "C" void render_objects_update_visible_subparts(long render)
         s_object_marker_globals *state = render_objects_get_subpart_state();
         state->object_marker_initialized = true;
         ++state->marker_magic_number;
-        render_objects_add_visible_hierarchy(c_visible_items::m_items.skies.entries[0], global_origin3d, 999999.0f, render,
+        visibility_collection_add_root_object(c_visible_items::m_items.skies.entries[0], global_origin3d, 999999.0f, render,
             true, true, true, -1, levels, false, false, -1);
         c_visibility_collection::render_objects_generate_visible_subparts();
         render_objects_get_subpart_state()->object_marker_initialized = false;
@@ -1339,7 +1339,7 @@ extern "C" void render_objects_render_transparent_pass(c_player_view *view)
   c_lights_view *light_block = &view->lights_view;
   render_lights_submit_simple_light_draw_list_to_shader(light_block->simple_light_data, light_block->simple_light_count);
   bool use_second_target = c_screen_postprocess::x_editable_settings.resolve_hdr || rasterizer_tiling_get_state_header()->enabled;
-  rasterizer_main_setup_hdr_render_targets(use_second_target, true);
+  rasterizer_setup_targets_static_lighting_alpha_blend(use_second_target, true);
   if (g_active_camo_capture_pending) {
     g_active_camo_resolve_bounds = view->get_rasterizer_camera()->window_pixel_bounds;
     g_active_camo_resolve_pending = true;
@@ -1440,7 +1440,7 @@ void c_object_renderer::render_active_camo_object_context(const void *context, l
     if (active_camo_value < 255)
     {
         c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_normal);
-        render_objects_render_object_context(context_index, 8, 4, 1);
+        object_renderer_render_object_context(context_index, 8, 4, 1);
         c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
     }
     else
@@ -1460,7 +1460,7 @@ void c_object_renderer::render_active_camo_object_context(const void *context, l
         D3DDevice_SetRenderState_SrcBlend(device, 6);
         D3DDevice_SetRenderState_DestBlend(device, 7);
     }
-    render_objects_render_object_context(context_index, 12, 4, 0);
+    object_renderer_render_object_context(context_index, 12, 4, 0);
     c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
 }
 
@@ -1572,8 +1572,8 @@ static __forceinline unsigned long render_objects_get_uses_scene_texture(long in
         return (c_render_method::get(index)->flags >> 2) & 1;
     return 0;
 }
-// @address 0x47fdf0 render_objects_submit_active_camo_parts
-extern "C" void render_objects_submit_active_camo_parts(
+// @address 0x47fdf0 object_renderer_submit_object_mesh_parts_for_active_camo
+extern "C" void object_renderer_submit_object_mesh_parts_for_active_camo(
     s_object_render_context *context, s_render_object_info *object_info, unsigned char transparent, unsigned char lighting_flag)
 {
     const render_model_definition *geometry =
@@ -1642,8 +1642,8 @@ static __forceinline bool render_objects_submit_part_is_valid(
         materials[part->material_index].render_method.index != -1;
 }
 
-// @address 0x173e60 render_objects_submit_object_mesh_parts
-extern "C" void render_objects_submit_object_mesh_parts(s_object_render_context *context,
+// @address 0x173e60 object_renderer_submit_object_mesh_parts
+extern "C" void object_renderer_submit_object_mesh_parts(s_object_render_context *context,
     s_render_object_info * object_info, long flags,
     bool submit_transparent, bool shield_impact, unsigned char lighting_flag)
 {
@@ -1778,9 +1778,9 @@ extern "C" void render_objects_submit_primary_hierarchy(long *visibility_object_
     }
     if (submit_mesh_parts)
     {
-        render_objects_submit_object_mesh_parts(context, object_info, flags, submit_transparent, false, lighting_flag);
+        object_renderer_submit_object_mesh_parts(context, object_info, flags, submit_transparent, false, lighting_flag);
         if (context->instance_alpha)
-            render_objects_add_instance_mesh_part(&context->mesh_parts, object_info, flags);
+            object_renderer_submit_object_instances(&context->mesh_parts, object_info, flags);
     }
     long child_object_index = object->first_child_object_index;
     ++*visibility_object_index;
@@ -1794,8 +1794,8 @@ extern "C" void render_objects_submit_primary_hierarchy(long *visibility_object_
     }
 }
 
-// @address 0x4800b0 render_objects_submit_special_hierarchy
-extern "C" void render_objects_submit_special_hierarchy(long *visibility_object_index, long *object_count,
+// @address 0x4800b0 object_renderer_submit_object_hierarchy_internal
+extern "C" void object_renderer_submit_object_hierarchy_internal(long *visibility_object_index, long *object_count,
     unsigned long flags, const render_lighting *inherited_lighting,
     long context_parameters, long inherited_active_camo, const real_point3d *sort_point,
     unsigned long submit_flags)
@@ -1844,9 +1844,9 @@ extern "C" void render_objects_submit_special_hierarchy(long *visibility_object_
                     render_objects_add_transparent_element(sort_point, 0, 0.0f, _transparent_sort_layer_normal,
                         c_object_renderer::render_active_camo_object_context,
                         reinterpret_cast<const void *>(static_cast<intptr_t>(context_index)), active_camo_value, 0.0f);
-                    render_objects_submit_active_camo_parts(context, object_info, shield_impact, lighting_flag);
+                    object_renderer_submit_object_mesh_parts_for_active_camo(context, object_info, shield_impact, lighting_flag);
                     if (context->instance_alpha)
-                        render_objects_add_instance_mesh_part(&context->mesh_parts, object_info, 6);
+                        object_renderer_submit_object_instances(&context->mesh_parts, object_info, 6);
                 }
                 g_render_object_globals->contexts_added = false;
             }
@@ -1862,9 +1862,9 @@ extern "C" void render_objects_submit_special_hierarchy(long *visibility_object_
                 context->parameters = context_parameters;
                 context->shader_extern_info = (const s_shader_extern_info *)object_info->shader_extern_info;
                 context->mesh_parts.flag = render_objects_is_first_person_object(object_info->object_index);
-                render_objects_submit_object_mesh_parts(context, object_info, flags, submit_transparent, shield_impact, lighting_flag);
+                object_renderer_submit_object_mesh_parts(context, object_info, flags, submit_transparent, shield_impact, lighting_flag);
                 if (context->instance_alpha)
-                    render_objects_add_instance_mesh_part(&context->mesh_parts, object_info, flags);
+                    object_renderer_submit_object_instances(&context->mesh_parts, object_info, flags);
             }
             g_render_object_globals->contexts_added = false;
         }
@@ -1875,14 +1875,14 @@ extern "C" void render_objects_submit_special_hierarchy(long *visibility_object_
     while (child_object_index != -1 && *object_count > 0)
     {
         if (c_visible_items::m_items.objects.count > *visibility_object_index)
-            render_objects_submit_special_hierarchy(visibility_object_index, object_count, flags, inherited_lighting,
+            object_renderer_submit_object_hierarchy_internal(visibility_object_index, object_count, flags, inherited_lighting,
                 context_parameters, active_camo_value, sort_point, submit_flags);
         child_object_index = object_get(child_object_index)->next_object_index;
     }
 }
 
-// @address 0x173a50 render_objects_submit_visible_hierarchy
-extern "C" void render_objects_submit_visible_hierarchy(long first_object, long object_count, long context_parameters,
+// @address 0x173a50 object_renderer_submit_object_hierarchy
+extern "C" void object_renderer_submit_object_hierarchy(long first_object, long object_count, long context_parameters,
     unsigned long flags, unsigned long submit_flags)
 {
     s_render_object_info *root_info = (s_render_object_info *)&c_visible_items::m_items.objects.entries[first_object];
@@ -1917,7 +1917,7 @@ extern "C" void render_objects_submit_visible_hierarchy(long first_object, long 
         {
             current_index = visibility_object_index;
             current_count = remaining_count;
-            render_objects_submit_special_hierarchy(&current_index, &current_count, object_flags, lighting, context_parameters, 0, 0, submit_flags);
+            object_renderer_submit_object_hierarchy_internal(&current_index, &current_count, object_flags, lighting, context_parameters, 0, 0, submit_flags);
         }
         visibility_object_index = current_index;
         remaining_count = current_count;
@@ -2072,7 +2072,7 @@ void c_object_renderer::render_object_context_instances(
         if (entry_point == 8)
             entry_point = _entry_point_static_sh;
         render_mesh_submit_compression((const s_compression_info *)geometry->compression_info.address);
-        render_method_submit_set_extern_info(31 - _CountLeadingZeros(-((long)g_active_structure_bsp_mask) & ((long)g_active_structure_bsp_mask)),
+        render_method_submit_data(31 - _CountLeadingZeros(-((long)g_active_structure_bsp_mask) & ((long)g_active_structure_bsp_mask)),
             context_part->object_info->shader_extern_info);
         long instance_count = mesh->subparts.count < model->instance_placements.count ? mesh->subparts.count : model->instance_placements.count;
         for (long instance_index = 0; instance_index < instance_count; instance_index++)
@@ -2234,7 +2234,7 @@ static __forceinline void render_objects_render_game_engine(long user_index)
 }
 static __forceinline void render_objects_render_game_engine_debug(long user_index)
 {
-    if (game_in_progress() && user_index != -1)
+    if (game_in_progress_inline() && user_index != -1)
     {
         const c_game_engine *engine = current_game_engine();
         if (engine)
@@ -2249,7 +2249,7 @@ static __forceinline void render_objects_render_hud_damage(long user_index)
         c_chud_persistent_user_data *const &alpha_users = chud_persistent_user_data();
         float alpha = alpha_users[user_index].m_cinematic_fade.get_fade();
         float fade = chud_get_scoreboard_fade(user_index) * chud_get_cinematic_fade() * alpha;
-        if (chud_initialize_draw_state(user_index, fade, true, false))
+        if (chud_draw_begin(user_index, fade, true, false))
         {
             // match: 0x1745b0: const reference binding preserves the damage-user address math.
             c_chud_persistent_user_data *const &damage_users = chud_persistent_user_data();
@@ -2304,7 +2304,7 @@ static void render_objects_apply_ambient_occlusion(c_player_view *view)
         return;
 
     // the targets the lightmap shadows before this were drawn into
-    rasterizer_main_setup_hdr_render_targets(true, true);
+    rasterizer_setup_targets_static_lighting_alpha_blend(true, true);
     c_rasterizer::set_viewport(*vp, 0.0f, 1.0f);
     c_rasterizer::set_scissor_rect(vp);
     c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)3);
@@ -2346,7 +2346,7 @@ void c_player_view::render()
     s_cluster_reference starting_cluster;
     get_starting_cluster(&starting_cluster);
     const render_camera *camera = get_rasterizer_camera();
-    render_objects_update_element_weights(starting_cluster, &camera->position);
+    atmosphere_fog_interface_compute_cluster_weights(starting_cluster, &camera->position);
     submit_attachments();
     bool water = false;
     water = c_water_renderer::update_water_part_list();
@@ -2454,16 +2454,16 @@ void c_player_view::render()
         c_screen_postprocess::postprocess_player_view(this);
         if (g_depth_render_mode == 0)
         {
-            rasterizer_main_setup_hdr_render_targets(render_objects_use_second_target(), true);
+            rasterizer_setup_targets_static_lighting_alpha_blend(render_objects_use_second_target(), true);
             player_view_render_first_person_effects(this, true);
         }
-        rasterizer_main_setup_hdr_render_targets(use_second_target, false);
+        rasterizer_setup_targets_static_lighting_alpha_blend(use_second_target, false);
         render_lens_flares();
         submit_occlusion_tests(true, false);
         long hud_user_index = view_index;
         if (chud_draw_damage_indicators(hud_user_index))
         {
-            rasterizer_main_setup_hdr_render_targets(false, true);
+            rasterizer_setup_targets_static_lighting_alpha_blend(false, true);
             render_player_view_set_exposure_constants(1.0f, 1.0f, 1.0f, true);
             c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);
             render_objects_render_hud_damage(hud_user_index);
@@ -2494,7 +2494,7 @@ void c_player_view::render()
         game_engine_render_ui(user);
         rectangle2d bounds;
         interface_get_current_window_settings(0, 0, &bounds, 0);
-        user_interface_render_windows(controller_index, user, user_index, &bounds, 1, false);
+        user_interface_render(controller_index, user, user_index, &bounds, 1, false);
         chud_draw_curved_hud(user);
         player_effect_render(user);
     }

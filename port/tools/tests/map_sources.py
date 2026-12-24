@@ -17,7 +17,7 @@ def main():
         *definitions("cache_files_windows.cpp", """
             cache_files_windows_override_enabled
             cache_files_windows_is_caching_enabled cache_files_windows_scan_cached_maps
-            cache_files_windows_initialize cache_files_windows_set_active_map cache_files_windows_idle
+            cache_files_windows_initialize cache_files_windows_set_active_map cache_files_copy_do_work
         """),
     ]
     tests = Path(__file__).resolve().parent

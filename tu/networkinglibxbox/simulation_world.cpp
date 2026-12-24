@@ -322,8 +322,8 @@ extern "C" void update_queue_delete_ready_head(c_simulation_world *world)
 
 struct s_owner;
 
-// @address 0x3d3658 simulation_world_set_out_of_sync
-extern "C" void simulation_world_set_out_of_sync(c_simulation_world *world, bool determinism_failure)
+// @address 0x3d3658 simulation_world_go_out_of_sync
+extern "C" void simulation_world_go_out_of_sync(c_simulation_world *world, bool determinism_failure)
 {
     if (!world->m_out_of_sync) {
 #if !defined(_XBOX) || defined(__clang__)
@@ -369,7 +369,7 @@ void c_simulation_world::time_start(long update_number, bool force)
             s_server_update_queue_element *head = update_queue_head;
             if (head) {
                 if (head->ready == 0 && head->update.update_number != update_number) {
-                    simulation_world_set_out_of_sync(this, false);
+                    simulation_world_go_out_of_sync(this, false);
                     force = true;
                 }
             } else {
@@ -692,7 +692,7 @@ extern "C" int simulation_world_handle_synchronous_update_ack(c_simulation_world
             else
                 result = 1;
         } else {
-            simulation_world_set_out_of_sync(world, false);
+            simulation_world_go_out_of_sync(world, false);
         }
     }
     return result;
@@ -1343,11 +1343,11 @@ void c_simulation_world::update()
             is_client = true;
         if (!is_client && m_world_state != _simulation_world_state_joining && m_world_state != _simulation_world_state_dead
             && !is_out_of_sync())
-            simulation_world_update_disconnected(this);
+            simulation_world_update_authority_join_initiate(this);
         if (m_world_state == _simulation_world_state_joining)
             update_authority_join_progress();
         if (m_world_state == _simulation_world_state_active)
-            simulation_world_update_active(this);
+            simulation_world_update_authority_active(this);
         if (m_world_state == _simulation_world_state_handoff)
             simulation_world_update_all_view_establishments(this);
         unsigned long left_game_mask = simulation_world_get_acknowledged_player_mask(this);
@@ -1524,8 +1524,8 @@ void c_simulation_world::initialize_world(e_game_simulation_type simulation_type
     change_state_disconnected();
 }
 
-// @address 0x3d45c8 simulation_world_update_disconnected
-extern "C" void simulation_world_update_disconnected(c_simulation_world *world)
+// @address 0x3d45c8 simulation_world_update_authority_join_initiate
+extern "C" void simulation_world_update_authority_join_initiate(c_simulation_world *world)
 {
     if (simulation_world_is_synchronous(world) && !game_state_globals.simulation_started) {
         game_state_globals.simulation_start_pending = true;
@@ -1602,7 +1602,7 @@ void c_simulation_world::update_authority_join_progress()
                 long catchup_end = view->m_synchronous_catchup_time_of_last_activity;
                 if (catchup_end != -1
                     && (network_time_since(catchup_end) > timeout || catchup_expired))
-                    simulation_view_handle_join_timeout(view);
+                    simulation_view_failed_to_join(view);
             }
         }
     }
@@ -1687,7 +1687,7 @@ extern "C" int simulation_world_compute_frame_rate_tier(void)
 {
     int result = 0;
     float scale = rasterizer_get_average_frame_delta();
-    float ratio = scale > k_real_hundredth_storage ? (float)rasterizer_get_refresh_rate() / scale : k_real_zero_storage;
+    float ratio = scale > k_real_hundredth_storage ? (float)main_time_get_vblank_rate() / scale : k_real_zero_storage;
     int rate = (int)ratio;
     if (rate >= 28)
         result = 1;
@@ -2009,8 +2009,8 @@ void c_simulation_world::build_update(bool simulation_in_progress, struct simula
     }
 }
 
-// @address 0x3d38b8 simulation_world_get_available_updates
-extern "C" long simulation_world_get_available_updates(c_simulation_world *world, bool *match_remote_time,
+// @address 0x3d38b8 simulation_world_time_get_available
+extern "C" long simulation_world_time_get_available(c_simulation_world *world, bool *match_remote_time,
     long *queued_updates)
 {
     long queue_length = 0;
@@ -2064,17 +2064,17 @@ extern "C" long simulation_world_get_available_updates(c_simulation_world *world
 void c_simulation_world::time_set_immediate_update(bool immediate)
 {
     m_immediate_update = immediate;
-    if (immediate && simulation_world_get_available_updates(this, 0, 0) > 0)
+    if (immediate && simulation_world_time_get_available(this, 0, 0) > 0)
     {
         do
         {
             game_tick();
-        } while (simulation_world_get_available_updates(this, 0, 0) > 0);
+        } while (simulation_world_time_get_available(this, 0, 0) > 0);
     }
 }
 
-// @address 0xa7740 simulation_world_update_active
-extern "C" void simulation_world_update_active(c_simulation_world *world)
+// @address 0xa7740 simulation_world_update_authority_active
+extern "C" void simulation_world_update_authority_active(c_simulation_world *world)
 {
     c_simulation_world *layout = world;
     const s_network_configuration *config = &g_network_configuration;
@@ -2311,14 +2311,14 @@ extern "C" bool simulation_world_handle_synchronous_update(
 #if !defined(_XBOX) || defined(__clang__)
         report_rejection("gamestate-write");
 #endif
-        simulation_world_set_out_of_sync(world, false);
+        simulation_world_go_out_of_sync(world, false);
     }
     else if (expected_update_number != -1 && update->update_number != expected_update_number)
     {
 #if !defined(_XBOX) || defined(__clang__)
         report_rejection("update-number");
 #endif
-        simulation_world_set_out_of_sync(world, false);
+        simulation_world_go_out_of_sync(world, false);
     }
     else if (world->m_world_state == _simulation_world_state_active || world->m_immediate_update)
     {
@@ -2326,7 +2326,7 @@ extern "C" bool simulation_world_handle_synchronous_update(
         {
             if (world->m_immediate_update)
             {
-                if (game_is_in_progress())
+                if (game_in_progress())
                 {
                     do
                     {
@@ -2334,10 +2334,10 @@ extern "C" bool simulation_world_handle_synchronous_update(
                             break;
                         if (world->is_out_of_sync())
                             break;
-                        if (simulation_world_get_available_updates(world, 0, 0) <= 0)
+                        if (simulation_world_time_get_available(world, 0, 0) <= 0)
                             break;
                         game_tick();
-                    } while (game_is_in_progress());
+                    } while (game_in_progress());
                 }
             }
             accepted = true;
@@ -2355,7 +2355,7 @@ extern "C" bool simulation_world_handle_synchronous_update(
 #if !defined(_XBOX) || defined(__clang__)
         report_rejection("inactive-world");
 #endif
-        simulation_world_set_out_of_sync(world, false);
+        simulation_world_go_out_of_sync(world, false);
     }
     return accepted;
 }
@@ -2537,7 +2537,7 @@ c_simulation_world::e_join_progress c_simulation_world::update_joining_view(c_si
         if (!view->client_join_is_finished())
         {
             if (simulation_world_is_synchronous(this) && view->synchronous_catchup_in_progress())
-                simulation_view_send_catchup_state(view);
+                simulation_view_synchronous_catchup_send_data(view);
             progress = _join_progress_waiting;
         }
         else if (is_distributed() && !view_has_acknowledged_active_players(view))
@@ -2565,7 +2565,7 @@ c_simulation_world::e_join_progress c_simulation_world::update_joining_view(c_si
     }
     if (progress == _join_progress_failed)
     {
-        simulation_view_handle_join_timeout(view);
+        simulation_view_failed_to_join(view);
     }
     return progress;
 }

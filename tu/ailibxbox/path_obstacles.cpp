@@ -45,7 +45,7 @@
 #include "ai/ai_reference_frame.h"
 #include "math/projection_math.h"
 // @address 0x583820 ?obstacles_disc_neighborhood@@YAXPBUobstacles@@MFPAV?$c_static_flags_no_init@$0EA@@@@Z
-// @address 0xd7b00 obstacle_profile_initialize
+// @address 0xd7b00 obstacle_profile_new
 // @address 0xd7bb0 ?obstacle_profile_set_actor@@YAXJPBTreal_point3d@@PBTreal_vector3d@@F_NPAUs_obstacle_profile@@@Z
 // @address 0xd9060 ?obstacles_add_disc@@YA_NPAUobstacles@@JFPBTreal_point3d@@M@Z
 // @address 0xe0668 ?obstacles_recompute@@YAXPAUobstacles@@M@Z
@@ -108,7 +108,7 @@ void obstacles_disc_neighborhood(const obstacles *list, float margin, short seed
 }
 
 // match: 0xd7b00: __restrict on profile keeps the no-alias schedule; without it the prologue spills an extra GPR and the copy loads recolor
-extern "C" void obstacle_profile_initialize(s_obstacle_profile * __restrict profile, const real_point3d *position, float radius,
+extern "C" void obstacle_profile_new(s_obstacle_profile * __restrict profile, const real_point3d *position, float radius,
                              long flags, profile_source *source, const real_vector3d *direction,
                              long index1, long index2)
 {
@@ -434,8 +434,8 @@ extern "C" void obstacles_compute_effect_clusters(path_obstacle_cluster *cluster
     }
 }
 
-// @address 0xe0350 obstacles_add_nearby_discs
-extern "C" void obstacles_add_nearby_discs(long p0, long p1, short p2, bool p3, special_movement *movement, obstacles *obs, obstacles *obs2,
+// @address 0xe0350 obstacles_get_discs_in_sphere
+extern "C" void obstacles_get_discs_in_sphere(long p0, long p1, short p2, bool p3, special_movement *movement, obstacles *obs, obstacles *obs2,
     const real_point3d *point, const real_point3d *actor_position, float radius, const real_vector3d *vect, const real_vector3d *vect2,
     long p11, long p12)
 {
@@ -443,7 +443,7 @@ extern "C" void obstacles_add_nearby_discs(long p0, long p1, short p2, bool p3, 
     real_point3d point_copy;
     s_obstacle_profile profile;
     long indices[512];
-    obstacle_profile_initialize(&profile, point, radius, p1, (profile_source *)movement, vect, p11, p12);
+    obstacle_profile_new(&profile, point, radius, p1, (profile_source *)movement, vect, p11, p12);
     if (p0 != -1)
         ::obstacle_profile_set_actor(
             p0, actor_position, vect2, p2, p3, &profile);
@@ -461,7 +461,7 @@ extern "C" void obstacles_add_nearby_discs(long p0, long p1, short p2, bool p3, 
     if (count > 0) {
         short i = 0;
         do {
-            path_obstacle_avoidance_add_object_discs(p0, indices[i], &profile, p2, p3, obs, obs2);
+            obstacle_object_test(p0, indices[i], &profile, p2, p3, obs, obs2);
             i = (short)(i + 1);
         } while (i < count);
     }
@@ -688,7 +688,7 @@ extern "C" bool obstacles_find_avoidance_path(long actor_index, const path_state
                 if (point_in_sphere_inline(&start_position, &cluster->position, cluster->radius + obstacle_radius))
                     obstacles_add_disc(obstacle_list, -1, 0, &cluster->position, cluster->radius);
             }
-            obstacles_add_nearby_discs(actor_index, flags, projection, projection_sign, (special_movement *)&state->movement, obstacle_list,
+            obstacles_get_discs_in_sphere(actor_index, flags, projection, projection_sign, (special_movement *)&state->movement, obstacle_list,
                 &ignorable_obstacles, &start_position, &goal_position, obstacle_radius, &direction,
                 actor ? &actor_facing : 0, state->input.ignore_source_object_index, state->input.ignore_target_object_index);
             for (short disc_index = 0; disc_index < obstacle_list->disc_count; disc_index++)

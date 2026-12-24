@@ -89,7 +89,7 @@ static bool objects_is_main_thread_with_lock() { return locked; }
 static long inl_object_get_ultimate_parent(long index) { return index; }
 static c_havok_component *objects_havok_component_get(long) { return &component; }
 static c_havok_component *havok_velocity_component_get(long) { return &component; }
-static bool havok_component_has_active_entity(c_havok_component *c) { return c->active; }
+static bool havok_component_is_active(c_havok_component *c) { return c->active; }
 static void havok_component_activate_rigid_bodies(c_havok_component *c, int) { ++c->activation_requests; }
 static short havok_velocity_position_controlling_rigid_body_index(c_havok_component *) { return 0; }
 static bool havok_velocity_rigid_body_is_fixed(c_havok_component *, long) { return false; }

@@ -9,12 +9,12 @@ class c_network_session_membership;
 class c_life_cycle_state_handler_post_match;
 
 extern "C" long life_cycle_handler_post_match_find_peer_first_player(const c_network_session_membership *membership, long peer_index);
-extern "C" bool life_cycle_handler_post_match_is_settled(c_life_cycle_state_handler_post_match *handler);
+extern "C" bool life_cycle_state_handler_post_match_squad_host_ready_for_matchmaking_start(c_life_cycle_state_handler_post_match *handler);
 
 struct s_replicated_life_cycle_progress_post_match;
 
 class c_life_cycle_state_handler_post_match : public c_life_cycle_state_handler {
-    friend bool life_cycle_handler_post_match_is_settled(c_life_cycle_state_handler_post_match *handler);
+    friend bool life_cycle_state_handler_post_match_squad_host_ready_for_matchmaking_start(c_life_cycle_state_handler_post_match *handler);
 public:
     c_life_cycle_state_handler_post_match() : m_flags(0) {}
     virtual const char *get_state_string();

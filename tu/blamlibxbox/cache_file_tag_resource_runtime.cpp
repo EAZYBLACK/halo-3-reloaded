@@ -1203,8 +1203,8 @@ extern "C" s_cache_file_runtime_definition *cache_file_tag_resource_get_slot_def
     return datum_get<s_cache_file_runtime_definition>(cache_file_tag_resource_definitions(manager), handle);
 }
 
-// @address 0x1c23b0 cache_file_tag_resource_reset_handle_set
-extern "C" void cache_file_tag_resource_reset_handle_set(c_cache_file_tag_resource_runtime_manager_storage *manager)
+// @address 0x1c23b0 cache_file_tag_resource_runtime_manager_dispose_files
+extern "C" void cache_file_tag_resource_runtime_manager_dispose_files(c_cache_file_tag_resource_runtime_manager_storage *manager)
 {
     s_data_array **definitions = &cache_file_tag_resource_definitions(manager);
     s_cache_file_runtime_definition_iterator iterator;
@@ -1243,7 +1243,7 @@ extern "C" void tag_resources_lock_render_access(void)
         sub->m_access_lock.read_lock();
         c_tag_resource_cache_file_access_cache **values = sub->m_per_thread_access_cache;
         int slot = get_current_thread_index();
-        c_tag_resource_cache_file_access_cache *access_cache = tag_resource_cache_thread_lock_lock_freeish_acquire(sub->m_resource_thread_access_lock);
+        c_tag_resource_cache_file_access_cache *access_cache = tag_resource_cache_thread_lock_lock_freeish_acquire_access_cache(sub->m_resource_thread_access_lock);
         values[slot] = access_cache;
         sub->m_per_thread_acquired_access_cache[slot] = 1;
     }
@@ -2093,8 +2093,8 @@ extern "C" void cache_file_tag_resource_compute_required_flags(c_cache_file_tag_
     }
 }
 
-// @address 0x1c3ee0 cache_file_tag_resource_compute_zone_flags
-extern "C" void cache_file_tag_resource_compute_zone_flags(c_cache_file_tag_resource_runtime_manager *runtime, void *buffer)
+// @address 0x1c3ee0 cache_file_tag_resource_runtime_manager_set_active_zone_set
+extern "C" void cache_file_tag_resource_runtime_manager_set_active_zone_set(c_cache_file_tag_resource_runtime_manager *runtime, void *buffer)
 {
     s_cache_file_bit_vector_target target;
     const s_cache_file_resource_gestalt *block =
@@ -2565,7 +2565,7 @@ long tag_resources_lock_game(void)
             sub->m_access_lock.read_lock();
             c_tag_resource_cache_file_access_cache **values = sub->m_per_thread_access_cache;
             int slot = get_current_thread_index();
-            c_tag_resource_cache_file_access_cache *access_cache = tag_resource_cache_thread_lock_lock_freeish_acquire(sub->m_resource_thread_access_lock);
+            c_tag_resource_cache_file_access_cache *access_cache = tag_resource_cache_thread_lock_lock_freeish_acquire_access_cache(sub->m_resource_thread_access_lock);
             values[slot] = access_cache;
             sub->m_per_thread_acquired_access_cache[slot] = 1;
         }
@@ -2575,8 +2575,8 @@ long tag_resources_lock_game(void)
     return result;
 }
 
-// @address 0x98bd8 tag_resource_cache_thread_lock_lock_freeish_acquire
-extern "C" c_tag_resource_cache_file_access_cache *tag_resource_cache_thread_lock_lock_freeish_acquire(c_tag_resource_cache_thread_lock_lock_freeish *lock)
+// @address 0x98bd8 tag_resource_cache_thread_lock_lock_freeish_acquire_access_cache
+extern "C" c_tag_resource_cache_file_access_cache *tag_resource_cache_thread_lock_lock_freeish_acquire_access_cache(c_tag_resource_cache_thread_lock_lock_freeish *lock)
 {
     c_tag_resource_cache_file_access_cache *result = 0;
     lock->m_access_lock.read_lock();
@@ -3215,8 +3215,8 @@ static __forceinline bool cache_file_tag_resource_active_game_state_file_valid()
     long file_index = xenon_game_state_globals.active_file_index;
     return file_index >= 0 && (file_index >= 0 ? file_index < 15 : false);
 }
-// @address 0x1c1f60 tag_resource_initialize_map_definitions
-extern "C" void tag_resource_initialize_map_definitions(c_cache_file_tag_resource_runtime_manager_storage *manager, long game_mode)
+// @address 0x1c1f60 cache_file_tag_resource_runtime_manager_initialize_files
+extern "C" void cache_file_tag_resource_runtime_manager_initialize_files(c_cache_file_tag_resource_runtime_manager_storage *manager, long game_mode)
 {
     s_data_array *definitions = cache_file_tag_resource_definitions(manager);
     definitions->valid = true;
@@ -3636,7 +3636,7 @@ void c_cache_file_tag_resource_runtime_manager_storage::update_io_state()
 
 void c_cache_file_tag_resource_runtime_manager_storage::wait_for_io()
 {
-    main_update_idle_tasks();
+    main_loop_pregame();
 }
 
 // @address 0x1c3fb8 ?commit_active_zones@c_cache_file_tag_resource_runtime_manager@@QAAXXZ
@@ -3657,7 +3657,7 @@ void c_cache_file_tag_resource_runtime_manager::commit_active_zones()
     }
     if (m_active_resource_state_changed)
     {
-        cache_file_tag_resource_compute_zone_flags(this, buf_1020);
+        cache_file_tag_resource_runtime_manager_set_active_zone_set(this, buf_1020);
         memcpy(m_active_resource_flags, buf_1020, sizeof(m_active_resource_flags));
         m_active_resource_state_changed = false;
     }
@@ -3665,7 +3665,7 @@ void c_cache_file_tag_resource_runtime_manager::commit_active_zones()
     {
         c_tag_resource_cache_new *page = &m_resource_cache.m_cache;
         changed[0] = 0;
-        tag_resource_cache_update_resources_from_active_set(&page->m_controller, (void *)page->m_loaded_query, &page->m_resource_address_cache, &changed[0]);
+        tag_resource_cache_controller_mark_necessary_resources(&page->m_controller, (void *)page->m_loaded_query, &page->m_resource_address_cache, &changed[0]);
         if (page->m_page_filter)
             tag_resource_page_table_update_required_pages(&page->m_page_table, page->m_page_filter);
         bool valid = page->m_incremental_publishing == 0 || changed[0] != 0;
@@ -3995,7 +3995,7 @@ extern "C" void cache_file_tag_resource_runtime_manager_dispose_from_old_map(c_c
     cache_file_tag_resource_buffer_clear(&manager->m_interop_buffer);
     allocator->deallocate(manager->m_resource_runtime_data.get_elements());
     manager->m_resource_runtime_data.set_elements(NULL, 0);
-    cache_file_tag_resource_reset_handle_set(manager);
+    cache_file_tag_resource_runtime_manager_dispose_files(manager);
     manager->m_cache_file_resource_gestalt_index = -1;
     manager->m_listener_storage.reset();
     manager->m_relocations.sort();
@@ -4088,7 +4088,7 @@ __forceinline void s_cache_file_tag_resource_runtime_cache_storage::initialize_f
     c_tag_resource_runtime_active_set *first_interface, c_tag_resource_paging_page_filter *second_interface,
     c_allocation_base *allocator, c_tag_resource_page_range_allocator *range_allocator)
 {
-    tag_resource_cache_new_initialize(get_resource_cache(), resource_count, maximum_page_count, 0, runtime_listener, file_reader,
+    tag_resource_cache_new_initialize_for_new_map(get_resource_cache(), resource_count, maximum_page_count, 0, runtime_listener, file_reader,
         datum_handler, page_allocator, first_interface, second_interface, allocator, range_allocator);
     c_cache_file_tag_resource_runtime_thread_access_storage *thread_access = this ? &m_render_access : NULL;
     thread_access->m_access_lock.write_lock();
@@ -4099,7 +4099,7 @@ __forceinline void s_cache_file_tag_resource_runtime_cache_storage::initialize_f
 void s_cache_file_tag_resource_runtime_cache_storage::initialize_for_new_map(long resource_count, long maximum_page_count,
     c_cache_file_tag_resource_runtime_manager_storage *manager, c_allocation_base *allocator)
 {
-    tag_resource_cache_new_initialize(get_resource_cache(), resource_count, maximum_page_count, 0, manager, manager,
+    tag_resource_cache_new_initialize_for_new_map(get_resource_cache(), resource_count, maximum_page_count, 0, manager, manager,
         &manager->m_datum_handler, &manager->m_window_allocator, manager, manager, allocator, manager);
     c_cache_file_tag_resource_runtime_thread_access_storage *thread_access = this ? &m_render_access : NULL;
     thread_access->m_access_lock.write_lock();
@@ -4201,7 +4201,7 @@ void c_cache_file_tag_resource_runtime_manager::initialize_for_new_map(tag_heade
     manager->m_previous_game_mode = manager->m_game_mode;
     manager->m_game_mode = game_mode;
     manager->m_cache_file_resource_gestalt_index = cache_file_resource_gestalt_index;
-    tag_resource_initialize_map_definitions(manager, game_mode);
+    cache_file_tag_resource_runtime_manager_initialize_files(manager, game_mode);
 
     const s_cache_file_resource_gestalt *gestalt = (const s_cache_file_resource_gestalt *)cache_file_tag_get(
         manager->m_header, manager->m_cache_file_resource_gestalt_index);
@@ -4250,7 +4250,7 @@ void c_cache_file_tag_resource_runtime_manager::initialize_for_new_map(tag_heade
     manager->m_pending_locations = (s_data_array *)cache_file_tag_resource_data_new("runtime resource locations", 320, 88, (c_allocation_base *)allocator);
     manager->m_element_set.initialize(
         (s_cache_file_resource_fixed_array *)&manager->m_shared_files, &manager->m_runtime_locations, &manager->m_pending_locations);
-    main_update_idle_tasks();
+    main_loop_pregame();
 
     // match: 0x1c05b8: without the zero-bit rotates four later adds swap their operands (add r29,r11,r28)
     unsigned long runtime_data_size = _rotl(_rotl((unsigned long)gestalt->resources.count, 0), 0) * sizeof(s_cache_file_resource_runtime_data_new);
@@ -4261,7 +4261,7 @@ void c_cache_file_tag_resource_runtime_manager::initialize_for_new_map(tag_heade
     manager->m_datum_handler.initialize_for_new_map(manager->m_header, manager->m_cache_file_resource_gestalt_index, manager->m_resource_runtime_data,
             manager->m_streaming_enabled, &manager->m_element_set);
     manager->m_window_allocator.m_element_set = &manager->m_element_set;
-    main_update_idle_tasks();
+    main_loop_pregame();
 
     s_cache_file_tag_interop_bulk_sizer sizer;
     sizer.alignment_bits = 0;

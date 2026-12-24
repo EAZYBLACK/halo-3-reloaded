@@ -215,10 +215,10 @@ extern "C" void main_screenshot_render_tile(s_screenshot_options *options, long 
         float sigma_x = sigma * (float)options->width / (float)c_rasterizer::render_globals.width;
         sigma_y = sigma * (float)options->height / (float)c_rasterizer::render_globals.height;
 #if !defined(_XBOX) || defined(__clang__)
-        screen_postprocess_apply_large_blur(sigma_x, sigma_y);
+        screen_postprocess_gaussian_blur_arbitrary(sigma_x, sigma_y);
 #else
         // match: 0x2b59c8: retains the loads of 50 into r4 and r3 between the stack stores after resolve_surface.
-        screen_postprocess_apply_large_blur(50, 50, sigma_x, sigma_y);
+        screen_postprocess_gaussian_blur_arbitrary(50, 50, sigma_x, sigma_y);
 #endif
     }
     volatile s_rasterizer_tiling_state *tiling = rasterizer_tiling_get_state();
@@ -248,7 +248,7 @@ extern "C" void main_screenshot_render_tile(s_screenshot_options *options, long 
         c_screen_postprocess::x_editable_settings.accum = 3;
     long distortion = !tiling->skip_postprocess && !tiling->disabled && c_screen_postprocess::x_editable_settings.tone_curve;
     long shader = options->depth_of_field && !tiling->skip_postprocess ? 41 : 28;
-    screen_postprocess_render_composite(shader, target, (c_rasterizer::e_surface)30, 1.0f, distortion, !tiling->skip_postprocess, options->depth_of_field,
+    screen_postprocess_postprocess_final_composite(shader, target, (c_rasterizer::e_surface)30, 1.0f, distortion, !tiling->skip_postprocess, options->depth_of_field,
         options->view->get_rasterizer_camera()->z_near, options->view->get_rasterizer_camera()->z_far, 0, &bounds, 0);
     if (tiling->include_ui && !tiling->skip_postprocess)
     {
@@ -261,13 +261,13 @@ extern "C" void main_screenshot_render_tile(s_screenshot_options *options, long 
         c_rasterizer::begin_high_quality_blend();
         c_rasterizer::set_render_target(0, target);
         c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
-        window_manager_render_window(&g_window_manager, _window0, 0, &window_bounds, true);
+        window_manager_render(&g_window_manager, _window0, 0, &window_bounds, true);
         chud_draw_screen(0);
         player_effect_render(0);
         c_view::end();
         c_player_view::set_current(0);
         c_ui_view ui_view;
-        render_view_initialize_surface(&ui_view, 0, target);
+        ui_view_setup_camera(&ui_view, 0, target);
         c_view::begin(&ui_view);
         if (main_screenshot_bink_playback_in_progress())
             bink_playback_render_first_frame();

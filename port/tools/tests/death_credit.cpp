@@ -190,7 +190,7 @@ void notices() {
     assert(roster[0].lives==1 && !seen.shared_updates);
     // Deliberate direct notification, bypassing the normal predicted aftermath gate.
     reset(); game.options.game_simulation=4; roster[0].lives=1;
-    game_engine_notify_player_killed(handle(1),NONE,handle(0),false,sniper,true);
+    game_engine_player_killed(handle(1),NONE,handle(0),false,sniper,true);
     assert(roster[0].lives==1 && seen.message==NONE && seen.notifications==1 && seen.respawns==1);
 }
 #ifdef IMPORT_DEATHS

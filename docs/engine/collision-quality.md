@@ -4,7 +4,7 @@ A biped does not have one contact threshold for everything it touches. Follow th
 
 ## From game object to collider
 
-[`havok_component_create_rigid_body`](../../tu/blamlibxbox/havok_component.cpp#L4016) computes the largest shape dimension and can change the requested motion type before calling [`havok_component_compute_deactivation_params`](../../tu/blamlibxbox/havok_component.cpp#L3936). The helper returns a quality and a threshold.
+[`havok_component_build_rigid_body`](../../tu/blamlibxbox/havok_component.cpp#L4016) computes the largest shape dimension and can change the requested motion type before calling [`havok_component_compute_deactivation_params`](../../tu/blamlibxbox/havok_component.cpp#L3936). The helper returns a quality and a threshold.
 
 | Branch in order | Initial classification and threshold |
 | --- | --- |

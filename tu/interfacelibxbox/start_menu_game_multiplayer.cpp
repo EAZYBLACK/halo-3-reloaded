@@ -233,8 +233,8 @@ void c_start_menu_game_multiplayer::update(unsigned long current_milliseconds)
 }
 
 
-// @address 0x4c2d70 start_menu_game_multiplayer_set_player_team
-extern "C" void start_menu_game_multiplayer_set_player_team(long controller_index, long value)
+// @address 0x4c2d70 start_menu_game_multiplayer_change_team
+extern "C" void start_menu_game_multiplayer_change_team(long controller_index, long value)
 {
     if ((value >= 0 && value < 8) || value == -1)
     {
@@ -267,8 +267,8 @@ void c_start_menu_game_multiplayer::submenu_invoked(c_gui_list_widget *list)
 }
 
 
-// @address 0x4c2df0 start_menu_game_multiplayer_handle_leave_game
-extern "C" void start_menu_game_multiplayer_handle_leave_game(c_gui_screen_widget *screen, long controller_index)
+// @address 0x4c2df0 start_menu_game_multiplayer_handle_leave_game_choice
+extern "C" void start_menu_game_multiplayer_handle_leave_game_choice(c_gui_screen_widget *screen, long controller_index)
 {
     long dialog = -1;
     bool single_player = ::user_interface_squad_get_local_player_count() == 1 || ::user_interface_squad_get_local_player_count() == 0;
@@ -360,7 +360,7 @@ bool c_start_menu_game_multiplayer::handle_list_item_chosen(
                         }
                         else
                         {
-                            start_menu_game_multiplayer_handle_leave_game(this, message->get_controller());
+                            start_menu_game_multiplayer_handle_leave_game_choice(this, message->get_controller());
                             handled = true;
                         }
                     }
@@ -398,7 +398,7 @@ bool c_start_menu_game_multiplayer::handle_list_item_chosen(
             if ((choice >= 0 && choice < 16) || choice == -1)
             {
                 long controller = this->get_any_responding_controller();
-                start_menu_game_multiplayer_set_player_team(controller, choice);
+                start_menu_game_multiplayer_change_team(controller, choice);
                 this->close_start_menu();
             }
         }
@@ -454,7 +454,7 @@ bool c_start_menu_game_multiplayer::handle_leave_game_response(c_start_menu_pane
         if (message->get_dialog_result() == 0)
         {
             saved_film_reset_playback_upload(g_saved_film_playback);
-            start_menu_game_multiplayer_handle_leave_game(screen, message->get_controller());
+            start_menu_game_multiplayer_handle_leave_game_choice(screen, message->get_controller());
         }
         handled = true;
         break;
@@ -471,7 +471,7 @@ bool c_start_menu_game_multiplayer::handle_leave_game_response(c_start_menu_pane
 bool is_change_teams_allowed(e_controller_index controller_index)
 {
     bool allowed = false;
-    if (game_in_progress() &&
+    if (game_in_progress_inline() &&
         (tls_game_globals()->options.game_mode == 2) &&
         !network_life_cycle_in_matchmaking() &&
         (unsigned long)controller_index <= 3 &&

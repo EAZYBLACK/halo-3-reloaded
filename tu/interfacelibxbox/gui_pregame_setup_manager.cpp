@@ -405,7 +405,7 @@ long c_gui_pregame_setup_manager::get_selected_item_category_id(e_gui_selected_i
 void c_gui_pregame_setup_manager::change_advertisement_mode(e_gui_network_session_advertisement_mode advertisement_mode,
     e_network_session_class session_class, e_network_session_class session_class2, long parent_screen_index)
 {
-    if (session_class != session_class2 && network_squad_session_get_peer_count() > 1) {
+    if (session_class != session_class2 && user_interface_squad_get_machine_count() > 1) {
         void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
         if (memory == 0) return;
         c_load_dialog_screen_message *message = new (memory) c_load_dialog_screen_message(k_any_controller, _console_window, 0x1000c, 0x30006, 0x10022);
@@ -604,11 +604,11 @@ extern "C" void gui_pregame_setup_manager_apply_pending_setup(c_gui_pregame_setu
         }
         user_interface_create_new_squad(_network_session_class_offline);
         bool map_set = false;
-        levels_get_map_scenario_path(campaign_id, map_id, map_name, 256);
+        levels_get_path(campaign_id, map_id, map_name, 256);
         if (map_name[0])
             map_set = network_squad_session_set_map((e_campaign_id)campaign_id, (e_map_id)map_id, map_name);
         if (!map_set) {
-            levels_get_map_scenario_path(_campaign_id_pre_game_fallback, _map_id_pre_game_fallback, map_name, 256);
+            levels_get_path(_campaign_id_pre_game_fallback, _map_id_pre_game_fallback, map_name, 256);
             if (map_name[0])
                 network_squad_session_set_map(_campaign_id_pre_game_fallback, _map_id_pre_game_fallback, map_name);
         }
@@ -633,7 +633,7 @@ extern "C" void gui_pregame_setup_manager_apply_pending_setup(c_gui_pregame_setu
             if (c_gui_game_variant_selected_item::get_game_engine_item_count(_game_engine_slayer) > 0)
                 game_engine_tag_defined_variant_get_built_in_variant(_game_engine_slayer, 0, &request_setup.custom().variant);
             else
-                game_engine_variant_initialize_default(&request_setup.custom().variant, _game_engine_slayer);
+                build_default_game_variant(&request_setup.custom().variant, _game_engine_slayer);
             memset(&request_setup.custom().selection_valid, 0, sizeof(s_pregame_setup_item_source));
             request_setup.custom().selection_valid = 1;
             request_setup.custom().selection = 0;
@@ -655,7 +655,7 @@ extern "C" void gui_pregame_setup_manager_apply_pending_setup(c_gui_pregame_setu
             if (c_gui_game_variant_selected_item::get_game_engine_item_count(_game_engine_slayer) > 0)
                 game_engine_tag_defined_variant_get_built_in_variant(_game_engine_slayer, 0, &variant);
             else
-                game_engine_variant_initialize_default(&variant, _game_engine_slayer);
+                build_default_game_variant(&variant, _game_engine_slayer);
             user_interface_squad_set_game_variant_with_verify(&variant);
         }
         if (!user_interface_squad_set_map_variant_with_verify((s_user_interface_session_privacy_request *)custom->map_variant_data)) {
@@ -728,7 +728,7 @@ extern "C" void gui_pregame_setup_manager_apply_pending_setup(c_gui_pregame_setu
             user_interface_squad_set_game_variant_with_verify(&variant);
         }
         else {
-            game_engine_variant_initialize_default(&variant, _game_engine_sandbox);
+            build_default_game_variant(&variant, _game_engine_sandbox);
             user_interface_squad_set_game_variant_with_verify(&variant);
         }
         break;
@@ -827,8 +827,8 @@ bool gui_pregame_setup_manager_initialize_squad_for_mode(long game_mode)
     return success;
 }
 
-// @address 0x4ba2b8 gui_pregame_setup_manager_save_current_setup
-extern "C" void gui_pregame_setup_manager_save_current_setup(long mode, const void *stored_setup, s_pregame_setup_params *storage)
+// @address 0x4ba2b8 gui_pregame_setup_manager_save_game_setup
+extern "C" void gui_pregame_setup_manager_save_game_setup(long mode, const void *stored_setup, s_pregame_setup_params *storage)
 {
     const s_pregame_stored_setup_layout *source = static_cast<const s_pregame_stored_setup_layout *>(stored_setup);
     switch (mode)
@@ -1037,7 +1037,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
                     setup_changed = true;
                     memset(&setup.custom().variant_source, 0, sizeof(setup.custom().variant_source));
                     setup.custom().variant_source.valid = true;
-                    game_variant_set_from(&setup.custom().variant, &game_variant);
+                    game_variant_copy_from_unsafe(&setup.custom().variant, &game_variant);
                     setup.custom().variant_source.location = calls->get_location();
                     calls->get_name(setup.custom().variant_source.file_path, 256);
                     controller_get((e_controller_index)controller_index)->get_player_identifier(&setup.custom().variant_source.owner);

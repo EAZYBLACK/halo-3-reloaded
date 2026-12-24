@@ -16,7 +16,7 @@ The initializer sets 25 to win, +1 per kill, -1 for suicide or betrayal and zero
 
 **Verified** · [`c_slayer_engine::player_killed_player`](../../tu/blamlibxbox/game_engine_slayer.cpp#L142)
 
-[`game_engine_notify_player_killed`](../../tu/blamlibxbox/game_statborg.cpp#L534) reaches the [`player_killed_player`](../../tu/blamlibxbox/game_engine_notifications.cpp#L1105) callback before [`record_player_death`](../../tu/blamlibxbox/game_statborg.cpp#L571) handles death counters. The base kill handler is intercepted. Slayer checks [`game_is_authoritative`](../../tu/blamlibxbox/game_engine_slayer.cpp#L146) before awarding points. Suicides use the suicide value alone. Betrayals charge the killer the betrayal value and give the victim the configured death value. Ordinary kills use kill and death values.
+[`game_engine_player_killed`](../../tu/blamlibxbox/game_statborg.cpp#L534) reaches the [`player_killed_player`](../../tu/blamlibxbox/game_engine_notifications.cpp#L1105) callback before [`record_player_death`](../../tu/blamlibxbox/game_statborg.cpp#L571) handles death counters. The base kill handler is intercepted. Slayer checks [`game_is_authoritative`](../../tu/blamlibxbox/game_engine_slayer.cpp#L146) before awarding points. Suicides use the suicide value alone. Betrayals charge the killer the betrayal value and give the victim the configured death value. Ordinary kills use kill and death values.
 
 | Synthetic case | Counter outcome | Points with starting values and summed teams |
 | --- | --- | --- |

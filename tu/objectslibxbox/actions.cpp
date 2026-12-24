@@ -1603,12 +1603,12 @@ static __forceinline void actions_unit_interrupt_reload(long unit_index)
     bool interrupted_secondary = false;
     if (primary_weapon != -1 && weapon_reloading(primary_weapon, -1, 0))
     {
-        weapon_interrupt_reload(primary_weapon, false);
+        weapon_stop_reload(primary_weapon, false);
         interrupted_primary = true;
     }
     if (secondary_weapon != -1 && weapon_reloading(secondary_weapon, -1, 0))
     {
-        weapon_interrupt_reload(secondary_weapon, false);
+        weapon_stop_reload(secondary_weapon, false);
         interrupted_secondary = true;
     }
     if (interrupted_primary || interrupted_secondary)

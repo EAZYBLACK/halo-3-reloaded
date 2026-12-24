@@ -5,7 +5,7 @@ int session_count;
 bool game_engine_limited_lives_active() { return limited; }
 bool game_engine_team_is_out_of_lives(e_game_team) { return false; }
 bool game_is_finished() { return game.game_finished; }
-bool game_is_in_progress() { return starting; }
+bool game_in_progress() { return starting; }
 bool simulation_is_pending_start() { return pending_start; }
 auto scoreboard_game_engine_globals() { return &globals; }
 auto game_engine_statborg_in_range() { return &tracker; }
@@ -48,7 +48,7 @@ bool user_interface_session_is_local_peer_player(long i) { return i==0; }
 long user_interface_session_get_controller_index(long) { return 0; }
 int gui_scoreboard_data_compare_names(const void *,const void *) { return 0; }
 long label(const wchar_t *s) { return std::wcstol(s,nullptr,10); }
-void gui_scoreboard_data_add_row(c_gui_scoreboard_data *d,long type,long index,long session,const s_player_appearance *,
+void gui_scoreboard_data_add_player_internal(c_gui_scoreboard_data *d,long type,long index,long session,const s_player_appearance *,
         const wchar_t *,const wchar_t *,long,long team,bool,long,long,long,const wchar_t *place,const wchar_t *score,
         const wchar_t *round_score,bool dead,bool left) {
     assert(d->count<24);

@@ -408,7 +408,7 @@ bool parse_xml_game_variant(void *context, wchar_t *output_buffer, long output_c
         memset(&game_variant[1], 0, sizeof(game_variant) - 4 * sizeof(int));
         game_engine_type = finalized_game_results->game_variant.m_game_engine_index;
         *(unsigned short *)multiplayer_string = 0;
-        game_engine_variant_initialize_default((c_game_variant *)game_variant, (e_game_engine_type)game_engine_type);
+        build_default_game_variant((c_game_variant *)game_variant, (e_game_engine_type)game_engine_type);
         typedef void ***t_dispatch_table;
 #if defined(__clang__)
         // Slot 0 is get_game_engine_name_string_id, which takes the variant in ECX on x86.
@@ -1185,7 +1185,7 @@ bool c_gui_top_medals_data::get_text_value(long element_index, long value_name, 
             if (record->medal < 58) {
                 const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
                 if (globals && globals->ui_string_list.index != -1) {
-                    text_group_get_string(globals->ui_string_list.index, k_medal_name_string_ids[record->medal], value);
+                    string_list_get_interface_string(globals->ui_string_list.index, k_medal_name_string_ids[record->medal], value);
                     value->append_print(L" x%i", record->count);
                     success = true;
                 }
@@ -1382,7 +1382,7 @@ void c_gui_screen_carnage_report::update_render_state_for_list(c_gui_list_widget
             team_game = results->teams_enabled;
     }
     if (list_data != 0 && page_data != 0) {
-        c_gui_widget *head = gui_widget_find_child_by_name((c_gui_widget *)list, 5);
+        c_gui_widget *head = gui_widget_get_first_child_widget_by_type((c_gui_widget *)list, 5);
         if (head != 0) {
             do {
                 c_gui_widget *item = head->get_children();
@@ -1422,7 +1422,7 @@ void c_gui_screen_carnage_report::update_render_state_for_list(c_gui_list_widget
                         item = item->get_next();
                     } while (item != 0);
                 }
-                next = gui_widget_get_next_sibling_of_type(head, 5);
+                next = gui_widget_get_next_widget_of_type(head, 5);
                 if (next != 0 && next->get_element_handle() == -1)
                     next = 0;
                 head = next;
@@ -1752,7 +1752,7 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
                     teams_header->set_visible(show_teams);
                     players_header->set_visible(!show_teams);
                 }
-                gui_screen_widget_set_display_group(this, 0, current_page_name);
+                gui_screen_widget_load_display_group_by_name(this, 0, current_page_name);
             }
 
             c_gui_game_results_data *results_data = (c_gui_game_results_data *)find_data(_player_select_string_player_list, 0);
@@ -1787,17 +1787,17 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
             bool button_key_set = false;
             if ((g_saved_game_files_globals.flags & 1u) != 0)
             {
-                gui_screen_widget_set_display_group(this, 1, _carnage_report_string_button_key_pgcr_user_saved_film);
+                gui_screen_widget_load_display_group_by_name(this, 1, _carnage_report_string_button_key_pgcr_user_saved_film);
                 button_key_set = true;
             }
             if (!button_key_set)
-                gui_screen_widget_set_display_group(this, 1, _carnage_report_string_button_key_default);
+                gui_screen_widget_load_display_group_by_name(this, 1, _carnage_report_string_button_key_default);
         }
         else if (current_report_type == 2)
         {
             c_gui_list_widget *players_list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _player_select_string_player_list);
             players_list->set_visible(true);
-            gui_screen_widget_set_display_group(this, 0, current_page_name);
+            gui_screen_widget_load_display_group_by_name(this, 0, current_page_name);
             c_gui_widget *summary_group = get_child_widget(_gui_group_widget, _carnage_report_string_game_summary);
             if (summary_group != 0)
             {

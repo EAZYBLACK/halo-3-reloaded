@@ -1063,7 +1063,7 @@ done:
     }
     if (ok) {
         result = datum_new(TLS_PROP_DATA);
-        if (result == -1 && prop_track_reclaim_inactive_tracks(player_index, distance))
+        if (result == -1 && tracking_data_cleanup(player_index, distance))
             result = datum_new(TLS_PROP_DATA);
         if (result != -1) {
             tracking_datum *object = datum_get<tracking_datum>(TLS_PROP_DATA, result);
@@ -1094,8 +1094,8 @@ static __forceinline long props_seconds_to_ticks(float seconds, float rounding)
     return (long)((float)game_time_globals->ticks_per_second * 15.0f + rounding);
 #endif
 }
-// @address 0x56dac0 prop_track_reclaim_inactive_tracks
-extern "C" bool prop_track_reclaim_inactive_tracks(long actor_index, float distance)
+// @address 0x56dac0 tracking_data_cleanup
+extern "C" bool tracking_data_cleanup(long actor_index, float distance)
 {
     short freed = 0;
     long time = game_time_globals->time;
@@ -1533,8 +1533,8 @@ static __forceinline void props_avoidance_add(real_vector3d *vector, const real_
  vector->j = dy * scale + y;
  vector->k = dz * scale + z;
 }
-// @address 0x5768a8 prop_compute_avoidance_vector
-extern "C" void prop_compute_avoidance_vector(flock_datum *group, s_flock_instance *flags, boid_flock_definition *properties,
+// @address 0x5768a8 accumulate_danger_vector
+extern "C" void accumulate_danger_vector(flock_datum *group, s_flock_instance *flags, boid_flock_definition *properties,
     // match: 0x5768a8: pointer __restrict qualifier prevents alias reload
     boid_state *actor, const real_point3d *position, float *__restrict strength, real_vector3d *vector, bool unused, float *result)
 {
@@ -1763,7 +1763,7 @@ void actor_stimulus_acknowledged_danger_zone(long actor_index, long prop_ref_ind
                         c_ai_point3d ai_point;
                         collision_result collision;
                         collision.global_material.m_index = NONE;
-                        state->pathfinding_sector = pathfinding_find_ground_sector(&origin, &k_real_math_identity_matrix_storage.up,
+                        state->pathfinding_sector = sector_from_point(&origin, &k_real_math_identity_matrix_storage.up,
                             &ai_point, &collision, 0.5f);
                         state->pathfinding_point = ai_point;
                     }

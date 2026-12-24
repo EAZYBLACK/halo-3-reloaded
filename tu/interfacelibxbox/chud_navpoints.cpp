@@ -466,7 +466,7 @@ void c_chud_navpoint_manager::update(long user_index)
                 player_datum *player = datum_get<player_datum>(tls_player_data(), target);
                 const wchar_t *alt = sort == 0 ? L"" : k_minus_sign_string;
                 usnzprintf(named_player_name, 17, k_two_string_format, player->configuration.host.name, alt);
-                float width = chud_draw_get_string_width(6, named_player_name);
+                float width = chud_get_string_width(6, named_player_name);
                 named_player_name_width = width;
                 if (width > 0.0f) {
                     name_theta = 0.0f;
@@ -516,7 +516,7 @@ void c_chud_navpoint_manager::update(long user_index)
                     float dz = camera->z - entry_z;
                     double dist_feet = (double)(__fsqrts(dx * dx + dz * dz + dy * dy) * 3.048f);
                     usnzprintf(distance_text, 10, L"%.1fm", dist_feet);
-                    float width = chud_draw_get_string_width(6, distance_text);
+                    float width = chud_get_string_width(6, distance_text);
                     distance_width = width;
                     if (distanced_theta == 0.0f)
                         distanced_managed_navpoint_index = -1.0f;

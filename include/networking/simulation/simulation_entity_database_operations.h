@@ -47,7 +47,7 @@ public:
   void process_pending_updates();
   void entity_capture_creation_data(long entity_index);
   void entity_update(long entity_index, unsigned long update_mask, bool latch);
-  bool entity_write_update(
+  bool write_creation_to_packet(
       long entity_index, unsigned long update_mask, const void *data, c_bitstream *packet, long bits_reserved, unsigned long *written_mask);
   unsigned long generate_current_entity_update_mask(long entity_index);
   long calculate_creation_requirements(long entity_index, unsigned long update_mask, const void *data, long *priority);

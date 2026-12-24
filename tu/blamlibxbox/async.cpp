@@ -15,7 +15,7 @@
 #include "cseries/async_queue.h"
 #include "cseries/async_xoverlapped.h"
 #include "multithreading/threads.h"
-// match: 0x33bd78: this unit has to declare main_exception_handle_crash before sound_idle (found by image check)
+// match: 0x33bd78: this unit has to declare exceptions_update before sound_idle (found by image check)
 #include "main/main.h"
 #include "sound/sound_manager.h"
 
@@ -296,7 +296,7 @@ void c_cache_files_pending_load_listener::dispose(void *)
             __lwsync();
             _InterlockedExchange(&g_cache_files_windows_pending_load.copy_abort_signal.value, 1);
             g_cache_files_windows_pending_load.release_copy_buffer = 1;
-            cache_files_windows_idle();
+            cache_files_copy_do_work();
         } while (g_cache_files_windows_pending_load.buffer != 0);
     }
 }
@@ -322,10 +322,10 @@ extern "C" bool async_block_until_done(
         {
             SwitchToThread();
             if (g_thread_crashed[3].peek() == 1)
-                main_exception_handle_crash();
+                exceptions_update();
             if (idle)
                 sound_idle();
-            main_update_idle_tasks();
+            main_loop_pregame();
         }
     }
     return finished;
@@ -337,5 +337,5 @@ s_async_globals g_async_globals;
 #endif
 
 
-// @address 0x91ac8 cache_files_windows_idle
+// @address 0x91ac8 cache_files_copy_do_work
 // @address 0x96bb2c ?g_thread_crashed@@3PAVc_interlocked_long@@A

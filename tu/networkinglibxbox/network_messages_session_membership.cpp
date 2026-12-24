@@ -68,7 +68,7 @@ void c_network_message_player_add::encode(c_bitstream *stream, long message_stor
     stream->write_raw_data("player-identifier", &message->player_identifier, 64);
     stream->write_integer("player-update-number", message->player_update_number, 32);
     stream->write_integer("controller-index", message->controller_index, 2);
-    player_configuration_client_encode_packet(
+    player_configuration_client_encode(
         stream, (const s_network_game_definitions_client_configuration *)&message->player_data_from_client, _player_configuration_encoding_full);
     stream->write_integer("player-voice", message->voice, 32);
 }
@@ -80,7 +80,7 @@ void c_network_message_player_properties::encode(c_bitstream *stream, long messa
     stream->write_integer("user-index", message->user_index, 2);
     stream->write_integer("update-number", message->update_number, 32);
     stream->write_integer("controller-index", message->controller_index, 2);
-    player_configuration_client_encode_packet(
+    player_configuration_client_encode(
         stream, (const s_network_game_definitions_client_configuration *)&message->player_data_from_client, _player_configuration_encoding_full);
     stream->write_integer("player-voice", message->voice, 32);
 }
@@ -553,7 +553,7 @@ void c_network_message_membership_update::encode(c_bitstream *stream, long messa
             {
                 stream->write_integer("player-update-number", player->player_update_number, 32);
                 stream->write_integer("controller-index", player->controller_index + 1, 3);
-                player_configuration_client_encode_packet(stream,
+                player_configuration_client_encode(stream,
                     (const s_network_game_definitions_client_configuration *)&player->player_data.client,
                     _player_configuration_encoding_full);
                 player_configuration_host_encode(

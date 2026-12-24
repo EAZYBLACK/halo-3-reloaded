@@ -1112,7 +1112,7 @@ bool parse_xml_target_player_implement(void *data, wchar_t *buffer, long buffer_
         if (shared_globals && shared_globals->ui_damage_reporting_list.index != -1)
         {
             c_static_wchar_string<1024> name;
-            if (text_group_get_string(shared_globals->ui_damage_reporting_list.index, g_damage_reporting_type_string_list[screen->m_implement_index], &name))
+            if (string_list_get_interface_string(shared_globals->ui_damage_reporting_list.index, g_damage_reporting_type_string_list[screen->m_implement_index], &name))
                 text.print(L"%s", name.m_string);
         }
     }
@@ -1138,7 +1138,7 @@ static __forceinline bool gui_player_select_screen_widget_player_string(long str
     bool result = false;
     const s_user_interface_shared_globals *shared_globals = ((const s_user_interface_shared_globals *)::user_interface_shared_tag_globals_try_and_get());
     if (shared_globals && shared_globals->ui_string_list.index != -1)
-        result = text_group_get_string(shared_globals->ui_string_list.index, string_id, string);
+        result = string_list_get_interface_string(shared_globals->ui_string_list.index, string_id, string);
     return result;
 }
 
@@ -1321,8 +1321,8 @@ c_player_select_actions_datasource::c_player_select_actions_datasource(e_control
 // builds a throw-away action datasource for one controller/player
 // pair and reports whether it offers any action.
 
-// @address 0x4e8360 player_select_actions_has_available_action
-extern "C" bool player_select_actions_has_available_action(int controller_index, const s_player_identifier *player, const s_player_identifier *target,
+// @address 0x4e8360 gui_player_select_screen_widget_get_would_actions_be_available
+extern "C" bool gui_player_select_screen_widget_get_would_actions_be_available(int controller_index, const s_player_identifier *player, const s_player_identifier *target,
     const s_player_configuration *configuration, bool unused)
 {
     bool result = false;
@@ -1404,7 +1404,7 @@ extern "C" void player_select_actions_datasource_set_target(c_player_select_acti
 extern "C" void player_select_actions_datasource_rebuild(c_player_select_actions_datasource *datasource)
 {
     datasource->m_item_count = 0;
-    bool in_ui_shell = game_in_progress() && game_is_ui_shell();
+    bool in_ui_shell = game_in_progress_inline() && game_is_ui_shell();
     c_controller_interface *controller = &g_controller_globals.controllers[datasource->m_controller_index];
     if (controller && controller->in_use())
     {
@@ -1958,17 +1958,17 @@ bool c_gui_player_select_screen_widget::update_player_information(short player_i
 // TU2 (12070), guessed name. In matchmaking, the player select screen (0x100af) shows the playlist and the player's
 // experience in it on the eighth text widget of its first group: "<playlist> EXP: <n>" between two font glyphs, in a
 // fixed grey with fixed authored bounds.
-extern "C" c_gui_widget *gui_widget_get_next_sibling_of_type(c_gui_widget *widget, e_gui_widget_type type);
+extern "C" c_gui_widget *gui_widget_get_next_widget_of_type(c_gui_widget *widget, e_gui_widget_type type);
 void scale_and_position_rectangle_for_display_resolution(e_gui_widget_type widget_type, real_rectangle2d *rectangle, e_widget_anchoring anchoring);
 // @address 0x4e5e80 player_select_update_playlist_experience_display
 extern "C" void player_select_update_playlist_experience_display(c_gui_player_select_screen_widget *screen)
 {
     if (((c_gui_widget *)screen)->get_name() != 0x100af)
         return;
-    c_gui_widget *group = (c_gui_widget *)gui_widget_find_child_by_name((c_gui_widget *)screen, _gui_group_widget);
-    c_gui_widget *text_widget = (c_gui_widget *)gui_widget_find_child_by_name(group, _gui_text_widget);
+    c_gui_widget *group = (c_gui_widget *)gui_widget_get_first_child_widget_by_type((c_gui_widget *)screen, _gui_group_widget);
+    c_gui_widget *text_widget = (c_gui_widget *)gui_widget_get_first_child_widget_by_type(group, _gui_text_widget);
     for (long index = 7; index != 0; index--)
-        text_widget = gui_widget_get_next_sibling_of_type(text_widget, _gui_text_widget);
+        text_widget = gui_widget_get_next_widget_of_type(text_widget, _gui_text_widget);
     if (network_life_cycle_squad_session_get_ui_game_mode() != _gui_game_mode_matchmaking)
         return;
     s_hopper_information hopper_information;
@@ -2217,10 +2217,10 @@ void c_gui_player_select_screen_widget::update(unsigned long current_millisecond
     if (m_name == _player_select_string_carnage_report_player_details && m_valid)
     {
         e_controller_index controller_index = get_any_responding_controller();
-        if (!player_select_actions_has_available_action(controller_index, &m_target_player_identifier, &m_player_identifier, &m_configuration, false))
+        if (!gui_player_select_screen_widget_get_would_actions_be_available(controller_index, &m_target_player_identifier, &m_player_identifier, &m_configuration, false))
         {
             c_gui_list_item_widget *focused_widget = (c_gui_list_item_widget *)get_focused_widget();
-            c_gui_widget *focused_list = (focused_widget && focused_widget->type == 5) ? gui_widget_get_parent_list_widget((c_gui_widget *)focused_widget) : 0;
+            c_gui_widget *focused_list = (focused_widget && focused_widget->type == 5) ? gui_widget_get_parent_list((c_gui_widget *)focused_widget) : 0;
             c_gui_widget *medals_list = get_child_widget(_gui_list_widget, _player_select_string_medals_list);
             if (medals_list && focused_list != medals_list)
             {
@@ -2236,15 +2236,15 @@ void c_gui_player_select_screen_widget::update(unsigned long current_millisecond
 
     if (actions_list && actions_data)
     {
-        for (c_player_select_focus_item *item = gui_widget_find_child_by_name((c_gui_widget *)actions_list, 5);
+        for (c_player_select_focus_item *item = gui_widget_get_first_child_widget_by_type((c_gui_widget *)actions_list, 5);
              item != 0;
-             item = gui_widget_get_next_list_item(item, true))
+             item = gui_widget_get_next_list_item_widget(item, true))
         {
             long item_name = -1;
             if (actions_data->get_string_id_value(item->get_element_handle(), _player_select_string_name, &item_name) &&
                 (item_name == _player_select_string_mute || item_name == _player_select_string_unmute))
             {
-                gui_widget_set_alternate_state(item, muted_through_guide);
+                gui_widget_set_use_alternate_ambient_state(item, muted_through_guide);
             }
         }
     }
@@ -2278,7 +2278,7 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
                     blocked = true;
             }
             if (m_valid &&
-                !player_select_actions_has_available_action(
+                !gui_player_select_screen_widget_get_would_actions_be_available(
                     message->get_controller(), &m_target_player_identifier, &m_player_identifier, &m_configuration, false))
                 blocked = true;
             if (!blocked)

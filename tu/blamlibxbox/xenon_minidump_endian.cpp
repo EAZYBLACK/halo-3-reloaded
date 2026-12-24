@@ -61,8 +61,8 @@ static __forceinline unsigned __int64 xenon_minidump_endian_byte_swap64(unsigned
     return ((unsigned __int64)_byteswap_ulong(source.words.low) << 32) | _byteswap_ulong(source.words.high);
 }
 
-// @address 0x315270 xenon_minidump_endian_swap_system_info
-extern "C" void xenon_minidump_endian_swap_system_info(_MINIDUMP_SYSTEM_INFO *info)
+// @address 0x315270 change_system_info_struct_endianness
+extern "C" void change_system_info_struct_endianness(_MINIDUMP_SYSTEM_INFO *info)
 {
     if (info != NULL)
     {

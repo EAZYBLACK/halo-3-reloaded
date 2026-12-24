@@ -313,8 +313,8 @@ struct s_projectile_material_response_definition const *projectile_definition_fi
 }
 
 
-// @address 0x354ae0 projectile_get_target_position
-extern "C" void projectile_get_target_position(const s_projectile_targeting_data *target, real_point3d *position)
+// @address 0x354ae0 projectile_targeting_data_get_ideal_point
+extern "C" void projectile_targeting_data_get_ideal_point(const s_projectile_targeting_data *target, real_point3d *position)
 {
     long object_index = target->object_index;
     s_projectile_object_datum *object = projectile_object_get_datum(object_index);
@@ -655,8 +655,8 @@ bool projectile_aim(long definition_index, const real_point3d *origin, const rea
 }
 
 
-// @address 0x370250 projectile_play_pickup_sound
-extern "C" void projectile_play_pickup_sound(long player_index, long definition_index)
+// @address 0x370250 equipment_definition_handle_pickup
+extern "C" void equipment_definition_handle_pickup(long player_index, long definition_index)
 {
     player_datum *player = datum_get<player_datum>(player_data, player_index);
     long unit_index = player->unit_index;
@@ -670,7 +670,7 @@ extern "C" void projectile_play_pickup_sound(long player_index, long definition_
             long sound_unit_index = player->unit_index;
             data.sound.velocity = *global_zero_vector3d;
             object_get_location(sound_unit_index, &data.location);
-            object_impulse_sound_new_at_location(sound_unit_index, definition->pickup_sound.index, &data.sound, 1.0f);
+            object_unattached_impulse_sound_new(sound_unit_index, definition->pickup_sound.index, &data.sound, 1.0f);
         }
     }
 }
@@ -1112,8 +1112,8 @@ bool projectile_aim_ballistic(float speed, float gravity_scale, const real_point
     return result;
 }
 
-// @address 0x359ad8 projectile_create_detonation_effect
-extern "C" void projectile_create_detonation_effect(long tag_index, const real_point3d *origin, const real_vector3d *forward,
+// @address 0x359ad8 projectile_detonation_effect
+extern "C" void projectile_detonation_effect(long tag_index, const real_point3d *origin, const real_vector3d *forward,
     const real_vector3d *up, const s_damage_owner *damage_owner, unsigned char flags, bool first_effect, bool second_effect,
     const s_location *location, const s_effect_vector *override_vector)
 {
@@ -1141,7 +1141,7 @@ extern "C" void projectile_create_detonation_effect(long tag_index, const real_p
     effect_tag_index = definition->detonation_effect_airborne.index;
   else
     effect_tag_index = definition->detonation_effect_ground.index;
-  effect_new_with_damage_owner(effect_tag_index, damage_owner, flags, 5, vectors, 0, location, _effect_deterministic);
+  effect_new_unattached_from_markers_lite(effect_tag_index, damage_owner, flags, 5, vectors, 0, location, _effect_deterministic);
 }
 
 
@@ -1293,8 +1293,8 @@ static __forceinline void projectiles_impact_sound_rotation(real_quaternion *rot
     quaternion_from_unit_vectors(rotation, global_forward3d, &forward);
 }
 
-// @address 0x359f18 projectile_create_scaled_impact_effect
-extern "C" void projectile_create_scaled_impact_effect(long definition_index, float scale, float error, const real_vector3d *direction,
+// @address 0x359f18 projectile_impact_detonation_effect
+extern "C" void projectile_impact_detonation_effect(long definition_index, float scale, float error, const real_vector3d *direction,
     const real_point3d *position, const real_vector3d *normal, c_global_material_type material, bool object_impact, long object_index,
     long node_index, bool effect, bool extra)
 {
@@ -1377,7 +1377,7 @@ void projectile_get_target_point(long projectile_index, real_point3d *point)
         (const projectile_definition *)tag_get(0, projectile->definition_index);
     float time_to_target = 1.0f;
     real_point3d target;
-    projectile_get_target_position(&projectile->targeting_data, &target);
+    projectile_targeting_data_get_ideal_point(&projectile->targeting_data, &target);
     real_vector3d direction;
     vector_from_points3d(&projectile->bounding_center, &target, &direction);
     float distance = normalize3d(&direction);
@@ -1844,8 +1844,8 @@ static __forceinline void projectiles_material_sound_rotation(s_sound_location *
     quaternion_from_unit_vectors(&sound->rotation, global_forward3d, &forward);
 }
 
-// @address 0x359cd0 projectile_create_impact_effects
-extern "C" void projectile_create_impact_effects(long definition_index, const real_point3d *projectile_origin, const real_vector3d *projectile_forward,
+// @address 0x359cd0 projectile_material_detonation_effect
+extern "C" void projectile_material_detonation_effect(long definition_index, const real_point3d *projectile_origin, const real_vector3d *projectile_forward,
     const s_damage_owner *damage_owner, c_global_material_type material_type, const real_vector3d *hit_normal, const s_location *hint)
 {
     const projectile_definition *definition =
@@ -1876,7 +1876,7 @@ extern "C" void projectile_create_impact_effects(long definition_index, const re
             long effect_storage;
             c_tag_index *effect = new (&effect_storage) c_tag_index(effect_index);
             long (*const effect_new)(c_tag_index, const s_damage_owner *, unsigned char, long, const s_effect_vector *,
-                const real_plane3d *, const s_location *, e_effect_deterministic) = effect_new_with_damage_owner;
+                const real_plane3d *, const s_location *, e_effect_deterministic) = effect_new_unattached_from_markers_lite;
             effect_new(*effect, damage_owner, damage_reporting_type, 7, effect_vectors,
                 0, &location, _effect_deterministic);
         }
@@ -2671,7 +2671,7 @@ void projectile_detonate(long projectile_index, long object_index, bool force, f
             real_vector3d hit_normal;
             projectile_hit_normal_get(projectile_index, &hit_normal);
             normalize3d(&hit_normal);
-            projectile_create_impact_effects(projectile->definition_index, &origin, &forward, &damage_owner,
+            projectile_material_detonation_effect(projectile->definition_index, &origin, &forward, &damage_owner,
                 material, &hit_normal, &location);
         }
         if (effect_index != -1 && !projectile->flags.test(_projectile_collided_with_invalid_material_bit)) {
@@ -2699,7 +2699,7 @@ void projectile_detonate(long projectile_index, long object_index, bool force, f
             }
             real_vector3d hit_normal;
             unsigned char reporting_info = (unsigned char)_rotl(definition->damage_reporting_type, 2);
-            projectile_create_detonation_effect(projectile->definition_index, &origin, &forward, projectile_hit_normal_get(projectile_index, &hit_normal),
+            projectile_detonation_effect(projectile->definition_index, &origin, &forward, projectile_hit_normal_get(projectile_index, &hit_normal),
                 &damage_owner, reporting_info,
                 super_detonation, air_detonation, &location, override_vector);
         }

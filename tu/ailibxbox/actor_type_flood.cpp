@@ -105,7 +105,7 @@ extern "C" void actor_type_flood_handle_eject_parasite(long actor_index)
             float best_distance_squared = 25.0f;
             clump_actor_cursor cursor;
             actor_type_flood_swarm_iterator_new(&cursor);
-            swarm_datum *swarm = (swarm_datum *)clump_actor_cursor_next(&cursor);
+            swarm_datum *swarm = (swarm_datum *)clump_iterator_next(&cursor);
             if (swarm)
             {
                 real_point3d search_origin;
@@ -120,10 +120,10 @@ extern "C" void actor_type_flood_handle_eject_parasite(long actor_index)
                     best_index = cursor.index;
                     best_distance_squared = distance_squared;
                 }
-                } while ((swarm = (swarm_datum *)clump_actor_cursor_next(&cursor)) != 0);
+                } while ((swarm = (swarm_datum *)clump_iterator_next(&cursor)) != 0);
             }
         }
-        actor_new_child_from_object(actor->unit_index, best_index, effect, 1, 2, &origin);
+        actor_spawn_death_character(actor->unit_index, best_index, effect, 1, 2, &origin);
     }
 }
 
@@ -181,7 +181,7 @@ short combatform_berserk_control_get_impulse(long actor_index, c_behavior_state 
                 && prop->distance < combatform->berserk_distance
                 && prop_state_get(prop)->vehicle_index == -1)
             {
-                actor_set_berserk(actor_index, true, false);
+                actor_berserk(actor_index, true, false);
                 return -1;
             }
             if (actor->pathfinding_timeslice != 0)
@@ -194,7 +194,7 @@ short combatform_berserk_control_get_impulse(long actor_index, c_behavior_state 
                 {
                     if (actor->clump_index == -1 || (unsigned char)clump_can_berserk(actor->clump_index, actor_index, actor->target_prop_index) != 0)
                     {
-                        actor_set_berserk(actor_index, true, false);
+                        actor_berserk(actor_index, true, false);
                         return -1;
                     }
                 }

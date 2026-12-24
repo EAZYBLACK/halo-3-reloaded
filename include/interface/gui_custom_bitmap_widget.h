@@ -12,7 +12,7 @@ struct c_gui_custom_bitmap_widget;
 struct s_gui_start_menu_settings_screenshots;
 class c_gui_list_item_widget;
 
-extern "C" unsigned char gui_custom_bitmap_widget_load_bitmap_from_buffer(c_gui_custom_bitmap_widget *self,
+extern "C" unsigned char gui_custom_bitmap_widget_load_from_buffer(c_gui_custom_bitmap_widget *self,
     bool use_compressed_format, const char *buffer, long size, long aspect_index);
 extern "C" void start_menu_settings_update_preview_bitmap(s_gui_start_menu_settings_screenshots *screen,
     c_gui_list_widget *list, c_gui_custom_bitmap_widget *bitmap);
@@ -58,7 +58,7 @@ private:
     friend void start_menu_settings_update_preview_bitmap(s_gui_start_menu_settings_screenshots *screen,
         c_gui_list_widget *list, c_gui_custom_bitmap_widget *bitmap);
     friend void start_menu_settings_reset_item_bitmap(s_gui_start_menu_settings_screenshots *screen, c_gui_list_item_widget *list_item);
-    friend unsigned char gui_custom_bitmap_widget_load_bitmap_from_buffer(
+    friend unsigned char gui_custom_bitmap_widget_load_from_buffer(
         c_gui_custom_bitmap_widget *self, bool use_compressed_format, const char *buffer, long size, long aspect_index);
 };
 

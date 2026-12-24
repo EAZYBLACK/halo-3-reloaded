@@ -197,7 +197,7 @@ bool c_gui_campaign_insertion_datasource::get_text_value(long element_handle, lo
             }
             else
             {
-                if (text_group_get_string(m_string_list_tag_index, _campaign_select_level_string_insertion_point_locked, value))
+                if (string_list_get_interface_string(m_string_list_tag_index, _campaign_select_level_string_insertion_point_locked, value))
                 {
                     result = true;
                 }
@@ -211,7 +211,7 @@ bool c_gui_campaign_insertion_datasource::get_text_value(long element_handle, lo
             }
             else
             {
-                text_group_get_string(m_string_list_tag_index, _campaign_select_level_string_insertion_point_description_locked, value);
+                string_list_get_interface_string(m_string_list_tag_index, _campaign_select_level_string_insertion_point_description_locked, value);
                 result = true;
             }
             break;
@@ -316,7 +316,7 @@ bool c_gui_screen_campaign_select_level::handle_dialog_result(const c_dialog_res
     if (message->m_dialog_name == _campaign_select_level_string_campaign_changing_setting_will_delete_saved_game) {
         if (message->m_dialog_result == 0) {
             user_interface_networking_delete_squad_saved_games((e_controller_index)message->m_controller);
-            gui_screen_campaign_select_level_handle_selection(this, message->m_controller);
+            gui_screen_campaign_select_level_level_chosen_immediate(this, message->m_controller);
         }
         handled = true;
     }
@@ -334,8 +334,8 @@ static __forceinline void gui_screen_campaign_select_level_transition_out(c_gui_
     screen->transition_out_with_transition_type(transition_type, immediate ? _screen_transition_normal : _screen_transition_none);
 }
 
-// @address 0x4dc528 gui_screen_campaign_select_level_handle_selection
-extern "C" void gui_screen_campaign_select_level_handle_selection(c_gui_screen_campaign_select_level *screen, long controller_index)
+// @address 0x4dc528 gui_screen_campaign_select_level_level_chosen_immediate
+extern "C" void gui_screen_campaign_select_level_level_chosen_immediate(c_gui_screen_campaign_select_level *screen, long controller_index)
 {
     c_gui_data *data = 0;
     for (long element_index = 0; element_index < screen->m_datasource_count; element_index = element_index + 1)
@@ -426,14 +426,14 @@ bool c_gui_screen_campaign_select_level::handle_list_item_chosen(
             long campaign_id = selected->m_campaign_id;
             short count = insertions->update_insertions(campaign_id, selected->m_map_id);
             if (count > 0) {
-                if (gui_widget_get_parent_list_widget(list_item)->invoke_submenu(
+                if (gui_widget_get_parent_list(list_item)->invoke_submenu(
                         _campaign_select_level_string_insertion_point, _campaign_select_level_string_insertion_point, false)) {
                     c_gui_list_widget *insertion_list = static_cast<c_gui_list_widget *>(
                         get_child_widget(_gui_list_widget, _campaign_select_level_string_insertion_point));
                     this->transfer_focus_to_list(insertion_list, 0, false, false);
                 }
             } else {
-                gui_screen_campaign_select_level_handle_selection(this, message->m_controller);
+                gui_screen_campaign_select_level_level_chosen_immediate(this, message->m_controller);
             }
         }
     } else if (list_name == _campaign_select_level_string_insertion_point) {
@@ -453,7 +453,7 @@ bool c_gui_screen_campaign_select_level::handle_list_item_chosen(
                 }
             }
         } else {
-            gui_screen_campaign_select_level_handle_selection(this, message->m_controller);
+            gui_screen_campaign_select_level_level_chosen_immediate(this, message->m_controller);
         }
         handled = true;
     }
@@ -525,7 +525,7 @@ void c_gui_screen_campaign_select_level::update(unsigned long milliseconds)
     }
     if (profile != 0)
     {
-        for (c_gui_widget *item = gui_widget_find_child_by_name((c_gui_widget *)levels, 5); item != 0; item = gui_widget_get_next_list_item(item, false))
+        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type((c_gui_widget *)levels, 5); item != 0; item = gui_widget_get_next_list_item_widget(item, false))
         {
             bool enabled = false;
             unsigned long handle = (unsigned long)item->get_element_handle();
@@ -544,8 +544,8 @@ void c_gui_screen_campaign_select_level::update(unsigned long milliseconds)
             short level = (short)(levels)->get_focused_element_handle();
             if (level >= 0 && level < 32)
             {
-                for (c_gui_widget *item = gui_widget_find_child_by_name((c_gui_widget *)insertions, 5); item != 0;
-                    item = gui_widget_get_next_list_item(item, false))
+                for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type((c_gui_widget *)insertions, 5); item != 0;
+                    item = gui_widget_get_next_list_item_widget(item, false))
                 {
                     unsigned long handle = (unsigned long)item->get_element_handle();
                     if (handle <= 3)

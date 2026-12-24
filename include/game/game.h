@@ -36,8 +36,8 @@ void game_tick();
 class c_bitstream;
 
 extern "C" bool game_is_map_active(void);
-extern "C" void game_options_initialize_default(game_options *options);
-extern "C" void game_options_validate_variants(game_options *options);
+extern "C" void game_options_new(game_options *options);
+extern "C" void game_options_validate(game_options *options);
 extern "C" void game_options_encode(c_bitstream *packet, const game_options *options);
 extern "C" bool game_campaign_has_multiple_players(void);
 extern "C" bool game_is_film_playback_active();
@@ -46,7 +46,7 @@ extern "C" float game_time_get_holiday(void);
 extern "C" void game_saved_film_start_timer(void);
 extern "C" void game_saved_film_reset_playback_speed(void);
 extern "C" void game_record_campaign_completion(void);
-extern "C" void game_update_ticks(long count, float *output);
+extern "C" void game_update(long count, float *output);
 
 struct simulation_update;
 

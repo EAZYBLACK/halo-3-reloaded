@@ -112,8 +112,8 @@ void (*g_game_state_unlock_procs[3])(long) =
 #endif
 // @address 0x1a2178 ?unlock_resources_and_resume_render_thread@@YAXK@Z
 
-// @address 0x1e66e8 game_state_unlock_and_resume_render_thread
-extern "C" void game_state_unlock_and_resume_render_thread(long arg)
+// @address 0x1e66e8 game_state_call_after_save_procs
+extern "C" void game_state_call_after_save_procs(long arg)
 {
     _InterlockedExchange(&g_game_state_lock.value, 0);
     long token = ::tag_resources_lock_game();

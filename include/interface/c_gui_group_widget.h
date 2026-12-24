@@ -40,7 +40,7 @@ struct s_runtime_group_widget_definition : s_runtime_core_widget_definition {
     s_tag_block text_widgets;                              // s_text_widget_block
     s_tag_block bitmap_widgets;                            // s_bitmap_widget_block
     s_tag_block model_widgets;                             // s_model_widget_block
-    long string_list_index;                                // use: text_group_get_string's tag index, -1 when none
+    long string_list_index;                                // use: string_list_get_interface_string's tag index, -1 when none
 
     s_runtime_group_widget_definition();
 };

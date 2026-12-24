@@ -131,7 +131,7 @@ void c_fullscreen_view::setup_camera(const s_observer_result *observer)
     real_rectangle2d viewport_bounds;
     memset(&this->rasterizer_camera, 0, sizeof(render_camera));
     ::render_view_compute_fullscreen_bounds(&this->rasterizer_camera);
-    render_view_initialize_camera(&this->rasterizer_camera, 0);
+    render_camera_build(&this->rasterizer_camera, 0);
     render_camera_build_viewport_frustum_bounds(&this->rasterizer_camera, &viewport_bounds);
     render_camera_build_projection(&this->rasterizer_camera, &viewport_bounds, &this->rasterizer_projection, 0.0f);
     memcpy(&this->render_camera_state, &this->rasterizer_camera, sizeof(render_camera));
@@ -282,7 +282,7 @@ void c_ui_view::render()
         window_bounds.x1 = 640;
         window_bounds.y1 = 480;
     }
-    user_interface_render_windows(-1, -1, 4, &window_bounds, m_render_target, m_is_screenshot);
+    user_interface_render(-1, -1, 4, &window_bounds, m_render_target, m_is_screenshot);
 }
 
 // @address 0x464cf0 render_view_reset_camera_fx
@@ -337,13 +337,13 @@ static __forceinline void render_view_set_viewport_and_scissor(rectangle2d viewp
     c_rasterizer::set_scissor_rect(&scissor);
     g_rasterizer_last_rectangles.scissor = scissor;
 }
-// @address 0x19f560 render_view_initialize_surface
-extern "C" void render_view_initialize_surface(c_ui_view *view, long, long surface)
+// @address 0x19f560 ui_view_setup_camera
+extern "C" void ui_view_setup_camera(c_ui_view *view, long, long surface)
 {
     render_camera *camera = &view->rasterizer_camera;
     view->m_render_target = surface;
     render_view_compute_fullscreen_bounds(camera);
-    render_view_initialize_camera(camera, 0);
+    render_camera_build(camera, 0);
     g_antialiasing_mode = 0;
     render_view_set_viewport_and_scissor(view->rasterizer_camera.render_pixel_bounds, view->rasterizer_camera.render_pixel_bounds);
     if (c_rasterizer::get_render_target(0) != view->m_render_target) {
@@ -374,8 +374,8 @@ static __forceinline void render_view_get_z_planes(float *near_plane, float *far
     *far_plane = render_view_read_z_plane(&g_render_far_plane);
 }
 
-// @address 0x158808 render_view_initialize_camera
-extern "C" void render_view_initialize_camera(render_camera *camera, const s_observer_result *observer)
+// @address 0x158808 render_camera_build
+extern "C" void render_camera_build(render_camera *camera, const s_observer_result *observer)
 {
     if (observer)
     {

@@ -14,7 +14,7 @@
 // @address 0xf00d0 ?note_all_future_and_past_events@c_animation_channel@@AAAXJ@Z
 // @address 0xf2270 animation_channel_compute_base_weight
 // @address 0x10e038 animation_channel_get_blended_animation_data
-// @address 0x312e00 animation_channel_get_pill_offset
+// @address 0x312e00 animation_data_get_pill_offset_for_frame
 // @address 0xfd950 ?set_frame_position@c_animation_channel@@QAAXM@Z
 // @address 0xf0840 ?get_playback_ratio_from_frame_position@c_model_animation@@QBAMM@Z
 // @address 0xfd8e8 ?get_frame_position_from_playback_ratio@c_model_animation@@QBAMM@Z
@@ -258,7 +258,7 @@ bool c_animation_channel::get_pill_offset_data_for_frame(float frame, real_point
                     animation_data.m_sizes->contains_pill_offset_data()))
                 break;
             long frame_index = (long)frame;
-            animation_channel_get_pill_offset(&animation_data, frame_index, position, delta);
+            animation_data_get_pill_offset_for_frame(&animation_data, frame_index, position, delta);
         }
         result = true;
         {
@@ -290,7 +290,7 @@ bool c_animation_channel::get_pill_offset_data_for_frame(float frame, real_point
                 {
                     real_point3d blended_position;
                     real_vector3d blended_delta;
-                    animation_channel_get_pill_offset(&blended_data, blended_frame_index, &blended_position, &blended_delta);
+                    animation_data_get_pill_offset_for_frame(&blended_data, blended_frame_index, &blended_position, &blended_delta);
                     animation_channel16_scale_vector3d(&blended_delta, weight, &blended_delta);
                     animation_channel16_add_vectors3d(delta, &blended_delta, delta);
                     animation_channel16_scale_point3d(&blended_position, weight, &blended_position);
@@ -568,7 +568,7 @@ extern "C" bool animation_channel_get_blended_animation_data(const c_animation_c
 }
 
 extern "C" {
-extern "C" void animation_channel_get_pill_offset(const c_animation_data *animation,long frame,real_point3d *position,real_vector3d *delta)
+extern "C" void animation_data_get_pill_offset_for_frame(const c_animation_data *animation,long frame,real_point3d *position,real_vector3d *delta)
 {
  *position=k_real_math_origin3d;
  memcpy(delta,&k_real_math_origin3d,sizeof(*delta));
@@ -1131,7 +1131,7 @@ bool c_animation_channel::update_to_frame_position(
                             float loop_frame = (float)primary_animation->get_loop_frame_index();
                             if (!playback_flags.test(_animation_playback_no_random_variation_on_loop) && loop_frame == 0.0f)
                             {
-                                animation_channel_set_animation_id(this, animation_manager_resolve_animation_id(manager,
+                                animation_channel_set_animation_id(this, animation_manager_choose_random_variation(manager,
                                     get_animation_id()));
                                 m_frame_position = 0.0f;
                                 m_frame_ratio = 0.0f;

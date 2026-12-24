@@ -122,7 +122,7 @@ long lights_distant_lighting_at_point_new(long flags, long object_index, long ig
             point_from_line3d(point, &offsets[vector_index], 1.0f, &sample_point);
 
         s_geometry_sample geometry_sample;
-        e_geometry_sample_result sample_result = geometry_sampling_sample_point_lighting(
+        e_geometry_sample_result sample_result = geometry_sampler_sample(
             sample_point, vectors[vector_index], false, ignore_object_index, true, true, geometry_sample);
         if (sample_result == _geometry_sample_result_sampled)
         {

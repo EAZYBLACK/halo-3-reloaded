@@ -14,7 +14,7 @@ extern "C" long g_current_light_gel_index;
 
 #include "math/real_math_types.h"
 
-extern "C" void render_lights_set_single_light(c_lights_view *state, real_point3d position, real_rgb_color color, float intensity,
+extern "C" void lights_view_submit_single_expensive_light(c_lights_view *state, real_point3d position, real_rgb_color color, float intensity,
     float radius, real_vector3d direction, float angle, float exponent, float diffuse);
 
 extern "C" {

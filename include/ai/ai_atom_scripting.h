@@ -15,7 +15,7 @@ void cs_face_object(long actor_index, long script_index, bool facing, long targe
 void cs_face_player(long actor_index, long script_index, bool facing);
 void cs_shoot_at_target2(long actor_index, long script_index, bool shooting, long target_index);
 void cs_shoot_at_point(long actor_index, long script_index, bool shooting, long target_index);
-extern "C" void cs_custom_animation_point(long actor_index, long command_index, bool active, long point_ref, short animation_index);
+extern "C" void cs_action(long actor_index, long command_index, bool active, long point_ref, short animation_index);
 void cs_vehicle_speed_instantaneous(long actor_index, long script_index, float speed);
 void cs_posture_exit(long actor_index, long script_index);
 void cs_teleport(long actor_index, long script_index, long from_point_ref, long facing_point_ref);
@@ -30,7 +30,7 @@ float ai_scripting_play_sound_internal(long actor_index, long script_index, bool
 	long sound_index, long playback_label, float duration_scale, float sound_scale);
 void cs_posture_set(long actor_index, long script_index, long posture, bool enter);
 extern "C" void cs_pause(long actor_index, bool active, float seconds);
-extern "C" void cs_face_point(long actor_index, long script_index, bool facing, long target_index);
+extern "C" void cs_face(long actor_index, long script_index, bool facing, long target_index);
 extern "C" void cs_custom_animation_player(long actor_index, long command_index, bool active, short animation_index);
 long cs_find_player_unit(long actor_index);
 extern "C" bool cs_running_atom_internal(long ai_index, short atom_mask);

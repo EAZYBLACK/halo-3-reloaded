@@ -539,8 +539,8 @@ extern "C" long chud_find_slot_containing_point(s_noisemaker_zone *slots, const 
     return index;
 }
 
-// @address 0x144dd8 chud_get_layout_entry
-extern "C" chud_table_entry *chud_get_layout_entry(long id, long flag_index)
+// @address 0x144dd8 chud_compute_curvature_info
+extern "C" chud_table_entry *chud_compute_curvature_info(long id, long flag_index)
 {
     chud_table_row *row = &chud_globals->rows[chud_get_user_skin_index(id)];
     long index = 0;
@@ -1048,8 +1048,8 @@ extern "C" void chud_draw_composite(int width, int height)
 
 // 0x472580
 
-// @address 0x4895d0 chud_post_grenade_pickup
-extern "C" void chud_post_grenade_pickup(long user_index, long grenade_index)
+// @address 0x4895d0 chud_picked_up_grenade
+extern "C" void chud_picked_up_grenade(long user_index, long grenade_index)
 {
     if (user_index >= 0 && user_index < 4 && !game_is_playback()) {
         c_chud_impulse_manager::get(user_index)->picked_up_grenade(grenade_index);
@@ -1059,7 +1059,7 @@ extern "C" void chud_post_grenade_pickup(long user_index, long grenade_index)
 // 0x472720
 
 
-// @address 0x489858 chud_set_texture_cam_enabled
+// @address 0x489858 chud_texture_cam_set
 
 // 0x472968
 // @address 0x4898e0 ?chud_get_widget_collection_and_definition@@YAXJJJPAPAUs_chud_widget_collection@@PAPAUs_chud_widget_base@@PA_N@Z
@@ -2114,7 +2114,7 @@ void chud_dispose_from_old_map(void)
     g_chud_cinematic_state->index = -1;
 }
 
-extern "C" void chud_set_texture_cam_enabled(bool value)
+extern "C" void chud_texture_cam_set(bool value)
 {
     for (long user_index = inl_players_first_active_user(); user_index != -1; user_index = players_next_active_user(user_index)) {
         c_chud_manager::x_persistent_user_data[user_index].m_flags[0] = value;
@@ -2148,8 +2148,8 @@ extern "C" void chud_set_cutscene_title(const wchar_t *text, float seconds)
     }
 }
 
-// @address 0x4894f8 chud_post_ammo_pickup
-extern "C" void chud_post_ammo_pickup(long user_index, long definition_index, short count)
+// @address 0x4894f8 chud_picked_up_ammunition
+extern "C" void chud_picked_up_ammunition(long user_index, long definition_index, short count)
 {
     if (user_index >= 0 && user_index < 4 && !game_is_playback()) {
         chud_ammo_impulses *ammo = &c_chud_manager::x_persistent_user_data[user_index].m_impulse_manager.ammo;
@@ -2333,7 +2333,7 @@ void c_chud_persistent_user_data::update(long user_index, float dt)
             }
             else
             {
-                if (!game_time_is_paused())
+                if (!game_time_get_paused())
                     widget->state_time += (short)((32767 - widget->state_time) > elapsed_msec ? elapsed_msec : (32767 - widget->state_time));
                 if (collection && widget_definition)
                 {
@@ -2734,14 +2734,14 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
     {
         wchar_t count_text[128];
         usnzprintf(count_text, 128, L"%d", update_data->hud_state.friendly_score);
-        float width = chud_draw_get_string_width(6, count_text);
+        float width = chud_get_string_width(6, count_text);
         display->scoreboard_scores_max_width = (long)maximum((float)display->scoreboard_scores_max_width, width);
     }
     if (update_data->hud_state.enemy_score_available)
     {
         wchar_t count_text[128];
         usnzprintf(count_text, 128, L"%d", update_data->hud_state.enemy_score);
-        float width = chud_draw_get_string_width(6, count_text);
+        float width = chud_get_string_width(6, count_text);
         display->scoreboard_scores_max_width = (long)maximum((float)display->scoreboard_scores_max_width, width);
     }
 
@@ -3374,7 +3374,7 @@ extern "C" void chud_post_damage_flash(s_noisemaker_zone *flashes, long user_ind
     s_damage_flash_elapsed_ticks elapsed_ticks = elapsed.value;
     unsigned long seed = (elapsed_ticks.value << 4) ^ flash->datum_index;
     long random = chud_random_value(&seed);
-    if (!game_time_is_paused() && (random & 4) && ((random & 0x10) || (random & 0x40)) && (random & 0x100) && (random & 0x200) &&
+    if (!game_time_get_paused() && (random & 4) && ((random & 0x10) || (random & 0x40)) && (random & 0x100) && (random & 0x200) &&
         (random & 0x800) && user_index != -1)
     {
         long unit_index = player_mapping_globals->output_user_unit_mapping[user_index];
@@ -3880,7 +3880,7 @@ extern "C" void chud_draw_text_widgets(long user_index)
         return;
 
     float scale = c_chud_manager::x_persistent_user_data[user_index].m_cinematic_fade.get_fade();
-    if (!chud_initialize_draw_state(user_index, chud_scaled_fade(user_index, scale), 1, 0))
+    if (!chud_draw_begin(user_index, chud_scaled_fade(user_index, scale), 1, 0))
         return;
 
     c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)58);
@@ -3943,7 +3943,7 @@ extern "C" void chud_draw_curved_hud(int user_index)
     if (chud_can_draw_for_user(user_index) != 0
         && chud_globals != 0
         && (unsigned int)user_index <= 3
-        && chud_initialize_draw_state(user_index, 1.0f, 0, 1) != 0)
+        && chud_draw_begin(user_index, 1.0f, 0, 1) != 0)
     {
         c_chud_persistent_user_data *persistent = c_chud_manager::x_persistent_user_data + user_index;
         long index = persistent->m_display_state.widget_list_heads[1];
@@ -4490,7 +4490,7 @@ extern "C" bool chud_draw_damage_indicators(long user_index)
         if (i == NUMBEROF(user.m_directional_damage.instances))
             return false;
         float base_scale = user.m_cinematic_fade.get_fade();
-        if (chud_initialize_draw_state((int)user_index, chud_scaled_fade(user_index, base_scale), 0, 0) != 0)
+        if (chud_draw_begin((int)user_index, chud_scaled_fade(user_index, base_scale), 0, 0) != 0)
         {
             c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)0);
             c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)25);
@@ -4516,7 +4516,7 @@ void chud_draw_screen(long user_index)
     {
         float fade_scale = c_chud_manager::x_persistent_user_data[user_index].m_cinematic_fade.get_fade();
         float fade = chud_get_scoreboard_fade(user_index) * chud_get_cinematic_fade() * fade_scale;
-        if (chud_initialize_draw_state(user_index, fade, 1, 0) != 0)
+        if (chud_draw_begin(user_index, fade, 1, 0) != 0)
         {
             long widget_index = c_chud_manager::x_persistent_user_data[user_index].m_display_state.widget_list_heads[0];
             if (widget_index != -1)
@@ -4537,13 +4537,13 @@ void chud_draw_screen(long user_index)
             if (players_globals->reading_terminal != 0)
                 draw_widgets = false;
             if (draw_widgets)
-                chud_draw_navpoints(&c_chud_manager::x_persistent_user_data[user_index].m_navpoint_manager, user_index);
+                chud_navpoint_manager_draw(&c_chud_manager::x_persistent_user_data[user_index].m_navpoint_manager, user_index);
             c_chud_manager::x_persistent_user_data[user_index].m_messaging_manager.draw(user_index);
             c_chud_manager::x_persistent_user_data[user_index].m_display_state.cortana_effect.render_debug(user_index);
         }
     }
     if (g_chud_cinematic_state->index != -1 && chud_globals != 0 && (unsigned int)user_index <= 3
-        && chud_initialize_draw_state(user_index, real_constant_pool_one(), 1, 0) != 0 && g_chud_cinematic_state->index != -1)
+        && chud_draw_begin(user_index, real_constant_pool_one(), 1, 0) != 0 && g_chud_cinematic_state->index != -1)
     {
         chud_set_cinematic_shader_constants();
         c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)67);
@@ -4568,7 +4568,7 @@ extern "C" void chud_cortana_effect_render(c_chud_cortana_effect *effect, long u
         tracker->m_active = true;
         const real_point3d *position = &effect->m_effect_origin;
         tracker->m_position = *position;
-        chud_point_tracker_update_screen_position(tracker, 0.0f);
+        chud_point_tracker_prepare_for_draw(tracker, 0.0f);
         screen_position = effect->m_tracker.m_position_screenspace;
         curved_hud.inverse_transform(&screen_position, &x, &y);
         effect->set_constants(effect->m_effect_blend, x, y);
@@ -4633,8 +4633,8 @@ static __forceinline void chud_draw_scale_bounds(
         reference->y1 * ((real)bounds->y0 / (real)fullscreen_bounds->y1),
         reference->y1 * ((real)bounds->y1 / (real)fullscreen_bounds->y1));
 }
-// @address 0x176668 chud_initialize_draw_state
-extern "C" unsigned char chud_initialize_draw_state(long user_index, float global_hud_alpha, bool draw_cortana_effect, bool curved_hud)
+// @address 0x176668 chud_draw_begin
+extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha, bool draw_cortana_effect, bool curved_hud)
 {
     if (!chud_globals)
         return false;
@@ -4650,7 +4650,7 @@ extern "C" unsigned char chud_initialize_draw_state(long user_index, float globa
     g_chud_draw_globals.user_index = user_index;
     g_chud_draw_globals.skin_index = chud_get_user_skin_index(user_index);
     g_chud_draw_globals.resolution = persistent_user_data->resolution;
-    g_chud_draw_globals.curvature_info = chud_get_layout_entry(user_index, g_chud_draw_globals.resolution);
+    g_chud_draw_globals.curvature_info = chud_compute_curvature_info(user_index, g_chud_draw_globals.resolution);
     g_chud_draw_globals.origin = g_chud_draw_globals.curvature_info->origin;
     g_chud_draw_globals.pixel_bounds = rasterizer_camera->window_title_safe_pixel_bounds;
 
@@ -4821,7 +4821,7 @@ extern "C" unsigned char chud_initialize_draw_state(long user_index, float globa
         c_chud_point_tracker *point_tracker = &persistent_user_data->lockable_target_tracker;
         point_tracker->m_active = true;
         point_tracker->m_position = persistent_user_data->lockable_target_point;
-        chud_point_tracker_update_screen_position(point_tracker, 1.0f);
+        chud_point_tracker_prepare_for_draw(point_tracker, 1.0f);
     }
     if (skin->curvature_vertex_bitmap.index != -1)
     {

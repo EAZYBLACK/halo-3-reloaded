@@ -47,6 +47,6 @@ public:
 };
 
 #include "math/real_math_types.h"
-extern "C" unsigned char lighting_interface_get_visible_sky_lighting(long *dst0, long *dst1, long *dst2, real_vector3d *dir, real_rgb_color *intensity);
+extern "C" unsigned char lighting_interface_get_default_sky_lightprobe(long *dst0, long *dst1, long *dst2, real_vector3d *dir, real_rgb_color *intensity);
 
 #endif // RENDER_LIGHTING_INTERFACE_H

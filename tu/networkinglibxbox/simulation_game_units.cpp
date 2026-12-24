@@ -1599,7 +1599,7 @@ bool c_simulation_unit_melee_clang_event_definition::apply_game_event(long refer
     bool result = false;
     long definition_index = event_data->definition_index;
     if (tag_try_and_get_unsafe('effe', definition_index)) {
-        effect_new_unattached_from_point(definition_index, &event_data->position, &event_data->forward, global_up3d, 1, 1, NULL, NULL);
+        effect_new_from_point_vector(definition_index, &event_data->position, &event_data->forward, global_up3d, 1, 1, NULL, NULL);
         result = true;
     }
     return result;
@@ -1953,8 +1953,8 @@ bool c_simulation_unit_pickup_event_definition::apply_game_event(long reference_
                     while (player_iterate_output_users(&iterator)) simulation_game_units_item_message(&iterator, event->definition_index);
                     break;
                 case 2:
-                    while (player_iterate_output_users(&iterator)) chud_post_grenade_pickup(iterator.output_user_index, event->definition_index);
-                    projectile_play_pickup_sound(unit->unit.player_index, event->definition_index);
+                    while (player_iterate_output_users(&iterator)) chud_picked_up_grenade(iterator.output_user_index, event->definition_index);
+                    equipment_definition_handle_pickup(unit->unit.player_index, event->definition_index);
                     break;
                 case 1: {
                     const struct weapon_definition *definition =
@@ -1962,13 +1962,13 @@ bool c_simulation_unit_pickup_event_definition::apply_game_event(long reference_
                     if ((1 << definition->item.object.type) & 4) {
                         if (definition->pickup_sound != -1 && player_get_first_output_user(player) != -1)
                             unspatialized_impulse_sound_new(definition->pickup_sound, 1.0f);
-                    } else projectile_play_pickup_sound(player, event->definition_index);
-                    while (player_iterate_output_users(&iterator)) chud_post_ammo_pickup(iterator.output_user_index, event->definition_index, event->count);
+                    } else equipment_definition_handle_pickup(player, event->definition_index);
+                    while (player_iterate_output_users(&iterator)) chud_picked_up_ammunition(iterator.output_user_index, event->definition_index, event->count);
                     break;
                 }
                 case 3:
                     while (player_iterate_output_users(&iterator)) simulation_game_units_item_message(&iterator, event->definition_index);
-                    projectile_play_pickup_sound(unit->unit.player_index, event->definition_index);
+                    equipment_definition_handle_pickup(unit->unit.player_index, event->definition_index);
                     break;
                 case 4:
                     teleporter_send_blocked_event(player);
@@ -2283,7 +2283,7 @@ bool c_simulation_unit_melee_damage_event_definition::apply_game_event(long refe
     long variant_index = event_data->instanced_geometry_instance_index;
     long set_index = event_data->surface_index;
     long breakable_surface_b = event_data->breakable_surface_index;
-    if (breakable_surface_b != -1 && breakable_surface_is_valid_set(bsp_index, variant_index, breakable_surface_a, breakable_surface_b, set_index) == 0) {
+    if (breakable_surface_b != -1 && breakable_surface_valid(bsp_index, variant_index, breakable_surface_a, breakable_surface_b, set_index) == 0) {
         breakable_surface_b = -1;
         breakable_surface_a = -1;
         variant_index = -1;

@@ -749,7 +749,7 @@ const c_model_animation *weapon_get_deterministic_first_person_animation(long we
                         long dual_wield_unit_index = weapon->item.inventory_unit_index;
                         if (dual_wield_unit_index != -1 && first_person_weapons_unit_is_dual_wielding(dual_wield_unit_index))
                             weapon_class = _string_id_dual;
-                        result = animation_manager_get_auxilary_animation(&manager, weapon_class, _string_id_current, animation);
+                        result = animation_manager_find_impulse_or_state_animation(&manager, weapon_class, _string_id_current, animation);
                     }
                 }
             }
@@ -1226,7 +1226,7 @@ extern "C" bool first_person_weapon_update_custom_animation(unsigned long user_i
                         if (!finished && !manager->state_channel_finished())
                             playing = true;
                     }
-                    animation_manager_update_interpolator(manager);
+                    animation_manager_update_interpolators(manager);
                     first_person_weapon_build_node_matrices(user_index, 0);
                 }
                 if (!playing) {
@@ -1544,7 +1544,7 @@ extern "C" void first_person_weapon_apply_weapon_ik(long user_index, render_firs
                                                 &weapon_marker_matrix, &weapon_marker->translation, &weapon_marker->rotation);
                                             matrix4x3_compute_product(&weapon_model->nodes[weapon_marker->node_index],
                                                          &weapon_marker_matrix, &weapon_marker_matrix);
-                                            biped_apply_inverse_kinematics(unit_render_model, unit_marker->node_index,
+                                            render_model_apply_two_bone_ik(unit_render_model, unit_marker->node_index,
                                                          &unit_marker_matrix, &weapon_marker_matrix,
                                                          blend, unit_render->nodes.count, unit_model->nodes);
                                         }

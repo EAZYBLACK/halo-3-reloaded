@@ -41,7 +41,7 @@ void actor_initiate_combat(long actor_index);
 bool actor_set_active_camo(long actor_index, bool camo);
 void actor_set_covered(long actor_index, bool covered);
 extern "C" void actor_initialize_weapon_ammo(long character_index, long weapon_index);
-extern "C" void actor_handle_deleted_object_directions(long actor_index, long object_index);
+extern "C" void actor_looking_flush_deleted_object(long actor_index, long object_index);
 bool actor_get_active_camo_state(long actor_index);
 bool actor_runtime_within_structure_bsp(long player_index);
 short actor_get_standing(long player_index);
@@ -84,7 +84,7 @@ void actor_update(long actor_index);
 void actor_estimate_position(long object_index, short ticks, const real_point3d *origin, const real_vector3d *vector1,
     const real_vector3d *vector2, const real_vector3d *vector3, real_point3d *result);
 bool actor_attacking_target(long actor_index, real_vector3d *attack_vector);
-extern "C" long actor_new_child_from_object(long object_index, long swarm_index, long character_index,
+extern "C" long actor_spawn_death_character(long object_index, long swarm_index, long character_index,
     unsigned short initial_state, short movement_mode, real_point3d *origin);
 
 // Data defined in tu/ailibxbox/actors.cpp that other units use.

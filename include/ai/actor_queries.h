@@ -6,7 +6,7 @@ union real_vector3d;
 struct actor_iterator;
 struct actor_datum;
 
-extern "C" bool giant_is_animation_state_current(long giant_index);
+extern "C" bool giant_waiting_to_buckle_or_buckling(long giant_index);
 extern "C" bool actor_can_fire_while_moving(long actor_index);
 extern "C" bool actor_is_blind(long unit_index);
 extern "C" unsigned char actor_is_deaf(long actor_index);

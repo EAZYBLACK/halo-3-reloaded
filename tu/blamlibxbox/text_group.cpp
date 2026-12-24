@@ -5,7 +5,7 @@
 // @address 0x1cf698 multilingual_unicode_string_list_test_string
 // @address 0x1cf7a0 string_list_get_normal_string
 // @address 0x1cf7f0 string_list_get_normal_string_by_language
-// @address 0x1cf8c8 text_group_get_string
+// @address 0x1cf8c8 string_list_get_interface_string
 // @address 0x1cf918 string_list_get_interface_string_by_language
 // @address 0x1cf9f0 string_list_get_string
 // @address 0x1cfcc8 ?set@?$c_static_wchar_string@$0BAA@@@QAAXPB_W@Z
@@ -148,7 +148,7 @@ bool string_list_get_normal_string_by_language(long tag_index, long string_id, l
     return result;
 }
 
-bool text_group_get_string(long tag_index, long string_id, c_static_wchar_string<1024> *string)
+bool string_list_get_interface_string(long tag_index, long string_id, c_static_wchar_string<1024> *string)
 {
     return string_list_get_interface_string_by_language(tag_index, string_id, get_current_language(), string);
 }

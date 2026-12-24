@@ -8,7 +8,7 @@
 class c_network_session;
 struct s_game_matchmaking_options;
 
-extern "C" bool life_cycle_in_game_initialize_options_from_session(c_network_session *session, s_game_matchmaking_options *matchmaking_options);
+extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_session *session, s_game_matchmaking_options *matchmaking_options);
 
 struct life_cycle_in_game_handler_flags {
     life_cycle_in_game_handler_flags() : bits(0) {}

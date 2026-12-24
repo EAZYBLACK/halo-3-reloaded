@@ -145,8 +145,8 @@ extern "C" void rectangle2d_scale_around_origin(rectangle2d *bounds, const real_
     bounds->y1 = (short)((float)bounds->y1 * scale->y);
 }
 
-// @address 0x167118 render_camera_compute_projected_diameter
-float render_camera_compute_projected_diameter(const render_projection *projection, const real_point3d *center, float radius)
+// @address 0x167118 render_projection_sphere_diameter_in_pixels
+float render_projection_sphere_diameter_in_pixels(const render_projection *projection, const real_point3d *center, float radius)
 {
     float depth = projection->world_to_view.forward.k * center->x +
         (projection->world_to_view.up.k * center->z + projection->world_to_view.left.k * center->y) +
@@ -317,7 +317,7 @@ extern "C" void render_camera_build_projection(const render_camera *camera, cons
     float near_clip = camera->z_near;
     float far_clip = camera->z_far;
     render_camera_projection parameters;
-    render_camera_compute_projection_parameters(camera, bounds, &parameters, depth);
+    render_camera_build_view_parameters(camera, bounds, &parameters, depth);
     real_vector3d backward;
     real_vector3d left;
     real_vector3d up;
@@ -377,8 +377,8 @@ extern "C" void render_camera_build_projection(const render_camera *camera, cons
     projection->projection_matrix[2][3] = -1.0f;
     projection->projection_matrix[3][2] = plane.d;
 }
-// @address 0x159068 render_camera_compute_projection_parameters
-extern "C" void render_camera_compute_projection_parameters(
+// @address 0x159068 render_camera_build_view_parameters
+extern "C" void render_camera_build_view_parameters(
     // match: 0x159068: __restrict on projection keeps camera bounds loads above projection stores (frame 0xC0->0xB0 + reorder without it)
     const render_camera *camera, const real_rectangle2d *bounds, render_camera_projection *__restrict projection, float aspect_override)
 {
@@ -491,8 +491,8 @@ static __forceinline void render_cameras_first_person_copy_model(long object_ind
     memcpy(model->nodes, nodes, node_count * sizeof(real_matrix4x3));
 }
 
-// @address 0x163530 render_camera_build_first_person_models
-extern "C" long render_camera_build_first_person_models(long user_index, long object_index, long maximum_model_count, render_first_person_model *models)
+// @address 0x163530 first_person_weapon_build_models
+extern "C" long first_person_weapon_build_models(long user_index, long object_index, long maximum_model_count, render_first_person_model *models)
 {
     maximum_model_count = 4;
     s_first_person_weapon_user_data *first_person = render_cameras_first_person_get(user_index);

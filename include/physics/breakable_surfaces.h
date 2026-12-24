@@ -32,7 +32,7 @@ void __tls_set_g_breakable_surface_globals_allocator(void *value);
 extern "C" void breakable_surfaces_dispose(void);
 extern "C" void breakable_surfaces_initialize_for_new_map(void);
 extern "C" void breakable_surfaces_dispose_from_old_map(void);
-extern "C" unsigned char breakable_surface_is_valid_set(long slot_index, long variant_index, long surface_a, long surface_b, long set_index);
+extern "C" unsigned char breakable_surface_valid(long slot_index, long variant_index, long surface_a, long surface_b, long set_index);
 extern "C" void breakable_surface_mark_broken(long slot_index, long variant_index, long set_index, long surface_index, long unused);
 extern "C" void breakable_surfaces_dispose_from_old_structure_bsp(unsigned long structure_bsp_mask);
 extern "C" unsigned char breakable_surfaces_is_shortest_edge(collision_bsp *bsp, long surface_index, long edge_index);

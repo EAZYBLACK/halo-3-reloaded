@@ -16,7 +16,7 @@
 #include "memory/tls_globals.h"
 #include "physics/havok_monitor_storage.h"
 // @address 0x76b940 g_havok_monitor_globals
-// @address 0x115b70 havok_collision_filter_test_phantom_collision
+// @address 0x115b70 group_filter_is_disabled_shape_vs_phantom_collision
 // @address 0x273c70 ?havok_initialize_collision_filter@@YAPAVphys_group_filter@@XZ
 // @address 0x270378 ?havok_group_soft_surface_sink_class_get@@YA?AW4e_soft_surface_sink_class@@W4e_havok_group@@@Z
 // @address 0x273878 ?allows_collision@c_group_filter@@UBA?AVphys_bool@@ABUphys_ray_input@@ABVphys_shape@@ABVphys_shape_container@@I@Z
@@ -290,7 +290,7 @@ phys_bool c_group_filter::allows_collision(
                   key_b)
           && !is_primitive_collision(body_a, body_b, container_b, key_b, &is_collision_enabled))
     {
-        if (havok_collision_filter_test_phantom_collision(collidable_a, collidable_b, &body_a, &body_b, &container_b, key_b))
+        if (group_filter_is_disabled_shape_vs_phantom_collision(collidable_a, collidable_b, &body_a, &body_b, &container_b, key_b))
         {
             is_collision_enabled = false;
         }
@@ -319,7 +319,7 @@ extern "C" bool group_filter_is_phantom_shape_versus_environment_collision(const
     return result;
 }
 
-extern "C" bool havok_collision_filter_test_phantom_collision(const phys_collider *a, const phys_collider *b,
+extern "C" bool group_filter_is_disabled_shape_vs_phantom_collision(const phys_collider *a, const phys_collider *b,
     const phys_collision_proxy *body_a, const phys_collision_proxy *body_b,
     const phys_shape_container *container, unsigned long key)
 {

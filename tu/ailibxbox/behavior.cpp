@@ -1176,9 +1176,9 @@ static __forceinline short difficulty_level_from_globals()
         difficulty = 1;
     return (short)difficulty;
 }
-// @address 0x12d0c8 actor_get_weapon_range
-// @address 0xd38a0 self_preservation_get_impulse
-extern "C" short self_preservation_get_impulse(long actor_index, c_behavior_state *state)
+// @address 0x12d0c8 combat_range_get_actor_weapon_bounds
+// @address 0xd38a0 unassailable_enemy_self_preservation_get_impulse
+extern "C" short unassailable_enemy_self_preservation_get_impulse(long actor_index, c_behavior_state *state)
 {
     short result = -1;
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
@@ -1190,7 +1190,7 @@ extern "C" short self_preservation_get_impulse(long actor_index, c_behavior_stat
                 prop_view *view = &prop->tracking_view;
                 if (view) {
                     float distance = 0.0f;
-                    actor_get_weapon_range(actor_index, 0, 0, &distance);
+                    combat_range_get_actor_weapon_bounds(actor_index, 0, 0, &distance);
                     bool threatened = false;
                     if ((view->prop_class >= 9 && view->quantized_facing <= 1) ||
                         ((int)(_rotl(((unsigned char)prop_ref->visibility_and_line_of_sight), 28) & 0xfffffff0) <= 0x10000000 && prop_ref->distance > distance
@@ -1200,7 +1200,7 @@ extern "C" short self_preservation_get_impulse(long actor_index, c_behavior_stat
                         long target = BEHAVIOR_DATUM_GET(prop_data, prop_datum, prop_ref->prop_index)->actor_index;
                         if (target != NONE) {
                             distance = 0.0f;
-                            actor_get_weapon_range(target, 0, 0, &distance);
+                            combat_range_get_actor_weapon_bounds(target, 0, 0, &distance);
                             if (prop_ref->distance > distance)
                                 threatened = false;
                         }
@@ -2246,7 +2246,7 @@ void charge_movement_helper(long actor_index, s_charge_movement_state *state, fl
                 *unreachable = pref_unreachable(actor->target_prop_index);
                 if (!state->vocalized_charge)
                 {
-                    ai_dialogue_trigger_actor_scream(actor_index, 27);
+                    actor_grunt(actor_index, 27);
                     state->vocalized_charge = true;
                 }
             }
@@ -2527,8 +2527,8 @@ void behavior_huddle_flush_firing_points(long huddle_actor_index, c_behavior_sta
     joint->huddle.position = FP_REF_NONE;
 }
 
-// @address 0x5490e0 ?behavior_stow_weapon@@YA_NJPAVc_behavior_state@@@Z
-bool behavior_stow_weapon(long actor_index, c_behavior_state *)
+// @address 0x5490e0 ?cs_stow@@YA_NJPAVc_behavior_state@@@Z
+bool cs_stow(long actor_index, c_behavior_state *)
 {
     ::actor_stow_weapon(actor_index, false, false);
     return true;
@@ -3315,7 +3315,7 @@ void behavior_flee_control(long actor_index, c_behavior_state *state)
         }
         else
         {
-            ai_dialogue_trigger_actor_scream(actor_index, 14);
+            actor_grunt(actor_index, 14);
             flee->vocalization_ticks = (short)game_seconds_to_ticks_round(_real_random_range(get_random_seed_address(), NULL, NULL, 0, 0.5f, 1.5f));
         }
     }
@@ -9586,7 +9586,7 @@ bool behavior_guard_perform(long actor_index, c_behavior_state *state)
         actor_setup_evaluation_context(actor_index, &context);
         if (context.evaluate_danger && context.target_prop_index != NONE) {
             float distance = 0.0f;
-            actor_get_weapon_range(actor_index, 0, 0, &distance);
+            combat_range_get_actor_weapon_bounds(actor_index, 0, 0, &distance);
             firing_position positions[512];
             short count = actor_get_available_firing_positions(actor_index, positions, 512, &context);
             if (!guard_firing_positions_in_range(&context, positions, count, distance))
@@ -10349,10 +10349,10 @@ bool actor_action_find_escape_from_danger(long actor_index, short *escape_direct
         escape_point_from_line3d(&actor->position.body, &left_vector, escape_distance, &left_point);
         escape_point_from_line3d(&actor->position.body, &right_vector, escape_distance, &right_point);
 
-        bool left_success = actor_moving_can_move_along_vector(actor_index, &left_vector, escape_distance, minimum_distance, &left_blocked, NULL);
+        bool left_success = actor_move_try_evasion_vector(actor_index, &left_vector, escape_distance, minimum_distance, &left_blocked, NULL);
         float left_distance = sqrtf(point_to_line_distance_squared3d(&left_point, &actor->danger_zone.position, &danger_vector));
         bool left_safe = left_success && left_distance > actor->danger_zone.radius;
-        bool right_success = actor_moving_can_move_along_vector(actor_index, &right_vector, escape_distance, minimum_distance, &right_blocked, NULL);
+        bool right_success = actor_move_try_evasion_vector(actor_index, &right_vector, escape_distance, minimum_distance, &right_blocked, NULL);
         float right_distance = sqrtf(point_to_line_distance_squared3d(&right_point, &actor->danger_zone.position, &danger_vector));
         bool right_safe = right_success && right_distance > actor->danger_zone.radius;
 
@@ -10515,7 +10515,7 @@ short dive_get_impulse(long actor_index, c_behavior_state *state)
                     }
                     if (try_dive && actor_action_try_to_dive(actor_index, escape_direction, escape_distance, &alignment_vector, 0.0f)) {
                         character_evasion_properties *evasion = character_definition_evasion_multi_properties_get(actor_index);
-                        ai_dialogue_trigger_actor_scream(actor_index, 18);
+                        actor_grunt(actor_index, 18);
                         if (evasion && !behavior_game_skull_is_active_primary(2) && evasion->dive_retreat_chance > 0.0f
                             && real_random(get_random_seed_address()) < evasion->dive_retreat_chance)
                             result = 82;
@@ -11392,7 +11392,7 @@ bool behavior_melee_charge_activate(long actor_index, c_behavior_state *state)
                 if (task)
                     leader_valid = (_rotl(~(int)task->inhibitions, 28) & 1) != 0;
                 if (leader_valid)
-                    actor_set_berserk(actor_index, 1, 0);
+                    actor_berserk(actor_index, 1, 0);
             }
             behavior_melee_charge_perform_state *melee = (behavior_melee_charge_perform_state *)state;
             melee->melee_directions = 0;
@@ -11627,7 +11627,7 @@ bool behavior_sleep_perform(long actor_index, c_behavior_state *state)
     if (sleep->idle_dialogue_ticks > 0) {
         sleep->idle_dialogue_ticks--;
         if (!sleep->idle_dialogue_ticks) {
-            ai_dialogue_trigger_actor_scream(actor_index, 36);
+            actor_grunt(actor_index, 36);
             float seconds = real_random_range(get_random_seed_address(), 3.0f, 6.0f);
             sleep->idle_dialogue_ticks = (short)game_seconds_to_ticks_round(seconds);
             return 1;
@@ -11693,7 +11693,7 @@ bool behavior_posture_perform(long actor_index, c_behavior_state *behavior_state
         state->vocalization_delay_ticks--;
         if (!state->vocalization_delay_ticks)
         {
-            ai_dialogue_trigger_actor_scream(actor_index, state->involuntary_vocalization_index);
+            actor_grunt(actor_index, state->involuntary_vocalization_index);
             float seconds = (real_random(get_random_seed_address()) + 1.0f) * 4.0f;
             state->vocalization_delay_ticks = (short)game_seconds_to_ticks_round(seconds);
             return 1;
@@ -11932,8 +11932,8 @@ void behavior_kamikaze_flush_object(long p0, class c_behavior_state *p1, long p2
 }
 
 
-// @address 0x545c98 berserk_proximity_get_impulse
-extern "C" short berserk_proximity_get_impulse(long actor_index, c_behavior_state *state)
+// @address 0x545c98 shield_depleted_berserk_get_impulse
+extern "C" short shield_depleted_berserk_get_impulse(long actor_index, c_behavior_state *state)
 {
     short result = -1;
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
@@ -11960,7 +11960,7 @@ extern "C" short berserk_proximity_get_impulse(long actor_index, c_behavior_stat
             if (real_random(get_random_seed_address()) >= chance)
                 return result;
         }
-        actor_set_berserk(actor_index, true, false);
+        actor_berserk(actor_index, true, false);
     }
     return result;
 }
@@ -11970,14 +11970,14 @@ extern "C" short berserk_proximity_get_impulse(long actor_index, c_behavior_stat
 short stuck_with_grenade_berserk_get_impulse(long obj, class c_behavior_state *B)
 {
     bool latch = real_random(TLS_RANDOM_SEED) < 0.5f;
-    actor_set_berserk(obj, 1, latch);
+    actor_berserk(obj, 1, latch);
     return -1;
 }
 
 // @address 0x545c68 ?berserk_get_impulse@@YAFJPAVc_behavior_state@@@Z
 short berserk_get_impulse(long obj, class c_behavior_state *B)
 {
-    actor_set_berserk(obj, 1, 0);
+    actor_berserk(obj, 1, 0);
     return -1;
 }
 
@@ -12023,7 +12023,7 @@ short broken_berserk_impulse_get_impulse(long actor_index, c_behavior_state *)
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     if (actor->clump_index == NONE || clump_can_berserk(actor->clump_index, actor_index, NONE))
-        actor_set_berserk(actor_index, 1, 0);
+        actor_berserk(actor_index, 1, 0);
     return -1;
 }
 
@@ -12142,7 +12142,7 @@ short impulse_evasion_get_impulse(long obj, class c_behavior_state *B)
     if (will_evade && actor_evade(obj)) {
         actor->danger = 0.0f;
         actor->behavior_check_timer[8] = game_time_globals->time;
-        ai_dialogue_trigger_actor_scream(obj, 19);
+        actor_grunt(obj, 19);
     }
     return NONE;
 }
@@ -12166,7 +12166,7 @@ short last_man_berserk_get_impulse(long actor_index, class c_behavior_state *sta
             }
         }
         if (!found)
-            actor_set_berserk(actor_index, 1, 0);
+            actor_berserk(actor_index, 1, 0);
     }
     return NONE;
 }
@@ -13244,7 +13244,7 @@ static __forceinline void perimeter_evaluate_next_behavior(long actor_index, con
                     berserk_range = charge->perimeter_range_close * 1.5f;
                 if (target->distance < berserk_range)
                 {
-                    actor_set_berserk(actor_index, true, false);
+                    actor_berserk(actor_index, true, false);
                     result = -1;
                 }
                 else
@@ -13510,9 +13510,9 @@ bool behavior_formation_perform(long actor_index, c_behavior_state *state, joint
                     collision_result collision;
 #if defined(_XBOX) && !defined(__clang__)
                     // match: 0x54f9f0: 0.5f loads off the k_real_constant_pool_zero base held in a GPR (literal: savegpr 18->19)
-                    c_sector_ref sector = pathfinding_find_ground_sector(&position, global_up3d, &ai_point, &collision, k_real_constant_pool_zero[553]);
+                    c_sector_ref sector = sector_from_point(&position, global_up3d, &ai_point, &collision, k_real_constant_pool_zero[553]);
 #else
-                    c_sector_ref sector = pathfinding_find_ground_sector(&position, global_up3d, &ai_point, &collision, 0.5f);
+                    c_sector_ref sector = sector_from_point(&position, global_up3d, &ai_point, &collision, 0.5f);
 #endif
                     if (sector.valid()) {
                         c_destination_orders orders;
@@ -13621,7 +13621,7 @@ short behavior_cower_decide(long actor_index, short layer, c_behavior_state *par
                 --cower->vocalization_ticks;
             else
             {
-                ai_dialogue_trigger_actor_scream(actor_index, 15);
+                actor_grunt(actor_index, 15);
                 float seconds = real_random_range(get_random_seed_address(), 2.0f, 3.0f);
                 cower->vocalization_ticks = (short)game_seconds_to_ticks_round(seconds);
             }
@@ -14197,7 +14197,7 @@ bool vehicle_find_destination(long actor_index, long vehicle_index, real_point3d
                     speed = 0.0f;
 
                 collision_result main_collision;
-                c_sector_ref start_sector = pathfinding_find_ground_sector(point, global_up3d, 0, &main_collision, 0.5f);
+                c_sector_ref start_sector = sector_from_point(point, global_up3d, 0, &main_collision, 0.5f);
 
                 forward.i = direction_i;
                 forward.j = direction_j;
@@ -14240,7 +14240,7 @@ bool vehicle_find_destination(long actor_index, long vehicle_index, real_point3d
 
                 actor_special_movement_new(actor_index, &special);
 
-                obstacles_add_nearby_discs(actor_index, 135, projection, projection_sign, &special, &obstacle_list, 0,
+                obstacles_get_discs_in_sphere(actor_index, 135, projection, projection_sign, &special, &obstacle_list, 0,
                              &actor->position.body, 0, 10.0f, global_zero_vector3d, 0, actor->unit_index, -1);
                 obstacles_recompute(&obstacle_list, speed);
 
@@ -14264,7 +14264,7 @@ bool vehicle_find_destination(long actor_index, long vehicle_index, real_point3d
         else
         {
             collision_result collision;
-            c_sector_ref sector = pathfinding_find_ground_sector(&destination, global_up3d, ai_point, &collision, 0.5f);
+            c_sector_ref sector = sector_from_point(&destination, global_up3d, ai_point, &collision, 0.5f);
             if (sector.valid())
             {
                 result = true;
@@ -14574,7 +14574,7 @@ extern "C" bool actor_try_jump_escape(long actor_index, path_state *path, float 
         point_from_line3d(&position, &directions[i], k_jump_probe_distance, &point);
         point_from_line3d(&point, up, 1.5f, &point);
         c_sector_ref point_sector;
-        c_sector_ref sector = point_sector = pathfinding_find_ground_sector(&point, up, 0, &collision, 0.0f);
+        c_sector_ref sector = point_sector = sector_from_point(&point, up, 0, &collision, 0.0f);
         if (!sector.valid())
             continue;
         if (path && path_node_from_hash_table(path, sector) != NONE)
@@ -14767,7 +14767,7 @@ bool behavior_fight_perform(long actor_index, c_behavior_state *state)
     }
     if (actor->movement_disallowed) {
         float distance = 0.0f;
-        actor_get_weapon_range(actor_index, 0, 0, &distance);
+        combat_range_get_actor_weapon_bounds(actor_index, 0, 0, &distance);
         if (!(prop_ref->distance <= distance))
             actor_perception_unassailable(actor_index, actor->target_prop_index, true, true);
     } else if (actor->pathfinding_timeslice) {
@@ -14852,7 +14852,7 @@ short cure_isolation_test_vector(long actor_index, const real_vector3d *directio
         long unit_index = actor->unit_index;
         bool hit = collision_test_vector(k_flying_vehicle_collision_flags, false, &base, &delta, unit_index, NONE, NONE, &collision);
         if (!hit) {
-            c_sector_ref sector = pathfinding_find_ground_sector(&test, up, 0, &collision, 0.0f);
+            c_sector_ref sector = sector_from_point(&test, up, 0, &collision, 0.0f);
             if (sector.valid()) {
                 float dot = collision.point.y * up->j;
                 dot += collision.point.x * up->i;
@@ -15295,14 +15295,14 @@ extern "C" bool behavior_compute_avoid_vector(long actor_index, float minimum_ma
         float distance = MAX(actor->danger_zone.radius - danger_distance, 0.2f) + radius;
 
         float fraction;
-        if (!actor_moving_can_move_along_vector(actor_index, &direction, distance, 0.0f, NULL, &fraction))
+        if (!actor_move_try_evasion_vector(actor_index, &direction, distance, 0.0f, NULL, &fraction))
         {
             if (actor->danger_zone.hostility == 0)
             {
                 real_vector3d reverse;
                 scale_vector3d(&direction, -1.0f, &reverse);
                 float reverse_fraction;
-                if (!actor_moving_can_move_along_vector(actor_index, &direction, distance, 0.0f, NULL, &reverse_fraction))
+                if (!actor_move_try_evasion_vector(actor_index, &direction, distance, 0.0f, NULL, &reverse_fraction))
                 {
                     if (fraction > reverse_fraction)
                         scale_vector3d(&direction, fraction * distance * 0.9f, &direction);
@@ -16586,7 +16586,7 @@ child_entry behavior_broken_children[6] = {
 };
 
 // @address 0x7e4610 ?broken_behavior@@3VMutex_group@@A
-Mutex_group broken_behavior = Mutex_group(15, 0x3f7007ff, behavior_broken_get_desire, 0, behavior_stow_weapon,
+Mutex_group broken_behavior = Mutex_group(15, 0x3f7007ff, behavior_broken_get_desire, 0, cs_stow,
     0, 1, behavior_broken_decide, 6, behavior_broken_children);
 
 // @address 0x7e458c ?huddle_impulse@@3VBehavior_impulse@@A
@@ -16713,7 +16713,7 @@ Primitive_behavior perimeter_behavior = Primitive_behavior(38, 0x3ff007ff, behav
 
 // @address 0x7e43ac ?shield_depleted_berserk_impulse@@3VBehavior_impulse@@A
 Behavior_impulse shield_depleted_berserk_impulse = Behavior_impulse(42, 0x3ff007ff,
-    berserk_proximity_get_impulse);
+    shield_depleted_berserk_get_impulse);
 
 // @address 0x7e43d4 ?last_man_berserk_impulse@@3VBehavior_impulse@@A
 Behavior_impulse last_man_berserk_impulse = Behavior_impulse(43, 0x3ff007ff, last_man_berserk_get_impulse);
@@ -16859,7 +16859,7 @@ Behavior_impulse unreachable_enemy_self_preservation_impulse = Behavior_impulse(
 
 // @address 0x7e52d4 ?unassailable_enemy_self_preservation_impulse@@3VBehavior_impulse@@A
 Behavior_impulse unassailable_enemy_self_preservation_impulse = Behavior_impulse(77, 0x17f007ff,
-    self_preservation_get_impulse);
+    unassailable_enemy_self_preservation_get_impulse);
 
 // @address 0x7e52ac ?scary_target_self_preservation_impulse@@3VBehavior_impulse@@A
 Behavior_impulse scary_target_self_preservation_impulse = Behavior_impulse(78, 0x17f007ff,

@@ -521,8 +521,8 @@ extern "C" const char *get_current_language_suffix(bool)
     return suffix(language, false);
 }
 
-// @address 0x1a8c08 scenario_tags_try_and_load
-extern "C" unsigned char scenario_tags_try_and_load(long campaign_id, long map_id, char const *scenario_path)
+// @address 0x1a8c08 scenario_load
+extern "C" unsigned char scenario_load(long campaign_id, long map_id, char const *scenario_path)
 {
     bool result = false;
     if (scenario_tags_load(scenario_path)) {

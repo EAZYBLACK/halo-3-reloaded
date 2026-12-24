@@ -17,7 +17,7 @@
 // @address 0x4ee988 ?global_preferences_get_last_game_setup@@YA_NJ@Z
 // @address 0x129c28 ?global_preferences_get_ejection_count@@YAJXZ
 // @address 0x1af658 ?global_preferences_set_betrayal_count@@YAXJ@Z
-// @address 0x1af6f0 ?global_preferences_set_ejection_count@@YAXJ@Z
+// @address 0x1af6f0 ?global_preferences_set_eviction_count@@YAXJ@Z
 // @address 0x1af320 ??0c_thread_globals_lock@@QAA@XZ
 // @address 0x1af378 ??1c_thread_globals_lock@@QAA@XZ
 // @address 0x1af8a8 global_preferences_set_mode_setup
@@ -198,7 +198,7 @@ void shell_initialize_utility_drive(void)
         saved_film_delete_crash_reports();
     }
     const char *status = g_utility_drive_mounted ? "yes" : "no";
-    main_set_status_value("using utility drive", status);
+    main_status("using utility drive", status);
 }
 
 // 0x19f298
@@ -297,7 +297,7 @@ void global_preferences_set_betrayal_count(long value)
 }
 
 // 0x19f780
-void global_preferences_set_ejection_count(long value)
+void global_preferences_set_eviction_count(long value)
 {
     if (!global_preferences_should_use_defaults()) {
         c_thread_globals_lock lock;
@@ -307,8 +307,8 @@ void global_preferences_set_ejection_count(long value)
     }
 }
 
-// @address 0x1af788 global_preferences_set_last_menu_selection
-void global_preferences_set_last_menu_selection(long value)
+// @address 0x1af788 global_preferences_set_last_main_menu_item
+void global_preferences_set_last_main_menu_item(long value)
 {
     if (!global_preferences_should_use_defaults()) {
         c_thread_globals_lock lock;

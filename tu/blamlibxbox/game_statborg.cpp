@@ -223,7 +223,7 @@ static __forceinline long game_statborg_results_statistic_get_current(long playe
 // @address 0x2ad978 game_statborg_try_and_grant_forge_kill_achievement
 static void game_statborg_try_and_grant_forge_kill_achievement(long player_index)
 {
- if(game_in_progress() && game_engine_sandbox_is_active() && game_engine_is_player_in_edit_mode(player_index,0,0) &&
+ if(game_in_progress_inline() && game_engine_sandbox_is_active() && game_engine_is_player_in_edit_mode(player_index,0,0) &&
     levels_map_is_in_mythic_map_pack(tls_game_globals()->options.map_id)) {
   long controller_index=tls_player_mapping_globals()->player_input_controller_mapping[(unsigned short)player_index];
   if(controller_index!=-1)
@@ -531,7 +531,7 @@ void c_game_statborg::record_kill(long unit_index,long killer_player_index,e_gam
     betrayal_cached=!game_team_is_enemy(responsible_team,dead_team);
    }
   }
-  game_engine_notify_player_killed(responsible_player_index, responsible_unit_index, dead_player_index, betrayal,
+  game_engine_player_killed(responsible_player_index, responsible_unit_index, dead_player_index, betrayal,
       final_damage_reporting_info, responsible_player_index == killer_player_index);
  }
  if(dead_player_index!=-1 && responsible_player_index!=-1) {

@@ -49,16 +49,16 @@ void biped_adjust_node_matrices(long biped_index, long node_matrices_count, real
 bool biped_update_melee_turning(long object_index, real_vector3d *aiming_vector);
 void biped_get_autoaim_pill(long biped_index, union real_point3d *position, union real_vector3d *vector, float *radius);
 bool biped_can_trade_weapon_with_player(long player_index, long unit_index);
-extern "C" void biped_start_melee_dash(long biped_index, long target_unit_index, long unknown, bool forced);
+extern "C" void biped_dash(long biped_index, long target_unit_index, long unknown, bool forced);
 extern "C" int biped_get_velocity_from_root_movement(long biped_index, real_vector3d *velocity, real_vector3d *camera_velocity);
-extern "C" unsigned char biped_get_animation_root_velocity(long unit_index, real_vector3d *velocity);
+extern "C" unsigned char unit_get_custom_animation_root_velocity(long unit_index, real_vector3d *velocity);
 extern "C" float biped_get_scale(long object_index);
-extern "C" void biped_update_aiming_channel(long biped_index);
+extern "C" void biped_update_mixing_board(long biped_index);
 extern "C" bool biped_is_melee_target_in_range(const s_biped_melee_target_parameters *movement, bool sprinting, bool unarmed);
 extern "C" bool weapon_is_energy_blade(long weapon_index);
 extern "C" void biped_process_ik(long object_index, long marker_name, long weapon_name, bool mode_ik, float weight,
     const c_animation_manager *animation, ik_point_iterator *iterator, long node_count, real_matrix4x3 *node_matrices);
-extern "C" void biped_apply_inverse_kinematics(long model_index, long node_index, const real_matrix4x3 *basis, const real_matrix4x3 *target,
+extern "C" void render_model_apply_two_bone_ik(long model_index, long node_index, const real_matrix4x3 *basis, const real_matrix4x3 *target,
     float weight, long node_count, real_matrix4x3 *node_matrices);
 void biped_make_footstep(long biped_index, e_effect_type effect_type, e_contact_point contact_point, float volume);
 

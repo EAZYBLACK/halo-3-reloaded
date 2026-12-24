@@ -454,7 +454,7 @@ void c_life_cycle_state_handler_matchmaking_start::enter(c_life_cycle_state_hand
     {
         s_network_quality_data network_quality;
         long nat, value_a, value_b;
-        if (network_session_interface_get_network_quality(&network_quality, &nat, &value_a, &value_b) && nat != 1) {
+        if (network_session_interface_get_live_connection_info(&network_quality, &nat, &value_a, &value_b) && nat != 1) {
             g_gui_error_manager.post_error_with_custom_message(0x20081, 0, 0, k_any_controller, false, false);
             m_last_nat_warning_time = matchmaking_start_network_time_get();
         }

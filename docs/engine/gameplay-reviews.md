@@ -36,7 +36,7 @@ The weapon’s [`projectile_aim_linear`](../../tu/objectslibxbox/weapons.cpp#L38
 
 **Verified** · [`game_engine_notify_shot_fired`](../../tu/blamlibxbox/game_engine_notifications.cpp#L159)
 
-The [credit test](../../port/tools/tests/shot_credit.py) exercised missing player and engine, empty slots, replacement, aged slots and identifier wrap. [Local accounting](shot-registration.md#local-shot-accounting) separates the later SDK resolution from this history. The [death tests](death-credit.md) also exercise [`game_engine_notify_player_killed`](../../tu/blamlibxbox/game_engine_notifications.cpp#L838), message selection, shared lives and respawn penalty requests. The [joined replay](trigger-to-score.md) uses the generated IDs in flight and exercises [`game_engine_player_damaged_player`](../../tu/blamlibxbox/game_engine_notifications.cpp#L1126) with both players present. It observes the fade and mode calls.
+The [credit test](../../port/tools/tests/shot_credit.py) exercised missing player and engine, empty slots, replacement, aged slots and identifier wrap. [Local accounting](shot-registration.md#local-shot-accounting) separates the later SDK resolution from this history. The [death tests](death-credit.md) also exercise [`game_engine_player_killed`](../../tu/blamlibxbox/game_engine_notifications.cpp#L838), message selection, shared lives and respawn penalty requests. The [joined replay](trigger-to-score.md) uses the generated IDs in flight and exercises [`game_engine_player_damaged_player`](../../tu/blamlibxbox/game_engine_notifications.cpp#L1126) with both players present. It observes the fade and mode calls.
 
 ### Routing fire reports to a handler or the local queue
 
@@ -290,7 +290,7 @@ Slot 42 skips players without units. A failed volume test sends the unit to the 
 
 ### Player placement at a cutscene flag
 
-**Understood** · [`player_move_unit_to_position`](../../tu/blamlibxbox/players.cpp#L1028)
+**Understood** · [`player_teleport`](../../tu/blamlibxbox/players.cpp#L1028)
 
 The player path offsets height by the minimum Havok radius. With source −1 it skips searching around another unit, then requests position fixing. The requested coordinates alone cannot establish the final origin. [Trace](placement.md).
 

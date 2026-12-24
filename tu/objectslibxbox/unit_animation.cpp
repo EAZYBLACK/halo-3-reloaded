@@ -90,7 +90,7 @@ struct s_unit_animation_motor_tasks { c_motor_task tasks[4]; };
 // @address 0x3788e8 ?unit_animation_lower_weapon@@YAXJM@Z
 // @address 0x378968 ?unit_animation_allows_gunner_control@@YA_NJ@Z
 // @address 0x378a30 ?unit_animation_setup_mixing_board@@YAXPAVc_animation_manager@@@Z
-// @address 0x35e3f0 ?unit_animation_setup_mixing_board_channels@@YAXPAVc_animation_manager@@@Z
+// @address 0x35e3f0 ?biped_setup_mixing_board@@YAXPAVc_animation_manager@@@Z
 // @address 0x132010 ?unit_animation_locate_constant_overlay@@YAXJ@Z
 // @address 0x377b68 ?unit_animation_set_animation_time@@YA_NJM@Z
 // @address 0x377c38 ?unit_animation_build_root_matrix_by_seat_and_state@@YA_NJJJ_NJPAUreal_matrix4x3@@@Z
@@ -317,7 +317,7 @@ void unit_animation_snap_mixing_sliders(long unit_index)
 }
 
 // 0x348518
-void unit_animation_setup_mixing_board_channels(c_animation_manager *animation_manager)
+void biped_setup_mixing_board(c_animation_manager *animation_manager)
 {
     unit_animation_setup_mixing_board(animation_manager);
     unit_animation_link_component_to_slider(animation_manager, 2, 4, 5, _mixing_board_parent_slider_regular);
@@ -421,12 +421,12 @@ void unit_animation_locate_auxilary_animations(long unit_index)
         c_channel_base *turn_right = unit_animation_get_component(animation, 3, 3);
         animation->setup_aiming_channel((c_aiming_channel *)turn_right, weapon_class, weapon_type, 88, 0);
         if (unit_animation_channel_valid(turn_left) || unit_animation_channel_valid(turn_right) ||
-            animation_manager_get_auxilary_animation(animation, weapon_class, weapon_type, 87) ||
-                animation_manager_get_auxilary_animation(animation, weapon_class, weapon_type, 88))
+            animation_manager_find_impulse_or_state_animation(animation, weapon_class, weapon_type, 87) ||
+                animation_manager_find_impulse_or_state_animation(animation, weapon_class, weapon_type, 88))
             unit_animation->flags.set(_unit_animation_looking_euler_bit, true);
         if (unit_animation_channel_valid(yaw_channel) || unit_animation_channel_valid(pitch_channel) ||
-            animation_manager_get_auxilary_animation(animation, weapon_class, weapon_type, 41) ||
-                animation_manager_get_auxilary_animation(animation, weapon_class, weapon_type, 43))
+            animation_manager_find_impulse_or_state_animation(animation, weapon_class, weapon_type, 41) ||
+                animation_manager_find_impulse_or_state_animation(animation, weapon_class, weapon_type, 43))
             unit_animation->flags.set(_unit_animation_aiming_euler_bit, true);
         bool auxiliary_valid = false;
         c_channel_base *channel = unit_animation_get_component(animation, 2, 0);
@@ -490,7 +490,7 @@ extern "C" void unit_animation_setup_weapon_aux_channels(long unit_index)
     unit_animation_locate_auxilary_animations(unit_index);
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
-    if (animation != 0 && (unsigned char)giant_is_animation_state_current(unit_index))
+    if (animation != 0 && (unsigned char)giant_waiting_to_buckle_or_buckling(unit_index))
     {
         long weapon_class = animation->m_current_goal.weapon_class;
         long weapon_type = animation->m_current_goal.weapon_type;

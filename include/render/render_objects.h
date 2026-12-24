@@ -25,18 +25,18 @@ extern "C" long render_objects_set_lighting_constants(const render_lighting *lig
 struct s_mesh_part_counter;
 struct s_render_object_info;
 
-extern "C" void render_objects_add_instance_mesh_part(s_mesh_part_counter *counter, s_render_object_info *object_info, unsigned long flags);
+extern "C" void object_renderer_submit_object_instances(s_mesh_part_counter *counter, s_render_object_info *object_info, unsigned long flags);
 extern "C" float render_objects_compute_falloff_weight(float p0, float p1, float p2, float p3);
-extern "C" void render_objects_render_object_context(long object_index, long entry_point, long p2, char p3);
-extern "C" void render_objects_submit_visible_hierarchy(long first_object, long object_count,
+extern "C" void object_renderer_render_object_context(long object_index, long entry_point, long p2, char p3);
+extern "C" void object_renderer_submit_object_hierarchy(long first_object, long object_count,
     long context_parameters, unsigned long flags, unsigned long submit_flags);
 extern "C" void render_objects_render_shield_impact(const void *user_data, long user_context);
 
 union real_point3d;
 struct s_object_render_context;
 
-extern "C" void render_objects_update_element_weights(s_cluster_reference cluster_reference, const real_point3d *point);
-extern "C" void render_objects_submit_active_camo_parts(s_object_render_context *context, s_render_object_info *object_info,
+extern "C" void atmosphere_fog_interface_compute_cluster_weights(s_cluster_reference cluster_reference, const real_point3d *point);
+extern "C" void object_renderer_submit_object_mesh_parts_for_active_camo(s_object_render_context *context, s_render_object_info *object_info,
     unsigned char transparent, unsigned char lighting_flag);
 
 // Set while the hierarchical-Z stencil pass is in use: render_albedo, player_view_render_opaque_objects and the

@@ -5,7 +5,7 @@
 
 void upload_failed(bool immediate);
 bool update_lsp(void);
-void network_webstats_update_upload_state(void);
+void network_webstats_update(void);
 extern "C" void network_webstats_initialize(void);
 extern "C" void network_webstats_dispose(void);
 void do_uploading_work(void);

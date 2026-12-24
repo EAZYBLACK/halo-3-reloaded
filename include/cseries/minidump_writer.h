@@ -50,7 +50,7 @@ extern "C" {
 bool minidump_test_memory_readable(const void *memory, unsigned long size);
 bool minidump_writer_write_thread_contexts(s_minidump_writer *writer, const s_thread_information *threads, long thread_count);
 bool minidump_writer_write_thread_entries(s_minidump_writer *writer, s_thread_information *threads, long thread_count);
-bool minidump_writer_write_module_names(s_minidump_writer *writer);
+bool minidump_writer_write_module_list_names(s_minidump_writer *writer);
 bool main_write_uint32_value(s_minidump_writer *writer, long value); // main.cpp
 bool minidump_writer_write_string(s_minidump_writer *writer, const char *name);
 void minidump_writer_initialize_exception_stream(s_minidump_writer *writer, MINIDUMP_EXCEPTION_STREAM *stream);

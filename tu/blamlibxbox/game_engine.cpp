@@ -1262,7 +1262,7 @@ void game_engine_multiplayer_weapon_reset(long weapon_index, const real_point3d 
         weapon_datum *weapon = (weapon_datum *)object_get(weapon_index);
         bool in_inventory = TEST_BIT(weapon->flags, _weapon_multiplayer_inventory_flag);
         if (in_inventory)
-            unit_force_drop_inventory_weapon(weapon->item.inventory_unit_index, weapon_index, true, 0);
+            unit_force_drop_weapon(weapon->item.inventory_unit_index, weapon_index, true, 0);
         object_set_position_direct(weapon_index, position, &global_identity4x3->forward, &global_identity4x3->up, 0, false);
         object_reset(weapon_index);
         render_object_invalidate_render_state(weapon_index);
@@ -1807,7 +1807,7 @@ void game_engine_get_multiplayer_string(long string_index, c_static_wchar_string
         s_multiplayer_globals_definition *multiplayer_globals =
             (s_multiplayer_globals_definition *)(tag_get('mulg', game_globals->multiplayer_globals_index));
         if (multiplayer_globals->universal.count > 0)
-            text_group_get_string(((s_multiplayer_universal_globals_definition *)multiplayer_globals->universal.address)->strings_index, string_index, string);
+            string_list_get_interface_string(((s_multiplayer_universal_globals_definition *)multiplayer_globals->universal.address)->strings_index, string_index, string);
     }
 }
 }
@@ -1928,7 +1928,7 @@ long game_engine_get_player_rating(long index)
 {
     long result = -1;
     long value = -1;
-    if (simulation_compute_connection_rating(index, &game_engine_globals->connection_statistics[index], &value))
+    if (simulation_format_player_netdebug_data(index, &game_engine_globals->connection_statistics[index], &value))
         result = value;
     return result;
 }
@@ -2182,7 +2182,7 @@ void game_engine_initialize_for_new_map(void)
             if (no_multiplayer_globals) {
                 game_engine_globals->game_engine_index = 0;
             } else {
-                game_engine_initialize_multiplayer_sounds();
+                game_engine_intialize_queued_sounds();
                 game_engine_globals->candy_monitor_manager.initialize_for_new_map();
                 if (!current_game_engine()->initialize_for_new_map())
                     game_engine_globals->game_engine_index = 0;
@@ -3629,7 +3629,7 @@ void game_engine_garbage_collect_for_round_switch(void)
         c_player_with_unit_iterator player_iterator;
         player_iterator.begin();
         while (player_iterator.next())
-            objects_purge_deleted_object(player_iterator.datum->unit_index);
+            object_delete_immediately(player_iterator.datum->unit_index);
 
         unsigned int type_mask = 0xffffffff;
         if (!round_reset_map)
@@ -3675,7 +3675,7 @@ void game_engine_garbage_collect_for_round_switch(void)
                 keep = round_reset_map;
             }
             if (keep && !predicted_object)
-                objects_purge_deleted_object(object_index);
+                object_delete_immediately(object_index);
         }
     }
     else if (game_engine_round_switch_predicted() && round_reset_map)
@@ -3688,7 +3688,7 @@ void game_engine_garbage_collect_for_round_switch(void)
             if (object->parent_object_index == -1 && object->gamestate_index == -1)
             {
                 if (!(game_engine_sandbox_is_active() != 0 && (unsigned short)object->map_variant_index != 0xffff))
-                    objects_purge_deleted_object(iterator.get_index());
+                    object_delete_immediately(iterator.get_index());
             }
         }
     }
@@ -3754,7 +3754,7 @@ void game_engine_update_global_fade_timers(float delta)
                     const long &end_round_timer = globals->out_of_round_timer;
                     if (end_round_timer <= fade_limit)
                         end_timer_elapsed = false;
-                    bool cooperative_starting = game_is_in_progress() && game_is_playback() && game_globals->game_finished_state;
+                    bool cooperative_starting = game_in_progress() && game_is_playback() && game_globals->game_finished_state;
                     bool raise_fade = false;
                     long unit_index;
                     bool special_flag;
@@ -3819,7 +3819,7 @@ void game_engine_update_global_fade_timers(float delta)
                 }
             }
             float elapsed_seconds;
-            if (game_is_in_progress() && game_is_playback() && saved_film_try_and_get_timer_elapsed(&elapsed_seconds))
+            if (game_in_progress() && game_is_playback() && saved_film_try_and_get_timer_elapsed(&elapsed_seconds))
             {
                 float film_fade = MIN(MAX(elapsed_seconds * 0.33333334f, 0.0f), 1.0f);
                 if (!(film_fade > game_engine_globals->fade_to_black_amount[user_index]))

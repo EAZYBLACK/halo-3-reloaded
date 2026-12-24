@@ -15,7 +15,7 @@ struct s_collision_bsp_physics_definition {
 };
 struct s_tag_block;
 
-bool collision_bsp_physics_definition_fixup(s_collision_bsp_physics_definition *definition, long index, s_tag_block *mopp_codes, const collision_bsp *bsp);
+bool collision_bsp_physics_fixup(s_collision_bsp_physics_definition *definition, long index, s_tag_block *mopp_codes, const collision_bsp *bsp);
 
 
 #endif // PHYSICS_COLLISION_BSP_PHYSICS_DEFINITIONS_H

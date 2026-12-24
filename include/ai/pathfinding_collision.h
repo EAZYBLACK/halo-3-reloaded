@@ -12,7 +12,7 @@ struct path_collision_result
     c_sector_ref sector;
     long link_index;
     float t;
-    // Latched by pathfinding_test_vector_with_flags on first entering a sector
+    // Latched by pathfinding_test_ray2d on first entering a sector
     // whose normal is not flat-up (0x10 clear): whether that happened, and the
     // ray distance at entry (FLT_MAX when the whole walk stays on flat floor).
     bool step_collision;

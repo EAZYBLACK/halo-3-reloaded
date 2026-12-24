@@ -54,7 +54,7 @@
 // @address 0x473e98 ?setup_clip_planes@c_lights_view@@QAAXXZ
 // @address 0x4742c0 render_lights_insert_sorted
 // @address 0x474438 render_lights_add_simple_light
-// @address 0x474588 render_lights_set_single_light
+// @address 0x474588 lights_view_submit_single_expensive_light
 
 
 // @address 0x1621e8 ?set_scissor_rect@c_rasterizer@@SAXPBTrectangle2d@@@Z
@@ -239,7 +239,7 @@ extern "C" void render_lights_add_simple_light(int light_index, int view_index, 
     }
 }
 
-extern "C" void render_lights_set_single_light(c_lights_view *state, real_point3d position, real_rgb_color color, float intensity,
+extern "C" void lights_view_submit_single_expensive_light(c_lights_view *state, real_point3d position, real_rgb_color color, float intensity,
     float radius, real_vector3d direction, float angle, float exponent, float diffuse)
 {
  if(radius<=0.0f) radius=5.0f;
@@ -465,7 +465,7 @@ void c_lights_view::submit_visibility_and_render(long light_index, float scale, 
     color.red = light->color.red * scale;
     color.green = light->color.green * scale;
     color.blue = light->color.blue * scale;
-    render_lights_set_single_light(this, geometry->origin, color, definition->light_distance_diffusion,
+    lights_view_submit_single_expensive_light(this, geometry->origin, color, definition->light_distance_diffusion,
         geometry->cutoff_distance, geometry->intermediate.frustum.skew,
         geometry->field_of_view, definition->light_angular_smoothness, definition->light_angular_ambient);
     setup_clip_planes();

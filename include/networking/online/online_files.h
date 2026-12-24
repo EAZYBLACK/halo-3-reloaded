@@ -10,7 +10,7 @@ struct s_netdebug_upload_task;
 
 extern "C" bool buffered_file_writer_flush(s_buffered_file_writer *writer);
 extern "C" int netdebug_upload_file(s_netdebug_upload_task *task);
-extern "C" void online_file_manager_delete_transfer(void *p0, const char *p1);
+extern "C" void online_file_manager_cancel_transfer(void *p0, const char *p1);
 
 struct s_file_reference;
 struct s_queued_work_item;

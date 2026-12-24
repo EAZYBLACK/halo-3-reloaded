@@ -527,7 +527,7 @@ extern "C" void object_placement_deactivate_zone_object(int object_index)
         return;
     } else {
         if ((unsigned char)simulation_query_object_is_predicted(object_index_copy) == 0) {
-            objects_purge_deleted_object(object_index);
+            object_delete_immediately(object_index);
         }
         return;
     }
@@ -654,7 +654,7 @@ void object_placement_prepare_for_new_zone_set(unsigned long old_mask, unsigned 
                 }
                 if (object->object_identifier.m_source == 4 && g_object_placement_sky_objects_enabled)
                 {
-                    objects_purge_deleted_object(index);
+                    object_delete_immediately(index);
                 }
                 else
                 {
@@ -701,7 +701,7 @@ void object_placement_prepare_for_designer_zone_set_switch(
         {
             long object_index = iterator.get_index();
             players_detach_units_from_object(object_index);
-            objects_purge_deleted_object(object_index);
+            object_delete_immediately(object_index);
         }
     }
     --g_havok_monitor_globals.can_modify_state;
@@ -1055,7 +1055,7 @@ void object_placement_create_global_objects(long game_mode, bool only_unplaced)
                 if (place) {
                     s_variant_multiplayer_object_properties_definition properties;
                     if (game_is_multiplayer() &&
-                        !map_variant_can_create_scenario_object(&object_placement_options_get()->map_variant, type, index, &properties))
+                        !map_variant_can_place_scenario_object(&object_placement_options_get()->map_variant, type, index, &properties))
                     {
                         if (game_engine_running())
                             map_variant_set_scenario_object_removed(object_placement_runtime_map_variant(), type, index, &properties);
@@ -1154,9 +1154,9 @@ void object_placement_create_active_zone_set_objects(long mode)
                     bool create = true;
                     if (game_is_multiplayer() && game_engine_running()) {
                         s_variant_multiplayer_object_properties_definition properties;
-                        create = map_variant_can_create_scenario_object(&object_placement_options_get()->map_variant, type, index, &properties);
+                        create = map_variant_can_place_scenario_object(&object_placement_options_get()->map_variant, type, index, &properties);
                         if (create)
-                            create = map_variant_can_create_scenario_object(object_placement_runtime_map_variant(), type, index, 0);
+                            create = map_variant_can_place_scenario_object(object_placement_runtime_map_variant(), type, index, 0);
                         else
                             map_variant_set_scenario_object_removed(object_placement_runtime_map_variant(), type, index, &properties);
                     }

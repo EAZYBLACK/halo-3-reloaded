@@ -127,12 +127,12 @@ void c_gui_list_widget::update(unsigned long current_milliseconds)
 #endif
     this->m_last_scroll_direction = 0;
     if (this->m_is_submenu_that_needs_disposal) {
-        c_gui_list_widget *submenu = gui_widget_get_parent_list_widget(this);
+        c_gui_list_widget *submenu = gui_widget_get_parent_list(this);
         c_gui_screen_widget *submenu_screen = ((c_gui_widget *)submenu)->get_parent_screen();
         submenu_screen->transfer_focus_without_animations((c_gui_widget *)submenu->m_submenu_owner_list_item, false, true);
         submenu->m_submenu_owner_list_item = 0;
         c_gui_widget *parent = (c_gui_widget *)robust_pointer_get_repaired_value(&this->m_parent);
-        gui_widget_remove_child(parent, (c_gui_widget *)this);
+        gui_widget_remove_child_widget(parent, (c_gui_widget *)this);
         this->~c_gui_list_widget();
         user_interface_free(this);
         submenu->animate_recursively(submenu->m_last_animated_milliseconds);
@@ -238,10 +238,10 @@ void c_gui_list_widget::create_and_add_additional_items_indicators_bitmaps()
 long c_gui_list_widget::get_item_count(bool include_unindexed)
 {
     int count = 0;
-    c_gui_widget *object = (c_gui_widget *)gui_widget_find_child_by_name(this, _gui_list_item_widget);
+    c_gui_widget *object = (c_gui_widget *)gui_widget_get_first_child_widget_by_type(this, _gui_list_item_widget);
     while (object) {
         if (include_unindexed || object->get_element_handle() != -1) count++;
-        c_gui_widget *next = (c_gui_widget *)gui_widget_get_next_sibling_of_type((c_gui_widget *)object, _gui_list_item_widget);
+        c_gui_widget *next = (c_gui_widget *)gui_widget_get_next_widget_of_type((c_gui_widget *)object, _gui_list_item_widget);
         if (next && !include_unindexed && next->get_element_handle() == -1) next = 0;
         object = next;
     }
@@ -265,7 +265,7 @@ long c_gui_list_widget::get_selectable_item_count()
 // @address 0x4fc490 ?list_has_more_elements_preceeding@c_gui_list_widget@@QAA_NXZ
 bool c_gui_list_widget::list_has_more_elements_preceeding()
 {
-    c_gui_widget *item = (c_gui_widget *)gui_widget_find_child_by_name(this, _gui_list_item_widget);
+    c_gui_widget *item = (c_gui_widget *)gui_widget_get_first_child_widget_by_type(this, _gui_list_item_widget);
     c_gui_data *data = (c_gui_data *)((void *)this->get_data());
     long index = item ? item->get_element_handle() : -1;
     return data && data->get_previous_element_handle(index) != -1;
@@ -273,7 +273,7 @@ bool c_gui_list_widget::list_has_more_elements_preceeding()
 
 __forceinline c_gui_widget *c_gui_list_widget_next_valid_item(c_gui_widget *item)
 {
-    c_gui_widget *next = (c_gui_widget *)gui_widget_get_next_sibling_of_type((c_gui_widget *)item, _gui_list_item_widget);
+    c_gui_widget *next = (c_gui_widget *)gui_widget_get_next_widget_of_type((c_gui_widget *)item, _gui_list_item_widget);
     if (next && next->get_element_handle() == -1)
         next = 0;
     return next;
@@ -283,7 +283,7 @@ bool c_gui_list_widget::list_has_more_elements_following()
     bool result = false;
     c_gui_widget *last_item = 0;
     c_gui_data *data = (c_gui_data *)((void *)this->get_data());
-    for (c_gui_widget *item = (c_gui_widget *)gui_widget_find_child_by_name(this, _gui_list_item_widget);
+    for (c_gui_widget *item = (c_gui_widget *)gui_widget_get_first_child_widget_by_type(this, _gui_list_item_widget);
         item != 0; item = c_gui_list_widget_next_valid_item(item))
         last_item = item;
     if (last_item != 0 && data != 0)
@@ -459,7 +459,7 @@ bool c_gui_list_widget::invoke_submenu(const s_list_widget_block *block, long da
 void c_gui_list_widget::dispose_submenu(c_gui_list_widget *object)
 {
     void *parent = robust_pointer_get_repaired_value(&object->m_parent);
-    gui_widget_remove_child((c_gui_widget *)parent, (c_gui_widget *)object);
+    gui_widget_remove_child_widget((c_gui_widget *)parent, (c_gui_widget *)object);
     static_cast<c_gui_widget *>(object)->~c_gui_widget();
     user_interface_free(object);
 }
@@ -605,11 +605,11 @@ bool c_gui_list_widget::handle_tab_direction(c_gui_list_item_widget *item, e_lis
                 element_handle = data->get_next_element_handle(element_handle);
         }
     } else if (direction == _list_scroll_direction_page_next) {
-        bool is_last_item = gui_widget_get_next_list_item((c_gui_widget *)item, true) == 0;
+        bool is_last_item = gui_widget_get_next_list_item_widget((c_gui_widget *)item, true) == 0;
         bool in_last_row = false;
         long item_index = 0;
-        for (c_gui_widget *widget = (c_gui_widget *)gui_widget_find_child_by_name(this, _gui_list_item_widget); widget != 0 && widget != (c_gui_widget *)item;
-             widget = gui_widget_get_next_list_item(widget, false))
+        for (c_gui_widget *widget = (c_gui_widget *)gui_widget_get_first_child_widget_by_type(this, _gui_list_item_widget); widget != 0 && widget != (c_gui_widget *)item;
+             widget = gui_widget_get_next_list_item_widget(widget, false))
             item_index++;
         if (rows > 1)
             in_last_row = item_index >= (rows - 1) * items_per_row;
@@ -629,11 +629,11 @@ bool c_gui_list_widget::handle_tab_direction(c_gui_list_item_widget *item, e_lis
             move_count--;
         }
     } else if (direction == _list_scroll_direction_page_previous) {
-        bool is_first_item = gui_widget_get_previous_list_item((c_gui_widget *)item, true) == 0;
+        bool is_first_item = gui_widget_get_previous_list_item_widget((c_gui_widget *)item, true) == 0;
         bool in_first_row = false;
         long item_index = 0;
-        for (c_gui_widget *widget = (c_gui_widget *)gui_widget_find_child_by_name(this, _gui_list_item_widget); widget != 0 && widget != (c_gui_widget *)item;
-             widget = gui_widget_get_next_list_item(widget, false))
+        for (c_gui_widget *widget = (c_gui_widget *)gui_widget_get_first_child_widget_by_type(this, _gui_list_item_widget); widget != 0 && widget != (c_gui_widget *)item;
+             widget = gui_widget_get_next_list_item_widget(widget, false))
             item_index++;
         if (rows > 1)
             in_first_row = item_index < items_per_row;
@@ -674,7 +674,7 @@ bool c_gui_list_widget::handle_tab(const c_controller_input_message *message)
     c_gui_screen_widget *screen = this->get_parent_screen();
     c_gui_widget *focused = list_tab_focused_widget(screen);
     if ((void *)m_submenu_owner_list_item == 0 && get_enabled() && focused != 0 &&
-        focused->m_type == 5 && gui_widget_get_parent_list_widget(focused) == this)
+        focused->m_type == 5 && gui_widget_get_parent_list(focused) == this)
     {
         c_gui_list_item_widget *item = (c_gui_list_item_widget *)focused;
         if (m_definition.rows == 0 || m_definition.rows == 1) {
@@ -710,7 +710,7 @@ bool c_gui_list_widget::handle_tab(const c_controller_input_message *message)
 bool c_gui_list_widget::invoke_submenu(long submenu_name, long datasource_name, bool transfer_focus)
 {
     bool result = false;
-    c_gui_group_widget *group = (c_gui_group_widget *)gui_widget_get_parent_group_widget(this);
+    c_gui_group_widget *group = (c_gui_group_widget *)gui_widget_get_parent_group(this);
     s_list_widget_block submenu_definition;
     if (group != 0 && group->contains_submenu_control_definition(submenu_name, &submenu_definition))
         result = invoke_submenu(&submenu_definition, datasource_name, transfer_focus);

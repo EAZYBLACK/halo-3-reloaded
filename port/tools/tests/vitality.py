@@ -47,8 +47,8 @@ FUNCTIONS = {
 SCRIPT_FUNCTIONS = {
     "objectslibxbox/unit_scripting.cpp": (
         "object_is_damage_locked", "unit_scripting_set_maximum_vitality",
-        "unit_scripting_set_current_vitality", "unit_scripting_list_set_maximum_vitality",
-        "unit_scripting_list_set_current_vitality",
+        "unit_scripting_set_current_vitality", "units_scripting_set_maximum_vitality",
+        "units_scripting_set_current_vitality",
     ),
     "blamlibxbox/hs_function.cpp": (
         "unit_scripting_set_maximum_vitality_evaluate", "unit_scripting_set_current_vitality_evaluate",

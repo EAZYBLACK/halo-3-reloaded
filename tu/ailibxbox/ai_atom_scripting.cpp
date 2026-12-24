@@ -266,8 +266,8 @@ void cs_aim_object(long actor_index, long script_index, bool aiming, long target
   }
 }
 
-// @address 0x52cec0 cs_face_point
-void cs_face_point(long actor_index, long script_index, bool facing, long target_index)
+// @address 0x52cec0 cs_face
+void cs_face(long actor_index, long script_index, bool facing, long target_index)
 {
     if (script_index != -1)
     {
@@ -381,8 +381,8 @@ static __forceinline void unit_get_head_position(long unit, real_point3d *out)
     *out = marker.matrix.position;
 }
 
-// @address 0x52c7e0 cs_custom_animation_point
-extern "C" void cs_custom_animation_point(long actor_index, long command_index, bool active, long point_ref, short animation_index)
+// @address 0x52c7e0 cs_action
+extern "C" void cs_action(long actor_index, long command_index, bool active, long point_ref, short animation_index)
 {
     if (actor_index != -1 && command_index != -1 && valid_point_ref(point_ref))
     {

@@ -14,16 +14,16 @@ class c_animation_manager;
 class c_model_animation;
 union real_vector3d;
 
-extern "C" const c_model_animation *animation_manager_get_auxilary_animation(
+extern "C" const c_model_animation *animation_manager_find_impulse_or_state_animation(
     const c_animation_manager *manager,
     long weapon_class,
     long weapon_type,
     long impulse);
-extern "C" bool animation_manager_has_acceleration_overlay(const c_animation_manager *manager);
+extern "C" bool animation_manager_current_mode_contains_acceleration_screen(const c_animation_manager *manager);
 extern "C" float animation_channel_get_playback_ratio(const c_animation_channel *channel);
 extern "C" bool animation_manager_compute_wrapped_range_fraction(float value, float start, float end, float length, float *fraction);
-extern "C" bool animation_manager_update_interpolator(c_animation_manager *manager);
-extern "C" bool animation_manager_update_analog_blending(
+extern "C" bool animation_manager_update_interpolators(c_animation_manager *manager);
+extern "C" bool animation_manager_update_analog_movement_from_throttle(
     c_animation_manager *manager,
     long object_index,
     const real_vector3d *velocity,
@@ -308,7 +308,7 @@ public:
     real_vector3d m_transition_translation;
 };
 typedef char animation_manager_size[(sizeof(c_animation_manager) == 176) ? 1 : -1];
-extern "C" c_animation_id animation_manager_resolve_animation_id(const c_animation_manager *manager, c_animation_id id);
+extern "C" c_animation_id animation_manager_choose_random_variation(const c_animation_manager *manager, c_animation_id id);
 
 struct render_model_definition;
 void object_apply_function_overlay_node_orientations(long object_index, const render_model_definition *render_model,

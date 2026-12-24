@@ -145,7 +145,7 @@ float simulation_calculate_entity_update_priority(const s_simulation_entity *ent
         ::game_engine_is_object_being_edited(simulation_gamestate_entity_get_object_index(entity->gamestate_index), (long *)(0)))
         return configuration->maximum_priority;
 
-    if (entity_type == _simulation_entity_type_player && game_is_in_progress() && tls_game_globals()->game_finished != 0)
+    if (entity_type == _simulation_entity_type_player && game_in_progress() && tls_game_globals()->game_finished != 0)
         return configuration->maximum_priority + 0.05f;
 
     long period = simulation_calculate_transmission_period(relevance, configuration->relevance.upper,

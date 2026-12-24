@@ -393,8 +393,8 @@ static void screen_postprocess_blur_surface_resolution_independent(c_rasterizer:
 }
 #endif
 
-// @address 0x46d358 screen_postprocess_apply_large_blur
-extern "C" void screen_postprocess_apply_large_blur(float horizontal_sigma, float vertical_sigma)
+// @address 0x46d358 screen_postprocess_gaussian_blur_arbitrary
+extern "C" void screen_postprocess_gaussian_blur_arbitrary(float horizontal_sigma, float vertical_sigma)
 {
     float horizontal_variance;
     float vertical_variance;
@@ -483,8 +483,8 @@ static __forceinline void screen_postprocess_xenon_set_sampler_filter_mode_1(lon
             rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), 1, mode, mode);
     }
 }
-// @address 0x195bb0 screen_postprocess_prepare_bloom_surfaces
-extern "C" long screen_postprocess_prepare_bloom_surfaces(long source, c_camera_fx_values *fx, long bloom, long blur)
+// @address 0x195bb0 screen_postprocess_downsample_generate
+extern "C" long screen_postprocess_downsample_generate(long source, c_camera_fx_values *fx, long bloom, long blur)
 {
     long result = 0;
     if (c_screen_postprocess::x_editable_settings.debug && c_screen_postprocess::x_editable_settings.display == 1)
@@ -599,8 +599,8 @@ c_rasterizer::e_surface c_screen_postprocess::blur_display(float sigma_x, float 
     }
     return (c_rasterizer::e_surface)51;
 }
-// @address 0x2b6220 screen_postprocess_downsample_surface
-extern "C" void screen_postprocess_downsample_surface(float *width_scale, float *height_scale, float width, float height, long surface)
+// @address 0x2b6220 screenshot_render_engine_preshrink_surface
+extern "C" void screenshot_render_engine_preshrink_surface(float *width_scale, float *height_scale, float width, float height, long surface)
 {
     float width_limit = width * 1.5f;
     long width_active = *width_scale > width_limit;
@@ -682,7 +682,7 @@ c_rasterizer::e_surface c_screen_postprocess::postprocess_bloom_buffer(c_rasteri
     int result = 0;
     int bloom = multires + 34;
     int blur = multires + 38;
-    result = screen_postprocess_prepare_bloom_surfaces(source, (c_camera_fx_values *)fx, bloom, blur);
+    result = screen_postprocess_downsample_generate(source, (c_camera_fx_values *)fx, bloom, blur);
     if (c_screen_postprocess::x_editable_settings.debug && result)
         return (c_rasterizer::e_surface)result;
     float intensity;
@@ -758,7 +758,7 @@ extern "C" void screen_postprocess_render_flare(const rasterizer_dx9_dynamic_geo
     float height_scale = (float)view->dimensions[3] * 0.25f;
     float target_width = ((float)view->dimensions[2] / (float)view->dimensions[0]) * (float)c_rasterizer::render_globals.width * 0.25f;
     float target_height = ((float)view->dimensions[3] / (float)view->dimensions[1]) * (float)c_rasterizer::render_globals.height * 0.25f;
-    screen_postprocess_downsample_surface(&width_scale, &height_scale, target_width, target_height, 21);
+    screenshot_render_engine_preshrink_surface(&width_scale, &height_scale, target_width, target_height, 21);
     float width_ratio = width_scale / target_width;
     float height_ratio = height_scale / target_height;
     real_vector4d offset;
@@ -820,8 +820,8 @@ static __forceinline void screen_postprocess_xenon_composite_sampler_mode(long i
         rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), index, mode, mode);
     }
 }
-// @address 0x1961a8 screen_postprocess_render_composite
-extern "C" bool screen_postprocess_render_composite(long shader, c_rasterizer::e_surface target, c_rasterizer::e_surface source,
+// @address 0x1961a8 screen_postprocess_postprocess_final_composite
+extern "C" bool screen_postprocess_postprocess_final_composite(long shader, c_rasterizer::e_surface target, c_rasterizer::e_surface source,
     float brightness, bool distortion, long unused, bool depth_effect, float near_depth, float far_depth,
     const rectangle2d *scissor, const real_rectangle2d *bounds, const s_range_source *range)
 {
@@ -1082,7 +1082,7 @@ extern "C" void screen_postprocess_render_view(c_camera_fx_values *fx, const ren
         float bloom_threshold = fx->bloom_threshold;
         if (bloom_threshold > 0.01f)
             bloom_threshold = 0.01f;
-        screen_postprocess_render_composite(shader, (c_rasterizer::e_surface)1, surface, 1.0f / bloom_threshold,
+        screen_postprocess_postprocess_final_composite(shader, (c_rasterizer::e_surface)1, surface, 1.0f / bloom_threshold,
             c_screen_postprocess::x_editable_settings.tone_curve, 0,
             depth_of_field, camera->z_near, camera->z_far, &camera->window_pixel_bounds, &bounds, focus);
     }

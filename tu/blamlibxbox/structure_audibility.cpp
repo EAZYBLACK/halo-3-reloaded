@@ -65,8 +65,8 @@ float structure_audibility_get_distance(s_structure_cluster_mapping *mapping, un
     return result;
 }
 
-// @address 0x137a20 structure_audibility_get_cluster_distance
-extern "C" float structure_audibility_get_cluster_distance(const structure_bsp *structure, int a, int b)
+// @address 0x137a20 structure_get_cluster_distance
+extern "C" float structure_get_cluster_distance(const structure_bsp *structure, int a, int b)
 {
     float result = 0.0f;
     float unset = a != b ? 255.0f : 0.0f;

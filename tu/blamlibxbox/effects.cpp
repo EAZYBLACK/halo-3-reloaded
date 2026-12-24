@@ -2118,7 +2118,7 @@ extern "C" int effect_spawn_impact_effects(const long *effect_indices, const rea
     do {
         long effect_index = *effect;
         if (effect_index != -1 && g_restricted_address[1] != 0) {
-            effect_new_unattached_from_point(effect_index, (char *)&point, (char *)normal, (char *)direction, 0, 0, (char *)plane, (char *)location);
+            effect_new_from_point_vector(effect_index, (char *)&point, (char *)normal, (char *)direction, 0, 0, (char *)plane, (char *)location);
             result = 1;
         }
         --count;
@@ -3611,7 +3611,7 @@ static const float k_effect_lightprobe_sample_height = 0.2f;
 static __forceinline e_geometry_sample_result effect_sample_lighting(const real_point3d *point, const real_vector3d *direction,
     const s_effect_definition *definition, s_geometry_sample *sample)
 {
-    e_geometry_sample_result result = geometry_sampling_sample_point_lighting(*point, *direction, true, -1,
+    e_geometry_sample_result result = geometry_sampler_sample(*point, *direction, true, -1,
         definition->flags.test(_effect_definition_lightprobe_bit), true, *sample);
     if (result != _geometry_sample_result_sampled)
         result = effect_sample_lightprobes(point, (s_geometry_sample *)sample);
@@ -4161,7 +4161,7 @@ extern "C" void effects_initialize()
     // match: 0x243980: int pun keeps the zero-store scheduled after the pool stores; a plain store hoists it 4 insns.
     *reinterpret_cast<int *>(&g_effect_render_message_count) = 0;
     counts[0].allocated_locations = 0;
-    particle_system_create_data_arrays();
+    particle_system_initialize_for_game();
     contrails_initialize();
     g_light_volume_system_data = data_new("light_volume_system", 160, 44, 0, (c_allocation_base *)&g_memory_pool_allocator);
     g_light_volume_location_data = data_new("light_volume", 160, sizeof(c_light_volume_location), 0,
@@ -4192,8 +4192,8 @@ extern "C" void light_volume_system_query_effect(c_light_volume_system *profile,
     }
 }
 
-// @address 0x244d40 effect_creation_data_initialize_from_vectors
-extern "C" void effect_creation_data_initialize_from_vectors(s_effect_creation_data *creation_data, c_tag_index definition_index,
+// @address 0x244d40 effect_creation_data_initialize_from_markers
+extern "C" void effect_creation_data_initialize_from_markers(s_effect_creation_data *creation_data, c_tag_index definition_index,
     long vector_count, const s_effect_vector *vectors, const real_plane3d *plane, const s_location *hint,
     e_effect_deterministic deterministic)
 {
@@ -4208,42 +4208,42 @@ extern "C" void effect_creation_data_initialize_from_vectors(s_effect_creation_d
     if (hint)
         creation_data->location = *hint;
 }
-// @address 0x244e88 effect_new_impact_effect
-extern "C" long effect_new_impact_effect(c_tag_index definition_index, long, long structure_bsp_index, long,
+// @address 0x244e88 effect_new_unattached_from_markers
+extern "C" long effect_new_unattached_from_markers(c_tag_index definition_index, long, long structure_bsp_index, long,
     long vector_count, const s_effect_vector *vectors, const real_plane3d *plane, const s_location *hint, float scale,
     e_effect_deterministic deterministic)
 {
     s_effect_creation_data creation_data;
     creation_data.flags = 0;
-    effect_creation_data_initialize_from_vectors(&creation_data, definition_index, vector_count, vectors, plane, hint, deterministic);
+    effect_creation_data_initialize_from_markers(&creation_data, definition_index, vector_count, vectors, plane, hint, deterministic);
     creation_data.scale_a = scale;
     creation_data.object_index = structure_bsp_index;
     creation_data.scale_b = scale;
     return effect_new_from_creation_data(&creation_data);
 }
-// @address 0x244ef8 effect_new_with_damage_owner
-extern "C" long effect_new_with_damage_owner(c_tag_index definition_index, const s_damage_owner *damage_owner,
+// @address 0x244ef8 effect_new_unattached_from_markers_lite
+extern "C" long effect_new_unattached_from_markers_lite(c_tag_index definition_index, const s_damage_owner *damage_owner,
     unsigned char damage_reporting_type, long vector_count, const s_effect_vector *vectors, const real_plane3d *plane,
     const s_location *hint, e_effect_deterministic deterministic)
 {
     s_effect_creation_data creation_data;
     creation_data.flags = 0;
-    effect_creation_data_initialize_from_vectors(&creation_data, definition_index, vector_count, vectors, plane, hint, deterministic);
+    effect_creation_data_initialize_from_markers(&creation_data, definition_index, vector_count, vectors, plane, hint, deterministic);
     if (damage_owner)
         creation_data.damage_owner = *damage_owner;
     creation_data.damage_reporting_type = damage_reporting_type;
     return effect_new_from_creation_data(&creation_data);
 }
-// @address 0x244db8 effect_create_damage_effect
+// @address 0x244db8 effect_new_unattached_from_markers_ex
 // PC: parameter order of the caller (effect_creation.h; retail 0x33a4e0 passes plane = 0 in r9, scales in f1/f2, color, field, flags,
 // deterministic in slots 11-14). With scale_a in slot 7 the x86 build read the caller's null plane as scale_a. GAME-CHANGES F147.
-extern "C" void effect_create_damage_effect(c_tag_index definition_index, const s_damage_owner *damage_owner, long parent_effect_index,
+extern "C" void effect_new_unattached_from_markers_ex(c_tag_index definition_index, const s_damage_owner *damage_owner, long parent_effect_index,
     const real_vector3d *velocity, long vector_count, const s_effect_vector *vectors, const real_plane3d *, const s_location *hint,
     float scale_a, float scale_b, long reserved54, long reserved58, long region_permutation_index, long)
 {
     s_effect_creation_data creation_data;
     creation_data.flags = 0;
-    effect_creation_data_initialize_from_vectors(&creation_data, definition_index, vector_count, vectors, 0, hint, _effect_deterministic);
+    effect_creation_data_initialize_from_markers(&creation_data, definition_index, vector_count, vectors, 0, hint, _effect_deterministic);
     if (damage_owner)
         creation_data.damage_owner = *damage_owner;
     if (velocity)
@@ -5120,21 +5120,21 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
 
 
 
-static __forceinline long effect_new_unattached_from_markers_lite(c_tag_index definition_index, const s_damage_owner *damage_owner,
+static __forceinline long effect_new_unattached_from_markers_lite_inline(c_tag_index definition_index, const s_damage_owner *damage_owner,
     unsigned char damage_reporting_type, long vector_count, const s_effect_vector *vectors, const real_plane3d *plane,
     const s_location *hint, e_effect_deterministic deterministic)
 {
     s_effect_creation_data creation_data;
     creation_data.flags = 0;
-    effect_creation_data_initialize_from_vectors(&creation_data, definition_index, vector_count, vectors, plane, hint, deterministic);
+    effect_creation_data_initialize_from_markers(&creation_data, definition_index, vector_count, vectors, plane, hint, deterministic);
     if (damage_owner)
         creation_data.damage_owner = *damage_owner;
     creation_data.damage_reporting_type = damage_reporting_type;
     return effect_new_from_creation_data(&creation_data);
 }
 
-// @address 0x244950 effect_new_unattached_from_point
-extern "C" int effect_new_unattached_from_point(c_tag_index definition_index, char *point_ptr, char *forward_ptr, char *up_ptr,
+// @address 0x244950 effect_new_from_point_vector
+extern "C" int effect_new_from_point_vector(c_tag_index definition_index, char *point_ptr, char *forward_ptr, char *up_ptr,
     int match_all_markers, int deterministic, char *plane_ptr, char *hint_ptr)
 {
     // match: 0x244950: char* params; typed point/plane/location params grow the caller unit_cause_melee_damage_response from 532 to 536 bytes.
@@ -5154,7 +5154,7 @@ extern "C" int effect_new_unattached_from_point(c_tag_index definition_index, ch
             effect_vectors[7].marker_name = _string_id_any;
             effect_vector_count++;
         }
-        effect_index = effect_new_unattached_from_markers_lite(
+        effect_index = effect_new_unattached_from_markers_lite_inline(
             definition_index, 0, 0, effect_vector_count, effect_vectors, plane, hint, (e_effect_deterministic)deterministic);
     }
     return effect_index;
@@ -5318,7 +5318,7 @@ void effect_handle_deleted_atmosphere(long effect_index)
 
 static __forceinline void effects_create_decal_system(c_tag_index definition_index, const s_effects_message_decal *parameters)
 {
-    decal_system_create(parameters->part_priority, -1, definition_index,
+    decal_system_create_at_index(parameters->part_priority, -1, definition_index,
         parameters->object_index, false, &parameters->position, &parameters->velocity, 0);
 }
 

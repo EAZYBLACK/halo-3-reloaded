@@ -360,15 +360,15 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
             list->set_enabled(true);
         else
             list->set_enabled(false);
-        for (c_gui_widget *item = gui_widget_find_child_by_name(list, _gui_list_item_widget); item;
-            item = gui_widget_get_next_list_item(item, true))
+        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item;
+            item = gui_widget_get_next_list_item_widget(item, true))
         {
             long handle = item->get_element_handle();
             long button_name;
             if (handle == -1 || !data->get_string_id_value(handle, 0x10010, &button_name))
                 continue;
-            for (c_gui_widget *bitmap = gui_widget_find_child_by_name(item, _gui_bitmap_widget); bitmap;
-                bitmap = gui_widget_get_next_sibling_of_type(bitmap, _gui_bitmap_widget))
+            for (c_gui_widget *bitmap = gui_widget_get_first_child_widget_by_type(item, _gui_bitmap_widget); bitmap;
+                bitmap = gui_widget_get_next_widget_of_type(bitmap, _gui_bitmap_widget))
             {
                 if (bitmap->m_name != _film_control_hilite)
                     bitmap->set_visible(false);
@@ -413,7 +413,7 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
                 item->set_enabled(false);
             if (button_name == _film_control_start_recording)
             {
-                bool enabled = game_is_in_progress() && tls_game_globals()->options.game_mode == 2 &&
+                bool enabled = game_in_progress() && tls_game_globals()->options.game_mode == 2 &&
                     tls_game_globals()->options.game_playback == 1 && tls_player_mapping_globals()->active_output_user_count == 1 &&
                     saved_film_get_target_tick() == -1 && saved_film_get_current_tick() != 0 && controller_get_first_signed_in_non_guest() != -1;
                 if (!enabled)
@@ -421,7 +421,7 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
             }
             if (button_name == _film_control_save_primary)
             {
-                bool enabled = game_is_in_progress() && tls_game_globals()->options.game_playback == 1 &&
+                bool enabled = game_in_progress() && tls_game_globals()->options.game_playback == 1 &&
                     tls_player_mapping_globals()->active_output_user_count == 1;
                 if (!enabled)
                     item->set_enabled(false);

@@ -1186,7 +1186,7 @@ e_motor_program biped_ground_move(long object_index, c_motor_request *request)
 
 e_motor_result biped_ground_dash_submit(long object_index, const c_motor_request *motor_request)
 {
-    biped_start_melee_dash(object_index, motor_request->m_dash.target_unit_index, motor_request->m_dash.ticks_until_attack, motor_request->m_dash.uber_dash);
+    biped_dash(object_index, motor_request->m_dash.target_unit_index, motor_request->m_dash.ticks_until_attack, motor_request->m_dash.uber_dash);
     return _motor_immediate;
 }
 
@@ -1413,7 +1413,7 @@ bool biped_jump(long object_index)
         if (actor_index != -1)
         {
             bool jump_animation = manager->get_state_name() == 76 || manager->get_state_name() == 77;
-            result = actor_moving_compute_jump_velocity(actor_index, object_index, jump_animation,
+            result = actor_aim_jump(actor_index, object_index, jump_animation,
                 jump_velocity, &new_point);
             if (result && early)
             {

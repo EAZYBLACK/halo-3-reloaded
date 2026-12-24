@@ -173,7 +173,7 @@ bool c_gui_content_item_datasource::get_integer_value(long element_handle, long 
         }
         else
         {
-            result = saved_game_files_try_and_get_metadata_property(&m_items[element_handle].metadata, value_name, value);
+            result = saved_game_item_metadata_get_metadata_integer(&m_items[element_handle].metadata, value_name, value);
         }
     }
     return result;
@@ -595,7 +595,7 @@ static __forceinline c_content_catalogue *gui_start_menu_hq_service_record_file_
 // @address 0x1cfcc8 ?set@?$c_static_wchar_string@$0BAA@@@QAAXPB_W@Z
 // @address 0x1bec20 ?file_reference_create_from_path@@YAPAUs_file_reference@@PAU1@PBD_N@Z
 
-// saved_game_files_update_metadata_async with no description, inlined at its rename call
+// saved_game_files_update_metadata with no description, inlined at its rename call
 static __forceinline long rename_content_item_async(e_controller_index controller_index, long content_item_index,
     const wchar_t *name, c_synchronized_long *completion, c_synchronized_long *done)
 {
@@ -673,7 +673,7 @@ extern "C" void file_share_choose_item_update_rename(c_gui_start_menu_hq_service
                 if (item != -1)
                 {
                     e_controller_index controller = screen->get_any_responding_controller();
-                    screen->m_async_task_id = saved_game_files_update_metadata_async(
+                    screen->m_async_task_id = saved_game_files_update_metadata(
                         controller, item, 0, screen->m_new_name, &screen->m_async_succeeded, &screen->m_async_task_done);
                 }
                 screen->m_pending_action = screen->m_async_task_id != -1 ? 4 : 0;
@@ -723,13 +723,13 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::update(unsigned 
     {
         c_gui_widget *preview = get_child_widget(_gui_group_widget, _start_menu_string_file_info_block);
         bool image_requested = false;
-        for (c_gui_widget *item = gui_widget_find_child_by_name(list, _gui_list_item_widget); item != 0; item = gui_widget_get_next_list_item(item, true))
+        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item != 0; item = gui_widget_get_next_list_item_widget(item, true))
         {
             long element_handle = item->get_element_handle();
             const s_saved_game_item_metadata *metadata = m_datasource->get_metadata(element_handle);
             bool fits = metadata && metadata->size_in_bytes <= (unsigned __int64)(m_quota_total - m_quota_used);
             c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)item->get_child_widget(_gui_bitmap_widget, _start_menu_string_game_variant);
-            gui_widget_set_alternate_state(item, !fits);
+            gui_widget_set_use_alternate_ambient_state(item, !fits);
             gui_start_menu_hq_service_record_file_share_choose_item_show_child(item, _gui_bitmap_widget, _start_menu_string_game_variant, fits);
             if (bitmap && metadata && !image_requested && bitmap->m_async_task_id == -1)
             {

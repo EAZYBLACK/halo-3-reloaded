@@ -20,7 +20,7 @@ void game_engine_spawn_influencer_record_player_death(long player_index);
 union real_point3d;
 
 extern "C" float game_engine_get_damage_multiplier(long a, long b);
-extern "C" float game_engine_spawn_influencer_compute_score(const real_point3d *point, bool enabled, bool unbounded,
+extern "C" float game_engine_calculate_cumulative_spawn_location_weight(const real_point3d *point, bool enabled, bool unbounded,
     float initial, float adjustment, const s_dynamic_spawn_influencer_collection *collection);
 
 struct player_datum;

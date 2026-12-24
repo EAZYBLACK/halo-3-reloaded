@@ -81,7 +81,7 @@ bool c_simulation_player::generate_action(player_action *action, unsigned long *
     if (m_player_type != 2 && m_current_action_time != -1) {
         float timeout = g_network_configuration.simulation_actor_control_timeout;
         if (game_ticks_to_seconds((float)(game_time_get() - m_current_action_time)) < timeout &&
-            player_is_action_valid(&m_last_action))
+            player_action_valid(&m_last_action))
         {
             *action = m_last_action;
             *flags = m_action_test_flags;

@@ -10,7 +10,7 @@
 // regions drawn go back there for the game window's mouse.
 //
 // Everything is drawn the way the game draws its own UI, with the game's functions:
-//   - the frosted glass under the guide's card: c_gui_bitmap_widget_render with the widget's blur flag (render data
+//   - the frosted glass under the guide's card: render_bitmap with the widget's blur flag (render data
 //     flag 4), i.e. c_screen_postprocess::blur_display (the display resolved, downsampled into surface 51 and blurred
 //     with the UI's blur_x / blur_y from the user interface shared globals) drawn back opaque, as the game's blurring
 //     widgets draw it (surface 51 carries no alpha), then tinted by the card's fill;
@@ -1362,7 +1362,7 @@ static void draw_guide(s_frame *frame, const guide_view *view, bool interactive,
         window.y0 = 0;
         window.x1 = (short)frame->width;
         window.y1 = (short)frame->height;
-        c_gui_bitmap_widget_render(&blur_data, &window);
+        render_bitmap(&blur_data, &window);
     }
     if (startup_motd_showing(view)) {
         draw_startup_motd(frame, view, interactive);
@@ -1819,7 +1819,7 @@ static void draw_toast(s_frame *frame, const guide_toast *toast, const float *ca
 // Tag-resource render access on the presenting thread: get_default_texture_rasterizer_texture_ref and the UI's shaders
 // resolve bitmap/geometry handles through g_geometry_globals.manager->m_resource_cache.m_render_access for the current
 // thread (tag_resource_available). During boot splashes, map loading and crash frames (main_render_loading_frame,
-// main_render_blank_frame, main_crash_render_message), end_frame runs on the main thread without
+// main_render_blank_frame, crash_uploading_render_pregame_safe), end_frame runs on the main thread without
 // tag_resources_lock_render_access (or before a map's resource gestalt is loaded), leaving the thread's access cache
 // NULL; attempting to draw the in-game guide there crashes in tag_resource_available at NULL + 0x14.
 static bool tag_resources_render_ready()

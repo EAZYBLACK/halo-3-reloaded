@@ -98,7 +98,7 @@ extern "C" int game_get_player_character_type(long player_index)
     game_globals_storage *globals = (game_globals_storage *)tls_game_globals();
     player_datum *player = &((player_datum *)tls_player_data()->data)[datum_index_to_absolute_index(player_index)];
     long state = player->configuration.client.appearance.player_model_choice;
-    if (game_in_progress(globals) && globals->options.game_mode == 1) {
+    if (game_in_progress_inline(globals) && globals->options.game_mode == 1) {
         switch (player->campaign_player_slot) {
         case 0: return 0;
         case 1: return 1;

@@ -80,8 +80,8 @@ extern "C" int minidump_writer_get_caller_address()
 }
 #endif
 
-// @address 0x2bd0c8 minidump_writer_write_system_info
-extern "C" bool minidump_writer_write_system_info(s_minidump_writer *writer)
+// @address 0x2bd0c8 minidump_writer_write_system_information_stream
+extern "C" bool minidump_writer_write_system_information_stream(s_minidump_writer *writer)
 {
     bool result = false;
     if (writer->device->is_valid() && writer->name_list != NULL)
@@ -93,7 +93,7 @@ extern "C" bool minidump_writer_write_system_info(s_minidump_writer *writer)
         info.csd_version_rva = writer->device->tell() + 56;
         minidump_writer_add_directory_entry(writer, writer->device->tell(), sizeof(info), 7);
         if (writer->byte_swap == 0)
-            xenon_minidump_endian_swap_system_info(&info);
+            change_system_info_struct_endianness(&info);
         bool written = writer->device->write(&info, sizeof(info));
         writer->name_list->get_system_version_string(csd_version, sizeof(csd_version));
         result = written && minidump_writer_write_string(writer, csd_version);
@@ -114,8 +114,8 @@ static bool minidump_writer_write_thread_list_header(s_minidump_writer *writer, 
     return result;
 }
 
-// @address 0x2bd230 minidump_writer_write_thread_list
-extern "C" bool minidump_writer_write_thread_list(s_minidump_writer *writer)
+// @address 0x2bd230 minidump_writer_write_thread_list_stream
+extern "C" bool minidump_writer_write_thread_list_stream(s_minidump_writer *writer)
 {
     bool result = false;
     if (writer->device->is_valid() && writer->name_list != NULL)
@@ -273,8 +273,8 @@ extern "C" bool minidump_writer_write_module_list(s_minidump_writer *writer)
     return result;
 }
 
-// @address 0x2bd918 minidump_writer_write_module_names
-extern "C" bool minidump_writer_write_module_names(s_minidump_writer *writer)
+// @address 0x2bd918 minidump_writer_write_module_list_names
+extern "C" bool minidump_writer_write_module_list_names(s_minidump_writer *writer)
 {
     unsigned long index = 0;
     unsigned long count = 0;

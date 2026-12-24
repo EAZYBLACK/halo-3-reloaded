@@ -57,6 +57,6 @@ public:
 
 // Functions defined in tu/ailibxbox/combat_range.cpp that other units call.
 
-extern "C" bool actor_get_weapon_range(long actor_index, float *minimum, float *maximum, float *distance);
+extern "C" bool combat_range_get_actor_weapon_bounds(long actor_index, float *minimum, float *maximum, float *distance);
 
 #endif // AI_COMBAT_RANGE_H

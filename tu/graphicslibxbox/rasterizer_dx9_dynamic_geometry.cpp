@@ -877,7 +877,7 @@ extern "C" void rasterizer_composite_tile(const void *parameters, long column, l
         * (float)c_rasterizer::render_globals.width;
     float scaled_height = (float)(*screenshot_reference)->dimensions[3] / (float)(*screenshot_reference)->dimensions[1]
         * (float)c_rasterizer::render_globals.height;
-    screen_postprocess_downsample_surface(&width, &height, scaled_width, scaled_height, 11);
+    screenshot_render_engine_preshrink_surface(&width, &height, scaled_width, scaled_height, 11);
 
     real_vector4d texture_transform;
     texture_transform.i = texture_transform.j = 0.0f;
@@ -953,7 +953,7 @@ extern "C" void rasterizer_export_screenshot_tile(
     screen_postprocess_blit_scaled_surface(surface, 10, tile_width, tile_height, 38);
     float width_scale = (float)tile_width;
     float height_scale = (float)tile_height;
-    screen_postprocess_downsample_surface(&width_scale, &height_scale,
+    screenshot_render_engine_preshrink_surface(&width_scale, &height_scale,
         (float)tile_width / (float)image_width * (float)description.Width,
         (float)tile_height / (float)image_height * (float)description.Height, 10);
     D3DDevice *device = c_rasterizer::get_device();
@@ -1068,7 +1068,7 @@ extern "C" void rasterizer_draw_dynamic_screen_quad(const rasterizer_dynamic_scr
     c_rasterizer_globals *rasterizer_globals = globals->rasterizer_globals_ref.index != NONE
         ? (c_rasterizer_globals *)tag_get('rasg', globals->rasterizer_globals_ref.index) : NULL;
     // TU2 (12070): explicit shader index -2 and -3 draw with the shared shaders 8 and 9 instead of a rasterizer globals
-    // explicit shader (c_gui_bitmap_widget_render asks for them).
+    // explicit shader (render_bitmap asks for them).
     long explicit_shader_index = parameters->explicit_override_index;
 #if !defined(_XBOX) || defined(__clang__)
     // PC: should shared shader 8 or 9 not have been created, a bitmap that asks for one (the lobby's rank badges and
@@ -1212,7 +1212,7 @@ void rasterizer_render_displacement_pass(const rectangle2d *bounds, s_displaceme
             D3DDevice_SetRenderState_AlphaBlendEnable(c_rasterizer::get_device(), 0);
         }
         c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_off);
-        rasterizer_main_setup_hdr_render_targets(true, false);
+        rasterizer_setup_targets_static_lighting_alpha_blend(true, false);
 
         s_game_globals *globals = ((s_game_globals *)global_game_globals);
         c_rasterizer_globals *rasterizer_globals = globals->rasterizer_globals_ref.index != NONE

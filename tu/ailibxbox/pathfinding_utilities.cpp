@@ -291,7 +291,7 @@ void prop_find_pathfinding_location(long actor_index, long ref_index)
         else
         {
             collision_result collision;
-            state->pathfinding_sector = pathfinding_find_ground_sector(&state->body_position, global_up3d, &state->pathfinding_point, &collision, 0.5f);
+            state->pathfinding_sector = sector_from_point(&state->body_position, global_up3d, &state->pathfinding_point, &collision, 0.5f);
         }
         state->pathfinding_data_valid = true;
     }
@@ -315,7 +315,7 @@ static __forceinline c_sector_ref pathfinding_unit_get_attached_sector(long obje
 static __forceinline c_sector_ref pathfinding_sector_from_point(const real_point3d *position, c_ai_point3d *point)
 {
     collision_result collision;
-    return pathfinding_find_ground_sector(position, global_up3d, point, &collision, 0.5f);
+    return sector_from_point(position, global_up3d, point, &collision, 0.5f);
 }
 
 // @address 0xc17c0 ?object_get_pathfinding_location@@YAXJPAVc_sector_ref@@PAVc_ai_point3d@@@Z
@@ -347,7 +347,7 @@ void object_get_pathfinding_location(long object_index, c_sector_ref *sector, c_
             biped_find_pathfinding_location(parent, 0, 0, &location, &position, &reference_object, &flags);
             if (point) {
                 if (location != NONE)
-                    ai_point_set_from_world_position(&position, reference_object, flags, point);
+                    ai_point3d_new(&position, reference_object, flags, point);
                 else
                     point->set(&position);
             }
@@ -356,7 +356,7 @@ void object_get_pathfinding_location(long object_index, c_sector_ref *sector, c_
             vehicle_find_pathfinding_location(parent, 0, 0, &location, &position, &reference_object, &flags);
             if (point) {
                 if (location != NONE)
-                    ai_point_set_from_world_position(&position, reference_object, flags, point);
+                    ai_point3d_new(&position, reference_object, flags, point);
                 else
                     point->set(&position);
             }

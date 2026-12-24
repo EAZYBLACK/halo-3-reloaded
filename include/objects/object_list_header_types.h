@@ -3,7 +3,7 @@
 
 #include "memory/data_types.h"
 
-// count and reference_count from object_lists.cpp: object_lists_dispose_empty_lists deletes lists whose count is 0,
+// count and reference_count from object_lists.cpp: object_list_gc deletes lists whose count is 0,
 // object_list_add and object_list_delete_object step reference_count.
 struct s_object_list_header {
     short identifier;

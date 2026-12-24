@@ -31,7 +31,7 @@ FUNCTIONS = {
         "weapons_can_fire_barrel_definition_get", "weapons_can_fire_unit_is_boosting",
         "weapons_can_fire_magazine_get", "weapons_can_fire_trigger_get",
         "weapons_message_get_magazine", "weapon_magazine_finish_reload", "weapon_barrel_can_fire", "weapons_barrel_is_busy",
-        "weapon_interrupt_reload", "weapon_interrupt_reload_and_clear_timer", "weapon_magazine_update",
+        "weapon_stop_reload", "weapon_interrupt_reload_and_clear_timer", "weapon_magazine_update",
         "weapon_barrel_can_fire_this_tick", "weapon_barrel_recover", "weapon_barrel_idle",
         "weapons_inl_seconds_to_ticks", "weapon_barrel_finish_recover", "weapon_barrel_check_for_reload",
         "weapon_barrel_add_fire_error", "weapons_fire_magazine_get", "weapon_barrel_fire",

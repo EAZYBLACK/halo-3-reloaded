@@ -1140,8 +1140,8 @@ bool c_destination_orders::equals(long actor_index, c_destination_orders *other)
 // Callees from other accepted units (see KIT.md)
 
 
-// @address 0x530068 actor_moving_can_move_along_vector
-extern "C" bool actor_moving_can_move_along_vector(
+// @address 0x530068 actor_move_try_evasion_vector
+extern "C" bool actor_move_try_evasion_vector(
     long actor_index, const real_vector3d *vector, float distance, float minimum_distance, bool *blocked, float *fraction)
 {
     actor_datum *moving_actor;
@@ -1942,7 +1942,7 @@ extern "C" void actor_moving_update_player_visibility(long actor_index)
                                     real_vector3d zero = { 0.0f, 0.0f, 0.0f };
                                     actor_camera_data camera;
                                     unit_get_camera_position(target_object, &camera.position);
-                                    if (actor_perception_compute_target_blockage(&camera.position, &reset,
+                                    if (actor_perception_aiming_vector_test_blockage(&camera.position, &reset,
                                             &actor->position.body, actor->unit_index, &zero, 0) < 1)
                                         continue;
                                     player_visible = true;
@@ -2612,11 +2612,11 @@ float actor_moving_vehicle_desired_speed(long actor_index, long object_index, co
     return desired_speed;
 }
 
-// @address 0x530588 actor_moving_compute_jump_velocity
+// @address 0x530588 actor_aim_jump
 #if !defined(_XBOX) || defined(__clang__)
-extern "C" bool actor_moving_compute_jump_velocity(long actor_index, long object_index, unsigned char flag, float, real_vector3d *out_vector)
+extern "C" bool actor_aim_jump(long actor_index, long object_index, unsigned char flag, float, real_vector3d *out_vector)
 #else
-extern "C" int actor_moving_compute_jump_velocity(long actor_index, long object_index, unsigned char flag, long, real_vector3d *out_vector)
+extern "C" int actor_aim_jump(long actor_index, long object_index, unsigned char flag, long, real_vector3d *out_vector)
 #endif
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
@@ -3444,7 +3444,7 @@ bool actor_move_find_evasion_direction(long actor_index, real_vector3d *avoidanc
         {
             distance = fabsf(distance) + radius + 0.1f;
             bool blocked;
-            if (actor_moving_can_move_along_vector(actor_index, &direction, distance, 0.0f, &blocked, 0))
+            if (actor_move_try_evasion_vector(actor_index, &direction, distance, 0.0f, &blocked, 0))
             {
                 best_direction = evade_direction;
                 best_blocked = blocked;

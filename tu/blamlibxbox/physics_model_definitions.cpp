@@ -29,7 +29,7 @@
 // @address 0x1d0040 ??_Gc_list_shape@@UAAPAXI@Z
 // @address 0x3c944 ??_7c_phantom_shape@@6B@
 // @address 0x1d0728 ?physics_model_get_shape_from_type_and_index@@YAPAVphys_shape@@PBUs_physics_model_definition@@FF@Z
-// @address 0x1d0c08 ?physics_model_try_and_get_constraint@@YAPAUs_physics_model_constraint_bodies@@PAUs_physics_model_definition@@PBUs_physics_model_constraint_reference@@@Z
+// @address 0x1d0c08 ?physics_model_constraint_reference_get_constraint_bodies@@YAPAUs_physics_model_constraint_bodies@@PAUs_physics_model_definition@@PBUs_physics_model_constraint_reference@@@Z
 // @address 0x1d0e98 ?query_aabb@c_mopp_bv_tree_shape@@UBAXABVphys_aabb@@AAV?$phys_array@I@@@Z
 // @address 0x1d0f58 ?trace_ray_impl@c_mopp_bv_tree_shape@@UBA?AVphys_bool@@ABUphys_ray_input@@AAUphys_ray_output@@@Z
 // @address 0x1d10d0 ?physics_model_get_multi_sphere_shape_size@@YAHXZ
@@ -275,8 +275,8 @@ s_tag_block *physics_model_constraint_reference_get_tag_block(s_physics_model_de
     return block;
 }
 
-// @address 0x1d0c08 physics_model_try_and_get_constraint
-s_physics_model_constraint_bodies *physics_model_try_and_get_constraint(s_physics_model_definition *model,
+// @address 0x1d0c08 physics_model_constraint_reference_get_constraint_bodies
+s_physics_model_constraint_bodies *physics_model_constraint_reference_get_constraint_bodies(s_physics_model_definition *model,
     const s_physics_model_constraint_reference *reference)
 {
     int guard;
@@ -309,7 +309,7 @@ void c_physics_model_constraint_bodies_iterator::init()
 {
     reference.type = 0;
     reference.index = 0;
-    while (physics_model_try_and_get_constraint(model, &reference) == 0 && reference.type < 6) {
+    while (physics_model_constraint_reference_get_constraint_bodies(model, &reference) == 0 && reference.type < 6) {
         reference.index = 0;
         reference.type++;
     }
@@ -319,7 +319,7 @@ void c_physics_model_constraint_bodies_iterator::init()
 void c_physics_model_constraint_bodies_iterator::next()
 {
     reference.index++;
-    while (physics_model_try_and_get_constraint(model, &reference) == 0 && reference.type < 5) {
+    while (physics_model_constraint_reference_get_constraint_bodies(model, &reference) == 0 && reference.type < 5) {
         reference.index = 0;
         reference.type++;
     }

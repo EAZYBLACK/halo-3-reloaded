@@ -302,7 +302,7 @@ extern "C" void flocks_dispose_from_bsp_mask(unsigned long mask)
         flock->first_boid_index = link->next_boid_index;
         link->flock_index = -1;
       }
-      objects_purge_deleted_object(boids.current_object_index);
+      object_delete_immediately(boids.current_object_index);
     }
     ::datum_delete(g_flocks_data, iterator.current_index);
   }
@@ -917,8 +917,8 @@ static __forceinline long ai_flocks_record_new(short scenario_index,long definit
  }
  return i;
 }
-// @address 0x574f70 flock_new_from_scenario
-bool flock_new_from_scenario(long scenario_index) {
+// @address 0x574f70 flock_place
+bool flock_place(long scenario_index) {
  scenario *s=global_scenario;
  s_flock_instance *instance=(s_flock_instance *)tag_block_get_element_with_size(&s->flocks,scenario_index, sizeof(s_flock_instance));
  bool result=false;
@@ -1337,7 +1337,7 @@ void boid_update(long flock_index, long boid_index)
     }
   }
   real_vector3d direction;
-  prop_compute_avoidance_vector(flock, instance, definition, state, &position, &danger_weight, &direction, planar, &min_throttle);
+  accumulate_danger_vector(flock, instance, definition, state, &position, &danger_weight, &direction, planar, &min_throttle);
   if (danger_weight > 0.0f) {
     total_weight += danger_weight;
     ai_flocks_vector_from_line3d(&velocity, &direction, danger_weight, &velocity);

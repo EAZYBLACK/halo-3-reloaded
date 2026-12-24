@@ -163,7 +163,7 @@ __forceinline c_gui_error_manager *user_interface_error_manager_get()
     return &g_gui_error_manager;
 }
 
-extern "C" bool gui_queued_error_is_match(const c_gui_queued_error *error, e_controller_index controller_index, long error_name, const wchar_t *custom_message);
+extern "C" bool gui_queued_error_match(const c_gui_queued_error *error, e_controller_index controller_index, long error_name, const wchar_t *custom_message);
 
 extern "C" bool g_utility_drive_was_formatted;
 class c_gui_alert_screen_widget;

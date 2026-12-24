@@ -73,7 +73,7 @@ extern "C" const real_vector3d k_fixed_position_search_directions[];
 
 bool simple_fix_havok_object_position(long object_index, long raycast_object_index, float minimum_distance, e_havok_group group);
 
-extern "C" bool havok_try_and_get_sphere_fixed_position(float radius, float height, e_havok_group group,
+extern "C" bool calculate_sphere_fixed_position(float radius, float height, e_havok_group group,
     long collision_flags, long ignore_object_index,
     const real_point3d *point, const real_point3d *direction, long ignore_index, real_point3d *fixed_point, bool test_only);
 

@@ -242,7 +242,7 @@ void c_tag_resource_cache_new::publish_necessary_resources(bool a, bool b) {
 struct s_data_array;
 
 void c_tag_resource_cache_new::verify_all_required_resources_available() {
-    c_tag_resource_cache_file_access_cache *cache = tag_resource_cache_thread_lock_lock_freeish_acquire(&m_resource_thread_access_lock);
+    c_tag_resource_cache_file_access_cache *cache = tag_resource_cache_thread_lock_lock_freeish_acquire_access_cache(&m_resource_thread_access_lock);
     s_tag_resource_cache_verify_iterator it;
     it.iterator.absolute_index = -1;
     it.iterator.index = -1;
@@ -695,8 +695,8 @@ unsigned char tag_resource_cache_find_next_mismatch(
     }
     return result;
 }
-// @address 0x22d338 tag_resource_cache_new_initialize
-extern "C" long tag_resource_cache_new_initialize(c_tag_resource_cache_new *cache, unsigned long count, unsigned long maximum_page_count, long,
+// @address 0x22d338 tag_resource_cache_new_initialize_for_new_map
+extern "C" long tag_resource_cache_new_initialize_for_new_map(c_tag_resource_cache_new *cache, unsigned long count, unsigned long maximum_page_count, long,
     c_tag_resource_runtime_listener *runtime_listener, c_tag_resource_cache_file_reader *reader,
     c_tag_resource_cache_file_datum_handler *datum_handler, c_tag_resource_page_allocator *page_allocator,
     c_tag_resource_cache_new_loaded_query *loaded_query, c_tag_resource_paging_page_filter *page_filter,
@@ -1457,8 +1457,8 @@ extern "C" void tag_resource_cache_new_update_pages(c_tag_resource_cache_new *ca
     tag_resource_page_table_compact_pages(&cache->m_page_table);
     cache->attempt_to_resize(force);
 }
-// @address 0x22e720 tag_resource_cache_new_update_zones
-extern "C" void tag_resource_cache_new_update_zones(c_tag_resource_cache_new *cache, long unused, bool synchronous,
+// @address 0x22e720 tag_resource_cache_new_load_required_data_blocking_internal
+extern "C" void tag_resource_cache_new_load_required_data_blocking_internal(c_tag_resource_cache_new *cache, long unused, bool synchronous,
     c_tag_resource_error_receiver *flag_receiver)
 {
     if (!cache->m_loaded_query->is_loaded())

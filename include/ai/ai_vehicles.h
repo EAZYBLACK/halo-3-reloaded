@@ -28,7 +28,7 @@ bool actor_handle_seat_attach(long actor_index, long vehicle_index, short seat_i
 bool ai_vehicle_evaluate_seat(long actor_index, long unit_index, short seat_index, bool use_3d, seat_entry_info *info);
 void ai_player_handle_seat_exit(long player_index, long vehicle_index, short seat_index);
 float ai_unit_get_seat_score(long actor_index, long vehicle_index, short seat_index, float distance, bool immediate);
-extern "C" void ai_player_handle_seat_enter(long player_index, long vehicle_index, short seat_index);
+extern "C" void ai_player_handle_seat_entry(long player_index, long vehicle_index, short seat_index);
 bool ai_vehicle_reserve_seat(long actor_index, long vehicle_index, long seat_index, float distance);
 extern "C" float ai_unit_get_seat_preference(int object_index, short slot_index, unsigned char a, unsigned char b, unsigned char c);
 bool ai_vehicle_seats_available(long actor_index, long vehicle_index);

@@ -402,8 +402,8 @@ extern "C" void predicted_resources_iterate_model_variant(c_visitor *visitor, lo
 }
 
 
-// @address 0x2306d0 predicted_resources_iterate_object_instance
-extern "C" void predicted_resources_iterate_object_instance(c_visitor *visitor, long object_index)
+// @address 0x2306d0 predicted_resources_add_resources_from_object_index
+extern "C" void predicted_resources_add_resources_from_object_index(c_visitor *visitor, long object_index)
 {
     if (object_index == -1) return;
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, NONE);

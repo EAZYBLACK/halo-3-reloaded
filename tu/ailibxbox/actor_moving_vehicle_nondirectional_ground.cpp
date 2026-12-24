@@ -226,7 +226,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                 else if (direct == 1)
                 {
                     actor_special_movement_new(actor_index, &temp.sp);
-                    obstacles_add_nearby_discs(actor_index, 129, 2, true, &temp.sp, &obs, 0, &origin, 0, 20.0f, input, 0, object_index, -1);
+                    obstacles_get_discs_in_sphere(actor_index, 129, 2, true, &temp.sp, &obs, 0, &origin, 0, 20.0f, input, 0, object_index, -1);
                     obstacles_recompute(&obs, props->pathfinding_radius);
                 }
                 if (direct == 1)

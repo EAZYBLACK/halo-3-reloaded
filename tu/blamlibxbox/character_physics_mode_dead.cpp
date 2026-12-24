@@ -242,7 +242,7 @@ void c_character_physics_mode_dead_datum::move(s_character_physics_move_output_d
             has_contact = false;
             m_resting_surface_normal = *global_up3d;
         }
-        if (!havok_component_has_active_entity(component))
+        if (!havok_component_is_active(component))
             has_contact = true;
     }
     if (has_contact) {

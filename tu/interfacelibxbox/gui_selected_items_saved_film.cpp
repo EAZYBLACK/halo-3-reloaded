@@ -161,7 +161,7 @@ bool c_gui_saved_film_selected_item::get_variants(void * game_variant, class c_g
             async_block_until_done(&work.builtin_complete, simple_yield_function, 0, 0, 0, 0);
             if (work.builtin_success.peek() == 1) {
                 work.invalid = false;
-                if (saved_film_parse_options_from_buffer(&work.film, game_variant, ((void *)_sym_p2), ((void *)_sym_p3), &work.invalid))
+                if (blf_saved_film_copy_to_and_validate(&work.film, game_variant, ((void *)_sym_p2), ((void *)_sym_p3), &work.invalid))
                     result = true;
             }
         }
@@ -177,7 +177,7 @@ bool c_gui_saved_film_selected_item::get_variants(void * game_variant, class c_g
                 async_block_until_done(&work.saved_complete, simple_yield_function, 0, 0, 0, 0);
                 if (work.saved_success.peek() == 1) {
                     work.invalid = false;
-                    if (saved_film_parse_options_from_buffer(&work.film, game_variant, ((void *)_sym_p2), ((void *)_sym_p3), &work.invalid))
+                    if (blf_saved_film_copy_to_and_validate(&work.film, game_variant, ((void *)_sym_p2), ((void *)_sym_p3), &work.invalid))
                         result = true;
                 }
             }

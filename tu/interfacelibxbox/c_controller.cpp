@@ -887,7 +887,7 @@ void c_controller_interface::update_controller_properties()
         else
         {
             if (in_use())
-                user_interface_controller_update_profile_error(controller_index);
+                user_interface_controller_detached(controller_index);
         }
     }
 }

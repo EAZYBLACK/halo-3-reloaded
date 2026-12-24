@@ -29,8 +29,8 @@ struct s_effect_vector;
 
 extern "C" long projectile_count_attached_to_object_for_supercombine(long index, long definition, long *projectile, long *object);
 extern "C" float projectile_estimate_time_to_target(long tag_index, float value);
-extern "C" void projectile_play_pickup_sound(long player_index, long definition_index);
-extern "C" void projectile_create_detonation_effect(long tag_index, const real_point3d *origin, const real_vector3d *forward,
+extern "C" void equipment_definition_handle_pickup(long player_index, long definition_index);
+extern "C" void projectile_detonation_effect(long tag_index, const real_point3d *origin, const real_vector3d *forward,
     const real_vector3d *up, const s_damage_owner *damage_owner, unsigned char flags, bool first_effect, bool second_effect,
     const s_location *location, const s_effect_vector *override_vector);
 
@@ -54,11 +54,11 @@ extern long g_projectile_last_damaged_parent;
 extern "C" const float k_projectiles_angular_velocity_scale;
 
 class c_global_material_type;
-extern "C" void projectile_create_scaled_impact_effect(long definition_index, float scale, float error, const real_vector3d *direction,
+extern "C" void projectile_impact_detonation_effect(long definition_index, float scale, float error, const real_vector3d *direction,
     const real_point3d *position, const real_vector3d *normal, c_global_material_type material, bool object_impact, long object_index,
     long node_index, bool effect, bool extra);
 
-extern "C" void projectile_create_impact_effects(long definition_index, const real_point3d *origin, const real_vector3d *forward,
+extern "C" void projectile_material_detonation_effect(long definition_index, const real_point3d *origin, const real_vector3d *forward,
     const s_damage_owner *damage_owner, c_global_material_type material, const real_vector3d *normal, const s_location *location);
 
 #endif // ITEMS_PROJECTILES_H

@@ -751,7 +751,7 @@ bool ai_hint_find_pill_entry_point(long actor_index, long posture, long hint_typ
 static __forceinline c_sector_ref ai_hint_definitions_sector_from_point(const real_point3d *point, c_ai_point3d *ai_point)
 {
     collision_result collision;
-    return pathfinding_find_ground_sector(point, global_up3d, ai_point, &collision, 0.5f);
+    return sector_from_point(point, global_up3d, ai_point, &collision, 0.5f);
 }
 
 // @address 0x543fc8 ?ai_hint_find_root_entry_point@@YA_NJJJPBTreal_point3d@@PBTreal_vector3d@@PAT1@PAVc_ai_point3d@@PAT2@PAVc_sector_ref@@@Z

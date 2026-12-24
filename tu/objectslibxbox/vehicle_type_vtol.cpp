@@ -123,8 +123,8 @@ void c_vehicle_type_vtol::interpolate_lift_angles(long object_index, float *angl
 // @rdata 0x82021784
 static const float k_vehicle_type_vtol_turn_max_velocity = FLT_MAX;
 
-// @address 0x38c948 vehicle_type_vtol_compute_turn_output
-extern "C" float vehicle_type_vtol_compute_turn_output(long object_index, const s_havok_vehicle_physics_instance *input)
+// @address 0x38c948 vehicle_type_vtol_calculate_lift_turn_acceleration
+extern "C" float vehicle_type_vtol_calculate_lift_turn_acceleration(long object_index, const s_havok_vehicle_physics_instance *input)
 {
     vehicle_datum *unit = (vehicle_datum *)object_get_and_verify_type(object_index, 2);
     const vehicle_type_vtol_definition *definition = (const vehicle_type_vtol_definition *)
@@ -349,7 +349,7 @@ void c_vehicle_type_vtol::update_lift_vector(long object_index, const s_havok_ve
     weights[0] = scale;
     weights[1] = -(definition->forward_acceleration * input_vector->i);
     weights[2] = -(input_vector->j * definition->lateral_acceleration);
-    weights[3] = vehicle_type_vtol_compute_turn_output(object_index, havok);
+    weights[3] = vehicle_type_vtol_calculate_lift_turn_acceleration(object_index, havok);
 
     real_vector3d forward = unit->unit.aiming_vector;
     forward.k = 0.0f;

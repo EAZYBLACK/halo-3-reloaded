@@ -66,7 +66,7 @@
 #include "interface/window_manager_network_api.h"
 #include "networking/online/voice_observer_constants.h"
 // @flags /TP /O2 /Oc
-// @address 0x436ac8 voice_observer_is_push_to_talk_active
+// @address 0x436ac8 voice_observer_get_player_push_to_talk_mask
 // @address 0x435708 ?add_packet@c_player_voice_queue@@QAAXJPBXJPIBUs_voice_route@@PBUs_voice_packet_header@@@Z
 // @address 0x4388b8 ?get_proximity_voice_distance@c_voice_observer@@AAAMJJ@Z
 // @address 0x438990 ?get_voice_actual_destination@c_voice_observer@@AAA?AW4e_voice_destination@@JJW42@@Z
@@ -127,8 +127,8 @@ void c_voice_observer::initialize()
     m_initialized = true;
 }
 
-// @address 0x436ac8 voice_observer_is_push_to_talk_active
-extern "C" bool voice_observer_is_push_to_talk_active(void *observer, long player_index)
+// @address 0x436ac8 voice_observer_get_player_push_to_talk_mask
+extern "C" bool voice_observer_get_player_push_to_talk_mask(void *observer, long player_index)
 {
     bool allowed = false;
     if (g_voice_observer.m_initialized) {
@@ -219,7 +219,7 @@ void c_voice_observer::update_local_player_proximity_masks()
     // match: 0x437160: value range assumption guides branch lowering
     __assume(this == &g_voice_observer);
     m_player_proximity_mask.set_all(0);
-    if (game_in_progress() && tls_game_globals()->options.game_mode == 2) {
+    if (game_in_progress_inline() && tls_game_globals()->options.game_mode == 2) {
         for (long local_player_index = 0; local_player_index < 16; ++local_player_index) {
             real_point3d local_position;
             if (voice_player_is_local(local_player_index) && voice_player_is_valid_in_game(local_player_index) &&
@@ -583,8 +583,8 @@ extern "C" unsigned long voice_observer_get_team_chat_mask(void *observer, long 
     }
     return team_chat_mask;
 }
-// @address 0x437490 voice_observer_update_local_player_in_game_masks
-extern "C" void voice_observer_update_local_player_in_game_masks(c_voice_observer *observer)
+// @address 0x437490 voice_observer_update_local_player_campaign_masks
+extern "C" void voice_observer_update_local_player_campaign_masks(c_voice_observer *observer)
 {
     game_globals_storage *active_game_globals;
     int interface_initialized;
@@ -718,7 +718,7 @@ void c_voice_observer::update_local_player_dead_masks()
     // match: 0x4381c0: value range assumption guides branch lowering
     __assume(this == &g_voice_observer);
     m_voice_state.set_all(0);
-    if (game_in_progress() && tls_game_globals()->options.game_mode == 1) {
+    if (game_in_progress_inline() && tls_game_globals()->options.game_mode == 1) {
         for (long local_player_index = 0; local_player_index < 16; ++local_player_index) {
             if (voice_player_is_local(local_player_index) && voice_player_is_valid_in_game(local_player_index)) {
                 voice_observer_compiler_barrier();
@@ -791,7 +791,7 @@ unsigned long c_voice_observer::get_player_in_game_mask(long player_index)
             } else if (tls_game_globals()->options.game_mode == 1) {
                 mask = get_player_voice_state_mask(player_index);
             } else if (tls_game_globals()->options.game_mode == 2) {
-                bool push_to_talk = voice_observer_is_push_to_talk_active(this, player_index);
+                bool push_to_talk = voice_observer_get_player_push_to_talk_mask(this, player_index);
                 bool repeater = player_is_voice_repeater(player_index);
                 if (repeater)
                     mask = get_player_in_game_mask_internal(player_index);
@@ -812,7 +812,7 @@ void c_voice_observer::update_local_player_death_gurgles()
 {
     // match: 0x436db8: value range assumption guides branch lowering
     __assume(this == &g_voice_observer);
-    if (game_in_progress() && tls_game_globals()->options.game_mode == 2) {
+    if (game_in_progress_inline() && tls_game_globals()->options.game_mode == 2) {
         for (long player_index = 0; player_index < 16; ++player_index) {
             if (voice_player_is_valid(player_index) && !voice_player_is_local(player_index) &&
                 voice_player_is_valid_in_game(player_index) && player_ever_alive(player_index) &&
@@ -837,13 +837,13 @@ void c_voice_observer::update_local_player_push_to_talk_masks()
     // match: 0x437690: value range assumption guides branch lowering
     __assume(this == &g_voice_observer);
     m_player_push_to_talk_mask.set_all(0);
-    if (game_in_progress() && tls_game_globals()->options.game_mode == 2) {
+    if (game_in_progress_inline() && tls_game_globals()->options.game_mode == 2) {
         for (long local_player_index = 0; local_player_index < 16; ++local_player_index) {
             if (voice_player_is_local(local_player_index) && voice_observer_player_is_valid_in_game(local_player_index) &&
                 voice_observer_player_has_voice(local_player_index) && !voice_observer_player_is_voice_repeater(local_player_index)) {
                 e_controller_index controller_index = voice_get_player_controller_index(local_player_index);
                 update_local_player_push_to_talk_timers(local_player_index, controller_index);
-                if (voice_observer_is_push_to_talk_active(this, local_player_index)) {
+                if (voice_observer_get_player_push_to_talk_mask(this, local_player_index)) {
                     for (long remote_player_index = 0; remote_player_index < 16; ++remote_player_index) {
                         if (voice_player_is_valid(remote_player_index) && !voice_player_is_local(remote_player_index) &&
                             voice_observer_player_is_valid_in_game(remote_player_index)) {
@@ -1072,7 +1072,7 @@ void c_voice_observer::update()
             update_local_player_death_gurgles();
             update_local_player_proximity_masks();
             update_voice_repeater_mask();
-            voice_observer_update_local_player_in_game_masks(this);
+            voice_observer_update_local_player_campaign_masks(this);
             update_local_player_push_to_talk_masks();
             update_local_player_dead_masks();
             if (game_is_playback())
@@ -1151,8 +1151,8 @@ static __forceinline bool voice_observer_sound_has_voice(long player_index)
 {
     return g_voice_interface_globals.player_states[player_index].status_flags.test(_voice_player_has_voice);
 }
-// @address 0x437980 voice_observer_new_player_sound
-extern "C" long voice_observer_new_player_sound(long player_index, long sound_index, bool looping)
+// @address 0x437980 voice_observer_local_player_play_sound_through_headset
+extern "C" long voice_observer_local_player_play_sound_through_headset(long player_index, long sound_index, bool looping)
 {
     long result = -1;
     e_controller_index controller_index = voice_observer_sound_player_controller(player_index);
@@ -1188,7 +1188,7 @@ extern "C" long voice_observer_new_player_sound(long player_index, long sound_in
 extern "C" long voice_observer_new_multiplayer_sound(c_voice_observer *observer, long player_index, long sound_type)
 {
     long result = -1;
-    if (game_in_progress() && tls_game_globals()->options.game_mode == 2)
+    if (game_in_progress_inline() && tls_game_globals()->options.game_mode == 2)
     {
         const s_multiplayer_globals_definition *multiplayer_globals =
             (const s_multiplayer_globals_definition *)tag_get(0, global_game_globals->multiplayer_globals.index);
@@ -1198,7 +1198,7 @@ extern "C" long voice_observer_new_multiplayer_sound(c_voice_observer *observer,
         {
             long sound_index = ((const s_tag_reference *)runtime->sounds.address)[sound_type].index;
             if (sound_index != -1)
-                result = voice_observer_new_player_sound(player_index, sound_index, false);
+                result = voice_observer_local_player_play_sound_through_headset(player_index, sound_index, false);
         }
     }
     return result;
@@ -1214,7 +1214,7 @@ static __forceinline void voice_observer_game_looping_sound_stop(long looping_so
 static __forceinline long voice_observer_looping_headset_effect(long player_index)
 {
     long result = -1;
-    if (game_in_progress() && tls_game_globals()->options.game_mode == 2)
+    if (game_in_progress_inline() && tls_game_globals()->options.game_mode == 2)
     {
         const s_multiplayer_globals_definition *multiplayer_globals =
             (const s_multiplayer_globals_definition *)tag_get(0, global_game_globals->multiplayer_globals.index);
@@ -1224,7 +1224,7 @@ static __forceinline long voice_observer_looping_headset_effect(long player_inde
         {
             long sound_index = ((const s_tag_reference *)runtime->looping_sounds.address)->index;
             if (sound_index != -1)
-                result = voice_observer_new_player_sound(player_index, sound_index, true);
+                result = voice_observer_local_player_play_sound_through_headset(player_index, sound_index, true);
         }
     }
     return result;

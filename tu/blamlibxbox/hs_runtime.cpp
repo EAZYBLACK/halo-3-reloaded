@@ -455,7 +455,7 @@ void hs_thread_main(long thread_index)
     }
     if (thread->stack_offset != 0) {
         while (thread->stack_offset != 0 && thread->sleep_until >= 0 &&
-            (!game_is_in_progress() || thread->sleep_until <= game_time_get()) &&
+            (!game_in_progress() || thread->sleep_until <= game_time_get()) &&
             !(thread->flags & 64) && tls_hs_runtime_globals()->initialized) {
             hs_syntax_node *expression = &(
                 (hs_syntax_node *)g_hs_syntax_data->data)[datum_index_to_absolute_index(hs_runtime_main_frame_get(thread)->expression_index)];
@@ -477,7 +477,7 @@ void hs_thread_main(long thread_index)
     }
     hs_runtime_globals *globals = tls_hs_runtime_globals();
     if (globals->object_lists_need_gc && !globals->globals_initializing) {
-        object_lists_dispose_empty_lists();
+        object_list_gc();
         globals->object_lists_need_gc = false;
     }
     if (thread->stack_offset == 0 || (thread->flags & 64)) {
@@ -815,7 +815,7 @@ void hs_runtime_update(void)
                 hs_thread_main(thread_index);
             hs_runtime_update_clear_script_context();
         }
-        object_lists_dispose_empty_lists();
+        object_list_gc();
     }
 }
 
@@ -2460,7 +2460,7 @@ void hs_handle_deleted_object(long object_index)
                 offset = frame->parent_stack_offset;
             }
         }
-        object_lists_dispose_empty_lists();
+        object_list_gc();
     }
 }
 

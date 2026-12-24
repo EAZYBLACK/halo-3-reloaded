@@ -1,7 +1,7 @@
 // blamlibxbox/cache_files.obj: from the records 0x82308 0x87af0 0xf17b8 0x1a0e60 0x1a1060 0x1a10b0 0x1a11d0 0x1a17e8 0x1a18d0 0x1a1948 0x1a19d0 0x1a1a30 0x1a1b68 0x1a1c60 0x1a1cf0 0x1f04d8 0x1f5de0 0x1f5e98 0x219bc0 0x2af458
 // @flags /TP /O2 /Oc
 #include "game/game_engine_waypoint_constants.h"
-// @address 0x91e90 cache_files_windows_get_map_status
+// @address 0x91e90 cache_files_get_file_status
 // @address 0x92308 ?print@?$c_static_string@$0BAA@@@QAAPBDPBDZZ
 #include "cache/cached_map_file_read.h"
 #include "tag_files/tag_groups.h"
@@ -406,11 +406,11 @@ float cache_file_map_progress_helper(e_scenario_type type, const char *path, e_c
     float map_weight = 100.0f;
     float completed = 0.0f;
     float total = 0.0f;
-    long status = cache_files_windows_get_map_status(path);
-    float map_progress = cache_files_windows_get_map_copy_progress(path);
-    float menu_progress = cache_files_windows_get_map_copy_progress("levels\\ui\\mainmenu\\mainmenu");
-    float multiplayer_progress = cache_files_windows_get_map_copy_progress("levels\\shared\\shared\\shared");
-    float campaign_progress = cache_files_windows_get_map_copy_progress("levels\\shared\\shared\\campaign");
+    long status = cache_files_get_file_status(path);
+    float map_progress = cache_files_individual_map_progress(path);
+    float menu_progress = cache_files_individual_map_progress("levels\\ui\\mainmenu\\mainmenu");
+    float multiplayer_progress = cache_files_individual_map_progress("levels\\shared\\shared\\shared");
+    float campaign_progress = cache_files_individual_map_progress("levels\\shared\\shared\\campaign");
     bool introduction = cache_files_paths_equal(path, "levels\\solo\\005_intro\\005_intro");
     if (introduction)
     {
@@ -421,9 +421,9 @@ float cache_file_map_progress_helper(e_scenario_type type, const char *path, e_c
         map_weight = 280.0f;
     else if (type == _scenario_type_multiplayer)
         map_weight = 100.0f;
-    long menu_status = cache_files_windows_get_map_status("levels\\ui\\mainmenu\\mainmenu");
-    long multiplayer_status = cache_files_windows_get_map_status("levels\\shared\\shared\\shared");
-    long campaign_status = cache_files_windows_get_map_status("levels\\shared\\shared\\campaign");
+    long menu_status = cache_files_get_file_status("levels\\ui\\mainmenu\\mainmenu");
+    long multiplayer_status = cache_files_get_file_status("levels\\shared\\shared\\shared");
+    long campaign_status = cache_files_get_file_status("levels\\shared\\shared\\campaign");
     if (menu_status == 4) menu_progress = 1.0f;
     if (multiplayer_status == 4) multiplayer_progress = 1.0f;
     if (campaign_status == 4) campaign_progress = 1.0f;
@@ -910,7 +910,7 @@ bool scenario_tags_load(const char *scenario_path)
 #endif
             if (success)
             {
-                main_update_idle_tasks();
+                main_loop_pregame();
                 s_cache_file_security_globals *security = cache_file_get_security_globals();
                 if (security)
                 {
@@ -943,7 +943,7 @@ bool scenario_tags_load(const char *scenario_path)
                             {
                                 long chunk_size = remaining > 0x100000 ? 0x100000 : remaining;
                                 XHashMemoryUpdate(hash_state, data, chunk_size);
-                                main_update_idle_tasks();
+                                main_loop_pregame();
                                 remaining -= chunk_size;
                                 data += chunk_size;
                             }
@@ -956,7 +956,7 @@ bool scenario_tags_load(const char *scenario_path)
                     }
                     security_calculate_hash((const char *)security->section_hashes, sizeof(security->section_hashes), true, &security->hash);
                     memcpy(security->signature, cache_file_globals_get_header()->signature, sizeof(security->signature));
-                    main_update_idle_tasks();
+                    main_loop_pregame();
                     s_cache_file_security_globals *verified = cache_file_get_security_globals();
 #if !defined(_XBOX) || defined(__clang__)
                     // Films and saves still need the digest of the actual edited bytes.

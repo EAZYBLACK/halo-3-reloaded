@@ -83,7 +83,7 @@ bool players_any_are_near_death(long *unit_index);
 bool player_interaction_exists(long unused, unsigned long type_mask, struct s_player_interaction const * reference);
 void players_build_persistent_player_options(game_options *options);
 void player_set_facing(long player_index, const real_vector3d *facing);
-extern "C" bool player_move_unit_to_position(long player_index, long unit_index, bool teleported, const real_point3d *position);
+extern "C" bool player_teleport(long player_index, long unit_index, bool teleported, const real_point3d *position);
 bool game_engine_is_player_in_edit_mode(long player_index, long *object_index, long *editor_index);
 void player_set_unit_index(long player_index, long unit_index);
 void players_store_persistent_campaign_data_on_game_won(s_campaign_armaments *armaments);
@@ -143,7 +143,7 @@ extern "C" bool players_is_zone_loading_required(const s_scenario_game_state *zo
 bool players_arm_unit_from_persistent_campaign_data(struct s_persistent_campaign_player const * _sym_p0, long _sym_p1);
 extern "C" bool player_appearance_valid(const s_player_appearance *appearance);
 extern "C" short players_get_nearest_player_distance(const cs_point *scenario_point);
-extern "C" bool player_is_action_valid(player_action *action);
+extern "C" bool player_action_valid(player_action *action);
 extern "C" bool players_is_zone_transition_valid(long transition_index, long source_index, long unused, long previous_index);
 void players_update_activation(void);
 extern "C" void players_remap_cooperative_users(int value);

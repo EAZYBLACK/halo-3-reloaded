@@ -44,7 +44,7 @@ struct s_game_matchmaking_options {
 };
 
 // The machines taking part (encoded as one 864-bit block "machines" by game_options_encode/decode, copied whole by
-// life_cycle_in_game_initialize_options_from_session; name from the Halo Online build).
+// life_cycle_state_handler_in_game_begin_load_map; name from the Halo Online build).
 struct game_machine_options {
     unsigned long valid_machine_mask;
     s_machine_identifier machines[16];
@@ -138,7 +138,7 @@ struct s_saved_game_item_metadata_packed;
 
 extern "C" int game_options_find_player(const void *identifier, const void *address);
 extern "C" bool game_variant_decode(c_game_variant *variant, c_bitstream *packet);
-extern "C" void game_variant_set_from(c_game_variant *variant, const c_game_variant *source);
+extern "C" void game_variant_copy_from_unsafe(c_game_variant *variant, const c_game_variant *source);
 extern "C" void game_engine_variant_set_metadata(void *variant, const s_saved_game_item_metadata_packed *metadata);
 
 #endif // GAME_GAME_OPTIONS_H

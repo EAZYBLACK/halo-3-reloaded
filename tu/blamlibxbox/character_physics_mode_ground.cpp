@@ -1212,7 +1212,7 @@ void c_character_physics_mode_ground_datum::move(s_character_physics_move_output
         if (reset_ground)
             output->set_flag(0, true);
     }
-    if (!havok_component_has_active_entity(havok_component))
+    if (!havok_component_is_active(havok_component))
         output->set_flag(0, false);
     if (input->early_mover_object_index != -1 && input->accepted_early_mover_object_index == -1)
     {

@@ -323,8 +323,8 @@ void havok_world_remove_entity(phys_entity *entity)
     }
 }
 
-// @address 0xef4c0 havok_component_has_active_entity
-unsigned char havok_component_has_active_entity(c_havok_component *component)
+// @address 0xef4c0 havok_component_is_active
+unsigned char havok_component_is_active(c_havok_component *component)
 {
     bool result = false;
     for (long rigid_body_index = 0; rigid_body_index < component->m_rigid_bodies.m_size; rigid_body_index++) {
@@ -1019,7 +1019,7 @@ void havok_object_set_velocities(long object_index, const real_vector3d *linear_
         (angular_velocity == 0 || magnitude_squared3d(angular_velocity) <= 9.999999e-09f))
         return;
     c_havok_component *component = havok_velocity_component_get(object->havok_component_index);
-    if (!unknown && !havok_component_has_active_entity(component))
+    if (!unknown && !havok_component_is_active(component))
         return;
     if ((1 << object_header_get(object_index)->object_type) & 2) {
         short rigid_body_index = havok_velocity_position_controlling_rigid_body_index(component);
@@ -1623,7 +1623,7 @@ extern "C" void havok_object_set_position(long object_index, bool ignore_infinit
         if (keyframed)
             return;
     }
-    havok_component_update_body_transforms(component, component_index, force, keep_rotation);
+    havok_component_align_rigid_bodies_to_object_tranform(component, component_index, force, keep_rotation);
 }
 
 class c_havok_memory;
@@ -1882,7 +1882,7 @@ bool havok_object_apply_acceleration(long object_index, long node_index, const r
                         havok_acceleration_scale(&modified_angular_acceleration, scale);
                 }
             }
-            if (!havok_component_has_active_entity(component))
+            if (!havok_component_is_active(component))
                 havok_component_activate_rigid_bodies(component, 0);
             long rigid_body_index = node_index == -1 || parent_index != object_index ? -1 :
                 havok_object_compute_rigid_body_index_of_node(parent_index, node_index);
@@ -1966,7 +1966,7 @@ extern "C" void havok_cull_objects()
                         object_datum *object = header->datum;
                         if (damage_globals->large_island_cull_effect.index != -1)
                         {
-                            effect_new_unattached_from_point(damage_globals->large_island_cull_effect.index, &object->bounding_center,
+                            effect_new_from_point_vector(damage_globals->large_island_cull_effect.index, &object->bounding_center,
                                 &object->forward, global_up3d, 0, 1, NULL, NULL);
                         }
                         object_disconnect_from_physics(best_object_index);
@@ -2303,7 +2303,7 @@ void impacts_update(void)
             bool delete_impact = false;
             long impact_index = iterator.get_index();
             if (impact->physics_reference_count != 0 &&
-                (havok_component_has_active_entity(havok_velocity_component_get(object->havok_component)) || impact->type == 3))
+                (havok_component_is_active(havok_velocity_component_get(object->havok_component)) || impact->type == 3))
             {
                 impact->unreferenced_ticks = 0;
                 impact->update(impact_index);

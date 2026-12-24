@@ -19,7 +19,7 @@ extern "C" void compute_node_orientations_from_blend_screen(long graph_index, c_
 
 #include "animations/animation_node_orientations.h"
 
-extern "C" c_animation_id animation_manager_resolve_animation_id(const c_animation_manager *manager, c_animation_id id);
+extern "C" c_animation_id animation_manager_choose_random_variation(const c_animation_manager *manager, c_animation_id id);
 
 extern "C" unsigned long check_animation_frame_range_for_events(const c_model_animation_graph *graph, const c_model_animation *animation,
     c_flags<e_animation_playback_flag_bits, unsigned short, 16> *playback_flags, float start_frame, float end_frame,

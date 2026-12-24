@@ -9,8 +9,8 @@ union rectangle2d;
 
 extern "C" bool bink_playback_is_playing(void);
 extern "C" void bink_playback_render_first_frame(void);
-extern "C" void bink_playback_stop_and_cleanup(void);
-extern "C" void bink_playback_play_by_name(long index);
+extern "C" void bink_playback_stop(void);
+extern "C" void play_bink_movie(long index);
 extern "C" void bink_playback_play_by_tag_index(long index);
 extern "C" bool predict_bink_movie_fullpath(const char *path, long index, unsigned long flags);
 extern "C" void bink_prediction_update(void);

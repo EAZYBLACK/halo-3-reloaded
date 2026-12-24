@@ -29,9 +29,9 @@ public:
 };
 
 extern "C" {
-c_gui_widget *gui_widget_find_child_by_name(c_gui_widget *widget, long type);
-c_gui_widget *gui_widget_get_next_list_item(c_gui_widget *widget, bool require_valid);
-bool user_interface_networking_is_team_switching_allowed(void);
+c_gui_widget *gui_widget_get_first_child_widget_by_type(c_gui_widget *widget, long type);
+c_gui_widget *gui_widget_get_next_list_item_widget(c_gui_widget *widget, bool require_valid);
+bool user_interface_networking_should_allow_team_switching(void);
 }
 
 #endif // INTERFACE_GUI_ROSTER_LIST_EXTERNS_H

@@ -99,7 +99,7 @@ public:
 private:
     void submit_scripted_navpoints(long user_index);
     long determine_distanced_navpoint(long user_index);
-    friend void chud_draw_navpoints(c_chud_navpoint_manager *, long);
+    friend void chud_navpoint_manager_draw(c_chud_navpoint_manager *, long);
     static unsigned long get_managed_navpoint_arrow_color(s_managed_navpoint *navpoint);
     static unsigned long get_managed_navpoint_text_color(s_managed_navpoint *navpoint);
 };

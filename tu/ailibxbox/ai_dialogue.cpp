@@ -490,8 +490,8 @@ short ai_dialogue_get_involuntary_vocalization_index(short involuntary_index)
 }
 
 // 0x51e6d0
-// @address 0x538540 ai_dialogue_trigger_actor_scream
-extern "C" bool ai_dialogue_trigger_actor_scream(long actor_index, short type)
+// @address 0x538540 actor_grunt
+extern "C" bool actor_grunt(long actor_index, short type)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     if (actor->unit_index != NONE)
@@ -537,8 +537,8 @@ bool ai_dialogue_event(c_dialogue_event *event)
     return result;
 }
 
-// @address 0x538790 ai_dialogue_event_has_valid_pattern
-extern "C" bool ai_dialogue_event_has_valid_pattern(c_dialogue_event *event)
+// @address 0x538790 ai_dialogue_test
+extern "C" bool ai_dialogue_test(c_dialogue_event *event)
 {
     ai_dialogue_definitions *definitions = dialogue_globals_get_inline();
     bool result = false;

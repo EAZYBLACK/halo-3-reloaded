@@ -419,7 +419,7 @@ bool c_gui_screen_widget::handle_controller_input_message(const c_controller_inp
             }
             break;
         case _event_type_alt_stick_up: case _event_type_alt_stick_left: case _event_type_alt_stick_down: case _event_type_alt_stick_right:
-            handled = gui_screen_widget_spin_models_with_dpad(this, message);
+            handled = gui_screen_widget_handle_controller_alt_stick_attempt(this, message);
             break;
         case _event_type_alt_tab_up: case _event_type_alt_tab_left: case _event_type_alt_tab_down: case _event_type_alt_tab_right:
             {
@@ -482,13 +482,13 @@ bool c_gui_screen_widget::handle_controller_input_message(const c_controller_inp
 
 // 0x486340
 
-// @address 0x49d610 gui_screen_widget_spin_models_with_dpad
-extern "C" bool gui_screen_widget_spin_models_with_dpad(c_gui_screen_widget *screen, const c_controller_input_message *message)
+// @address 0x49d610 gui_screen_widget_handle_controller_alt_stick_attempt
+extern "C" bool gui_screen_widget_handle_controller_alt_stick_attempt(c_gui_screen_widget *screen, const c_controller_input_message *message)
 {
     c_gui_widget *widget = screen->m_suppress_focus ? 0 : (c_gui_widget *)screen->m_focused_widget;
     for (; widget != 0; widget = robust_pointer_get_repaired_value(&widget->m_parent))
     {
-        c_gui_model_widget *model = (c_gui_model_widget *)gui_widget_find_child_by_name(widget, 2);
+        c_gui_model_widget *model = (c_gui_model_widget *)gui_widget_get_first_child_widget_by_type(widget, 2);
         if (model != 0)
         {
             float x = 0.0f;
@@ -526,7 +526,7 @@ bool c_gui_screen_widget::handle_focused_widget_selected(const c_controller_inpu
     bool result = false;
     if (message != 0 && message->get_event_type() == _event_type_button_press && message->get_component() == 0)
     {
-        c_gui_list_widget *list = gui_widget_get_parent_list_widget(widget);
+        c_gui_list_widget *list = gui_widget_get_parent_list(widget);
         c_gui_list_item_widget *list_item = widget->m_type == _gui_list_item_widget ? (c_gui_list_item_widget *)widget : 0;
         if (list != 0 && list_item != 0)
         {
@@ -579,7 +579,7 @@ void c_gui_screen_widget::transfer_focus_without_animations(c_gui_widget *widget
 
 static __forceinline c_gui_widget *c_gui_screen_widget_next_list_item(c_gui_widget *item)
 {
-    c_gui_widget *next = gui_widget_get_next_sibling_of_type(item, 5);
+    c_gui_widget *next = gui_widget_get_next_widget_of_type(item, 5);
     if (next != 0 && next->get_element_handle() == -1)
         next = 0;
     return next;
@@ -610,7 +610,7 @@ void c_gui_screen_widget::transfer_focus_to_list(class c_gui_list_widget * list,
         index++;
     list->set_focused_item_index(index, false);
     long focused = (list)->get_focused_element_handle();
-    for (c_gui_widget *item = gui_widget_find_child_by_name((c_gui_widget *)list, 5); item != 0; item = c_gui_screen_widget_next_list_item(item))
+    for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type((c_gui_widget *)list, 5); item != 0; item = c_gui_screen_widget_next_list_item(item))
     {
         if (focused == item->get_element_handle())
         {
@@ -661,7 +661,7 @@ bool c_gui_screen_widget::get_string_by_string_id(long string_id, c_static_wchar
     bool result = false;
     if (string_id != 0 && string_id != -1 && m_core_definition.string_list_index != -1)
     {
-        text_group_get_string(m_core_definition.string_list_index, string_id, string);
+        string_list_get_interface_string(m_core_definition.string_list_index, string_id, string);
         result = true;
     }
     return result;
@@ -813,7 +813,7 @@ __forceinline c_gui_group_widget *c_gui_screen_widget::load_display_group_inline
             c_gui_group_widget *group_widget = create_group_widget(&block->definition);
             if (group_widget != 0)
             {
-                gui_widget_append_child((c_gui_widget *)this, (c_gui_widget *)group_widget);
+                gui_widget_add_child_widget((c_gui_widget *)this, (c_gui_widget *)group_widget);
                 group_widget->initialize(block, true);
             }
             result = group_widget;
@@ -831,7 +831,7 @@ __forceinline c_gui_group_widget *c_gui_screen_widget::load_display_group_inline
                 button_key_widget = create_button_key_widget(tag_definition);
                 if (button_key_widget != 0)
                 {
-                    gui_widget_append_child((c_gui_widget *)this, (c_gui_widget *)button_key_widget);
+                    gui_widget_add_child_widget((c_gui_widget *)this, (c_gui_widget *)button_key_widget);
                     ((c_gui_button_key_widget *)button_key_widget)->initialize(block, true);
                 }
             }
@@ -886,8 +886,8 @@ static __forceinline long c_gui_screen_widget_find_display_group_index(c_gui_scr
     return result;
 }
 
-// @address 0x49ca28 gui_screen_widget_set_display_group
-extern "C" void gui_screen_widget_set_display_group(c_gui_screen_widget *screen, long type, long name)
+// @address 0x49ca28 gui_screen_widget_load_display_group_by_name
+extern "C" void gui_screen_widget_load_display_group_by_name(c_gui_screen_widget *screen, long type, long name)
 {
     long index = c_gui_screen_widget_find_display_group_index(screen, type, name);
     if (index == -1)
@@ -927,7 +927,7 @@ void c_gui_screen_widget::dispose_display_group(c_gui_group_widget *group)
             m_display_group_types[group_index] = -1;
         }
     }
-    gui_widget_remove_child((c_gui_widget *)this, (c_gui_widget *)group);
+    gui_widget_remove_child_widget((c_gui_widget *)this, (c_gui_widget *)group);
     group->dispose();
     group->~c_gui_group_widget();
     user_interface_free(group);
@@ -1204,7 +1204,7 @@ extern "C" bool gui_screen_widget_get_focused_item_text(void *context, wchar_t *
     {
         c_gui_widget *candidate = *(c_gui_widget **)&self->m_focused_widget;
         if (candidate)
-            other = gui_widget_get_parent_list_widget(candidate);
+            other = gui_widget_get_parent_list(candidate);
         else
             other = 0;
     }
@@ -1378,7 +1378,7 @@ extern "C" c_gui_widget *gui_screen_widget_find_list_item_by_value(c_gui_widget 
         c_gui_data *data = (list)->get_data();
         if (data != 0)
         {
-            c_gui_widget *item = gui_widget_find_child_by_name(list, 5);
+            c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, 5);
             if (item != 0)
             {
                 do
@@ -1388,7 +1388,7 @@ extern "C" c_gui_widget *gui_screen_widget_find_list_item_by_value(c_gui_widget 
                         result = item;
                         break;
                     }
-                    item = gui_widget_get_next_list_item(item, true);
+                    item = gui_widget_get_next_list_item_widget(item, true);
                 } while (item != 0);
             }
         }

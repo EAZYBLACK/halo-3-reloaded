@@ -37,7 +37,7 @@
 #include "objects/object_header_access.h"
 #include "memory/datum_index.h"
 
-// @address 0x12d0c8 actor_get_weapon_range
+// @address 0x12d0c8 combat_range_get_actor_weapon_bounds
 // @address 0x12d8e0 ?add_actor@c_combat_range@@QAAXJ@Z
 // @address 0x35d140 ?biped_get_current_weapon@@YAJJ@Z
 // @address 0xbf920 ?actor_weapon_properties_get@@YAPAUcharacter_weapon_properties@@J@Z
@@ -71,7 +71,7 @@ static __forceinline area_definition *combat_range_zone_area_get(zone_definition
 }
 
 
-bool actor_get_weapon_range(long actor_index, float *minimum, float *maximum, float *distance)
+bool combat_range_get_actor_weapon_bounds(long actor_index, float *minimum, float *maximum, float *distance)
 {
     character_weapon_properties *best = actor_weapon_properties_get(actor_index);
     actor_datum *player = (actor_datum *)(combat_range_actor_data->data + (actor_index & 0xffff) * 0xa8c);
@@ -149,7 +149,7 @@ __forceinline bool c_combat_range::set_target_from_actor(long actor_index)
 
 __forceinline bool c_combat_range::set_weapon_range_from_actor(long actor_index)
 {
-    m_weapon_range_valid = actor_get_weapon_range(actor_index, &m_weapon_range_min, &m_weapon_range_max, &m_firing_range_max);
+    m_weapon_range_valid = combat_range_get_actor_weapon_bounds(actor_index, &m_weapon_range_min, &m_weapon_range_max, &m_firing_range_max);
     return m_weapon_range_valid;
 }
 
@@ -253,7 +253,7 @@ bool c_combat_range::place_actor(long actor_index)
                         weapon_range = properties->leader_distance;
                     float leader_minimum;
                     float leader_maximum;
-                    actor_get_weapon_range(m_leader_index, &leader_minimum, &leader_maximum, 0);
+                    combat_range_get_actor_weapon_bounds(m_leader_index, &leader_minimum, &leader_maximum, 0);
                     real_point3d destination;
                     actor_get_destination(m_leader_index, &destination);
                     float value = distance2d(&destination.xy, &m_target_point.xy) -

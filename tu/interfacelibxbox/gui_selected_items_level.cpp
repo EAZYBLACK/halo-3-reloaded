@@ -280,7 +280,7 @@ bool c_gui_level_category_datasource::initialize(long name)
 
 // @address 0x1f5180 levels_get_campaign_map_ids
 // @address 0x1f7700 levels_try_and_get_datum
-// @address 0x1cf8c8 text_group_get_string
+// @address 0x1cf8c8 string_list_get_interface_string
 // @address 0x9d3b8 qsort
 static __forceinline bool gui_selected_items_level_is_campaign_level(unsigned short flags)
 {
@@ -304,7 +304,7 @@ static __forceinline bool gui_selected_items_level_global_string_get(long string
     string->string[0] = 0;
     const s_user_interface_shared_globals *globals = user_interface_shared_tag_globals_try_and_get();
     if (globals && globals->ui_string_list.index != -1)
-        result = text_group_get_string(globals->ui_string_list.index, string_id, string);
+        result = string_list_get_interface_string(globals->ui_string_list.index, string_id, string);
     return result;
 }
 // @address 0x50a2f0 ?initialize_levels@c_gui_level_subitem_selectable_item_datasource@@UAA_NJJJ@Z

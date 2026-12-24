@@ -300,7 +300,7 @@ __declspec(thread) cluster_partition noncollideable_object_cluster_partition;
 // @address 0x337120 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_noncollideable_cluster_reference_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 // @address 0xf3588 ?cluster_build_object_payload@@YAXJPIAUs_object_cluster_payload@@@Z
 // @address 0x126348 objects_cluster_reference_get_first
-// @address 0x1cbd90 ?object_notify_deactivated@@YAXJ@Z
+// @address 0x1cbd90 ?havok_object_deactivate@@YAXJ@Z
 // @address 0xac168 ?objects_in_clusters_by_indices@@YAJKKKJPBUs_cluster_reference@@JPAJ@Z
 // @address 0xbdee8 ?object_get_root_object@@YAJJ@Z
 // @address 0xf3150 object_reset
@@ -1416,7 +1416,7 @@ extern "C" void object_rebuild_havok(long object_index)
 // 0x1bbf08
 
 
-void object_notify_deactivated(long object_index)
+void havok_object_deactivate(long object_index)
 {
     s_object_header *header = object_header_get(object_index);
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
@@ -4189,10 +4189,10 @@ bool unit_compute_function_value(long unit_index, long function_name, long argum
         function_value = unit->unit.weapon_control_unit_index != -1 ? 1.0f : 0.0f;
         break;
     case _string_id_unit_open:
-        function_value = unit_get_boarding_progress(unit_index);
+        function_value = unit_get_open_amount(unit_index);
         break;
     case _string_id_unit_closed:
-        function_value = 1.0f - unit_get_boarding_progress(unit_index);
+        function_value = 1.0f - unit_get_open_amount(unit_index);
         break;
     case _string_id_vertical_thrust:
         function_value = unit->unit.throttle.k;
@@ -4461,11 +4461,11 @@ void objects_purge_deleted_objects(void)
     c_data_iterator_match<s_object_header> iterator;
     iterator.begin(object_header_data, 2, 16, 16);
     while (DATA_ITERATOR_MATCH_NEXT(iterator, s_object_header))
-        objects_purge_deleted_object(iterator.get_index());
+        object_delete_immediately(iterator.get_index());
 }
 
-// @address 0x120900 objects_purge_deleted_object
-extern "C" void objects_purge_deleted_object(long object_index)
+// @address 0x120900 object_delete_immediately
+extern "C" void object_delete_immediately(long object_index)
 {
 #if !defined(_XBOX) || defined(__clang__)
     // A client's copy of the host's object has no parent to be detached from, and the loop below would never end. A
@@ -4626,7 +4626,7 @@ void object_deactivate(long object_index, bool deactivate_children)
         header->flags &= ~1;
         header->flags &= ~4;
         if (!deactivate_children && havok_object_needs_physics(object_index, object->definition_index))
-            object_notify_deactivated(object_index);
+            havok_object_deactivate(object_index);
         if ((object->recycling_flags & 4) != 0) {
             object_globals->active_garbage_object_count--;
             object->recycling_flags &= ~4;
@@ -4987,7 +4987,7 @@ void objects_initialize_for_new_structure_bsp(unsigned long mask)
     for (long slot = 0; slot < 16; slot++)
         if (mask & (1 << slot)) objects_setup_structure_bsp_fake_lightprobes(slot);
     lights_initialize_for_new_structure_bsp(mask);
-    objects_initialize_structure_widgets(mask);
+    widgets_initialize_for_new_structure_bsp(mask);
     g_havok_monitor_globals.can_modify_state--;
 }
 
@@ -5237,8 +5237,8 @@ extern "C" bool collision_test_sphere(
 }
 
 
-// @address 0x30a828 object_clamp_melee_velocity
-extern "C" void object_clamp_melee_velocity(const s_melee_clamp_data *clamp_data, long object_index)
+// @address 0x30a828 character_physics_mode_melee_datum_dispose
+extern "C" void character_physics_mode_melee_datum_dispose(const s_melee_clamp_data *clamp_data, long object_index)
 {
     real_vector3d linear_velocity;
     real_vector3d early_mover_velocity;
@@ -5411,7 +5411,7 @@ void object_respond_to_physics(long object_index)
     bool at_rest;
     if (objects_physics_flags_test(object, 7)) {
         c_havok_component *component = objects_havok_component_get(object->havok_component_index);
-        unsigned char is_active = havok_component_has_active_entity(component);
+        unsigned char is_active = havok_component_is_active(component);
         if (is_active || objects_physics_flags_test(object, 9)) {
             if (is_active)
                 component->m_flags &= ~0x800;
@@ -5627,8 +5627,8 @@ static __forceinline void objects39_matrix4x3_rotation_from_quaternion(real_matr
     objects39_set_real_point3d(&matrix->position, 0.0f, 0.0f, 0.0f);
     matrix->scale = 1.0f;
 }
-// @address 0x34b530 objects_initialize_structure_widgets
-extern "C" void objects_initialize_structure_widgets(unsigned long mask)
+// @address 0x34b530 widgets_initialize_for_new_structure_bsp
+extern "C" void widgets_initialize_for_new_structure_bsp(unsigned long mask)
 {
     for (long structure_bsp_index = 0; structure_bsp_index < 16; structure_bsp_index++) {
         if (mask & (1 << structure_bsp_index)) {
@@ -6448,7 +6448,7 @@ void objects_update()
         if ((header->flags & 1) != 0 && (header->flags & 2) != 0 && (header->flags & 8) == 0)
         {
             object_update(object_index);
-            object_early_mover_update_state(object_index, owner_index);
+            object_early_mover_update(object_index, owner_index);
             if ((header->flags & 4) != 0 && (header->flags & 8) == 0)
                 object_early_mover_notify_local_objects(object_index);
         }
@@ -6501,7 +6501,7 @@ extern "C" bool object_physics_update(long object_index)
     bool result = false;
     object_datum *object = object_get(object_index);
     if ((bool)(_rotl(object->physics_flags, 19) & 1) && object->havok_component_index != -1) {
-        havok_component_update_phantom_state(objects_havok_component_get(object->havok_component_index), true);
+        havok_component_update_phantoms(objects_havok_component_get(object->havok_component_index), true);
         result = true;
     }
     if (!(bool)(_rotl(object->physics_flags, 23) & 1)) {
@@ -6618,7 +6618,7 @@ bool object_update(long object_index)
             {
                 c_animation_manager *manager = (c_animation_manager *)((char *)object + object->animation.offset);
                 if (manager->m_graph_tag_index != -1)
-                    result = animation_manager_update_interpolator(manager);
+                    result = animation_manager_update_interpolators(manager);
             }
             result |= object_type_update(object_index);
             result |= object_damage_update(object_index);
@@ -6780,7 +6780,7 @@ extern "C" bool object_compute_animation_blend(long object_index, float inner_ra
         }
     }
     objects_render_texture_camera camera;
-    if (render_texture_camera_try_and_get(1, &camera, 0))
+    if (frame_texture_get_source(1, &camera, 0))
     {
         real_vector3d delta;
         vector_from_points3d(&camera.position, &object->bounding_center, &delta);

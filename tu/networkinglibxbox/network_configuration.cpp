@@ -38,7 +38,7 @@ long g_network_configuration_update_version;
 
 #include "networking/tools/blf_authentication_types.h"
 
-// @address 0x3c3e70 ?network_blf_find_chunk_in_file@@YAPAXPBDKJFW4e_blf_file_authentication_type@@PAK@Z
+// @address 0x3c3e70 ?network_blf_buffer_reader_find_chunk@@YAPAXPBDKJFW4e_blf_file_authentication_type@@PAK@Z
 
 #include "networking/logic/storage/network_http_buffer_downloader.h"
 
@@ -695,7 +695,7 @@ extern "C" long network_configuration_try_and_get_data(s_network_configuration_d
         if (downloader->m_last_retry_count != downloader->m_downloader.m_attempt_index)
         {
             // TU2: the 'netc' chunk is version 135 (TU0 125), the grown 0x206c-byte layout.
-            downloader->m_data = network_blf_find_chunk_in_file(data, size, 0x6e657463, 135, _blf_file_authentication_none, &downloader->m_data_size);
+            downloader->m_data = network_blf_buffer_reader_find_chunk(data, size, 0x6e657463, 135, _blf_file_authentication_none, &downloader->m_data_size);
         }
     }
     else

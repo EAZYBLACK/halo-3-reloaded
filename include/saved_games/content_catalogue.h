@@ -31,7 +31,7 @@ extern "C" bool content_catalogue_item_metadata_matches(const c_content_catalogu
     s_saved_game_item_metadata_packed *metadata);
 extern "C" unsigned char content_catalogue_update_item_metadata(c_content_catalogue *catalogue, int content_item_index);
 
-extern "C" void content_catalogue_dispose_all(void);
+extern "C" void content_catalogue_dispose(void);
 extern "C" int content_catalogue_is_name_available(c_content_catalogue *catalogue, const wchar_t *name, long content_type);
 extern "C" long content_catalogue_get_remaining_slots(c_content_catalogue *catalogue, long game_content_type, long unused);
 extern "C" void content_catalogue_reset_controller_state(c_content_catalogue *catalogue, long controller_index);

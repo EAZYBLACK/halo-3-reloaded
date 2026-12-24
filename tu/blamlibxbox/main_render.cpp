@@ -778,7 +778,7 @@ extern "C" void main_render_predict_object_list(s_cinematic_scene *list, long vi
             object_index = ((long *)g_object_name_list)[name_index];
         else
             object_index = -1;
-        predicted_resources_iterate_object_instance(visitor, object_index);
+        predicted_resources_add_resources_from_object_index(visitor, object_index);
     }
 }
 static __forceinline float main_render_loading_average(float total)
@@ -1008,7 +1008,7 @@ void c_fullscreen_view::render()
     rectangle2d title_safe_bounds;
     rectangle2d render_bounds;
     rasterizer_main_get_display_and_render_bounds(&display_bounds, &title_safe_bounds, &render_bounds, NULL);
-    user_interface_render_windows(-1, -1, 4, &render_bounds, 1, false);
+    user_interface_render(-1, -1, 4, &render_bounds, 1, false);
 }
 
 
@@ -1059,7 +1059,7 @@ void main_render_pregame(e_main_pregame_frame frame, const char *text)
     if (frame != _main_pregame_frame_crash && frame != _main_pregame_frame_crash_upload_succeeded)
         draw_text = false;
     if (draw_text)
-        render_draw_pregame_text(&style, main_render_pregame_frame_has_text(frame));
+        render_fullscreen_text(&style, main_render_pregame_frame_has_text(frame));
     if (frame == 1)
     {
         view.render();
@@ -1104,8 +1104,8 @@ void main_render_process_messages()
 }
 
 
-// @address 0x21dc18 main_render_draw_message_screen
-extern "C" void main_render_draw_message_screen(const wchar_t *text)
+// @address 0x21dc18 main_render_status_message
+extern "C" void main_render_status_message(const wchar_t *text)
 {
     c_fullscreen_view view;
     view.setup_camera(NULL);
@@ -1284,7 +1284,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                         for (object_datum *object = object_get(unit_index);
                             object && object->parent_object_index != -1;
                             object = object_get(object->parent_object_index))
-                            predicted_resources_iterate_object_instance(&object_predictor, object->parent_object_index);
+                            predicted_resources_add_resources_from_object_index(&object_predictor, object->parent_object_index);
                     }
                 }
             } else {
@@ -1311,7 +1311,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                             const s_objects_hierarchy_list *objects = &m_objects;
                             long object_count = objects->object_indices.count;
                             for (long index = 0; index < object_count; index++)
-                                predicted_resources_iterate_object_instance(&predictor, objects->object_indices.indices[index]);
+                                predicted_resources_add_resources_from_object_index(&predictor, objects->object_indices.indices[index]);
                         }
                         break;
                     case 4:
@@ -1368,7 +1368,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                             const s_objects_hierarchy_list *objects = &m_objects;
                             long object_count = objects->object_indices.count;
                             for (long index = 0; index < object_count; index++)
-                                predicted_resources_iterate_object_instance(&predictor, objects->object_indices.indices[index]);
+                                predicted_resources_add_resources_from_object_index(&predictor, objects->object_indices.indices[index]);
                         }
                         break;
                     case 9:
@@ -1418,7 +1418,7 @@ void main_render()
     if ((unsigned char)render_frame) {
         int render_game = 1;
         if (c_rasterizer::begin_frame()) {
-            if (!game_is_in_progress() || !tls_game_globals()->active_structure_bsp_mask)
+            if (!game_in_progress() || !tls_game_globals()->active_structure_bsp_mask)
                 render_game = 0;
             else if (simulation_is_pending_start())
                 render_game = 0;
@@ -1505,7 +1505,7 @@ extern "C" void main_render_process_demanded_resources(s_main_render_resource_co
         }
         long external_handle = main_render_external_handle(handle);
         bool optional = main_render_optional_handle(handle);
-        main_render_process_demanded_resource(controller, external_handle, optional, address, listener, load);
+        tag_resource_cache_controller_demand_resource(controller, external_handle, optional, address, listener, load);
     }
 }
 
@@ -1534,8 +1534,8 @@ static __forceinline bool main_render_page_has_io(s_tag_resource_page_datum *pag
     return io_references == 1 || io_references == 3;
 }
 
-// @address 0x150e58 main_render_process_demanded_resource
-extern "C" void main_render_process_demanded_resource(s_main_render_resource_controller *controller, long external_handle, long optional,
+// @address 0x150e58 tag_resource_cache_controller_demand_resource
+extern "C" void tag_resource_cache_controller_demand_resource(s_main_render_resource_controller *controller, long external_handle, long optional,
     s_main_render_address_interface *address, c_tag_resource_controller_page_table_io_listener *listener, bool *load)
 {
     if (!controller->m_optional_caching_enabled)
@@ -1711,7 +1711,7 @@ void main_render_game()
             player_view_render_frame(&c_player_view::x_global_player_views[index], index);
         }
         c_ui_view ui_view;
-        render_view_initialize_surface(&ui_view, 0, 1);
+        ui_view_setup_camera(&ui_view, 0, 1);
         c_view::begin(&ui_view);
         if (camera_count > 1)
             for (long index = 0; index < camera_count; ++index)

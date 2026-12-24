@@ -29,7 +29,7 @@ FUNCTIONS = {
         "simulation_queue_event_insert", "decode_event_from_buffer",
     ),
     "networkinglibxbox/simulation_world.cpp": ("simulation_queue_event_apply",),
-    "objectslibxbox/projectiles.cpp": ("projectile_create_scaled_impact_effect",),
+    "objectslibxbox/projectiles.cpp": ("projectile_impact_detonation_effect",),
     "networkinglibxbox/simulation_game_projectiles.cpp": (
         "simulation_game_projectiles_object_node_matrices", "simulation_game_projectiles_material_from_index",
         "c_simulation_projectile_impact_effect_event_definition::apply_game_event",

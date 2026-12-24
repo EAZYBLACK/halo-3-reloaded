@@ -438,7 +438,7 @@ long render_visibility_add_object_to_items(long object_index, long view_index, b
     levels.lod_transparency[1] = 255;
     levels.lod_transparency[2] = shadow ? 255 : 0;
     levels.lod_transparency[3] = 255;
-    long hierarchy_index = render_objects_add_visible_hierarchy(object_index, &center, radius, view_index, lit, shadow, true, NONE,
+    long hierarchy_index = visibility_collection_add_root_object(object_index, &center, radius, view_index, lit, shadow, true, NONE,
         levels, false, false, NONE);
     if (hierarchy_index != NONE)
     {

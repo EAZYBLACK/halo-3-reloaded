@@ -251,10 +251,10 @@ struct s_chud_loading_vertex
 // @address 0x19a348 ?draw@c_draw_string@@UAA_NPAVc_font_cache@@PBUutf32@@@Z
 // @address 0x19b228 ?draw@c_draw_string@@UAA_NPAVc_font_cache@@PB_W@Z
 // @address 0x19b578 ?chud_widget_geometry_add_character@@YAXPAUs_widget_geometry@@PBTreal_rectangle2d@@1M@Z
-// @address 0x19b670 chud_draw_try_and_get_screen_point
+// @address 0x19b670 render_camera_view_to_screen
 // @address 0x19b7f0 ?inverse_transform@c_curved_hud_test@@QAAXPATreal_point2d@@PAM1@Z
 // @address 0x19be90 ?blip_build_geometry@c_chud_motion_sensor@@AAAXPAUs_widget_geometry_quad_fancy@@PAUs_motion_sensor_blip@1@KMMPATreal_point2d@@M@Z
-// @address 0x19c988 chud_point_tracker_update_screen_position
+// @address 0x19c988 chud_point_tracker_prepare_for_draw
 // @address 0x19cd68 ?get_managed_navpoint_arrow_color@c_chud_navpoint_manager@@CAKPAUs_managed_navpoint@1@@Z
 // @address 0x1a56f0 ?get_managed_navpoint_text_color@c_chud_navpoint_manager@@CAKPAUs_managed_navpoint@1@@Z
 // @address 0x1a1b50 ?chud_draw_set_shaders@@YAXJ@Z
@@ -422,8 +422,8 @@ void chud_widget_geometry_add_character(s_widget_geometry *geometry, const real_
     }
 }
 
-// @address 0x4a8d70 chud_draw_get_string_width
-extern "C" float chud_draw_get_string_width(long, const wchar_t *string)
+// @address 0x4a8d70 chud_get_string_width
+extern "C" float chud_get_string_width(long, const wchar_t *string)
 {
     c_chud_draw_string draw;
     c_font_cache cache;
@@ -459,7 +459,7 @@ static __forceinline bool chud_draw_real_is_finite(float value)
 }
 
 // 0x18b848
-extern "C" bool chud_draw_try_and_get_screen_point(const render_camera *camera, const render_projection *projection,
+extern "C" bool render_camera_view_to_screen(const render_camera *camera, const render_projection *projection,
     const rectangle2d *bounds, const float point[3], real_point2d *screen_point)
 {
     bool result = false;
@@ -1080,7 +1080,7 @@ bool chud_text_widget_compute_string(s_chud_draw_widget_data *draw, s_chud_rende
             label.string[0] = 0;
             const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
             if (globals && globals->ui_string_list.index != -1)
-                text_group_get_string(globals->ui_string_list.index, 1184, &label);
+                string_list_get_interface_string(globals->ui_string_list.index, 1184, &label);
             string->print(L"%s%d", label.string, (long)(float)floor(value));
         }
         else if (widget->flags & (1 << 12))
@@ -1307,7 +1307,7 @@ void c_chud_cortana_effect::set_constants(float blend, float amount, float fade)
 
 void c_chud_cortana_effect::update_noise(float blend)
 {
-    if (!game_time_is_paused())
+    if (!game_time_get_paused())
     {
         float noise = m_noise_bounds.lower + blend * (m_noise_bounds.upper - m_noise_bounds.lower);
         float vertex_noise = m_vertex_bounds[2].lower + blend * (m_vertex_bounds[2].upper - m_vertex_bounds[2].lower);
@@ -1500,7 +1500,7 @@ extern "C" void chud_draw_get_normalized_screen_point(long user_index, real_poin
     render_camera * __restrict camera = &view->rasterizer_camera;
     rectangle2d *bounds = &camera->window_pixel_bounds;
     point.y = -observer_globals->observers[user_index].camera_result.magic_crosshair_offset;
-    chud_draw_try_and_get_screen_point(camera, &view->rasterizer_projection, bounds, point.n, &viewport_point);
+    render_camera_view_to_screen(camera, &view->rasterizer_projection, bounds, point.n, &viewport_point);
     float fv1;
     float fv2;
     if (camera->enlarge_view)
@@ -2427,7 +2427,7 @@ extern "C" void chud_render_data_fetch_color_output(long user_index, short outpu
     s_chud_draw_globals *draw_globals = &g_chud_draw_globals;
     if (index >= 14 && index < 42)
     {
-        unsigned long color = chud_globals_get_skin_color((const s_chud_globals_definition *)table, draw_globals->skin_index, index - 14);
+        unsigned long color = chud_globals_definition_get_skin_color((const s_chud_globals_definition *)table, draw_globals->skin_index, index - 14);
         chud_expand_pixel32(color, output);
     }
     else
@@ -2589,7 +2589,7 @@ extern "C" unsigned char chud_compute_anchor_basis(long user_index, s_chud_draw_
         project_point.x = 0.0f;
         project_point.y = -chud_anchor_direction_error(observer, draw->user_index, anchor);
         project_point.z = -1.0f;
-        chud_draw_try_and_get_screen_point(camera, projection, bounds, project_point.n, &viewport_point);
+        render_camera_view_to_screen(camera, projection, bounds, project_point.n, &viewport_point);
         float x;
         float y;
         if (camera->enlarge_view)
@@ -2772,7 +2772,7 @@ static __forceinline void chud_draw_screen_point_to_virtual(real_point2d *point,
 }
 
 // 0x18cb60
-extern "C" void chud_point_tracker_update_screen_position(c_chud_point_tracker *tracker, float maximum_distance)
+extern "C" void chud_point_tracker_prepare_for_draw(c_chud_point_tracker *tracker, float maximum_distance)
 {
     if (!tracker->m_active)
         return;
@@ -2804,7 +2804,7 @@ extern "C" void chud_point_tracker_update_screen_position(c_chud_point_tracker *
         short y0 = bounds.y0;
         long half_width = (bounds.x1 - x0) / 2;
         long half_height = (bounds.y1 - y0) / 2;
-        chud_draw_try_and_get_screen_point(camera, projection, &bounds, direction.n, &screen);
+        render_camera_view_to_screen(camera, projection, &bounds, direction.n, &screen);
         float center_y = (float)half_height;
         float center_x = (float)half_width;
         float origin_x = (float)x0;
@@ -2853,7 +2853,7 @@ extern "C" void chud_point_tracker_update_screen_position(c_chud_point_tracker *
     }
     else
     {
-        if (behind || !chud_draw_try_and_get_screen_point(camera, projection, &bounds, direction.n, &screen))
+        if (behind || !render_camera_view_to_screen(camera, projection, &bounds, direction.n, &screen))
             tracker->m_offscreen_amount = 1.0f;
         else
             tracker->m_offscreen_amount = 0.0f;
@@ -3333,7 +3333,7 @@ extern "C" bool chud_draw_directional_damage_overlay(s_directional_damage *entri
             if (damage->end_time > game_time_globals->time)
             {
                 c_curved_hud_test curved_test;
-                chud_point_tracker_update_screen_position(&damage->tracker, 1.25f);
+                chud_point_tracker_prepare_for_draw(&damage->tracker, 1.25f);
                 real_point2d point = damage->tracker.m_position_screenspace;
                 float x;
                 float y;
@@ -3393,11 +3393,11 @@ static __forceinline unsigned long chud_draw_navpoint_text_length(const wchar_t 
 
 __forceinline void c_chud_point_tracker::prepare_for_draw(float maximum_distance)
 {
-    chud_point_tracker_update_screen_position(this, maximum_distance);
+    chud_point_tracker_prepare_for_draw(this, maximum_distance);
 }
 
-// @address 0x19c458 chud_draw_navpoints
-extern "C" void chud_draw_navpoints(c_chud_navpoint_manager *manager, long user_index)
+// @address 0x19c458 chud_navpoint_manager_draw
+extern "C" void chud_navpoint_manager_draw(c_chud_navpoint_manager *manager, long user_index)
 {
     chud_table_row *definition = &(chud_globals->rows)[chud_get_user_skin_index(user_index)];
     if (definition->navpoint_bitmap.index != NONE)
@@ -3562,7 +3562,7 @@ static __forceinline unsigned char chud_draw_directional_anchor(long user_index,
         project_point.x = 0.0f;
         project_point.y = -chud_anchor_direction_error(observer, draw->user_index, anchor);
         project_point.z = -1.0f;
-        chud_draw_try_and_get_screen_point(camera, projection, bounds, project_point.n, &viewport_point);
+        render_camera_view_to_screen(camera, projection, bounds, project_point.n, &viewport_point);
         float x;
         float y;
         if (camera->enlarge_view)
@@ -3782,7 +3782,7 @@ void c_chud_messaging_manager::draw(long user_index)
             chud_build_custom_render_data(&render_data, 2);
             chud_expand_pixel32(chud_draw_get_skin_color(g_chud_draw_globals.skin_index, 2), &render_data.chud_color_outputs[0]);
             chud_expand_pixel32(
-                chud_globals_get_skin_color(chud_globals, g_chud_draw_globals.skin_index, message->context + 19),
+                chud_globals_definition_get_skin_color(chud_globals, g_chud_draw_globals.skin_index, message->context + 19),
                 &render_data.chud_color_outputs[1]);
             render_data.chud_scalar_output_abcd.j = message->flash;
             render_data.chud_scalar_output_ef.l *= message->alpha;

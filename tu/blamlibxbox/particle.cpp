@@ -258,8 +258,8 @@ template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>
 
 class c_particle;
 
-// @address 0x1594e8 particle_queue_effect_message
-extern "C" void particle_queue_effect_message(c_tag_index owner_index, long definition_index, unsigned char flags_a, unsigned char flags_b,
+// @address 0x1594e8 particle_build_common_effect_vectors
+extern "C" void particle_build_common_effect_vectors(c_tag_index owner_index, long definition_index, unsigned char flags_a, unsigned char flags_b,
     const real_point3d *position, const real_vector3d *direction, const real_vector3d *velocity,
     float scale_a, float scale_b, const unsigned short *bounds)
 {
@@ -341,8 +341,8 @@ static __forceinline c_global_material_type particle_material_from_index(short i
     return material;
 }
 
-// @address 0x2c9590 particle_handle_impact_effect
-extern "C" void particle_handle_impact_effect(c_particle *particle, s_particle_collision_entry *source,
+// @address 0x2c9590 particle_spawn_material_effect
+extern "C" void particle_spawn_material_effect(c_particle *particle, s_particle_collision_entry *source,
     s_particle_impact_effect *impact, long sweetener_size)
 {
     s_location location;
@@ -396,7 +396,7 @@ extern "C" void particle_handle_collision_event(const c_particle *particle, long
                     if (group_tag != 0x666f6f74) {
                         particle->spawn_sound(entry, collision_event);
                     } else {
-                        particle_handle_impact_effect((c_particle *)particle, (s_particle_collision_entry *)entry,
+                        particle_spawn_material_effect((c_particle *)particle, (s_particle_collision_entry *)entry,
                             (s_particle_impact_effect *)collision_event, !(bool)((def->flags >> 4) & 1) ? -1 : 0);
                     }
                 } else {
@@ -422,7 +422,7 @@ extern "C" void particle_handle_collision_event(const c_particle *particle, long
                         scale_b = state_list->get_state_value(flag_b);
                     long effect_storage;
                     c_tag_index *effect = new (&effect_storage) c_tag_index(owner);
-                    particle_queue_effect_message(*effect, definition_index, flag_a, flag_b, position, direction, velocity,
+                    particle_build_common_effect_vectors(*effect, definition_index, flag_a, flag_b, position, direction, velocity,
                         scale_a, scale_b, (const unsigned short *)&part->m_location);
                 }
             }

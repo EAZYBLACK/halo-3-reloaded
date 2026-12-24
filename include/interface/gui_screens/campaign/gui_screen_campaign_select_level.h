@@ -24,6 +24,6 @@ public:
     long m_campaign_id, m_map_id;
 };
 
-extern "C" void gui_screen_campaign_select_level_handle_selection(c_gui_screen_campaign_select_level *screen, long controller_index);
+extern "C" void gui_screen_campaign_select_level_level_chosen_immediate(c_gui_screen_campaign_select_level *screen, long controller_index);
 
 #endif // INTERFACE_GUI_SCREENS_CAMPAIGN_GUI_SCREEN_CAMPAIGN_SELECT_LEVEL_H

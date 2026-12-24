@@ -3,7 +3,7 @@
 // @flags /TP /O2 /Oc
 #include "networking/logic/storage/network_storage_cache.h"
 #include "memory/static_arrays.h"
-// @address 0xa0108 network_storage_manifest_copy_hash
+// @address 0xa0108 network_storage_manifest_get_hash
 // @address 0x3eaa80 ?add_untracked_entry@c_network_storage_manifest@@QAAXPBUs_network_storage_cache_key@@PBUs_network_http_request_hash@@J@Z
 // @address 0xa59b0 network_storage_manifest_update
 // @address 0x9fe90 network_storage_manifest_get
@@ -90,7 +90,7 @@ void c_network_storage_manifest::add_untracked_entry(const s_network_storage_cac
     m_untracked_entries[entry_to_use_index].expiration_time = GetTickCount() + lifetime_seconds * 1000;
 }
 
-extern "C" bool network_storage_manifest_copy_hash(c_network_storage_manifest *m, const s_network_storage_cache_key *key, s_network_http_request_hash *out)
+extern "C" bool network_storage_manifest_get_hash(c_network_storage_manifest *m, const s_network_storage_cache_key *key, s_network_http_request_hash *out)
 {
     bool result = false;
     c_static_string<80> name(key->path);
@@ -163,7 +163,7 @@ extern "C" void network_storage_manifest_update(c_network_storage_manifest *mani
         long status = downloader->get_data(&buffer, &size);
         if (status == 2 && buffer) {
             if (downloader->m_last_attempt_index != downloader->get_retry_count())
-                downloader->m_last_chunk_data = static_cast<const s_online_file_manifest *>(network_blf_find_chunk_in_file(buffer,
+                downloader->m_last_chunk_data = static_cast<const s_online_file_manifest *>(network_blf_buffer_reader_find_chunk(buffer,
                     (unsigned long)size, 0x6f6e666d, 1,
                     _blf_file_authentication_none, (unsigned long *)&downloader->m_last_data_length));
         } else {

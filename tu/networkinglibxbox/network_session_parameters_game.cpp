@@ -14,7 +14,7 @@
 // @address 0x428440 ?countdown_timer_encode_function@@YAXPAVc_bitstream@@PBXJ@Z
 // @address 0x428d48 ?game_instance_encode_function@@YAXPAVc_bitstream@@PBXJ@Z
 // @address 0x428870 ?initial_participants_encode_function@@YAXPAVc_bitstream@@PBXJ@Z
-// @address 0x3dec58 player_configuration_client_encode_packet
+// @address 0x3dec58 player_configuration_client_encode
 // @address 0x3df2a0 ?player_configuration_host_encode@@YAXPAVc_bitstream@@PBUs_player_configuration_from_host@@W4e_player_configuration_encoding_type@@@Z
 // @address 0x429f08 network_session_game_options_set
 // @address 0x42a058 game_options_encode_function
@@ -260,7 +260,7 @@ void initial_participants_encode_function(c_bitstream *stream, const void *data,
                     stream->write_integer("player-controller-index", player->controller_index, 2);
                 }
                 stream->write_raw_data("player-identifier", player->player_identifier.data, 64);
-                player_configuration_client_encode_packet(stream,
+                player_configuration_client_encode(stream,
                     (const s_network_game_definitions_client_configuration *)&player->configuration.client,
                     _player_configuration_encoding_full);
                 player_configuration_host_encode(
@@ -387,8 +387,8 @@ extern "C" void privacy_mode_encode_function(c_bitstream *stream, const void *da
     stream->write_bool("flag", parameter->flag);
 }
 
-// @address 0x429200 privacy_mode_extended_decode_function
-extern "C" bool privacy_mode_extended_decode_function(c_bitstream *stream, void *data, long size)
+// @address 0x429200 privacy_mode_decode_function
+extern "C" bool privacy_mode_decode_function(c_bitstream *stream, void *data, long size)
 {
     s_parameter *parameter = (s_parameter *)data;
     parameter->mode = stream->read_integer("mode", 2);
@@ -401,7 +401,7 @@ extern "C" bool privacy_mode_extended_decode_function(c_bitstream *stream, void 
     return success;
 }
 
-bool privacy_mode_decode_function(c_bitstream *stream, void *data, long size)
+bool start_mode_decode_function(c_bitstream *stream, void *data, long size)
 {
     long *privacy_mode = (long *)data;
     bool success = true;

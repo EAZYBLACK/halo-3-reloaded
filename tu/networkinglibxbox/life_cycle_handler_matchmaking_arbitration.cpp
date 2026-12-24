@@ -585,7 +585,7 @@ void c_life_cycle_state_handler_matchmaking_arbitration::update_repeated_play()
             long result_coefficient;
             bool result_allowed;
             if (opponent_count > 0 && configuration->repeated_opponents_to_consider_for_penalty > 0) {
-                multiplayer_game_hopper_update_player_history(local_player->controller_index, configuration->hopper_identifier, opponents, opponent_count);
+                multiplayer_game_hopper_client_modify_repeated_play_list(local_player->controller_index, configuration->hopper_identifier, opponents, opponent_count);
                 multiplayer_game_hopper_client_compute_repeated_play_adjustment_weight(local_player->controller_index, configuration->hopper_identifier,
                     configuration->repeated_opponents_to_consider_for_penalty, configuration->repeated_opponents_experience_threshold,
                     configuration->repeated_opponents_skill_throttle_start, configuration->repeated_opponents_skill_throttle_stop, opponents,

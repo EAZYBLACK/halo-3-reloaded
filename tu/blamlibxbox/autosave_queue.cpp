@@ -608,7 +608,7 @@ extern "C" bool autosave_queue_delete_item(s_autosave_queue *queue, long item_in
                 long content_item = content_catalogue_find_item_by_file_reference(
                     catalogue, (const s_file_reference *)&queue->items[item_index].file_reference);
                 if (content_item != -1) {
-                    queue->task_id = saved_game_files_delete_content_item_async(queue->controller_index, content_item,
+                    queue->task_id = saved_game_files_delete(queue->controller_index, content_item,
                                                      &queue->lock,
                                                      &queue->task_done);
                 }
@@ -652,7 +652,7 @@ extern "C" bool autosave_queue_set_item_text(s_autosave_queue *queue, long item_
                 long content_item = content_catalogue_find_item_by_file_reference(
                     catalogue, (const s_file_reference *)&queue->items[item_index].file_reference);
                 if (content_item != -1)
-                    queue->task_id = saved_game_files_update_metadata_async(queue->controller_index, content_item,
+                    queue->task_id = saved_game_files_update_metadata(queue->controller_index, content_item,
                         name_arg, description_arg,
                                                        &queue->lock, &queue->task_done);
                 if (queue->task_id != -1) {
@@ -733,7 +733,7 @@ static void autosave_queue_update_load_task(s_autosave_queue *queue)
                 if (queue->lock.peek() == 1) {
                     // TU2 looks the screenshot chunk up and requires a fixed minimum file size
                     // instead of trusting the header's total_file_size
-                    network_blf_find_chunk_in_file((const char *)queue->buffer, queue->buffer_size, 'scnd', 1,
+                    network_blf_buffer_reader_find_chunk((const char *)queue->buffer, queue->buffer_size, 'scnd', 1,
                         _blf_file_authentication_none, NULL);
                     if (queue->file_size >= 0x2c9) {
                         queue->selected_index = queue->loading_item_index;
@@ -983,7 +983,7 @@ extern "C" void saved_game_save_current_variant(void)
 #ifdef HALO3_64BIT
     game_variant_encode_blf(&file_data.game_variant.game_variant, (const c_game_variant *)variant);
 #else
-    game_variant_set_from((c_game_variant *)&file_data.game_variant.game_variant, (const c_game_variant *)variant);
+    game_variant_copy_from_unsafe((c_game_variant *)&file_data.game_variant.game_variant, (const c_game_variant *)variant);
 #endif
     file_data.end_of_file.total_file_size = 0x3a8;
     saved_game_files_get_autosave_path(game_engine_index_to_saved_game_file_type((e_game_engine_type)engine_type), &path);

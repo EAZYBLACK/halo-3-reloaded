@@ -249,6 +249,6 @@ typedef char gui_widget_animated_state_offset[(sizeof(void *) != 4 || ((offsetof
 typedef char gui_widget_last_animated_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_widget, m_last_animated_milliseconds) == 0xc0))) ? 1 : -1];
 
 // Parent traversal helpers defined in c_gui_widget.cpp.
-extern "C" c_gui_widget *gui_widget_get_parent_group_widget(c_gui_widget *widget);
+extern "C" c_gui_widget *gui_widget_get_parent_group(c_gui_widget *widget);
 
 #endif // INTERFACE_GUI_WIDGET_H

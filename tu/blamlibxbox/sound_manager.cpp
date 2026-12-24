@@ -1090,7 +1090,7 @@ static __forceinline float sound_manager_game_sound_get_cluster_distance(s_clust
     float distance = k_real_zero_storage;
     if (a.bsp_index == b.bsp_index)
     {
-        distance = structure_audibility_get_cluster_distance(
+        distance = structure_get_cluster_distance(
             TAG_GET('sbsp', const structure_bsp,
                 ((const scenario_structure_bsp_reference *)global_scenario->structure_bsps.address)[a.bsp_index].structure_bsp.index),
             a.cluster_index, b.cluster_index);
@@ -1214,8 +1214,8 @@ long source_audible_internal(const s_sound_source *source, float minimum_distanc
     return best_listener_index;
 }
 
-// @address 0x10a6b0 sound_set_permutation
-extern "C" void sound_set_permutation(long sound_index, long definition_index, short pitch_range_index, short permutation_index,
+// @address 0x10a6b0 sound_set_playing_permutation
+extern "C" void sound_set_playing_permutation(long sound_index, long definition_index, short pitch_range_index, short permutation_index,
     short chunk_index)
 {
     sound_datum *sound = sound_manager_sound_get_view(sound_index);
@@ -1237,7 +1237,7 @@ extern "C" void sound_datum_unlock(void *sound)
             &sound_manager_gestalt_get()->pitch_ranges[definition->pitch_range_index + datum->pitch_range_index];
         const s_cache_file_sound_permutation *permutation =
             sound_manager_pitch_range_get_permutation(pitch_range, datum->permutation_index);
-        sound_cache_sound_release(sound_manager_permutation_get_chunk(permutation, datum->chunk_index));
+        sound_cache_sound_finished(sound_manager_permutation_get_chunk(permutation, datum->chunk_index));
         datum->flags.m_flags &= 0xfffd;
     }
 }
@@ -1280,8 +1280,8 @@ void sound_datum_lock(sound_datum *datum)
     }
 }
 
-// @address 0x14ad80 sound_make_permutation_ready_by_index
-extern "C" unsigned char sound_make_permutation_ready_by_index(unsigned short sound_index, bool *out_ready)
+// @address 0x14ad80 sound_update_readiness
+extern "C" unsigned char sound_update_readiness(unsigned short sound_index, bool *out_ready)
 {
     unsigned short index = sound_index;
     bool result = false;
@@ -1384,7 +1384,7 @@ void sound_dispose_from_old_map(void)
         {
             if ((float)GetTickCount() >= (float)start + 0.3f * 1000.0f)
                 break;
-            main_update_idle_tasks();
+            main_loop_pregame();
             sound_idle();
         }
     }
@@ -1414,7 +1414,7 @@ void sound_dispose_from_old_structure_bsp(unsigned long)
 // @address 0x1b27d0 ?sound_initialize_for_new_structure_bsp@@YAXK@Z
 void sound_initialize_for_new_structure_bsp(unsigned long structure_bsp_mask)
 {
-    if (game_in_progress())
+    if (game_in_progress_inline())
     {
         for (long listener_index = 0; listener_index < 4; listener_index++)
         {
@@ -1625,7 +1625,7 @@ void channel_refresh_state(short channel_index)
         short state = sound_manager_platform_sources_get()->sources[channel->source_index].state;
         if (channel->queued_permutation && state < 5)
         {
-            sound_cache_sound_release((s_sound_permutation_chunk *)sound_manager_permutation_get_chunk(channel->playing_permutation,
+            sound_cache_sound_finished((s_sound_permutation_chunk *)sound_manager_permutation_get_chunk(channel->playing_permutation,
                 channel->playing_chunk_index));
             if (sound_manager_permutation_next_chunk(channel->playing_permutation, channel->playing_chunk_index) == -1)
                 channel->estimated_elapsed_seconds = 0.0f;
@@ -1641,7 +1641,7 @@ void channel_refresh_state(short channel_index)
         }
         if (channel->playing_permutation && state < 4)
         {
-            sound_cache_sound_release((s_sound_permutation_chunk *)sound_manager_permutation_get_chunk(channel->playing_permutation,
+            sound_cache_sound_finished((s_sound_permutation_chunk *)sound_manager_permutation_get_chunk(channel->playing_permutation,
                 channel->playing_chunk_index));
             channel->playing_permutation = 0;
             channel->playing_chunk_index = -1;
@@ -1679,12 +1679,12 @@ void channel_stop(short channel_index)
     channel->sound_index = -1;
     if (channel->queued_permutation)
     {
-        sound_cache_sound_release((s_sound_permutation_chunk *)sound_manager_permutation_get_chunk(channel->queued_permutation, channel->queued_chunk_index));
+        sound_cache_sound_finished((s_sound_permutation_chunk *)sound_manager_permutation_get_chunk(channel->queued_permutation, channel->queued_chunk_index));
         channel->queued_permutation = 0;
     }
     if (channel->playing_permutation)
     {
-        sound_cache_sound_release((s_sound_permutation_chunk *)sound_manager_permutation_get_chunk(channel->playing_permutation, channel->playing_chunk_index));
+        sound_cache_sound_finished((s_sound_permutation_chunk *)sound_manager_permutation_get_chunk(channel->playing_permutation, channel->playing_chunk_index));
         channel->playing_permutation = 0;
     }
     if (channel->source_index != -1)
@@ -2357,7 +2357,7 @@ void channel_queue_sound(short channel_index, struct s_cache_file_sound_permutat
     s_sound_permutation_chunk *chunk = sound_manager_permutation_get_chunk(((s_cache_file_sound_permutation *)_sym_p1), chunk_index);
     if (channel->queued_permutation)
     {
-        sound_cache_sound_release((s_sound_permutation_chunk *)sound_manager_permutation_get_chunk(channel->queued_permutation, channel->queued_chunk_index));
+        sound_cache_sound_finished((s_sound_permutation_chunk *)sound_manager_permutation_get_chunk(channel->queued_permutation, channel->queued_chunk_index));
         channel->queued_chunk_index = -1;
     }
     ((c_platform_source_datum *)&sound_manager_platform_sources_get()->sources[channel->source_index])->queue_sound((s_sound_permutation_chunk *)chunk);
@@ -2582,7 +2582,7 @@ long sound_impulse_new_internal(long definition_index, long listener_index, cons
                 sound->tracker = 0;
             }
             if (impulse->flags & (1 << 10)) {
-                sound_set_permutation(sound_index, definition_index, impulse->pitch_range, impulse->permutation, 0);
+                sound_set_playing_permutation(sound_index, definition_index, impulse->pitch_range, impulse->permutation, 0);
             } else {
                 short pitch_range_index;
                 if (promotion_index != -1)
@@ -2591,7 +2591,7 @@ long sound_impulse_new_internal(long definition_index, long listener_index, cons
                     pitch_range_index = sound_definition_find_pitch_range_by_pitch(
                         definition, sound_definition_map_pitch(definition, sound->pitch, impulse->source.scale), -1);
                 short permutation_index = sound_definition_next_permutation(definition, pitch_range_index);
-                sound_set_permutation(sound_index, definition_index, pitch_range_index, permutation_index, 0);
+                sound_set_playing_permutation(sound_index, definition_index, pitch_range_index, permutation_index, 0);
             }
             sound->promotion_rule_index = (signed char)promotion_index;
             sound->fade_upper_time = 0;
@@ -3092,7 +3092,7 @@ void sound_idle(void)
     unsigned long now = GetTickCount();
     s_sound_manager_globals *globals = sound_manager_globals_view_get();
     long elapsed = (long)now - (long)globals->system_render_time;
-    if (game_in_progress()) {
+    if (game_in_progress_inline()) {
         float elapsed_seconds = (float)(double)elapsed;
         if (elapsed_seconds > game_time_globals->tick_length * 1000.0f || g_sound_always_update) {
             bool latched = globals->recursion_lock;
@@ -3155,7 +3155,7 @@ void sound_render(void)
     s_sound_manager_globals *globals = sound_manager_globals_view_get();
     if (globals->game_active)
     {
-            if (globals->paused && globals->sound_completed_frame && !game_time_is_paused())
+            if (globals->paused && globals->sound_completed_frame && !game_time_get_paused())
             {
                 sound_pause(_sound_pause_unpaused, false);
                 globals = sound_manager_globals_view_get();
@@ -3431,7 +3431,7 @@ static __forceinline void sound_manager_impulse_advance_chunk(short channel_inde
     short next_chunk = sound_manager_impulse_get_next_chunk_index(sound, permutation);
     if (next_chunk != -1)
     {
-        sound_set_permutation(channel->sound_index, sound->definition_index, sound->pitch_range_index, sound->permutation_index,
+        sound_set_playing_permutation(channel->sound_index, sound->definition_index, sound->pitch_range_index, sound->permutation_index,
             next_chunk);
         sound_manager_impulse_make_permutation_ready(sound);
         sound->flags.set(_sound_manager_impulse_next_chunk_queued_bit, true);
@@ -3643,7 +3643,7 @@ extern "C" int __cdecl port_config_splitscreen_full_quality(void);
 // @address 0x1b4170 ?refresh_listener@@YAX_N@Z
 void refresh_listener(bool update_platform)
 {
-    if (game_in_progress())
+    if (game_in_progress_inline())
     {
 #if !defined(_XBOX) || defined(__clang__)
         // PC: Campaign bots are not split-screen players and hear nothing (game/campaign_bots_hooks.h).
@@ -4033,11 +4033,11 @@ void sound_initialize()
         listener_array.m_storage[3].header_signature = 'lshd';
         listener_array[3].footer_signature = 'lsft';
 
-        main_set_status_value("sound", "init start");
+        main_status("sound", "init start");
 
         g_sound_data = (s_data_array *)runtime_state_data_new("sound sources", 0x180, sizeof(sound_datum));
         g_sound_channels = (sound_channel_datum *)runtime_state_malloc("", "", 0x1b90);
-        main_set_status_value("sound", "init globals");
+        main_status("sound", "init globals");
 
         s_data_array *sound_data = g_sound_data;
         if (sound_data && g_sound_channels) {
@@ -4050,7 +4050,7 @@ void sound_initialize()
                 sound_manager_sound_effect_manager_initialize() &&
                 sound_manager_sound_voice_manager_initialize(preferences) &&
                 sound_xaudio_xenon_initialize(preferences)) {
-                main_set_status_value("sound", "init other crap");
+                main_status("sound", "init other crap");
 
                 short channel_index = 0;
                 for (long source_index = 0; source_index < 7; source_index++)
@@ -4090,7 +4090,7 @@ void sound_initialize()
     }
 
     g_sound_initialization_count++;
-    main_set_status_value("sound", "init done");
+    main_status("sound", "init done");
 }
 /* ==== sound impulse gating ==== */
 static __forceinline s_sound_cache_file_gestalt_definition *sound_manager_impulse_gate_gestalt_get(void)
@@ -4199,7 +4199,7 @@ static __forceinline void sound_manager_update_time(s_sound_manager_globals *glo
     globals->last_ducker_inactive_time += ducker_delta;
     globals->render_time += elapsed;
 
-    if (game_in_progress() && game_is_campaign())
+    if (game_in_progress_inline() && game_is_campaign())
     {
         if (game_globals->game_lost)
         {
@@ -4212,7 +4212,7 @@ static __forceinline void sound_manager_update_time(s_sound_manager_globals *glo
             if (globals->game_fade_timer == 0)
                 interpolate_scalar(&globals->game_fade_scale, 0.0f, elapsed_seconds / MAX(0.001f, globals->game_fade_out_time));
         }
-        else if (!main_has_pending_state_changes())
+        else if (!main_events_pending())
         {
             float delay = 0.0f;
             if (globals->game_silence_timer > 0)
@@ -4228,7 +4228,7 @@ static __forceinline void sound_manager_update_time(s_sound_manager_globals *glo
             }
         }
     }
-    else if (game_in_progress() && game_globals->options.game_mode == 2 && game_is_playback())
+    else if (game_in_progress_inline() && game_globals->options.game_mode == 2 && game_is_playback())
     {
         int film_tick = saved_film_get_target_tick();
         bool behind = false;

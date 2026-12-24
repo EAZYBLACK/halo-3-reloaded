@@ -13,7 +13,7 @@ struct s_controllers;
 struct s_player_control_globals;
 
 struct real_matrix4x3;
-extern "C" void biped_apply_inverse_kinematics(long unit_render_model, long unit_node_index, real_matrix4x3 *unit_marker_matrix,
+extern "C" void render_model_apply_two_bone_ik(long unit_render_model, long unit_node_index, real_matrix4x3 *unit_marker_matrix,
                              real_matrix4x3 *weapon_marker_matrix, float blend, long node_count, real_matrix4x3 *unit_nodes);
 
 #endif // FIRST_PERSON_WEAPONS_DEPENDENCIES_H

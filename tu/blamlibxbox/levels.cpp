@@ -198,8 +198,8 @@ extern "C" bool levels_try_and_get_insertion(long unique_id, levels_insertion_da
     return found;
 }
 
-// @address 0x1f5368 levels_find_campaign_for_map_name
-extern "C" long levels_find_campaign_for_map_name(const char *name)
+// @address 0x1f5368 levels_get_campaign_id_from_path
+extern "C" long levels_get_campaign_id_from_path(const char *name)
 {
     long campaign_id = -1;
     if (g_level_globals.enabled) {
@@ -353,10 +353,10 @@ extern "C" bool levels_map_pack_type_2_map_installed()
     return false;
 }
 
-// @address 0x1f5ab8 levels_get_map_scenario_path
+// @address 0x1f5ab8 levels_get_path
 // TU2: a disc map that the network configuration's map table places in a map pack is loaded from that pack's
 // content package ("<package>:\<file>") instead of from the map directory
-extern "C" char *levels_get_map_scenario_path(long campaign_id, long map_id, char *name, long name_size)
+extern "C" char *levels_get_path(long campaign_id, long map_id, char *name, long name_size)
 {
     internal_critical_section_enter(22);
     name[0] = 0;
@@ -405,7 +405,7 @@ extern "C" char *levels_get_map_scenario_path(long campaign_id, long map_id, cha
 }
 
 // @address 0x1f5cb8 levels_get_map_original_scenario_path
-// guessed name: TU0's levels_get_map_scenario_path, unchanged in TU2 (no map pack redirection). Only
+// guessed name: TU0's levels_get_path, unchanged in TU2 (no map pack redirection). Only
 // content_catalogue_close_unlisted_map_items still calls it, always with a 256-byte buffer.
 extern "C" char *levels_get_map_original_scenario_path(long campaign_id, long map_id, char *name, long name_size)
 {
@@ -439,7 +439,7 @@ static bool levels_find_map_by_scenario_path(const char *path, long campaign_id,
     iterator.begin(data);
     while (iterator.next()) {
         char scenario_path[128];
-        levels_get_map_scenario_path(campaign_id, iterator.get_datum()->map_id, scenario_path, sizeof(scenario_path));
+        levels_get_path(campaign_id, iterator.get_datum()->map_id, scenario_path, sizeof(scenario_path));
         if (csstricmp(scenario_path, path) == 0) {
             memcpy(result, iterator.get_datum(), sizeof(s_datum));
             found = true;
@@ -449,7 +449,7 @@ static bool levels_find_map_by_scenario_path(const char *path, long campaign_id,
 }
 
 // @address 0x1f5e40 levels_get_unredirected_map_path
-// guessed name (TU2): turns a map path that levels_get_map_scenario_path redirected into a map pack back into
+// guessed name (TU2): turns a map path that levels_get_path redirected into a map pack back into
 // the map's own path; any other path is copied unchanged
 extern "C" char *levels_get_unredirected_map_path(const char *path, char *result)
 {

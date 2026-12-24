@@ -4,7 +4,7 @@
 #include "memory/tls_globals.h"
 #include "game/game_globals_storage.h"
 
-__forceinline bool game_in_progress(game_globals_storage *globals = tls_game_globals())
+__forceinline bool game_in_progress_inline(game_globals_storage *globals = tls_game_globals())
 {
     bool result = false;
     if (globals && globals->game_in_progress && !globals->initializing && globals->map_active)

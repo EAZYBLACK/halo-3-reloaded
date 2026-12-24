@@ -34,8 +34,8 @@ const unsigned int g_bitmap_format_to_hardware_format_table[] = {
 
 // Locks level 0 of the texture in *texture_slot and returns its bits, or NULL when the slot holds no texture
 // (0 or -1). The row pitch goes to *pitch. A zero overwrite locks with D3DLOCK_NOOVERWRITE.
-// @address 0x475ba8 rasterizer_texture_lock_bits
-void *rasterizer_texture_lock_bits(D3DTexture **texture_slot, int overwrite, long *pitch)
+// @address 0x475ba8 rasterizer_texture_lock
+void *rasterizer_texture_lock(D3DTexture **texture_slot, int overwrite, long *pitch)
 {
   void *bits = 0;
   D3DTexture *texture = 0;

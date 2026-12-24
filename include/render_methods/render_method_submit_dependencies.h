@@ -6,7 +6,7 @@ struct s_render_texture_camera;
 class c_view;
 
 extern "C" {
-bool render_texture_camera_try_and_get(long camera_type, s_render_texture_camera *camera, long user_index);
+bool frame_texture_get_source(long camera_type, s_render_texture_camera *camera, long user_index);
 }
 
 #endif

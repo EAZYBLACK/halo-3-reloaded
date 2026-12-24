@@ -96,7 +96,7 @@ void c_cache_file_tag_resource_runtime_manager_storage::update_bulk_reader()
 void c_asynchronous_io_arena::update_with_quantum_entanglement(bool block_on_completion_port)
 {
     if (block_on_completion_port) {
-        main_update_idle_tasks();
+        main_loop_pregame();
     }
 #if !defined(_XBOX) || defined(__clang__)
     pump_io_completions(block_on_completion_port);
@@ -246,7 +246,7 @@ void c_asynchronous_io_arena::close_file(long file_index)
 #if !defined(_XBOX) || defined(__clang__)
                 // Sound idle can drain this same port. Once it retires our last
                 // read, blocking on the shared port would wait on another file.
-                main_update_idle_tasks();
+                main_loop_pregame();
                 if (files[file_index].outstanding_io_count > 0)
                     pump_io_completions(true);
 #else

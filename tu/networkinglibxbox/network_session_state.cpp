@@ -597,7 +597,7 @@ void c_network_session::idle_host_reestablish()
         for (long peer = (&m_session_membership)->get_first_peer(); peer != -1;
             peer = (&m_session_membership)->get_next_peer(peer))
             m_session_membership.set_peer_connection_state(peer, _network_session_peer_state_established);
-        network_session_update_membership(this);
+        network_session_check_to_send_membership_update(this);
         (*(c_network_session_parameters *)m_session_parameters).update();
         if (complete)
         {

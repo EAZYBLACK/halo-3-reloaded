@@ -436,9 +436,9 @@ void prop_calculate_dialogue_flags(long clump_index, long prop_index) {
  if(unit_index!=-1) {
   c_dialogue_event visible_event(3,unit_index,prop->object_index,-1,-1,0);
   c_dialogue_event hostile_event(89,unit_index,prop->object_index,-1,-1,0);
-  if(ai_dialogue_event_has_valid_pattern(&visible_event)) prop->dialogue_flags|=1;
+  if(ai_dialogue_test(&visible_event)) prop->dialogue_flags|=1;
   else prop->dialogue_flags&=~1;
-  if(ai_dialogue_event_has_valid_pattern(&hostile_event)) prop->dialogue_flags|=2;
+  if(ai_dialogue_test(&hostile_event)) prop->dialogue_flags|=2;
   else prop->dialogue_flags&=~2;
  }
  prop->dialogue_flags|=16;

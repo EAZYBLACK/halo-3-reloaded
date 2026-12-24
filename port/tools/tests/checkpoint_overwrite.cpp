@@ -53,7 +53,7 @@ auto tls_game_globals() { return &game; }
 auto simulation_globals_get() { return &simulation; }
 bool game_state_is_local_saveable_campaign(const game_options *) { return true; }
 bool game_is_playback() { return false; }
-bool game_in_progress() { return true; }
+bool game_in_progress_inline() { return true; }
 bool main_save_map_should_write_state() { return true; }
 void game_finish() { ++finishes; }
 void main_menu_launch() { ++menus; main_game_globals.map_change_pending = true; }
@@ -66,7 +66,7 @@ void game_state_wait_for_async_save(void *) {}
 void saved_game_files_wait_for_async_autosave(int) {}
 void saved_game_files_delete_campaign_session_saved_game_state(const game_options *) { ++deletes; }
 void game_state_lock_and_halt_render_thread(int) { ++locks; }
-void game_state_unlock_and_resume_render_thread(int) { --locks; }
+void game_state_call_after_save_procs(int) { --locks; }
 void game_state_prepare_for_load(long) {}
 void game_state_call_before_load_procs() {}
 void game_state_handle_after_load(long) { ++restores; }

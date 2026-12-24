@@ -48,7 +48,7 @@ extern "C" unsigned __int64 user_interface_session_find_player_xuid(const s_play
 extern "C" void user_interface_session_update_string_verification();
 extern "C" bool user_interface_group_exists(void);
 extern "C" long user_interface_group_get_player_index(const s_player_identifier *identifier);
-extern "C" bool user_interface_squad_can_user_join(long user_index);
+extern "C" bool user_interface_session_can_new_user_join(long user_index);
 extern "C" bool parse_xml_lobby_film_party_leader_requirement(void *context, wchar_t *output, long capacity);
 
 struct s_network_session;

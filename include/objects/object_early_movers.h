@@ -23,7 +23,7 @@ void object_in_early_mover_physics_update(long object_index);
 void object_in_early_mover_physics_move(long object_index, void (*move)(long));
 void object_early_mover_notify_local_objects(long early_mover_object_index);
 void object_early_mover_delete(long object_index);
-extern "C" void object_early_mover_update_state(long object_index, long early_mover_index);
+extern "C" void object_early_mover_update(long object_index, long early_mover_index);
 extern "C" void object_early_mover_move(long object_index, long early_mover_index);
 extern "C" bool object_early_mover_is_owner(long object_index, bool check_definition);
 extern "C" bool object_early_mover_get_node_and_rigid_body_index(long index, long *node, long *rigid);

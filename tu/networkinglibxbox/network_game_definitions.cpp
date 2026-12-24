@@ -602,8 +602,8 @@ void network_game_definition_player_decode(c_bitstream *packet, s_game_results_p
 // the March 2007 debug name is player_configuration_client_encode
 
 
-// @address 0x3dec58 player_configuration_client_encode_packet
-void player_configuration_client_encode_packet(c_bitstream *packet,
+// @address 0x3dec58 player_configuration_client_encode
+void player_configuration_client_encode(c_bitstream *packet,
     const s_network_game_definitions_client_configuration *client_pointer,
     e_player_configuration_encoding_type encoding_type)
 {

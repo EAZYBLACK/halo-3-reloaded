@@ -172,7 +172,7 @@ static __forceinline s_hopper_update_globals &hopper_update_globals()
 }
 
 
-// @address 0x3c3e70 ?network_blf_find_chunk_in_file@@YAPAXPBDKJFW4e_blf_file_authentication_type@@PAK@Z
+// @address 0x3c3e70 ?network_blf_buffer_reader_find_chunk@@YAPAXPBDKJFW4e_blf_file_authentication_type@@PAK@Z
 
 // @address 0xa3330 ?set_hash@c_http_buffer_downloader@@QAAXPBUs_network_http_request_hash@@@Z
 void c_http_buffer_downloader::set_hash(const s_network_http_request_hash *hash)
@@ -818,8 +818,8 @@ extern "C" void multiplayer_game_hopper_client_compute_repeated_play_adjustment_
   *allowed_out = allowed;
 }
 
-// @address 0x2b97d8 multiplayer_game_hopper_update_player_history
-extern "C" void multiplayer_game_hopper_update_player_history(
+// @address 0x2b97d8 multiplayer_game_hopper_client_modify_repeated_play_list
+extern "C" void multiplayer_game_hopper_client_modify_repeated_play_list(
     long controller_index, unsigned short hopper_identifier, const unsigned __int64 *player_identifiers, long player_count)
 {
   s_network_banhammer_repeated_play_list *history = multiplayer_game_hopper_history_controller_get_history(controller_index);
@@ -1034,8 +1034,8 @@ bool multiplayer_game_hopper_decode(c_bitstream *stream, s_hopper_configuration_
   return valid;
 }
 
-// @address 0x2bb350 multiplayer_game_hopper_decode_descriptions
-extern "C" bool multiplayer_game_hopper_decode_descriptions(c_bitstream *stream, s_hopper_description_table *table)
+// @address 0x2bb350 multiplayer_game_hopper_description_decode
+extern "C" bool multiplayer_game_hopper_description_decode(c_bitstream *stream, s_hopper_description_table *table)
 {
   table->hopper_description_count = stream->read_integer("count", 6);
   bool valid = table->hopper_description_count >= 0 && table->hopper_description_count < 64u;
@@ -1048,8 +1048,8 @@ extern "C" bool multiplayer_game_hopper_decode_descriptions(c_bitstream *stream,
   return valid;
 }
 
-// @address 0x2bb440 multiplayer_game_hopper_decode_game_set
-extern "C" unsigned char multiplayer_game_hopper_decode_game_set(c_bitstream *stream, s_hopper_game_set *game_set)
+// @address 0x2bb440 multiplayer_game_set_decode
+extern "C" unsigned char multiplayer_game_set_decode(c_bitstream *stream, s_hopper_game_set *game_set)
 {
     long entry_count = stream->read_integer("game-count", 6);
     game_set->count = entry_count;
@@ -1101,7 +1101,7 @@ extern "C" int multiplayer_game_hopper_get_configuration_data(char *storage, voi
   }
   if (status == multiplayer_game_hopper_download_complete && data != 0) {
     if (block->download_id != ((c_http_buffer_downloader *)storage)->m_attempt_index) {
-      block->data = network_blf_find_chunk_in_file((const char *)data, size, 0x6d686366, 11, _blf_file_authentication_none, (unsigned long *)&block->size);
+      block->data = network_blf_buffer_reader_find_chunk((const char *)data, size, 0x6d686366, 11, _blf_file_authentication_none, (unsigned long *)&block->size);
     }
   }
   else {
@@ -1142,7 +1142,7 @@ extern "C" int multiplayer_game_hopper_get_description_data(char *storage, void 
   }
   if (status == multiplayer_game_hopper_download_complete && data != 0) {
     if (block->download_id != ((c_http_buffer_downloader *)storage)->m_attempt_index) {
-      block->data = network_blf_find_chunk_in_file((const char *)data, size, 0x6d686466, 3, _blf_file_authentication_none, (unsigned long *)&block->size);
+      block->data = network_blf_buffer_reader_find_chunk((const char *)data, size, 0x6d686466, 3, _blf_file_authentication_none, (unsigned long *)&block->size);
     }
   }
   else {
@@ -1183,7 +1183,7 @@ extern "C" int multiplayer_game_hopper_get_game_set_data(char *storage, void **o
   }
   if (status == multiplayer_game_hopper_download_complete && data != 0) {
     if (block->download_id != ((c_http_buffer_downloader *)storage)->m_attempt_index) {
-      block->data = network_blf_find_chunk_in_file((const char *)data, size, 0x67736574, 6, _blf_file_authentication_none, (unsigned long *)&block->size);
+      block->data = network_blf_buffer_reader_find_chunk((const char *)data, size, 0x67736574, 6, _blf_file_authentication_none, (unsigned long *)&block->size);
     }
   }
   else {
@@ -1819,7 +1819,7 @@ static __forceinline bool multiplayer_game_hopper_unpack_hopper_description(cons
         c_bitstream stream;
         bitstream_initialize(&stream, (const unsigned char *)buffer, buffer_size);
         stream.reset(3);
-        success = multiplayer_game_hopper_decode_descriptions(&stream, description);
+        success = multiplayer_game_hopper_description_decode(&stream, description);
     }
     return success;
 }
@@ -1832,7 +1832,7 @@ static __forceinline unsigned char multiplayer_game_hopper_unpack_game_set(const
         c_bitstream stream;
         bitstream_initialize(&stream, (const unsigned char *)buffer, buffer_size);
         stream.reset(3);
-        success = multiplayer_game_hopper_decode_game_set(&stream, &game_set->decoded);
+        success = multiplayer_game_set_decode(&stream, &game_set->decoded);
     }
     return success;
 }

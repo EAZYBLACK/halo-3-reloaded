@@ -84,7 +84,7 @@ s_cached_map_file *cached_map_file_get_for_level(long i) { return &xenon_game_st
 void cached_map_file_close(long i) { CHECK(i >= 3 && i < 15); }
 struct s_failed_map { int failure_count; };
 s_failed_map *find_failed_map(const char *) { return nullptr; }
-long cache_files_windows_get_map_status(const char *) { return 0; }
+long cache_files_get_file_status(const char *) { return 0; }
 long cached_map_files_find_free_map(long, short) { return 6; }
 void cache_files_windows_update_map_copy() { std::exit(1); }
 void cache_file_map_has_failed(const char *, long) { std::exit(1); }
@@ -132,7 +132,7 @@ int main()
         auto &request = g_cache_files_windows_pending_load.m_cached_maps[1];
         std::snprintf(request.name.m_string, sizeof(request.name.m_string), "maps/next.map");
         request.level = 1;
-        cache_files_windows_idle();
+        cache_files_copy_do_work();
         CHECK(!request.name.m_string[0] && state.cached_map_file_index == 6);
         CHECK(!std::strcmp(state.files[6].header.source_path, "maps/next.map"));
         CHECK(opens == 5 && checks == 5);

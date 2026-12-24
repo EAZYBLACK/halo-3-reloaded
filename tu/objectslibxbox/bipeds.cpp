@@ -184,7 +184,7 @@ long g_mixing_board_component_sizes[5] = { 12, 52, 24, 52, 92 };
 // @address 0x2681c k_biped_aiming_vector_minimum_magnitude
 // @address 0xbe458 ?normalize2d@@YAMPATreal_vector2d@@@Z
 // @address 0xf5f58 ?biped_should_remain_active@@YA_NJ@Z
-// @address 0xf60b8 biped_update_aiming_channel
+// @address 0xf60b8 biped_update_mixing_board
 // @address 0xf61c0 ?export_real@?$t_short_fixed@$0N@@@QBAMXZ
 // @address 0xfa1f8 ?biped_compute_function_value@@YA_NJJJPAMPA_N1@Z
 // @address 0x118380 ?biped_calculate_invisible_crouched_uber_melee_z_offset@@YA_NJPAM@Z
@@ -286,7 +286,7 @@ bool biped_should_remain_active(long biped_index)
 }
 
 // 0xe6260
-void biped_update_aiming_channel(long biped_index)
+void biped_update_mixing_board(long biped_index)
 {
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, NONE);
     c_animation_manager *animation = (c_animation_manager *)((char *)biped + biped->object.animation.offset);
@@ -310,7 +310,7 @@ void biped_update_aiming_channel(long biped_index)
 // 0xe6238
 bool biped_post_update(long biped_index)
 {
-    biped_update_aiming_channel(biped_index);
+    biped_update_mixing_board(biped_index);
     return false;
 }
 
@@ -604,8 +604,8 @@ void biped_find_pathfinding_location(
 }
 
 
-// @address 0x35c0f8 biped_start_melee_dash
-extern "C" void biped_start_melee_dash(long biped_index, long target_unit_index, long unknown, bool forced)
+// @address 0x35c0f8 biped_dash
+extern "C" void biped_dash(long biped_index, long target_unit_index, long unknown, bool forced)
 {
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, 1);
     c_character_physics_component *physics = &biped->biped.physics;
@@ -1941,7 +1941,7 @@ extern "C" void biped_process_ik(long object_index, long marker_name, long weapo
                             internal_object_get_markers_by_string_id(marker_name, iterator->attach_to_marker, &target_marker, 1, false) !=
                                 0)
                         {
-                            biped_apply_inverse_kinematics(model->render_model_index, node_index, &marker.node_matrix,
+                            render_model_apply_two_bone_ik(model->render_model_index, node_index, &marker.node_matrix,
                                 &target_marker.matrix, weight, node_count, node_matrices);
                             *word = bits | bit;
                         }
@@ -2211,8 +2211,8 @@ static __forceinline real_point3d *bipeds_points_interpolate3d(const real_point3
     result->z = a->z * inverse + b->z * t;
     return result;
 }
-// @address 0x11ab60 biped_apply_inverse_kinematics
-extern "C" void biped_apply_inverse_kinematics(long model_index, long node_index, const real_matrix4x3 *basis, const real_matrix4x3 *target,
+// @address 0x11ab60 render_model_apply_two_bone_ik
+extern "C" void render_model_apply_two_bone_ik(long model_index, long node_index, const real_matrix4x3 *basis, const real_matrix4x3 *target,
     float weight, long node_count, real_matrix4x3 *node_matrices)
 {
     const render_model_definition *model = (const render_model_definition *)tag_get(0, model_index);
@@ -2786,9 +2786,9 @@ void biped_adjust_node_matrices(long biped_index, long node_matrices_count, real
     if (adjusted)
     {
         const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', definition->unit.model.index);
-        biped_apply_inverse_kinematics(model->render_model_index, markers[0].node_index, &markers[0].node_matrix, &target_matrices[0],
+        render_model_apply_two_bone_ik(model->render_model_index, markers[0].node_index, &markers[0].node_matrix, &target_matrices[0],
             1.0f, node_matrices_count, node_matrices);
-        biped_apply_inverse_kinematics(model->render_model_index, markers[1].node_index, &markers[1].node_matrix, &target_matrices[1],
+        render_model_apply_two_bone_ik(model->render_model_index, markers[1].node_index, &markers[1].node_matrix, &target_matrices[1],
             1.0f, node_matrices_count, node_matrices);
     }
 }
@@ -2796,8 +2796,8 @@ static __forceinline c_animation_id bipeds_root_velocity_get_animation_id(const 
 {
     return channel->m_animation_id;
 }
-// @address 0x371bb0 biped_get_animation_root_velocity
-extern "C" unsigned char biped_get_animation_root_velocity(long unit_index, real_vector3d *velocity)
+// @address 0x371bb0 unit_get_custom_animation_root_velocity
+extern "C" unsigned char unit_get_custom_animation_root_velocity(long unit_index, real_vector3d *velocity)
 {
     bool result = false;
     if (unit_index != -1 && action_executing(unit_index, _action_custom_animation))
@@ -3356,7 +3356,7 @@ bool biped_update(long biped_index)
         if (!(bool)((((biped_datum *)object_get_and_verify_type(ultimate_parent_index, NONE))->object.physics_flags >> 9) & 1))
         {
             bool safe;
-            if (scenario_kill_trigger_volumes_test_object(biped_index, &safe) || !safe)
+            if (scenario_kill_trigger_volume_test_object(biped_index, &safe) || !safe)
             {
                 bool handled = false;
                 if (biped->unit.actor_index != NONE)

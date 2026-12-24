@@ -48,6 +48,6 @@ bool ai_reference_frame_inverse_transform_vector(short index, const real_vector3
 bool ai_reference_frame_inverse_transform_point(short index, const real_point3d *point, real_point3d *result);
 extern "C" bool object_can_have_reference_frames(long object_index);
 bool ai_reference_frames_are_incompatible(short a, short b);
-extern "C" bool ai_point_set_from_world_position(const real_point3d *point, long object_index, long node_index, c_ai_point3d *result);
+extern "C" bool ai_point3d_new(const real_point3d *point, long object_index, long node_index, c_ai_point3d *result);
 
 #endif // AI_AI_REFERENCE_FRAME_H

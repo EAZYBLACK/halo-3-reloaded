@@ -621,7 +621,7 @@ extern "C" void campaign_metagame_reset_finished(void)
     if (simulation == 2 || simulation == 4)
         call = false;
     if (call)
-        game_time_set_pause_reason(0, 8);
+        game_time_set_paused(0, 8);
 }
 
 // @address 0x229d78 campaign_metagame_set_disabled_flag
@@ -1071,7 +1071,7 @@ extern "C" void campaign_metagame_handle_game_won(void)
     if (simulation == 2 || simulation == 4)
         call = false;
     if (call)
-        game_time_set_pause_reason(1, 8);
+        game_time_set_paused(1, 8);
 }
 static __forceinline int campaign_metagame_progress_out_of_range(long index, long count)
 {
@@ -1201,8 +1201,8 @@ static __forceinline void campaign_metagame_set_points(s_campaing_metagame_playe
     player->points = (long)points;
     player->timer1 = points > 0.0f ? tls_game_time_globals()->ticks_per_second * 2 : 0;
 }
-// @address 0x228bd8 campaign_metagame_handle_kill
-extern "C" void campaign_metagame_handle_kill(
+// @address 0x228bd8 campaign_metagame_process_kill
+extern "C" void campaign_metagame_process_kill(
     long object_index, long player_index, long damage_owner_index, long, unsigned char damage_flags, long, long)
 {
     const s_campaign_metagame_definition *config = (const s_campaign_metagame_definition *)campaign_metagame_scale_block_get();

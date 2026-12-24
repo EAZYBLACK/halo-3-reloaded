@@ -31,7 +31,7 @@ int effect_spawn_impact_effects(long *, const real_point3d *, const real_vector3
 #endif
 void impact_initialize_contact_description(c_impact::s_contact_description *, long, bool, long, long, c_global_material_type,
     long, long, c_global_material_type, const real_point3d *, const real_vector3d *, long, const void *);
-long impact_new_from_contact(const c_impact::s_contact_description *, long);
+long impact_new(const c_impact::s_contact_description *, long);
 }
 
 #endif // PHYSICS_WATER_PHYSICS_QUERIES_H

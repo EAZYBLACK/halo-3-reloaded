@@ -397,8 +397,8 @@ static __forceinline float path_obstacle_avoidance_marker_distance(const object_
 }
 
 // 0x196b98 obstacle_object_test
-// @address 0x1a6b08 path_obstacle_avoidance_add_object_discs
-extern "C" bool path_obstacle_avoidance_add_object_discs(long actor_index, long object_index, s_obstacle_profile *profile,
+// @address 0x1a6b08 obstacle_object_test
+extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obstacle_profile *profile,
     short projection_axis, bool projection_sign, obstacles *obstacle_list, obstacles *ignorable_obstacle_list)
 {
     actor_datum *actor = 0;

@@ -19,6 +19,6 @@ struct s_player_editor_request_event_data {
     s_variant_multiplayer_object_properties_definition properties;
 };
 
-extern "C" int simulation_game_engine_player_index_from_gamestate_index(int gamestate_index);
+extern "C" int simulation_game_engine_player_entity_definition_game_engine_get_player_index_by_gamestate_index(int gamestate_index);
 
 #endif

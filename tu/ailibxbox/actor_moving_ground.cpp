@@ -216,7 +216,7 @@ float actor_ground_throttle_control(long actor_index, bool ignore_obstacles, con
         if (clump != -1 && actor->root_vehicle_index == -1)
         {
             actor_special_movement_new(actor_index, &special);
-            obstacle_profile_initialize(&profile, &actor->position.body, 4.0f, 128, (profile_source *)&special,
+            obstacle_profile_new(&profile, &actor->position.body, 4.0f, 128, (profile_source *)&special,
                 &actor->moving_towards_vector, actor->unit_index, actor->destination_orders.target_index);
             obstacle_profile_set_actor(actor_index, 0, movement_vector, 2, 1, &profile);
             obstacle_list.obstacle_count = 0;
@@ -233,10 +233,10 @@ float actor_ground_throttle_control(long actor_index, bool ignore_obstacles, con
                 long unit = other->unit_index;
                 if (unit == -1 || unit == actor->deceleration_object_index)
                     continue;
-                path_obstacle_avoidance_add_object_discs(actor_index, unit, &profile, 2, 1, 0, &obstacle_list);
+                obstacle_object_test(actor_index, unit, &profile, 2, 1, 0, &obstacle_list);
             }
             if (actor->deceleration_object_index != -1)
-                path_obstacle_avoidance_add_object_discs(actor_index, actor->deceleration_object_index, &profile, 2, 1, 0, &obstacle_list);
+                obstacle_object_test(actor_index, actor->deceleration_object_index, &profile, 2, 1, 0, &obstacle_list);
             if (obstacle_list.disc_count > 0) {
                 obstacle_flags.clear();
                 actor_find_pathfinding_location(actor_index);

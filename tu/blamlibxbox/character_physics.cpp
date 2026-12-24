@@ -393,7 +393,7 @@ void c_character_physics_component::set_mode(e_mode new_mode) {
         case _mode_ground: get_mode_ground()->dispose(); break;
         case _mode_flying: get_mode_flying()->dispose(); break;
         case _mode_dead: get_mode_dead()->dispose(); break;
-        case _mode_melee: object_clamp_melee_velocity((const s_melee_clamp_data *)m_storage, m_object_index); break;
+        case _mode_melee: character_physics_mode_melee_datum_dispose((const s_melee_clamp_data *)m_storage, m_object_index); break;
         case _mode_sentinel: case _mode_sentinel_b: get_mode_sentinel()->dispose(m_object_index); break;
         // match: 0x2c6f50: unreachable hint omits dead branch check
         default: __assume(0);
