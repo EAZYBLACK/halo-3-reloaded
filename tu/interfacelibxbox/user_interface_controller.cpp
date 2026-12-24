@@ -757,7 +757,7 @@ void user_interface_controller_get_player_configuration(
       result->client.bungienet_user = (long)((unsigned long)result->client.bungienet_user | 0x80000000ul);
     else
       result->client.bungienet_user = (long)((unsigned long)result->client.bungienet_user & 0x7ffffffful);
-    result->client.is_controler_attached = ((c_controller_interface *)controller)->flags & 1;
+    result->client.is_controller_attached = ((c_controller_interface *)controller)->flags & 1;
     result->client.user_selected_team_index = -1;
     memcpy(&result->client.desires_veto, &ui_controller->desires_veto, sizeof(result->client.desires_veto));
     memcpy(&result->client.desires_rematch, &ui_controller->desires_rematch, sizeof(result->client.desires_rematch));

@@ -120,19 +120,19 @@ void matchmaking_hopper_list_encode_function(c_bitstream *stream,const void *dat
  for(long index=0;index<list->category_count;index++) {
   stream->write_integer("category-identifier",list->hopper_categories[index].identifier,16);
   stream->write_string("category-name",list->hopper_categories[index].name,32);
-  stream->write_integer("category-count",list->hopper_categories[index].category_image_index,6);
+  stream->write_integer("category-image-index",list->hopper_categories[index].category_image_index,6);
  }
  stream->write_integer("hopper-count",list->hopper_count,6);
  for(long index=0;index<list->hopper_count;index++) {
   const s_network_session_matchmaking_hopper_description *h=&list->hoppers[index];
   stream->write_integer("hopper-identifier",h->identifier,16);
-  stream->write_integer("hopper-category",h->category_identifier,16);
-  stream->write_integer("hopper-presence",h->presence_hopper_identifier,16);
-  stream->write_integer("hopper-image",h->image_index,6);
+  stream->write_integer("category-identifier",h->category_identifier,16);
+  stream->write_integer("presence-hopper-identifier",h->presence_hopper_identifier,16);
+  stream->write_integer("image-index",h->image_index,6);
   stream->write_bool("visible",h->is_visible);
   stream->write_bool("playable",h->is_playable);
   stream->write_bool("ranked",h->is_ranked);
-  stream->write_bool("extra",h->has_xp_penalty);
+  stream->write_bool("has-xp-penalty",h->has_xp_penalty);
   stream->write_string("hopper-name",h->name,32);
  }
 }
@@ -143,25 +143,25 @@ bool matchmaking_hopper_list_decode_function(c_bitstream *stream, void *data, lo
     bool result = true;
     s_network_session_matchmaking_hopper_list *list = (s_network_session_matchmaking_hopper_list *)data;
     list->hopper_load_status = stream->read_integer("hopper_load_status", 2);
-    list->session_membership_version = stream->read_integer("membership_update_number", 32);
-    list->visible_category_mask = stream->read_integer("category_populated_mask", 16);
+    list->session_membership_version = stream->read_integer("session_membership_version", 32);
+    list->visible_category_mask = stream->read_integer("visible_category_mask", 16);
     list->category_count = stream->read_integer("category_count", 3);
     for (long category_index = 0; category_index < list->category_count; ++category_index) {
         list->hopper_categories[category_index].identifier = (unsigned short)stream->read_integer("peer-evict-mask", 16);
         stream->read_string("name", list->hopper_categories[category_index].name, 32);
-        list->hopper_categories[category_index].category_image_index = (unsigned short)stream->read_integer("hopper-count", 6);
+        list->hopper_categories[category_index].category_image_index = (unsigned short)stream->read_integer("category-image-index", 6);
     }
     list->hopper_count = stream->read_integer("hopper_count", 6);
     for (long hopper_index = 0; hopper_index < list->hopper_count; ++hopper_index) {
         s_network_session_matchmaking_hopper_description *h = &list->hoppers[hopper_index];
         h->identifier = (unsigned short)stream->read_integer("peer-evict-mask", 16);
-        h->category_identifier = (unsigned short)stream->read_integer("peer-evict-mask", 16);
-        h->presence_hopper_identifier = (unsigned char)stream->read_integer("hopper-presence", 16);
+        h->category_identifier = (unsigned short)stream->read_integer("category-identifier", 16);
+        h->presence_hopper_identifier = (unsigned char)stream->read_integer("presence-hopper-identifier", 16);
         h->image_index = stream->read_integer("image_index", 6);
         h->is_visible = stream->read_bool("is_visible");
         h->is_playable = stream->read_bool("is_playable");
         h->is_ranked = stream->read_bool("is_ranked");
-        h->has_xp_penalty = stream->read_bool("experience_penalty_enabled");
+        h->has_xp_penalty = stream->read_bool("has_xp_penalty");
         char *name = h->name;
         stream->read_string("name", name, 32);
     }
@@ -218,16 +218,16 @@ void matchmaking_hopper_encode_function(c_bitstream *stream, const void *data, l
     stream->write_integer("experience-base-increment", hopper->experience_base_increment, 30);
     stream->write_integer("experience-penalty-decrement", hopper->experience_penalty_decrement, 30);
     stream->write_bool("require-hosts-on-multiple-teams", hopper->require_hosts_on_multiple_teams);
-    stream->write_raw_data("system_seconds", &hopper->selection_time, 0x20);
+    stream->write_raw_data("selection_time", &hopper->selection_time, 0x20);
     stream->write_integer("max-party-size", (unsigned int)hopper->maximum_party_size - 1, 4);
     stream->write_integer("repeated_opponents_to_consider_for_penalty", hopper->repeated_opponents_to_consider_for_penalty, 7);
     stream->write_integer("repeated_opponents_experience_threshold", hopper->repeated_opponents_experience_threshold, 4);
     stream->write_integer("repeated_opponents_skill_throttle_start", hopper->repeated_opponents_skill_throttle_start, 4);
     stream->write_integer("repeated_opponents_skill_throttle_stop", hopper->repeated_opponents_skill_throttle_stop, 4);
-    stream->write_integer("stats_write", hopper->pre_match_voice_configuration, 2);
-    stream->write_integer("language_filter", hopper->in_match_voice_configuration, 2);
-    stream->write_integer("country_code_filter", hopper->post_match_voice_configuration, 2);
-    stream->write_bool("gamerzone_filter", hopper->restrict_open_channel);
+    stream->write_integer("pre_match_voice_configuration", hopper->pre_match_voice_configuration, 2);
+    stream->write_integer("in_match_voice_configuration", hopper->in_match_voice_configuration, 2);
+    stream->write_integer("post_match_voice_configuration", hopper->post_match_voice_configuration, 2);
+    stream->write_bool("restrict_open_channel", hopper->restrict_open_channel);
 }
 
 // @address 0x42ac98 matchmaking_hopper_decode
@@ -248,15 +248,15 @@ bool matchmaking_hopper_decode(c_bitstream *stream, void *data, long size)
     hopper->experience_penalty_decrement = stream->read_integer("experience-penalty-decrement", 30);
     hopper->require_hosts_on_multiple_teams = stream->read_bool("require-hosts-on-multiple-teams");
     read_bytes32(stream, (unsigned char *)&hopper->selection_time);
-    hopper->maximum_party_size = stream->read_integer("max-party-size", 4) + 1;
+    hopper->maximum_party_size = stream->read_integer("maximum-party-size", 4) + 1;
     hopper->repeated_opponents_to_consider_for_penalty = stream->read_integer("repeated_opponents_to_consider_for_penalty", 7);
     hopper->repeated_opponents_experience_threshold = stream->read_integer("repeated_opponents_experience_threshold", 4);
     hopper->repeated_opponents_skill_throttle_start = stream->read_integer("repeated_opponents_skill_throttle_start", 4);
     hopper->repeated_opponents_skill_throttle_stop = stream->read_integer("repeated_opponents_skill_throttle_stop", 4);
-    hopper->pre_match_voice_configuration = stream->read_integer("stats_write", 2);
-    hopper->in_match_voice_configuration = stream->read_integer("language_filter", 2);
-    hopper->post_match_voice_configuration = stream->read_integer("country_code_filter", 2);
-    hopper->restrict_open_channel = stream->read_bool("gamerzone_filter");
+    hopper->pre_match_voice_configuration = stream->read_integer("pre_match_voice_configuration", 2);
+    hopper->in_match_voice_configuration = stream->read_integer("in_match_voice_configuration", 2);
+    hopper->post_match_voice_configuration = stream->read_integer("post_match_voice_configuration", 2);
+    hopper->restrict_open_channel = stream->read_bool("restrict_open_channel");
     bool success = true;
     success = success && !stream->error_occurred();
     success = success && hopper->pre_match_voice_configuration >= 0 && hopper->pre_match_voice_configuration < 4;

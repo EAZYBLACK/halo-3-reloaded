@@ -19,7 +19,7 @@ extern s_cache_file_globals g_cache_file_globals;
 
 // Data and imported calls used by main_game.obj; placement remains in the owning units.
 struct s_game_system;
-struct s_main_flag_state;
+struct s_main_globals;
 #include "interface/user_interface_clock.h"
 #include "networking/logic/life_cycle/life_cycle_globals_types.h"
 #include "cseries/language_types.h"
@@ -48,6 +48,6 @@ extern "C" { extern __declspec(thread) t_message_queue<s_object_render_thread_me
 #include "cseries/xenon_platform_api.h"
 
 #include "main/main_render_loading_types.h"
-extern "C++" s_main_flag_state main_globals;
+extern "C++" s_main_globals main_globals;
 
 #endif // MAIN_MAIN_GAME_EXTERNS_H

@@ -1905,7 +1905,7 @@ extern "C" void actor_moving_update_player_visibility(long actor_index)
     else if (team != -1 && game_mode == 1 && (unsigned int)team <= 15)
     {
         int bit = (team << 4) + 1;
-        enemy_team = (tls_game_allegiance_globals()->enemy_bits[bit >> 5] & (1 << (bit & 31))) == 0;
+        enemy_team = (tls_game_allegiance_globals()->friendly_bitvector[bit >> 5] & (1 << (bit & 31))) == 0;
     }
     if (enemy_team == 0 && actor->unit_index != -1 && mover_get_motor_program(actor->unit_index) == 0 && actor->root_vehicle_index == -1 &&
         actor->disallow_combat_crouch == 0 && actor->berserk == 0 && actor->command_index == -1)

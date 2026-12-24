@@ -99,8 +99,8 @@ void c_network_message_join_request::encode(c_bitstream *stream, long message_st
         stream->write_raw_data("joining-peer-player-xuids", &player->player_xuid, 64);
         stream->write_bool("joining-peer-is-silver-or-gold-live", player->is_silver_or_gold_live);
         stream->write_bool("joining-peer-is-online-enabled", player->is_online_enabled);
-        stream->write_bool("joining-peer-unknown12", player->is_user_created_content_allowed);
-        stream->write_bool("joining-peer-unknown13", player->is_friend_created_content_allowed);
+        stream->write_bool("is-user-created-content-allowed", player->is_user_created_content_allowed);
+        stream->write_bool("is-friend-created-content-allowed", player->is_friend_created_content_allowed);
         network_messages_session_protocol_global_stats_encode(stream, &player->global_statistics);
         network_messages_session_protocol_hopper_stats_encode(stream, &player->hopper_statistics);
     }
@@ -177,8 +177,8 @@ bool c_network_message_join_request::decode(c_bitstream *stream, long message_st
         stream->read_raw_data("joining-peer-player-xuids", &player->player_xuid, 64);
         player->is_silver_or_gold_live = stream->read_bool("joining-peer-is-silver-or-gold-live");
         player->is_online_enabled = stream->read_bool("joining-peer-is-online-enabled");
-        player->is_user_created_content_allowed = stream->read_bool("joining-peer-unknown12");
-        player->is_friend_created_content_allowed = stream->read_bool("joining-peer-unknown13");
+        player->is_user_created_content_allowed = stream->read_bool("is-user-created-content-allowed");
+        player->is_friend_created_content_allowed = stream->read_bool("is-friend-created-content-allowed");
         success = success && network_messages_session_protocol_global_stats_decode(stream, &player->global_statistics, _player_configuration_encoding_full);
         success = success && player_configuration_client_hopper_stats_decode(stream, &player->hopper_statistics);
     }

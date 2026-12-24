@@ -1757,7 +1757,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x82040ce8	0x8206332c	2	2	??_7c_cluster_collision_instanced_geometry_shape@@6Bphys_shape@@@	0	blamlibxbox 360cache_release:collision_instanced_geometry_definitions.obj
 0x82040d1c	-	0	0	??_7?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_list_header_data_allocator@@YAXPAX@Z@@6B@	0	blamlibxbox 360cache_release:object_lists.obj
 0x82040d24	-	0	0	??_7?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_list_data_allocator@@YAXPAX@Z@@6B@	0	blamlibxbox 360cache_release:object_lists.obj
-0x82040d2c	-	0	0	k_infection_safe_haven_movement_times	0	blamlibxbox 360cache_release:game_engine_infection_traits.obj
+0x82040d2c	-	0	0	k_ctf_touch_return_times	0	blamlibxbox 360cache_release:game_engine_infection_traits.obj
 0x82040d40	-	0	0	k_game_variant_score_time_values	0	blamlibxbox 360cache_release:game_engine_assault_traits.obj
 0x82040d50	-	0	0	k_game_engine_zone_variant_times	0	blamlibxbox 360cache_release:game_engine_traits.obj
 0x82040d68	-	0	0	??_7c_sandbox_engine@@6B@	0	blamlibxbox 360cache_release:game_engine_sandbox.obj

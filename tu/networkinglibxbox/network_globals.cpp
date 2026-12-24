@@ -539,7 +539,7 @@ extern "C" void network_update(void)
         {
             multiplayer_game_hopper_update();
             g_network_life_cycle_globals.manager.update();
-            if ((long)main_globals.recursion_count == 0)
+            if ((long)main_globals.main_loop_pregame_entered == 0)
             {
                 g_qos_reply_manager_globals.live_service_qos.update();
                 g_qos_reply_manager_globals.squad_session_qos_reply.update();

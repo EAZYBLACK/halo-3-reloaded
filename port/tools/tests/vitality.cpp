@@ -354,10 +354,10 @@ void teams_and_roles() {
     reset();
     campaign();
     assert(!game_team_is_enemy(1,1) && game_team_is_enemy(1,2));
-    allegiance.relation_bits[0] = FLAG(18);
+    allegiance.ally_bitvector[0] = FLAG(18);
     assert(game_team_is_enemy(1,2) && game_team_is_ally(1,2) && game_team_is_friendly(1,2));
-    allegiance.relation_bits[0] = 0;
-    allegiance.enemy_bits[0] = FLAG(18);
+    allegiance.ally_bitvector[0] = 0;
+    allegiance.friendly_bitvector[0] = FLAG(18);
     assert(!game_team_is_enemy(1,2) && !game_team_is_ally(1,2) && game_team_is_friendly(1,2));
     assert(game_team_is_enemy(2,1));
 }

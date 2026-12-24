@@ -190,7 +190,7 @@ static __forceinline bool game_is_lost()
 
 static __forceinline void main_save_map()
 {
-    main_globals.reset_requested = true;
+    main_globals.save_map = true;
 }
 
 // @address 0x129478

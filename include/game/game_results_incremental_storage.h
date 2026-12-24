@@ -18,12 +18,12 @@ struct s_game_results_incremental_storage
     unsigned short hopper_name[32];
     bool hopper_ranked;
     bool hopper_team_based;
-    unsigned char hopper_unknown48;
-    union { long hopper_unknown4c; long hopper_mode; };
-    union { float hopper_unknown50; float hopper_primary; };
-    union { float hopper_unknown54; float hopper_secondary; };
-    union { long hopper_unknown58; long hopper_score; };
-    union { long hopper_unknown5c; long hopper_map; };
+    unsigned char xlast_index;
+    long trueskill_draw_probability;
+    float trueskill_beta_performance_variation;
+    float trueskill_tau_dynamics_factor;
+    long experience_base_increment;
+    long experience_penalty_decrement;
     bool teams_enabled;
     unsigned __int64 unique_id;
     c_game_variant game_variant;
@@ -45,7 +45,7 @@ struct s_game_results_incremental_storage
 extern "C" s_game_results_incremental_storage g_game_results_incremental_storage;
 
 typedef char incremental_hopper_identifier_offset[(offsetof(s_game_results_incremental_storage, hopper_identifier) == 4) ? 1 : -1];
-typedef char incremental_hopper_mode_offset[(offsetof(s_game_results_incremental_storage, hopper_mode) == 0x4c) ? 1 : -1];
+typedef char incremental_hopper_mode_offset[(offsetof(s_game_results_incremental_storage, trueskill_draw_probability) == 0x4c) ? 1 : -1];
 typedef char incremental_unique_id_offset[(offsetof(s_game_results_incremental_storage, unique_id) == 0x68) ? 1 : -1];
 typedef char incremental_game_variant_offset[(offsetof(s_game_results_incremental_storage, game_variant) == 0x70) ? 1 : -1];
 typedef char incremental_map_id_offset[(offsetof(s_game_results_incremental_storage, map_id) == 0x314) ? 1 : -1];

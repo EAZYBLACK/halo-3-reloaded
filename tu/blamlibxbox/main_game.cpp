@@ -434,7 +434,7 @@ void main_menu_build_game_options(game_options *options)
 
 void main_menu_launch(void)
 {
-    if (!main_globals.main_menu_disabled) {
+    if (!main_globals.halted_with_errors) {
         if (game_is_in_progress() && main_game_options_get()->game_mode == 3) {
             main_game_user_interface_enter_game_shell();
         } else {
@@ -809,7 +809,7 @@ void main_game_load_panic()
     if (!main_menu_loaded)
     {
         main_game_internal_pregame_load();
-        main_globals.main_menu_disabled = 1;
+        main_globals.halted_with_errors = 1;
         main_halt_and_display_errors();
     }
     unlock_resources_and_resume_render_thread(resume_token);

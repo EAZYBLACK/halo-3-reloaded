@@ -72,7 +72,7 @@ bool game_team_is_enemy(e_game_team team_a, e_game_team team_b)
   } else if (team_a != -1 && team_b != -1 && mode == 1 &&
       (unsigned int)team_a <= 15 && (unsigned int)team_b <= 15) {
     int bit = (int)team_a * 16 + (int)team_b;
-    result = (tls_game_allegiance_globals()->enemy_bits[bit >> 5] & (1 << (bit & 31))) == 0;
+    result = (tls_game_allegiance_globals()->friendly_bitvector[bit >> 5] & (1 << (bit & 31))) == 0;
   }
   return result;
 }
@@ -89,7 +89,7 @@ bool game_team_is_ally(e_game_team a, e_game_team b)
         if (mode == 1) {
             if ((unsigned long)a <= 15 && (unsigned long)b <= 15) {
                 long bit = (long)a * 16 + (long)b;
-                result = (tls_game_allegiance_globals()->relation_bits[bit >> 5] & (mode << (bit & 31))) != 0;
+                result = (tls_game_allegiance_globals()->ally_bitvector[bit >> 5] & (mode << (bit & 31))) != 0;
             }
         } else {
             result = (long)b - (long)a == 0;
@@ -116,7 +116,7 @@ void game_allegiance_initialize_for_new_map()
     memset(tls_game_allegiance_globals(), 0, sizeof(s_game_allegiance_globals));
     for (short team_index = 0; team_index < 16; team_index++) {
         long bit = team_index * 16 + team_index;
-        allegiance_flag_set(tls_game_allegiance_globals()->enemy_bits, bit, true);
+        allegiance_flag_set(tls_game_allegiance_globals()->friendly_bitvector, bit, true);
     }
 }
 
@@ -149,8 +149,8 @@ bool game_team_is_traitor(e_game_team team_a, e_game_team team_b)
   bool result = false;
   if (team_a != -1 && team_b != -1 && team_a != team_b &&
       tls_game_globals()->options.game_mode == 1 && (unsigned int)team_a <= 15 && (unsigned int)team_b <= 15) {
-    result = bit_vector_test(tls_game_allegiance_globals()->relation_bits, team_a * 16 + team_b) &&
-      !bit_vector_test(tls_game_allegiance_globals()->enemy_bits, team_a * 16 + team_b);
+    result = bit_vector_test(tls_game_allegiance_globals()->ally_bitvector, team_a * 16 + team_b) &&
+      !bit_vector_test(tls_game_allegiance_globals()->friendly_bitvector, team_a * 16 + team_b);
   }
   return result;
 }
@@ -297,10 +297,10 @@ void game_allegiance_broken(game_allegiance *allegiance, bool broken, bool force
         allegiance->broken = broken;
         if (allegiance->team1_index < 16 && allegiance->team2_index < 16) {
             s_game_allegiance_globals *globals = tls_game_allegiance_globals();
-            allegiance_flag_set(globals->relation_bits, allegiance->team1_index * 16 + allegiance->team2_index, !force);
-            allegiance_flag_set(globals->relation_bits, allegiance->team2_index * 16 + allegiance->team1_index, !force);
-            allegiance_flag_set(globals->enemy_bits, allegiance->team1_index * 16 + allegiance->team2_index, !broken);
-            allegiance_flag_set(globals->enemy_bits, allegiance->team2_index * 16 + allegiance->team1_index, !broken);
+            allegiance_flag_set(globals->ally_bitvector, allegiance->team1_index * 16 + allegiance->team2_index, !force);
+            allegiance_flag_set(globals->ally_bitvector, allegiance->team2_index * 16 + allegiance->team1_index, !force);
+            allegiance_flag_set(globals->friendly_bitvector, allegiance->team1_index * 16 + allegiance->team2_index, !broken);
+            allegiance_flag_set(globals->friendly_bitvector, allegiance->team2_index * 16 + allegiance->team1_index, !broken);
         }
         allegiance->changed = true;
         ::ai_handle_allegiance_status_changed((e_game_team)allegiance->team1_index,

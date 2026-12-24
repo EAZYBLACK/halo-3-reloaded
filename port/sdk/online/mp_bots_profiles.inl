@@ -97,21 +97,21 @@ static void bot_profile_fill_statistics(s_player_configuration_from_client *cfg)
     cfg->global_statistics.experience_penalty = bot_profile_pin(s.experience_penalty, -0x1ffff, 0x1ffff);
     cfg->global_statistics.highest_skill = bot_profile_pin(s.highest_skill, 1, 50);
 
-    s_player_displayed_statistics &d = cfg->displayed_statistics;
+    s_queried_player_displayed_statistics &d = cfg->displayed_statistics;
     // a bot that has not played: "first played" is when it was first seen here, and stays so
-    const long now = d.valid && d.first_played > 0 ? d.first_played : (long)_time64(0);
+    const long now = d.valid && d.first_game_played_date > 0 ? d.first_game_played_date : (long)_time64(0);
     memset(&d, 0, sizeof(d));
     d.valid = true;
-    d.ranked_played = bot_profile_pin(s.ranked_played, 0, 0x1ffff);
-    d.ranked_completed = bot_profile_pin(s.ranked_completed, 0, 0x1ffff);
-    d.ranked_won = bot_profile_pin(s.ranked_won, 0, 0x1ffff);
-    d.unranked_played = bot_profile_pin(s.unranked_played, 0, 0x1ffff);
-    d.unranked_completed = bot_profile_pin(s.unranked_completed, 0, 0x1ffff);
+    d.matchmade_ranked_games_played = bot_profile_pin(s.ranked_played, 0, 0x1ffff);
+    d.matchmade_ranked_games_completed = bot_profile_pin(s.ranked_completed, 0, 0x1ffff);
+    d.matchmade_ranked_games_won = bot_profile_pin(s.ranked_won, 0, 0x1ffff);
+    d.matchmade_unranked_games_played = bot_profile_pin(s.unranked_played, 0, 0x1ffff);
+    d.matchmade_unranked_games_completed = bot_profile_pin(s.unranked_completed, 0, 0x1ffff);
     d.hopper_experience_base = bot_profile_pin(s.unranked_won, 0, 0x1ffff);
-    d.custom_completed = bot_profile_pin(s.custom_completed, 0, 0x1ffff);
+    d.custom_games_completed = bot_profile_pin(s.custom_completed, 0, 0x1ffff);
     d.hopper_experience_penalty = bot_profile_pin(s.custom_won, 0, 0x1ffff);
-    d.first_played = s.first_played > 0 ? s.first_played : now;
-    d.last_played = s.last_played > 0 ? s.last_played : now;
+    d.first_game_played_date = s.first_played > 0 ? s.first_played : now;
+    d.last_game_played_date = s.last_played > 0 ? s.last_played : now;
 
     s_queried_player_hopper_statistics &h = cfg->hopper_statistics;
     memset(&h, 0, sizeof(h));
@@ -352,7 +352,7 @@ static void bot_profiles_session_update(c_network_session *session)
                 k_bot_personas[bot_profile_persona_of(cfg.xuid)].name, cfg.global_statistics.experience_base,
                 cfg.global_statistics.experience_penalty, cfg.global_statistics.highest_skill, view,
                 (long)cfg.hopper_statistics.old_skill,
-                cfg.displayed_statistics.ranked_played + cfg.displayed_statistics.unranked_played);
+                cfg.displayed_statistics.matchmade_ranked_games_played + cfg.displayed_statistics.matchmade_unranked_games_played);
             bot_log(line);
             csnzprintf(line, sizeof(line), "mp-bots: profile %s rating mu=%ld/1000 sigma=%ld/1000\n",
                 k_bot_personas[bot_profile_persona_of(cfg.xuid)].name, (long)(cfg.hopper_statistics.mu * 1000.0f),

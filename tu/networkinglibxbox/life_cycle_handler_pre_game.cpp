@@ -725,7 +725,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
         const s_network_session_player *player = &membership->m_current_membership.players[player_index];
         if (!network_join_is_any_join_in_progress() && !membership->m_current_membership.peers[player->peer_index].properties.has_hard_drive)
             peer_mismatch_mask |= FLAG(player_index);
-        if (!network_join_is_any_join_in_progress() && !player->configuration.client.is_controler_attached)
+        if (!network_join_is_any_join_in_progress() && !player->configuration.client.is_controller_attached)
             non_content_creator_mask |= FLAG(player_index);
         if (player->peer_index == host_peer_index && player->peer_index != leader_peer_index && !host_player_mask)
             host_player_mask = FLAG(player_index);

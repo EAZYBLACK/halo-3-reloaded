@@ -249,7 +249,7 @@ static __forceinline bool objectives_game_team_is_enemy(long team_a, long team_b
         result = false;
     } else if (team_a != NONE && team_b != NONE && mode == 1 && (unsigned long)team_a <= 15 && (unsigned long)team_b <= 15) {
         long bit = team_a * 16 + team_b;
-        result = !TEST_BIT(tls_game_allegiance_globals()->enemy_bits[bit >> 5], bit & 31);
+        result = !TEST_BIT(tls_game_allegiance_globals()->friendly_bitvector[bit >> 5], bit & 31);
     }
     return result;
 }

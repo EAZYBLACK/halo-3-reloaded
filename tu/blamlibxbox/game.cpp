@@ -1193,7 +1193,7 @@ extern "C" void game_options_encode(c_bitstream *packet, const game_options *opt
     packet->write_integer("initial-zone-set", options->initial_zone_set_index, 6);
     game_options_encode_campaign_armaments(packet, &options->campaign_armaments);
     packet->write_bool("load-level-only", options->load_level_only);
-    packet->write_integer("campaign-insertion", options->dump_machine_index + 1, 5);
+    packet->write_integer("dump-machine-index", options->dump_machine_index + 1, 5);
     packet->write_bool("dump-object-log", options->dump_object_log);
     packet->write_bool("dump-random-seeds", options->dump_random_seeds);
     packet->write_bool("survival-enabled", options->survival_enabled);
@@ -1209,8 +1209,8 @@ extern "C" void game_options_encode(c_bitstream *packet, const game_options *opt
     packet->write_integer("primary-skulls", options->primary_skulls, 32);
     packet->write_integer("secondary-skulls", options->secondary_skulls, 32);
     packet->write_bool("matchmade-game", options->matchmade_game);
-    packet->write_raw_data("campaign-progress", &options->matchmaking_options, 736);
-    packet->write_bool("game-variant-present", options->multiplayer_variant.m_game_engine_index != 0);
+    packet->write_raw_data("matchmaking-options", &options->matchmaking_options, 736);
+    packet->write_bool("game-engine-index", options->multiplayer_variant.m_game_engine_index != 0);
     if (options->multiplayer_variant.m_game_engine_index != 0)
         options->multiplayer_variant.encode(packet);
     options->map_variant.encode(packet);
@@ -1780,7 +1780,7 @@ static __forceinline bool game_survival_reset_inline()
 static __forceinline void game_main_reset_map(bool random)
 {
     game_main_requests().reset_map = true;
-    game_main_requests().reset_map_parameter = random;
+    game_main_requests().reset_map_random_seed = random;
 }
 static __forceinline void game_main_revert_map()
 {
@@ -2096,9 +2096,9 @@ extern "C" void game_record_campaign_completion(void)
             game_won_unlock_map(profile, (short)map_index);
     }
 
-    if (!game_main_requests().campaign_progress_saved)
+    if (!game_main_requests().ui_saving_files)
     {
-        game_main_requests().campaign_progress_saved = true;
+        game_main_requests().ui_saving_files = true;
         if (game_is_in_progress())
             chud_messaging_special_progress(true);
     }
@@ -2393,7 +2393,7 @@ extern "C" unsigned long game_options_decode(c_bitstream *packet, game_options *
     bool success = true;
     success = success && game_options_decode_campaign_armaments(packet, &options->campaign_armaments);
     options->load_level_only = packet->read_bool("load-level-only");
-    options->dump_machine_index = (signed char)(packet->read_integer("campaign-insertion", 5) - 1);
+    options->dump_machine_index = (signed char)(packet->read_integer("dump-machine-index", 5) - 1);
     options->dump_object_log = packet->read_bool("dump-object-log");
     options->dump_random_seeds = packet->read_bool("dump-random-seeds");
     options->survival_enabled = packet->read_bool("survival-enabled");
@@ -2409,7 +2409,7 @@ extern "C" unsigned long game_options_decode(c_bitstream *packet, game_options *
     options->primary_skulls = packet->read_integer("primary-skulls", 32);
     options->secondary_skulls = packet->read_integer("secondary-skulls", 32);
     options->matchmade_game = packet->read_bool("matchmade-game");
-    packet->read_raw_data("campaign-progress", &options->matchmaking_options, 736);
+    packet->read_raw_data("matchmaking-options", &options->matchmaking_options, 736);
     if (packet->read_bool("game-variant-present"))
     {
         success = success && game_variant_decode(&options->multiplayer_variant, packet);

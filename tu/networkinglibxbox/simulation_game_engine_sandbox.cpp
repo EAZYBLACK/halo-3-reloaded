@@ -162,7 +162,7 @@ bool c_simulation_sandbox_engine_globals_definition::entity_update_decode(
             mask |= 128;
         }
         if (stream->read_bool("total-budget-exists")) {
-            state->currently_spent_budget = (unsigned short)stream->read_integer("total-budget", 16);
+            state->currently_spent_budget = (unsigned short)stream->read_integer("currently-spent-budget", 16);
             mask |= 256;
         }
         if (stream->read_bool("variant-object-count-exists")) {

@@ -1504,12 +1504,12 @@ void game_results_initialize_for_new_map()
             game_results_ustrncpy(game_results->hopper_name, game_options->matchmaking_options.hopper_name, 32);
             game_results->hopper_ranked = game_options->matchmaking_options.hopper_ranked;
             game_results->hopper_team_based = game_options->matchmaking_options.is_team_game;
-            game_results->hopper_unknown48 = game_options->matchmaking_options.xlast_index;
-            game_results->hopper_unknown4c = game_options->matchmaking_options.trueskill_draw_probability;
-            game_results->hopper_unknown50 = game_options->matchmaking_options.trueskill_beta_performance_variation;
-            game_results->hopper_unknown54 = game_options->matchmaking_options.trueskill_tau_dynamics_factor;
-            game_results->hopper_unknown58 = game_options->matchmaking_options.experience_base_increment;
-            game_results->hopper_unknown5c = game_options->matchmaking_options.experience_penalty_decrement;
+            game_results->xlast_index = game_options->matchmaking_options.xlast_index;
+            game_results->trueskill_draw_probability = game_options->matchmaking_options.trueskill_draw_probability;
+            game_results->trueskill_beta_performance_variation = game_options->matchmaking_options.trueskill_beta_performance_variation;
+            game_results->trueskill_tau_dynamics_factor = game_options->matchmaking_options.trueskill_tau_dynamics_factor;
+            game_results->experience_base_increment = game_options->matchmaking_options.experience_base_increment;
+            game_results->experience_penalty_decrement = game_options->matchmaking_options.experience_penalty_decrement;
         }
         game_results->unique_id = game_options->game_instance;
         memcpy(&game_results->game_variant, &game_options->multiplayer_variant, sizeof(game_options->multiplayer_variant));

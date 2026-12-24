@@ -1510,12 +1510,12 @@ void game_state_revert(unsigned long flags)
     if (!reverted) {
 #endif
         main_globals.reset_map = true;
-        main_globals.reset_map_parameter = false;
+        main_globals.reset_map_random_seed = false;
     }
     if (g_game_state_autosave_rollback_pending)
     {
         g_game_state_autosave_rollback_pending = false;
-        if (reverted && main_globals.shutdown_requested == 0 && game_state_should_autosave_checkpoint())
+        if (reverted && main_globals.save_map_and_exit == 0 && game_state_should_autosave_checkpoint())
         {
             game_state_lock_and_halt_render_thread(0);
             memcpy(&game_state_globals.headers[game_state_globals.index],

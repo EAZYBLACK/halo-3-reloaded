@@ -614,7 +614,7 @@ extern "C" void levels_update(void)
     s_async_task task;
     unsigned char busy;
     unsigned char blocked;
-    if (g_level_globals.enumerate_info_files == 0 || main_globals.startup_masking_done == 0)
+    if (g_level_globals.enumerate_info_files == 0 || main_globals.startup_sequence_performed == 0)
     {
         handle = g_level_globals.enumeration_task_id;
     }

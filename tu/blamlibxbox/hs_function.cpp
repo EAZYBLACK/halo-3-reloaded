@@ -11481,8 +11481,8 @@ void player_control_action_test_lookstick_backward_evaluate(short function_index
 // @address 0x2eac08 ?main_reset_map_evaluate@@YAXFJ_N@Z
 void main_reset_map_evaluate(short function_index, long thread_index, bool initialize)
 {
-    main_globals.save_requested = true;
-    main_globals.reset_map_parameter = false;
+    main_globals.reset_map = true;
+    main_globals.reset_map_random_seed = false;
     hs_return(thread_index, 0);
 }
 
@@ -12111,9 +12111,9 @@ void game_lost_evaluate(short function_index, long thread_index, bool initialize
 // @address 0x2ecc60 ?main_revert_map_scripting_evaluate@@YAXFJ_N@Z
 void main_revert_map_scripting_evaluate(short function_index, long thread_index, bool initialize)
 {
-    main_globals.revert_requested = true;
-    main_globals.zone_change_requested = true;
-    main_globals.game_change_requested = true;
+    main_globals.revert_map = true;
+    main_globals.keep_playing_cinematic_outros_on_revert = true;
+    main_globals.reverted_by_scripting = true;
     hs_return(thread_index, 0);
 }
 
@@ -12197,9 +12197,9 @@ extern "C" void game_clear_map_completed_evaluate(short function_index, long thr
 namespace {
 static __forceinline void main_load_core_name(const char *core_name)
 {
-    main_globals.load_core_requested = true;
-    strncpy(main_globals.core_name, core_name, sizeof(main_globals.core_name));
-    main_globals.core_name[sizeof(main_globals.core_name) - 1] = 0;
+    main_globals.load_core = true;
+    strncpy(main_globals.core_file_name, core_name, sizeof(main_globals.core_file_name));
+    main_globals.core_file_name[sizeof(main_globals.core_file_name) - 1] = 0;
 }
 static __forceinline void main_load_core()
 {
@@ -12207,9 +12207,9 @@ static __forceinline void main_load_core()
 }
 static __forceinline void main_save_core_name(const char *core_name)
 {
-    main_globals.save_core_requested = true;
-    strncpy(main_globals.core_name, core_name, sizeof(main_globals.core_name));
-    main_globals.core_name[sizeof(main_globals.core_name) - 1] = 0;
+    main_globals.save_core = true;
+    strncpy(main_globals.core_file_name, core_name, sizeof(main_globals.core_file_name));
+    main_globals.core_file_name[sizeof(main_globals.core_file_name) - 1] = 0;
 }
 static __forceinline void main_save_core()
 {
@@ -12360,7 +12360,7 @@ void game_saving_evaluate(short function_index, long thread_index, bool initiali
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = main_globals.reset_requested != 0 || g_game_save_globals->save_priority != 0;
+    result.boolean_value = main_globals.save_map != 0 || g_game_save_globals->save_priority != 0;
     hs_return(thread_index, result.long_value);
 }
 
@@ -14193,16 +14193,16 @@ static __forceinline unsigned long hs_function_zone_set_designer_zones_get()
 }
 static __forceinline bool hs_function_main_zone_requests_empty()
 {
-    return main_globals.designer_zones_to_deactivate == 0 && main_globals.designer_zones_to_activate == 0 &&
-        main_globals.cinematic_zones_to_deactivate == 0 && main_globals.cinematic_zones_to_activate == 0;
+    return main_globals.deactivating_designer_zone_mask == 0 && main_globals.activating_designer_zone_mask == 0 &&
+        main_globals.deactivating_cinematic_zone_mask == 0 && main_globals.activating_cinematic_zone_mask == 0;
 }
 static __forceinline void main_deactivate_designer_zone(long designer_zone_index)
 {
     unsigned long zone_set_designer_zones = hs_function_zone_set_designer_zones_get();
     if (!(zone_set_designer_zones & (1 << designer_zone_index)) && (g_active_designer_zone_mask & (1 << designer_zone_index))) {
-        main_globals.designer_zones_to_deactivate |= 1 << designer_zone_index;
-        main_globals.designer_zones_to_activate &= ~(1 << designer_zone_index);
-        main_globals.zone_activation_pending = !hs_function_main_zone_requests_empty();
+        main_globals.deactivating_designer_zone_mask |= 1 << designer_zone_index;
+        main_globals.activating_designer_zone_mask &= ~(1 << designer_zone_index);
+        main_globals.modify_zone_activation = !hs_function_main_zone_requests_empty();
     }
 }
 }
@@ -14286,9 +14286,9 @@ static __forceinline void hs_function_main_activate_cinematic_zone(long cinemati
     else
         zone_set_cinematic_zones = 0;
     if ((zone_set_cinematic_zones & (1 << cinematic_zone_index)) && !(active_cinematic_zones & (1 << cinematic_zone_index))) {
-        main_globals.cinematic_zones_to_activate |= 1 << cinematic_zone_index;
-        main_globals.cinematic_zones_to_deactivate &= ~(1 << cinematic_zone_index);
-        main_globals.zone_activation_pending = !hs_function_main_zone_requests_empty();
+        main_globals.activating_cinematic_zone_mask |= 1 << cinematic_zone_index;
+        main_globals.deactivating_cinematic_zone_mask &= ~(1 << cinematic_zone_index);
+        main_globals.modify_zone_activation = !hs_function_main_zone_requests_empty();
     }
 }
 }

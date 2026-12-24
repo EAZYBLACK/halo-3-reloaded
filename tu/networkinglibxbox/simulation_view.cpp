@@ -859,8 +859,8 @@ bool c_simulation_view::handle_synchronous_gamestate(const s_network_message_syn
                     if (crc_checksum_buffer(0xFFFFFFFF, game_state_globals.compressed_buffer,
                         game_state_globals.compressed_size) == (unsigned long)message->chunk_offset)
                     {
-                        if (!main_globals.gamestate_ready)
-                            main_globals.gamestate_ready = true;
+                        if (!main_globals.gamestate_decompression_pending)
+                            main_globals.gamestate_decompression_pending = true;
                         m_world->m_gamestate_flush_client_skip = true;
                         m_synchronous_catchup_stage = 5;
                         success = true;

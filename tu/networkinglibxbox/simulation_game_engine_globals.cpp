@@ -582,7 +582,7 @@ bool c_simulation_game_engine_event_definition::event_payload_decode(long payloa
 {
     s_game_engine_event_data *event = static_cast<s_game_engine_event_data *>(payload);
     event->event_type = packet->read_integer("event-type", 4);
-    event->event = packet->read_integer("audience", 6);
+    event->event = packet->read_integer("event", 6);
     event->identifier = packet->read_integer("team", 6);
     event->audience_player_index = -1;
     if (!packet->read_bool("audience-player-none"))
@@ -604,10 +604,10 @@ bool c_simulation_game_engine_event_definition::event_payload_decode(long payloa
     {
         event->event_quantity = 1;
         if (!packet->read_bool("value-one"))
-            event->event_quantity = packet->read_integer("event-data", 32);
+            event->event_quantity = packet->read_integer("event-quantity", 32);
     }
     if (event->event_type == 9)
-        event->territory_index = (short)(packet->read_integer("extra", 4) - 1);
+        event->territory_index = (short)(packet->read_integer("territory-index", 4) - 1);
     else
         event->territory_index = 0;
     return true;

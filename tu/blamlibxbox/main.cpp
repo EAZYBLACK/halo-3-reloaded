@@ -518,7 +518,7 @@ extern "C" void main_update_startup_menu_launch(void)
             main_menu_launch();
             return;
         }
-        main_globals.startup_masking_pending = 0;
+        main_globals.startup_sequence = 0;
     }
 }
 
@@ -532,23 +532,23 @@ extern "C" unsigned char main_has_pending_state_changes(void)
     if (main_game_globals.map_change_pending != 0)
         startup = true;
     do {
-        if (main_globals.map_change_requested != 0) break;
-        if (main_globals.save_requested != 0) break;
-        if (main_globals.revert_requested != 0) break;
-        if (main_globals.request58 != 0) break;
+        if (main_globals.skip_cinematic != 0) break;
+        if (main_globals.reset_map != 0) break;
+        if (main_globals.revert_map != 0) break;
+        if (main_globals.modify_active_cinematic_tag != 0) break;
         if ((unsigned char)saved_film_is_update_pending() != 0) break;
-        if (main_globals.play_requested != 0) break;
+        if (main_globals.gamestate_decompression_pending != 0) break;
         if (game_state_globals.compressed.lock_pending != 0) break;
-        if (main_globals.stop_requested != 0) break;
-        if (main_globals.active_flag != 0) break;
-        if (main_globals.secondary_flag != 0) break;
-        if (main_globals.reset_requested != 0) break;
-        if (main_globals.shutdown_requested != 0) break;
-        if (main_globals.request5 != 0) break;
-        if (main_globals.request6 != 0) break;
-        if (main_globals.campaign_progress_saved) break;
-        if (main_globals.sync_requested != 0) break;
-        if (main_globals.dirty != 0) break;
+        if (main_globals.reset_zone_resources != 0) break;
+        if (main_globals.prepare_to_switch_zone_set != 0) break;
+        if (main_globals.switch_zone_set != 0) break;
+        if (main_globals.save_map != 0) break;
+        if (main_globals.save_map_and_exit != 0) break;
+        if (main_globals.save_core != 0) break;
+        if (main_globals.load_core != 0) break;
+        if (main_globals.ui_saving_files) break;
+        if (main_globals.reload_active_zone_set != 0) break;
+        if (main_globals.modify_zone_activation != 0) break;
         bool busy = false;
         c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
         if (manager != 0 && manager->m_active_zone_changed != 0)
@@ -787,7 +787,7 @@ extern "C" bool port_campaign_can_service_network()
 {
     if (g_thread_system_initialized.peek() == 0 || get_current_thread_index() != 1 ||
         !g_main_can_receive_during_render_wait || !g_restricted_address[1] ||
-        main_globals.recursion_count != 0 || network_globals.entered)
+        main_globals.main_loop_pregame_entered != 0 || network_globals.entered)
         return false;
 
     const game_globals_storage *game = tls_game_globals();
@@ -811,16 +811,16 @@ extern "C" void port_campaign_service_network()
     if (!port_campaign_can_service_network())
         return;
     const unsigned long now = GetTickCount();
-    if (now - main_globals.last_idle_tick < k_render_wait_network_interval_ms)
+    if (now - main_globals.main_loop_pregame_last_time < k_render_wait_network_interval_ms)
         return;
-    main_globals.last_idle_tick = now;
+    main_globals.main_loop_pregame_last_time = now;
 
     // Keep the connection and reliable queue moving. The normal main-loop
     // update still applies simulation ticks after the renderer is ready.
-    ++main_globals.recursion_count;
+    ++main_globals.main_loop_pregame_entered;
     network_receive();
     network_send();
-    --main_globals.recursion_count;
+    --main_globals.main_loop_pregame_entered;
 }
 #endif
 
@@ -886,10 +886,10 @@ extern "C" void main_set_idle_recursion(unsigned char enter)
     bool main_thread = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 1;
     if (!main_thread) return;
     if (enter) {
-        main_globals.recursion_count++;
+        main_globals.main_loop_pregame_entered++;
         return;
     }
-    main_globals.recursion_count--;
+    main_globals.main_loop_pregame_entered--;
 }
 
 extern "C" {
@@ -925,11 +925,11 @@ extern "C" void main_set_designer_zone_active(int bit_index)
     unsigned int mask = 1U << bit_index;
     if ((mask & forbidden_bits) == 0 && (mask & required_bits) != 0 &&
         !main_request_bit_is_set(g_active_designer_zone_mask, bit_index)) {
-        main_request_set_bit(main_globals.activate_bits, bit_index);
-        main_globals.deactivate_bits &= ~mask;
-        bool idle = main_globals.deactivate_bits == 0 && main_globals.activate_bits == 0 &&
-                    main_globals.enable_bits == 0 && main_globals.disable_bits == 0;
-        main_globals.dirty = !idle;
+        main_request_set_bit(main_globals.activating_designer_zone_mask, bit_index);
+        main_globals.deactivating_designer_zone_mask &= ~mask;
+        bool idle = main_globals.deactivating_designer_zone_mask == 0 && main_globals.activating_designer_zone_mask == 0 &&
+                    main_globals.deactivating_cinematic_zone_mask == 0 && main_globals.activating_cinematic_zone_mask == 0;
+        main_globals.modify_zone_activation = !idle;
     }
 }
 
@@ -937,11 +937,11 @@ extern "C" void main_set_designer_zone_active(int bit_index)
 void main_set_cinematic_zone_inactive(int bit_index)
 {
     if (((1 << bit_index) & g_active_cinematic_zone_mask) == 0) return;
-    main_globals.enable_bits = main_globals.enable_bits | (1 << bit_index);
-    main_globals.disable_bits = main_globals.disable_bits & ~(1 << bit_index);
-    bool idle = main_globals.deactivate_bits == 0 && main_globals.activate_bits == 0 &&
-                main_globals.enable_bits == 0 && main_globals.disable_bits == 0;
-    main_globals.dirty = !idle;
+    main_globals.deactivating_cinematic_zone_mask = main_globals.deactivating_cinematic_zone_mask | (1 << bit_index);
+    main_globals.activating_cinematic_zone_mask = main_globals.activating_cinematic_zone_mask & ~(1 << bit_index);
+    bool idle = main_globals.deactivating_designer_zone_mask == 0 && main_globals.activating_designer_zone_mask == 0 &&
+                main_globals.deactivating_cinematic_zone_mask == 0 && main_globals.activating_cinematic_zone_mask == 0;
+    main_globals.modify_zone_activation = !idle;
 }
 
 
@@ -965,11 +965,11 @@ extern "C" void main_set_cinematic_zone_active(int bit_index)
         }
     }
     if (((1U << bit_index) & g_active_cinematic_zone_mask) == 0) {
-        main_globals.disable_bits = (1U << bit_index) | main_globals.disable_bits;
-        main_globals.enable_bits = main_globals.enable_bits & ~(1U << bit_index);
-        bool idle = main_globals.deactivate_bits == 0 && main_globals.activate_bits == 0 &&
-                    main_globals.enable_bits == 0 && main_globals.disable_bits == 0;
-        main_globals.dirty = !idle;
+        main_globals.activating_cinematic_zone_mask = (1U << bit_index) | main_globals.activating_cinematic_zone_mask;
+        main_globals.deactivating_cinematic_zone_mask = main_globals.deactivating_cinematic_zone_mask & ~(1U << bit_index);
+        bool idle = main_globals.deactivating_designer_zone_mask == 0 && main_globals.activating_designer_zone_mask == 0 &&
+                    main_globals.deactivating_cinematic_zone_mask == 0 && main_globals.activating_cinematic_zone_mask == 0;
+        main_globals.modify_zone_activation = !idle;
     }
 }
 
@@ -984,90 +984,90 @@ void main_switch_zone_set(long zone_set_index)
 #endif
     bool load;
     if (scenario_zone_set_is_active(zone_set_index)) {
-        if (main_globals.secondary_flag == 0) return;
-        main_globals.secondary_flag = 0;
-        main_globals.secondary_index = zone_set_index;
+        if (main_globals.switch_zone_set == 0) return;
+        main_globals.switch_zone_set = 0;
+        main_globals.switch_to_zone_set_index = zone_set_index;
         load = false;
     } else {
-        main_globals.secondary_flag = 1;
-        main_globals.secondary_index = zone_set_index;
+        main_globals.switch_zone_set = 1;
+        main_globals.switch_to_zone_set_index = zone_set_index;
         load = true;
     }
     chud_messaging_special_load(load);
 }
 
 // @address 0x1b9fb8 ?main_set_active_zone_set@@YAXH@Z
-void main_set_active_zone_set(int actor_index)
+void main_set_active_zone_set(int zone_set_index)
 {
     if (global_scenario == 0) return;
-    if (actor_index < 0) return;
-    if (actor_index >= global_scenario->zone_sets.count) return;
+    if (zone_set_index < 0) return;
+    if (zone_set_index >= global_scenario->zone_sets.count) return;
 #if !defined(_XBOX) || defined(__clang__)
-    simulation_campaign_state_record_zone_set(actor_index, true);
+    simulation_campaign_state_record_zone_set(zone_set_index, true);
 #endif
-    if (actor_index == global_zone_set_index) {
-        if (main_globals.active_flag == 0) return;
-        main_globals.active_flag = 0;
-        main_globals.active_index = actor_index;
+    if (zone_set_index == global_zone_set_index) {
+        if (main_globals.prepare_to_switch_zone_set == 0) return;
+        main_globals.prepare_to_switch_zone_set = 0;
+        main_globals.prepare_to_switch_to_zone_set_index = zone_set_index;
         return;
     }
-    main_globals.active_flag = 1;
-    main_globals.active_index = actor_index;
+    main_globals.prepare_to_switch_zone_set = 1;
+    main_globals.prepare_to_switch_to_zone_set_index = zone_set_index;
 }
 
 
 // @address 0x1ba1b0 ?main_switch_zone_set_private@@YAXXZ
 void main_switch_zone_set_private()
 {
-    bool success = scenario_switch_zone_set(main_globals.secondary_index, true);
+    bool success = scenario_switch_zone_set(main_globals.switch_to_zone_set_index, true);
     chud_messaging_special_load(false);
     if (!success)
         main_game_load_panic();
-    main_globals.secondary_flag = 0;
-    main_globals.secondary_index = -1;
+    main_globals.switch_zone_set = 0;
+    main_globals.switch_to_zone_set_index = -1;
 }
 
 // @address 0x1ba2c8 ?main_reset_zone_requests@@YAXJ@Z
 void main_reset_zone_requests(long zone_set_index)
 {
-    if (main_globals.active_flag != 0) {
-        main_globals.active_flag = 0;
-        main_globals.active_index = -1;
+    if (main_globals.prepare_to_switch_zone_set != 0) {
+        main_globals.prepare_to_switch_zone_set = 0;
+        main_globals.prepare_to_switch_to_zone_set_index = -1;
     }
-    if (main_globals.secondary_flag != 0) {
-        main_globals.secondary_flag = 0;
-        main_globals.secondary_index = -1;
+    if (main_globals.switch_zone_set != 0) {
+        main_globals.switch_zone_set = 0;
+        main_globals.switch_to_zone_set_index = -1;
     }
-    if (main_globals.dirty == 0) return;
-    main_globals.dirty = 0;
-    main_globals.deactivate_bits = 0;
-    main_globals.activate_bits = 0;
-    main_globals.enable_bits = 0;
-    main_globals.disable_bits = 0;
+    if (main_globals.modify_zone_activation == 0) return;
+    main_globals.modify_zone_activation = 0;
+    main_globals.deactivating_designer_zone_mask = 0;
+    main_globals.activating_designer_zone_mask = 0;
+    main_globals.deactivating_cinematic_zone_mask = 0;
+    main_globals.activating_cinematic_zone_mask = 0;
 }
 
 // @address 0x1ba330 main_reset_global_requests
 extern "C" void main_reset_global_requests(void)
 {
-    if (main_globals.map_change_requested) main_globals.map_change_requested = 0;
-    if (main_globals.save_requested) main_globals.save_requested = 0;
-    if (main_globals.revert_requested) main_globals.revert_requested = 0;
-    if (main_globals.flush_requested) main_globals.flush_requested = 0;
-    if (main_globals.play_requested) main_globals.play_requested = 0;
-    if (main_globals.stop_requested) main_globals.stop_requested = 0;
-    if (main_globals.active_flag) main_globals.active_flag = 0;
-    if (main_globals.secondary_flag) main_globals.secondary_flag = 0;
-    if (main_globals.reset_requested) main_globals.reset_requested = 0;
-    if (main_globals.shutdown_requested) main_globals.shutdown_requested = 0;
-    if (main_globals.game_change_requested) main_globals.game_change_requested = 0;
-    if (main_globals.zone_change_requested) main_globals.zone_change_requested = 0;
-    if (main_globals.sync_requested) main_globals.sync_requested = 0;
-    if (main_globals.dirty) main_globals.dirty = 0;
-    main_globals.deactivate_bits = 0;
-    main_globals.activate_bits = 0;
-    main_globals.enable_bits = 0;
-    main_globals.disable_bits = 0;
-    if (main_globals.pending_action) main_globals.pending_action = 0;
+    if (main_globals.skip_cinematic) main_globals.skip_cinematic = 0;
+    if (main_globals.reset_map) main_globals.reset_map = 0;
+    if (main_globals.revert_map) main_globals.revert_map = 0;
+    if (main_globals.activating_cinematic_tag) main_globals.activating_cinematic_tag = 0;
+    if (main_globals.gamestate_decompression_pending) main_globals.gamestate_decompression_pending = 0;
+    if (main_globals.reset_zone_resources) main_globals.reset_zone_resources = 0;
+    if (main_globals.prepare_to_switch_zone_set) main_globals.prepare_to_switch_zone_set = 0;
+    if (main_globals.switch_zone_set) main_globals.switch_zone_set = 0;
+    if (main_globals.save_map) main_globals.save_map = 0;
+    if (main_globals.save_map_and_exit) main_globals.save_map_and_exit = 0;
+    if (main_globals.reverted_by_scripting) main_globals.reverted_by_scripting = 0;
+    if (main_globals.keep_playing_cinematic_outros_on_revert) main_globals.keep_playing_cinematic_outros_on_revert = 0;
+    if (main_globals.reload_active_zone_set) main_globals.reload_active_zone_set = 0;
+    if (main_globals.modify_zone_activation) main_globals.modify_zone_activation = 0;
+    main_globals.deactivating_designer_zone_mask = 0;
+    main_globals.activating_designer_zone_mask = 0;
+    main_globals.deactivating_cinematic_zone_mask = 0;
+    main_globals.activating_cinematic_zone_mask = 0;
+    if (main_globals.drop_cheat_tag) main_globals.drop_cheat_tag = 0;
 }
 
 // @address 0x1baae8 main_encode_status_file
@@ -1159,17 +1159,17 @@ unsigned char main_kick_startup_masking_sequence(unsigned char use_alpha_texture
     // PC: HALO3_SKIP_INTRO=1 (development launches) skips the opening movie, as when no masking movie is pending
     const char *skip_intro = getenv("HALO3_SKIP_INTRO");
     if (skip_intro && skip_intro[0] == '1')
-        main_globals.startup_masking_pending = 0;
+        main_globals.startup_sequence = 0;
 #endif
-    if (main_globals.startup_masking_pending != 0)
+    if (main_globals.startup_sequence != 0)
     {
         *(unsigned char *)movie_path = 0;
         ((c_static_string<256> *)movie_path)->print("d:\\bink\\%s_%d.bik", "intro", 60);
         bink_playback_play_movie((char *)movie_path, -1, ((((unsigned char)use_alpha_texture != 0) ? -1 : 0) & 0x100) | (0xde & -0x101));
         result = true;
-        main_globals.startup_masking_pending = 0;
+        main_globals.startup_sequence = 0;
     }
-    main_globals.startup_masking_done = 1;
+    main_globals.startup_sequence_performed = 1;
     return result;
 }
 
@@ -1184,7 +1184,7 @@ struct s_input_abstraction_globals;
 bool main_startup_sequence(void)
 {
     bool result = false;
-    if (main_globals.startup_masking_pending != 0)
+    if (main_globals.startup_sequence != 0)
     {
         if (::csstricmp(g_main_startup_movie_path, "xdemo") != 0)
         {
@@ -1199,7 +1199,7 @@ bool main_startup_sequence(void)
             result = bink_globals.active != 0 && bink_globals.enabled != 0;
         }
         input_abstraction_globals.last_update_milliseconds = GetTickCount();
-        main_globals.startup_masking_pending = 0;
+        main_globals.startup_sequence = 0;
     }
     return result;
 }
@@ -2296,22 +2296,22 @@ void main_reset_map_private()
 #if !defined(_XBOX) || defined(__clang__)
         simulation_campaign_state_host_reload_begin();
 #endif
-        main_game_reset_map(main_globals.reset_map_parameter);
-        main_globals.save_requested = 0;
-        main_globals.reset_map_parameter = false;
+        main_game_reset_map(main_globals.reset_map_random_seed);
+        main_globals.reset_map = 0;
+        main_globals.reset_map_random_seed = false;
     }
 }
 
 // @address 0x1ba220 main_update_scenario_bits
 extern "C" void main_update_scenario_bits(void)
 {
-    main_globals.dirty = 0;
+    main_globals.modify_zone_activation = 0;
     if (game_in_progress())
-        scenario_update_designer_zones((const s_scenario_bits_change *)&main_globals.deactivate_bits);
-    main_globals.deactivate_bits = 0;
-    main_globals.activate_bits = 0;
-    main_globals.enable_bits = 0;
-    main_globals.disable_bits = 0;
+        scenario_update_designer_zones((const s_scenario_bits_change *)&main_globals.deactivating_designer_zone_mask);
+    main_globals.deactivating_designer_zone_mask = 0;
+    main_globals.activating_designer_zone_mask = 0;
+    main_globals.deactivating_cinematic_zone_mask = 0;
+    main_globals.activating_cinematic_zone_mask = 0;
 }
 
 
@@ -2692,7 +2692,7 @@ static __forceinline void main_loop_loading_initialize()
     callbacks.progress_new_proc = (void (*)(const char *, void *))main_loop_handle_loading_transition;
     callbacks.progress_update_proc = (void (*)(const char *, const char *, long, void *))main_loading_update_progress;
     callbacks.progress_done_proc = (void (*)(const char *, void *))main_loop_handle_loading_transition;
-    main_globals.startup_masking_done = false;
+    main_globals.startup_sequence_performed = false;
     g_loading_progress.active = false;
     progress_globals.default_callbacks = callbacks;
 }
@@ -2712,7 +2712,7 @@ static __forceinline void main_loop_time_initialize()
 // @address 0x1b87e8 ?main_loop_enter@@YAXXZ
 void main_loop_enter()
 {
-    main_globals.startup_masking_pending = true;
+    main_globals.startup_sequence = true;
     main_loop_loading_initialize();
     main_game_globals.map_advance_pending = false;
     main_loop_time_initialize();
@@ -2757,11 +2757,11 @@ extern "C" void main_update_idle_tasks()
 {
     unsigned long now = GetTickCount();
     bool main_thread = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 1;
-    if (main_thread && (int)main_globals.recursion_count == 0) {
-        unsigned long last = main_globals.last_idle_tick;
+    if (main_thread && (int)main_globals.main_loop_pregame_entered == 0) {
+        unsigned long last = main_globals.main_loop_pregame_last_time;
         if (last != 0 && now - last >= 32) {
-            main_globals.recursion_count = 1;
-            main_globals.last_idle_tick = now;
+            main_globals.main_loop_pregame_entered = 1;
+            main_globals.main_loop_pregame_last_time = now;
             main_thread_process_pending_messages();
             overlapped_update();
             if (network_globals.entered == 0) {
@@ -2777,7 +2777,7 @@ extern "C" void main_update_idle_tasks()
                 bink_globals.runtime.frame_index != 0) {
                 bink_playback_stop_and_cleanup();
             }
-            main_globals.recursion_count = main_globals.recursion_count - 1;
+            main_globals.main_loop_pregame_entered = main_globals.main_loop_pregame_entered - 1;
         }
     }
 }
@@ -2826,7 +2826,7 @@ void main_save_map_and_exit_private()
         }
         game_finish();
     }
-    main_globals.shutdown_requested = 0;
+    main_globals.save_map_and_exit = 0;
 }
 
 enum e_async_priority;
@@ -3126,7 +3126,7 @@ void main_loop()
     port_game_loop_ready();
 #endif
     __int64 last_frame = main_loop_rasterizer_frame();
-    if (main_globals.loop_exit_requested == 0) {
+    if (main_globals.exit_game == 0) {
     do {
         __int64 frame = main_loop_rasterizer_frame();
 #if !defined(_XBOX) || defined(__clang__)
@@ -3156,7 +3156,7 @@ void main_loop()
         simulation_netstats_phase(_net_other);
 #endif
         last_frame = main_loop_rasterizer_frame();
-        main_globals.last_idle_tick = GetTickCount();
+        main_globals.main_loop_pregame_last_time = GetTickCount();
         bool single_threaded = false;
         g_single_thread_request_flags.bitwise_and(~1);
         if (g_render_thread_enabled.peek() != 1 && g_render_thread_enabled.peek() != 2) {
@@ -3199,9 +3199,9 @@ void main_loop()
         // Unload only at a stable frame boundary accepted by the map manager.
         long status = main_game_globals.status;
         if ((status == 0 || status == 2 || status == 5 || status == 6) && port_begin_game_exit())
-            main_globals.loop_exit_requested = 1;
+            main_globals.exit_game = 1;
 #endif
-    } while (main_globals.loop_exit_requested == 0);
+    } while (main_globals.exit_game == 0);
     }
     if (g_render_thread_enabled.set_if_equal(0, 1) == 1)
         rasterizer_main_wake_render_thread();
@@ -3348,8 +3348,8 @@ void main_loop_process_global_state_changes()
 
     bool finished_seek;
 
-    if (main_globals.request3 != 0)
-        main_globals.request3 = 0;
+    if (main_globals.run_xdemos != 0)
+        main_globals.run_xdemos = 0;
     main_update_startup_menu_launch();
     game_state_process_pending_changes();
     if ((unsigned char)main_has_pending_state_changes() == 0)
@@ -3357,27 +3357,27 @@ void main_loop_process_global_state_changes()
 
     unsigned long lock = (int)::_internal_halt_render_thread_and_lock_resources((char const *)"..\\main\\main.cpp", 758);
 
-    if (main_globals.map_change_requested != 0)
+    if (main_globals.skip_cinematic != 0)
     {
-        main_globals.revert_requested = 1;
-        main_globals.game_change_requested = 1;
-        main_globals.zone_change_requested = 0;
-        main_globals.map_change_requested = 0;
+        main_globals.revert_map = 1;
+        main_globals.reverted_by_scripting = 1;
+        main_globals.keep_playing_cinematic_outros_on_revert = 0;
+        main_globals.skip_cinematic = 0;
     }
 #if !defined(_XBOX) || defined(__clang__)
-    if (main_globals.revert_requested != 0 && simulation_campaign_state_is_client())
+    if (main_globals.revert_map != 0 && simulation_campaign_state_is_client())
     {
         // The host's reaches this machine: see simulation_campaign_state.h.
-        main_globals.game_change_requested = 0;
-        main_globals.zone_change_requested = 0;
-        main_globals.revert_requested = 0;
+        main_globals.reverted_by_scripting = 0;
+        main_globals.keep_playing_cinematic_outros_on_revert = 0;
+        main_globals.revert_map = 0;
     }
 #endif
-    if (main_globals.revert_requested != 0)
+    if (main_globals.revert_map != 0)
     {
         unsigned long flags = 0;
-        SET_BIT(flags, 0, main_globals.game_change_requested);
-        SET_BIT(flags, 1, main_globals.zone_change_requested);
+        SET_BIT(flags, 0, main_globals.reverted_by_scripting);
+        SET_BIT(flags, 1, main_globals.keep_playing_cinematic_outros_on_revert);
         campaign_metagame_update_scores_before_revert();
 #if !defined(_XBOX) || defined(__clang__)
         simulation_campaign_state_host_reload_begin();
@@ -3388,14 +3388,14 @@ void main_loop_process_global_state_changes()
 #endif
         campaign_metagame_update_scores_after_revert();
         c_datamine event(0, "checkpoint load", 1, "main");
-        main_globals.game_change_requested = 0;
-        main_globals.zone_change_requested = 0;
-        main_globals.revert_requested = 0;
+        main_globals.reverted_by_scripting = 0;
+        main_globals.keep_playing_cinematic_outros_on_revert = 0;
+        main_globals.revert_map = 0;
     }
-    if (main_globals.save_requested != 0)
+    if (main_globals.reset_map != 0)
         main_reset_map_private();
-    if (main_globals.request58 != 0)
-        main_globals.request58 = 0;
+    if (main_globals.modify_active_cinematic_tag != 0)
+        main_globals.modify_active_cinematic_tag = 0;
     if ((unsigned char)saved_film_is_update_pending() != 0)
     {
         saved_film_get_player_views(&film_views);
@@ -3410,60 +3410,60 @@ void main_loop_process_global_state_changes()
         if (!finished_seek)
             saved_film_snippet_set_cameras_from_states(&film_views);
     }
-    if (main_globals.play_requested != 0)
+    if (main_globals.gamestate_decompression_pending != 0)
     {
         game_state_load_from_compressed_buffer(&game_state_globals.compressed, 1, 1, 0);
-        main_globals.play_requested = 0;
+        main_globals.gamestate_decompression_pending = 0;
     }
     if (game_state_globals.compressed.lock_pending != 0)
         game_state_try_and_get_compressed_buffer(&game_state_globals.compressed);
-    if (main_globals.stop_requested != 0)
-        main_globals.stop_requested = 0;
-    if (main_globals.active_flag != 0)
+    if (main_globals.reset_zone_resources != 0)
+        main_globals.reset_zone_resources = 0;
+    if (main_globals.prepare_to_switch_zone_set != 0)
     {
-        if (scenario_activate_zone_set(main_globals.active_index) == 0)
+        if (scenario_activate_zone_set(main_globals.prepare_to_switch_to_zone_set_index) == 0)
             main_game_load_panic();
-        main_globals.active_flag = 0;
-        main_globals.active_index = -1;
+        main_globals.prepare_to_switch_zone_set = 0;
+        main_globals.prepare_to_switch_to_zone_set_index = -1;
     }
-    if (main_globals.secondary_flag != 0)
+    if (main_globals.switch_zone_set != 0)
         main_switch_zone_set_private();
-    if (main_globals.dirty != 0)
+    if (main_globals.modify_zone_activation != 0)
         main_update_scenario_bits();
-    if (main_globals.reset_requested != 0)
+    if (main_globals.save_map != 0)
     {
         chud_messaging_special_save(false);
         if (game_in_progress())
         {
-            game_state_set_checkpoint_autosave_armed(main_globals.shutdown_requested == 0);
+            game_state_set_checkpoint_autosave_armed(main_globals.save_map_and_exit == 0);
             game_state_save();
             c_datamine event(0, "checkpoint save", 1, "main");
         }
-        main_globals.reset_requested = 0;
+        main_globals.save_map = 0;
     }
-    if (main_globals.shutdown_requested != 0)
+    if (main_globals.save_map_and_exit != 0)
         main_save_map_and_exit_private();
-    if (main_globals.request5 != 0)
+    if (main_globals.save_core != 0)
     {
         if (game_in_progress())
         {
-            game_state_write_scratch_file((const char *)&main_globals.request7);
-            main_globals.request5 = 0;
+            game_state_write_scratch_file((const char *)&main_globals.core_file_name[0]);
+            main_globals.save_core = 0;
         }
     }
-    if (main_globals.request6 != 0)
+    if (main_globals.load_core != 0)
     {
         if (game_in_progress())
-            main_globals.request6 = 0;
+            main_globals.load_core = 0;
     }
-    if (main_globals.campaign_progress_saved)
+    if (main_globals.ui_saving_files)
     {
-        main_globals.campaign_progress_saved = false;
+        main_globals.ui_saving_files = false;
         if (game_in_progress())
             chud_messaging_special_progress(false);
     }
-    if (main_globals.sync_requested != 0)
-        main_globals.sync_requested = 0;
+    if (main_globals.reload_active_zone_set != 0)
+        main_globals.reload_active_zone_set = 0;
     bool busy = false;
     if (g_geometry_globals.manager != 0 && g_geometry_globals.manager->m_active_zone_changed != 0)
         busy = true;
@@ -4136,7 +4136,7 @@ extern "C" long main_exception_handle_crash(void)
 c_interlocked_long g_render_thread_enabled = c_interlocked_long(1);
 c_interlocked_long g_rasterizer_device_reset_flag;
 c_interlocked_long g_single_thread_request_flags;
-s_main_flag_state main_globals;
+s_main_globals main_globals;
 t_restricted_allocation_manager<3, &main_thread_combine_timing_data, static_cast<void (*)(void *)>(0), &__tls_set_g_main_gamestate_timing_data_allocator>
     g_main_gamestate_timing_data_allocator;
 t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),

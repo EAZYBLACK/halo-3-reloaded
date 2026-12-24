@@ -257,7 +257,7 @@ struct __declspec(align(4)) s_blf_chunk_multiplayer_matchmaking_options
     unsigned short hopper_identifier;
     unsigned short hopper_name[32];
     unsigned char hopper_ranked, hopper_team_based, xlast_index;
-    long draw_probability, hopper_primary, hopper_secondary, experience_base_increment, experience_penalty_decrement;
+    long draw_probability, trueskill_beta_performance_variation, trueskill_tau_dynamics_factor, experience_base_increment, experience_penalty_decrement;
     // The wire chunk is rounded to a four-byte boundary.
 
     __forceinline s_blf_chunk_multiplayer_matchmaking_options()
@@ -648,12 +648,12 @@ static __forceinline void game_lsp_statistics_fill_description(s_blffile_webstat
  out->matchmaking_options.hopper_identifier=in->hopper_identifier;game_lsp_statistics_ustrncpy(out->matchmaking_options.hopper_name,in->hopper_name,32);
  out->matchmaking_options.hopper_ranked=in->hopper_ranked;
      out->matchmaking_options.hopper_team_based=in->hopper_team_based;
-     out->matchmaking_options.xlast_index=in->hopper_unknown48;
-     out->matchmaking_options.draw_probability=in->hopper_mode;
- out->matchmaking_options.hopper_primary=game_lsp_statistics_float_bits(&in->hopper_primary);
-     out->matchmaking_options.hopper_secondary=game_lsp_statistics_float_bits(&in->hopper_secondary);
-     out->matchmaking_options.experience_base_increment=in->hopper_score;
-     out->matchmaking_options.experience_penalty_decrement=in->hopper_map;
+     out->matchmaking_options.xlast_index=in->xlast_index;
+     out->matchmaking_options.draw_probability=in->trueskill_draw_probability;
+ out->matchmaking_options.trueskill_beta_performance_variation=game_lsp_statistics_float_bits(&in->trueskill_beta_performance_variation);
+     out->matchmaking_options.trueskill_tau_dynamics_factor=game_lsp_statistics_float_bits(&in->trueskill_tau_dynamics_factor);
+     out->matchmaking_options.experience_base_increment=in->experience_base_increment;
+     out->matchmaking_options.experience_penalty_decrement=in->experience_penalty_decrement;
 }
 static __forceinline void game_lsp_statistics_fill_players(s_blffile_webstats_multiplayer_game_result *out, const c_game_results *in)
 {

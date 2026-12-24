@@ -47,12 +47,12 @@ public:
     unsigned short hopper_name[32];
     bool hopper_ranked;
     bool hopper_team_based;
-    unsigned char hopper_unknown48;
-    union { long hopper_unknown4c; long hopper_mode; };
-    union { float hopper_unknown50; float hopper_primary; };
-    union { float hopper_unknown54; float hopper_secondary; };
-    union { long hopper_unknown58; long hopper_score; };
-    union { long hopper_unknown5c; long hopper_map; };
+    unsigned char xlast_index;
+    long trueskill_draw_probability;
+    float trueskill_beta_performance_variation;
+    float trueskill_tau_dynamics_factor;
+    long experience_base_increment;
+    long experience_penalty_decrement;
     bool teams_enabled;
     unsigned __int64 unique_id;
     c_game_variant game_variant;
@@ -83,7 +83,7 @@ public:
 typedef char results_event_size[(sizeof(s_game_results_event) == 0x24) ? 1 : -1];
 typedef char results_event_kill_offset[(offsetof(s_game_results_event, kill) == 4) ? 1 : -1];
 typedef char results_hopper_identifier_offset[(offsetof(c_game_results, hopper_identifier) == 4) ? 1 : -1];
-typedef char results_hopper_mode_offset[(offsetof(c_game_results, hopper_mode) == 0x4c) ? 1 : -1];
+typedef char results_hopper_mode_offset[(offsetof(c_game_results, trueskill_draw_probability) == 0x4c) ? 1 : -1];
 typedef char results_unique_id_offset[(offsetof(c_game_results, unique_id) == 0x68) ? 1 : -1];
 typedef char results_game_variant_offset[(offsetof(c_game_results, game_variant) == 0x70) ? 1 : -1];
 typedef char results_map_id_offset[(offsetof(c_game_results, map_id) == 0x314) ? 1 : -1];

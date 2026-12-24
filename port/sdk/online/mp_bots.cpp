@@ -705,7 +705,7 @@ static bool add_virtual_bot_peer(c_network_session *session, unsigned __int64 fo
     cfg.xuid = xuid;
     cfg.is_silver_or_gold_live = host_player ? host_player->configuration.client.is_silver_or_gold_live : is_online;
     cfg.is_online_enabled = host_player ? host_player->configuration.client.is_online_enabled : is_online;
-    cfg.is_controler_attached = true; // Must be true or pre-game thinks controller is disconnected (error 62)
+    cfg.is_controller_attached = true; // Must be true or pre-game thinks controller is disconnected (error 62)
     cfg.is_user_created_content_allowed = true; // (needed for custom Forge maps like New Foundry)
     cfg.is_friend_created_content_allowed = true;
     cfg.desires_veto = false; // bots never vote to veto

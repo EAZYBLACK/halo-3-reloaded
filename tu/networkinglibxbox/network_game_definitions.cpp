@@ -435,11 +435,11 @@ bool network_session_qos_status_header_verify(const s_network_session_qos_status
 // @address 0x3dfaf8 network_session_qos_status_header_decode
 bool network_session_qos_status_header_decode(c_bitstream *packet, s_network_session_qos_status_header *header)
 {
-    header->network_protocol_version = (unsigned short)packet->read_integer("type", 8);
-    header->network_platform = (unsigned short)packet->read_integer("version", 2);
-    header->executable_type = packet->read_integer("status", 3);
-    header->executable_version = packet->read_integer("index0", 16) - 1;
-    header->compatible_version = packet->read_integer("index1", 16) - 1;
+    header->network_protocol_version = (unsigned short)packet->read_integer("network-protocol-version", 8);
+    header->network_platform = (unsigned short)packet->read_integer("network-platform", 2);
+    header->executable_type = packet->read_integer("executable-type", 3);
+    header->executable_version = packet->read_integer("executable-version", 16) - 1;
+    header->compatible_version = packet->read_integer("compatible-version", 16) - 1;
     return !packet->error_occurred() && network_session_qos_status_header_verify(header);
 }
 
@@ -521,7 +521,7 @@ bool player_configuration_client_decode(
     packet->read_raw_data("player-xuid", &from_client->xuid, 64);
     from_client->is_silver_or_gold_live = packet->read_bool("is-silver-or-gold-live");
     from_client->is_online_enabled = packet->read_bool("is-online-enabled");
-    from_client->is_controler_attached = packet->read_bool("is-content-creator");
+    from_client->is_controller_attached = packet->read_bool("is-controller-attached");
     if (packet->read_bool("player-last-team-valid"))
         from_client->user_selected_team_index = (signed char)packet->read_integer("player-last-team", 5);
     else
@@ -532,8 +532,8 @@ bool player_configuration_client_decode(
         from_client->desires_rematch = packet->read_bool("desires-rematch");
         from_client->hopper_access_flags = (unsigned char)packet->read_integer("hopper-access-flags", 8);
         from_client->is_free_live_gold_account = packet->read_bool("is-free-live-gold-account");
-        from_client->is_user_created_content_allowed = packet->read_bool("has-beta-permissions");
-        from_client->is_friend_created_content_allowed = packet->read_bool("has-external-storage");
+        from_client->is_user_created_content_allowed = packet->read_bool("is-user-created-content-allowed");
+        from_client->is_friend_created_content_allowed = packet->read_bool("is-friend-created-content-allowed");
         from_client->is_griefer = packet->read_bool("player-is-griefer") != 0;
         from_client->bungienet_user = packet->read_integer("bungienet-user", 32);
         from_client->cheat_flags = packet->read_integer("cheat-flags", 1);
@@ -543,23 +543,23 @@ bool player_configuration_client_decode(
         from_client->repeated_play_coefficient = packet->read_integer("repeated-play-coefficient", 7) - 1;
         from_client->experience_growth_banned = packet->read_bool("experience-growth-banned");
     }
-    from_client->campaign_difficulty_completed = (signed char)packet->read_integer("bungienet-user-role", 4);
+    from_client->campaign_difficulty_completed = (signed char)packet->read_integer("campaign-completion", 4);
     success = success && player_configuration_client_global_stats_decode(packet, &from_client->global_statistics, encoding_type);
     if (encoding_type == _player_configuration_encoding_full)
     {
         from_client->displayed_statistics.valid = packet->read_bool("displayed-stats-valid");
         if (from_client->displayed_statistics.valid)
         {
-            from_client->displayed_statistics.ranked_completed = packet->read_integer("displayed-stats-ranked-completed", 17);
-            from_client->displayed_statistics.unranked_completed = packet->read_integer("displayed-stats-unranked-completed", 17);
-            from_client->displayed_statistics.custom_completed = packet->read_integer("displayed-stats-custom-completed", 17);
-            from_client->displayed_statistics.ranked_won = packet->read_integer("displayed-stats-ranked-won", 17);
-            from_client->displayed_statistics.hopper_experience_base = packet->read_integer("displayed-stats-unranked-won", 17);
-            from_client->displayed_statistics.hopper_experience_penalty = packet->read_integer("displayed-stats-custom-won", 17);
-            from_client->displayed_statistics.ranked_played = packet->read_integer("displayed-stats-ranked-played", 17);
-            from_client->displayed_statistics.unranked_played = packet->read_integer("displayed-stats-unranked-played", 17);
-            from_client->displayed_statistics.first_played = packet->read_integer("displayed-stats-first-played", 32);
-            from_client->displayed_statistics.last_played = packet->read_integer("displayed-stats-last-played", 32);
+            from_client->displayed_statistics.matchmade_ranked_games_completed = packet->read_integer("displayed-stats-ranked-completed", 17);
+            from_client->displayed_statistics.matchmade_unranked_games_completed = packet->read_integer("displayed-stats-unranked-completed", 17);
+            from_client->displayed_statistics.custom_games_completed = packet->read_integer("displayed-stats-custom-completed", 17);
+            from_client->displayed_statistics.matchmade_ranked_games_won = packet->read_integer("displayed-stats-ranked-won", 17);
+            from_client->displayed_statistics.hopper_experience_base = packet->read_integer("hopper-experience-base", 17);
+            from_client->displayed_statistics.hopper_experience_penalty = packet->read_integer("hopper-experience-penalty", 17);
+            from_client->displayed_statistics.matchmade_ranked_games_played = packet->read_integer("displayed-stats-ranked-played", 17);
+            from_client->displayed_statistics.matchmade_unranked_games_played = packet->read_integer("displayed-stats-unranked-played", 17);
+            from_client->displayed_statistics.first_game_played_date = packet->read_integer("displayed-stats-first-played", 32);
+            from_client->displayed_statistics.last_game_played_date = packet->read_integer("displayed-stats-last-played", 32);
         }
     }
     success = success &&
@@ -617,7 +617,7 @@ void player_configuration_client_encode_packet(c_bitstream *packet,
     packet->write_raw_data("player-xuid", &player_configuration_from_client->xuid, 64);
     packet->write_bool("is-silver-or-gold-live", player_configuration_from_client->is_silver_or_gold_live);
     packet->write_bool("is-online-enabled", player_configuration_from_client->is_online_enabled);
-    packet->write_bool("unknown-4a", player_configuration_from_client->is_controler_attached);
+    packet->write_bool("is-controller-attached", player_configuration_from_client->is_controller_attached);
     packet->write_bool("player-last-team-valid", player_configuration_from_client->user_selected_team_index + 1 != 0);
     if (player_configuration_from_client->user_selected_team_index != -1)
     {
@@ -629,10 +629,10 @@ void player_configuration_client_encode_packet(c_bitstream *packet,
         packet->write_bool("desires-rematch", player_configuration_from_client->desires_rematch);
         packet->write_integer("hopper-access-flags", player_configuration_from_client->hopper_access_flags, 8);
         packet->write_bool("is-free-live-gold-account", player_configuration_from_client->is_free_live_gold_account);
-        packet->write_bool("has-beta-permissions", player_configuration_from_client->is_user_created_content_allowed);
-        packet->write_bool("unknown-51", player_configuration_from_client->is_friend_created_content_allowed);
+        packet->write_bool("is-user-created-content-allowed", player_configuration_from_client->is_user_created_content_allowed);
+        packet->write_bool("is-friend-created-content-allowed", player_configuration_from_client->is_friend_created_content_allowed);
         packet->write_bool("player-is-griefer", (signed char)player_configuration_from_client->is_griefer > 0);
-        packet->write_integer("unknown-54", player_configuration_from_client->bungienet_user, 32);
+        packet->write_integer("bungienet-user", player_configuration_from_client->bungienet_user, 32);
         packet->write_integer("cheat-flags", player_configuration_from_client->cheat_flags, 1);
         packet->write_integer("ban-flags", player_configuration_from_client->ban_flags, 10);
         packet->write_integer("gamer-region", player_configuration_from_client->gamer_region, 7);
@@ -640,23 +640,23 @@ void player_configuration_client_encode_packet(c_bitstream *packet,
         packet->write_integer("repeated_play_coefficient", player_configuration_from_client->repeated_play_coefficient + 1, 7);
         packet->write_bool("experience_growth_banned", player_configuration_from_client->experience_growth_banned);
     }
-    packet->write_integer("bungienet-user-role", player_configuration_from_client->campaign_difficulty_completed, 4);
+    packet->write_integer("campaign-completion", player_configuration_from_client->campaign_difficulty_completed, 4);
     player_configuration_client_global_stats_encode(packet, &player_configuration_from_client->global_statistics, encoding_type);
     if (encoding_type == _player_configuration_encoding_full)
     {
         packet->write_bool("displayed-stats-valid", player_configuration_from_client->displayed_statistics.valid);
         if (player_configuration_from_client->displayed_statistics.valid)
         {
-            packet->write_integer("displayed-stats-ranked-completed", player_configuration_from_client->displayed_statistics.ranked_completed, 17);
-            packet->write_integer("displayed-stats-unranked-completed", player_configuration_from_client->displayed_statistics.unranked_completed, 17);
-            packet->write_integer("displayed-stats-custom-completed", player_configuration_from_client->displayed_statistics.custom_completed, 17);
-            packet->write_integer("displayed-stats-ranked-won", player_configuration_from_client->displayed_statistics.ranked_won, 17);
-            packet->write_integer("displayed-stats-unranked-won", player_configuration_from_client->displayed_statistics.hopper_experience_base, 17);
-            packet->write_integer("displayed-stats-custom-won", player_configuration_from_client->displayed_statistics.hopper_experience_penalty, 17);
-            packet->write_integer("displayed-stats-ranked-played", player_configuration_from_client->displayed_statistics.ranked_played, 17);
-            packet->write_integer("displayed-stats-unranked-played", player_configuration_from_client->displayed_statistics.unranked_played, 17);
-            packet->write_integer("displayed-stats-first-played", player_configuration_from_client->displayed_statistics.first_played, 32);
-            packet->write_integer("displayed-stats-last-played", player_configuration_from_client->displayed_statistics.last_played, 32);
+            packet->write_integer("displayed-stats-ranked-completed", player_configuration_from_client->displayed_statistics.matchmade_ranked_games_completed, 17);
+            packet->write_integer("displayed-stats-unranked-completed", player_configuration_from_client->displayed_statistics.matchmade_unranked_games_completed, 17);
+            packet->write_integer("displayed-stats-custom-completed", player_configuration_from_client->displayed_statistics.custom_games_completed, 17);
+            packet->write_integer("displayed-stats-ranked-won", player_configuration_from_client->displayed_statistics.matchmade_ranked_games_won, 17);
+            packet->write_integer("hopper-experience-base", player_configuration_from_client->displayed_statistics.hopper_experience_base, 17);
+            packet->write_integer("hopper-experience-penalty", player_configuration_from_client->displayed_statistics.hopper_experience_penalty, 17);
+            packet->write_integer("displayed-stats-ranked-played", player_configuration_from_client->displayed_statistics.matchmade_ranked_games_played, 17);
+            packet->write_integer("displayed-stats-unranked-played", player_configuration_from_client->displayed_statistics.matchmade_unranked_games_played, 17);
+            packet->write_integer("displayed-stats-first-played", player_configuration_from_client->displayed_statistics.first_game_played_date, 32);
+            packet->write_integer("displayed-stats-last-played", player_configuration_from_client->displayed_statistics.last_game_played_date, 32);
         }
         player_configuration_client_hopper_stats_encode(packet, &player_configuration_from_client->hopper_statistics);
     }
@@ -682,7 +682,7 @@ static __forceinline void network_game_definitions_player_configuration_client_e
     packet->write_raw_data("player-xuid", xuid_ptr, 64);
     packet->write_bool("is-silver-or-gold-live", player_configuration_from_client->is_silver_or_gold_live);
     packet->write_bool("is-online-enabled", player_configuration_from_client->is_online_enabled);
-    packet->write_bool("unknown-4a", player_configuration_from_client->is_controler_attached);
+    packet->write_bool("is-controller-attached", player_configuration_from_client->is_controller_attached);
     packet->write_bool("player-last-team-valid", player_configuration_from_client->user_selected_team_index + 1 != 0);
     if (player_configuration_from_client->user_selected_team_index != -1)
     {
@@ -694,10 +694,10 @@ static __forceinline void network_game_definitions_player_configuration_client_e
         packet->write_bool("desires-rematch", player_configuration_from_client->desires_rematch);
         packet->write_integer("hopper-access-flags", player_configuration_from_client->hopper_access_flags, 8);
         packet->write_bool("is-free-live-gold-account", player_configuration_from_client->is_free_live_gold_account);
-        packet->write_bool("has-beta-permissions", player_configuration_from_client->is_user_created_content_allowed);
-        packet->write_bool("unknown-51", player_configuration_from_client->is_friend_created_content_allowed);
+        packet->write_bool("is-user-created-content-allowed", player_configuration_from_client->is_user_created_content_allowed);
+        packet->write_bool("is-friend-created-content-allowed", player_configuration_from_client->is_friend_created_content_allowed);
         packet->write_bool("player-is-griefer", (signed char)player_configuration_from_client->is_griefer > 0);
-        packet->write_integer("unknown-54", player_configuration_from_client->bungienet_user, 32);
+        packet->write_integer("bungienet-user", player_configuration_from_client->bungienet_user, 32);
         packet->write_integer("cheat-flags", player_configuration_from_client->cheat_flags, 1);
         packet->write_integer("ban-flags", player_configuration_from_client->ban_flags, 10);
         packet->write_integer("gamer-region", player_configuration_from_client->gamer_region, 7);
@@ -705,7 +705,7 @@ static __forceinline void network_game_definitions_player_configuration_client_e
         packet->write_integer("repeated_play_coefficient", player_configuration_from_client->repeated_play_coefficient + 1, 7);
         packet->write_bool("experience_growth_banned", player_configuration_from_client->experience_growth_banned);
     }
-    packet->write_integer("bungienet-user-role", player_configuration_from_client->campaign_difficulty_completed, 4);
+    packet->write_integer("campaign-completion", player_configuration_from_client->campaign_difficulty_completed, 4);
     packet->write_bool("global-stats-valid", player_configuration_from_client->global_statistics.valid);
     if (player_configuration_from_client->global_statistics.valid)
     {
@@ -721,16 +721,16 @@ static __forceinline void network_game_definitions_player_configuration_client_e
         packet->write_bool("displayed-stats-valid", player_configuration_from_client->displayed_statistics.valid);
         if (player_configuration_from_client->displayed_statistics.valid)
         {
-            packet->write_integer("displayed-stats-ranked-completed", player_configuration_from_client->displayed_statistics.ranked_completed, 17);
-            packet->write_integer("displayed-stats-unranked-completed", player_configuration_from_client->displayed_statistics.unranked_completed, 17);
-            packet->write_integer("displayed-stats-custom-completed", player_configuration_from_client->displayed_statistics.custom_completed, 17);
-            packet->write_integer("displayed-stats-ranked-won", player_configuration_from_client->displayed_statistics.ranked_won, 17);
-            packet->write_integer("displayed-stats-unranked-won", player_configuration_from_client->displayed_statistics.hopper_experience_base, 17);
-            packet->write_integer("displayed-stats-custom-won", player_configuration_from_client->displayed_statistics.hopper_experience_penalty, 17);
-            packet->write_integer("displayed-stats-ranked-played", player_configuration_from_client->displayed_statistics.ranked_played, 17);
-            packet->write_integer("displayed-stats-unranked-played", player_configuration_from_client->displayed_statistics.unranked_played, 17);
-            packet->write_integer("displayed-stats-first-played", player_configuration_from_client->displayed_statistics.first_played, 32);
-            packet->write_integer("displayed-stats-last-played", player_configuration_from_client->displayed_statistics.last_played, 32);
+            packet->write_integer("displayed-stats-ranked-completed", player_configuration_from_client->displayed_statistics.matchmade_ranked_games_completed, 17);
+            packet->write_integer("displayed-stats-unranked-completed", player_configuration_from_client->displayed_statistics.matchmade_unranked_games_completed, 17);
+            packet->write_integer("displayed-stats-custom-completed", player_configuration_from_client->displayed_statistics.custom_games_completed, 17);
+            packet->write_integer("displayed-stats-ranked-won", player_configuration_from_client->displayed_statistics.matchmade_ranked_games_won, 17);
+            packet->write_integer("hopper-experience-base", player_configuration_from_client->displayed_statistics.hopper_experience_base, 17);
+            packet->write_integer("hopper-experience-penalty", player_configuration_from_client->displayed_statistics.hopper_experience_penalty, 17);
+            packet->write_integer("displayed-stats-ranked-played", player_configuration_from_client->displayed_statistics.matchmade_ranked_games_played, 17);
+            packet->write_integer("displayed-stats-unranked-played", player_configuration_from_client->displayed_statistics.matchmade_unranked_games_played, 17);
+            packet->write_integer("displayed-stats-first-played", player_configuration_from_client->displayed_statistics.first_game_played_date, 32);
+            packet->write_integer("displayed-stats-last-played", player_configuration_from_client->displayed_statistics.last_game_played_date, 32);
         }
         player_configuration_client_hopper_stats_encode(packet, &player_configuration_from_client->hopper_statistics);
     }

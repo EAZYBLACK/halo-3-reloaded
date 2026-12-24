@@ -14,7 +14,7 @@ struct game_options {
 };
 static struct { game_options options; } game;
 static auto game_globals = &game;
-static struct { bool loop_exit_requested; } main_globals;
+static struct { bool exit_game; } main_globals;
 static struct {
     int get_mode() const { return 0; }
     int get_storage_used() const { return 0; }
@@ -104,9 +104,9 @@ int main(int argc, char **argv)
         int applied = i + (i == 4 && !strcmp(test, "skip"));
         n5::observed({i, 1, 3, i, before}, {applied}, i, before);
         n5_frame();
-        if (main_globals.loop_exit_requested) return 0;
+        if (main_globals.exit_game) return 0;
     }
     if (launches != 2) return 1;
     for (int i = 0; i < 45; ++i) n5_menu_tick();
-    return !main_globals.loop_exit_requested;
+    return !main_globals.exit_game;
 }

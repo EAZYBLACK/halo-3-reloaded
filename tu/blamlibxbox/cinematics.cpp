@@ -1497,10 +1497,10 @@ extern "C" void cinematic_update(void)
     }
     if (cinematic_globals->cinematic_fade_out_in_progress) {
         if (game_time_globals->time > cinematic_globals->cinematic_fade_out_stop_time) {
-            volatile unsigned char &secondary_flag = main_globals.secondary_flag;
-            secondary_flag = 0;
-            main_globals.reset_requested = 0;
-            main_globals.map_change_requested = 1;
+            volatile unsigned char &switch_zone_set = main_globals.switch_zone_set;
+            switch_zone_set = 0;
+            main_globals.save_map = 0;
+            main_globals.skip_cinematic = 1;
         }
         gain -= cinematic_get_skip_fade();
     }

@@ -29,7 +29,7 @@ struct {
     int storage_mode = 2, file_handles[1] = {};
     bool slot_valid[1] = {true}, memory_save_valid = true;
 } g_game_state_async_file_state;
-struct { bool reset_map, reset_map_parameter, shutdown_requested; } main_globals;
+struct { bool reset_map, reset_map_random_seed, save_map_and_exit; } main_globals;
 struct {
     bool map_change_pending, map_change_pending_unload;
     int status, map_change_timer;
@@ -144,9 +144,9 @@ void start(Fault problem, bool slot) {
 }
 
 void quit() {
-    main_globals.shutdown_requested = true;
+    main_globals.save_map_and_exit = true;
     main_save_map_and_exit_private();
-    assert(finishes == 1 && !main_globals.shutdown_requested && !main_globals.reset_map && locks == 0);
+    assert(finishes == 1 && !main_globals.save_map_and_exit && !main_globals.reset_map && locks == 0);
 }
 
 int main() {

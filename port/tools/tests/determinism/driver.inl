@@ -29,7 +29,7 @@ extern "C" void n5_error(const char *message)
     port_write_error("[n5] error ");
     port_write_error(message);
     port_write_error("\n");
-    main_globals.loop_exit_requested = 1;
+    main_globals.exit_game = 1;
 }
 
 static void n5_options(game_options *options)
@@ -79,7 +79,7 @@ extern "C" void n5_menu_tick()
     } else if (stage == leaving && menu == 45) {
         port_write_error("[n5] end\n");
         stage = stopped;
-        main_globals.loop_exit_requested = 1;
+        main_globals.exit_game = 1;
     } else if (menu > 240) {
         n5_error("menu transition timed out");
     }
@@ -102,7 +102,7 @@ extern "C" void n5_tick(long mode, const n5::tick *result)
 extern "C" void n5_frame()
 {
     using namespace n5;
-    if (stage == initial || stage == stopped || main_globals.loop_exit_requested) return;
+    if (stage == initial || stage == stopped || main_globals.exit_game) return;
     if (GetTickCount() - last_progress > 30000UL) {
         n5_error("no playback progress");
         return;

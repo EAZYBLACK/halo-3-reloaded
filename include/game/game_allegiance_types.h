@@ -21,13 +21,13 @@ struct game_allegiance
     long last_incident_time;
 };
 
-// relation_bits and enemy_bits hold one bit per (team, other team) pair of the 16 teams.
+// One bit per (team, other team) pair of the 16 teams: whether they are allies, and whether they do not fight each other.
 struct s_game_allegiance_globals
 {
     short count;
     game_allegiance allegiances[16];
-    unsigned long relation_bits[8];
-    unsigned long enemy_bits[8];
+    unsigned long ally_bitvector[8];
+    unsigned long friendly_bitvector[8];
 };
 
 typedef char game_allegiance_size[(sizeof(game_allegiance) == 20) ? 1 : -1];

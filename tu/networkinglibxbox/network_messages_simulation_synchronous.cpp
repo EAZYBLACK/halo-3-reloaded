@@ -265,8 +265,8 @@ void network_message_synchronous_encode_update(c_bitstream *stream, long message
     stream->write_integer("key-flags", message->metadata.flags, 3);
     if ((bool)((message->metadata.flags >> 2) & 1))
     {
-        stream->write_integer("key-a", message->metadata.saved_film_position, 32);
-        stream->write_integer("key-b", message->metadata.saved_film_tick, 32);
+        stream->write_integer("saved-film-position", message->metadata.saved_film_position, 32);
+        stream->write_integer("saved-film-tick", message->metadata.saved_film_tick, 32);
     }
 }
 
@@ -290,8 +290,8 @@ bool network_message_synchronous_decode_update(c_bitstream *stream, long message
             message->metadata.flags = key_flags;
             if ((bool)(((key_flags >> 2) & 0x3fff) & 1))
             {
-                message->metadata.saved_film_position = stream->read_integer("key-a", 32);
-                message->metadata.saved_film_tick = stream->read_integer("key-b", 32);
+                message->metadata.saved_film_position = stream->read_integer("saved-film-position", 32);
+                message->metadata.saved_film_tick = stream->read_integer("saved-film-tick", 32);
             }
             bool ok = true;
             ok = ok && !stream->error_occurred();

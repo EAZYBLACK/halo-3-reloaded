@@ -159,13 +159,13 @@ void network_matchmaking_session_properties_encode(c_bitstream *packet, const s_
         player_index++;
         player++;
     } while (player_index < 16);
-    packet->write_integer("avg-skill", properties->average_skill_level, 6);
-    packet->write_integer("min-skill", properties->maximum_skill_level, 6);
-    packet->write_integer("max-skill", properties->minimum_adjusted_skill_level, 6);
-    packet->write_raw_data("avg-mu", &properties->average_mu, 32);
-    packet->write_integer("avg-rank", properties->average_experience, 4);
+    packet->write_integer("average-skill-level", properties->average_skill_level, 6);
+    packet->write_integer("maximum-skill-level", properties->maximum_skill_level, 6);
+    packet->write_integer("minimum-adjusted-skill-level", properties->minimum_adjusted_skill_level, 6);
+    packet->write_raw_data("average-mu", &properties->average_mu, 32);
+    packet->write_integer("average-experience", properties->average_experience, 4);
     packet->write_integer("party-needed", properties->party_needed_mask, 16);
-    packet->write_integer("party-join", properties->party_can_join_mask, 16);
+    packet->write_integer("party-can-join-mask", properties->party_can_join_mask, 16);
     packet->write_integer("good-host-count", properties->good_host_count, 5);
     packet->write_integer("party-nat-type", properties->most_restrictive_nat_type, 2);
     packet->write_integer("gamer-zone", properties->gamer_zone, 3);
@@ -224,13 +224,13 @@ bool network_matchmaking_session_properties_decode(c_bitstream *packet, s_matchm
             player->party_index = packet->read_integer("player-party-index", 4);
         }
     }
-    properties->average_skill_level = packet->read_integer("avg-skill", 6);
-    properties->maximum_skill_level = packet->read_integer("min-skill", 6);
-    properties->minimum_adjusted_skill_level = packet->read_integer("max-skill", 6);
+    properties->average_skill_level = packet->read_integer("average-skill-level", 6);
+    properties->maximum_skill_level = packet->read_integer("maximum-skill-level", 6);
+    properties->minimum_adjusted_skill_level = packet->read_integer("minimum-adjusted-skill-level", 6);
     logic_matchmaking_desirability_read_raw_data(packet, "avg-mu", &properties->average_mu, 32);
-    properties->average_experience = packet->read_integer("avg-rank", 4);
+    properties->average_experience = packet->read_integer("average-experience", 4);
     properties->party_needed_mask = packet->read_integer("party-needed", 16);
-    properties->party_can_join_mask = packet->read_integer("party-join", 16);
+    properties->party_can_join_mask = packet->read_integer("party-can-join-mask", 16);
     properties->good_host_count = packet->read_integer("good-host-count", 5);
     properties->most_restrictive_nat_type = packet->read_integer("party-nat-type", 2);
     properties->gamer_zone = packet->read_integer("gamer-zone", 3);

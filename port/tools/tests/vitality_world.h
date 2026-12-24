@@ -250,7 +250,7 @@ struct jug_settings {
 } jug_variant, *g_juggernaut_variant = &jug_variant;
 struct infected_teams { unsigned zombie_teams; } infected;
 auto infection_globals() { return &infected; }
-struct relations { unsigned enemy_bits[8], relation_bits[8]; } allegiance;
+struct relations { unsigned friendly_bitvector[8], ally_bitvector[8]; } allegiance;
 auto tls_game_allegiance_globals() { return &allegiance; }
 void unit_damage_aftermath_apply(long target,const s_damage_aftermath_result_data *data) {
     ++seen.unit_requests;

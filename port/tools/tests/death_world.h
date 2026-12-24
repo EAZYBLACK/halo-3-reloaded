@@ -74,7 +74,7 @@ long game_seconds_to_ticks_round(float f) { return long(f*hz+.5f); }
 float game_ticks_to_seconds(float t) { return t/hz; }
 struct Game { struct { int game_mode,determinism_version; int game_simulation; } options;
     union { int game_finished,game_finished_state; }; } game;
-struct Allegiance { unsigned long enemy_bits[8]; } allegiance;
+struct Allegiance { unsigned long friendly_bitvector[8]; } allegiance;
 struct Mapping { int player_input_user_mapping[8]; } mapping;
 struct Observations {
     long killer,source,victim,info,inserted,grief,update_player,update_mask;

@@ -818,9 +818,9 @@ void c_simulation_projectile_effect_event_definition::event_payload_encode(long 
   {
     packet->write_integer("material-index", event_data->material_index + 1, 8);
     packet->write_unit_vector("material-normal", &event_data->material_normal);
-    packet->write_bool("has-material-effect", event_data->location_valid);
+    packet->write_bool("location-valid", event_data->location_valid);
     if (event_data->location_valid)
-      packet->write_integer("material-effect-index", event_data->cluster_index, 8);
+      packet->write_integer("cluster-index", event_data->cluster_index, 8);
   }
 }
 
@@ -835,9 +835,9 @@ bool c_simulation_projectile_effect_event_definition::event_payload_decode(long 
     {
         event_data->material_index = packet->read_integer("material-index", 8) - 1;
         packet->read_unit_vector("material-normal", &event_data->material_normal);
-        event_data->location_valid = packet->read_bool("has-material-effect");
+        event_data->location_valid = packet->read_bool("location-valid");
         if (event_data->location_valid)
-            event_data->cluster_index = packet->read_integer("material-effect-index", 8);
+            event_data->cluster_index = packet->read_integer("cluster-index", 8);
     }
     else
     {
@@ -940,7 +940,7 @@ void c_simulation_projectile_impact_effect_event_definition::event_payload_encod
     simulation_write_quantized_position(packet, &event_data->collision_point, 12, true, 0);
     packet->write_unit_vector("collision-plane-normal", &event_data->normal);
     packet->write_integer("material-index", event_data->material_index + 1, 8);
-    packet->write_bool("flag", event_data->generated_from_impact);
+    packet->write_bool("generated-from-impact", event_data->generated_from_impact);
 }
 
 // 0x437240
@@ -961,7 +961,7 @@ bool c_simulation_projectile_impact_effect_event_definition::event_payload_decod
     ::simulation_read_quantized_position(packet, &event_data->collision_point, 12, 0);
     packet->read_unit_vector("collision-plane-normal", &event_data->normal);
     event_data->material_index = packet->read_integer("material-index", 8) - 1;
-    event_data->generated_from_impact = packet->read_bool("flag");
+    event_data->generated_from_impact = packet->read_bool("generated-from-impact");
     return true;
 }
 
@@ -1029,7 +1029,7 @@ void c_simulation_projectile_object_impact_effect_event_definition::event_payloa
     packet->write_integer("material-index", event_data->material_index + 1, 8);
     packet->write_integer("collision_node_index", event_data->node_index, 8);
     packet->write_bool("detonation-timer-started", event_data->detonation_timer_started);
-    packet->write_bool("flag", event_data->generated_from_impact);
+    packet->write_bool("generated-from-impact", event_data->generated_from_impact);
 }
 
 // 0x4375f0
@@ -1053,7 +1053,7 @@ bool c_simulation_projectile_object_impact_effect_event_definition::event_payloa
     event_data->material_index = packet->read_integer("material-index", 8) - 1;
     event_data->node_index = packet->read_integer("collision_node_index", 8);
     event_data->detonation_timer_started = packet->read_bool("detonation-timer-started");
-    event_data->generated_from_impact = packet->read_bool("flag");
+    event_data->generated_from_impact = packet->read_bool("generated-from-impact");
     return true;
 }
 

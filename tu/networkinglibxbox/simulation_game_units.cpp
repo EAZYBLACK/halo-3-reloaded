@@ -872,7 +872,7 @@ bool c_simulation_unit_grenade_initiate_event_definition::event_payload_decode(l
     if (event_data->throw_type >= 0 && event_data->throw_type < 2) {
         switch (event_data->throw_type) {
         case 0: event_data->grenade_definition_index = packet->read_integer("grenade-type", 2); break;
-        case 1: event_data->grenade_definition_index = simulation_read_definition_index("unit-throw-definition-index", packet); break;
+        case 1: event_data->grenade_definition_index = simulation_read_definition_index("grenade-definition-index", packet); break;
         }
         if (event_data->throw_type == 0)
             result = event_data->grenade_definition_index >= 0 && event_data->grenade_definition_index < 4;
@@ -1585,7 +1585,7 @@ void c_simulation_unit_melee_clang_event_definition::event_payload_encode(long p
 bool c_simulation_unit_melee_clang_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize)
 {
     s_simulation_unit_melee_clang_event_data *event_data = (s_simulation_unit_melee_clang_event_data *)payload;
-    event_data->definition_index = simulation_read_definition_index("clang-effect-index", packet);
+    event_data->definition_index = simulation_read_definition_index("definition-index", packet);
     ::simulation_read_quantized_position(packet, &event_data->position, 12, 0);
     long direction = packet->read_integer("direction", 19);
     bitstream_decode_unit_vector(direction, &event_data->forward);
@@ -1705,14 +1705,14 @@ bool c_simulation_unit_entity_definition::entity_update_encode(bool initial_upda
                     const s_simulation_unit_weapon_state *weapon = &state->weapons[weapon_index];
                     simulation_write_definition_index("weapon-definition-index", packet, weapon->weapon_definition_index);
                     packet->write_integer("multiplayer-weapon-identifier", weapon->multiplayer_weapon_identifier + 1, 4);
-                    packet->write_integer("rounds-loaded", weapon->simulation_weapon_identifier, 12);
+                    packet->write_integer("simulation-weapon-identifier", weapon->simulation_weapon_identifier, 12);
                     simulation_game_units_weapon_set_encode(packet, &state->desired_weapon_set);
                 }
                 helper.finish_component();
                 if (helper.write_component_header(22 + weapon_index, "weapon-state-exists")) {
                     const s_simulation_unit_weapon_state *weapon = &state->weapons[weapon_index];
-                    packet->write_integer("rounds-inventory", weapon->rounds_loaded, 8);
-                    packet->write_integer("rounds-total", weapon->rounds_inventory, 11);
+                    packet->write_integer("rounds-loaded", weapon->rounds_loaded, 8);
+                    packet->write_integer("rounds-inventory", weapon->rounds_inventory, 11);
                     simulation_game_units_write_quantized_real(packet, "age", weapon->age, k_simulation_game_units_quantize_minimum,
                         k_simulation_game_units_quantize_maximum, 7, true, false);
                 }
@@ -1735,8 +1735,8 @@ bool c_simulation_unit_entity_definition::entity_update_encode(bool initial_upda
                 simulation_write_definition_index("equipment-definition-index", packet, state->equipment_definition_index);
             helper.finish_component();
             if (helper.write_component_header(29, "hud-info-exists")) {
-                packet->write_bool("hud-info-a", state->tracked_target);
-                packet->write_bool("hud-info-b", state->locked_target);
+                packet->write_bool("tracked-target", state->tracked_target);
+                packet->write_bool("locked-target", state->locked_target);
             }
             helper.finish_component();
             if (helper.write_component_header(30, "map-editor-flags-exist"))
@@ -1834,7 +1834,7 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
         if (packet->read_bool("weapon-type-exists")) {
             weapon->weapon_definition_index = simulation_read_definition_index("weapon-definition-index", packet);
             weapon->multiplayer_weapon_identifier = (short)(packet->read_integer("multiplayer-weapon-identifier", 4) - 1);
-            weapon->simulation_weapon_identifier = (short)packet->read_integer("rounds-loaded", 12);
+            weapon->simulation_weapon_identifier = (short)packet->read_integer("simulation-weapon-identifier", 12);
             *update_mask |= 1 << (18 + weapon_index);
             bool weapon_valid = valid && (weapon->weapon_definition_index == -1 || weapon->weapon_definition_index != -1);
             valid = weapon_valid &
@@ -1848,8 +1848,8 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
                 valid = false;
         }
         if (packet->read_bool("weapon-state-exists")) {
-            weapon->rounds_loaded = (short)packet->read_integer("rounds-inventory", 8);
-            weapon->rounds_inventory = (short)packet->read_integer("rounds-total", 11);
+            weapon->rounds_loaded = (short)packet->read_integer("rounds-loaded", 8);
+            weapon->rounds_inventory = (short)packet->read_integer("rounds-inventory", 11);
             weapon->age = dequantize_real(packet->read_integer("age", 7), k_simulation_game_units_quantize_minimum,
                 k_simulation_game_units_quantize_maximum, 7, true);
             *update_mask |= 1 << (22 + weapon_index);
@@ -1869,7 +1869,7 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
             k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true);
         state->active_camo_regrowth = dequantize_real(packet->read_integer("active-camo-regrowth", 6),
             k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true);
-        state->active_camouflage_regrowth_rate = dequantize_real(packet->read_integer("active-camo-level", 6), k_simulation_game_units_quantize_minimum,
+        state->active_camouflage_regrowth_rate = dequantize_real(packet->read_integer("active-camouflage-regrowth-rate", 6), k_simulation_game_units_quantize_minimum,
             k_simulation_game_units_quantize_maximum, 6, true);
         *update_mask |= 1 << 27;
     }
@@ -1878,8 +1878,8 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
         *update_mask |= 1 << 28;
     }
     if (packet->read_bool("hud-info-exists")) {
-        state->tracked_target = packet->read_bool("hud-info-a");
-        state->locked_target = packet->read_bool("hud-info-b");
+        state->tracked_target = packet->read_bool("tracked-target");
+        state->locked_target = packet->read_bool("locked-target");
         *update_mask |= 1 << 29;
     }
     if (packet->read_bool("map-editor-flags-exist")) {
@@ -1989,7 +1989,7 @@ bool c_simulation_unit_grenade_release_event_definition::event_payload_decode(lo
     if (event_data->throw_type >= 0 && event_data->throw_type < 2) {
         switch (event_data->throw_type) {
         case 0: event_data->grenade_type = packet->read_integer("grenade-type", 2); break;
-        case 1: event_data->grenade_type = simulation_read_definition_index("unit-throw-definition-index", packet); break;
+        case 1: event_data->grenade_type = simulation_read_definition_index("grenade-type", packet); break;
         }
         ::simulation_read_quantized_position(packet, &event_data->aiming_origin, 16, 0);
         long aiming_quantization = (long)packet->read_integer("aiming-vector", 19);

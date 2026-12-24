@@ -2273,7 +2273,7 @@ void network_session_check_properties(c_network_session *session)
   }
   long state = session->m_local_state;
   bool membership_locked = state == 8 || state == 7 || state == 9;
-  if (membership_locked || (long)main_globals.recursion_count)
+  if (membership_locked || (long)main_globals.main_loop_pregame_entered)
     unlocked = false;
   if (unlocked) {
     s_session_membership *parameters = network_session_interface_parameters(session);

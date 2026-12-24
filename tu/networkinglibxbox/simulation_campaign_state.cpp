@@ -74,7 +74,7 @@ enum
     _command_checkpoint,
     _command_line,                         // a unit, the sound it says, its playback label, its volume
     _command_cutscene_skip,                // the screen fades; the checkpoint after the cutscene follows
-    _command_allegiance,                   // who is whose ally (relation_bits) or enemy (enemy_bits): which, 8 words
+    _command_allegiance,                   // who is whose ally (ally_bitvector) or friend (friendly_bitvector): which, 8 words
 };
 
 enum
@@ -662,7 +662,7 @@ void record_allegiances()
     const s_game_allegiance_globals *globals = campaign_state_is_host() ? tls_game_allegiance_globals() : 0;
     if (!globals)
         return;
-    const unsigned long *now[2] = { globals->relation_bits, globals->enemy_bits };
+    const unsigned long *now[2] = { globals->ally_bitvector, globals->friendly_bitvector };
     for (long table = 0; table < 2; ++table) {
         if (g_campaign_state.allegiance_sent &&
             !memcmp(g_campaign_state.allegiances[table], now[table], sizeof(g_campaign_state.allegiances[table])))
@@ -1524,7 +1524,7 @@ void simulation_campaign_state_apply()
             break;
         case _command_allegiance:
             if (entry.count == 1 + k_allegiance_words && (unsigned long)entry.arguments[0] < 2)
-                memcpy(entry.arguments[0] ? tls_game_allegiance_globals()->enemy_bits : tls_game_allegiance_globals()->relation_bits,
+                memcpy(entry.arguments[0] ? tls_game_allegiance_globals()->friendly_bitvector : tls_game_allegiance_globals()->ally_bitvector,
                     &entry.arguments[1], k_allegiance_words * sizeof(long));
             else
                 result = _refused;

@@ -156,7 +156,7 @@ bool user_interface_session_get_player_profile_summary(e_controller_index contro
             o->global_rank = player_data->host.global_rank;
             o->global_grade = player_data->host.global_grade;
             o->highest_skill = player_data->client.global_statistics.highest_skill;
-            o->games_completed = player_data->client.displayed_statistics.unranked_completed + player_data->client.displayed_statistics.ranked_completed;
+            o->games_completed = player_data->client.displayed_statistics.matchmade_unranked_games_completed + player_data->client.displayed_statistics.matchmade_ranked_games_completed;
             o->experience_base = player_data->client.global_statistics.experience_base;
           }
           result = true;

@@ -440,7 +440,7 @@ static __forceinline bool ai_player_team_is_hostile(e_game_team team_a, e_game_t
     else if (team_a != -1 && team_b != -1 && mode == 1 && (unsigned long)team_a <= 15 && (unsigned long)team_b <= 15)
     {
         long bit = (long)team_a * 16 + (long)team_b;
-        result = (tls_game_allegiance_globals()->enemy_bits[bit >> 5] & (1 << (bit & 31))) == 0;
+        result = (tls_game_allegiance_globals()->friendly_bitvector[bit >> 5] & (1 << (bit & 31))) == 0;
     }
     return result;
 }

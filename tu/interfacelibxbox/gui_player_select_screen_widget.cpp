@@ -990,7 +990,7 @@ bool parse_xml_target_player_ranked_games(void *context, wchar_t *out, long size
     c_static_wchar_string<256> string;
     long count = 0;
     if (configuration && configuration->client.displayed_statistics.valid)
-        count = configuration->client.displayed_statistics.ranked_completed;
+        count = configuration->client.displayed_statistics.matchmade_ranked_games_completed;
     string.print(L"%d", count);
     string.copy_to(out, (unsigned long)size);
     return true;
@@ -1004,7 +1004,7 @@ bool parse_xml_target_player_social_games(void *context, wchar_t *out, long size
     c_static_wchar_string<256> string;
     long count = 0;
     if (configuration && configuration->client.displayed_statistics.valid)
-        count = configuration->client.displayed_statistics.unranked_completed;
+        count = configuration->client.displayed_statistics.matchmade_unranked_games_completed;
     string.print(L"%d", count);
     string.copy_to(out, size);
     return true;
@@ -1018,7 +1018,7 @@ bool parse_xml_target_player_custom_games(void *context, wchar_t *out, long size
     c_static_wchar_string<256> string;
     long count = 0;
     if (configuration && configuration->client.displayed_statistics.valid)
-        count = configuration->client.displayed_statistics.custom_completed;
+        count = configuration->client.displayed_statistics.custom_games_completed;
     string.print(L"%d", count);
     string.copy_to(out, size);
     return true;

@@ -65,7 +65,7 @@ static struct { s_event events[7]; } g_synch_globals;
 struct s_flags { long value; long peek() const { return value; } void bitwise_and(long v) { value &= v; }
                  long set_if_equal(long, long) { return 0; } };
 static s_flags g_single_thread_request_flags, g_render_thread_enabled = {1};
-static struct { long loop_exit_requested; unsigned long last_idle_tick; } main_globals;
+static struct { long exit_game; unsigned long main_loop_pregame_last_time; } main_globals;
 static struct { long status; } main_game_globals;
 static bool disable_main_loop_throttle;
 static struct { long time; } game_time_globals;
@@ -124,7 +124,7 @@ static void main_loop_body()
         advance(hitch_every && updates % hitch_every == 0 ? hitch : work);
         ready_poll = poll; pending = true;
     }
-    if (now >= stop_at) main_globals.loop_exit_requested = 1;
+    if (now >= stop_at) main_globals.exit_game = 1;
 }
 """ + throttled + wait + update + loop + r"""
 struct result { double fps, p50, p99, drawn, draws, lost; };
@@ -140,7 +140,7 @@ static void start(unsigned long cap)
 static result run(double seconds)
 {
     ages.clear(); drawn_ages.clear(); update_starts.clear(); elapsed_total = 0;
-    main_globals.loop_exit_requested = 0;
+    main_globals.exit_game = 0;
     const i64 begin = now, count = updates; stop_at = now + (i64)(seconds * 1e6);
     main_loop();
     const double took = (now - begin) / 1e6;

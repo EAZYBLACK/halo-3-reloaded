@@ -729,9 +729,9 @@ void c_simulation_weapon_reload_event_definition::write_description_to_string(c_
 void c_simulation_weapon_reload_event_definition::event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool quantize)
 {
     s_simulation_weapon_reload_event_data const *data = (s_simulation_weapon_reload_event_data const *)payload;
-    packet->write_bool("reload-primary", data->interrupt);
-    packet->write_bool("reload-secondary", data->reload_primary);
-    packet->write_bool("reload-tertiary", data->reload_secondary);
+    packet->write_bool("interrupt", data->interrupt);
+    packet->write_bool("reload-primary", data->reload_primary);
+    packet->write_bool("reload-secondary", data->reload_secondary);
 }
 
 // 0x439430
@@ -739,9 +739,9 @@ void c_simulation_weapon_reload_event_definition::event_payload_encode(long payl
 bool c_simulation_weapon_reload_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize)
 {
     s_simulation_weapon_reload_event_data *data = (s_simulation_weapon_reload_event_data *)payload;
-    data->interrupt = packet->read_bool("reload-primary");
-    data->reload_primary = packet->read_bool("reload-secondary");
-    data->reload_secondary = packet->read_bool("reload-tertiary");
+    data->interrupt = packet->read_bool("interrupt");
+    data->reload_primary = packet->read_bool("reload-primary");
+    data->reload_secondary = packet->read_bool("reload-secondary");
     return true;
 }
 

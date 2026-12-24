@@ -529,7 +529,7 @@ static const e_leaderboard_statistic k_custom_statistics[] = {
 
 struct s_queried_player_statistics {
  s_queried_player_global_statistics global;
- s_player_displayed_statistics displayed;
+ s_queried_player_displayed_statistics displayed;
  s_queried_player_hopper_statistics hopper;
 };
 typedef char leaderboard_queried_statistics_size[(sizeof(s_queried_player_statistics) == 0x58) ? 1 : -1];
@@ -694,11 +694,11 @@ void network_leaderboard_build_leaderboard_game_results_from_game_results(const 
  }
  if(out->matchmade) {
   out->ranked=game->hopper_ranked;
-  out->draw_probability=game->hopper_mode;
-  out->beta=game->hopper_primary;
-  out->tau=game->hopper_secondary;
-  out->experience_base_increment=game->hopper_score;
-  out->experience_penalty_decrement=game->hopper_map;
+  out->draw_probability=game->trueskill_draw_probability;
+  out->beta=game->trueskill_beta_performance_variation;
+  out->tau=game->trueskill_tau_dynamics_factor;
+  out->experience_base_increment=game->experience_base_increment;
+  out->experience_penalty_decrement=game->experience_penalty_decrement;
  }
 }
 
@@ -975,17 +975,17 @@ void network_leaderboard_build_user_stats(long user_index,s_queried_player_stati
  statistics->global.experience_penalty=network_leaderboard_pin(user->statistics[_leaderboard_statistic_experience_penalty].data.value.integer,-0x1ffff,0x1ffff);
  statistics->global.highest_skill=network_leaderboard_pin(user->statistics[_leaderboard_statistic_highest_skill].data.value.integer,1,50);
  if (user->highest_skill_valid==1) statistics->global.highest_skill=NETWORK_LEADERBOARD_MAX(statistics->global.highest_skill,user->highest_skill);
- statistics->displayed.ranked_played=network_leaderboard_pin(user->statistics[_leaderboard_statistic_ranked_games_played].data.value.integer,0,0x1ffff);
- statistics->displayed.ranked_completed=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_matchmade_ranked_games_completed].data.value.integer,0,0x1ffff);
- statistics->displayed.ranked_won=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_matchmade_ranked_games_won].data.value.integer,0,0x1ffff);
- statistics->displayed.unranked_played=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_matchmade_unranked_games_played].data.value.integer,0,0x1ffff);
- statistics->displayed.unranked_completed=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_matchmade_unranked_games_completed].data.value.integer,0,0x1ffff);
- if (user->statistics[_leaderboard_statistic_first_game_played_date].valid) statistics->displayed.first_played=user->statistics[_leaderboard_statistic_first_game_played_date].data.value.integer;
- else statistics->displayed.first_played=(long)_time64(0);
- if (user->statistics[_leaderboard_statistic_last_game_played_date].valid) statistics->displayed.last_played=user->statistics[_leaderboard_statistic_last_game_played_date].data.value.integer;
- else statistics->displayed.last_played=(long)_time64(0);
- statistics->displayed.custom_completed=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_custom_games_completed].data.value.integer,0,0x1ffff);
- // TU2 (12070): unranked_won and custom_won no longer carry TU0's values; they carry the playlist's experience base
+ statistics->displayed.matchmade_ranked_games_played=network_leaderboard_pin(user->statistics[_leaderboard_statistic_ranked_games_played].data.value.integer,0,0x1ffff);
+ statistics->displayed.matchmade_ranked_games_completed=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_matchmade_ranked_games_completed].data.value.integer,0,0x1ffff);
+ statistics->displayed.matchmade_ranked_games_won=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_matchmade_ranked_games_won].data.value.integer,0,0x1ffff);
+ statistics->displayed.matchmade_unranked_games_played=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_matchmade_unranked_games_played].data.value.integer,0,0x1ffff);
+ statistics->displayed.matchmade_unranked_games_completed=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_matchmade_unranked_games_completed].data.value.integer,0,0x1ffff);
+ if (user->statistics[_leaderboard_statistic_first_game_played_date].valid) statistics->displayed.first_game_played_date=user->statistics[_leaderboard_statistic_first_game_played_date].data.value.integer;
+ else statistics->displayed.first_game_played_date=(long)_time64(0);
+ if (user->statistics[_leaderboard_statistic_last_game_played_date].valid) statistics->displayed.last_game_played_date=user->statistics[_leaderboard_statistic_last_game_played_date].data.value.integer;
+ else statistics->displayed.last_game_played_date=(long)_time64(0);
+ statistics->displayed.custom_games_completed=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_custom_games_completed].data.value.integer,0,0x1ffff);
+ // TU2 (12070): two of the fields no longer carry TU0's values; they carry the playlist's experience base
  // and penalty (0 without a playlist). TU2-STAGE3: the UI that reads these fields changed with it.
  if (statistics->hopper.valid && user->statistics[_leaderboard_statistic_hopper_experience_base].valid
      && user->statistics[_leaderboard_statistic_hopper_experience_penalty].valid) {
@@ -1146,8 +1146,8 @@ void network_leaderboard_build_property_from_statistic_and_results(e_leaderboard
  case _leaderboard_statistic_experience_base:
   if (player->completed && player->won && !player->stats.experience_growth_banned
       && !(player->stats.ban_flags & (1<<9))) property->value.nData=game->experience_base_increment;
-  if (player->completed && player->stats.displayed_statistics.ranked_completed == 0
-      && player->stats.displayed_statistics.unranked_completed == 0 && player->stats.global_statistics.experience_base == 0
+  if (player->completed && player->stats.displayed_statistics.matchmade_ranked_games_completed == 0
+      && player->stats.displayed_statistics.matchmade_unranked_games_completed == 0 && player->stats.global_statistics.experience_base == 0
       && player->stats.global_statistics.experience_penalty == 0)
       property->value.nData = property->value.nData < 1 ? 1 : property->value.nData;
   break;

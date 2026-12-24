@@ -1291,7 +1291,7 @@ extern "C" unsigned char rasterizer_render_screenshot(rasterizer_dx9_dynamic_geo
         parameters->active = true;
     }
     __lwsync();
-    if (!main_globals.secondary_flag && g_rasterizer_tiling_globals.screenshot_delay == 0
+    if (!main_globals.switch_zone_set && g_rasterizer_tiling_globals.screenshot_delay == 0
         && g_rasterizer_tiling_globals.screenshot_active && !g_rasterizer_tiling_globals.disabled)
     {
         parameters->active = false;

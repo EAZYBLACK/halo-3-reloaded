@@ -1376,9 +1376,9 @@ void saved_game_files_encode_metadata(const s_saved_game_item_metadata_packed *m
     stream->write_integer("length_seconds", metadata->length_seconds, 32);
     stream->write_integer("campaign_id", metadata->campaign_id, 32);
     stream->write_integer("map_id", metadata->map_id, 32);
-    stream->write_integer("game_engine_type", metadata->game_engine_index, 4);
+    stream->write_integer("game_engine_index", metadata->game_engine_index, 4);
     stream->write_integer("campaign_difficulty", metadata->campaign_difficulty + 1, 3);
-    stream->write_integer("campaign_insertion_point", metadata->hopper_id, 16);
+    stream->write_integer("hopper_id", metadata->hopper_id, 16);
     stream->write_value_internal(metadata->game_id, 64);
 }
 
@@ -1398,9 +1398,9 @@ void saved_game_files_decode_metadata(s_saved_game_item_metadata_packed *metadat
     metadata->length_seconds = stream->read_integer("length_seconds", 32);
     metadata->campaign_id = stream->read_integer("campaign_id", 32);
     metadata->map_id = stream->read_integer("map_id", 32);
-    metadata->game_engine_index = (e_game_engine_type)stream->read_integer("game_engine_type", 4);
+    metadata->game_engine_index = (e_game_engine_type)stream->read_integer("game_engine_index", 4);
     metadata->campaign_difficulty = stream->read_integer("campaign_difficulty", 3) - 1;
-    metadata->hopper_id = static_cast<unsigned short>(stream->read_integer("campaign_insertion_point", 16));
+    metadata->hopper_id = static_cast<unsigned short>(stream->read_integer("hopper_id", 16));
     metadata->game_id = bitstream_read_window_bits(stream, 64);
 }
 

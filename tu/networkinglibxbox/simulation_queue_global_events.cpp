@@ -113,17 +113,17 @@ extern "C" void simulation_queue_game_global_event_apply(const s_simulation_queu
             game_won();
             break;
         case 3:
-            main_globals.revert_requested = true;
+            main_globals.revert_map = true;
             break;
         case 4:
-            main_globals.save_requested = true;
-            main_globals.reset_map_parameter = false;
+            main_globals.reset_map = true;
+            main_globals.reset_map_random_seed = false;
             break;
         case 5:
             if (!simulation_globals_get()->performed_main_save_and_exit_campaign_immediately_this_map)
             {
                 simulation_globals_get()->performed_main_save_and_exit_campaign_immediately_this_map = true;
-                main_globals.shutdown_requested = true;
+                main_globals.save_map_and_exit = true;
             }
             break;
         case 6:
@@ -160,7 +160,7 @@ void simulation_queue_game_global_event_apply_from_host(long event_type)
         if (!simulation_globals_get()->performed_main_save_and_exit_campaign_immediately_this_map)
         {
             simulation_globals_get()->performed_main_save_and_exit_campaign_immediately_this_map = true;
-            main_globals.shutdown_requested = true;
+            main_globals.save_map_and_exit = true;
         }
         break;
     }
@@ -435,7 +435,7 @@ extern "C" void simulation_queue_editor_action_insert(game_engine_sandbox_editor
         case 4:
         {
             packet.write_integer("owner-index", action->map_variant_index, 32);
-            packet.write_quantized_real("editing-progress", action->throw_force, 0.0f, 1.0f, 8, false, false);
+            packet.write_quantized_real("throw-force", action->throw_force, 0.0f, 1.0f, 8, false, false);
             break;
         }
         case 2:

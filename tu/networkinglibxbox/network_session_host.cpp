@@ -164,7 +164,7 @@ bool port_bots_follow_host_change(const void *network_session);
 
 // @address 0x43cbf8 ?find_good_peer_to_be_host@c_network_session@@QAA?AUs_network_session_find_host@@W4e_bandwidth_configuration_host_preference@@_N11JJJ1@Z
 s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandwidth_configuration_host_preference host_preference,
-    bool prefer_current_host, bool exclude_current_host, bool unused_flag, long maximum_peer_count, long excluded_peer_mask,
+    bool speculative, bool host_leaving, bool unused_flag, long maximum_peer_count, long excluded_peer_mask,
     long ignored_connectivity_mask, bool unused_flag2)
 {
     const c_network_session_membership *membership = get_session_membership();
@@ -176,7 +176,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
     long valid_peer_mask = membership->get_peer_valid_mask();
     if (maximum_peer_count == NONE)
         maximum_peer_count = membership->get_peer_count();
-    if (exclude_current_host && TEST_BIT(valid_peer_mask, membership->host_peer_index()))
+    if (host_leaving && TEST_BIT(valid_peer_mask, membership->host_peer_index()))
     {
         valid_peer_mask &= ~FLAG(membership->host_peer_index());
         maximum_peer_count--;
@@ -209,7 +209,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
 #if !defined(_XBOX) || defined(__clang__)
     // A matchmaking group with bots, choosing its host: hosting is only offered to a game that keeps the bots when
     // it takes over (an older version drops them). When the host is leaving there is no such choice.
-    bool bots_need_keeper = !exclude_current_host && port_bots_follow_host_change(this);
+    bool bots_need_keeper = !host_leaving && port_bots_follow_host_change(this);
 #endif
     for (long peer_index = membership->get_first_peer(); peer_index != NONE; peer_index = membership->get_next_peer(peer_index))
     {
@@ -228,7 +228,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
             continue;
         if (!network_session_host_peer_connection_ready(membership, peer_index))
             continue;
-        if (prefer_current_host && !peer_properties->peer_upstream_estimate_is_reliable && peer_index != membership->host_peer_index())
+        if (speculative && !peer_properties->peer_upstream_estimate_is_reliable && peer_index != membership->host_peer_index())
             continue;
         long player_index = 0;
         do
@@ -427,7 +427,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
 #if !defined(_XBOX) || defined(__clang__)
     // Only break a genuine tie in a voluntary campaign handoff. Preserve the
     // connectivity/capacity checks below and never bring an excluded peer back.
-    if (best_score && best_score_count > 1 && !prefer_current_host && !exclude_current_host &&
+    if (best_score && best_score_count > 1 && !speculative && !host_leaving &&
         is_host() && port_config_campaign_leader()) {
         const e_gui_game_mode *mode = get_session_parameters()->m_parameters.ui_game_mode.get();
         long leader = membership->leader_peer_index();
@@ -438,7 +438,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
         }
     }
 #endif
-    if (prefer_current_host && host_peer_index != membership->host_peer_index() && host_peer_index != NONE)
+    if (speculative && host_peer_index != membership->host_peer_index() && host_peer_index != NONE)
     {
         long current_host_peer_index = membership->host_peer_index();
         if (host_preference == _host_preference_lobby)
@@ -506,7 +506,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
             char line[384];
             csnzprintf(line, sizeof(line),
                 "net-host: pref=%d prefer_cur=%d cur=%ld local=%ld chosen=%ld second=%ld all_conn=%d host_full=%d max_peers=%ld\n",
-                (int)host_preference, prefer_current_host ? 1 : 0, membership->host_peer_index(),
+                (int)host_preference, speculative ? 1 : 0, membership->host_peer_index(),
                 membership->local_peer_index(), host_peer_index, second_host_peer_index,
                 all_peers_connected ? 1 : 0, host_fully_connected ? 1 : 0, maximum_peer_count);
             line[sizeof(line) - 1] = 0;

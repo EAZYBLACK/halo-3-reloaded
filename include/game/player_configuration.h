@@ -88,20 +88,20 @@ struct s_calculated_player_statistics {
     long skill_update_weight;
 };
 
-struct s_player_displayed_statistics {
+struct s_queried_player_displayed_statistics {
     bool valid;
-    long ranked_played;
-    long ranked_completed;
-    long ranked_won;
-    long unranked_played;
-    long unranked_completed;
+    long matchmade_ranked_games_played;
+    long matchmade_ranked_games_completed;
+    long matchmade_ranked_games_won;
+    long matchmade_unranked_games_played;
+    long matchmade_unranked_games_completed;
     long hopper_experience_base;
-    long custom_completed;
+    long custom_games_completed;
     long hopper_experience_penalty;
-    long first_played;
-    long last_played;
+    long first_game_played_date;
+    long last_game_played_date;
 };
-typedef char player_types_size_displayed_statistics[(sizeof(s_player_displayed_statistics) == 0x2c) ? 1 : -1];
+typedef char player_types_size_displayed_statistics[(sizeof(s_queried_player_displayed_statistics) == 0x2c) ? 1 : -1];
 typedef char player_types_size_global_statistics[(sizeof(s_queried_player_global_statistics) == 0x10) ? 1 : -1];
 typedef char player_types_size_hopper_statistics[(sizeof(s_queried_player_hopper_statistics) == 0x1c) ? 1 : -1];
 typedef char player_types_size_calculated_statistics[(sizeof(s_calculated_player_statistics) == 0x20) ? 1 : -1];
@@ -120,7 +120,7 @@ struct s_player_configuration_from_client {
             unsigned __int64 xuid;
             bool is_silver_or_gold_live;
             bool is_online_enabled;
-            bool is_controler_attached;
+            bool is_controller_attached;
             signed char user_selected_team_index;
             bool desires_veto;
             bool desires_rematch;
@@ -138,7 +138,7 @@ struct s_player_configuration_from_client {
             long repeated_play_coefficient;
             bool experience_growth_banned;
             s_queried_player_global_statistics global_statistics;
-            s_player_displayed_statistics displayed_statistics;
+            s_queried_player_displayed_statistics displayed_statistics;
             s_queried_player_hopper_statistics hopper_statistics;
         };
     };

@@ -1278,7 +1278,7 @@ short ai_find_line_of_fire_friend_pills(long object_index, short maximum_count, 
             check_friendly = false;
         else if (team != -1 && team <= 15u) {
             long bit = (team << 4) + 1;
-            check_friendly = (g_game_allegiance_globals->enemy_bits[bit >> 5] & (1 << (bit & 31))) == 0;
+            check_friendly = (g_game_allegiance_globals->friendly_bitvector[bit >> 5] & (1 << (bit & 31))) == 0;
         }
         if (check_friendly)
             return count;

@@ -171,7 +171,7 @@ void c_life_cycle_state_handler_in_game::update()
                             if (::simulation_in_progress() && !solo)
                                 simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_type_save_and_quit);
                             else
-                                main_globals.shutdown_requested = 1;
+                                main_globals.save_map_and_exit = 1;
                             network_session_request_parameter_set_value(&params->m_parameters.matchmaking_messaging, 4);
                             m_time_of_handled_campaign_quit = life_cycle_in_game_network_time_get();
                             handled = true;
@@ -252,7 +252,7 @@ void c_life_cycle_state_handler_in_game::update()
     }
     if (host_end) {
         if (game_is_in_progress() && tls_game_globals()->options.game_mode == 1)
-            main_globals.shutdown_requested = 1;
+            main_globals.save_map_and_exit = 1;
         if (!session->is_host())
             session->disband_and_reestablish_as_host(false);
         params->m_parameters.session_mode.set(_network_session_mode_end_game);

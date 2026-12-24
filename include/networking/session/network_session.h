@@ -251,7 +251,7 @@ public:
 
     // network_session_host.cpp
     s_network_session_find_host find_good_peer_to_be_host(e_bandwidth_configuration_host_preference host_preference,
-        bool prefer_current_host, bool exclude_current_host,
+        bool speculative, bool host_leaving,
         bool unused_flag, long maximum_peer_count, long excluded_peer_mask, long ignored_connectivity_mask, bool unused_flag2);
     bool has_multiple_potential_hosts();
     bool delay_host_migration();

@@ -732,7 +732,7 @@ static __forceinline int game_team_is_enemy(int team_a, int team_b)
         result = false;
     else if (team_a != NONE && (unsigned long)team_a <= 15) {
         long bit = team_a * 16 + team_b;
-        result = !(tls_game_allegiance_globals()->enemy_bits[bit >> 5] & (1 << (bit & 31)));
+        result = !(tls_game_allegiance_globals()->friendly_bitvector[bit >> 5] & (1 << (bit & 31)));
     }
     return result;
 }

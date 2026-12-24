@@ -315,11 +315,11 @@ extern "C" {
 // @address 0xb25f0 ?player_action_encode@@YAXPAVc_bitstream@@PBUplayer_action@@@Z
 void player_action_encode(c_bitstream *bitstream, const player_action *action)
 {
-    bitstream->write_integer("control-flags", action->control_context, 1);
+    bitstream->write_integer("control-context", action->control_context, 1);
     if (action->control_context == 1)
-        bitstream->write_integer("action-flags", action->control_context_identifier, 4);
-    bitstream->write_integer("turn", action->control_flags, 32);
-    bitstream->write_integer("triggers", action->action_flags, 14);
+        bitstream->write_integer("control-context-identifier", action->control_context_identifier, 4);
+    bitstream->write_integer("control-flags", action->control_flags, 32);
+    bitstream->write_integer("action-flags", action->action_flags, 14);
     bitstream->write_quantized_real("yaw", action->desired_facing_angles.yaw, 0.0f, 6.2831855f, 13, false, false);
     bitstream->write_quantized_real("pitch", action->desired_facing_angles.pitch, -3.1415927f, 3.1415927f, 12, false, false);
     bitstream->write_quantized_real("throttle-x", action->move.x, -1.0f, 1.0f, 5, true, false);
@@ -330,7 +330,7 @@ void player_action_encode(c_bitstream *bitstream, const player_action *action)
         bitstream->write_quantized_real("map-editor-rotation-yaw", action->extra.x, -1.0f, 1.0f, 5, true, false);
         bitstream->write_quantized_real("map-editor-rotation-pitch", action->extra.y, -1.0f, 1.0f, 5, true, false);
     }
-    bitstream->write_integer("other", action->extra_short, 2);
+    bitstream->write_integer("extra-short", action->extra_short, 2);
     bitstream->write_quantized_real("trigger", action->primary, 0.0f, 1.0f, 5, false, false);
     bitstream->write_quantized_real("secondary-trigger", action->secondary, 0.0f, 1.0f, 5, false, false);
     bitstream->write_integer("weapon-set-identifier", action->weapons.set_identifier + 1, 5);
@@ -367,11 +367,11 @@ bool player_action_decode(c_bitstream *bitstream, player_action *action)
 {
     bool success = true;
     player_action_clear(action);
-    action->control_context = bitstream->read_integer("control-flags", 1);
+    action->control_context = bitstream->read_integer("control-context", 1);
     if (action->control_context == 1)
-        action->control_context_identifier = (unsigned char)bitstream->read_integer("action-flags", 4);
-    action->control_flags = bitstream->read_integer("turn", 32);
-    action->action_flags = (unsigned short)bitstream->read_integer("triggers", 14);
+        action->control_context_identifier = (unsigned char)bitstream->read_integer("control-context-identifier", 4);
+    action->control_flags = bitstream->read_integer("control-flags", 32);
+    action->action_flags = (unsigned short)bitstream->read_integer("action-flags", 14);
     action->desired_facing_angles.yaw = bitstream->read_quantized_real("yaw", 0.0f, 6.2831855f, 13, false);
     action->desired_facing_angles.pitch = bitstream->read_quantized_real("pitch", -3.1415927f, 3.1415927f, 12, false);
     action->move.x = bitstream->read_quantized_real("throttle-x", -1.0f, 1.0f, 5, true);
@@ -382,7 +382,7 @@ bool player_action_decode(c_bitstream *bitstream, player_action *action)
         action->extra.x = bitstream->read_quantized_real("map-editor-rotation-yaw", -1.0f, 1.0f, 5, true);
         action->extra.y = bitstream->read_quantized_real("map-editor-rotation-pitch", -1.0f, 1.0f, 5, true);
     }
-    action->extra_short = (unsigned short)bitstream->read_integer("other", 2);
+    action->extra_short = (unsigned short)bitstream->read_integer("extra-short", 2);
     action->primary = bitstream->read_quantized_real("trigger", 0.0f, 1.0f, 5, false);
     action->secondary = bitstream->read_quantized_real("secondary-trigger", 0.0f, 1.0f, 5, false);
     action->weapons.set_identifier = (short)(bitstream->read_integer("weapon-set-identifier", 5) - 1);
@@ -579,12 +579,12 @@ extern "C" void simulation_machine_update_entry_encode(c_bitstream *stream, cons
     stream->write_integer("type", update->type, 2);
     if (update->type != 0)
     {
-        stream->write_integer("machine-index", update->target_absolute_player_index + 1, 5);
+        stream->write_integer("target-absolute-player-index", update->target_absolute_player_index + 1, 5);
         if (update->type == 2)
         {
             simulation_write_quantized_position(stream, &update->position, 16, true, 0);
             stream->write_raw_data("identifier", update->identifier, 96);
-            stream->write_bool("valid", update->zoomed);
+            stream->write_bool("zoomed", update->zoomed);
         }
     }
 }
@@ -595,12 +595,12 @@ bool simulation_camera_update_decode(c_bitstream *stream, s_simulation_camera_up
     bool success = true;
     update->type = stream->read_integer("type", 2);
     if (update->type != 0) {
-        update->target_absolute_player_index = stream->read_integer("machine-index", 5) - 1;
+        update->target_absolute_player_index = stream->read_integer("target-absolute-player-index", 5) - 1;
         if (update->type == 2) {
             ::simulation_read_quantized_position(
                 stream, &update->position, 16, 0);
             stream->read_raw_data("data", (void *)(update->identifier), 96);
-            update->zoomed = stream->read_bool("valid");
+            update->zoomed = stream->read_bool("zoomed");
         }
         success = success && (update->target_absolute_player_index == NONE || VALID_INDEX(update->target_absolute_player_index, 16));
     }

@@ -12,7 +12,7 @@ extern "C" const unsigned char k_zero_identifier[];
 
 struct s_cinematic_new_globals_definition;
 
-static __forceinline s_main_flag_state &game_main_requests() { return main_globals; }
+static __forceinline s_main_globals &game_main_requests() { return main_globals; }
 static __forceinline s_cinematic_new_globals_definition *game_cinematic_objects() { return cinematic_new_globals; }
 static __forceinline const wchar_t *game_empty_player_name() { return L""; }
 #define TLS_OBSERVER_GLOBALS g_observer_globals

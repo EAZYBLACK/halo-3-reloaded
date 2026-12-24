@@ -869,7 +869,7 @@ bool multiplayer_game_hopper_decode(c_bitstream *stream, s_hopper_configuration_
   for (long category_index = 0; valid && category_index < table->category_count; ++category_index) {
     s_hopper_configuration_category *category = &table->categories[category_index];
     category->identifier = (unsigned short)stream->read_integer("category-identifier", 16);
-    category->category_image = (unsigned short)stream->read_integer("category-flags", 6);
+    category->category_image = (unsigned short)stream->read_integer("category-image", 6);
     stream->read_string("category-name", (char *)category->name, 32);
   }
   table->count = stream->read_integer("hopper-configuration-count", 6);
@@ -877,13 +877,13 @@ bool multiplayer_game_hopper_decode(c_bitstream *stream, s_hopper_configuration_
   for (long index = 0; valid && index < table->count; ++index) {
     s_hopper_configuration_table_entry *entry = &table->hopper_configurations[index].m_configuration;
     stream->read_string("hopper-name", (char *)entry->name, 32);
-    stream->read_raw_data("hopper-data", &entry->game_set_hash, 160);
+    stream->read_raw_data("game-set-hash", &entry->game_set_hash, 160);
     entry->hopper_identifier = (unsigned short)stream->read_integer("hopper-identifier", 16);
     entry->hopper_category = stream->read_integer("hopper-category", 16);
     entry->hopper_type = stream->read_integer("hopper-type", 2);
-    entry->image_index = stream->read_integer("sort-key", 6);
-    entry->xlast_index = stream->read_integer("image-index", 5);
-    entry->rich_presence_context_id = (unsigned char)stream->read_integer("xlast-index", 16);
+    entry->image_index = stream->read_integer("image-index", 6);
+    entry->xlast_index = stream->read_integer("xlast-index", 5);
+    entry->rich_presence_context_id = (unsigned char)stream->read_integer("rich-presence-context-id", 16);
     stream->read_raw_data("start-time", &entry->hopper_start_time, 64);
     stream->read_raw_data("end-time", &entry->hopper_end_time, 64);
 #if !defined(_XBOX) || defined(__clang__)
@@ -893,37 +893,37 @@ bool multiplayer_game_hopper_decode(c_bitstream *stream, s_hopper_configuration_
 #endif
     entry->hopper_regions = stream->read_integer("hopper-regions", 32);
     valid = valid && entry->hopper_type >= 0 && entry->hopper_type < 4;
-    entry->minimum_base_xp = stream->read_integer("hopper-field-64", 17);
-    entry->maximum_base_xp = stream->read_integer("hopper-field-68", 17);
-    entry->minimum_games_played = stream->read_integer("hopper-field-6c", 17);
-    entry->maximum_games_played = stream->read_integer("hopper-field-70", 17);
+    entry->minimum_base_xp = stream->read_integer("minimum-base-xp", 17);
+    entry->maximum_base_xp = stream->read_integer("maximum-base-xp", 17);
+    entry->minimum_games_played = stream->read_integer("minimum-games-played", 17);
+    entry->maximum_games_played = stream->read_integer("maximum-games-played", 17);
     entry->minimum_party_size = stream->read_integer("minimum-party-size", 4) + 1;
     entry->maximum_party_size = stream->read_integer("maximum-party-size", 4) + 1;
     entry->hopper_access_bit = stream->read_integer("hopper-access-bit", 4) - 1;
     entry->account_type_access = stream->read_integer("account-type-access", 2);
     valid = valid && (entry->hopper_access_bit == -1 || (entry->hopper_access_bit >= 0 && entry->hopper_access_bit < 8));
     valid = valid && entry->account_type_access >= 0 && entry->account_type_access < 3;
-    entry->require_all_party_members_meet_games_played_requirements = stream->read_bool("require_all_party_members_meet_experience_requirements");
-    entry->require_all_party_members_meet_base_xp_requirements = stream->read_bool("require_all_party_members_meet_access_requirements");
+    entry->require_all_party_members_meet_games_played_requirements = stream->read_bool("require_all_party_members_meet_games_played_requirements");
+    entry->require_all_party_members_meet_base_xp_requirements = stream->read_bool("require_all_party_members_meet_base_xp_requirements");
     entry->require_all_party_members_meet_access_requirements = stream->read_bool(
-        "require_all_party_members_meet_live_account_access_requirements");
-    entry->require_all_party_members_meet_live_account_access_requirements = stream->read_bool("hide_hopper_from_experience_restricted_players");
-    entry->hide_hopper_from_games_played_restricted_players = stream->read_bool("hide_hopper_from_access_restricted_players");
-    entry->hide_hopper_from_xp_restricted_players = stream->read_bool("hide_hopper_from_live_account_access_restricted_players");
-    entry->hide_hopper_from_access_restricted_players = stream->read_bool("requires_beta_rights");
-    entry->hide_hopper_from_live_account_access_restricted_players = stream->read_bool("requires_all_downloadable_maps");
-    entry->hide_hopper_due_to_time_restriction = stream->read_bool("veto_enabled");
-    entry->pre_match_voice_configuration = stream->read_integer("hopper-field-230", 2);
-    entry->in_match_voice_configuration = stream->read_integer("hopper-field-234", 2);
-    entry->post_match_voice_configuration = stream->read_integer("hopper-field-238", 2);
-    entry->restrict_open_channel = stream->read_bool("hopper-field-23c");
+        "require_all_party_members_meet_access_requirements");
+    entry->require_all_party_members_meet_live_account_access_requirements = stream->read_bool("require_all_party_members_meet_live_account_access_requirements");
+    entry->hide_hopper_from_games_played_restricted_players = stream->read_bool("hide_hopper_from_games_played_restricted_players");
+    entry->hide_hopper_from_xp_restricted_players = stream->read_bool("hide_hopper_from_xp_restricted_players");
+    entry->hide_hopper_from_access_restricted_players = stream->read_bool("hide_hopper_from_access_restricted_players");
+    entry->hide_hopper_from_live_account_access_restricted_players = stream->read_bool("hide_hopper_from_live_account_access_restricted_players");
+    entry->hide_hopper_due_to_time_restriction = stream->read_bool("hide_hopper_due_to_time_restriction");
+    entry->pre_match_voice_configuration = stream->read_integer("pre-match-voice-configuration", 2);
+    entry->in_match_voice_configuration = stream->read_integer("in-match-voice-configuration", 2);
+    entry->post_match_voice_configuration = stream->read_integer("post-match-voice-configuration", 2);
+    entry->restrict_open_channel = stream->read_bool("restrict-open-channel");
     valid = valid && entry->pre_match_voice_configuration >= 0 && entry->pre_match_voice_configuration < 4;
     valid = valid && entry->in_match_voice_configuration >= 0 && entry->in_match_voice_configuration < 4;
     valid = valid && entry->post_match_voice_configuration >= 0 && entry->post_match_voice_configuration < 4;
-    entry->requires_all_downloadable_maps = stream->read_bool("guests_allowed");
-    entry->veto_enabled = stream->read_bool("require_hosts_on_multiple_teams");
-    entry->guests_allowed = stream->read_bool("balance_network_bandwidth_between_teams");
-    entry->require_hosts_on_multiple_teams = stream->read_bool("hopper-field-90");
+    entry->requires_all_downloadable_maps = stream->read_bool("requires_all_downloadable_maps");
+    entry->veto_enabled = stream->read_bool("veto_enabled");
+    entry->guests_allowed = stream->read_bool("guests_allowed");
+    entry->require_hosts_on_multiple_teams = stream->read_bool("require-hosts-on-multiple-teams");
     entry->stats_write = stream->read_integer("stats_write", 2);
     valid = valid && entry->stats_write >= 0 && entry->stats_write < 3;
     entry->language_filter = stream->read_integer("language_filter", 2);
@@ -993,8 +993,8 @@ bool multiplayer_game_hopper_decode(c_bitstream *stream, s_hopper_configuration_
     valid = valid && entry->quality_update_weight_q75 >= 0 && entry->quality_update_weight_q75 < 101;
     valid = valid && entry->quality_update_weight_q100 >= 0 && entry->quality_update_weight_q100 < 101;
     if (entry->is_ffa()) {
-      entry->team_configuration.team_count = stream->read_integer("minimum_player_count", 4) + 1;
-      entry->team_configuration.minimum_team_size = stream->read_integer("maximum_player_count", 4) + 1;
+      entry->team_configuration.team_count = stream->read_integer("team_count", 4) + 1;
+      entry->team_configuration.minimum_team_size = stream->read_integer("minimum_team_size", 4) + 1;
       valid = valid && entry->team_configuration.team_count >= 2 && entry->team_configuration.team_count <= 16;
       valid = valid && entry->team_configuration.minimum_team_size >= 2 && entry->team_configuration.minimum_team_size <= 16;
     } else {
@@ -1042,7 +1042,7 @@ extern "C" bool multiplayer_game_hopper_decode_descriptions(c_bitstream *stream,
   for (long index = 0; valid && index < table->hopper_description_count; ++index) {
     s_hopper_description *entry = &table->hopper_descriptions[index];
     entry->hopper_identifier = (unsigned short)stream->read_integer("hopper-identifier", 16);
-    entry->type = stream->read_integer("flag", 1);
+    entry->type = stream->read_integer("type", 1);
     stream->read_string("description", (char *)entry->description, 256);
   }
   return valid;
@@ -1063,7 +1063,7 @@ extern "C" unsigned char multiplayer_game_hopper_decode_game_set(c_bitstream *st
         s_hopper_game_entry *entry = &game_set->entries[entry_index];
         entry->weight = stream->read_integer("weight", 32);
         entry->minimum_player_count = stream->read_integer("minimum-player-count", 4);
-        entry->skip_after_veto = stream->read_bool("optional");
+        entry->skip_after_veto = stream->read_bool("skip-after-veto");
         entry->optional_content = stream->read_bool("optional-content");
         entry->map_id = stream->read_integer("map-id", 32);
         stream->read_string("game-variant-name", entry->game_variant_name, sizeof(entry->game_variant_name));
@@ -1396,8 +1396,8 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
             }
             if (maximum_skill == 0 || skill <= maximum_skill)
                 check->match_experience_maximum |= player_mask;
-            long experience = player->configuration.client.displayed_statistics.ranked_played
-                + player->configuration.client.displayed_statistics.unranked_played;
+            long experience = player->configuration.client.displayed_statistics.matchmade_ranked_games_played
+                + player->configuration.client.displayed_statistics.matchmade_unranked_games_played;
             if (experience >= minimum_experience)
                 check->match_games_played_minimum |= player_mask;
             if (maximum_experience == 0 || experience <= maximum_experience)
