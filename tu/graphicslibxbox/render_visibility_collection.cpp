@@ -311,7 +311,7 @@ extern "C" bool render_visibility_update_object(long object_index, float distanc
 #endif
         // match: 0x16a550: zero-bit rotate preserves 32-bit GPR value
         previous_lod_argument = _rotl(previous_lod, 0);
-        success = visibility_render_objects_compute_lod_and_zsort(
+        success = render_object_get_object_render_info(
             object_index, distance, view_index, info, previous_lod_argument, &original_lod);
     }
     if (success)
@@ -341,7 +341,7 @@ extern "C" bool render_visibility_update_object(long object_index, float distanc
                 info->shader_extern_info->cpu_memory_pool_designator != -1 &&
                 info->shader_extern_info->render_frame_allocated == (c_render_globals::get_frame_index() & 0x3fffffff);
             bool changed;
-            success = visibility_render_objects_update_geometry_cache(object_index, info->definition_index, view_index,
+            success = visibility_render_objects_find_geometry(object_index, info->definition_index, view_index,
                                   &info->level_of_detail, previous_lod_argument,
                                   info->mesh_indices, (int *)&info->mesh_count, &changed);
             reuse_skinning &= !changed;

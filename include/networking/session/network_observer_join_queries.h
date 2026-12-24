@@ -1,6 +1,6 @@
 #ifndef NETWORKING_SESSION_NETWORK_OBSERVER_JOIN_QUERIES_H
 #define NETWORKING_SESSION_NETWORK_OBSERVER_JOIN_QUERIES_H
 
-extern "C" bool network_observer_is_join_in_progress(void);
+extern "C" bool network_join_is_any_join_in_progress_or_join_queue_active(void);
 
 #endif // NETWORKING_SESSION_NETWORK_OBSERVER_JOIN_QUERIES_H

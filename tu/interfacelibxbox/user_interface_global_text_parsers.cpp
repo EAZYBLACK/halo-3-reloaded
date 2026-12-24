@@ -3,7 +3,7 @@
 #include "cseries/cseries_unicode.h"
 #include "memory/static_arrays.h"
 #include "shell/shell.h"
-// @address 0x4fd5e8 parse_empty_string
+// @address 0x4fd5e8 parse_version_number
 // @address 0x4fdd40 parse_year
 // @address 0x4fddb8 parse_time
 // @address 0x4fde38 parse_short_time
@@ -106,7 +106,7 @@ static __forceinline bool user_interface_global_text_parsers_string_get(long str
 
 
 // 0x4e3a10
-extern "C" bool parse_empty_string(void *context, wchar_t *buffer, long buffer_length)
+extern "C" bool parse_version_number(void *context, wchar_t *buffer, long buffer_length)
 {
     usnzprintf(buffer, buffer_length, L"");
     return true;
@@ -309,14 +309,14 @@ c_color_game_tag_parser g_color_tag_parser;
 c_color_close_game_tag_parser g_color_close_tag_parser;
 }
 
-c_magic_string_game_tag_parser g_build_number_tag_parser = c_magic_string_game_tag_parser(L"<build_number", NULL, parse_empty_string);
-c_magic_string_game_tag_parser g_version_number_tag_parser = c_magic_string_game_tag_parser(L"<version_number", NULL, parse_empty_string);
+c_magic_string_game_tag_parser g_build_number_tag_parser = c_magic_string_game_tag_parser(L"<build_number", NULL, parse_version_number);
+c_magic_string_game_tag_parser g_version_number_tag_parser = c_magic_string_game_tag_parser(L"<version_number", NULL, parse_version_number);
 c_magic_string_game_tag_parser g_controller0_gamertag_tag_parser = c_magic_string_game_tag_parser(L"<controller0_gamertag", NULL, parse_controller0_gamertag);
 c_magic_string_game_tag_parser g_controller1_gamertag_tag_parser = c_magic_string_game_tag_parser(L"<controller1_gamertag", NULL, parse_controller1_gamertag);
 c_magic_string_game_tag_parser g_controller2_gamertag_tag_parser = c_magic_string_game_tag_parser(L"<controller2_gamertag", NULL, parse_controller2_gamertag);
 c_magic_string_game_tag_parser g_controller3_gamertag_tag_parser = c_magic_string_game_tag_parser(L"<controller3_gamertag", NULL, parse_controller3_gamertag);
 c_magic_string_game_tag_parser g_day_of_week_tag_parser = c_magic_string_game_tag_parser(L"<day_of_week", NULL, parse_current_day_of_week);
-c_magic_string_game_tag_parser g_day_tag_parser = c_magic_string_game_tag_parser(L"<day", NULL, user_interface_get_month_day_name);
+c_magic_string_game_tag_parser g_day_tag_parser = c_magic_string_game_tag_parser(L"<day", NULL, parse_day);
 c_magic_string_game_tag_parser g_month_name_tag_parser = c_magic_string_game_tag_parser(L"<month_name", NULL, parse_month_name);
 c_magic_string_game_tag_parser g_month_tag_parser = c_magic_string_game_tag_parser(L"<month", NULL, parse_month);
 c_magic_string_game_tag_parser g_year_tag_parser = c_magic_string_game_tag_parser(L"<year", NULL, parse_year);

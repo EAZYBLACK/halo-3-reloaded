@@ -401,7 +401,7 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
     {
         if (player_emblem)
         {
-            bool found = get_parent_screen()->get_emblem_info_for_widget(this, &bitmap_render_data->emblem);
+            bool found = get_parent_screen()->try_and_get_render_data_emblem_info(this, &bitmap_render_data->emblem);
             if (!found)
             {
                 long element_handle = get_element_handle();
@@ -664,7 +664,7 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
         else if ((bool)((render_data->flags >> 3) & 1))
         {
             bool valid_emblem =
-                (bool)((render_data->flags >> 4) & 1) ? emblem_set_render_constants_for_emblem((const emblem_info *)&render_data->emblem) : false;
+                (bool)((render_data->flags >> 4) & 1) ? emblem_set_render_constants_from_user_interface((const emblem_info *)&render_data->emblem) : false;
             if (valid_emblem)
             {
                 bitmap = get_bitmap_and_hardware_format(render_data->bitmap_definition_index, 0, render_data->emblem.background, &texture);

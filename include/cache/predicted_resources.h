@@ -21,14 +21,14 @@ extern "C" void predicted_resources_add_resources_from_render_geometry_instances
 void predict_structure_cluster_resources(c_tag_resource_collector *, long, const s_cluster_reference &);
 
 extern "C" void predicted_resources_add_resources_from_object_index(c_visitor *visitor, long object_index);
-extern "C" void predicted_resources_iterate_object_definition(c_visitor *visitor, long object_index);
+extern "C" void predicted_resources_add_all_resources_from_object_definition(c_visitor *visitor, long object_index);
 extern "C" void predicted_resources_add_resources_from_render_geometry_parts(c_visitor *visitor,
     const s_render_geometry *definition, s_tag_block *instance, long group_index);
-extern "C" void predicted_resources_iterate_model_permutation(c_visitor *visitor, long tag_index, long region_index, long permutation_index);
+extern "C" void predicted_resources_add_resources_from_object_defintion_render_model_permutation(c_visitor *visitor, long tag_index, long region_index, long permutation_index);
 extern "C" void predicted_resources_iterate_geometry_group(c_predicted_resources_index_visitor *visitor,
     const void *geometry, const void *auxiliary, long group_index);
-void predicted_resources_iterate_bsp_materials(c_visitor *visitor, long tag_index, long tag_datum, s_cluster_reference key);
-extern "C" void predicted_resources_iterate_material_resources(c_visitor *visitor, long unused, c_global_material_type material_type);
+void predicted_resources_add_resources_from_cluster_surface_materials(c_visitor *visitor, long tag_index, long tag_datum, s_cluster_reference key);
+extern "C" void predicted_resources_add_resources_from_surface_material_type(c_visitor *visitor, long unused, c_global_material_type material_type);
 extern "C" void predicted_resources_iterate_bsp_permutation(c_predicted_resources_index_visitor *visitor,
     long tag_index, s_cluster_reference key);
 

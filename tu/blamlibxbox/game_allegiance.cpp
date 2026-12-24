@@ -14,7 +14,7 @@
 // @address 0x233f50 ?game_allegiance_create@@YAXW4e_game_team@@_N01FF@Z
 // @address 0x2340a0 ?game_allegiance_remove@@YA_NW4e_game_team@@0@Z
 // @address 0x2341e8 ?game_allegiance_incident@@YA_NW4e_game_team@@0F@Z
-// @address 0x2343e8 game_allegiance_update_allied_teams
+// @address 0x2343e8 game_allegiance_propogate_broken
 // @address 0x2344c8 ?game_allegiance_provoke@@YAXW4e_game_team@@0@Z
 // @address 0x2345a0 ?game_allegiance_broken@@YAXPAUgame_allegiance@@_N11@Z
 // @address 0x234900 ?__tls_set_g_player_training_globals_allocator@@YAXPAX@Z
@@ -248,7 +248,7 @@ bool game_allegiance_incident(e_game_team team, e_game_team other_team, short in
     return result;
 }
 
-extern "C" void game_allegiance_update_allied_teams(long team_a, long team_b, bool broken, bool permanently)
+extern "C" void game_allegiance_propogate_broken(long team_a, long team_b, bool broken, bool permanently)
 {
     if (team_a != 1 && team_b != 1) return;
     long other = team_a == 1 ? team_b : team_a;

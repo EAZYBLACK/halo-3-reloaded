@@ -215,8 +215,8 @@ static __forceinline bool font_group_above_and_at_most(long value, long minimum,
 {
     return value > minimum ? value <= maximum : false;
 }
-// @address 0x203228 font_package_is_valid
-extern "C" bool font_package_is_valid(const s_font_package_header *package)
+// @address 0x203228 font_package_file_header_validate
+extern "C" bool font_package_file_header_validate(const s_font_package_header *package)
 {
     long count = package->font_count;
     bool valid = true;
@@ -393,7 +393,7 @@ extern "C" e_async_completion font_group_handle_load_task(s_async_task *task)
             byte_swap_element(&g_font_package_header_swap_definition.type, (char *)&package,
                 g_font_package_header_swap_definition.type.definition, 0, 0);
 #endif
-            if (font_package_is_valid(&package))
+            if (font_package_file_header_validate(&package))
             {
                 bool invalid = false;
                 for (long index = 0; index < package.font_count && !invalid; ++index)

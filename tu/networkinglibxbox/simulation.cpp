@@ -1045,8 +1045,8 @@ static __forceinline bool simulation_update_abort_check_game_state_allows_update
   return state->m_world_type != 4 && state->m_world_type != 6 && state->m_world_type != 8;
 }
 
-// @address 0x3b63d0 ?simulation_update_abort_check@@YAXXZ
-void simulation_update_abort_check(void)
+// @address 0x3b63d0 ?simulation_update_out_of_sync@@YAXXZ
+void simulation_update_out_of_sync(void)
 {
   bool update = false;
   c_simulation_world *state = g_simulation_globals.world;
@@ -1318,7 +1318,7 @@ void simulation_update(void)
     }
     if (!g_simulation_globals.aborted && !g_simulation_globals.simulation_deferred)
       ((c_simulation_world *)g_simulation_globals.world)->update();
-    simulation_update_abort_check();
+    simulation_update_out_of_sync();
     if (!g_simulation_globals.aborted && !g_simulation_globals.simulation_deferred) {
       long world_type = ((c_simulation_world *)g_simulation_globals.world)->m_world_type;
       bool flush_queue = true;

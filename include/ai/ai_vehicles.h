@@ -4,7 +4,7 @@
 #include "game/game_types.h"
 
 // Counts seats without the boarding flag.
-short ai_vehicle_count_nonboarding_seats(long object_index, bool team);
+short ai_vehicle_seat_count(long object_index, bool team);
 
 // Functions defined in tu/ailibxbox/ai_vehicles.cpp.
 

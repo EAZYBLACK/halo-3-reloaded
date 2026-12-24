@@ -69,7 +69,7 @@ extern "C" bool game_state_xenon_open_file(long file_index, const char *path)
     bool success = false;
     s_cached_map_file *file = &xenon_game_state_globals.files[file_index];
 
-    cache_files_windows_get_canonical_map_path(path, clean_path);
+    canonicalize_map_path(path, clean_path);
     // TU2: an external map's content package is mounted before the map is opened
     if (cache_files_windows_is_external_map_path(clean_path))
         content_catalogue_make_ready_for_path(clean_path, true);
@@ -242,7 +242,7 @@ long game_state_xenon_find_file_by_path(const char *path)
     char clean_path[256];
 
     clean_path[0] = 0;
-    cache_files_windows_get_canonical_map_path(path, clean_path);
+    canonicalize_map_path(path, clean_path);
     for (long file_index = 0; file_index < 15; file_index++)
     {
         if (csstricmp(clean_path, xenon_game_state_globals.files[file_index].header.source_path) == 0)

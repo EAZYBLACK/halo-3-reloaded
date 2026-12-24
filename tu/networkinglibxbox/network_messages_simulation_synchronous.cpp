@@ -147,8 +147,8 @@ bool network_message_synchronous_actions_decode(c_bitstream *stream, long messag
     return success;
 }
 
-// @address 0x40c3e8 network_message_synchronous_encode_update_ack
-void network_message_synchronous_encode_update_ack(
+// @address 0x40c3e8 network_message_synchronous_playback_control_encode
+void network_message_synchronous_playback_control_encode(
     c_bitstream *stream, long message_storage_size, const s_network_message_simulation_synchronous_entry *message)
 {
     stream->write_integer("ack-flag", message->flag, 1);
@@ -160,8 +160,8 @@ void network_message_synchronous_encode_update_ack(
     }
 }
 
-// @address 0x40c458 network_message_synchronous_decode_update_ack
-bool network_message_synchronous_decode_update_ack(c_bitstream *stream, long message_storage_size, s_network_message_simulation_synchronous_entry *message)
+// @address 0x40c458 network_message_synchronous_playback_control_decode
+bool network_message_synchronous_playback_control_decode(c_bitstream *stream, long message_storage_size, s_network_message_simulation_synchronous_entry *message)
 {
     message->flag = stream->read_integer("ack-flag", 1);
     message->index = stream->read_integer("ack-index", 5) - 1;
@@ -208,8 +208,8 @@ void network_message_synchronous_encode_update_received(c_bitstream *stream, lon
     stream->write_integer("update-number", *value + 1, 32);
 }
 
-// @address 0x40c7e8 network_message_synchronous_decode_update_received
-int network_message_synchronous_decode_update_received(c_bitstream *stream, long message_storage_size, long *value)
+// @address 0x40c7e8 network_message_synchronous_acknowledge_decode
+int network_message_synchronous_acknowledge_decode(c_bitstream *stream, long message_storage_size, long *value)
 {
     *value = stream->read_integer("update-number", 32) - 1;
     bool success = true;
@@ -355,8 +355,8 @@ void network_message_types_register_simulation_synchronous(class c_network_messa
         c_network_message_synchronous_update::dispose);
 #endif
     network_messages_simulation_synchronous_register_type(collection, 39, "synchronous-playback-control", 0, 12, 12,
-        (network_messages_simulation_synchronous_encode_proc)network_message_synchronous_encode_update_ack,
-        (network_messages_simulation_synchronous_decode_proc)network_message_synchronous_decode_update_ack,
+        (network_messages_simulation_synchronous_encode_proc)network_message_synchronous_playback_control_encode,
+        (network_messages_simulation_synchronous_decode_proc)network_message_synchronous_playback_control_decode,
         0, 0);
     network_messages_simulation_synchronous_register_type(collection, 40, "synchronous-actions", 0, 480, 480,
         network_message_synchronous_actions_encode, network_message_synchronous_actions_decode,
@@ -364,7 +364,7 @@ void network_message_types_register_simulation_synchronous(class c_network_messa
         c_network_message_synchronous_actions::dispose);
     network_messages_simulation_synchronous_register_type(collection, 41, "synchronous-acknowledge", 0, 4, 4,
         (network_messages_simulation_synchronous_encode_proc)network_message_synchronous_encode_update_received,
-        (network_messages_simulation_synchronous_decode_proc)network_message_synchronous_decode_update_received,
+        (network_messages_simulation_synchronous_decode_proc)network_message_synchronous_acknowledge_decode,
         0, 0);
     network_messages_simulation_synchronous_register_type(collection, 42, "synchronous-gamestate", 1, 16, 65536,
         (network_messages_simulation_synchronous_encode_proc)network_message_synchronous_gamestate_encode,
@@ -380,7 +380,7 @@ void network_message_synchronous_encode_game_results(c_bitstream *stream, long m
     const s_network_message_synchronous_client_ready *message = (const s_network_message_synchronous_client_ready *)message_storage;
     stream->write_raw_data("results-header", message->header, 32);
     stream->write_raw_data("results-header", message->header + 4, 32);
-    game_results_encode_packet(stream, (const s_game_results_incremental_update *)message->game_results);
+    game_results_encode_player_data(stream, (const s_game_results_incremental_update *)message->game_results);
 }
 
 static __forceinline void network_messages_simulation_synchronous_read_bytes(

@@ -154,7 +154,7 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::update_leav
                 if (port_bots_matchmaking_fill_pending(m_manager->m_group_session))
                     return;
 #endif
-                network_session_request_parameter_set_value(
+                network_session_parameter_matchmaking_messaging_set(
                     &m_manager->m_active_squad_session->get_session_parameters()->m_parameters.matchmaking_messaging, 1);
                 squad_session_host_abort_matchmaking();
             }
@@ -370,7 +370,7 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::update()
         update_joining();
         update_leaving();
         if (group->is_host()) {
-            life_cycle_update_session_qos_address(this, &session_address_state);
+            life_cycle_state_handler_update_group_qos_listener_data(this, &session_address_state);
             update_gathering();
         }
     }

@@ -8,7 +8,7 @@
 struct s_buffered_file_writer;
 struct s_netdebug_upload_task;
 
-extern "C" bool buffered_file_writer_flush(s_buffered_file_writer *writer);
+extern "C" bool aligned_buffered_file_writer_flush(s_buffered_file_writer *writer);
 extern "C" int netdebug_upload_file(s_netdebug_upload_task *task);
 extern "C" void online_file_manager_cancel_transfer(void *p0, const char *p1);
 
@@ -23,7 +23,7 @@ extern "C" unsigned char online_files_writer_end_file(c_minidump_file_output_sec
 bool read_queued_file(s_file_reference *reference, s_queued_work_item *item);
 bool write_queued_file(s_file_reference *reference, const s_queued_work_item *item);
 bool get_work_item_status_from_queued_file(s_file_reference *reference, s_queued_work_item_status *status, char *const filename, bool *found);
-extern "C" unsigned char online_files_is_catalogue_ready(void);
+extern "C" unsigned char online_file_manager_users_signed_in_and_ready(void);
 int work_item_tracker_sort_proc(const void *a, const void *b);
 enum e_controller_index get_controller_index_from_xuid(unsigned __int64 xuid);
 

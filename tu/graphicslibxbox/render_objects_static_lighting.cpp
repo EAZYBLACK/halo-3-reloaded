@@ -166,7 +166,7 @@ typedef char static_lighting_machine_size[(sizeof(s_lightmap_machine_probe) == 4
 
 // A type 2 object inherits its first-person ownership from its parent.
 
-// match: 0x466260: inline keeps interpolate_vector3d at 756 bytes; out of line it links 152 bytes short
+// match: 0x466260: inline keeps interpolate_vector at 756 bytes; out of line it links 152 bytes short
 #if defined(_XBOX) && !defined(__clang__)
 inline void interpolate_scalar(float *value, float target, float rate)
 #else
@@ -805,8 +805,8 @@ extern "C" __declspec(noalias) bool render_objects_add_transparent_element(const
     return result;
 }
 
-// @address 0x24e5a8 render_objects_compute_effect_weight
-extern "C" float render_objects_compute_effect_weight(s_screen_effect_response *params, float input, float angle, float weight)
+// @address 0x24e5a8 single_screen_effect_definition_evaluate_falloff
+extern "C" float single_screen_effect_definition_evaluate_falloff(s_screen_effect_response *params, float input, float angle, float weight)
 {
     if ((params->flags & 2) == 0 && input > params->input_limit)
         return 0.0f;
@@ -827,8 +827,8 @@ extern "C" float render_objects_compute_effect_weight(s_screen_effect_response *
 }
 // match: noalias declaration preserves caller live registers
 
-// @address 0x466260 interpolate_vector3d
-extern "C" void interpolate_vector3d(real_vector3d *value, const real_vector3d *target, float rate)
+// @address 0x466260 interpolate_vector
+extern "C" void interpolate_vector(real_vector3d *value, const real_vector3d *target, float rate)
 {
     const float epsilon = 0.0001f;
     const float one = 1.0f;
@@ -1047,7 +1047,7 @@ extern "C" bool interpoloate_lighting_sample(
     sample->dominant_light_intensity.blue = inverse_rate * sample->dominant_light_intensity.blue +
         target->dominant_light_intensity.blue * rate;
 
-    interpolate_vector3d(&sample->dominant_light_direction, &target->dominant_light_direction, rate);
+    interpolate_vector(&sample->dominant_light_direction, &target->dominant_light_direction, rate);
 
     for (unsigned long i = 0; i < 9; ++i)
     {
@@ -1127,7 +1127,7 @@ render_lighting *object_update_cached_render_lighting(long object_index, float v
         s_visibility_cached_object_render_state *parent_state = render_objects_static_lighting_cached_get(cached_index);
         if (ultimate_parent_index == object_index)
         {
-            render_objects_refresh_lighting(cached_index, object_index, value);
+            object_refresh_lighting(cached_index, object_index, value);
             result = &parent_state->render_info.lighting;
         }
         else
@@ -1447,8 +1447,8 @@ static __forceinline void render_objects_static_lighting_initialize_screen_effec
     color_floor->blue = zero;
 }
 
-// @address 0x17aaf0 render_objects_compute_screen_effect
-extern "C" void render_objects_compute_screen_effect(const real_point3d *position, const real_vector3d *forward,
+// @address 0x17aaf0 screen_effect_sample
+extern "C" void screen_effect_sample(const real_point3d *position, const real_vector3d *forward,
     render_objects_screen_effect_settings *values, long player_index)
 {
     const float &zero = 0.0f;
@@ -1505,7 +1505,7 @@ extern "C" void render_objects_compute_screen_effect(const real_point3d *positio
                 }
                 if (apply)
                 {
-                    float weight = render_objects_compute_effect_weight(&effect->response, distance, angle,
+                    float weight = single_screen_effect_definition_evaluate_falloff(&effect->response, distance, angle,
                         attachment->age);
                     if (weight > zero)
                         render_static_lighting_accumulate_sample((float *)values, effect->values, weight);
@@ -1896,8 +1896,8 @@ static __forceinline float render_objects_static_lighting_refresh_distance3d(con
     return render_objects_static_lighting_refresh_magnitude3d(&delta);
 }
 
-// @address 0x465a78 render_objects_refresh_lighting
-extern "C" void render_objects_refresh_lighting(long cached_index, long object_index, float value)
+// @address 0x465a78 object_refresh_lighting
+extern "C" void object_refresh_lighting(long cached_index, long object_index, float value)
 {
     s_visibility_cached_object_render_state *state =
         (s_visibility_cached_object_render_state *)render_objects_static_lighting_cached_get(cached_index);
@@ -2042,7 +2042,7 @@ extern "C" void render_objects_refresh_lighting(long cached_index, long object_i
                 state->reach_desired_lighting = interpoloate_lighting_sample(&lighting->sample,
                     &target->sample, MAX(0.0f, MIN(rate, 1.0f)), 0);
                 render_objects_static_lighting_refresh_cubemap(&lighting->cubemap, rate * 0.5f);
-                interpolate_vector3d(&lighting->shadow_direction, &target->shadow_direction, rate *
+                interpolate_vector(&lighting->shadow_direction, &target->shadow_direction, rate *
                     k_render_objects_static_lighting_refresh_cubemap_rate);
             }
             else

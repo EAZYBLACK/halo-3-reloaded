@@ -28,6 +28,6 @@ public:
 bool gui_start_menu_hq_service_record_file_share_choose_category_remaining_size_text(
     const c_gui_start_menu_hq_service_record_file_share_choose_category *widget,
     wchar_t *destination, unsigned long max_chars);
-extern "C" bool file_share_is_available(e_controller_index controller_index);
+extern "C" bool gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements_for_upload(e_controller_index controller_index);
 
 #endif // INTERFACE_GUI_SCREENS_START_MENU_PANES_HQ_SERVICE_RECORD_FILE_SHARE_GUI_START_MENU_HQ_SERVICE_RECORD_FILE_SHARE_CHOOSE_CATEGORY_H

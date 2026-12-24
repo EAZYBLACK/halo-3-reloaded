@@ -62,7 +62,7 @@ void __tls_set_g_hs_global_data_allocator(void *allocation);
 void __tls_set_g_hs_distributed_global_data_allocator(void *allocation);
 long hs_global_evaluate(short global_index);
 extern "C" char *hs_stack_allocate(long thread_index, unsigned int size, __int64 alignment_bits, short *out_offset);
-extern "C" void hs_initialize_type_conversion_table();
+extern "C" void hs_typecasting_table_initialize();
 void hs_global_reconcile_read(short global_index);
 long hs_find_thread_by_script(short script_index);
 void hs_script_evaluate(short script_index, long thread_index, bool initialize);

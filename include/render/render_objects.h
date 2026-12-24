@@ -20,7 +20,7 @@ extern "C" bool object_get_render_model_instance_bitfield_visible(long object_in
 extern "C" void render_objects_set_hiz_stencil_state(void *memory);
 class c_player_view;
 extern "C" void render_objects_render_transparent_pass(c_player_view *view);
-extern "C" long render_objects_set_lighting_constants(const render_lighting *lighting, long result, long type);
+extern "C" long lighting_interface_setup_object_lighting_for_entry_point(const render_lighting *lighting, long result, long type);
 
 struct s_mesh_part_counter;
 struct s_render_object_info;
@@ -49,7 +49,7 @@ struct render_objects_screen_effect_settings
     real_rgb_color color_filter;
     real_rgb_color color_floor;
 };
-extern "C" void render_objects_compute_screen_effect(
+extern "C" void screen_effect_sample(
     const real_point3d *position, const real_vector3d *forward, render_objects_screen_effect_settings *values, long player_index);
 
 extern "C" void *render_objects_get_cluster_element(s_cluster_reference reference, const char **out_name);

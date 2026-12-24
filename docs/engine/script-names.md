@@ -1,6 +1,6 @@
 # Script names, opcodes and evaluator bodies
 
-A mission command has a public spelling, a numeric opcode and a C++ evaluator. Use the number to distinguish repeated spellings. For example, `ai_flood_disperse` (345) calls [`ai_scripting_set_objective_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L16444). The command `ai_set_objective` (392) calls [`ai_scripting_set_task2_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L5309). See the [three assignment paths](objectives.md).
+A mission command has a public spelling, a numeric opcode and a C++ evaluator. Use the number to distinguish repeated spellings. For example, `ai_flood_disperse` (345) calls [`ai_scripting_flood_disperse_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L16444). The command `ai_set_objective` (392) calls [`ai_scripting_set_task2_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L5309). See the [three assignment paths](objectives.md).
 
 ## Look up a command
 

@@ -17,7 +17,7 @@ extern "C" void main_game_dispose_from_old_structure_bsp(int flags);
 extern "C" void main_game_change(const game_options *options);
 void main_menu_build_game_options(game_options *options);
 void data_mine_insert_single_player_game_options(char const * value);
-extern "C" void main_game_initialize_loading_progress(const char *scenario_path);
+extern "C" void loading_basic_progress_enable(const char *scenario_path);
 extern "C" unsigned char main_game_load_map(game_options *options);
 
 // The main game globals (main_game.obj's main_game_globals, dynamic initializer 0x707ac8).

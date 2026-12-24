@@ -1247,7 +1247,7 @@ void c_voice_observer::update_local_player_push_to_talk_timers(long player_index
     __assume(this == &g_voice_observer);
     s_game_input_state *input_state = &input_abstraction_globals.input_states[controller_index];
     const gamepad_state *gamepad = input_get_gamepad_state((short)controller_index);
-    bool user_interface_active = window_manager_is_controller_ui_active(&g_window_manager, controller_index);
+    bool user_interface_active = window_manager_non_dead_cam_ui_active_for_game_player_controller(&g_window_manager, controller_index);
     if (gamepad) {
         bool button_remapped = input_state->button_remap[26] != 2;
         input_state->buttons[input_state->button_remap[26]].m_button_index = 26;

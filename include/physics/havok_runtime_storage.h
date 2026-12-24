@@ -16,8 +16,8 @@ extern short g_num_entity_iterators_in_use;
 extern c_entity_listener *g_global_entity_listener;
 extern c_world_entity_listener *g_world_entity_listener;
 extern s_havok_runtime_pool_cache g_havok_runtime_pool_cache;
-long havok_get_object_bounds_and_group(long object_index, void *buffer);
-void havok_update_bodies_in_bounds(long count, void *buffer);
+long havok_object_activation_region_calculate(long object_index, void *buffer);
+void havok_activate_region(long count, void *buffer);
 void __tls_set_g_impact_globals_allocator(void *address);
 }
 

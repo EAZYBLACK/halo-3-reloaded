@@ -61,13 +61,13 @@ static bool parse_xml_party_leader(void *context, wchar_t *buffer, long count);
 enum e_user_interface_sound_effect;
 // @address 0x4e3b88 ?initialize@c_gui_screen_postgame_lobby@@UAAXXZ
 // @address 0x4e3d00 ?post_initialize@c_gui_screen_postgame_lobby@@UAAXXZ
-// @address 0x4e40c8 gui_screen_postgame_lobby_has_leader_rematch_request
+// @address 0x4e40c8 gui_screen_postgame_lobby_get_local_party_voted_to_party_up
 // @address 0x4e4148 ?update_timer@c_gui_screen_postgame_lobby@@AAAXKGPAUs_hopper_information@@PAUs_life_cycle_matchmaking_progress@@@Z
 // @address 0x4e43b8 ?handle_dialog_result@c_gui_screen_postgame_lobby@@UAA_NPBVc_dialog_result_message@@@Z
 // @address 0x4e46f0 ?handle_list_item_chosen@c_gui_screen_postgame_lobby@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 // @address 0x4e4838 ?parse_xml_hopper_name@@YA_NPAXPA_WJ@Z
 // @address 0x4e48c8 ?parse_xml_hopper_population@@YA_NPAXPA_WJ@Z
-// @address 0x4e49d8 gui_screen_postgame_lobby_get_session_value_text
+// @address 0x4e49d8 parse_xml_player_count
 
 static __forceinline wchar_t *gui_screen_postgame_lobby_ustrncpy(wchar_t *dest,const wchar_t *source,long count) {
  for(long index=0;index<=count;index++) { if(!(dest[index]=*source)) break; ++source; }
@@ -99,7 +99,7 @@ void c_gui_screen_postgame_lobby::initialize()
  add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
          c_magic_string_game_tag_parser(L"<party-leader", this, parse_xml_party_leader));
  add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-         c_magic_string_game_tag_parser(L"<current-players", this, gui_screen_postgame_lobby_get_session_value_text));
+         c_magic_string_game_tag_parser(L"<current-players", this, parse_xml_player_count));
 }
 
 // 0x4cbb18 ?post_initialize@c_gui_screen_postgame_lobby@@UAAXXZ
@@ -303,7 +303,7 @@ static bool parse_xml_party_leader(void *context, wchar_t *buffer, long count)
  return success;
 }
 
-bool gui_screen_postgame_lobby_get_session_value_text(void *context, wchar_t *buffer, long count)
+bool parse_xml_player_count(void *context, wchar_t *buffer, long count)
 {
  bool result = false;
  int tr5 = 0;
@@ -331,7 +331,7 @@ bool gui_screen_postgame_lobby_get_session_value_text(void *context, wchar_t *bu
 void c_gui_screen_postgame_lobby::update_status(unsigned short hopper_id, s_hopper_information *hopper, s_life_cycle_matchmaking_progress *progress)
 {
  bool local_peer_is_leader = ::network_life_cycle_squad_local_peer_is_leader();
- bool leader_has_voted = gui_screen_postgame_lobby_has_leader_rematch_request(progress);
+ bool leader_has_voted = gui_screen_postgame_lobby_get_local_party_voted_to_party_up(progress);
  long status = -1;
 
  if (progress->rematch_requested && leader_has_voted)
@@ -406,7 +406,7 @@ void c_gui_screen_postgame_lobby::update_timer(unsigned long current_time, unsig
 }
 
 
-bool gui_screen_postgame_lobby_has_leader_rematch_request(s_life_cycle_matchmaking_progress *progress)
+bool gui_screen_postgame_lobby_get_local_party_voted_to_party_up(s_life_cycle_matchmaking_progress *progress)
 {
  bool result = false;
  long leader_index = ::user_interface_squad_get_leader_player_index();
@@ -469,7 +469,7 @@ bool c_gui_screen_postgame_lobby::handle_controller_input_message(const c_contro
   switch (message->get_component()) {
   case _controller_component_button_b:
    if (::network_life_cycle_squad_local_peer_is_leader()) {
-    if (gui_screen_postgame_lobby_has_leader_rematch_request(&this->m_progress)) {
+    if (gui_screen_postgame_lobby_get_local_party_voted_to_party_up(&this->m_progress)) {
      c_load_dialog_screen_message *dialog;
      void *memory = ::user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), (char const *)(0), 0);
      if (memory) {

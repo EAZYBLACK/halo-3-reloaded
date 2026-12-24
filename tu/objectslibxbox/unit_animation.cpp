@@ -484,8 +484,8 @@ void unit_animation_reset(long unit_index)
     unit_animation->saved_weapon_type = -1;
 }
 
-// @address 0x376b50 unit_animation_setup_weapon_aux_channels
-extern "C" void unit_animation_setup_weapon_aux_channels(long unit_index)
+// @address 0x376b50 giant_locate_auxilary_animations
+extern "C" void giant_locate_auxilary_animations(long unit_index)
 {
     unit_animation_locate_auxilary_animations(unit_index);
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);

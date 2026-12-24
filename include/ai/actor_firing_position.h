@@ -166,7 +166,7 @@ struct actor_datum;
 extern "C" bool hash_table_insert(s_hash_table *table, void *key, void *value);
 extern "C" void actor_set_current_firing_position(int actor_index, int fpindex);
 extern "C" short actor_get_area_flags(long actor_index);
-extern "C" short actor_get_area_type(long actor_index);
+extern "C" short actor_get_desired_area_type(long actor_index);
 extern "C" bool actor_bring_forward(long actor_index);
 
 extern "C" bool consider_firing_position(long actor_index, actor_datum *actor, firing_position_ref reference, firing_position_evaluation_context *context);

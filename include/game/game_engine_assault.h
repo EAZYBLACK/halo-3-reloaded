@@ -35,7 +35,7 @@ public:
     virtual short get_sudden_death_time() const;
     virtual void emit_object_returned_event(long object_index, bool dropped) const;
     virtual bool object_should_exist(long team) const;
-    virtual bool is_team_near_object(long object_index, float distance) const;
+    virtual bool sudden_death_proximity_check(long object_index, float distance) const;
     virtual bool verify_state() const;
 };
 extern c_assault_engine internal_assault_engine;
@@ -46,10 +46,10 @@ float assault_bomb_get_arming_theta(long unit_index);
 
 class c_area;
 
-extern "C" void assault_reset_bomb(long bomb_index);
+extern "C" void defuse_bomb(long bomb_index);
 void explode_bomb(long bomb_index);
 void bomb_place_on_enemy_post(long weapon_index, long player_index, c_area *area);
-extern "C" void assault_trigger_bomb_effect(long weapon_index, long effect_index, long sound_index, long damage_index, long effect_type);
+extern "C" void show_effect(long weapon_index, long effect_index, long sound_index, long damage_index, long effect_type);
 
 struct s_multiplayer_object_boundary_geometry_data;
 

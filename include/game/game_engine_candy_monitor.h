@@ -10,7 +10,7 @@ class c_multiplayer_candy_monitor_manager;
 
 extern "C" long game_engine_remap_vehicle_definition_index(long definition_index);
 extern "C" void game_engine_candy_monitor_delete_entry(int object_name);
-extern "C" long game_engine_candy_monitor_count_quota_objects(c_multiplayer_candy_monitor_manager *manager, long quota_index, long definition_index);
+extern "C" long multiplayer_candy_monitor_manager_get_active_object_count(c_multiplayer_candy_monitor_manager *manager, long quota_index, long definition_index);
 extern "C" bool game_engine_object_is_marked_item(long object_index);
 
 union real_point3d;
@@ -18,7 +18,7 @@ union real_point3d;
 class c_map_variant;
 enum e_object_type;
 
-extern "C" int game_engine_candy_monitor_count_scenario_objects(
+extern "C" int scenario_object_get_pre_remapping_active_object_count(
     const c_map_variant *map_variant, e_object_type object_type, long placement_index);
 long object_get_respawn_time_seconds(long variant_index);
 long scenario_object_get_abandonment_time_seconds(long object_index);
@@ -26,7 +26,7 @@ bool game_engine_object_has_been_abandoned(long object_index);
 bool game_engine_player_is_nearby(const real_point3d *point, float radius);
 bool game_engine_player_is_looking_at_sphere(long player_index, const real_point3d *center, float radius);
 bool game_engine_vehicle_has_passengers(long vehicle_index);
-extern "C" bool game_engine_object_is_spent_weapon(long object_index);
+extern "C" bool game_engine_object_is_useless_weapon(long object_index);
 
 
 

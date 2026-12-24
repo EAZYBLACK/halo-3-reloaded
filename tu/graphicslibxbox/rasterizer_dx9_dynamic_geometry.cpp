@@ -570,8 +570,8 @@ float g_motion_blur_scale_y = 0.079999998211860656f;
 float g_motion_blur_center_falloff = 2.0f;
 }
 
-// @address 0x470138 rasterizer_set_motion_blur_constants
-extern "C" void rasterizer_set_motion_blur_constants()
+// @address 0x470138 set_motion_blur_parameters
+extern "C" void set_motion_blur_parameters()
 {
     s_motion_blur_shader_constants constants;
     constants.taps[0] = 0;
@@ -617,7 +617,7 @@ extern "C" void rasterizer_set_motion_blur_constants()
     constants.blur_scale.l = -g_motion_blur_scale_y;
     {
         real_rgb_color multiplier;
-        player_effect_get_screen_tint_multiplier(c_player_view::get_current()->view_index, &multiplier);
+        player_effect_get_motion_blur_adjustment(c_player_view::get_current()->view_index, &multiplier);
         constants.blur_scale.i *= multiplier.red;
         constants.blur_scale.j *= multiplier.red;
         constants.blur_scale.k *= multiplier.green;
@@ -629,7 +629,7 @@ extern "C" void rasterizer_set_motion_blur_constants()
     constants.blur_scale.l *= constants.blur_parameters.j;
     {
         real_point2d screen_point;
-        chud_draw_get_normalized_screen_point(c_player_view::get_current()->view_index, &screen_point);
+        chud_get_crosshair_screen_position(c_player_view::get_current()->view_index, &screen_point);
         constants.screen_center.i = screen_point.x * 2.0f - 1.0f;
         constants.screen_center.j = 1.0f - screen_point.y * 2.0f;
         constants.screen_center.l = 0.0f;
@@ -1204,7 +1204,7 @@ void rasterizer_render_displacement_pass(const rectangle2d *bounds, s_displaceme
             c_rasterizer::set_sampler_address_mode(3, (c_rasterizer::e_sampler_address_mode)1, (c_rasterizer::e_sampler_address_mode)1,
                 (c_rasterizer::e_sampler_address_mode)1);
             rasterizer_dx9_dynamic_geometry_screen_filter(3, 1);
-            rasterizer_set_motion_blur_constants();
+            set_motion_blur_parameters();
         }
         if (c_rasterizer::get_current_alpha_blend_mode() != c_rasterizer::_alpha_blend_opaque)
         {
@@ -1317,7 +1317,7 @@ extern "C" unsigned char rasterizer_render_screenshot(rasterizer_dx9_dynamic_geo
                 unsigned long allocation_flags;
                 c_rasterizer::get_device()->GetShaderGPRAllocation(&allocation_flags, &g_rasterizer_shader_gpr_globals[0], &g_rasterizer_shader_gpr_globals[1]);
             }
-            render_objects_compute_screen_effect(&parameters->view->get_rasterizer_camera()->position, &parameters->view->get_rasterizer_camera()->forward,
+            screen_effect_sample(&parameters->view->get_rasterizer_camera()->position, &parameters->view->get_rasterizer_camera()->forward,
                 (render_objects_static_lighting_screen_effect_settings *)parameters->screen_effects, 0);
             // TU2 (12070): hand the screenshot's camera back to main_screenshot_start_capture's caller: the render_camera
             // (0x88 bytes), then its viewport frustum bounds (+0x88) and projection (+0x98).

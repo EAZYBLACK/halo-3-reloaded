@@ -147,7 +147,7 @@ struct s_download_compressed_chunk : s_blf_header
 // @address 0x8e609c ?g_game_results_globals@@3U0@A
 // @address 0x3efd00 ?detach_observer_channel@c_simulation_view@@QAAXXZ
 // @address 0x3efea8 ?send_message@c_simulation_view@@QBAXW4e_network_message_type@@JPBX_N@Z
-// @address 0x3f01d0 simulation_view_send_establishment
+// @address 0x3f01d0 simulation_view_send_establishment_message
 // @address 0x430870 ?reset@c_replication_event_manager_view@@QAAXXZ
 // @address 0x431198 ?reset@c_replication_entity_manager_view@@QAAXXZ
 // @address 0x3f2a38 ?observer_channel_backlogged@c_network_observer@@QBA_NW4e_network_observer_owner@@JW4e_network_message_type@@@Z
@@ -355,7 +355,7 @@ void c_simulation_view::send_message(e_network_message_type message_type, long s
     }
 }
 
-extern "C" void simulation_view_send_establishment(c_simulation_view *view)
+extern "C" void simulation_view_send_establishment_message(c_simulation_view *view)
 {
     s_view_message message;
     memset(&message, 0, sizeof(message));
@@ -421,7 +421,7 @@ void c_simulation_view::set_view_establishment(e_simulation_view_establishment_m
     {
         m_establishment_mode = establishment_mode;
         m_establishment_identifier = establishment_identifier;
-        simulation_view_send_establishment(this);
+        simulation_view_send_establishment_message(this);
         this->update_view_activation_state();
     }
 }
@@ -433,7 +433,7 @@ void c_simulation_view::reopen()
         return;
     m_establishment_mode = _simulation_view_establishment_mode_ready_to_connect;
     m_establishment_identifier = -1;
-    simulation_view_send_establishment(this);
+    simulation_view_send_establishment_message(this);
     update_view_activation_state();
 }
 #endif
@@ -472,7 +472,7 @@ bool c_simulation_view::handle_remote_establishment(e_simulation_view_establishm
                                 simulation_view_synchronous_catchup_terminate(this);
                             m_establishment_mode = _simulation_view_establishment_mode_ready_to_connect;
                             m_establishment_identifier = -1;
-                            simulation_view_send_establishment(this);
+                            simulation_view_send_establishment_message(this);
                             this->update_view_activation_state();
                         }
                         else
@@ -518,7 +518,7 @@ bool c_simulation_view::handle_remote_establishment(e_simulation_view_establishm
                 kill_view(_simulation_view_reason_mode_error);
         }
         if (send_establishment)
-            simulation_view_send_establishment(this);
+            simulation_view_send_establishment_message(this);
         this->update_view_activation_state();
         result = true;
     }

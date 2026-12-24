@@ -204,7 +204,7 @@ bool c_simulation_vehicle_entity_definition::entity_update_encode(bool initial_u
    helper.finish_component();
    if (helper.write_component_header(15, "auto-aiming-exists"))
    {
-    packet->write_integer("auto-aiming-vector", bitstream_encode_unit_vector(&state->auto_aiming_vector), 19);
+    packet->write_integer("auto-aiming-vector", quantize_unit_vector3d(&state->auto_aiming_vector), 19);
    }
    helper.finish_component();
    if (helper.write_component_header(16, "emp-timer-exists"))

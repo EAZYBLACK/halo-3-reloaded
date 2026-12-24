@@ -9,7 +9,7 @@
 #include "tag_files/tag_groups.h"
 #include "ai/sector_ref.h"
 #include "ai/ai_point3d.h"
-// @address 0x587d90 actor_can_advance
+// @address 0x587d90 actor_ground_path_step_movement
 #include "math/real_math.h"
 #include "ai/actor_datum.h"
 #include "motor/action_system.h"
@@ -74,7 +74,7 @@ enum e_deceleration_obstacle_results;
 #include "motor/mover_inline.h"
 #include "ai/actor_behavior_state.h"
 
-long actor_can_advance(long actor_index, const real_vector3d *direction, float distance)
+long actor_ground_path_step_movement(long actor_index, const real_vector3d *direction, float distance)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     character_movement_properties *props = character_definition_movement_properties_get(actor->character_index);
@@ -468,7 +468,7 @@ e_movement_result actor_move_calculate_ground_movement(
     if (actor->override_movement_direction) {
         result = _movement_result_none;
     } else if (actor_path_executing(actor_index)) {
-        result = (e_movement_result)actor_can_advance(actor_index, &movement_vector, distance);
+        result = (e_movement_result)actor_ground_path_step_movement(actor_index, &movement_vector, distance);
     } else {
         result = _movement_complete;
     }

@@ -58,7 +58,7 @@
 // @address 0x3dd618 ?network_leaderboard_user_query_failed@@YAXJ@Z
 // @address 0x3dcbc0 ?network_leaderboard_build_user_stats@@YAXJPAUs_queried_player_statistics@@@Z
 // @address 0x3dd018 ?network_leaderboard_notify_user_stats_updated@@YAXJ@Z
-// @address 0x3dd6e0 network_leaderboard_reset_user_stats
+// @address 0x3dd6e0 network_leaderboard_clear_user_stats
 // @address 0x9af20 ?is_signed_in_to_live@c_controller_interface@@QBA_NXZ
 
 enum e_controller_index;
@@ -1096,7 +1096,7 @@ void network_leaderboard_notify_user_stats_updated(long user_index)
 }
 
 // 0x3c70c0
-extern "C" void network_leaderboard_reset_user_stats(long user_index, unsigned long selection)
+extern "C" void network_leaderboard_clear_user_stats(long user_index, unsigned long selection)
 {
  s_player_configuration configuration;
  e_controller_index controller_index;
@@ -1396,7 +1396,7 @@ void network_leaderboard_update_leaderboards(void)
   for (long user_index = 0; user_index < 4; user_index++) {
    s_leaderboard_user *user = &globals->users[user_index];
    if (user->valid) {
-    network_leaderboard_reset_user_stats(user_index, 0);
+    network_leaderboard_clear_user_stats(user_index, 0);
     user->state = 0;
    }
   }

@@ -114,7 +114,7 @@ extern "C" bool players_any_are_in_the_air(long *out_unit_index);
 struct player_iterator;
 struct s_persistent_campaign_player;
 struct s_player_appearance;
-extern "C" void player_throw_equipment(long unit_index, long unused, const real_point3d *point, const real_vector3d *direction);
+extern "C" void equipment_throw_release(long unit_index, long unused, const real_point3d *point, const real_vector3d *direction);
 struct s_aim_assist_targeting_result;
 struct cs_point;
 struct s_scenario_game_state;
@@ -124,10 +124,10 @@ extern "C" bool player_function_get_function_value(long player_index, long field
 extern "C" long player_get_first_output_user(long index);
 void __tls_set_g_players_globals_allocator(void *value);
 void __tls_set_g_player_data_allocator(void *value);
-extern "C" void player_increment_teleport_counter(unsigned long player_index);
+extern "C" void player_increment_control_context(unsigned long player_index);
 extern "C" bool players_is_zone_transition_active(void);
-extern "C" void player_update_input_target(long player_index, player_action *input);
-extern "C" void players_detach_units_from_object(long object_index);
+extern "C" void map_editor_process_player_control(long player_index, player_action *input);
+extern "C" void players_force_detach_from_object(long object_index);
 void player_prepare_action(long player_index, struct player_action * action);
 extern "C" bool players_is_object_player_local(long object_index);
 extern "C" bool players_is_object_campaign_companion(long object_index);
@@ -144,17 +144,17 @@ bool players_arm_unit_from_persistent_campaign_data(struct s_persistent_campaign
 extern "C" bool player_appearance_valid(const s_player_appearance *appearance);
 extern "C" short players_get_nearest_player_distance(const cs_point *scenario_point);
 extern "C" bool player_action_valid(player_action *action);
-extern "C" bool players_is_zone_transition_valid(long transition_index, long source_index, long unused, long previous_index);
+extern "C" bool zone_set_switches_compatible(long transition_index, long source_index, long unused, long previous_index);
 void players_update_activation(void);
 extern "C" void players_remap_cooperative_users(int value);
-extern "C" unsigned char player_handle_flip_interaction(long player_index, const s_player_interaction *interaction);
+extern "C" unsigned char player_handle_interaction_press(long player_index, const s_player_interaction *interaction);
 extern "C" void players_set_input_controller(long player_index, long controller_index);
-extern "C" float player_compute_aim_score(long p0, long p1);
-extern "C" void player_update_unit_after_teleport(long player_index, long source_index, bool teleported);
+extern "C" float player_evaluate_interaction_compute_weight(long p0, long p1);
+extern "C" void player_teleport_internal_postprocess(long player_index, long source_index, bool teleported);
 extern "C" void players_set_input_user(long player_index, long input_user_index);
 extern "C" void players_remap_local_players(s_machine_identifier *local_machine_identifier, game_player_options *local_players);
-extern "C" bool player_fix_unit_position(long player_index, long unit_index, const real_point3d *position, bool single_pass, bool teleported);
-extern "C" void player_update_coop_respawn(long player_index);
+extern "C" bool player_teleport_internal(long player_index, long unit_index, const real_point3d *position, bool single_pass, bool teleported);
+extern "C" void players_coop_update_respawn(long player_index);
 
 struct unit_weapon_pickup_result;
 

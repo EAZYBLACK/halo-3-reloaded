@@ -1,7 +1,7 @@
 // blamlibxbox/character_physics_mode_melee.obj: from the records 0x2f4910 0x2f4ac8 0x2f4c48 0x2f4d98 0x2f5008 0x2f50e0
 // @flags /TP /O2 /Oc
 #include "cseries/cseries_types.h"
-// @address 0x30a910 character_physics_mode_melee_clamp_velocity
+// @address 0x30a910 character_physics_mode_melee_datum_pin_localized_velocity
 #include <math.h>
 #include "memory/tls_slot_aliases.h"
 #include "render/render_objects_static_lighting.h"
@@ -57,7 +57,7 @@ float g_melee_maximum_angular_speed = 18.849556f;
 
 const real character_physics_mode_melee_vertical_tolerance = 0.3f;
 
-extern "C" bool character_physics_mode_melee_clamp_velocity(const s_melee_clamp_data *data, real_vector3d *velocity)
+extern "C" bool character_physics_mode_melee_datum_pin_localized_velocity(const s_melee_clamp_data *data, real_vector3d *velocity)
 {
     bool result = false;
     float speed = magnitude3d(velocity);
@@ -143,8 +143,8 @@ static __forceinline long character_physics_mode_melee_minimum_long(long a, long
     return a < b ? a : b;
 }
 
-// @address 0x30ae50 character_physics_mode_melee_predict_ticks
-extern "C" float character_physics_mode_melee_predict_ticks(s_rate_input *input, float value)
+// @address 0x30ae50 character_physics_mode_melee_datum_calculate_time_estimate
+extern "C" float character_physics_mode_melee_datum_calculate_time_estimate(s_rate_input *input, float value)
 {
     float limit = input->maximum;
     if (limit != 0.0f && value > limit)
@@ -189,8 +189,8 @@ static __forceinline s_melee_velocity_component character_physics_mode_melee_fir
     return component;
 }
 
-// @address 0x30abe0 character_physics_mode_melee_predict_impact
-extern "C" void character_physics_mode_melee_predict_impact(
+// @address 0x30abe0 character_physics_mode_melee_datum_calculate_target
+extern "C" void character_physics_mode_melee_datum_calculate_target(
     s_rate_input *input,
     const real_point3d *target,
     const real_vector3d *forward,
@@ -245,7 +245,7 @@ extern "C" void character_physics_mode_melee_predict_impact(
         length = k_melee_prediction_epsilon;
     }
 
-    float rate = character_physics_mode_melee_predict_ticks(input, length);
+    float rate = character_physics_mode_melee_datum_calculate_time_estimate(input, length);
     float capped_rate = rate > k_melee_prediction_maximum_rate ? k_melee_prediction_maximum_rate : rate;
 
     real_vector3d predicted;
@@ -272,7 +272,7 @@ extern "C" void character_physics_mode_melee_predict_impact(
     if (speed <= k_melee_prediction_epsilon)
         speed = k_melee_prediction_epsilon;
 
-    float speed_rate = character_physics_mode_melee_predict_ticks(input, speed);
+    float speed_rate = character_physics_mode_melee_datum_calculate_time_estimate(input, speed);
     if (input->maximum != zero && speed > input->maximum)
     {
         clamp_scale = input->maximum / speed;
@@ -358,7 +358,7 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
         float distance;
         float predicted_ticks;
         bool clamped;
-        character_physics_mode_melee_predict_impact((s_rate_input *)this, target, forward, time_step, position, velocity, duration,
+        character_physics_mode_melee_datum_calculate_target((s_rate_input *)this, target, forward, time_step, position, velocity, duration,
             &new_target, &new_direction, &distance, &predicted_ticks, &clamped);
         if (!m_flags.test(_initialized_bit))
         {
@@ -515,5 +515,5 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
     else
         physics_output->flags &= ~4UL;
     if (finished)
-        character_physics_mode_melee_clamp_velocity((const s_melee_clamp_data *)this, &physics_output->velocity);
+        character_physics_mode_melee_datum_pin_localized_velocity((const s_melee_clamp_data *)this, &physics_output->velocity);
 }

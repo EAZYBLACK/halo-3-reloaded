@@ -1536,12 +1536,12 @@ void unit_update_vision_mode(long unit_index)
         {
             if (unit->unit.m_unit_flags.test(_unit_integrated_light_on_bit))
             {
-                unit_arbiter_active_camouflage_play_sound(unit_index, 1);
+                play_unit_sound(unit_index, 1);
                 unit->unit.m_unit_flags.set(_unit_integrated_light_on_bit, false);
             }
             else
             {
-                unit_arbiter_active_camouflage_play_sound(unit_index, 0);
+                play_unit_sound(unit_index, 0);
                 unit->unit.m_unit_flags.set(_unit_integrated_light_on_bit, true);
                 unit->unit.integrated_light_battery = 4.0f;
             }
@@ -1968,8 +1968,8 @@ void unit_record_damage(long unit_index, float damage, short damage_type, bool k
     }
 }
 
-// @address 0x33d0a8 unit_get_melee_target
-extern "C" long unit_get_melee_target(long unit_index)
+// @address 0x33d0a8 unit_get_aim_assist_dash_target
+extern "C" long unit_get_aim_assist_dash_target(long unit_index)
 {
     long result = NONE;
     unit_datum *unit = unit_get(unit_index);
@@ -2320,8 +2320,8 @@ static __forceinline s_global_material_definition *units_melee_get_material(c_gl
     return result;
 }
 
-// @address 0x340798 unit_cause_melee_effects
-extern "C" void unit_cause_melee_effects(long unit_index, long definition_index, long target_index,
+// @address 0x340798 unit_melee_effects
+extern "C" void unit_melee_effects(long unit_index, long definition_index, long target_index,
     e_sweetener_size sweetener_size, c_global_material_type material, const real_vector3d *normal,
     const real_point3d *position, const real_vector3d *direction)
 {
@@ -2347,9 +2347,9 @@ extern "C" void unit_cause_melee_effects(long unit_index, long definition_index,
             unit_datum *root = unit_get(parent_index);
             material_effect_find_effects(false, position, material_effects, k_global_material_type_invalid, material, true,
                 _effect_type_melee, sweetener_size, effects);
-            effect_spawn_impact_effects(effects, position, normal, direction, &root->object.location, 0);
+            material_effect_create_effects(effects, position, normal, direction, &root->object.location, 0);
             if (weapon_is_melee_only(weapon_index))
-                sound_played = game_sound_new_material_effect_sounds(
+                sound_played = material_effect_create_sounds(
                     effects, position, normal, direction, (const long *)&root->object.location, unit_index, 1.0f);
         }
     }
@@ -2374,9 +2374,9 @@ extern "C" void unit_cause_melee_effects(long unit_index, long definition_index,
 }
 
 // 0x32b010 natural source
-// @address 0x340e68 unit_get_melee_effect_ids
+// @address 0x340e68 unit_determine_melee_damage
 // match: 0x340e68: pointer __restrict qualifier prevents alias reload
-extern "C" void unit_get_melee_effect_ids(long object_index, long type, long *__restrict a, long *__restrict b, long *__restrict c,
+extern "C" void unit_determine_melee_damage(long object_index, long type, long *__restrict a, long *__restrict b, long *__restrict c,
     // match: 0x340e68: output pointers do not alias.
     long *__restrict d)
 {
@@ -2448,8 +2448,8 @@ extern "C" void unit_get_melee_effect_ids(long object_index, long type, long *__
     }
 }
 
-// @address 0x341298 unit_update_melee_action_state
-extern "C" void unit_update_melee_action_state(long unit_index)
+// @address 0x341298 unit_set_melee_attack_resolved
+extern "C" void unit_set_melee_attack_resolved(long unit_index)
 {
     unit_datum *unit = unit_get(unit_index);
     s_player_melee_action_state *action = (s_player_melee_action_state *)((char *)unit + unit->unit.action_offset);
@@ -2590,7 +2590,7 @@ void unit_update_predicted_vehicle(long unit_index)
                 && !action_executing(unit_index, _action_vehicle_ejection))
             {
                 action_submit_event(unit_index, 20);
-                game_engine_record_vehicle_exit(unit_index, unit->object.parent_object_index);
+                game_engine_unit_exited_vehicle(unit_index, unit->object.parent_object_index);
             }
         }
     }
@@ -2737,7 +2737,7 @@ bool unit_evict_parent_seat_occupant(long unit_index, bool force, bool immediate
                         if (action_submit(occupant_index, &request))
                         {
                             unit_cause_player_melee_attack(unit_index, 185, 0, 1.0f);
-                            game_engine_record_vehicle_exit(occupant_index, unit->object.parent_object_index);
+                            game_engine_unit_exited_vehicle(occupant_index, unit->object.parent_object_index);
                             handled = true;
                         }
                     }
@@ -3815,7 +3815,7 @@ void unit_unzoom(long unit_index, bool unknown)
         } else {
             long index;
             s_game_globals *globals;
-            index = unit->unit.player_index != NONE ? game_get_player_character_type(unit->unit.player_index) : 0;
+            index = unit->unit.player_index != NONE ? player_get_character_type(unit->unit.player_index) : 0;
             if (index < 0)
                 return;
             globals = (s_game_globals *)global_game_globals;
@@ -3832,8 +3832,8 @@ void unit_unzoom(long unit_index, bool unknown)
 
 
 // 0x3220e0 natural source
-// @address 0x337f08 ?unit_arbiter_active_camouflage_play_sound@@YAXJF@Z
-void unit_arbiter_active_camouflage_play_sound(long unit_index, short sound)
+// @address 0x337f08 ?play_unit_sound@@YAXJF@Z
+void play_unit_sound(long unit_index, short sound)
 {
     long definition_index =
         ((s_player_information_definition *)((s_game_globals *)global_game_globals)->player_information.address)->unit_sounds[sound].index;
@@ -4149,8 +4149,8 @@ bool unit_can_see_point(long unit_index, const real_point3d *point, float angle)
     return result;
 }
 
-// @address 0x343dc8 unit_drop_unused_support_weapons
-extern "C" void unit_drop_unused_support_weapons(long unit_index)
+// @address 0x343dc8 unit_correct_backpack_weapon_state
+extern "C" void unit_correct_backpack_weapon_state(long unit_index)
 {
     if (!game_simulation::game_is_predicted())
     {
@@ -4216,8 +4216,8 @@ long unit_get_best_seat_entrance_animation(long actor_unit_index, long unit_inde
 
 
 
-// @address 0x3410f0 unit_validate_synchronized_melee_damage
-extern "C" void unit_validate_synchronized_melee_damage(long attacker_unit_index, long attacker_effect_index, long attacker_clang_index,
+// @address 0x3410f0 unit_determine_melee_contest
+extern "C" void unit_determine_melee_contest(long attacker_unit_index, long attacker_effect_index, long attacker_clang_index,
     const s_damage_owner *damage_owner, const s_unit_player_melee_damage_target *melee_damage_target, bool *out_synchronized,
     bool *out_clang)
 {
@@ -4272,7 +4272,7 @@ extern "C" void unit_validate_synchronized_melee_damage(long attacker_unit_index
                 {
                     if (attacker_clang_index != NONE)
                     {
-                        unit_get_melee_effect_ids(unit_data_index, seat_base->animation, (long *)defender_effect_index,
+                        unit_determine_melee_damage(unit_data_index, seat_base->animation, (long *)defender_effect_index,
                             (long *)defender_response_index, (long *)defender_clang_index, (long *)defender_clang_response);
                         if (*(int *)defender_effect_index == attacker_effect_index
                             && *(int *)defender_clang_index == attacker_clang_index)
@@ -4512,8 +4512,8 @@ void unit_detach_from_parent(long unit_index)
 }
 
 
-// @address 0x344548 unit_detach_and_reset_motor_program
-extern "C" void unit_detach_and_reset_motor_program(long unit_index)
+// @address 0x344548 unit_force_detach_from_parent_object
+extern "C" void unit_force_detach_from_parent_object(long unit_index)
 {
     if (unit_index != -1)
     {
@@ -5024,8 +5024,8 @@ void unit_cause_player_melee_damage(
     }
 }
 
-// @address 0x344628 unit_handle_synchronized_melee_damage
-extern "C" void unit_handle_synchronized_melee_damage(long unit_index, long damage_effect_index, long clang_effect_index,
+// @address 0x344628 unit_resolve_melee_attack
+extern "C" void unit_resolve_melee_attack(long unit_index, long damage_effect_index, long clang_effect_index,
     const s_damage_owner *damage_owner, const s_unit_player_melee_damage_target *damage_target, bool synchronized, bool clang)
 {
     s_object_header *headers = (s_object_header *)object_header_data->data;
@@ -5045,7 +5045,7 @@ extern "C" void unit_handle_synchronized_melee_damage(long unit_index, long dama
         long target_unknown;
         long target_clang_effect_index;
         long target_clang_unknown;
-        unit_get_melee_effect_ids(target_index, melee_type, &target_damage_effect_index, &target_unknown, &target_clang_effect_index,
+        unit_determine_melee_damage(target_index, melee_type, &target_damage_effect_index, &target_unknown, &target_clang_effect_index,
             &target_clang_unknown);
         s_damage_owner target_damage_owner;
         damage_compute_damage_owner_from_object_index(target_index, &target_damage_owner);
@@ -5853,7 +5853,7 @@ static __forceinline long units_weapon_update_grenade_sound_index(s_chud_globals
         return NONE;
     if ((unsigned long)grenade_index > 3 || !chud)
         return NONE;
-    chud_table_row *skin = &chud->rows[chud_get_user_skin_index(user_index)];
+    chud_table_row *skin = &chud->rows[chud_get_active_skin_index(user_index)];
     return skin->grenade_pickup_sounds[grenade_index].index;
 }
 static __forceinline bool units_weapon_update_positive(signed char ticks)
@@ -5863,7 +5863,7 @@ static __forceinline bool units_weapon_update_positive(signed char ticks)
 static __forceinline long units_weapon_update_representation_index(long player_index)
 {
     if (player_index != NONE)
-        return game_get_player_character_type(player_index);
+        return player_get_character_type(player_index);
     return 0;
 }
 static __forceinline long units_weapon_update_get_zoom_level(long unit_index, const unit_datum *unit)
@@ -5950,7 +5950,7 @@ bool unit_update_weapons(long unit_index)
                     long user_index = units_weapon_update_find_user(unit_index);
                     if (user_index >= 0 && user_index < 4)
                     {
-                        first_person_weapon_set_user_state(user_index, 0);
+                        first_person_handle_lowering_weapon_on_unit(user_index, 0);
                         tls_first_person_weapon_data()[user_index].flags |= 0x200;
                     }
                     changed = true;
@@ -5978,7 +5978,7 @@ bool unit_update_weapons(long unit_index)
                 if (user_index >= 0 && user_index < 4)
                 {
                     tls_first_person_weapon_data()[user_index].flags &= ~0x200;
-                    first_person_weapon_raise(user_index, 0);
+                    first_person_handle_raising_weapon(user_index, 0);
                 }
                 changed = true;
             }
@@ -6130,7 +6130,7 @@ bool unit_update_weapons(long unit_index)
             }
         }
         unit_correct_dual_wield_state(unit_index);
-        unit_drop_unused_support_weapons(unit_index);
+        unit_correct_backpack_weapon_state(unit_index);
     }
     return changed;
 }
@@ -6692,7 +6692,7 @@ void unit_died(long unit_index, long damage_type, const real_vector3d *direction
             if ((unsigned char)first_person_weapon_has_custom_animation(unit_index))
                 first_person_weapon_clear_custom_animation(unit_index);
             entry->flags &= 0xfffffc4f;
-            first_person_weapon_raise((unsigned long)user_index, -1);
+            first_person_handle_raising_weapon((unsigned long)user_index, -1);
         }
     }
     if (unit->unit.player_index != -1) {
@@ -7262,7 +7262,7 @@ void unit_cause_player_melee_attack(long unit_index, long animation, short mode,
             }
         }
         material = global_material_resolve_underwater_material_proxy(material, &position);
-        unit_get_melee_effect_ids(unit_index, animation, &effect_index, &response_effect_index, &clang_effect_index,
+        unit_determine_melee_damage(unit_index, animation, &effect_index, &response_effect_index, &clang_effect_index,
             &clang_response_effect_index);
     }
     else if (unit->object.parent_object_index != NONE && unit->unit.parent_seat_index != NONE)
@@ -7339,7 +7339,7 @@ void unit_cause_player_melee_attack(long unit_index, long animation, short mode,
             if (!units_melee_attack_seat_allows_damage(seat))
                 cause_damage = false;
         }
-        unit_validate_synchronized_melee_damage(unit_index, effect_index, clang_effect_index, &owner, &target, &synchronized, &clang);
+        unit_determine_melee_contest(unit_index, effect_index, clang_effect_index, &owner, &target, &synchronized, &clang);
         if (cause_damage)
         {
             if (mode == 2)
@@ -7350,13 +7350,13 @@ void unit_cause_player_melee_attack(long unit_index, long animation, short mode,
             else if (mode == 1)
                 simulation_action_unit_melee_damage(unit_index, effect_index, clang_effect_index, &target, false);
             else if (!units_game_simulation_is_predicted() && !(unit_get(unit_index)->object.simulation_flags & 2))
-                unit_handle_synchronized_melee_damage(unit_index, effect_index, clang_effect_index, &owner, &target, synchronized, clang);
+                unit_resolve_melee_attack(unit_index, effect_index, clang_effect_index, &owner, &target, synchronized, clang);
         }
     }
     else if (mode == 1)
         simulation_action_unit_melee_damage(unit_index, NONE, NONE, 0, false);
     if (mode != 2)
-        unit_update_melee_action_state(unit_index);
+        unit_set_melee_attack_resolved(unit_index);
     if (units_melee_get_material(material) && play_response)
         unit_cause_melee_damage_response(unit_index, clang ? clang_effect_index : effect_index,
             clang ? clang_response_effect_index : response_effect_index, target_index, material, &position, &normal);
@@ -7388,7 +7388,7 @@ void unit_cause_melee_damage_response(long unit_index, long effect_index, long d
     e_sweetener_size sweetener_size = _sweetener_size_medium;
     if (target_index != NONE)
         sweetener_size = (e_sweetener_size)(unsigned char)((unit_definition *)tag_get(0, unit_get(target_index)->object.definition_index))->sweetener_size;
-    unit_cause_melee_effects(unit_index, effect_index, target_index, sweetener_size, material, &unit->unit.aiming_vector,
+    unit_melee_effects(unit_index, effect_index, target_index, sweetener_size, material, &unit->unit.aiming_vector,
         &melee_position, &melee_direction);
     if (damage_effect_index != NONE)
     {
@@ -7597,7 +7597,7 @@ void unit_cause_ai_melee_attack(long unit_index, short melee_type)
     if (object_index != NONE)
         damage.material_type = object_get_default_material(object_index);
     if (units_melee_get_material(damage.material_type))
-        unit_cause_melee_effects(unit_index, damage_definition_index, NONE, _sweetener_size_small, damage.material_type, &forward,
+        unit_melee_effects(unit_index, damage_definition_index, NONE, _sweetener_size_small, damage.material_type, &forward,
             &position, &backward);
 }
 
@@ -8084,7 +8084,7 @@ void unit_toss_item(long unit_index, long object_index, long marker_name, float 
     object_attach_to_marker_with_type(unit_index, marker_name, object_index, 0);
     object_detach(object_index);
     if (randomize && (bool)((unit->object.damage_flags >> 2) & 1) && ((1 << item->object.object_type) & 4))
-        object_index = weapon_replace_with_replacement(object_index);
+        object_index = weapon_respond_to_drop(object_index);
     item_maintain_z_up(object_index);
     real_vector3d unit_velocity;
     real_point3d center_of_mass;

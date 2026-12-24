@@ -5,7 +5,7 @@
 
 class c_lights_view;
 
-extern "C" void render_lights_render_light(long light_index, long unused, float scale, c_lights_view *view);
+extern "C" void render_cpu_light_callback(long light_index, long unused, float scale, c_lights_view *view);
 extern "C" void render_lights_add_simple_light(int light_index, int view_index, float intensity_scale, void *context);
 extern "C" void render_lights_iterate_lights(void *context, long unused_user_index, long view_index, long maximum,
     unsigned char direct, unsigned char indirect, float scale, void (*callback)(int, int, float, void *));

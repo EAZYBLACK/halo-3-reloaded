@@ -162,7 +162,7 @@ unsigned int g_active_cinematic_zone_mask;
 // @address 0x252270 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_cinematic_new_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 // @address 0x252348 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_cinematic_light_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 // @address 0x46b970 ?XMMatrixLookToLH@@YA?AU_XMMATRIX@@U__vector4@@00@Z
-// @address 0x250d88 cinematic_compute_letterbox_coverage
+// @address 0x250d88 cinematic_get_letterbox_coverage
 // @address 0x1a0df8 ?cinematic_clear_letterbox_bars@@YAX_N@Z
 typedef unsigned int uint;
 
@@ -462,8 +462,8 @@ void cinematic_move_attached_objects(long parent_object_index, long old_marker_n
     }
 }
 
-// @address 0x250af8 cinematic_predict_sounds_in_range
-extern "C" void cinematic_predict_sounds_in_range(s_cinematic_scene *scene, int target_shot_index, int first_frame, int end_frame)
+// @address 0x250af8 predict_shot_dialogue_by_frame
+extern "C" void predict_shot_dialogue_by_frame(s_cinematic_scene *scene, int target_shot_index, int first_frame, int end_frame)
 {
     if (scene != 0 && target_shot_index >= 0 && target_shot_index < scene->shots.count) {
         hs_cinematic_shot *shot = &((hs_cinematic_shot *)scene->shots.address)[target_shot_index];
@@ -483,7 +483,7 @@ extern "C" void cinematic_predict_sounds_in_range(s_cinematic_scene *scene, int 
 // @address 0x250b88 cinematic_predict_shot_sounds
 extern "C" void cinematic_predict_shot_sounds(s_cinematic_scene *scene, long shot_index, long end_frame, void *unused)
 {
-    cinematic_predict_sounds_in_range(scene, shot_index, 0, end_frame);
+    predict_shot_dialogue_by_frame(scene, shot_index, 0, end_frame);
 }
 
 // @address 0x250b98 cinematic_get_skip_fade
@@ -596,8 +596,8 @@ long cinematic_object_get(const char *name)
     return result;
 }
 
-// @address 0x2517b8 cinematic_object_get_from_scene
-extern "C" long cinematic_object_get_from_scene(long handle)
+// @address 0x2517b8 cinematic_object_try_and_get_by_index
+extern "C" long cinematic_object_try_and_get_by_index(long handle)
 {
     long result = -1;
     long scene_index = cinematic_new_globals->scene_tag_index;
@@ -699,7 +699,7 @@ extern "C" void cinematic_reset(void)
         s_cinematic_scene *scene_list = (s_cinematic_scene *)tag_get('cisc', cinematic_new_globals->scene_tag_index);
         if (scene_list && scene_list->objects.count > 0) {
             for (long index = 0; index < scene_list->objects.count; ++index) {
-                long object_index = cinematic_object_get_from_scene(index);
+                long object_index = cinematic_object_try_and_get_by_index(index);
                 if (object_index != -1) {
                     object_get(object_index)->flags &= ~0x8000;
                 }
@@ -809,8 +809,8 @@ static __forceinline bool cinematics_structure_active(long index)
     return index < 32 && ((1UL << index) & g_active_cinematic_zone_mask) != 0;
 }
 
-// @address 0x317340 cinematic_activate_scene_object
-extern "C" void cinematic_activate_scene_object(long cinematic_index, long scene_index, long scene_object_index)
+// @address 0x317340 cinematic_scripting_create_cinematic_object
+extern "C" void cinematic_scripting_create_cinematic_object(long cinematic_index, long scene_index, long scene_object_index)
 {
     s_cinematic_scene *scene = scripted_camera_get_scene(cinematic_index, scene_index);
     if (scene && cinematics_structure_active(cinematic_index) &&
@@ -948,7 +948,7 @@ static __forceinline long rasterizer_get_d3d_presentation_interval()
 }
 
 // 0x2401d8
-extern "C" float cinematic_compute_letterbox_coverage(void)
+extern "C" float cinematic_get_letterbox_coverage(void)
 {
     short width;
     short height;
@@ -1171,9 +1171,9 @@ extern "C" void chud_draw_loading_setup_view(void *, const real_vector3d *positi
     XMMATRIX view = cinematics_matrix_look_at(eye, at, up);
 #if !defined(_XBOX) || defined(__clang__)
     // PC (port/GAME-CHANGES.md, "Custom resolutions"): the loading screen's projection has the display's aspect ratio
-    // (rasterizer_main_get_video_aspect_ratio: 16:9 or 4:3 on the 360, as inlined here; a custom resolution's own), so
+    // (rasterizer_get_aspect_ratio: 16:9 or 4:3 on the 360, as inlined here; a custom resolution's own), so
     // the ring is not stretched on 21:9. chud_loading_compute_projection_corners matches it.
-    float aspect = rasterizer_main_get_video_aspect_ratio();
+    float aspect = rasterizer_get_aspect_ratio();
 #else
     float aspect = rasterizer_main_get_video_mode()->fIsWideScreen ? k_widescreen_aspect_ratio : k_observer_default_aspect_ratio;
 #endif
@@ -1411,7 +1411,7 @@ extern "C" void cinematic_setup_scene_groups(long scene_index)
         for (long slot = 0; slot < source->count; ++slot) {
             long object_index = source->object_indices[slot];
             if (object_index != -1) {
-                long mapped = cinematic_object_get_from_scene(object_index);
+                long mapped = cinematic_object_try_and_get_by_index(object_index);
                 if (mapped != -1) {
                     group->object_indices[slot] = mapped;
                     object_get(mapped)->flags |= 0x8000;
@@ -1489,7 +1489,7 @@ extern "C" void cinematic_update(void)
                 frame = start_frame;
             }
             long remaining = frame - shot->frame_count + 15;
-            cinematic_predict_sounds_in_range(definition, shot_index, frame, frame + 15);
+            predict_shot_dialogue_by_frame(definition, shot_index, frame, frame + 15);
             if (remaining > 0) {
                 cinematic_iterate_shots(remaining, cinematic_predict_shot_sounds, 0);
             }
@@ -1737,7 +1737,7 @@ extern "C" void cinematic_compute_letterbox_bars(rectangle2d *bounds, rectangle2
         fullscreen_bounds.x1 = 640;
         fullscreen_bounds.y1 = 480;
     }
-    float coverage = cinematic_compute_letterbox_coverage();
+    float coverage = cinematic_get_letterbox_coverage();
     float height_real = (float)(fullscreen_bounds.y1 - fullscreen_bounds.y0);
     bounds->x0 = 0;
     top_bar->x0 = 0;

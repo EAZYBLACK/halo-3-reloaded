@@ -1221,7 +1221,7 @@ void hs_runtime_initialize()
                 hs_runtime_global_get((global_index & 0x7fff) | 0x8000)->distributed_global_runtime_index = -1;
         }
     }
-    hs_initialize_type_conversion_table();
+    hs_typecasting_table_initialize();
 }
 
 void hs_runtime_dispose_from_old_map()
@@ -1558,8 +1558,8 @@ long hs_data_to_void(long)
 }
 
 // natural: 0x24e078
-// @address 0x25f4b8 hs_initialize_type_conversion_table
-extern "C" void hs_initialize_type_conversion_table()
+// @address 0x25f4b8 hs_typecasting_table_initialize
+extern "C" void hs_typecasting_table_initialize()
 {
     long type;
     for (type = _hs_type_void + 1; type < k_hs_type_count; type++)

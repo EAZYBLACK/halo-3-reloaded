@@ -16,7 +16,7 @@
 #include "units/unit_types.h"
 #include "simulation/game_interface/simulation_game_interface.h"
 #include "simulation/game_interface/simulation_game_internal.h"
-// @address 0x45d200 ?simulation_priority_entity_uses_special_configuration@@YA_NPBUs_simulation_entity@@@Z
+// @address 0x45d200 ?simulation_entity_is_equipment@@YA_NPBUs_simulation_entity@@@Z
 // @address 0x45d3d8 ?simulation_calculate_entity_update_priority@@YAMPBUs_simulation_entity@@PBUs_entity_update_data@@PAMPAJ@Z
 
 
@@ -98,7 +98,7 @@ void c_simulation_map_variant_group_entity_definition::write_update_description_
     csnzprintf(buffer, buffer_size, "map-variant update: relevance=%5.3f:period=%d", relevance, period);
 }
 
-bool simulation_priority_entity_uses_special_configuration(const s_simulation_entity *entity)
+bool simulation_entity_is_equipment(const s_simulation_entity *entity)
 {
     bool result = false;
     if (entity->entity_type == _simulation_entity_type_equipment && entity->gamestate_index != -1)
@@ -120,7 +120,7 @@ float simulation_calculate_entity_update_priority(const s_simulation_entity *ent
 
     long entity_type = entity->entity_type;
     const s_simulation_entity_update_configuration *configuration = network_configuration_get_entity_update_configuration(entity_type);
-    if (simulation_priority_entity_uses_special_configuration(entity))
+    if (simulation_entity_is_equipment(entity))
         configuration = &g_network_configuration.records[k_simulation_entity_type_count].update;
 
     if (configuration->constant_priority > 0.0f)
@@ -200,7 +200,7 @@ float simulation_calculate_entity_creation_priority(const s_simulation_entity *e
 
     long entity_type = entity->entity_type;
     const s_simulation_entity_creation_configuration *configuration = &g_network_configuration.records[entity_type].creation;
-    if (simulation_priority_entity_uses_special_configuration(entity))
+    if (simulation_entity_is_equipment(entity))
         configuration = &g_network_configuration.records[k_simulation_entity_type_count].creation;
 
     float priority = configuration->constant_priority;

@@ -88,7 +88,7 @@ c_mixing_board_definition g_mixing_board_definition_list[3] = {
     },
     {
         "giant_mixing_board_definition", 0x254,
-        giant_animation_setup_mixing_board, unit_animation_reset_interpolators, unit_animation_setup_weapon_aux_channels,
+        giant_animation_setup_mixing_board, unit_animation_reset_interpolators, giant_locate_auxilary_animations,
         { { 0x0, 9 }, { 0x6c, 4 }, { 0x13c, 3 }, { 0x184, 4 }, { 0x0, 0 } },
         {
             { "aim_on", "look_on", "overlay_on", "weapon_down", "use_look_down", "giant_speed", "buckle", "buckle_overlay" },
@@ -1801,11 +1801,11 @@ bool c_animation_manager::update_animation_channel_on_graph_change(c_animation_c
 // an object's identity in a scenario (unique id, origin bsp, type and source)
 
 
-// @address 0x1e3748 map_variant_ensure_required_objects
-extern "C" void map_variant_ensure_required_objects(c_map_variant *map_variant)
+// @address 0x1e3748 map_variant_validate_for_all_engines
+extern "C" void map_variant_validate_for_all_engines(c_map_variant *map_variant)
 {
-  map_variant_update_flag_bomb_placements(map_variant, 0);
-  map_variant_update_flag_bomb_placements(map_variant, 6);
+  map_variant_validate_for_object_objective_games(map_variant, 0);
+  map_variant_validate_for_object_objective_games(map_variant, 6);
   long asymmetric = 0;
   long symmetric = 0;
   long scenario_count = map_variant->m_number_of_scenario_objects;
@@ -1828,7 +1828,7 @@ extern "C" void map_variant_ensure_required_objects(c_map_variant *map_variant)
     for (long index = first; index < scenario_count; index++) {
       s_variant_object_datum *object = &map_variant->m_variant_objects[index];
       if (object->properties.cached_object_type == 20) {
-        const s_scenario_multiplayer_object_properties *properties = map_variant_try_and_get_multiplayer_properties(map_variant, index);
+        const s_scenario_multiplayer_object_properties *properties = map_variant_get_object_scenario_multiplayer_properties(map_variant, index);
         if (properties && (properties->game_engine_symmetric_placement == 0 || (properties->game_engine_symmetric_placement == 2 && !asymmetric) || (properties->game_engine_symmetric_placement == 1 && !symmetric))) {
           object->flags.set_unsafe((object->flags.get_unsafe() & 0xffd6) | 9);
           object->properties.team_affiliation = static_cast<e_variant_team_designator>(_multiplayer_team_designator_none);
@@ -1937,7 +1937,7 @@ for (long index = first; index < scenario_count; index++) {
     for (long index = first; index < scenario_count; index++) {
       s_variant_object_datum *object = &map_variant->m_variant_objects[index];
       if (object->properties.cached_object_type == 22) {
-        const s_scenario_multiplayer_object_properties *properties = map_variant_try_and_get_multiplayer_properties(map_variant, index);
+        const s_scenario_multiplayer_object_properties *properties = map_variant_get_object_scenario_multiplayer_properties(map_variant, index);
         if (properties && (properties->game_engine_symmetric_placement == 0 || (properties->game_engine_symmetric_placement == 2 && !asymmetric) || (properties->game_engine_symmetric_placement == 1 && !symmetric))) {
           object->flags.set_unsafe((object->flags.get_unsafe() & 0xffd6) | 9);
           object->properties.team_affiliation = static_cast<e_variant_team_designator>(_multiplayer_team_designator_none);
@@ -2145,7 +2145,7 @@ extern "C" void animation_manager_apply_vehicle_ik(long object_index, long marke
    target.pass = 0;
    target.mode_name = -1;
    target.weapon_class_name = -1;
-   biped_process_ik(object_index, marker_name, -1, false, weight, manager, &target, ik_index, matrix);
+   process_all_ik_points(object_index, marker_name, -1, false, weight, manager, &target, ik_index, matrix);
   }
  }
 }

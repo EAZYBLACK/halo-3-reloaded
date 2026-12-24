@@ -162,8 +162,8 @@ void c_gui_text_widget::set_animated_state_baseline(s_animation_transform *basel
     baseline->font = definition.font;
 }
 
-// @address 0x4ff2d0 ?compute_layout_bounds@c_gui_text_widget@@AAAXPBTrectangle2d@@Treal_point2d@@MMMMMPAT3@PATreal_rectangle2d@@3PAM@Z
-void c_gui_text_widget::compute_layout_bounds(const rectangle2d *rectangle, real_point2d origin, float x,
+// @address 0x4ff2d0 ?compute_text_bounds@c_gui_text_widget@@AAAXPBTrectangle2d@@Treal_point2d@@MMMMMPAT3@PATreal_rectangle2d@@3PAM@Z
+void c_gui_text_widget::compute_text_bounds(const rectangle2d *rectangle, real_point2d origin, float x,
     float y, float z, float scale_x, float scale_y, real_point2d *out_origin, real_rectangle2d *out_flat, real_rectangle2d *out_rectangle,
     float *out_scale)
 {
@@ -526,7 +526,7 @@ bool c_gui_text_widget::get_text_bounds(c_font_cache *font_cache, rectangle2d *r
     }
 
     real_rectangle2d flat_bounds;
-    compute_layout_bounds(&screen_bounds, m_animated_state.local_rotation_origin, m_animated_state.position.x,
+    compute_text_bounds(&screen_bounds, m_animated_state.local_rotation_origin, m_animated_state.position.x,
         m_animated_state.position.y, m_animated_state.position.z,
         m_animated_state.scale.i, m_animated_state.scale.j, 0, &flat_bounds, 0, 0);
     if (flat_bounds.y1 - flat_bounds.y0 > 0.0f && flat_bounds.x1 - flat_bounds.x0 > 0.0f)
@@ -627,7 +627,7 @@ void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_da
     text_render_data->tab_count = 16;
     text_render_data->rotation = m_animated_state.rotation_angle;
     get_text_internal()->get_tab_stops(text_render_data->tabs, &text_render_data->tab_count);
-    compute_layout_bounds(window_bounds, m_animated_state.local_rotation_origin, m_animated_state.position.x,
+    compute_text_bounds(window_bounds, m_animated_state.local_rotation_origin, m_animated_state.position.x,
         m_animated_state.position.y, m_animated_state.position.z,
         m_animated_state.scale.i, m_animated_state.scale.j, &text_render_data->rotation_origin, &text_render_data->bounds,
         &text_render_data->clip_bounds, &text_render_data->glyph_scale);

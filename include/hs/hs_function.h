@@ -30,7 +30,7 @@ struct hs_function_definition;
 
 void hs_damage_object_list(long object_list_index, long region_name, float damage_amount);
 extern "C" void game_tuning_set_value(const char *name, int player, float value);
-extern "C" float game_tuning_get_value(const char *name, int player);
+extern "C" float performance_throttles_get_performance_throttle(const char *name, int player);
 extern "C" long ai_scripting_attach_units_evaluate(long object_list_index, long ai_index);
 void ai_scripting_detach_units_evaluate(long object_list_index);
 extern "C" long hs_players(void);

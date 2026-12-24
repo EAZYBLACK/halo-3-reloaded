@@ -92,7 +92,7 @@
 // @address 0x1f3ee8 ?main_game_internal_pregame_load@@YAXXZ
 // @address 0x1f4070 ?main_game_internal_close_caches@@YAXXZ
 // @address 0x1f3db0 ?main_game_unload_and_prepare_for_next_game@@YAXPBUgame_options@@@Z
-// @address 0x1f4100 ?main_game_set_map_memory_stage@@YAXJ@Z
+// @address 0x1f4100 ?main_game_configure_map_memory_push@@YAXJ@Z
 // @address 0x1c5570 main_game_sort_heap
 // @address 0x76b7d8 ?g_loaded_language_index@@3JA
 long g_loaded_language_index = -1;
@@ -124,7 +124,7 @@ const main_game_callback k_main_game_map_memory_callbacks[8] =
     { user_interface_memory_dispose, user_interface_memory_initialize },
     { async_block_until_content_finished, map_memory_initialize_empty },
     { online_files_memory_dispose, online_files_memory_initialize },
-    { bink_playback_cancel_prediction, bink_playback_set_recording_enabled },
+    { bink_playback_memory_dispose, bink_playback_set_recording_enabled },
     { saved_film_close, saved_film_initialize_history_storage },
     { saved_film_dispose_playback, saved_film_new_playback }
 };
@@ -161,7 +161,7 @@ static __forceinline void main_game_user_interface_enter_game_shell()
 // @address 0x1f45b8 ?main_menu_launch@@YAXXZ
 
 
-bool main_game_load_language_pack(const game_options *)
+bool scenario_language_pack_load(const game_options *)
 {
     bool result;
     s_game_globals *tr11;
@@ -213,7 +213,7 @@ bool main_game_goto_next_level(void)
         next_map_id = levels_get_campaign_next_map_id(options.campaign_id, options.map_id);
         if (next_map_id != _map_id_none) {
             s_datum next_level;
-            if (levels_try_and_get_datum(g_level_globals.map_levels, next_map_id, (s_datum *)&next_level))
+            if (levels_try_and_get_by_map_id(g_level_globals.map_levels, next_map_id, (s_datum *)&next_level))
                 csstrnzcpy(next_scenario_path, next_level.scenario_file, sizeof(next_scenario_path));
         }
     }
@@ -244,7 +244,7 @@ void main_game_internal_pregame_load(void)
     main_game_globals.status = 6;
 }
 
-void main_game_set_map_memory_stage(long state)
+void main_game_configure_map_memory_push(long state)
 {
     main_game_physical_memory_stage_push();
     main_game_globals.map_memory_configuration = state;
@@ -318,7 +318,7 @@ void main_game_configure_map_memory(const game_options *options)
             main_game_globals.map_memory_configuration = 0;
         }
         if (stage > 0)
-            main_game_set_map_memory_stage(stage);
+            main_game_configure_map_memory_push(stage);
     }
 }
 
@@ -367,7 +367,7 @@ void main_menu_build_game_options(game_options *options)
                 if (insertion_point >= 0 && insertion_point < 4) {
                     options->campaign_insertion_point = (short)insertion_point;
                     levels_insertion_datum insertion;
-                    if (levels_try_and_get_insertion(options->map_id, &insertion) && insertion_point < insertion.insertion_count &&
+                    if (levels_try_and_get_campaign_insertion(options->map_id, &insertion) && insertion_point < insertion.insertion_count &&
                         insertion.zone_sets[insertion_point] != 0xff)
                         options->initial_zone_set_index = insertion.zone_sets[insertion_point];
                 }
@@ -405,7 +405,7 @@ void main_menu_build_game_options(game_options *options)
         }
     }
     game_options_setup_default_players(1, options);
-    // Match retail Campaign Lobby's user_interface_controller_get_campaign_progress() default (4 = none)
+    // Match retail Campaign Lobby's calculate_campaign_completion() default (4 = none)
     // instead of memset's 0 (Easy completed), which breaks 040_voi's campaign_is_finished_normal check.
     if (getenv("HALO3_PROBE_MAP") != 0)
         options->players[0].configuration.client.campaign_difficulty_completed = 4;
@@ -585,7 +585,7 @@ extern "C" void main_game_reset_zone_state_for_unload(void)
     state.previous[1] = game->active_cinematic_zone_mask;
     state.current[0] = 0;
     state.current[1] = 0;
-    scenario_apply_zone_set_change(-1, game->active_structure_bsp_mask, 0, 0, &state, 0, true);
+    scenario_modify_zone_activation_internal(-1, game->active_structure_bsp_mask, 0, 0, &state, 0, true);
     cache_file_tag_resource_reset_active_state();
 }
 
@@ -597,7 +597,7 @@ struct tag_header;
 extern "C" bool main_game_initialize_map_resources(const game_options *options)
 {
     bool success = true;
-    success &= main_game_load_language_pack(options);
+    success &= scenario_language_pack_load(options);
     s_data_array *sounds = g_sound_cache_globals.sounds;
     sounds->valid = true;
     data_delete_all(sounds);
@@ -618,7 +618,7 @@ extern "C" bool main_game_initialize_map_resources(const game_options *options)
     }
     return success;
 }
-static __forceinline void main_game_dispose_language_pack(void)
+static __forceinline void scenario_language_pack_unload(void)
 {
     long language = g_loaded_language_index;
     if (language != -1)
@@ -643,7 +643,7 @@ void main_game_internal_close_caches(void)
     cache_file_tag_resource_runtime_manager_dispose_from_old_map(g_geometry_globals.manager);
     sound_cache_flush_all_sound_guaranteed();
     g_sound_cache_globals.sounds->valid = false;
-    main_game_dispose_language_pack();
+    scenario_language_pack_unload();
 }
 
 
@@ -715,7 +715,7 @@ bool main_game_start(const game_options *options)
     state.previous[1] = 0;
     state.current[0] = 0;
     state.current[1] = 0;
-    scenario_apply_zone_set_change(zone_set_index, 0, 0, 0, &state, 0, true);
+    scenario_modify_zone_activation_internal(zone_set_index, 0, 0, 0, &state, 0, true);
     game_create_objects(_game_create_from_main);
     game_create_players();
     bool zone_set_switched = false;
@@ -742,8 +742,8 @@ bool main_game_start(const game_options *options)
     return success;
 }
 
-// @address 0x200b90 main_game_initialize_loading_progress
-extern "C" void main_game_initialize_loading_progress(const char *scenario_path)
+// @address 0x200b90 loading_basic_progress_enable
+extern "C" void loading_basic_progress_enable(const char *scenario_path)
 {
     struct main_game_loading_map_sizes
     {
@@ -851,7 +851,7 @@ void main_game_reset_map(bool reset_random_seed)
     else
         state.current[0] = 0;
     state.current[1] = 0;
-    scenario_apply_zone_set_change(zone_set_index, old_structure_bsp_mask, zone_set_bsp_mask, 0, &state, 0, true);
+    scenario_modify_zone_activation_internal(zone_set_index, old_structure_bsp_mask, zone_set_bsp_mask, 0, &state, 0, true);
     long lock = tag_resources_lock_game();
     main_game_dispose_from_old_structure_bsp(g_active_structure_bsp_mask);
     tag_resources_unlock_game(lock);
@@ -879,7 +879,7 @@ extern "C" unsigned char main_game_load_map(game_options *options)
     long load_status = loading_get_map_load_state(-1, path);
     if (load_status == 0 || load_status == 1) {
         main_game_unload_and_prepare_for_next_game(0);
-        main_game_set_map_memory_stage(1);
+        main_game_configure_map_memory_push(1);
         main_game_physical_memory_stage_push();
         main_game_globals.status = 6;
     }
@@ -887,13 +887,13 @@ extern "C" unsigned char main_game_load_map(game_options *options)
         bool playing_bink = bink_globals.active != 0 && bink_globals.enabled != 0;
         if (!playing_bink) {
             if (g_main_game_previous_game_mode == 1 && options->game_mode == 1)
-                main_game_initialize_loading_progress(path);
+                loading_basic_progress_enable(path);
             g_main_game_previous_game_mode = options->game_mode;
         }
     }
     else {
         if (g_main_game_previous_game_mode == 1 && options->game_mode == 1)
-            main_game_initialize_loading_progress(path);
+            loading_basic_progress_enable(path);
         g_main_game_previous_game_mode = options->game_mode;
     }
     if (cache_files_windows_is_external_map_path(path) != 0)
@@ -903,7 +903,7 @@ extern "C" unsigned char main_game_load_map(game_options *options)
             phase = 1;
     }
     else {
-        phase = loading_load_map_with_progress(-1, path, 2);
+        phase = main_load_map_with_insertion_point(-1, path, 2);
         if (load_status == 0 || load_status == 1) {
             physical_memory_pop_stage(5);
             main_game_globals.status = 0;

@@ -24,7 +24,7 @@ extern "C" void string_list_get_interface_string(long tag_index, long string_id,
 extern "C" c_gui_widget *gui_widget_get_first_child_widget_by_type(c_gui_widget *widget, long type);
 extern "C" c_gui_widget *gui_widget_get_next_widget_of_type(c_gui_widget *widget, long type);
 extern "C" short players_get_nearest_player_distance(const cs_point *);
-extern "C" float scripted_sound_new_mission_dialogue_at_point(const real_point3d *, const real_vector3d *, long, long);
+extern "C" float mission_dialogue_play_line_at_point(const real_point3d *, const real_vector3d *, long, long);
 
 class c_gui_screen_widget;
 #include "game/game_globals_storage.h"

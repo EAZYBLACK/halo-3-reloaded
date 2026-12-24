@@ -710,7 +710,7 @@ bool c_player_profile_interface::get_hidden_unlockable_unlocked(long unlockable,
         unlocked = get_skulls_found_count() >= 13 || c_player_profile_unlock_all_hidden_unlockables();
         break;
     case _player_profile_string_completed_030_heroic_or_legendary: {
-        short level = levels_get_campaign_map_index(1, 3030);
+        short level = levels_get_campaign_level_index(1, 3030);
         unlocked = get_unknown_level_flag_40_inline(0, level, _campaign_difficulty_level_heroic)
             || get_unknown_level_flag_40_inline(0, level, _campaign_difficulty_level_legendary)
             || get_unknown_level_flag_40_inline(1, level, _campaign_difficulty_level_heroic)
@@ -719,14 +719,14 @@ bool c_player_profile_interface::get_hidden_unlockable_unlocked(long unlockable,
         break;
     }
     case _player_profile_string_completed_030_legendary: {
-        short level = levels_get_campaign_map_index(1, 3030);
+        short level = levels_get_campaign_level_index(1, 3030);
         unlocked = get_unknown_level_flag_40_inline(0, level, _campaign_difficulty_level_legendary)
             || get_unknown_level_flag_40_inline(1, level, _campaign_difficulty_level_legendary)
             || c_player_profile_unlock_all_hidden_unlockables();
         break;
     }
     case _player_profile_string_completed_070_heroic_or_legendary: {
-        short level = levels_get_campaign_map_index(1, 3070);
+        short level = levels_get_campaign_level_index(1, 3070);
         unlocked = get_unknown_level_flag_40_inline(0, level, _campaign_difficulty_level_heroic)
             || get_unknown_level_flag_40_inline(0, level, _campaign_difficulty_level_legendary)
             || get_unknown_level_flag_40_inline(1, level, _campaign_difficulty_level_heroic)
@@ -735,7 +735,7 @@ bool c_player_profile_interface::get_hidden_unlockable_unlocked(long unlockable,
         break;
     }
     case _player_profile_string_completed_070_legendary: {
-        short level = levels_get_campaign_map_index(1, 3070);
+        short level = levels_get_campaign_level_index(1, 3070);
         unlocked = get_unknown_level_flag_40_inline(0, level, _campaign_difficulty_level_legendary)
             || get_unknown_level_flag_40_inline(1, level, _campaign_difficulty_level_legendary)
             || c_player_profile_unlock_all_hidden_unlockables();

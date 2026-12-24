@@ -31,7 +31,7 @@ def sources(tu, film):
     destroy = "        game_tick_destroy_update(&update);"
     yield "game.cpp", replace(game, destroy, "        n5::observed(update, metadata, time, n5_seed);\n" + destroy)
 
-    frame = "        saved_film_update();"
+    frame = "        saved_film_manager_update();"
     yield "main.cpp", 'extern "C" void n5_frame();\n' + replace(load("main.cpp"), frame, frame + "\n        n5_frame();")
 
     header = f'#define N5_TICKS {film.count}\n#define N5_SEED {film.seed}u\n#define N5_FILM "{film.digest}"\n'

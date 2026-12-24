@@ -41,7 +41,7 @@ extern "C" void saved_film_initialize_timer(void);
 extern "C" void saved_film_update_playback_download(s_saved_film_playback *unused);
 extern "C" void saved_film_set_player_remap(bool value);
 extern "C" void saved_film_handle_game_state_load();
-extern "C" void saved_film_update(void);
+extern "C" void saved_film_manager_update(void);
 extern "C" bool saved_film_load_game_state(long index);
 
 class c_saved_film;
@@ -79,7 +79,7 @@ struct game_options;
 class c_physical_memory_allocation;
 template<long> class c_static_wchar_string;
 
-extern "C" bool saved_film_can_record(const game_options *options);
+extern "C" bool saved_film_manager_should_record_film(const game_options *options);
 extern "C" void saved_film_get_unique_name(long controller_index, c_static_wchar_string<16> *out_name);
 extern "C" void saved_film_get_default_description(long controller_index, c_static_wchar_string<128> *out_description);
 extern c_physical_memory_allocation g_saved_film_memory_allocator;

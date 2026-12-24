@@ -224,7 +224,7 @@ bool test_turn(long actor_index, turn_info *turn, unit_datum *unit, character_ve
         scale_vector3d(local_right, -1.0f, &local_left);
         float destination_distance_squared;
         real_vector3d destination_direction;
-        if (actor_moving_try_and_get_path_direction(actor_index, &destination_distance_squared, &destination_direction))
+        if (actor_path_find_jump(actor_index, &destination_distance_squared, &destination_direction))
             facing_destination = destination_distance_squared < properties->deceleration_distance * properties->deceleration_distance;
         c_sector_ref sector = actor->pathfinding_sector_ref;
         path_collision_result right_result;

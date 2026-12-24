@@ -79,7 +79,7 @@ struct firing_position;
 class c_cover_state_data;
 
 extern "C" float actor_path_distance_remaining(long actor_index, short path_index);
-extern "C" bool actor_moving_try_and_get_path_direction(
+extern "C" bool actor_path_find_jump(
     long actor_index,
     float *distance_squared,
     real_vector3d *direction);

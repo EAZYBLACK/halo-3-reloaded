@@ -804,8 +804,8 @@ void biped_relaxation_pose_update(long biped_index)
 // @address 0x35d5c0 ?biped_enter_dead_physics@@YAXJ@Z
 
 // Reset the dead motor state, enter dead physics, and service a pending relaxation finish.
-// @address 0x39ce30 biped_dead_initialize_motor
-extern "C" int biped_dead_initialize_motor(long object_index)
+// @address 0x39ce30 biped_dead_activate
+extern "C" int biped_dead_activate(long object_index)
 {
     biped_datum *biped = (biped_datum *)object_get(object_index);
     s_biped_dead_holder *holder = (s_biped_dead_holder *)object_header_block_get(biped, &biped->unit.motor_state);
@@ -823,7 +823,7 @@ extern "C" int biped_dead_initialize_motor(long object_index)
         biped_enter_dead_physics(object_index);
     unsigned char pending = (biped->biped.flags >> 12) & 1;
     if (pending != 0) {
-        biped_dead_reset_airborne_state(object_index);
+        biped_dead_force_airborne(object_index);
         biped->biped.flags &= 0xefff;
     }
     return 1;
@@ -834,8 +834,8 @@ static __forceinline float biped_dead_velocity_magnitude_squared(const real_vect
 static __forceinline void biped_dead_apply_relaxation_velocity(long object_index, const real_vector3d *velocity, float speed_squared);
 #endif
 
-// @address 0x39ec08 biped_dead_reset_airborne_state
-extern "C" void biped_dead_reset_airborne_state(long object_index)
+// @address 0x39ec08 biped_dead_force_airborne
+extern "C" void biped_dead_force_airborne(long object_index)
 {
     biped_datum *biped = OBJECT_GET(object_index, biped_datum, 1);
     short header_offset = biped->unit.motor_state.offset;
@@ -911,7 +911,7 @@ enum e_motor_result biped_dead_force_airborne_submit(long biped_index, class c_m
         if (accepted) {
             if (exit_relaxation)
                 biped_exit_relaxation(biped_index, true);
-            biped_dead_reset_airborne_state(biped_index);
+            biped_dead_force_airborne(biped_index);
             result = _motor_immediate;
         }
         holder->relaxation_full_muscle_power_time = game_time_get();
@@ -1406,7 +1406,7 @@ static __forceinline void biped_dead_apply_relaxation_velocity(long object_index
 }
 
 #if !defined(_XBOX) || defined(__clang__)
-// GAME-CHANGES F1xx (draft): a force-airborne on a relaxing biped (biped_dead_reset_airborne_state, state 1) rebuilds
+// GAME-CHANGES F1xx (draft): a force-airborne on a relaxing biped (biped_dead_force_airborne, state 1) rebuilds
 // the ragdoll, and the rebuilt bodies start from the object's linear velocity. biped_initialize_melee_death and
 // biped_initialize_head_shot_death set only the ragdoll bodies' velocities, so in the tick a biped dies the object's
 // velocity is stale: when the victim is updated after its attacker (objects_update runs in object-index order, and

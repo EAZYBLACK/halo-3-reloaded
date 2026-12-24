@@ -111,7 +111,7 @@ long c_simulation_event_handler::calculate_requirements(c_replication_outgoing_e
     c_simulation_event_definition *definition = m_type_collection->get_event_definition((e_simulation_event_type)event->m_type);
     const s_simulation_view_telemetry_data *telemetry = (const s_simulation_view_telemetry_data *)telemetry_data;
     s_simulation_event_requirements requirements;
-    requirements = definition->event_requirements(event, telemetry);
+    requirements = definition->gather_requirements_data(event, telemetry);
     bool has_requirements;
     has_requirements = requirements.can_be_transmitted;
     if (has_requirements != 0) {

@@ -107,7 +107,7 @@ static long bits(float value) {
 
 int main() {
     g_object_name_list[17] = 22;
-    hs_initialize_type_conversion_table();
+    hs_typecasting_table_initialize();
     check_dispatch();
     // Execute each registered pair with a suitable sample, using the restored table.
     for (int a = 0; a < k_hs_type_count; ++a)

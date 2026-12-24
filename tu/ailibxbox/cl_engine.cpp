@@ -685,8 +685,8 @@ void cs_handle_deleted_object(long actor_index, long thread_index)
 
 
 
-// @address 0x5172d0 point_try_and_get_frame
-extern "C" bool point_try_and_get_frame(long point_reference, real_point3d *position, real_vector3d *forward, real_vector3d *up)
+// @address 0x5172d0 point_ref_get_position_and_orientation
+extern "C" bool point_ref_get_position_and_orientation(long point_reference, real_point3d *position, real_vector3d *forward, real_vector3d *up)
 {
     bool result = false;
     if (valid_point_ref(point_reference))

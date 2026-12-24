@@ -687,7 +687,7 @@ void c_impact::update_looping_sound(s_sound_location *location, float *volume)
                         impacts_controlling_body_index(first), &location->position);
         }
     }
-    game_sound_location_set_rotation_from_direction(location, &effect_direction);
+    sound_location_set_forward(location, &effect_direction);
     location->velocity = *global_zero_vector3d;
     ((impacts_spatial_location *)location)->location = object->location;
     *volume = (strength > 0.0f) ? ((strength < 1.0f) ? strength : 1.0f) : 0.0f;
@@ -1399,7 +1399,7 @@ void c_impact::update_effects(long impact_index, long rigid_body_a, long rigid_b
         s_sound_location &sound_location = spatial.sound;
         sound_location.position = *get_world_space_position();
         last_time_in_collision_state = tls_game_time_globals()->time;
-        game_sound_location_set_rotation_from_direction(&sound_location, &effect_direction);
+        sound_location_set_forward(&sound_location, &effect_direction);
         sound_location.velocity = *global_zero_vector3d;
         spatial.location = object->location;
         impact_resolve_material_effects(this, get_world_space_position(), get_global_material_index_a().m_index,
@@ -1894,8 +1894,8 @@ static __forceinline bool impacts_contact_point_invalid(const c_havok_component 
     }
     return invalid;
 }
-// @address 0x1cc848 impacts_post_process_havok_entity
-extern "C" void impacts_post_process_havok_entity(const phys_world_object *entity)
+// @address 0x1cc848 havok_entity_post_update
+extern "C" void havok_entity_post_update(const phys_world_object *entity)
 {
     long component_index = havok_entity_get_havok_component_index(entity);
     if (component_index == -1)
@@ -2026,7 +2026,7 @@ void c_impact::update(long impact_index)
                 if (impulse_calculated)
                     continue;
                 real_vector3d velocity;
-                havok_component_get_point_velocity(havok_component_a, contact_point->get_rigid_body_index_a(), &velocity,
+                havok_component_get_rigid_body_pre_simulation_linear_velocity_at_point(havok_component_a, contact_point->get_rigid_body_index_a(), &velocity,
                     contact_point->get_position());
                 long other_rigid_body_index = contact_point->get_rigid_body_index_b();
                 const real_vector3d *contact_normal = contact_point->get_normal();
@@ -2034,7 +2034,7 @@ void c_impact::update(long impact_index)
                     real_vector3d other_velocity;
                     c_havok_component *other_component = havok_component_get(((object_datum
                         *)object_get_and_verify_type(contact_point->get_contact_point_object_index(), -1))->havok_component);
-                    havok_component_get_point_velocity(other_component, other_rigid_body_index, &other_velocity,
+                    havok_component_get_rigid_body_pre_simulation_linear_velocity_at_point(other_component, other_rigid_body_index, &other_velocity,
                         contact_point->get_position());
                     subtract_vectors3d(&velocity, &other_velocity, &velocity);
                 }

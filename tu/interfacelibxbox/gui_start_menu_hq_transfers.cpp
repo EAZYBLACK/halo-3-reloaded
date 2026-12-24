@@ -25,10 +25,10 @@
 // @address 0x4a2408 ?set_full_animation_state@c_gui_widget@@QAAXPBUs_animation_transform@@_N@Z
 // @address 0x4a3250 gui_widget_get_first_child_widget_by_type
 // @address 0x4a33c8 gui_widget_get_next_list_item_widget
-// @address 0x3cde30 online_files_is_transfer_ready
+// @address 0x3cde30 online_file_manager_is_running
 // @address 0x3d1b20 ?get_transfer_status@c_online_files_active_transfer_tracker@@QBA_NJPAUs_queued_work_item_status@@@Z
 // @address 0x4a3438 gui_widget_set_use_alternate_ambient_state
-// @address 0x4a9b38 gui_start_menu_hq_service_record_file_share_set_map_image
+// @address 0x4a9b38 gui_custom_bitmap_widget_set_map_image_from_metadata_datasource
 // @address 0x5024a8 ?update@c_start_menu_pane_screen_widget@@UAAXK@Z
 // @address 0x4d0390 ?update@c_gui_start_menu_hq_transfers@@UAAXK@Z
 // @address 0x49a518 ??0c_load_screen_message@@QAA@JW4e_controller_index@@W4e_window_index@@J@Z
@@ -316,14 +316,14 @@ void c_gui_start_menu_hq_transfers::update(unsigned long current_milliseconds)
     screen->set_child_visible(_gui_group_widget, _start_menu_string_empty, transfers->get_transfer_count() == 0);
     screen->set_child_visible(_gui_text_widget, _start_menu_string_empty, transfers->get_transfer_count() == 0);
     screen->set_child_visible(_gui_group_widget, _start_menu_string_pause,
-        transfers->get_transfer_count() > 0 && online_files_is_transfer_ready(((char *)&g_online_file_manager)) == 0);
+        transfers->get_transfer_count() > 0 && online_file_manager_is_running(((char *)&g_online_file_manager)) == 0);
     screen->set_child_visible(_gui_text_widget, _start_menu_string_pause,
-        transfers->get_transfer_count() > 0 && online_files_is_transfer_ready(((char *)&g_online_file_manager)) == 0);
+        transfers->get_transfer_count() > 0 && online_file_manager_is_running(((char *)&g_online_file_manager)) == 0);
     screen->set_child_visible(_gui_group_widget, _start_menu_string_failed,
-        transfers->get_transfer_count() > 0 && online_files_is_transfer_ready(((char *)&g_online_file_manager)) != 0
+        transfers->get_transfer_count() > 0 && online_file_manager_is_running(((char *)&g_online_file_manager)) != 0
         && !c_online_file_manager::get()->m_status_known);
     screen->set_child_visible(_gui_text_widget, _start_menu_string_failed,
-        transfers->get_transfer_count() > 0 && online_files_is_transfer_ready(((char *)&g_online_file_manager)) != 0
+        transfers->get_transfer_count() > 0 && online_file_manager_is_running(((char *)&g_online_file_manager)) != 0
         && !c_online_file_manager::get()->m_status_known);
     if (list != 0 && data != 0) {
         c_gui_widget *selected_group = screen->get_child_widget(_gui_group_widget, _start_menu_string_file_info_block);
@@ -340,13 +340,13 @@ void c_gui_start_menu_hq_transfers::update(unsigned long current_milliseconds)
                 icon->set_sprite_frame(frame);
             gui_start_menu_hq_transfers_set_child_flag(item, _gui_bitmap_widget, _start_menu_string_transfers, valid && status.status_state != 1 && status.status_state != 5);
             if (progress_bitmap != 0)
-                gui_start_menu_hq_service_record_file_share_set_map_image(progress_bitmap, data, item->get_element_handle(), 1);
+                gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(progress_bitmap, data, item->get_element_handle(), 1);
         }
         if (selected_group != 0) {
             c_gui_custom_bitmap_widget *selected_bitmap = (c_gui_custom_bitmap_widget *)selected_group->get_child_widget(
                 _gui_bitmap_widget, _start_menu_string_game_variant);
             if (selected_bitmap != 0)
-                gui_start_menu_hq_service_record_file_share_set_map_image(
+                gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(
                     selected_bitmap, data, ((c_gui_list_widget *)list)->get_focused_element_handle(), 1);
         }
     }

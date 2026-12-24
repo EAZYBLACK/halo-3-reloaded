@@ -19,18 +19,18 @@ long multiplayer_game_hopper_compute_quality_adjusted_skill_update_weight(long s
 const utf8 *multiplayer_game_hopper_get_description(unsigned short hopper_identifier);
 extern "C" long multiplayer_game_hopper_get_load_status(void);
 extern "C" bool multiplayer_game_hopper_set_active_hopper_and_request_game_set(unsigned short hopper_identifier, bool choose_fallback, const void *membership);
-extern "C" long multiplayer_game_hopper_get_next_rank_experience(long experience, long experience_penalty, long highest_skill);
+extern "C" long multiplayer_game_hopper_compute_experience_to_rank_up(long experience, long experience_penalty, long highest_skill);
 extern "C" void multiplayer_game_hopper_client_compute_repeated_play_adjustment_weight(long controller_index, unsigned short hopper_identifier,
     long recent_limit, long forbid_count, long penalty_start, long penalty_end,
     const unsigned __int64 *player_identifiers, long player_count, long *weight_out, bool *allowed_out);
-extern "C" long multiplayer_game_hopper_get_next_rank_skill(long experience, long experience_penalty, long highest_skill);
+extern "C" long multiplayer_game_hopper_compute_skill_to_rank_up(long experience, long experience_penalty, long highest_skill);
 extern "C" void multiplayer_game_hopper_update(void);
 long multiplayer_game_hopper_compute_skill_level(float skill_mean, float skill_deviation, long experience);
 extern "C" void multiplayer_game_hopper_compute_experience_rank(long score, long baseline, long level_points,
     long *difference_out, long *rank_out, long *grade_out);
 struct s_player_configuration;
 // TU2 (12070) 0x2b8cb8: global experience/rank/grade plus the player's rank in their current playlist.
-extern "C" void multiplayer_game_hopper_get_player_experience_ranks(const s_player_configuration *player,
+extern "C" void multiplayer_game_hopper_compute_player_experience_rank_and_grade(const s_player_configuration *player,
     long *global_experience, long *global_rank, long *global_grade,
     long *hopper_experience, long *hopper_rank, long *hopper_grade);
 long multiplayer_game_hopper_compute_skill_update_weight(long skill_delta, long skill);

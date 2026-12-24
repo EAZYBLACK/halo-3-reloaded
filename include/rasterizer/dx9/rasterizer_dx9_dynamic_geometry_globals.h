@@ -22,7 +22,7 @@ extern bool g_rasterizer_distortion_visible;
 #define g_rasterizer_player_views c_player_view::x_global_player_views
 extern float g_rasterizer_tiling_alpha;
 extern const float k_rasterizer_screen_x_offset_scale;
-void render_objects_compute_screen_effect(const real_point3d *position, const real_vector3d *forward,
+void screen_effect_sample(const real_point3d *position, const real_vector3d *forward,
     render_objects_static_lighting_screen_effect_settings *settings, long player_index);
 }
 

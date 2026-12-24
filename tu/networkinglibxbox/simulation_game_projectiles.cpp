@@ -300,8 +300,8 @@ float c_simulation_projectile_supercombine_request_event_definition::calculate_r
 {
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
-// @address 0x44cb18 ?event_requirements@c_simulation_projectile_supercombine_request_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_projectile_supercombine_request_event_definition::event_requirements(
+// @address 0x44cb18 ?gather_requirements_data@c_simulation_projectile_supercombine_request_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_projectile_supercombine_request_event_definition::gather_requirements_data(
     const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *)
 {
     s_simulation_event_requirements requirements;
@@ -616,7 +616,7 @@ static __forceinline void simulation_game_projectiles_sound_detonation_effect(lo
         struct { s_sound_location sound; s_location location; } spatial;
         scenario_location_from_point(&location, position);
         spatial.sound.position = *position;
-        game_sound_location_set_rotation_from_direction(&spatial.sound, forward);
+        sound_location_set_forward(&spatial.sound, forward);
         spatial.sound.velocity = *global_zero_vector3d;
         spatial.location = location;
         unattached_impulse_sound_new(definition->detonation_sound.index, &spatial.sound, 1.0f);
@@ -1260,8 +1260,8 @@ float c_simulation_projectile_attached_event_definition::calculate_relevance(con
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
 
-// @address 0x44ca58 ?event_requirements@c_simulation_projectile_attached_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_projectile_attached_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x44ca58 ?gather_requirements_data@c_simulation_projectile_attached_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_projectile_attached_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
@@ -1309,8 +1309,8 @@ bool c_simulation_projectile_effect_event_definition::event_can_be_transmitted(c
     return true;
 }
 
-// @address 0x44ca78 ?event_requirements@c_simulation_projectile_effect_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_projectile_effect_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x44ca78 ?gather_requirements_data@c_simulation_projectile_effect_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_projectile_effect_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
@@ -1351,8 +1351,8 @@ bool c_simulation_projectile_impact_effect_event_definition::event_can_be_transm
     return true;
 }
 
-// @address 0x44cad0 ?event_requirements@c_simulation_projectile_impact_effect_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_projectile_impact_effect_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x44cad0 ?gather_requirements_data@c_simulation_projectile_impact_effect_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_projectile_impact_effect_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
@@ -1407,8 +1407,8 @@ void c_simulation_projectile_object_impact_effect_event_definition::write_descri
     csnzprintf(buffer, buffer_size, "projectile object impact effect: relevance=%5.3f", calculate_relevance(event, telemetry, relevance));
 }
 
-// @address 0x44caf0 ?event_requirements@c_simulation_projectile_object_impact_effect_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_projectile_object_impact_effect_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x44caf0 ?gather_requirements_data@c_simulation_projectile_object_impact_effect_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_projectile_object_impact_effect_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;

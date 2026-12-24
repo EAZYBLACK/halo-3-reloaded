@@ -10,7 +10,7 @@ struct chud_navpoints_widget_geometry : s_widget_geometry {};
 union real_rectangle2d;
 
 extern "C" void chud_navpoints_delete_navpoint(short user_index, short navpoint_id);
-extern "C" bool chud_compute_text_geometry(chud_navpoints_widget_geometry *geometry, const wchar_t *string,
+extern "C" bool chud_build_text_geometry(chud_navpoints_widget_geometry *geometry, const wchar_t *string,
     long font_index, unsigned char centered, float scale, const real_rectangle2d *clip);
 
 extern "C" long g_chud_navpoint_companion_search_timer;

@@ -63,12 +63,12 @@ void simulation_action_weapon_empty_click(long weapon_index);
 struct collision_result;
 struct s_simulation_action_projectile_fire_result;
 
-extern "C" void simulation_action_sandbox_group_create(long group_index);
-extern "C" void simulation_action_sandbox_group_update(long surface_index, unsigned long flags, bool immediate);
-extern "C" void simulation_action_sandbox_groups_delete(void);
+extern "C" void simulation_action_game_map_variant_create_for_chunk(long group_index);
+extern "C" void simulation_action_game_map_variant_update_internal(long surface_index, unsigned long flags, bool immediate);
+extern "C" void simulation_action_game_map_variant_delete(void);
 extern "C" void simulation_action_pickup_powerup(long object_index, long value);
 extern "C" void simulation_action_unit_melee_clang(long type, const real_point3d *position, const real_vector3d *direction);
-extern "C" void simulation_action_unit_reload_interrupt(long unit_index, bool successful, bool empty);
+extern "C" void simulation_action_unit_interrupt_reload(long unit_index, bool successful, bool empty);
 extern "C" void simulation_request_put_away_weapon(long unit_index, short set_index);
 extern "C" void simulation_request_drop_weapon(long unit_index, short set_index);
 extern "C" void simulation_request_unit_grenade_release(long unit_index, short hand, long grenade_type,

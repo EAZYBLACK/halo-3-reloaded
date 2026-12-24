@@ -11,7 +11,7 @@ struct s_saved_film_work_entry;
 #include "game/campaign_metagame.h"
 #include "game/players_global_data.h"
 struct s_campaing_metagame_globals;
-extern "C" void chud_draw_cinematic_strip(long strip_index, long strip_count, float x, float y, s_widget_geometry *geometry);
+extern "C" void cortana_effect_draw_tentacle_geometry(long strip_index, long strip_count, float x, float y, s_widget_geometry *geometry);
 extern "C" bool chud_scripting_is_element_enabled(const chud_script_flags *flags, short index, long user_index);
 extern "C" int saved_film_get_marker_count(const s_saved_film_work_entry *entries);
 extern "C" bool campaign_metagame_is_enabled(void);

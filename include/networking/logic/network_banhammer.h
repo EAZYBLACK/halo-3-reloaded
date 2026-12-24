@@ -22,7 +22,7 @@ extern "C" bool network_banhammer_test_local_player_xuids(const c_life_cycle_sta
 extern "C" void network_banhammer_find_cheaters_in_current_session(void);
 extern "C" bool network_banhammer_test_map_signature(const unsigned char *signature);
 extern "C" unsigned short network_life_cycle_session_get_campaign_insertion_point(void);
-extern "C" void network_banhammer_update_user_download(c_online_service_record_manager *download);
+extern "C" void online_service_record_manager_update(c_online_service_record_manager *download);
 extern "C" void network_banhammer_update_map_manifest();
 extern "C" void network_banhammer_update_banned_sessions(void); // TU2 0x3ea550
 

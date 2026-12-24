@@ -127,11 +127,11 @@ extern "C" void water_physics_handle_impact_effects(long material_effects_index,
         active_user_close_to_point_not_deterministic(position, 40.0f, _adjust_for_fov_scale_none) && g_restricted_address[1])
         c_water_renderer::game_interation_event_add(effects[6], position, &interaction->water_interaction_velocity, &interaction->water_velocity);
 #ifdef HALO3_64BIT
-    effect_spawn_impact_effects(effects, position, normal, direction, location, (const void *)(uintptr_t)(unsigned long)flags);
+    material_effect_create_effects(effects, position, normal, direction, location, (const void *)(uintptr_t)(unsigned long)flags);
 #else
-    effect_spawn_impact_effects(effects, position, normal, direction, location, flags);
+    material_effect_create_effects(effects, position, normal, direction, location, flags);
 #endif
-    game_sound_new_material_effect_sounds(effects, position, normal, direction, location, user_index, scale);
+    material_effect_create_sounds(effects, position, normal, direction, location, user_index, scale);
 }
 static __forceinline void water_physics_vector4_from_point3d(phys_vec4 *vector, const real_point3d *point)
 {

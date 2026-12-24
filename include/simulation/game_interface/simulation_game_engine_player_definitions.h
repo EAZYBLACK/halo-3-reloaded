@@ -95,7 +95,7 @@ public:
     virtual float calculate_relevance(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry, float relevance);
     virtual void write_description_to_string(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry,
         float relevance, long buffer_size, char *buffer);
-    virtual s_simulation_event_requirements event_requirements(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
+    virtual s_simulation_event_requirements gather_requirements_data(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
     virtual void event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool encoding_is_for_debug);
     virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool decoding_is_for_debug);
     virtual void prepare_event_data_for_gameworld(long payload_size, void *payload);
@@ -114,7 +114,7 @@ public:
     virtual float calculate_relevance(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry, float relevance);
     virtual void write_description_to_string(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry,
         float relevance, long buffer_size, char *buffer);
-    virtual s_simulation_event_requirements event_requirements(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
+    virtual s_simulation_event_requirements gather_requirements_data(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
     virtual void event_payload_encode(long, const void *, c_bitstream *, bool);
     virtual bool event_payload_decode(long, void *, c_bitstream *, bool);
     virtual void prepare_event_data_for_gameworld(long payload_size, void *payload);

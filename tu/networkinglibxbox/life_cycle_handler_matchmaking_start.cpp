@@ -408,7 +408,7 @@ void c_life_cycle_state_handler_matchmaking_start::enter(c_life_cycle_state_hand
             bool from_game = false;
             if ((unsigned long)(from->get_state() - 8) <= 6) from_game = true;
             if (from_game)
-                network_session_request_parameter_set_value(
+                network_session_parameter_matchmaking_messaging_set(
                     &parameters->m_parameters.matchmaking_messaging, 2);
         }
         if (!parameters->m_parameters.matchmaking_search_preference.get_allowed()) {

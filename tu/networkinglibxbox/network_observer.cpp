@@ -41,7 +41,7 @@ enum e_transport_platform;
 // @address 0x3b7010 ?transport_secure_connection_status@@YA?AW4e_transport_secure_connection@@PBUtransport_address@@@Z
 // @address 0x82c160 ?g_network_join_data@@3Us_networking_join_data@@A
 // @address 0x10eb728 ?g_voice_queue@@3Vc_voice_queue@@A
-// @address 0x136378 network_observer_is_join_in_progress
+// @address 0x136378 network_join_is_any_join_in_progress_or_join_queue_active
 // @address 0x1363d0 network_join_is_any_join_in_progress
 // @address 0x1364c0 ?record_throughput_bandwidth@c_network_observer@@AAAXJJJJ@Z
 // @address 0x3e6250 ?is_peer_joining_this_session@c_network_session@@QBA_NXZ
@@ -73,8 +73,8 @@ enum e_transport_platform;
 // @address 0x3f2c08 ?allocate_observer@c_network_observer@@AAAJW4e_network_observer_owner@@PBUs_transport_secure_address@@@Z
 // @address 0x3b6e58 ?transport_secure_address_compare@@YA_NPBUs_transport_secure_address@@0@Z
 // @address 0x3f4718 ?handle_packet_event@c_network_observer@@QAAXPAVc_network_channel@@W4e_network_packet_event@@JJJ@Z
-// @address 0x3f4948 network_observer_initialize_stream_bandwidth
-// @address 0x3f4a70 network_observer_update_stream_bandwidth
+// @address 0x3f4948 network_observer_stream_balance_set_observer_bandwidth
+// @address 0x3f4a70 network_observer_stream_balance_all_stream_bandwidth
 // @address 0x3f54e8 ?stream_initialize@c_network_observer@@AAAXJ@Z
 // @address 0x3f5680 ?stream_set_bandwidth@c_network_observer@@AAAXJJ@Z
 // @address 0x3f5760 ?bandwidth_monitor_events@c_network_observer@@AAAXJJJ@Z
@@ -192,7 +192,7 @@ static __forceinline long network_observer_join_number_of_joins_in_queue(void)
 }
 
 // 0x126490
-bool network_observer_is_join_in_progress(void)
+bool network_join_is_any_join_in_progress_or_join_queue_active(void)
 {
   bool join_in_progress = network_join_is_any_join_in_progress();
   if (!join_in_progress)
@@ -482,7 +482,7 @@ void c_network_observer::stream_update()
         m_stream_rebalance = true;
     }
 
-    if (network_observer_is_join_in_progress())
+    if (network_join_is_any_join_in_progress_or_join_queue_active())
         m_stream_settle = true;
 
     if (period_elapsed)
@@ -831,7 +831,7 @@ void c_network_observer::stream_update()
             {
                 expansion_state = 0;
             }
-            else if (network_observer_is_join_in_progress())
+            else if (network_join_is_any_join_in_progress_or_join_queue_active())
             {
                 expansion_state = 0;
                 m_stream_settle = true;
@@ -969,7 +969,7 @@ void c_network_observer::stream_update()
     case 4:
         if (m_stream_state == 0)
         {
-            m_stream_expansion_state = network_observer_update_stream_bandwidth(this, total_bandwidth_bps, stable_bandwidth_bps,
+            m_stream_expansion_state = network_observer_stream_balance_all_stream_bandwidth(this, total_bandwidth_bps, stable_bandwidth_bps,
                 streams_unstable == 0 && stream_count > 0, voice_active, stream_count, host_count, client_count,
                 streams_wants_to_grow, requiring_count);
             m_stream_probed_mask = 0;
@@ -3008,7 +3008,7 @@ void c_network_observer::handle_packet_event(c_network_channel *channel, e_netwo
 }
 
 // 0x3dbbe0
-long network_observer_initialize_stream_bandwidth(c_network_observer *observer, long observer_index, long client_count, long maximum_bandwidth_bps,
+long network_observer_stream_balance_set_observer_bandwidth(c_network_observer *observer, long observer_index, long client_count, long maximum_bandwidth_bps,
     long initial_bandwidth_bps, long minimum_bandwidth_bps, const char *unused)
 {
     c_network_observer::s_channel_observer *channel_observer = &observer->m_channel_observers[observer_index];
@@ -3057,7 +3057,7 @@ static __forceinline void network_observer_set_upload_quota(long bandwidth_bps)
 }
 
 // 0x3dbd08
-long network_observer_update_stream_bandwidth(c_network_observer *observer, long total_bandwidth_bps, long stable_bandwidth_bps, bool stable,
+long network_observer_stream_balance_all_stream_bandwidth(c_network_observer *observer, long total_bandwidth_bps, long stable_bandwidth_bps, bool stable,
     bool voice, long stream_count, long host_count, long client_count, unsigned long growing_mask, long requiring_count)
 {
     long host_and_client_count = host_count + client_count;
@@ -3162,7 +3162,7 @@ long network_observer_update_stream_bandwidth(c_network_observer *observer, long
                     c_network_observer::s_channel_observer *channel_observer = &observer->m_channel_observers[observer_index];
                     if (channel_observer->state != _observer_state_none && channel_observer->voice_active && channel_observer->stream_packet_rate_limited)
                     {
-                        remaining_bandwidth_bps -= network_observer_initialize_stream_bandwidth(observer, observer_index, stream_count, bandwidth,
+                        remaining_bandwidth_bps -= network_observer_stream_balance_set_observer_bandwidth(observer, observer_index, stream_count, bandwidth,
                             observer->m_configuration->stream_initial_bps, observer->m_configuration->stream_out_of_game_upstream_bandwidth_bps, "load-bearing");
                         --remaining_stream_count;
                         ++voice_channel_count;
@@ -3251,7 +3251,7 @@ long network_observer_update_stream_bandwidth(c_network_observer *observer, long
                             minimum = observer->m_configuration->stream_initial_bps;
                             desired = observer->m_configuration->stream_distributed_client_upstream_bandwidth_bps;
                         }
-                        remaining_bandwidth_bps -= network_observer_initialize_stream_bandwidth(
+                        remaining_bandwidth_bps -= network_observer_stream_balance_set_observer_bandwidth(
                             observer, observer_index, stream_count, (bandwidth > desired ? desired : bandwidth), minimum, desired,
                             "client->host");
                         --remaining_stream_count;
@@ -3286,7 +3286,7 @@ long network_observer_update_stream_bandwidth(c_network_observer *observer, long
                                 desired = observer->m_configuration->stream_distributed_host_upstream_bandwidth_bps;
                                 minimum = observer->m_configuration->stream_initial_bps;
                             }
-                            remaining_bandwidth_bps -= network_observer_initialize_stream_bandwidth(
+                            remaining_bandwidth_bps -= network_observer_stream_balance_set_observer_bandwidth(
                                 observer, observer_index, stream_count, (bandwidth > desired ? desired : bandwidth), minimum, desired,
                                 "host->client");
                             --remaining_stream_count;
@@ -3304,7 +3304,7 @@ long network_observer_update_stream_bandwidth(c_network_observer *observer, long
                             {
                                 long desired = observer->m_configuration->stream_synchronous_joining_host_upstream_bandwidth_bps;
                                 long minimum = observer->m_configuration->stream_synchronous_joining_host_initial_upstream_bandwidth_bps;
-                                remaining_bandwidth_bps -= network_observer_initialize_stream_bandwidth(
+                                remaining_bandwidth_bps -= network_observer_stream_balance_set_observer_bandwidth(
                                     observer, observer_index, stream_count, (bandwidth > desired ? desired : bandwidth),
                                     minimum, desired, "host->client (joining)");
                                 ++voice_channel_count;

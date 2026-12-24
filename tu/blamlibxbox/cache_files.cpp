@@ -395,9 +395,9 @@ extern "C" int tag_group_get_ancestor_depth(int initial_group_tag, unsigned int 
 static __forceinline bool cache_files_paths_equal(const char *a, const char *b)
 {
     c_static_string<256> first;
-    cache_files_windows_get_canonical_map_path(a, &first);
+    canonicalize_map_path(a, &first);
     c_static_string<256> second;
-    cache_files_windows_get_canonical_map_path(b, &second);
+    canonicalize_map_path(b, &second);
     return strncmp(first.m_string, second.m_string, 256) == 0;
 }
 // @address 0x1b1ca0 ?cache_file_map_progress_helper@@YAMW4e_scenario_type@@PBDW4e_cache_file_progress_type@@@Z
@@ -491,7 +491,7 @@ extern "C" float cache_file_get_load_progress(int scenario_type, short map_index
             if (manager != 0 && manager->m_cache_file_resource_gestalt_index != -1)
             {
                 c_static_string<256> name;
-                cache_files_windows_get_canonical_map_path(path, &name);
+                canonicalize_map_path(path, &name);
                 if (!manager->m_active_zone_changed && strncmp(manager->m_zone_names.m_first.m_name.m_string, name.m_string, 256) == 0)
                 {
                     if (map_index == -1 || manager->m_zone_names.m_first.m_value == map_index)
@@ -542,8 +542,8 @@ static __forceinline void cache_files_header_construct(s_cache_file_header *head
     header->ranges[5].start = 0;
     header->ranges[5].size = 0;
 }
-// @address 0x1b1020 cache_file_header_verify_signature
-extern "C" unsigned char cache_file_header_verify_signature(const s_cache_file_header *header)
+// @address 0x1b1020 cache_files_verify_header_rsa_signature
+extern "C" unsigned char cache_files_verify_header_rsa_signature(const s_cache_file_header *header)
 {
     bool result = false;
     if (header->header_signature == k_cache_file_header_signature && header->footer_signature == k_cache_file_footer_signature)
@@ -690,7 +690,7 @@ bool cache_file_header_verify(const s_cache_file_header *game_state_header, cons
 #endif
                     else if (strlen(game_state_header->name) >= 32)
                         message.print("had a corrupt name");
-                    else if ((unsigned char)cache_file_header_verify_signature(game_state_header) == 0)
+                    else if ((unsigned char)cache_files_verify_header_rsa_signature(game_state_header) == 0)
                         message.print("failed actual validation");
                     else
                         result = true;

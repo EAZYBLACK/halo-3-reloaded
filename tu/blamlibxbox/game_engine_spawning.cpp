@@ -9,7 +9,7 @@
 // @address 0x28c9d0 ?game_engine_should_spawn_player@@YA_NJ@Z
 // @address 0x28cb58 ?game_engine_limited_lives_active@@YA_NXZ
 // @address 0x28cd70 game_engine_compare_spawn_scores
-// @address 0x28cd98 game_engine_get_spawn_object_location
+// @address 0x28cd98 game_engine_spawning_get_spawn_location_for_biped
 #include "objects/object_header.h"
 #include "units/unit_types.h"
 #include "game/player_types.h"
@@ -229,7 +229,7 @@ long game_engine_find_best_player_respawn_object_index(long player_index, bool)
       long object_index = indices[order[i]];
       bool valid;
       if (unit_definition_index != -1 && object_index != -1) {
-        game_engine_get_spawn_object_location(object_index, unit_definition_index, &origin);
+        game_engine_spawning_get_spawn_location_for_biped(object_index, unit_definition_index, &origin);
         valid = game_engine_unit_can_spawn_at_location_unobstructed(unit_definition_index, &origin, false);
       } else {
         valid = false;
@@ -417,7 +417,7 @@ bool game_engine_compare_spawn_scores(long index_a, long index_b, const void *co
   return weights[index_a] < weights[index_b];
 }
 
-extern "C" void game_engine_get_spawn_object_location(long object_index, long unit_definition_index, real_point3d *location)
+extern "C" void game_engine_spawning_get_spawn_location_for_biped(long object_index, long unit_definition_index, real_point3d *location)
 {
   biped_definition *definition = (biped_definition *)global_tag_instances[datum_index_to_absolute_index(unit_definition_index)].definition;
   real_vector3d forward;

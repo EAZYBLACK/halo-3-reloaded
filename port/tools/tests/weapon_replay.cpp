@@ -24,7 +24,7 @@ long unit_inventory_try_get_weapon(long i,int slot) {
     return slot<0 ? NONE : unit_get(i)->unit.weapon_object_indices[slot];
 }
 int interrupted;
-void simulation_action_unit_reload_interrupt(long i,bool first,bool second) {
+void simulation_action_unit_interrupt_reload(long i,bool first,bool second) {
     assert(i==owner);
     interrupted=first+2*second;
 }

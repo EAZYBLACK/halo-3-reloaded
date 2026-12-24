@@ -38,13 +38,13 @@ long game_engine_get_best_player_score(void);
 void game_engine_scoring_update_leaders_internal(s_game_engine_score_list *old_leaders, s_game_engine_score_list *new_leaders);
 extern "C" long game_engine_scoring_get_team_compound_rank(long team, long mode);
 bool game_engine_scoring_sort_players_compare_function(long player_a, long player_b, const void *context_data);
-extern "C" long game_engine_scoring_compute_player_compound_rank(long player, const s_game_engine_score_list *score_list, unsigned long mode);
+extern "C" long game_engine_scoring_build_player_compound_rank_from_score_list(long player, const s_game_engine_score_list *score_list, unsigned long mode);
 
 struct s_team_comparison;
 
 long game_engine_scoring_compare_teams_by_key(e_game_team a, e_game_team b, char key, bool deep);
 extern "C" bool game_engine_scoring_sort_teams_compare(e_game_team team_a, e_game_team team_b, const s_team_comparison *context);
-extern "C" long game_engine_scoring_compute_team_compound_rank(e_game_team team, const s_game_engine_score_list *teams, unsigned long mode);
+extern "C" long game_engine_scoring_build_team_compound_rank_from_score_list(e_game_team team, const s_game_engine_score_list *teams, unsigned long mode);
 
 // The score-sort key strings game_engine_scoring.cpp reads from .rdata, one per sort mode.
 extern "C" {

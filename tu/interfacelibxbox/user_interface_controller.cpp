@@ -22,7 +22,7 @@
 // @address 0x487310 ?event_manager_update@@YAXK@Z
 // @address 0x487ce8 ?event_manager_button_pressed@@YAXW4e_controller_index@@E@Z
 // @address 0x487de0 ?user_interface_controller_reset@@YAXW4e_controller_index@@@Z
-// @address 0x4c04e8 ?get_signed_in_controller_count@c_main_menu_screen_widget@@QAAJPAW4e_controller_index@@@Z
+// @address 0x4c04e8 ?get_in_use_controller_count@c_main_menu_screen_widget@@QAAJPAW4e_controller_index@@@Z
 #include <stdlib.h>
 #include <stddef.h>
 #include <string.h>
@@ -746,7 +746,7 @@ void user_interface_controller_get_player_configuration(
     result->client.gamer_zone = profile->gamer_zone;
     result->client.gamer_region = profile->gamer_region;
     memcpy(&result->client.is_griefer, &ui_controller->griefer, sizeof(result->client.is_griefer));
-    result->client.campaign_difficulty_completed = (unsigned char)user_interface_controller_get_campaign_progress(profile);
+    result->client.campaign_difficulty_completed = (unsigned char)calculate_campaign_completion(profile);
     result->client.hopper_access_flags = ui_controller->hopper_access_flags;
     // PC port: every person has the Bungie.net member mark on their nameplate (bit 0, the lobby roster's and the
     // scoreboard's first mark). Bungie's servers gave it to linked accounts; ours have none to link, so all people get
@@ -778,8 +778,8 @@ static __forceinline bool user_interface_controller_progress_test(const c_player
 
 
 
-// @address 0x487ee0 user_interface_controller_get_campaign_progress
-extern "C" long user_interface_controller_get_campaign_progress(c_player_profile_interface *configuration_profile)
+// @address 0x487ee0 calculate_campaign_completion
+extern "C" long calculate_campaign_completion(c_player_profile_interface *configuration_profile)
 {
   long result = 4;
   long map_count = levels_get_main_campaign_map_count(1);
@@ -824,7 +824,7 @@ extern "C" long user_interface_controller_get_campaign_progress(c_player_profile
   return result;
 }
 
-long c_main_menu_screen_widget::get_signed_in_controller_count(e_controller_index *first_controller_index)
+long c_main_menu_screen_widget::get_in_use_controller_count(e_controller_index *first_controller_index)
 {
   long count = 0;
   if (first_controller_index)

@@ -138,7 +138,7 @@ void c_life_cycle_state_handler_matchmaking_find_match::update_leaving()
             if (online_get_nat_type() == _online_nat_type_strict) {
                 if (elapsed_seconds >= g_network_configuration.stream_period) {
                     c_network_session *session = m_manager->m_active_squad_session;
-                    network_session_request_parameter_set_value(
+                    network_session_parameter_matchmaking_messaging_set(
                         &session->get_session_parameters()->m_parameters.matchmaking_messaging, 1);
                     this->squad_session_host_abort_matchmaking();
                 }

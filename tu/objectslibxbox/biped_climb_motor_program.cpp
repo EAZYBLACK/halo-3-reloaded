@@ -327,8 +327,8 @@ static __forceinline real_vector3d *biped_climb_finish_cross_product3d(const rea
     return result;
 }
 
-// @address 0x3a2998 biped_climb_submit
-extern "C" e_motor_result biped_climb_submit(long object_index, const c_motor_request *request)
+// @address 0x3a2998 climbing_ping_task_submit
+extern "C" e_motor_result climbing_ping_task_submit(long object_index, const c_motor_request *request)
 {
     real_vector3d original_forward;
     real_point3d position;

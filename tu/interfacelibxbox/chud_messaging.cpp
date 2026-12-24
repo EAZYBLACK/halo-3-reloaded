@@ -91,7 +91,7 @@ void chud_get_string(long message_index, long string_index, c_static_wchar_strin
         s_chud_globals_definition *table = chud_globals;
         if (table != 0)
         {
-        long row_index = chud_get_user_skin_index(message_index);
+        long row_index = chud_get_active_skin_index(message_index);
         long string_list_index = table->rows[row_index].string_list.index;
             if (string_list_index != -1 && string_list_get_normal_string(string_list_index, string_index, string))
             {
@@ -512,8 +512,8 @@ void c_chud_messaging_manager::clear_messages()
     chud_messaging_set_text(this, (const wchar_t *)L"", -1, -1, 3);
 }
 
-// @address 0x491ef8 chud_messaging_set_text_from_string
-extern "C" void chud_messaging_set_text_from_string(long user_index, long string_index, long unused, long index)
+// @address 0x491ef8 chud_set_state_text
+extern "C" void chud_set_state_text(long user_index, long string_index, long unused, long index)
 {
     c_static_wchar_string<256> string;
     chud_get_string(user_index, string_index, &string);
@@ -665,17 +665,17 @@ void chud_post_action_response(long user_index)
         }
         if (marker_string != 0)
         {
-            chud_messaging_set_text_from_string(user_index, marker_string, -1, 0);
+            chud_set_state_text(user_index, marker_string, -1, 0);
             primary_posted = true;
         }
         else if (seat_string != 0)
         {
-            chud_messaging_set_text_from_string(user_index, seat_string, -1, 0);
+            chud_set_state_text(user_index, seat_string, -1, 0);
             primary_posted = true;
         }
         else if (enter_string != 0)
         {
-            chud_messaging_set_text_from_string(user_index, enter_string, -1, 0);
+            chud_set_state_text(user_index, enter_string, -1, 0);
             primary_posted = true;
         }
         else if (primary_weapon != -1 && can_respond)
@@ -698,12 +698,12 @@ void chud_post_action_response(long user_index)
                 }
                 if (backpack_weapon != -1)
                 {
-                    chud_messaging_set_text_from_string(user_index, chud_post_definition<s_item_definition>(backpack_weapon)->switch_to_message, -1, 0);
+                    chud_set_state_text(user_index, chud_post_definition<s_item_definition>(backpack_weapon)->switch_to_message, -1, 0);
                     primary_posted = true;
                 }
                 else
                 {
-                    chud_messaging_set_text_from_string(user_index, chud_post_definition<s_item_definition>(primary_weapon)->notify_empty_message, -1, 0);
+                    chud_set_state_text(user_index, chud_post_definition<s_item_definition>(primary_weapon)->notify_empty_message, -1, 0);
                     primary_posted = true;
                 }
             }
@@ -719,7 +719,7 @@ void chud_post_action_response(long user_index)
                 long string = chud_post_definition<s_item_definition>(interaction->object_index)->swap_message;
                 if (string != 0)
                 {
-                    chud_messaging_set_text_from_string(user_index, string, -1, 0);
+                    chud_set_state_text(user_index, string, -1, 0);
                     primary_posted = true;
                 }
             }
@@ -742,12 +742,12 @@ void chud_post_action_response(long user_index)
                     secondary_string = definition->swap_secondary_message;
                 if (secondary_string != 0)
                 {
-                    chud_messaging_set_text_from_string(user_index, secondary_string, -1, 1);
+                    chud_set_state_text(user_index, secondary_string, -1, 1);
                     secondary_posted = true;
                 }
                 if (primary_string != 0)
                 {
-                    chud_messaging_set_text_from_string(user_index, primary_string, -1, 0);
+                    chud_set_state_text(user_index, primary_string, -1, 0);
                     primary_posted = true;
                 }
             }
@@ -758,7 +758,7 @@ void chud_post_action_response(long user_index)
                 long string = chud_device_get_action_string(interaction->object_index);
                 if (string != 0)
                 {
-                    chud_messaging_set_text_from_string(user_index, string, -1, 0);
+                    chud_set_state_text(user_index, string, -1, 0);
                     primary_posted = true;
                 }
             }
@@ -773,14 +773,14 @@ void chud_post_action_response(long user_index)
                 long string = 0;
                 if (seat_index >= 0 && seat_index < definition->seats.count())
                     string = definition->seats[seat_index].enter_seat_string;
-                chud_messaging_set_text_from_string(user_index, string, -1, 0);
+                chud_set_state_text(user_index, string, -1, 0);
                 primary_posted = true;
             }
             break;
         case 10:
             if (player_interaction_exists(player_index, _object_mask_vehicle, interaction))
             {
-                chud_messaging_set_text_from_string(user_index, chud_post_definition<vehicle_definition>(interaction->object_index)->flip_message, -1, 0);
+                chud_set_state_text(user_index, chud_post_definition<vehicle_definition>(interaction->object_index)->flip_message, -1, 0);
                 primary_posted = true;
             }
             break;
@@ -793,7 +793,7 @@ void chud_post_action_response(long user_index)
                 {
                     long string = chud_post_definition<s_item_definition>(weapon_index)->switch_to_from_ai_message;
                     if (string != 0 && string != -1)
-                        chud_messaging_set_text_from_string(user_index, string, -1, 0);
+                        chud_set_state_text(user_index, string, -1, 0);
                     primary_posted = true;
                 }
             }
@@ -823,7 +823,7 @@ void chud_post_action_response(long user_index)
         }
         if (state_string != 0)
         {
-            chud_messaging_set_text_from_string(user_index, state_string, -1, 1);
+            chud_set_state_text(user_index, state_string, -1, 1);
             secondary_posted = true;
         }
     }

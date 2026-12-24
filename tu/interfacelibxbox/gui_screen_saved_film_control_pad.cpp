@@ -234,7 +234,7 @@ bool c_saved_film_control_pad::handle_list_item_chosen(
                             ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_index);
                     }
                     else
-                        user_interface_show_device_selection_dialog(controller_index, m_name,
+                        user_interface_offer_opportunity_to_select_storage_device(controller_index, m_name,
                             m_screen_index);
                     break;
                 }
@@ -324,7 +324,7 @@ bool c_saved_film_control_pad::handle_dialog_result(const c_dialog_result_messag
                 }
             }
             else
-                game_saved_film_start_timer();
+                saved_film_manager_request_end_film();
         }
         handled = true;
         break;
@@ -332,7 +332,7 @@ bool c_saved_film_control_pad::handle_dialog_result(const c_dialog_result_messag
         if (message->m_dialog_result == _gui_dialog_choice_first)
         {
             saved_film_reset_playback_upload(g_saved_film_playback);
-            game_saved_film_start_timer();
+            saved_film_manager_request_end_film();
         }
         handled = true;
         break;

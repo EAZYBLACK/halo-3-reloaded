@@ -8,7 +8,7 @@ class c_bitstream;
 
 extern "C" bool player_is_on_local_machine(unsigned short player_index);
 extern "C" void game_results_grant_top_player_achievement(c_game_results *game_results);
-extern "C" void network_game_definition_player_decode(c_bitstream *packet, void *player);
+extern "C" void game_results_decode_player_data(c_bitstream *packet, void *player);
 
 extern "C" {
 extern bool g_game_results_player_left;

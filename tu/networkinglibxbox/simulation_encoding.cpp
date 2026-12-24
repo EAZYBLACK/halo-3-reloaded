@@ -149,7 +149,7 @@ static __forceinline bool error_occurred(const c_bitstream *stream)
 
 static __forceinline void simulation_encoding_write_unit_vector(c_bitstream *stream, const real_vector3d *vector)
 {
-    stream->write_integer("vector", bitstream_encode_unit_vector(vector), 19);
+    stream->write_integer("vector", quantize_unit_vector3d(vector), 19);
 }
 static __forceinline void simulation_encoding_read_unit_vector(c_bitstream *stream, real_vector3d *vector)
 {

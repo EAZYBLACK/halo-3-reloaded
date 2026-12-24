@@ -41,7 +41,7 @@ public:
     virtual long get_start_status_text(bool is_leader);
     virtual long get_start_button_name();
     virtual long get_gui_game_mode();
-    virtual void update_start_widget();
+    virtual void update_status();
     virtual void initialize();
     virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list, c_gui_list_item_widget *list_item_widget, c_gui_data *data);
     long m_player_count;
@@ -55,7 +55,7 @@ typedef char pregame_lobby_campaign_size[(sizeof(void *) != 4 || sizeof(c_gui_sc
 
 extern "C" bool parse_xml_lobby_campaign_map_name(void *context, wchar_t *output, long capacity);
 extern "C" bool parse_xml_lobby_campaign_difficulty(void *context, wchar_t *output, long capacity);
-extern "C" bool parse_xml_lobby_campaign_insertion_point(void *context, wchar_t *output, long capacity);
+extern "C" bool parse_xml_lobby_campaign_insertion(void *context, wchar_t *output, long capacity);
 
 
 #endif // INTERFACE_GUI_SCREENS_PREGAME_LOBBY_GUI_SCREEN_PREGAME_LOBBY_CAMPAIGN_H

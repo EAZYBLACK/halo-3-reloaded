@@ -95,8 +95,8 @@ void collision_model_fixup(long index)
     }
 }
 
-// @address 0x1d14e8 collision_model_instance_list_fixup
-bool collision_model_instance_list_fixup(long handle, void *list)
+// @address 0x1d14e8 structure_bsp_fixup_havok_definitions
+bool structure_bsp_fixup_havok_definitions(long handle, void *list)
 {
     const cache_file_tag_instance *instances = global_tag_instances;
     structure_bsp *definition = (structure_bsp *)instances[datum_index_to_absolute_index(handle)].definition;

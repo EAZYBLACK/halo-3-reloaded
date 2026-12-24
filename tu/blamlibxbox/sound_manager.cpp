@@ -196,8 +196,8 @@ float normalize_and_clamp_linear(float lower, float upper, float value, bool rev
 
 
 // 0xf9a98: every sound's promotion starts over
-// @address 0x109960 sound_reset_promotions
-extern "C" void sound_reset_promotions(void)
+// @address 0x109960 sound_manager_reset_promotion_timers
+extern "C" void sound_manager_reset_promotion_timers(void)
 {
     tag_iterator iterator;
     iterator.next_index = 0;
@@ -1338,7 +1338,7 @@ void channel_initialize(short channel_index, const s_sound_channel_properties *p
 void sound_initialize_for_new_map()
 {
     cache_file_sound_definitions_initialize_for_new_map();
-    sound_reset_promotions();
+    sound_manager_reset_promotion_timers();
     sound_manager_globals_view_get()->game_fade_scale = 0.0f;
     sound_manager_globals_view_get()->game_silence_timer = (long)(game_is_campaign() ? 2000.0f : 300.0f);
     sound_manager_globals_view_get()->game_active = true;
@@ -1554,10 +1554,10 @@ void sound_stop_impulse(long sound_index)
     sound_manager_start_crossfade_fade_out(sound_index);
 }
 
-// @address 0x1b5448 sound_has_higher_priority
+// @address 0x1b5448 sound_preempts_sound
 // true when the sound outranks the other sound: higher class priority at its distance, then (same definition) the higher
 // priority, then the nearer one
-extern "C" bool sound_has_higher_priority(long sound_index, long other_sound_index, float distance)
+extern "C" bool sound_preempts_sound(long sound_index, long other_sound_index, float distance)
 {
     sound_datum *sound = sound_manager_sound_get(sound_index);
     sound_datum *other_sound = sound_manager_sound_get(other_sound_index);
@@ -2424,9 +2424,9 @@ static __forceinline bool sound_manager_channel_encoding_matches(long encoding, 
         matches = false;
     return matches;
 }
-// @address 0x1b51c0 sound_find_preemption_channel
+// @address 0x1b51c0 sound_find_best_channel
 // Keep the observed two-argument ABI while naming the preemption search.
-extern "C" short sound_find_preemption_channel(long sound_index, e_sound_event_stop_reason *reason)
+extern "C" short sound_find_best_channel(long sound_index, e_sound_event_stop_reason *reason)
 {
     short best_channel = -1;
     long best_sound = -1;
@@ -2452,9 +2452,9 @@ extern "C" short sound_find_preemption_channel(long sound_index, e_sound_event_s
                 {
                     return channel_index;
                 }
-                if (sound_has_higher_priority(sound_index, other_index, distance))
+                if (sound_preempts_sound(sound_index, other_index, distance))
                 {
-                    if (best_channel == -1 || sound_has_higher_priority(best_sound, other_index, best_distance))
+                    if (best_channel == -1 || sound_preempts_sound(best_sound, other_index, best_distance))
                     {
                         *reason = _sound_event_stop_reason_preempted_less_important;
                         best_channel = channel_index;
@@ -2759,7 +2759,7 @@ short sound_find_channel(long sound_index, e_sound_event_stop_reason *__restrict
             *reason = _sound_event_stop_reason_too_many_same_playing;
             return sound_find_like_channel(sound_index, summary.like_channels, summary.like_definition_count);
         }
-        channel_index = sound_find_preemption_channel(sound_index, reason);
+        channel_index = sound_find_best_channel(sound_index, reason);
     }
     return channel_index;
 }
@@ -3065,7 +3065,7 @@ void sound_stop_all(long flags)
         globals->render_time = 0;
     globals->active_ducker_type = -1;
     globals->last_ducker_type = -1;
-    sound_reset_promotions();
+    sound_manager_reset_promotion_timers();
     g_game_sound_globals->scripted_dialog_timer = 0;
     if (!stop_sounds)
         looping_sound_manager_reset();

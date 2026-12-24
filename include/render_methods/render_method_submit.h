@@ -15,7 +15,7 @@ extern "C" void render_method_submit_reset_cached_state();
 
 class c_render_method;
 
-extern "C" void render_method_submit_update_externs(const c_render_method *render_method, long entry_point, long type, unsigned char force);
+extern "C" void render_method_submit_externs(const c_render_method *render_method, long entry_point, long type, unsigned char force);
 
 class c_rasterizer_xenon_memory;
 union real_vector4d;
@@ -33,7 +33,7 @@ extern "C" void render_method_submit_set_cached_state(c_rasterizer_xenon_memory 
     const c_render_method *render_method, const s_mesh *mesh, long entry_point);
 extern "C" bool render_method_submit_update_animated_state(long context, const c_render_method *render_method, long entry_point,
     bool force, bool set_sampler_state);
-extern "C" void render_method_submit_get_extern_constant(long index, real_vector4d *value);
+extern "C" void get_extern_constant(long index, real_vector4d *value);
 extern "C" unsigned char render_method_submit_build_cached_entry(c_rasterizer_xenon_memory *memory, s_rasterizer_entry *cached,
     const c_render_method *render_method, long tag_index, const s_render_geometry *geometry, const s_mesh *part, const s_part *range, long mode);
 bool render_method_submit(long index, class c_render_method const *render_method, enum e_vertex_type vertex_type,

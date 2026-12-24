@@ -94,7 +94,7 @@ extern "C" void orientation_interpolate(const real_orientation *a, const real_or
 extern "C" bool real_update_smooth_value(float *value, float *velocity, float target, float dt,
     float acceleration, float max_speed, float minimum, float maximum, bool wrap);
 float vector_to_line_distance_squared3d(const real_point3d *point0, const real_vector3d *vector0, const real_point3d *point1, const real_vector3d *vector1);
-extern "C" float real_compute_point_triangle_distance(const real_point3d *point, const real_point3d *triangle, real_point3d *closest_point);
+extern "C" float point_to_triangle_distance3d(const real_point3d *point, const real_point3d *triangle, real_point3d *closest_point);
 void matrix4x3_inverse_kinematics_adjust_matrices_new(real_matrix4x3 *target, real_matrix4x3 *root, real_matrix4x3 *joint, real_matrix4x3 *end);
 extern "C" void vectors_interpolate_toward(const real_vector3d *a, const real_vector3d *b, float fraction, real_vector3d *out);
 

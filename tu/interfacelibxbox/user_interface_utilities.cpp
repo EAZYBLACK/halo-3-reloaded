@@ -39,13 +39,13 @@
 // @address 0x75e2f4 ?object_type_definitions@@3PAPAUobject_type_definition@@A
 // @address 0x1f9778 ?get_metadata_text@s_saved_game_item_metadata@@QBA_NJPAV?$c_static_wchar_string@$0EAA@@@@Z
 // @address 0x4fd7d8 parse_current_day_of_week
-// @address 0x49b018 user_interface_show_device_selection_dialog
-// @address 0x49acc0 user_interface_find_menu_character
+// @address 0x49b018 user_interface_offer_opportunity_to_select_storage_device
+// @address 0x49acc0 user_interface_get_player_appearance_biped
 // @address 0x49b8a0 ?user_interface_get_date_string@@YA_N_JPAV?$c_static_wchar_string@$0EAA@@@@Z
 // @address 0x49b620 ?user_interface_get_bytes_size_string@@YA_NJPAV?$c_static_wchar_string@$0EAA@@@@Z
-// @address 0x4fd8c8 user_interface_get_month_day_name
+// @address 0x4fd8c8 parse_day
 // @address 0x49a850 user_interface_global_string_get
-// @address 0x49a8b8 user_interface_get_formatted_string
+// @address 0x49a8b8 user_interface_global_string_get_and_parse_xml
 // @address 0x49b258 ?user_interface_get_player_rank_string@@YA_NW4e_experience_rank@@W4e_experience_grade@@PAV?$c_static_wchar_string@$0EAA@@@@Z
 // @address 0x49b318 ?user_interface_get_player_grade_string@@YA_NW4e_experience_rank@@W4e_experience_grade@@_N2PAV?$c_static_wchar_string@$0EAA@@@@Z
 // @address 0x49b408 ?user_interface_get_player_rank_and_grade_string@@YA_NW4e_experience_rank@@W4e_experience_grade@@_NPAV?$c_static_wchar_string@$0EAA@@@@Z
@@ -146,7 +146,7 @@ bool s_saved_game_item_metadata::get_metadata_text(long metadata_string_id, c_st
 {
     wchar_t description_text[NUMBEROF(description)];
     utf8_string_to_wchar_string((const utf8 *)description, description_text, NUMBEROF(description_text), NULL);
-    return saved_game_files_try_and_get_metadata_string(unique_id, display_name, description_text, author,
+    return get_saved_game_metadata_text(unique_id, display_name, description_text, author,
         file_type, author_is_online, author_id, size_in_bytes, date, length_seconds, campaign_id, map_id,
         game_engine_index, campaign_difficulty, hopper_id, game_id, metadata_string_id, output_string);
 }
@@ -233,7 +233,7 @@ static __forceinline bool user_interface_utilities_global_string_get(long string
 #define user_interface_utilities_pin(v, l, u) (((v) > (l)) ? (((v) < (u)) ? (v) : (u)) : (l))
 
 
-extern "C" bool user_interface_get_formatted_string(long user_index, long id, long string_id, wchar_t *output, long capacity)
+extern "C" bool user_interface_global_string_get_and_parse_xml(long user_index, long id, long string_id, wchar_t *output, long capacity)
 {
     bool result = false;
     c_static_wchar_string<1024> string;
@@ -418,7 +418,7 @@ extern "C" bool parse_current_day_of_week(void *context, wchar_t *buffer, long b
 }
 
 // 0x4e3cb8
-extern "C" bool user_interface_get_month_day_name(void *context, wchar_t *buffer, long buffer_length)
+extern "C" bool parse_day(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     __time64_t current_time = _time64(NULL);
@@ -482,7 +482,7 @@ static __forceinline bool user_interface_controller_in_use(const c_controller_in
 }
 
 // 0x483d68
-extern "C" void user_interface_show_device_selection_dialog(e_controller_index controller_index, long screen_name, long parent_screen_index)
+extern "C" void user_interface_offer_opportunity_to_select_storage_device(e_controller_index controller_index, long screen_name, long parent_screen_index)
 {
     const c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
     if (user_interface_controller_in_use(controller))
@@ -513,7 +513,7 @@ extern "C" void user_interface_show_device_selection_dialog(e_controller_index c
 
 
 // 0x483a10
-extern "C" long user_interface_find_menu_character(const s_player_appearance *appearance)
+extern "C" long user_interface_get_player_appearance_biped(const s_player_appearance *appearance)
 {
     long object_index = NONE;
     if (tls_game_globals()->options.game_mode == 3)
@@ -582,7 +582,7 @@ void user_interface_update_main_menu_character_model(const s_player_appearance *
 {
     if (tls_game_globals()->options.game_mode == 3)
     {
-        long object_index = user_interface_find_menu_character(appearance);
+        long object_index = user_interface_get_player_appearance_biped(appearance);
         if (object_index != NONE)
         {
             scenario *scenario = global_scenario;
@@ -643,7 +643,7 @@ bool user_interface_get_date_string(__int64 time, c_static_wchar_string<1024> *s
         g_parse_manager.register_parser(&day_parser, 'date');
         g_parse_manager.register_parser(&month_parser, 'date');
         g_parse_manager.register_parser(&year_parser, 'date');
-        if (user_interface_get_formatted_string(NONE, 'date', _user_interface_utilities_string_ui_date_format, date_text, 1024))
+        if (user_interface_global_string_get_and_parse_xml(NONE, 'date', _user_interface_utilities_string_ui_date_format, date_text, 1024))
         {
             string->set(date_text);
             success = date_text[0] != 0;

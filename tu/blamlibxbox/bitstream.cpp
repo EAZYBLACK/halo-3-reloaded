@@ -11,7 +11,7 @@
 const float k_bitstream_pi = 3.1415927f;
 const float k_bitstream_epsilon = 0.0001f;
 
-// The character ranges write_string_wchar_remapped/read_string_wchar_remapped pack into 7 bits (first and last of each:
+// The character ranges write_string_alphanumeric/read_string_alphanumeric pack into 7 bits (first and last of each:
 // '\0', '0'-'9', 'a'-'z', 'A'-'Z', '('-')', ' ').
 // @address 0x35eac k_bitstream_remapped_char_ranges
 // @tu0-rdata 0x820358b0..0x820358bc
@@ -105,8 +105,8 @@ static __forceinline unsigned int bitstream_ustrnlen(const unsigned short *strin
 // 0x220330: the remapped wchar writer. Every character must fall inside one of the six ranges of
 // k_bitstream_remapped_char_ranges, else the whole string is written as one zero; otherwise each character is written as
 // 7 bits of the ranges' compact alphabet (its offset from the range start plus all earlier ranges).
-// @address 0x230e78 ?write_string_wchar_remapped@c_bitstream@@QAAXPBDPBGJ@Z
-void c_bitstream::write_string_wchar_remapped(const char *name, const unsigned short *string, long max_string_length)
+// @address 0x230e78 ?write_string_alphanumeric@c_bitstream@@QAAXPBDPBGJ@Z
+void c_bitstream::write_string_alphanumeric(const char *name, const unsigned short *string, long max_string_length)
 {
     unsigned long length = bitstream_ustrnlen(string, max_string_length);
     m_potential_bit_position += (length ? max_string_length : 1) * 7;
@@ -242,7 +242,7 @@ void c_bitstream::write_axes(const char *name, const real_vector3d *forward, con
         write_bool("up-is-global-up3d", true);
         quantized_up = *global_up3d;
     } else {
-        unsigned long quantization = bitstream_encode_unit_vector(up);
+        unsigned long quantization = quantize_unit_vector3d(up);
         write_bool("up-is-global-up3d", false);
         write_integer("up-quantization", quantization, 19);
         bitstream_decode_unit_vector(quantization, &quantized_up);
@@ -268,8 +268,8 @@ void c_bitstream::read_string_wchar(const char *name, unsigned short *string, lo
   }
 }
 
-// @address 0x231598 ?read_string_wchar_remapped@c_bitstream@@QAAXPBDPAGJ@Z
-void c_bitstream::read_string_wchar_remapped(const char *name, unsigned short *string, long max_string_length)
+// @address 0x231598 ?read_string_alphanumeric@c_bitstream@@QAAXPBDPAGJ@Z
+void c_bitstream::read_string_alphanumeric(const char *name, unsigned short *string, long max_string_length)
 {
   long index;
   for (index = 0; index < max_string_length; index++) {
@@ -709,8 +709,8 @@ extern "C" bool bitstream_has_data(c_bitstream *stream)
 
 // 0x2afb18: the encoding bitstream_decode_unit_vector decodes: the face of the cube the vector points through, then its two other
 // components on that face, 8 bits each
-// @address 0x2c53f0 bitstream_encode_unit_vector
-long bitstream_encode_unit_vector(const real_vector3d *vector)
+// @address 0x2c53f0 quantize_unit_vector3d
+long quantize_unit_vector3d(const real_vector3d *vector)
 {
     float i = vector->i;
     float j = vector->j;

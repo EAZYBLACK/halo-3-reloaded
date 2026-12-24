@@ -33,7 +33,7 @@ FUNCTIONS = {
         "game_uses_predicted_simulation", "damage_seconds_to_ticks_round", "damage_tick_rate",
         "damage_unit_get_player_index", "damage_compute_amount", "damage_data_new",
         "damage_global_get_material", "damage_vehicles_indestructible_variant", "compute_adjusted_body_damage",
-        "damage_section_response_is_valid", "damage_update_section_damage",
+        "damage_section_response_is_valid", "damage_section_respond_to_damage",
         "damage_update_get_owner", "damage_update_get_inherited_owner",
         "object_deplete_shield_internal", "object_deplete_body_internal", "object_set_shield_depleted",
         "damage_object_get_actual_body_vitality",

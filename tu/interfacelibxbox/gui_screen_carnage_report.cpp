@@ -215,10 +215,10 @@ void c_gui_screen_carnage_report::initialize()
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<lobby-campaign-level", this, levels_get_campaign_map_display_name));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<lobby-campaign-difficulty", this, gui_screen_carnage_report_parse_campaign_difficulty));
+            c_magic_string_game_tag_parser(L"<lobby-campaign-difficulty", this, parse_xml_difficulty));
     add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<time-completed", this, parse_xml_campaign_time));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
-        L"<difficulty-complete", this, gui_screen_carnage_report_parse_campaign_difficulty));
+        L"<difficulty-complete", this, parse_xml_difficulty));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<number-of-skulls", this, parse_xml_campaign_skull_count));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
@@ -437,7 +437,7 @@ extern "C" bool gui_screen_carnage_report_parse_map_name(void *context, wchar_t 
     bool result = false;
     if (results) {
         s_datum level;
-        if (levels_try_and_get_datum(g_level_globals.multiplayer_levels, results->map_id, &level)) {
+        if (levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, results->map_id, &level)) {
             ustrnzcpy(buffer, level.name, buffer_length);
             result = true;
         }
@@ -470,8 +470,8 @@ extern "C" bool parse_xml_match_outcome(void *context, wchar_t *buffer, long buf
     return true;
 }
 
-// @address 0x4f1138 gui_screen_carnage_report_parse_campaign_difficulty
-extern "C" bool gui_screen_carnage_report_parse_campaign_difficulty(void *context, wchar_t *buffer, long buffer_length)
+// @address 0x4f1138 parse_xml_difficulty
+extern "C" bool parse_xml_difficulty(void *context, wchar_t *buffer, long buffer_length)
 {
     bool result = false;
     if (game_globals->options.game_mode == 1) {
@@ -1558,8 +1558,8 @@ static __forceinline cs_point_set *gui_screen_carnage_report_get_point_set(short
     return &((cs_point_set *)((cs_script_data *)global_scenario->script_data.address)->point_sets.address)[index];
 }
 
-// @address 0x524aa8 ai_play_line_at_point
-extern "C" short ai_play_line_at_point(long object, long point_ref, short count, long flags)
+// @address 0x524aa8 ai_play_line_on_point_set2
+extern "C" short ai_play_line_on_point_set2(long object, long point_ref, short count, long flags)
 {
     scenario *scenario = global_scenario;
 #if defined(_XBOX) && !defined(__clang__)
@@ -1591,7 +1591,7 @@ extern "C" short ai_play_line_at_point(long object, long point_ref, short count,
                         ::ai_point_get_position(&point->position, &position);
                         vector3d_from_euler_angles2d(&forward, &point->facing);
                         ::ai_reference_frame_transform_vector(point->position.attachment_index, &forward, &forward);
-                        float value = scripted_sound_new_mission_dialogue_at_point(&position, &forward, object, flags);
+                        float value = mission_dialogue_play_line_at_point(&position, &forward, object, flags);
                         if (duration <= value)
                             duration = value;
                     }

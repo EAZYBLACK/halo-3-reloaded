@@ -48,7 +48,7 @@ const float k_real_constant_pool_half[] = { 0.5f };
 #include "ai/clump_datum.h"
 #include "ai/prop_datum.h"
 #include "cseries/cseries.h"
-// @address 0x53b0f8 ai_dialogue_actor_can_vocalize
+// @address 0x53b0f8 actor_can_vocalize
 // @address 0x5381f8 ?__tls_set_g_team_dialogue_state_allocator@@YAXPAX@Z
 // @address 0x53cf38 ?dialogue_choose_option@@YAFPAVc_dialogue_option@@F@Z
 // @address 0xbde78 ?ai_get_root_vehicle@@YAJJ@Z
@@ -691,7 +691,7 @@ extern "C" {
 // @address 0x23a38 k_behavior_posture_info
 }
 // match: 0x53b0f8: actor_get_posture receives the full actor index without a 16-bit mask.
-extern "C" bool ai_dialogue_actor_can_vocalize(long actor_index, c_dialogue_event *event, s_dialogue_vocalization *vocalization)
+extern "C" bool actor_can_vocalize(long actor_index, c_dialogue_event *event, s_dialogue_vocalization *vocalization)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     character_general_properties *properties = character_definition_general_properties_get(actor->character_index);
@@ -1187,7 +1187,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *weight)
                 long player_index = unit->unit.player_index;
                 if (player_index == NONE)
                     break;
-                result = game_get_player_character_type(player_index) == 0;
+                result = player_get_character_type(player_index) == 0;
             }
             break;
         case _dialogue_object_player_elite:
@@ -1197,7 +1197,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *weight)
                 long player_index = unit->unit.player_index;
                 if (player_index == NONE)
                     break;
-                result = game_get_player_character_type(player_index) - 1 == 0;
+                result = player_get_character_type(player_index) - 1 == 0;
             }
             break;
         case _dialogue_object_heretic:
@@ -1430,7 +1430,7 @@ bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *definitions, c_
         {
             valid = false;
             if (event->subject_unit_index != NONE && event->cause_object_index != NONE)
-                valid = pattern_match_spatial_relation(event->subject_unit_index, event->cause_object_index, pattern->spatial_relation);
+                valid = pattern_match_spatial(event->subject_unit_index, event->cause_object_index, pattern->spatial_relation);
             if (valid)
                 weight *= 1.5f;
         }
@@ -1764,8 +1764,8 @@ static __forceinline float ai_dialogue_range_back_dot(const real_vector3d *facin
     float x = delta->i;
     return (facing->j * delta->j + facing->k * delta->k) + facing->i * x;
 }
-// @address 0x5393d0 pattern_match_spatial_relation
-extern "C" bool pattern_match_spatial_relation(long object_index, long other_index, short range_type)
+// @address 0x5393d0 pattern_match_spatial
+extern "C" bool pattern_match_spatial(long object_index, long other_index, short range_type)
 {
     bool result = false;
     unit_datum *object = (unit_datum *)dialogue_object_get_and_verify_type(object_index, 0xffffffff);
@@ -1957,7 +1957,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *definitions, c_dialogu
         if (unit->unit.actor_index != NONE)
             actor = datum_get<actor_datum>(tls_actor_data(), unit->unit.actor_index);
         if (valid && actor)
-            valid = ai_dialogue_actor_can_vocalize(unit->unit.actor_index, event, vocalization);
+            valid = actor_can_vocalize(unit->unit.actor_index, event, vocalization);
         if (dialogue_flags_test(unit->unit.unit_flags, 3))
             valid = false;
         if (unit->object.type == 0 && ai_dialogue_biped_is_stunned(unit_index))
@@ -2158,7 +2158,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *definitions, c_dialogu
                     }
                     else if (!game_team_is_enemy((e_game_team)unit->unit.team, _game_team_player))
                     {
-                        long character = game_get_player_character_type(event->cause_unit->unit.player_index);
+                        long character = player_get_character_type(event->cause_unit->unit.player_index);
                         switch (unit->unit.team)
                         {
                         case 2:
@@ -2216,7 +2216,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *definitions, c_dialogu
             {
                 if (event->subject_unit_index != NONE)
                 {
-                    valid = pattern_match_spatial_relation(unit_index, event->subject_unit_index, pattern->speaker_subject_spatial_relation);
+                    valid = pattern_match_spatial(unit_index, event->subject_unit_index, pattern->speaker_subject_spatial_relation);
                     if (valid)
                         factor *= 1.5f;
                 }
@@ -2229,7 +2229,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *definitions, c_dialogu
             {
                 if (event->cause_object_index != NONE)
                 {
-                    valid = pattern_match_spatial_relation(unit_index, event->cause_object_index, pattern->speaker_cause_spatial_relation);
+                    valid = pattern_match_spatial(unit_index, event->cause_object_index, pattern->speaker_cause_spatial_relation);
                     if (valid)
                         factor *= 1.5f;
                 }

@@ -46,7 +46,7 @@ public:
     virtual void build_simulation_baseline(long state_data_size, void *state_data) const;
     virtual void build_simulation_update(unsigned long *flags, long state_data_size, void *state_data) const;
     virtual bool apply_simulation_update(unsigned long update_mask, long state_data_size, const void *state_data) const;
-    virtual bool leader_event_enabled() const;
+    virtual bool enable_lead_change_messages() const;
     virtual void emit_game_start_event(long player_index) const;
 
     virtual bool static_spawn_zone_is_valid_for_player(long player_index, const s_static_spawn_zone *zone) const;
@@ -58,7 +58,7 @@ public:
     virtual void emit_object_returned_event(long identifier, bool returned) const;
     virtual bool object_should_exist(long identifier) const;
     // True when the object's team is near it; other teams are ignored.
-    virtual bool is_team_near_object(long object_index, float radius) const;
+    virtual bool sudden_death_proximity_check(long object_index, float radius) const;
     virtual bool verify_state() const;
 
     static bool team_flag_is_at_home(e_multiplayer_team_designator team, long *flag_weapon_index);
@@ -74,7 +74,7 @@ bool team_near_object(long object_index, float distance, bool include_all);
 struct game_engine_interface_state;
 
 extern "C" void game_engine_ctf_update_sudden_death_state(long player_index, game_engine_interface_state *state);
-extern "C" bool game_engine_ctf_team_has_flag_carrier(long team_index);
+extern "C" bool team_has_object(long team_index);
 
 class c_area;
 union real_point3d;

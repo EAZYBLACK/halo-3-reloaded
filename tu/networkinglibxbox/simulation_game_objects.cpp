@@ -1428,7 +1428,7 @@ long c_simulation_object_refresh_event_definition::minimum_required_bits(const c
     return 0;
 }
 
-s_simulation_event_requirements c_simulation_object_refresh_event_definition::event_requirements(
+s_simulation_event_requirements c_simulation_object_refresh_event_definition::gather_requirements_data(
     const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;

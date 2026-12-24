@@ -620,7 +620,7 @@ extern "C" void game_lsp_statistics_copy_game_info(s_blffile_webstats_multiplaye
     webstats->game_description.game_variant_unique_id = game_variant_unique_id;
     __int64 map_variant_unique_id;
     if (options)
-        map_variant_unique_id = map_variant_compute_unique_id(&options->map_variant);
+        map_variant_unique_id = map_variant_get_unique_id(&options->map_variant);
     else
         map_variant_unique_id = 0;
     webstats->game_description.map_variant_unique_id = map_variant_unique_id;

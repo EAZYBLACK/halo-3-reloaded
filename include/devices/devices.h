@@ -43,7 +43,7 @@ bool device_setup_power_and_overlay_track_animation_channel(long object_index, l
 class c_animation_channel;
 class c_animation_manager;
 
-extern "C" bool device_update_animation_control(long object_index, s_device_animation_control *control, const c_animation_manager *manager,
+extern "C" bool update_device_animation_control(long object_index, s_device_animation_control *control, const c_animation_manager *manager,
     c_animation_channel *channel, float playback_ratio, float *out_playback_ratio);
 
 // Data defined in tu/objectslibxbox/devices.cpp that other units use.

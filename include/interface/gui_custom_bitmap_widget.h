@@ -14,7 +14,7 @@ class c_gui_list_item_widget;
 
 extern "C" unsigned char gui_custom_bitmap_widget_load_from_buffer(c_gui_custom_bitmap_widget *self,
     bool use_compressed_format, const char *buffer, long size, long aspect_index);
-extern "C" void start_menu_settings_update_preview_bitmap(s_gui_start_menu_settings_screenshots *screen,
+extern "C" void gui_start_menu_hq_screenshots_transfer_big_preview_image(s_gui_start_menu_settings_screenshots *screen,
     c_gui_list_widget *list, c_gui_custom_bitmap_widget *bitmap);
 extern "C" void start_menu_settings_reset_item_bitmap(s_gui_start_menu_settings_screenshots *screen, c_gui_list_item_widget *list_item);
 
@@ -46,7 +46,7 @@ struct c_gui_custom_bitmap_widget : c_gui_bitmap_widget
     // should_render() is is_ready() (0x4923b0): render only while visible with no load in flight.
     virtual bool should_render(bool *render_with_bounds) { return is_ready(render_with_bounds); }
 #endif
-    int share_bitmap(c_gui_custom_bitmap_widget *other);
+    int acquire_from_custom_bitmap(c_gui_custom_bitmap_widget *other);
     virtual void dispose();
     virtual const bitmap_data *get_current_bitmap() const;
     virtual void update(unsigned long current_milliseconds);
@@ -55,7 +55,7 @@ struct c_gui_custom_bitmap_widget : c_gui_bitmap_widget
 private:
     bool get_dimensions(long *width, long *height);
     void reset();
-    friend void start_menu_settings_update_preview_bitmap(s_gui_start_menu_settings_screenshots *screen,
+    friend void gui_start_menu_hq_screenshots_transfer_big_preview_image(s_gui_start_menu_settings_screenshots *screen,
         c_gui_list_widget *list, c_gui_custom_bitmap_widget *bitmap);
     friend void start_menu_settings_reset_item_bitmap(s_gui_start_menu_settings_screenshots *screen, c_gui_list_item_widget *list_item);
     friend unsigned char gui_custom_bitmap_widget_load_from_buffer(

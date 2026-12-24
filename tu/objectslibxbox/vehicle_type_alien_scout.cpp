@@ -83,8 +83,8 @@ void c_vehicle_type_alien_scout::compute_throttle(long object_index, real_vector
   }
 }
 
-// @address 0x388128 vehicle_type_alien_scout_compute_throttle
-extern "C" float vehicle_type_alien_scout_compute_throttle(float current, float input, bool mode, const s_scout_speed_definition *definition,
+// @address 0x388128 compute_function_velocity
+extern "C" float compute_function_velocity(float current, float input, bool mode, const s_scout_speed_definition *definition,
                               const real_vector3d *throttle, const real_vector3d *velocity, const real_vector3d *direction,
                               float speed_blend, float normal_blend, float mode_blend)
 {
@@ -529,13 +529,13 @@ void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehi
   instance->steering = m_steering;
   havok_vehicle_physics_update(vehicle_index, instance, 0.0f, true, &force, &torque, 0);
   vehicle_update_antigravity_hover(instance, &m_hover);
-  float engine_fraction = vehicle_type_alien_scout_compute_throttle(
+  float engine_fraction = compute_function_velocity(
       m_throttle.j, m_hover, boosted, &handling->engine, &throttle, &linear_velocity, 0, 0.5f, minimum_turn_scale, 0.1f);
   m_throttle.j = engine_fraction;
   float engine_rate = (handling->engine.maximum - handling->engine.minimum) * engine_fraction;
   m_throttle.i += engine_rate * vehicle_type_alien_scout_tick_length();
   m_throttle.i = (float)fmod((double)m_throttle.i, 1.0);
-  m_throttle.k = vehicle_type_alien_scout_compute_throttle(
+  m_throttle.k = compute_function_velocity(
       m_throttle.k, m_hover, boosted, &handling->contrail, &throttle, &linear_velocity, &instance->world_matrix.forward, 0.9f, 0.0f, 0.0f);
   float engine_function;
   bool deterministic;

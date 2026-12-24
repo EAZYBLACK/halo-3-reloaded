@@ -40,7 +40,7 @@ union real_vector3d;
 extern "C" bool motor_animation_set_posture(long object_index, long state, long mode, bool physics,
     const real_point3d *position, const real_vector3d *forward, bool *interruptible);
 void motor_animation_exit_seat_immediate(long object_index, long a, long b, bool c, long d, long *e);
-extern "C" bool motor_animation_try_and_exit_seat(long unit_index, long state, bool *exited);
+extern "C" bool motor_animation_exit_seat_internal(long unit_index, long state, bool *exited);
 
 class c_animation_channel;
 class c_motor_task;

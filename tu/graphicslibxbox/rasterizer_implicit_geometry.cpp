@@ -149,8 +149,8 @@ void *implicit_geometry_new_primitive(int object_index, const void *color, const
     return result;
 }
 
-// @address 0x47df38 implicit_geometry_render_primitive
-extern "C" void implicit_geometry_render_primitive(const void *context, long user)
+// @address 0x47df38 rasterizer_implicit_object_render_callback
+extern "C" void rasterizer_implicit_object_render_callback(const void *context, long user)
 {
     const s_implicit_geometry_primitive *primitive = (const s_implicit_geometry_primitive *)context;
     long game_time = game_time_get();

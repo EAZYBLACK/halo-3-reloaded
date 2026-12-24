@@ -220,8 +220,8 @@ static __forceinline long game_statborg_results_statistic_get_current(long playe
 }
 // TU2 (12070), guessed name: Tank Dropper, a kill made from Forge's editor (as the monitor) on a Mythic map.
 // Called for the killer on the host and, from statborg updates, on clients.
-// @address 0x2ad978 game_statborg_try_and_grant_forge_kill_achievement
-static void game_statborg_try_and_grant_forge_kill_achievement(long player_index)
+// @address 0x2ad978 check_player_for_tankdropper_achievement
+static void check_player_for_tankdropper_achievement(long player_index)
 {
  if(game_in_progress_inline() && game_engine_sandbox_is_active() && game_engine_is_player_in_edit_mode(player_index,0,0) &&
     levels_map_is_in_mythic_map_pack(tls_game_globals()->options.map_id)) {
@@ -294,7 +294,7 @@ void c_game_statborg::record_player_kill(long killer_index, long victim_index, l
  stats[absolute].last_kill_time=game_time_get();
  for(long i=0;i<2;i++) g_game_engine_score_cache[i].last_ranking_calculation_tick=-1;
  tls_game_engine_globals()->flags|=1;
- game_statborg_try_and_grant_forge_kill_achievement(killer_index); // TU2
+ check_player_for_tankdropper_achievement(killer_index); // TU2
 }
 static __forceinline void game_statborg_scoring_leaders_make_dirty()
 {
@@ -367,7 +367,7 @@ bool c_game_statborg::apply_statborg_update(unsigned long mask,long size,const v
    // TU2: a client hears of its player's kills here.
    if(update->player_data[i].stats.values[2]-m_player_stats[i][2]>0) {
     long player=player_try_and_get_player_index_from_absolute_player_index(i);
-    if(player!=-1) game_statborg_try_and_grant_forge_kill_achievement(player);
+    if(player!=-1) check_player_for_tankdropper_achievement(player);
    }
    memcpy(m_player_stats[i],&update->player_data[i].stats,sizeof(s_apply_stat_values));
    players[i].round_locked=update->player_data[i].flag;

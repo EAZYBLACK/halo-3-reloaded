@@ -6,7 +6,7 @@
 #include "tag_files/tag_types.h"
 
 extern "C" void actor_berserk(long actor_index, bool berserk, bool latch);
-extern "C" bool clump_can_berserk(long index, long actor_index, long latch_index);
+extern "C" bool clump_actor_berserk_allowed(long index, long actor_index, long latch_index);
 struct character_general_properties {
     unsigned long flags;
     unsigned short type;

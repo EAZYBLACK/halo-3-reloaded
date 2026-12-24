@@ -12,7 +12,7 @@ long simulation_object_get_predictive_entity_internal(long object_index, bool va
 extern "C" const float k_object_interpolation_inverse_fraction;
 
 // Event type 32, "object_refresh" (vtable 0x4732c). The Xbox link folds payload_size, the reference queries,
-// event_requirements and the empty payload handlers into identical functions of other units, so only
+// gather_requirements_data and the empty payload handlers into identical functions of other units, so only
 // event_type_name, calculate_relevance, write_description_to_string and apply_game_event have their own code.
 class c_simulation_object_refresh_event_definition : public c_simulation_event_definition
 {
@@ -30,7 +30,7 @@ public:
         const s_simulation_view_telemetry_data *telemetry, float relevance);
     virtual void write_description_to_string(const c_replication_outgoing_event *event,
         const s_simulation_view_telemetry_data *telemetry, float relevance, long buffer_size, char *buffer);
-    virtual s_simulation_event_requirements event_requirements(const c_replication_outgoing_event *event,
+    virtual s_simulation_event_requirements gather_requirements_data(const c_replication_outgoing_event *event,
         const s_simulation_view_telemetry_data *telemetry);
     virtual void event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool force);
     virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool force);

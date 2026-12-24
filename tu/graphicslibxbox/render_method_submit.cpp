@@ -1193,7 +1193,7 @@ static void render_method_submit_apply_externs(const s_render_method_binding_pla
         if (force || type == route.extern_type)
         {
             real_vector4d value;
-            render_method_submit_get_extern_constant(route.source, &value);
+            get_extern_constant(route.source, &value);
             c_rasterizer::get_device()->SetPixelShaderConstantF(route.destination, value.n, 1);
         }
     }
@@ -1202,14 +1202,14 @@ static void render_method_submit_apply_externs(const s_render_method_binding_pla
         if (force || type == route.extern_type)
         {
             real_vector4d value;
-            render_method_submit_get_extern_constant(route.source, &value);
+            get_extern_constant(route.source, &value);
             c_rasterizer::get_device()->SetVertexShaderConstantF(route.destination, value.n, 1);
         }
     }
 }
 
-// @address 0x182368 render_method_submit_update_externs
-void render_method_submit_update_externs(const c_render_method *render_method, long entry_point, long type, unsigned char force)
+// @address 0x182368 render_method_submit_externs
+void render_method_submit_externs(const c_render_method *render_method, long entry_point, long type, unsigned char force)
 {
     const s_render_method_postprocess_definition *postprocess = render_method->get_postprocess_definition();
     long template_index = postprocess->template_reference.index;
@@ -2133,8 +2133,8 @@ static __forceinline void render_method_submit_color(real_vector4d *value, real_
     *(real_rgb_color *)value = color;
     value->w = alpha;
 }
-// @address 0x464e20 render_method_submit_get_extern_constant
-extern "C" void render_method_submit_get_extern_constant(long index, real_vector4d *value)
+// @address 0x464e20 get_extern_constant
+extern "C" void get_extern_constant(long index, real_vector4d *value)
 {
     switch (index)
     {

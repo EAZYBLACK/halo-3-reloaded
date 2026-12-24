@@ -553,9 +553,9 @@ bool c_games_datasource::get_text_value(long element_handle, long value_name, c_
             {
                 levels_map_datum level;
                 long map;
-                if ((status->details.campaign_id != -1 && (map = status->details.map_id, levels_try_and_get_datum(g_level_globals.map_levels, map, &level)))
+                if ((status->details.campaign_id != -1 && (map = status->details.map_id, levels_try_and_get_by_map_id(g_level_globals.map_levels, map, &level)))
                     || (status->details.game_engine_type >= 1 && status->details.game_engine_type <= 10 && (map = status->details.map_id,
-                        levels_try_and_get_datum(g_level_globals.multiplayer_levels, map, &level))))
+                        levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map, &level))))
                     {
                     value->set(level.name);
                     result = true;

@@ -162,7 +162,7 @@ void game_results_statistic_set(long,int,int,long);
 #else
 void game_results_statistic_set(long,int,int,long) {}
 #endif
-void game_statborg_try_and_grant_forge_kill_achievement(long) {}
+void check_player_for_tankdropper_achievement(long) {}
 void game_grief_record_betrayal(long player) { seen.grief=player; }
 void simulation_action_game_engine_player_update(short player,int mask) {
     seen.update_player=player; seen.update_mask=mask;

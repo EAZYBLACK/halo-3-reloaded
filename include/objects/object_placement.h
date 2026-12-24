@@ -10,7 +10,7 @@ extern "C" long object_placement_create_from_simulation(const s_simulation_objec
 
 union real_point3d;
 struct surface_identifier;
-extern "C" unsigned char object_placement_find_surface_from_sphere(
+extern "C" unsigned char object_placement_find_initial_location(
     unsigned long active_mask, const real_point3d *point, float radius, surface_identifier *output);
 
 void object_placement_initialize(void);

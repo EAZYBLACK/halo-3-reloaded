@@ -33,12 +33,12 @@ union real_vector3d;
 void __tls_set_g_observer_globals_allocator(void *address);
 void observer_fix_focus_position_to_safe_position(long object_index, union real_point3d * point, long first_ignore,
     long second_ignore, union real_point3d const * origin);
-extern "C" void observer_fix_point_for_collision(real_point3d *point, const real_vector3d *direction, const real_point3d *start, float distance, float radius);
+extern "C" void observer_penetration_check_volume(real_point3d *point, const real_vector3d *direction, const real_point3d *start, float distance, float radius);
 void observer_update_polynomial(long user_index);
 void observer_update_velocities(long user_index);
 extern "C" void observer_update_interpolation(long user_index);
-extern "C" void observer_update_result(long user_index, float *effect);
-extern "C" void observer_update_collision(long user_index, float *effect, float elapsed);
+extern "C" void observer_compute_result(long user_index, float *effect);
+extern "C" void observer_perform_collision(long user_index, float *effect, float elapsed);
 
 // Named allocator objects owned by this unit.
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
@@ -51,7 +51,7 @@ extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stat
 class c_map_variant;
 struct s_variant_multiplayer_object_properties_definition;
 
-s_collision_test_flags observer_get_collision_flags(int index);
+s_collision_test_flags observer_collision_flags_get(int index);
 extern "C" long map_variant_new_object(c_map_variant *map_variant, long definition_index, long count, long placement_index,
     const real_point3d *position, const real_vector3d *forward, const real_vector3d *up, long scenario_index,
     e_object_type object_type, const s_variant_multiplayer_object_properties_definition *properties, short owner_index);

@@ -177,7 +177,7 @@ bool c_gui_map_category_datasource::initialize(long mode) __restrict
     long count = unique_id_count;
     for (long i = 0; i < count; i++) {
         long id = unique_ids[i];
-        if (levels_is_map_type_allowed(id) && levels_try_and_get_datum(g_level_globals.multiplayer_levels, id, &level)) {
+        if (levels_get_multiplayer_map_is_allowed(id) && levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, id, &level)) {
             this->m_items[this->m_item_count].type = 2;
             this->m_items[this->m_item_count].id = id;
             this->m_items[this->m_item_count].name.set(level.name);
@@ -294,7 +294,7 @@ bool c_gui_map_subitem_selectable_item_datasource::get_text_value(long element_h
         const c_gui_map_selected_item *item =
             this->item_at(element_handle);
         s_gui_selected_items_block metadata;
-        result = saved_game_files_get_metadata_string(item->get_metadata(&metadata), value_name, value);
+        result = ui_saved_game_item_metadata_get_metadata_text(item->get_metadata(&metadata), value_name, value);
     }
     return result;
 }
@@ -392,7 +392,7 @@ bool c_gui_map_selected_item::get_map_variant(c_map_variant *map_variant) const
     case 1:
     {
         c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
-        long content_item_index = content_catalogue_find_item_by_file_reference(catalogue, &file);
+        long content_item_index = content_catalogue_content_item_try_and_get_from_file_reference(catalogue, &file);
         if (content_item_index != -1 && ((s_content_item *)catalogue)->make_ready_for_access(content_item_index, true))
         {
             s_blffile_map_variant blf_file;
@@ -526,7 +526,7 @@ bool c_gui_map_subitem_selectable_item_datasource::initialize(long name, e_map_i
     if (map_id != -1)
     {
         levels_map_datum level;
-        if (levels_try_and_get_datum(g_level_globals.multiplayer_levels, map_id, &level))
+        if (levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, &level))
         {
             s_saved_game_item_metadata_packed record;
             saved_game_item_metadata_initialize((s_saved_game_item_metadata_record *)&record,
@@ -547,7 +547,7 @@ bool c_gui_map_subitem_selectable_item_datasource::initialize(long name, e_map_i
     }
     else
     {
-        saved_game_queue_start_enumeration(&m_queue, 10);
+        autosave_queue_enumerator_start(&m_queue, 10);
     }
     return success;
 }

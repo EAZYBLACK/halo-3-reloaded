@@ -25,9 +25,9 @@ extern __declspec(thread) s_data_array *g_impact_array_data;
 
 extern "C" {
 #ifdef HALO3_64BIT
-int effect_spawn_impact_effects(long *, const real_point3d *, const real_vector3d *, const real_vector3d *, const long *, const void *);
+int material_effect_create_effects(long *, const real_point3d *, const real_vector3d *, const real_vector3d *, const long *, const void *);
 #else
-int effect_spawn_impact_effects(long *, const real_point3d *, const real_vector3d *, const real_vector3d *, const long *, long);
+int material_effect_create_effects(long *, const real_point3d *, const real_vector3d *, const real_vector3d *, const long *, long);
 #endif
 void impact_initialize_contact_description(c_impact::s_contact_description *, long, bool, long, long, c_global_material_type,
     long, long, c_global_material_type, const real_point3d *, const real_vector3d *, long, const void *);

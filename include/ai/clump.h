@@ -12,7 +12,7 @@ struct clump_actor_iterator
 typedef char clump_actor_iterator_size[(sizeof(clump_actor_iterator) == 8) ? 1 : -1];
 
 // Functions defined in tu/ailibxbox/clump.cpp.
-extern "C" bool clump_can_berserk(long clump_index, long actor_index, long target_index);
+extern "C" bool clump_actor_berserk_allowed(long clump_index, long actor_index, long target_index);
 
 long clump_get_clump_prop(long clump_index, long object_index);
 long clump_get_prop_datum(long clump_index, long object_index);

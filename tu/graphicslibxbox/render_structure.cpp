@@ -27,7 +27,7 @@
 // @address 0x98c60 ?get_resources@c_structure_bsp_resource_interface@@QBAPAUs_structure_bsp_resources@@XZ
 // @address 0x1734c0 ?pop_marker@c_structure_renderer@@SAXXZ
 // @address 0x173500 ?get_is_transparent@c_render_method@@SA_NJ@Z
-// @address 0x185af0 structure_renderer_setup_instance_lighting
+// @address 0x185af0 select_instance_entry_point
 // @address 0x18a8a8 xm_convert_half_to_float_stream
 // @address 0x4605a0 ?initialize_for_new_structure_bsp@c_structure_renderer@@SAXK@Z
 // @address 0x4605b0 ?dispose_from_old_structure_bsp@c_structure_renderer@@SAXK@Z
@@ -1485,8 +1485,8 @@ static __forceinline s_scenario_lightmap_bsp_data *render_structure_get_lightmap
   return g_render_structure_globals.lightmap_bsp_data[structure_bsp_index];
 }
 
-// @address 0x185af0 structure_renderer_setup_instance_lighting
-extern "C" long structure_renderer_setup_instance_lighting(long mode, long bsp_index, const s_scenario_lightmap_bsp_data *structure_lighting,
+// @address 0x185af0 select_instance_entry_point
+extern "C" long select_instance_entry_point(long mode, long bsp_index, const s_scenario_lightmap_bsp_data *structure_lighting,
                   const s_render_geometry *object_lighting, const s_mesh *render_object,
                   const s_render_part *material_reference, const geometry_material *materials,
                   const s_render_instance_part *instance, const structure_instanced_geometry_instance *instance_render_lighting)
@@ -1843,7 +1843,7 @@ void render_structure_draw_instance_part(s_render_structure_instance_part_contex
             option, cubemap_index, option, cubemap_index, 1.0f, 0, instance_part->instance_index, 0);
         const s_mesh *mesh = context.mesh;
         const s_render_part *part = &((const s_render_part *)mesh->parts.address)[instance_part->part_index];
-        mode = structure_renderer_setup_instance_lighting(mode, bsp_index, context.lightmap,
+        mode = select_instance_entry_point(mode, bsp_index, context.lightmap,
             geometry, mesh,
             part, materials,
             instance_part, instance);

@@ -235,8 +235,8 @@ struct s_transparent_sort_workspace {
 typedef char render_view_zoom_offset[(offsetof(s_player_control_globals, states) + offsetof(s_player_control_state, action) + offsetof(control,
     zoom) == 0x3ea) ? 1 : -1];
 
-// @address 0x162680 render_player_view_update_particle_systems
-extern "C" void render_player_view_update_particle_systems(int particle_user)
+// @address 0x162680 particle_system_begin_view
+extern "C" void particle_system_begin_view(int particle_user)
 {
     int visibility_bucket;
     s_effects_particle_system_list *bucket_list;
@@ -1528,7 +1528,7 @@ void c_player_view::render_setup()
 {
     c_rasterizer::begin(get_rasterizer_camera()->window_pixel_bounds, render_player_view_get_scissor_bounds(get_rasterizer_camera()));
     render_setup_window(get_rasterizer_camera(), get_rasterizer_projection());
-    render_player_view_update_particle_systems(view_index);
+    particle_system_begin_view(view_index);
 }
 
 struct c_view;
@@ -2155,8 +2155,8 @@ static __forceinline bool render_player_view_get_distortion_active()
 }
 static __forceinline bool render_player_view_get_distortion_visible() { return g_rasterizer_distortion_visible; }
 
-// @address 0x188928 player_view_render_distortion
-extern "C" void player_view_render_distortion(c_player_view *player_view)
+// @address 0x188928 player_view_submit_distortions
+extern "C" void player_view_submit_distortions(c_player_view *player_view)
 {
     if (!render_player_view_get_distortion_active() || !c_screen_postprocess::x_editable_settings.enabled)
         return;
@@ -2236,7 +2236,7 @@ void render_player_view_build_lighting(
     lights->user_index = user;
     lights->depth_stencil = surface2;
     render_lights_iterate_lights(lights, user, window, g_player_render_tuning.cpu_dynamic_light_max_count, true, false, lights->exposure,
-        reinterpret_cast<void (*)(int, int, float, void *)>(&render_lights_render_light));
+        reinterpret_cast<void (*)(int, int, float, void *)>(&render_cpu_light_callback));
 }
 
 

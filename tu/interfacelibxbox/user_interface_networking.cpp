@@ -392,8 +392,8 @@ void user_interface_networking_notify_booted_from_session(e_network_session_type
     user_interface_leave_squad(0);
 }
 
-// @address 0x490cc8 user_interface_networking_post_error_message
-extern "C" void user_interface_networking_post_error_message(s_saved_game_item_metadata *error, long string_id)
+// @address 0x490cc8 user_interface_networking_notify_file_transfer_event
+extern "C" void user_interface_networking_notify_file_transfer_event(s_saved_game_item_metadata *error, long string_id)
 {
     c_static_wchar_string<1024> global_string;
     c_static_wchar_string<1024> message;

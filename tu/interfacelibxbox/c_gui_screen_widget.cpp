@@ -301,7 +301,7 @@ void c_gui_screen_widget::reload_assets()
         add_definition_fields(screen_definition, require_nonzero_bounds);
     }
     m_name = m_core_definition.widget_identifier;
-    gui_screen_widget_adjust_for_splitscreen(this);
+    gui_screen_widget_reposition_for_splitscreen(this);
     create_and_add_child_widgets_from_definition(&m_core_definition);
 }
 
@@ -1313,8 +1313,8 @@ static __forceinline void c_gui_screen_widget_offset_real_rectangle2d(real_recta
     rectangle->y1 += dy;
 }
 
-// @address 0x49e250 gui_screen_widget_adjust_for_splitscreen
-extern "C" void gui_screen_widget_adjust_for_splitscreen(c_gui_screen_widget *screen)
+// @address 0x49e250 gui_screen_widget_reposition_for_splitscreen
+extern "C" void gui_screen_widget_reposition_for_splitscreen(c_gui_screen_widget *screen)
 {
     if (robust_pointer_get_repaired_value(&screen->m_parent) != 0)
         return;

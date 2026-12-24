@@ -33,12 +33,12 @@ extern "C" void breakable_surfaces_dispose(void);
 extern "C" void breakable_surfaces_initialize_for_new_map(void);
 extern "C" void breakable_surfaces_dispose_from_old_map(void);
 extern "C" unsigned char breakable_surface_valid(long slot_index, long variant_index, long surface_a, long surface_b, long set_index);
-extern "C" void breakable_surface_mark_broken(long slot_index, long variant_index, long set_index, long surface_index, long unused);
+extern "C" void breakable_surface_flags_internal_set(long slot_index, long variant_index, long set_index, long surface_index, long unused);
 extern "C" void breakable_surfaces_dispose_from_old_structure_bsp(unsigned long structure_bsp_mask);
-extern "C" unsigned char breakable_surfaces_is_shortest_edge(collision_bsp *bsp, long surface_index, long edge_index);
+extern "C" unsigned char is_surfaces_shortest_edge(collision_bsp *bsp, long surface_index, long edge_index);
 extern "C" long breakable_surfaces_new_slot(void);
 extern "C" real_matrix4x3 *breakable_surface_get_bsp(long object_index, long node_index, const void **node_out);
-extern "C" void breakable_surface_break_surface(long bsp_index, long variant_index, long set_index, long surface_index, long record_index,
+extern "C" void breakable_surface_break(long bsp_index, long variant_index, long set_index, long surface_index, long record_index,
     const real_point3d *position, const s_breakable_surfaces_event_material *material, const real_vector3d *direction);
 extern "C" float breakable_surfaces_compute_surface_area(collision_bsp *bsp, long surface_index, float scale);
 extern "C" bool breakable_surface_hash_insert(s_breakable_surface_hash *hash, long first_hash, long second_hash, unsigned short key, long value);

@@ -114,7 +114,7 @@ struct s_rate_input
     long count;                                             // +12
 };
 
-extern "C" bool character_physics_mode_melee_clamp_velocity(const s_melee_clamp_data *data, real_vector3d *velocity);
+extern "C" bool character_physics_mode_melee_datum_pin_localized_velocity(const s_melee_clamp_data *data, real_vector3d *velocity);
 
 
 

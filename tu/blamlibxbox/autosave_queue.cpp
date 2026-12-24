@@ -216,8 +216,8 @@ extern "C" void levels_delete_flagged_levels(void)
     }
 }
 
-// @address 0x1f6718 levels_load_campaign_file
-extern "C" void levels_load_campaign_file(s_file_reference *file, const char *map_directory, bool downloadable)
+// @address 0x1f6718 levels_process_campaign_configuration_file
+extern "C" void levels_process_campaign_configuration_file(s_file_reference *file, const char *map_directory, bool downloadable)
 {
     bool valid = false;
     unsigned long error;
@@ -247,14 +247,14 @@ extern "C" void levels_load_campaign_file(s_file_reference *file, const char *ma
                 }
             }
             if (valid)
-                levels_add_campaign(campaign, byte_swap, map_directory, downloadable);
+                levels_add_campaign_from_configuration_file(campaign, byte_swap, map_directory, downloadable);
         }
         file_close(file);
     }
 }
 
-// @address 0x1f68e8 levels_load_mapinfo_file
-extern "C" void levels_load_mapinfo_file(s_file_reference *file, const char *map_directory, bool downloadable)
+// @address 0x1f68e8 levels_process_level_configuration_file
+extern "C" void levels_process_level_configuration_file(s_file_reference *file, const char *map_directory, bool downloadable)
 {
     bool valid = false;
     unsigned long error;
@@ -286,7 +286,7 @@ extern "C" void levels_load_mapinfo_file(s_file_reference *file, const char *map
                 }
             }
             if (valid)
-                levels_add_map(level, byte_swap, map_directory, downloadable);
+                levels_add_level_from_configuration_file(level, byte_swap, map_directory, downloadable);
         }
         file_close(file);
     }
@@ -344,9 +344,9 @@ extern "C" e_async_completion levels_enumerate_info_files(s_levels_enumeration_t
             file_reference_get_name(&file, 1, name, sizeof(name));
             file_reference_get_name(&file, 8, extension, sizeof(extension));
             if (csstricmp(extension, "campaign") == 0)
-                levels_load_campaign_file(&file, name, false);
+                levels_process_campaign_configuration_file(&file, name, false);
             else if (csstricmp(extension, "mapinfo") == 0)
-                levels_load_mapinfo_file(&file, name, false);
+                levels_process_level_configuration_file(&file, name, false);
         }
         else
         {
@@ -458,9 +458,9 @@ e_async_completion saved_game_files_enumerate_from_autosave_queue_find_next_file
             file_reference_get_name(&file, 1, name, sizeof(name));
             file_reference_get_name(&file, 8, extension, sizeof(extension));
             if (csstricmp(extension, "campaign") == 0)
-                levels_load_campaign_file(&file, name, true);
+                levels_process_campaign_configuration_file(&file, name, true);
             else if (csstricmp(extension, "mapinfo") == 0)
-                levels_load_mapinfo_file(&file, name, true);
+                levels_process_level_configuration_file(&file, name, true);
         }
         else
         {
@@ -554,7 +554,7 @@ long autosave_queue_save_current_game_variant_to_queue(struct s_autosave_queue *
                         char path[256];
                         s_file_reference reference;
                         entry->get_file_path(path, 256);
-                        long content_item = content_catalogue_find_item_by_file_reference(catalogue,
+                        long content_item = content_catalogue_content_item_try_and_get_from_file_reference(catalogue,
                             file_reference_create_from_path(&reference, path, false));
                         queue->content_item_index = content_item;
                         if (content_item != -1 && ((s_content_item *)catalogue)->make_ready_for_access(content_item, true)) {
@@ -605,7 +605,7 @@ extern "C" bool autosave_queue_delete_item(s_autosave_queue *queue, long item_in
             c_content_catalogue *catalogue =
                 (c_content_catalogue *)&content_catalogues().catalogues[controller - controller_globals().controllers];
             if (content_catalogue_has_storage_device(catalogue)) {
-                long content_item = content_catalogue_find_item_by_file_reference(
+                long content_item = content_catalogue_content_item_try_and_get_from_file_reference(
                     catalogue, (const s_file_reference *)&queue->items[item_index].file_reference);
                 if (content_item != -1) {
                     queue->task_id = saved_game_files_delete(queue->controller_index, content_item,
@@ -649,7 +649,7 @@ extern "C" bool autosave_queue_set_item_text(s_autosave_queue *queue, long item_
                 }
                 char path[256];
                 queue->items[item_index].get_file_path(path, 256);
-                long content_item = content_catalogue_find_item_by_file_reference(
+                long content_item = content_catalogue_content_item_try_and_get_from_file_reference(
                     catalogue, (const s_file_reference *)&queue->items[item_index].file_reference);
                 if (content_item != -1)
                     queue->task_id = saved_game_files_update_metadata(queue->controller_index, content_item,
@@ -811,7 +811,7 @@ extern "C" long autosave_queue_save_item_remove_oldest_item_for_space(s_async_au
 
             if (find_files_next(&queue->find_file_data, &item.file, &item.modification_date))
             {
-                if (saved_game_is_file_in_category(queue->category, &item.file))
+                if (saved_game_files_filename_match(queue->category, &item.file))
                 {
                     if (saved_game_read_metadata_from_file(&item.file, &item.metadata))
                     {
@@ -860,8 +860,8 @@ extern "C" unsigned char saved_game_queue_try_and_get_next(s_saved_game_queue *q
 }
 
 
-// @address 0x239340 saved_game_is_file_in_category
-extern "C" bool saved_game_is_file_in_category(long category, const s_file_reference *reference)
+// @address 0x239340 saved_game_files_filename_match
+extern "C" bool saved_game_files_filename_match(long category, const s_file_reference *reference)
 {
     s_autosave_queue_string filename;
     s_autosave_queue_string extension;
@@ -903,8 +903,8 @@ extern "C" bool saved_game_is_file_in_category(long category, const s_file_refer
     return filename_matches && extension_matches;
 }
 
-// @address 0x238fa0 saved_game_queue_start_enumeration
-extern "C" void saved_game_queue_start_enumeration(s_saved_game_queue *queue, long category)
+// @address 0x238fa0 autosave_queue_enumerator_start
+extern "C" void autosave_queue_enumerator_start(s_saved_game_queue *queue, long category)
 {
     async_block_until_done(&queue->done, simple_yield_function, 1, 0, 0, 0);
     if (network_session_interface_has_gamestate_bonus())
@@ -934,7 +934,7 @@ bool c_gui_saved_film_subitem_datasource::initialize(long name)
 {
     m_name = name;
     if (category == 1)
-        saved_game_queue_start_enumeration(&async.queue, 11);
+        autosave_queue_enumerator_start(&async.queue, 11);
     return true;
 }
 
@@ -949,7 +949,7 @@ void c_gui_saved_film_subitem_datasource::dispose()
 static __forceinline bool autosave_queue_find_saved_game_variants(s_saved_game_queue_item *items, long maximum_count, long *out_count)
 {
     long count = 0;
-    bool result = saved_game_collect_files(0, items, 0, maximum_count, &count, 0);
+    bool result = enumerate_synchronously(0, items, 0, maximum_count, &count, 0);
     *out_count = count;
     return result;
 }
@@ -1013,7 +1013,7 @@ extern "C" bool saved_game_purge_old_files(long category)
     {
         long used_size = 0;
         long oldest_index = -1;
-        result = saved_game_collect_files(category, items, file_sizes, 26, &count, &total_size);
+        result = enumerate_synchronously(category, items, file_sizes, 26, &count, &total_size);
         if (!result)
             break;
 
@@ -1109,8 +1109,8 @@ extern "C" void autosave_queue_populate_from_catalogue(s_autosave_queue *queue)
     }
 }
 
-// @address 0x238e38 saved_game_cleanup_storage
-extern "C" void saved_game_cleanup_storage()
+// @address 0x238e38 delete_incomplete_files
+extern "C" void delete_incomplete_files()
 {
     s_file_reference file;
     s_file_reference directory;
@@ -1153,8 +1153,8 @@ extern "C" void saved_game_cleanup_storage()
     }
 }
 
-// @address 0x239ab8 saved_game_collect_files
-extern "C" bool saved_game_collect_files(
+// @address 0x239ab8 enumerate_synchronously
+extern "C" bool enumerate_synchronously(
     long category, s_saved_game_queue_item *items, long *file_sizes, long maximum_count, long *count, long *total_size)
 {
     s_saved_game_queue queue;
@@ -1167,18 +1167,18 @@ extern "C" bool saved_game_collect_files(
     {
         if (category != 1u)
         {
-            saved_game_queue_start_enumeration(&queue, 11);
+            autosave_queue_enumerator_start(&queue, 11);
             total = 0x6400000;
         }
         else
         {
-            saved_game_queue_start_enumeration(&queue, 10);
+            autosave_queue_enumerator_start(&queue, 10);
             total = 0xe1f0;
         }
     }
     else
     {
-        saved_game_queue_start_enumeration(&queue, 15);
+        autosave_queue_enumerator_start(&queue, 15);
         total = 0x3bc;
     }
     if (total_size != 0)

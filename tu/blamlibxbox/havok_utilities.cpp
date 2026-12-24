@@ -749,8 +749,8 @@ static __forceinline void havok_utilities_vector4_set(phys_vec4 *v, float x, flo
     components.r[3] = w;
     v->m_simd_quad = components.q;
 }
-// @address 0x26bce0 havok_update_bodies_in_bounds
-extern "C" void havok_update_bodies_in_bounds(unsigned long filter_info, const real_rectangle3d *bounds)
+// @address 0x26bce0 havok_activate_region
+extern "C" void havok_activate_region(unsigned long filter_info, const real_rectangle3d *bounds)
 {
     const phys_group_filter *filter = static_cast<const phys_group_filter *>(g_havok_world->get_collision_filter());
     phys_aabb aabb;
@@ -1129,8 +1129,8 @@ extern "C" bool calculate_sphere_fixed_position(float radius, float height, e_ha
     return result;
 }
 
-// @address 0x26c160 havok_get_object_bounds_and_group
-extern "C" int havok_get_object_bounds_and_group(long object_index, real_rectangle3d *rectangle)
+// @address 0x26c160 havok_object_activation_region_calculate
+extern "C" int havok_object_activation_region_calculate(long object_index, real_rectangle3d *rectangle)
 {
     long header_index = object_index & 0xffff;
     long rigid_body_size = 0;
@@ -1149,7 +1149,7 @@ extern "C" int havok_get_object_bounds_and_group(long object_index, real_rectang
         }
     }
     if (!filtered)
-        result = havok_get_object_collision_group(object_index, rigid_body_size);
+        result = havok_object_havok_group_estimate(object_index, rigid_body_size);
     if (!bounds_valid) {
         s_object_header *bounds_header = &((s_object_header *)tls_object_header_data()->data)[header_index];
         object_datum *object = bounds_header->datum;
@@ -1342,8 +1342,8 @@ static __forceinline int havok_utilities_rigid_group(bool large, long state)
         group = large ? 17 : 3;
     return group;
 }
-// @address 0x26be98 havok_get_object_collision_group
-extern "C" int havok_get_object_collision_group(long object_index, long state)
+// @address 0x26be98 havok_object_havok_group_estimate
+extern "C" int havok_object_havok_group_estimate(long object_index, long state)
 {
     int group = 3;
     s_object_header *header = (s_object_header *)&((s_object_header *)tls_object_header_data()->data)[datum_index_to_absolute_index(object_index)];
@@ -1494,7 +1494,7 @@ extern "C" void havok_calculate_features_in_simple_shape_phantom(long component_
                     long rigid_body_index;
                     long unknown;
                     long surface_index;
-                    if (havok_try_and_get_cd_point_hit(false, true, true, m_havok_component_to_ignore, point, m_tests[index].distance,
+                    if (calculate_havok_surface_collision(false, true, true, m_havok_component_to_ignore, point, m_tests[index].distance,
                             &distance, &flags, &velocity, &position,
                             &normal, &material_type, &hit_component_index, &rigid_body_index, &unknown, &surface_index) &&
                         normal.k > m_minimum_normal_k) {
@@ -1743,8 +1743,8 @@ static __forceinline real_plane3d *havok_utilities_bsp3d_get_plane_from_designat
     }
     return plane;
 }
-// @address 0x26cb18 havok_try_and_get_cd_point_hit
-extern "C" bool havok_try_and_get_cd_point_hit(bool ignore_surface_side, bool calculate_material_type, bool collide_with_structure, long ignore_component_index,
+// @address 0x26cb18 calculate_havok_surface_collision
+extern "C" bool calculate_havok_surface_collision(bool ignore_surface_side, bool calculate_material_type, bool collide_with_structure, long ignore_component_index,
     // match: 0x26cb18: pointer __restrict qualifier prevents alias reload
     const phys_hit_point &point, float maximum_distance, float *out_distance, unsigned char *__restrict out_conveyor, real_vector3d *out_velocity,
     real_point3d *out_point, real_vector3d *out_normal, c_global_material_type *out_material_type, long *out_component_index,

@@ -358,7 +358,7 @@ public:
         if (thumb) {
             // A map image that took over has already reset the widget.
             if (thumb->data) {
-                if (!widget->m_loaded_map_image[0]) widget->share_bitmap(widget);
+                if (!widget->m_loaded_map_image[0]) widget->acquire_from_custom_bitmap(widget);
                 port_blam_thumb_release(thumb->data);
             }
             *thumb = {};
@@ -471,7 +471,7 @@ public:
         }
         c_start_menu_pane_screen_widget::update(time);
         update_slots();
-        update_empty();
+        update_info_pane();
         const long hidden[] = {_start_menu_string_need_live_account, _start_menu_string_need_hdd,
             _start_menu_string_need_hdd_and_live_account, _start_menu_string_failed, _start_menu_string_in_progress,
             _start_menu_string_owner, _start_menu_string_not_owner};
@@ -505,7 +505,7 @@ public:
         if (info) {
             auto *preview = (c_gui_custom_bitmap_widget *)info->get_child_widget(_gui_bitmap_widget, _start_menu_string_game_variant);
             if (preview && file_selected && list->get_data())
-                gui_start_menu_hq_service_record_file_share_set_map_image(preview, list->get_data(),
+                gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(preview, list->get_data(),
                     list->get_focused_element_handle(), 1);
             // The focused screenshot first, so it downloads ahead of the rest of the page.
             show_thumb(preview, file_selected ? &browser->page.files[list->get_focused_element_handle()] : nullptr);

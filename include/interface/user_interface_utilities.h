@@ -23,8 +23,8 @@ bool user_interface_get_percentage_string(float percentage, c_static_wchar_strin
 
 void tint_widget_to_change_color(c_gui_widget *widget, long color_index, bool team_color);
 void user_interface_update_main_menu_character_model(const s_player_appearance *appearance);
-extern "C" bool user_interface_get_formatted_string(long user_index, long id, long string_id, wchar_t *output, long capacity);
-extern "C" long user_interface_find_menu_character(const s_player_appearance *appearance);
+extern "C" bool user_interface_global_string_get_and_parse_xml(long user_index, long id, long string_id, wchar_t *output, long capacity);
+extern "C" long user_interface_get_player_appearance_biped(const s_player_appearance *appearance);
 extern "C" int user_interface_precache_font_charset(long font);
 extern "C" bool user_interface_parse_date_string(void *context, wchar_t *buffer, long buffer_length);
 
@@ -41,7 +41,7 @@ extern "C" void user_interface_build_local_machine_and_players(s_machine_identif
     game_player_options *local_players);
 
 extern "C" bool parse_current_day_of_week(void *context, wchar_t *buffer, long buffer_length);
-extern "C" bool user_interface_get_month_day_name(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_day(void *context, wchar_t *buffer, long buffer_length);
 
 #include "interface/experience_rank_types.h"
 #include "interface/experience_grade_types.h"

@@ -1518,8 +1518,8 @@ void scale_and_position_rectangle_for_display_resolution(e_gui_widget_type widge
     c_gui_widget_offset_real_rectangle2d(&scaled_rectangle, x_offset, y_offset);
     *rectangle = scaled_rectangle;
 }
-// @address 0x4a3ce8 gui_widget_get_anchor_offset
-extern "C" void gui_widget_get_anchor_offset(c_gui_widget *widget, unsigned long anchoring, real_point2d *offset)
+// @address 0x4a3ce8 get_local_widget_coordinate_system_position_from_positioning
+extern "C" void get_local_widget_coordinate_system_position_from_positioning(c_gui_widget *widget, unsigned long anchoring, real_point2d *offset)
 {
     real_rectangle2d bounds;
     widget->get_current_bounds(&bounds);
@@ -1557,13 +1557,13 @@ static __forceinline void gui_keyframe_anchor_point(c_gui_widget *widget, short 
     real_point2d *point)
 {
     if (anchoring >= 0 && anchoring < 10 && anchoring != 0)
-        gui_widget_get_anchor_offset(widget, anchoring, point);
+        get_local_widget_coordinate_system_position_from_positioning(widget, anchoring, point);
     else
         *point = *authored_point;
 }
 
-// @address 0x4a4148 gui_widget_apply_scale_animation
-extern "C" void gui_widget_apply_scale_animation(c_gui_widget *widget, s_animation_transform *transform, float time, bool combine,
+// @address 0x4a4148 apply_scale_animation
+extern "C" void apply_scale_animation(c_gui_widget *widget, s_animation_transform *transform, float time, bool combine,
     const s_gui_scale_keyframe *start, const s_gui_scale_keyframe *end, const c_function_definition *function)
 {
     float progress = gui_keyframe_transition_progress(start->transition_type, start->custom_function, function, time);
@@ -1581,8 +1581,8 @@ extern "C" void gui_widget_apply_scale_animation(c_gui_widget *widget, s_animati
         (end_origin.y - start_origin.y) * progress + (combine ? transform->local_scale_origin.y : 0.0f) + start_origin.y;
 }
 
-// @address 0x4a4018 gui_widget_apply_position_animation
-extern "C" void gui_widget_apply_position_animation(s_animation_transform *transform, float time, bool combine,
+// @address 0x4a4018 apply_position_animation
+extern "C" void apply_position_animation(s_animation_transform *transform, float time, bool combine,
     const real_vector2d *aspect_ratio_scale, const s_gui_position_keyframe *start, const s_gui_position_keyframe *end,
     const c_function_definition *function)
 {
@@ -1614,8 +1614,8 @@ static __forceinline float c_gui_widget_rotation_progress(const s_gui_rotation_k
         progress = function->map_to_output_range_legacy(function->evaluate_legacy(time, 1.0f));
     return progress;
 }
-// @address 0x4a4308 gui_widget_apply_rotation_animation
-extern "C" void gui_widget_apply_rotation_animation(c_gui_widget *widget, s_animation_transform *transform, float time, bool combine,
+// @address 0x4a4308 apply_rotation_animation
+extern "C" void apply_rotation_animation(c_gui_widget *widget, s_animation_transform *transform, float time, bool combine,
     const s_gui_rotation_keyframe *start, const s_gui_rotation_keyframe *end, const c_function_definition *function)
 {
     float progress = c_gui_widget_rotation_progress(start, function, time);
@@ -1630,7 +1630,7 @@ extern "C" void gui_widget_apply_rotation_animation(c_gui_widget *widget, s_anim
     if (start->anchoring >= 0)
         if (start->anchoring < 10)
             if (start->anchoring != 0)
-                gui_widget_get_anchor_offset(widget, start->anchoring, &start_origin);
+                get_local_widget_coordinate_system_position_from_positioning(widget, start->anchoring, &start_origin);
             else
                 start_origin = start->origin;
         else
@@ -1639,15 +1639,15 @@ extern "C" void gui_widget_apply_rotation_animation(c_gui_widget *widget, s_anim
         start_origin = start->origin;
     real_point2d end_origin;
     if (end->anchoring >= 0 && end->anchoring < 10 && end->anchoring != 0)
-        gui_widget_get_anchor_offset(widget, end->anchoring, &end_origin);
+        get_local_widget_coordinate_system_position_from_positioning(widget, end->anchoring, &end_origin);
     else
         end_origin = end->origin;
     transform->local_rotation_origin.x = (end_origin.x - start_origin.x) * progress + (combine ? transform->local_rotation_origin.x : 0.0f) + start_origin.x;
     transform->local_rotation_origin.y = (end_origin.y - start_origin.y) * progress + (combine ? transform->local_rotation_origin.y : 0.0f) + start_origin.y;
 }
 
-// @address 0x4a3e18 gui_widget_apply_color_animation
-extern "C" void gui_widget_apply_color_animation(s_animation_transform *transform, float time, bool combine,
+// @address 0x4a3e18 apply_color_animation
+extern "C" void apply_color_animation(s_animation_transform *transform, float time, bool combine,
     const s_gui_color_keyframe *start, const s_gui_color_keyframe *end, const c_function_definition *function)
 {
     if (start->transition_type == 1)
@@ -2186,19 +2186,19 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
             switch (component_index)
             {
             case 0:
-                gui_widget_apply_color_animation(transform, progress, combine_states, (const s_gui_color_keyframe *)keyframes[0],
+                apply_color_animation(transform, progress, combine_states, (const s_gui_color_keyframe *)keyframes[0],
                     (const s_gui_color_keyframe *)keyframes[1], function);
                 break;
             case 1:
-                gui_widget_apply_position_animation(transform, progress, combine_states, aspect_ratio_scale,
+                apply_position_animation(transform, progress, combine_states, aspect_ratio_scale,
                     (const s_gui_position_keyframe *)keyframes[0], (const s_gui_position_keyframe *)keyframes[1], function);
                 break;
             case 2:
-                gui_widget_apply_scale_animation(widget, transform, progress, combine_states, (const s_gui_scale_keyframe *)keyframes[0],
+                apply_scale_animation(widget, transform, progress, combine_states, (const s_gui_scale_keyframe *)keyframes[0],
                     (const s_gui_scale_keyframe *)keyframes[1], function);
                 break;
             case 3:
-                gui_widget_apply_rotation_animation(widget, transform, progress, combine_states,
+                apply_rotation_animation(widget, transform, progress, combine_states,
                     (const s_gui_rotation_keyframe *)keyframes[0], (const s_gui_rotation_keyframe *)keyframes[1], function);
                 break;
             case 4:

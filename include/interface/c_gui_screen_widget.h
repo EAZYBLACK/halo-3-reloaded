@@ -111,7 +111,7 @@ public:
     virtual bool transitioning_in(); // slot 46
     virtual bool transitioning_out(); // slot 47
     virtual void transition_out_with_transition_type(long transition_out, e_screen_transition_type transition_type);
-    virtual bool get_emblem_info_for_widget(c_gui_widget *widget, s_emblem_info *emblem_info) { return false; }
+    virtual bool try_and_get_render_data_emblem_info(c_gui_widget *widget, s_emblem_info *emblem_info) { return false; }
 
     void add_definition_fields(const s_screen_widget_definition *definition, bool require_nonzero_bounds);
     void dispose_child_screens();

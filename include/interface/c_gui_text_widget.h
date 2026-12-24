@@ -54,7 +54,7 @@ public:
     static void add_definition_fields(const s_text_widget_definition *source_definition, s_runtime_text_widget_definition *dest_definition,
         real_rectangle2d *positioning_bounds, bool replace);
 private:
-    void compute_layout_bounds(const rectangle2d *rectangle, real_point2d origin, float x, float y, float z, float scale_x, float scale_y,
+    void compute_text_bounds(const rectangle2d *rectangle, real_point2d origin, float x, float y, float z, float scale_x, float scale_y,
         real_point2d *out_origin, real_rectangle2d *out_flat, real_rectangle2d *out_rectangle, float *out_scale);
     void set_text_internal(const wchar_t *text, const s_text_source_data *source_data, bool force);
     bool set_string_from_string_id(c_static_wchar_string<1024> *static_wchar_string, c_gui_widget *gui_widget, long string_id, bool force);

@@ -8,10 +8,10 @@ struct s_data_array;
 struct levels_map_datum;
 struct s_saved_game_item_metadata_packed;
 class c_content_catalogue;
-extern "C" bool saved_game_files_get_metadata_string(const void *metadata, long string_id, c_static_wchar_string<1024> *string);
-extern "C" bool levels_is_map_type_allowed(long type);
+extern "C" bool ui_saved_game_item_metadata_get_metadata_text(const void *metadata, long string_id, c_static_wchar_string<1024> *string);
+extern "C" bool levels_get_multiplayer_map_is_allowed(long type);
 extern "C" void levels_get_multiplayer_map_ids(long *unique_ids, long *count);
-extern "C" bool levels_try_and_get_datum(s_data_array *data, int unique_id, levels_map_datum *result);
+extern "C" bool levels_try_and_get_by_map_id(s_data_array *data, int unique_id, levels_map_datum *result);
 extern "C" bool content_catalogue_item_metadata_matches(const c_content_catalogue *catalogue,
     long content_item_index, s_saved_game_item_metadata_packed *metadata);
 

@@ -54,8 +54,8 @@ static const float k_looping_sound_maximum_audible_distance = FLT_MAX;
 #include "sound/sound_globals_reference_types.h"
 // @address 0x209320 ?loop_track_fade_out@@YAXW4sound_event_fade_reason@@MJ@Z
 // @address 0x209480 ?loop_track_fade_in@@YAXFW4sound_event_fade_reason@@MJ@Z
-// @address 0x2086b0 looping_sound_iterate_scripted
-// @address 0x208780 looping_sound_increment_pending_count
+// @address 0x2086b0 looping_sound_music_iterator_next
+// @address 0x208780 looping_sound_in_channel
 // @address 0x208948 ?looping_sound_stop@@YAXJJW4e_sound_event_stop_reason@@@Z
 // @address 0x208548 ?next@c_track_sound_iterator@@QAA_NXZ
 // @address 0x2085c0 ?looping_sound_manager_reset@@YAXXZ
@@ -305,7 +305,7 @@ inline bool c_track_sound_iterator::next()
 
 // 0x1f7f60 (no record)
 // match: 0x2086b0: __restrict on state keeps the definition_index store below the volume and alternate loads; without it c2 hoists it above them.
-extern "C" bool looping_sound_iterate_scripted(game_sound_restore_iterator *iterator, game_sound_restore_state *__restrict state)
+extern "C" bool looping_sound_music_iterator_next(game_sound_restore_iterator *iterator, game_sound_restore_state *__restrict state)
 {
     bool result = false;
     while (true)
@@ -335,7 +335,7 @@ static __forceinline bool looping_sound_is_fading_out(const sound_datum *sound)
 }
 
 // 0x1f8030 (no record)
-extern "C" void looping_sound_increment_pending_count(long loop_index, long unused, long sound_index, track_context *context)
+extern "C" void looping_sound_in_channel(long loop_index, long unused, long sound_index, track_context *context)
 {
     sound_datum *sound = looping_sound_get_sound(sound_index);
     if (!looping_sound_is_fading_out(sound))
@@ -399,7 +399,7 @@ static bool looping_sound_parameters_equivalent(const void *, const void *)
     return true;
 }
 static const s_sound_event_callbacks k_looping_sound_trackers = {
-    track_loop_track_sound, (void (*)(long, long, long, void *))looping_sound_increment_pending_count, 0,
+    track_loop_track_sound, (void (*)(long, long, long, void *))looping_sound_in_channel, 0,
     looping_sound_update_output_properties, looping_sound_stop, 0, looping_sound_parameters_equivalent, 0
 };
 static const s_sound_event_callbacks k_looping_sound_detail_callbacks = {
@@ -911,13 +911,13 @@ float looping_sound_try_to_get_mouth_apeture(long tag_index, long identifier, lo
     return result;
 }
 
-// @address 0x14aa80 looping_sound_get_active_sound_index
+// @address 0x14aa80 get_first_track_definition_index_from_looping_sound
 static __forceinline long looping_sound_manager_track_sound_index(const looping_sound_track_definition *track, signed char kind)
 {
     const s_tag_reference *reference = &(track->*k_looping_sound_reference_offsets.references[kind]);
     return reference->index;
 }
-extern "C" long looping_sound_get_active_sound_index(long looping_sound_index)
+extern "C" long get_first_track_definition_index_from_looping_sound(long looping_sound_index)
 {
     long result = -1;
     looping_sound_datum *loop = looping_sound_get_loop_unchecked(looping_sound_index);
@@ -952,7 +952,7 @@ extern "C" void looping_sound_mark_distant_duplicates(long index, long definitio
         {
             s_data_array *data = g_looping_sound_data;
             looping_sound_datum *loop = datum_get<looping_sound_datum>(data, current_index);
-            if (definition_index == looping_sound_get_active_sound_index(current_index))
+            if (definition_index == get_first_track_definition_index_from_looping_sound(current_index))
             {
                 float distance;
                 source_audible_internal((const s_sound_source *)&loop->flags, minimum, maximum, &distance);
@@ -1086,7 +1086,7 @@ extern "C" float get_priority_cutoff_for_looping_sound_definition_index(
         looping_sound_index = looping_sound_data_next_index(g_looping_sound_data, looping_sound_index))
     {
         looping_sound_datum *looping_sound = looping_sound_get_loop_unchecked(looping_sound_index);
-        if (matching_sound_definition_index == looping_sound_get_active_sound_index(looping_sound_index))
+        if (matching_sound_definition_index == get_first_track_definition_index_from_looping_sound(looping_sound_index))
         {
             long absolute_index = looping_sound_index & 0xffff;
             if (!visited.test(absolute_index))
@@ -2068,7 +2068,7 @@ void process_looping_sounds(bool p0)
             looping_sound_definition *definition = (looping_sound_definition *)tag_get(0, loop->definition_index);
             if ((definition->flags & 0x80) == 0)
             {
-                long sound_definition_index = looping_sound_get_active_sound_index(index);
+                long sound_definition_index = get_first_track_definition_index_from_looping_sound(index);
                 if (sound_definition_index != -1)
                 {
                     float cutoff = get_priority_cutoff_for_looping_sound_definition_index(

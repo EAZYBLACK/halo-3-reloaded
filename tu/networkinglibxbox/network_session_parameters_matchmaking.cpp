@@ -548,8 +548,8 @@ bool matchmaking_rematch_decode_function(c_bitstream *stream, void *data, long s
 }
 
 // 0x415298
-// @address 0x42bda0 matchmaking_messaging_encode
-void matchmaking_messaging_encode(c_bitstream *stream, const void *data, long size)
+// @address 0x42bda0 matchmaking_messaging_encode_function
+void matchmaking_messaging_encode_function(c_bitstream *stream, const void *data, long size)
 {
     const s_network_session_parameter_matchmaking_messaging *values = (const s_network_session_parameter_matchmaking_messaging *)data;
     stream->write_integer("message_type", values->type, 3);
@@ -569,8 +569,8 @@ static __forceinline bool network_session_parameters_matchmaking_stream_overflow
         overflow = true;
     return overflow;
 }
-// @address 0x42bdf0 matchmaking_messaging_decode
-bool matchmaking_messaging_decode(c_bitstream *stream, void *data, long size)
+// @address 0x42bdf0 matchmaking_messaging_decode_function
+bool matchmaking_messaging_decode_function(c_bitstream *stream, void *data, long size)
 {
     s_network_session_parameter_matchmaking_messaging *values = (s_network_session_parameter_matchmaking_messaging *)data;
     values->type = stream->read_integer("message_type", 3);

@@ -571,8 +571,8 @@ const float k_vehicle_impulse_airborne_decay = 0.25f;
 
 
 
-// @address 0x3a56e0 vehicle_impulse_update
-extern "C" bool vehicle_impulse_update(long object_index)
+// @address 0x3a56e0 vehicle_update_wheelie_popping_force
+extern "C" bool vehicle_update_wheelie_popping_force(long object_index)
 {
     bool result = false;
     vehicle_datum *vehicle = (vehicle_datum *)object_get(object_index);
@@ -995,7 +995,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *contro
             c_vehicle_type_component *type_component = &(*((c_vehicle_type_component *)vehicle->vehicle.type_state));
             type_component->update_control(vehicle_index);
             result |= vehicle_update_flipping(vehicle_index);
-            result |= vehicle_impulse_update(vehicle_index);
+            result |= vehicle_update_wheelie_popping_force(vehicle_index);
             bool at_rest = bit_test(vehicle->object.physics_flags, 9);
             if (at_rest && !(*((c_vehicle_type_component
                 *)vehicle_motor_program_update_get(vehicle_index)->vehicle.type_state)).should_override_deactivation(vehicle_index)) {

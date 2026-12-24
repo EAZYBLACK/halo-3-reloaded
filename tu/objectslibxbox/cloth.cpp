@@ -369,8 +369,8 @@ static __forceinline float cloth_distance(const real_point3d *a, const real_poin
     vector_from_points3d(b, a, &delta);
     return sqrtf(delta.i * delta.i + delta.j * delta.j + delta.k * delta.k);
 }
-// @address 0x37e488 cloth_is_update_due
-extern "C" bool cloth_is_update_due(long index)
+// @address 0x37e488 cloth_should_update
+extern "C" bool cloth_should_update(long index)
 {
     long cloth_index = datum_index_to_absolute_index(index);
     s_cloth_datum *cloth = datum_get<s_cloth_datum>(g_cloth_data, index);
@@ -809,7 +809,7 @@ void cloth_update(float dt)
     long cloth_index = data_next_index((s_data_array *)g_cloth_data, -1);
     while (cloth_index != -1) {
         s_cloth_datum *cloth = datum_get<s_cloth_datum>(g_cloth_data, cloth_index);
-        if (cloth_is_update_due(cloth_index)) {
+        if (cloth_should_update(cloth_index)) {
             cloth_constrain_positions_relaxation(cloth_index);
             cloth_collide(cloth_index);
             cloth_update_positions_verlet(cloth_index);

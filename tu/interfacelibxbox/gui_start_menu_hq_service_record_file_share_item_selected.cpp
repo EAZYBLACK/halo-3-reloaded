@@ -385,7 +385,7 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_list_it
                     m_file_share_slot.description.metadata.size_in_bytes + 0x100000;
                 c_content_catalogue *catalogue = get_controller_content_catalogue(controller);
                 if (!content_catalogue_has_storage_device(catalogue)) {
-                    user_interface_show_device_selection_dialog(controller, get_name(), get_screen_index());
+                    user_interface_offer_opportunity_to_select_storage_device(controller, get_name(), get_screen_index());
                 } else if (get_catalogue_free_bytes(catalogue) < required) {
                     g_gui_error_manager.post_error_with_custom_message(0x2008d, 0, 0, controller, false, true);
                 } else if (allowed) {
@@ -399,7 +399,7 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_list_it
             }
             case _file_share_action_view_screenshot:
                 if (!content_catalogue_has_storage_device(get_controller_content_catalogue(controller))) {
-                    user_interface_show_device_selection_dialog(controller, get_name(), get_screen_index());
+                    user_interface_offer_opportunity_to_select_storage_device(controller, get_name(), get_screen_index());
                 } else if (allowed) {
                     copy_file_share_name(
                         m_new_name, m_file_share_slot.description.metadata.display_name);
@@ -639,8 +639,8 @@ static __forceinline wchar_t *file_share_item_selected_ustrncpy(wchar_t *dest, c
     }
     return dest;
 }
-// @address 0x4cd528 file_share_selected_update_pending_action
-extern "C" void file_share_selected_update_pending_action(c_gui_start_menu_hq_service_record_file_share_item_selected * screen)
+// @address 0x4cd528 gui_start_menu_hq_service_record_file_share_item_selected_update_prepare_to_download
+extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_update_prepare_to_download(c_gui_start_menu_hq_service_record_file_share_item_selected * screen)
 {
     switch (screen->m_state)
     {
@@ -800,7 +800,7 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
         m_find_friend_task.reset();
     }
 
-    file_share_selected_update_pending_action(this);
+    gui_start_menu_hq_service_record_file_share_item_selected_update_prepare_to_download(this);
 
     bool online = file_share_item_selected_online(get_any_responding_controller());
     if (!online)

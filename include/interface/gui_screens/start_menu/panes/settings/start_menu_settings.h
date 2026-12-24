@@ -109,7 +109,7 @@ extern "C" bool start_menu_settings_load_item_bitmap(s_gui_start_menu_settings_s
 extern "C" void start_menu_settings_copy_item_bitmap(s_gui_start_menu_settings_screenshots *screen,
     c_gui_widget *previous_widget, c_gui_list_item_widget *list_item);
 extern "C" void start_menu_settings_reset_item_bitmap(s_gui_start_menu_settings_screenshots *screen, c_gui_list_item_widget *list_item);
-extern "C" void start_menu_settings_update_preview_bitmap(s_gui_start_menu_settings_screenshots *screen,
+extern "C" void gui_start_menu_hq_screenshots_transfer_big_preview_image(s_gui_start_menu_settings_screenshots *screen,
     c_gui_list_widget *list, c_gui_custom_bitmap_widget *bitmap);
 
 extern "C" bool parse_xml_focused_item_name(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length);

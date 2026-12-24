@@ -163,7 +163,7 @@ static struct { bool emergency_mode; } g_font_globals;
 static struct { void set(long) {} } g_font_cache_initialized;
 static struct { s_lruv_cache *character_cache; char *character_base_address; } cache;
 static auto *g_font_cache_globals = &cache;
-static void character_data_initialize() {}
+static void tracking_data_initialize() {}
 static void lruv_delete(s_lruv_cache *p)
 {
     if (p == &lru)

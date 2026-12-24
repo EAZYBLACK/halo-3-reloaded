@@ -8,14 +8,14 @@ FUNCTIONS = {"objectslibxbox/projectiles.cpp": (
     "projectile_object_get_datum", "projectile_flag_test", "projectile_calculate_maximum_damage_distance",
     "projectile_hit_normal_get", "projectile_adjust_for_angular_velocity_change",
     "projectile_new_advance_velocity", "projectile_new", "projectile_definition_find_material_response",
-    "projectile_collision_build_fat_test_points", "collision_test_vector_from_points", "projectile_test_collision",
+    "projectile_collision_build_fat_test_points", "collision_test_vector_from_points", "projectile_collision_test_line",
     "projectile_supercombine_object_type", "projectile_supercombine_flags_test",
     "projectile_supercombine_game_is_campaign", "projectile_supercombine_game_is_predicted",
     "projectile_supercombine_damage_owner_get", "projectile_supercombine_set_action",
     "projectile_supercombine_request", "projectile_count_attached_to_object_for_supercombine_recursive",
     "projectile_count_attached_to_object_for_supercombine", "projectile_check_for_supercombine",
     "projectile_attach", "projectile_handle_parent_destroyed", "projectile_effect_damage_owner_get",
-    "projectile_object_get_ultimate_parent", "projectile_damage_data_new", "projectile_cause_impact_damage",
+    "projectile_object_get_ultimate_parent", "projectile_damage_data_new", "projectile_apply_detonation_damage",
     "projectiles_collision_game_get", "projectiles_collision_ultimate_parent", "projectiles_collision_type",
     "projectiles_collision_distributed", "projectiles_collision_authoritative",
     "projectiles_collision_minimum_effect_velocity", "projectiles_collision_material_valid",
@@ -36,7 +36,7 @@ FUNCTIONS = {"objectslibxbox/projectiles.cpp": (
 BLAST = {"objectslibxbox/damage.cpp": (
     "damage_compare_float", "damage_area_distance_squared3d", "damage_area_point_in_sphere",
     "area_effect_damage_consider_object", "area_effect_damage_test_obstruction",
-    "damage_handle_area_effect", "area_of_effect_cause_damage",
+    "area_of_effect_cause_damage_to_object", "area_of_effect_cause_damage",
 )}
 
 

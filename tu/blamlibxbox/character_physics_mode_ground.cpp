@@ -121,8 +121,8 @@ void c_character_physics_mode_ground_datum::initialize_internal(bool reset)
     }
 }
 
-// @address 0x2c7338 character_physics_mode_ground_clamp_velocity_change
-extern "C" bool character_physics_mode_ground_clamp_velocity_change(const real_vector3d *normal, const real_vector3d *velocity, real_vector3d *result,
+// @address 0x2c7338 compute_velocity_delta
+extern "C" bool compute_velocity_delta(const real_vector3d *normal, const real_vector3d *velocity, real_vector3d *result,
     float speed, bool flag, bool *started)
 {
     real_vector3d direction = *velocity;
@@ -288,7 +288,7 @@ void c_character_physics_mode_ground_datum::update_internal(
         {
             delta.k = 0.0f;
         }
-        character_physics_mode_ground_clamp_velocity_change(vector, &delta, &clipped, input->airborne_acceleration_maximum, limit_upward, &started);
+        compute_velocity_delta(vector, &delta, &clipped, input->airborne_acceleration_maximum, limit_upward, &started);
         add_vectors3d(vector, &clipped, &output->velocity);
         output->velocity.k = output->velocity.k - character_physics_mode_ground_game_tick_length() * input->gravity;
     }
@@ -376,7 +376,7 @@ void c_character_physics_mode_ground_datum::update_internal(
         real_vector3d result;
         scale_vector3d(&direction, magnitude, &desired);
         subtract_vectors3d(&desired, vector, &delta);
-        clipped_speed = character_physics_mode_ground_clamp_velocity_change(vector, &delta, &result, input->acceleration_maximum, limit_upward,
+        clipped_speed = compute_velocity_delta(vector, &delta, &result, input->acceleration_maximum, limit_upward,
             &started) != 0;
         if (!clipped_speed)
             apply_gravity = false;

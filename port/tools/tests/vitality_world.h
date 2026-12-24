@@ -263,7 +263,7 @@ void player_training_notify_kill(...) {}
 void weapon_report_kill(...) { assert(false); }
 void creature_damage_aftermath_apply(...) { assert(false); }
 void damage_section_deplete(...) { ++seen.section_depletions; }
-void damage_handle_section_response(const s_model_damage_info *,long,const s_damage_owner *owner,
+void damage_section_response_fire(const s_model_damage_info *,long,const s_damage_owner *owner,
                                     unsigned char,long,long index,s_damage_response_data *) {
     ++seen.response_count;
     seen.response_mask |= FLAG(index);
@@ -274,7 +274,7 @@ void unit_damage_aftermath_compute(...) {}
 void object_update_collision_culling(long) {}
 void object_set_damage_owner(...) {}
 void effect_new_from_object(...) {}
-void damage_handle_acceleration(...) {}
+void object_apply_damage_acceleration(...) {}
 bool damage_unit_seat_allows_assassination(long) { return false; }
 bool unit_unsuspecting(...) { assert(false); return false; }
 bool unit_seat_test_flag(...) { assert(false); return false; }

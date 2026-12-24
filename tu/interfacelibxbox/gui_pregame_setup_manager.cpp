@@ -281,13 +281,13 @@ bool c_gui_pregame_setup_manager::get_selected_item_title(wchar_t *title, long t
         if (map_variant != 0 && wcslen(map_variant->m_metadata.display_name) != 0)
             string.set(map_variant->m_metadata.display_name);
         else if (network_life_cycle_session_get_map(&campaign_id, &map_id)
-                 && levels_try_and_get_datum(g_level_globals.multiplayer_levels, map_id, (s_datum *)&level))
+                 && levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, (s_datum *)&level))
             string.set(level.name);
         break;
     }
     case _gui_selection_type_level: {
         if (network_life_cycle_session_get_map(&campaign_id, &map_id)
-            && levels_try_and_get_datum(g_level_globals.map_levels, map_id, (s_datum *)&level))
+            && levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, (s_datum *)&level))
             string.set(level.name);
         break;
     }
@@ -584,12 +584,12 @@ extern "C" void gui_pregame_setup_manager_apply_pending_setup(c_gui_pregame_setu
                 campaign_id = 1;
                 map_id = 0xbbd;
             }
-            else if (levels_try_and_get_datum(g_level_globals.map_levels, campaign->map_id, (s_datum *)&level)
+            else if (levels_try_and_get_by_map_id(g_level_globals.map_levels, campaign->map_id, (s_datum *)&level)
                 && (bool)((level.flags >> 2) & 1)) {
                 for (long controller_index = 0; controller_index < 4; controller_index++) {
                     c_controller_interface *controller = controller_get((e_controller_index)controller_index);
                     if (controller->in_use()) {
-                        short insertion = levels_get_campaign_map_index(campaign->campaign_id, campaign->map_id);
+                        short insertion = levels_get_campaign_level_index(campaign->campaign_id, campaign->map_id);
                         bool usable = false;
                         if (insertion >= 0 && insertion < 32)
                             usable = (((1 << (insertion & 31)) & ((unsigned long *)controller)[(insertion >> 5) + 41]) != 0);
@@ -658,11 +658,11 @@ extern "C" void gui_pregame_setup_manager_apply_pending_setup(c_gui_pregame_setu
                 build_default_game_variant(&variant, _game_engine_slayer);
             user_interface_squad_set_game_variant_with_verify(&variant);
         }
-        if (!user_interface_squad_set_map_variant_with_verify((s_user_interface_session_privacy_request *)custom->map_variant_data)) {
+        if (!user_interface_squad_set_multiplayer_map((s_user_interface_session_privacy_request *)custom->map_variant_data)) {
             new (options_buffer.map_variant_space) c_map_variant();
             long map = levels_get_default_multiplayer_map_id();
             ((c_map_variant *)options_buffer.map_variant_space)->create_default((e_map_id)map);
-            user_interface_squad_set_map_variant_with_verify((s_user_interface_session_privacy_request *)options_buffer.map_variant_space);
+            user_interface_squad_set_multiplayer_map((s_user_interface_session_privacy_request *)options_buffer.map_variant_space);
         }
         break;
     }
@@ -717,11 +717,11 @@ extern "C" void gui_pregame_setup_manager_apply_pending_setup(c_gui_pregame_setu
         memset(variant.variant_storage, 0, sizeof(variant.variant_storage));
         memset(variant.variant_storage, 0, sizeof(variant.variant_storage));
         user_interface_create_new_squad(_network_session_class_system_link);
-        if (!user_interface_squad_set_map_variant_with_verify((s_user_interface_session_privacy_request *)editor->map_variant_data)) {
+        if (!user_interface_squad_set_multiplayer_map((s_user_interface_session_privacy_request *)editor->map_variant_data)) {
             new (options_buffer.map_variant_space) c_map_variant();
             long map = levels_get_default_multiplayer_map_id();
             ((c_map_variant *)options_buffer.map_variant_space)->create_default((e_map_id)map);
-            user_interface_squad_set_map_variant_with_verify((s_user_interface_session_privacy_request *)options_buffer.map_variant_space);
+            user_interface_squad_set_multiplayer_map((s_user_interface_session_privacy_request *)options_buffer.map_variant_space);
         }
         if (c_gui_game_variant_selected_item::get_game_engine_item_count(_game_engine_sandbox) > 0) {
             game_engine_tag_defined_variant_get_built_in_variant(_game_engine_sandbox, 0, &variant);
@@ -794,7 +794,7 @@ extern "C" bool gui_pregame_setup_manager_get_film_map_title(void *context, wcha
 // @address 0x484620 ?user_interface_game_settings_get_campaign_difficulty@@YA?AW4e_campaign_difficulty_level@@XZ
 // @address 0x3cb590 ?user_interface_game_settings_get_game_variant@@YAPBVc_game_variant@@XZ
 // @address 0x3cb710 user_interface_game_settings_try_and_get_map_variant
-// @address 0x1f7700 levels_try_and_get_datum
+// @address 0x1f7700 levels_try_and_get_by_map_id
 // @address 0x1cfd40 ?set@?$c_static_wchar_string@$0EAA@@@QAAXPB_W@Z
 // @address 0x49a850 user_interface_global_string_get
 // @address 0x490570 ?user_interface_networking_get_session_advertisement@@YA?AW4e_gui_network_session_advertisement_mode@@XZ
@@ -857,7 +857,7 @@ extern "C" void gui_pregame_setup_manager_save_game_setup(long mode, const void 
         if (map_variant != 0)
         {
             memcpy(custom->map_variant_data, map_variant, sizeof(*map_variant));
-            if (map_variant_test_equal(source->multiplayer.map_variant_data, map_variant))
+            if (map_variant_is_equal_to(source->multiplayer.map_variant_data, map_variant))
                 memcpy(&custom->selection1_valid, &source->multiplayer.selection1_valid, sizeof(s_pregame_setup_item_source));
         }
         else
@@ -882,7 +882,7 @@ extern "C" void gui_pregame_setup_manager_save_game_setup(long mode, const void 
         if (map_variant != 0)
         {
             memcpy(editor->map_variant_data, map_variant, sizeof(*map_variant));
-            if (map_variant_test_equal(source->mapeditor.map_variant_data, map_variant))
+            if (map_variant_is_equal_to(source->mapeditor.map_variant_data, map_variant))
                 memcpy(&editor->selection_valid, &source->mapeditor.selection_valid, sizeof(s_pregame_setup_item_source));
         }
         else
@@ -942,7 +942,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
     case _gui_selection_type_level:
     {
         levels_map_datum level;
-        if (levels_try_and_get_datum(g_level_globals.map_levels, ((const c_gui_level_selected_item *)selected_item)->m_map_id, (s_datum *)&level)
+        if (levels_try_and_get_by_map_id(g_level_globals.map_levels, ((const c_gui_level_selected_item *)selected_item)->m_map_id, (s_datum *)&level)
             && test_bit(level.flags, 2)
            
                 && user_interface_squad_set_map(
@@ -1008,7 +1008,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
         controller_get((e_controller_index)controller_index)->get_player_identifier(&map_setup->only_local.owner);
         if (map_variant_is_valid((const s_map_variant_validation *)map_variant))
         {
-            if (user_interface_squad_set_map_variant_with_verify((s_user_interface_session_privacy_request *)map_variant))
+            if (user_interface_squad_set_multiplayer_map((s_user_interface_session_privacy_request *)map_variant))
             {
                 m_selected_from_recent_list[selected_item->get_selection_type()] = locked;
             }
@@ -1171,20 +1171,20 @@ void c_gui_pregame_setup_manager::set_selected_item(
             if (saved_film_can_load(controller_index, setup.theater().name))
             {
                 user_interface_squad_set_film(&setup.theater().film_category, network_squad_session_get_session_class() == 2);
-                network_squad_session_set_game_options(setup.theater().game_engine_index, setup.theater().game_variant_index, &setup.theater().options);
+                network_squad_session_set_saved_film_game_options(setup.theater().game_engine_index, setup.theater().game_variant_index, &setup.theater().options);
                 if (setup.theater().options.campaign_id == -1)
                 {
                     user_interface_squad_set_game_variant_with_verify(&setup.theater().options.multiplayer_variant);
                     // TU2 (12070) 0x4b9468: a map variant that fails verification now fails the film.
                     if (setup.theater().options.map_variant.m_map_id != _map_id_none)
                     {
-                        film_valid = user_interface_squad_set_map_variant_with_verify((s_user_interface_session_privacy_request *)&setup.theater().options.map_variant);
+                        film_valid = user_interface_squad_set_multiplayer_map((s_user_interface_session_privacy_request *)&setup.theater().options.map_variant);
                     }
                     else if (setup.theater().options.map_id != _map_id_none)
                     {
                         c_map_variant map_variant;
                         map_variant.create_default(setup.theater().options.map_id);
-                        film_valid = user_interface_squad_set_map_variant_with_verify((s_user_interface_session_privacy_request *)&map_variant);
+                        film_valid = user_interface_squad_set_multiplayer_map((s_user_interface_session_privacy_request *)&map_variant);
                     }
                     else
                     {

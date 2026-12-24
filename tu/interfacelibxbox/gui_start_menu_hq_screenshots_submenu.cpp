@@ -162,7 +162,7 @@ void c_gui_start_menu_hq_screenshots_submenu::update(unsigned long current_milli
             c_static_wchar_string<256> name_text(keyboard_task->m_result_text);
             content_catalogue_trim_whitespace((unsigned short *)name_text.m_string);
             if (content_catalogue_has_storage_device(catalogue) &&
-                content_catalogue_is_item_name_valid(
+                content_catalogue_verify_name_or_show_error(
                     catalogue, (e_controller_index)keyboard_task->m_controller_index, name_text.m_string, 14))
             {
                 ustrnzcpy(name, name_text.m_string, 16);

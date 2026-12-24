@@ -10,7 +10,7 @@ class c_gui_widget;
 class c_gui_screen_widget;
 
 extern "C" unsigned char player_appearance_valid(const char *appearance);
-extern "C" bool levels_try_and_get_datum(s_data_array *data, long unique_id, levels_map_datum *result);
+extern "C" bool levels_try_and_get_by_map_id(s_data_array *data, long unique_id, levels_map_datum *result);
 extern "C" void string_list_get_interface_string(long tag_index, long string_id, c_static_wchar_string<1024> *string);
 extern "C" bool user_interface_remote_squad_is_joinable(const s_network_squad_status_data *squad);
 extern "C" c_gui_widget *gui_widget_get_first_child_widget_by_type(c_gui_widget *widget, long type);

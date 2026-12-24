@@ -55,7 +55,7 @@ void light_set_active_bit(long index, bool enable);
 bool light_get_frustum_points(long light_index, real_point3d *out_points, long max_points);
 void light_update_bounding_sphere(long light_index);
 void light_calculate_lod_bounding_sphere(long light_index);
-extern "C" bool light_update_position_from_attachment(light_datum *light);
+extern "C" bool light_adjust_position_from_attachment(light_datum *light);
 void lights_initialize(void);
 
 class c_player_view;
@@ -64,7 +64,7 @@ struct s_lights_attachment_definition;
 union real_euler_angles2d;
 struct s_lights_reference_table;
 extern "C" void lights_delete_cinematic_light_entry(s_lights_reference_table *table, long index);
-extern "C" void lights_compute_direction_from_angles(const real_euler_angles2d *angles, const real_matrix4x3 *matrix, real_vector3d *result, real_vector3d *up);
+extern "C" void cinematic_light_direction_get_direction(const real_euler_angles2d *angles, const real_matrix4x3 *matrix, real_vector3d *result, real_vector3d *up);
 extern "C" long light_new_from_attachment(const s_lights_attachment_definition *definition, const real_point3d *origin,
     const real_matrix4x3 *matrix, long object_index, long marker_name);
 #endif // OBJECTS_LIGHTS_H

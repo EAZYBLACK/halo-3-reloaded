@@ -1679,7 +1679,7 @@ void actor_update_squad_status(long index)
     if (a->squad_limbo) {
         if (a->squad_adoption_timeout > 0) --a->squad_adoption_timeout;
         if (a->squad_adoption_timeout == 0) {
-            long squad = squad_actor_adopt_squad(index, actor_get_area_type(index));
+            long squad = squad_actor_adopt_squad(index, actor_get_desired_area_type(index));
             if (squad == -1 && a->prevehicle_squad_index != -1 && a->squad_adoption_attempts >= 3)
                 squad = a->prevehicle_squad_index;
             if (squad != -1) {

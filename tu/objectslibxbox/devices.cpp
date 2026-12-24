@@ -590,8 +590,8 @@ static __forceinline float devices_animation_control_update_velocity(s_device_an
     return DEVICES_PIN(control->current_velocity, minimum_velocity, maximum_velocity);
 }
 
-// @address 0x36f480 device_update_animation_control
-extern "C" bool device_update_animation_control(long object_index, s_device_animation_control *control, const c_animation_manager *manager,
+// @address 0x36f480 update_device_animation_control
+extern "C" bool update_device_animation_control(long object_index, s_device_animation_control *control, const c_animation_manager *manager,
     c_animation_channel *channel, float playback_ratio, float *out_playback_ratio)
 {
     bool finished = false;
@@ -908,7 +908,7 @@ bool device_allow_interaction(long device_index, const real_point3d *point, cons
     {
         result = true;
         if (object_header_get(device_index)->object_type == 4)
-            result = terminal_can_activate(device_index, point);
+            result = device_terminal_allow_interaction(device_index, point);
     }
     return result;
 }

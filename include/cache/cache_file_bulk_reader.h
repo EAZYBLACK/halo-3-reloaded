@@ -8,7 +8,7 @@
 struct s_sound_cache_hash_state;
 struct s_async_task;
 
-e_async_completion cache_file_bulk_reader_handle_async_read(s_async_task *task, void *data, long data_size);
+e_async_completion synchronous_bulk_reader_stream_read_finished(s_async_task *task, void *data, long data_size);
 extern "C" void cache_file_bulk_reader_update_hash(s_sound_cache_hash_state *state);
 
 class c_sound_cache_file_reader;

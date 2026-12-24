@@ -34,7 +34,7 @@ c_online_rich_presence_manager g_rich_presence_manager;
 
 static __forceinline bool online_rich_presence_get_multiplayer_level(long map_id, s_datum *level)
 {
-    return levels_try_and_get_datum(online_presence_multiplayer_levels(), map_id, level);
+    return levels_try_and_get_by_map_id(online_presence_multiplayer_levels(), map_id, level);
 }
 static __forceinline bool online_rich_presence_set_difficulty(s_presence_contexts *context)
 {

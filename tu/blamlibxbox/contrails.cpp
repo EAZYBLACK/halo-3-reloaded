@@ -283,8 +283,8 @@ static __forceinline void contrails_destroy_system(long index)
     }
 }
 
-// @address 0x2ca0b0 contrail_systems_dispose_unused
-extern "C" void contrail_systems_dispose_unused(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
+// @address 0x2ca0b0 contrail_system_prepare_for_non_bsp_zone_set_switch
+extern "C" void contrail_system_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
     c_scenario_resource_registry *pending_zone_registry)
 {
     c_data_iterator<c_contrail_system> iterator;
@@ -445,8 +445,8 @@ void c_contrail_location::add_sibling(long index)
     }
 }
 
-// @address 0x2ca8e8 contrail_location_update_matrix
-extern "C" void contrail_location_update_matrix(c_contrail_location *location, float delta_time, const real_matrix4x3 *matrix)
+// @address 0x2ca8e8 contrail_location_move_to
+extern "C" void contrail_location_move_to(c_contrail_location *location, float delta_time, const real_matrix4x3 *matrix)
 {
     real_point3d old_position = location->matrix.position;
     location->matrix = *matrix;
@@ -906,8 +906,8 @@ static __forceinline const c_contrail_definition *contrails_profile_definition_g
 // @rdata 0x8202496c
 static const float k_contrail_profile_epsilon = 0.0001f;
 
-// @address 0x2cb2d0 contrail_create_profiles
-extern "C" void contrail_create_profiles(c_contrail *contrail, unsigned long queue_context, c_contrail_states *states, bool temporary,
+// @address 0x2cb2d0 contrail_extend
+extern "C" void contrail_extend(c_contrail *contrail, unsigned long queue_context, c_contrail_states *states, bool temporary,
     const real_point3d *direction, float delta_distance)
 {
     float end = contrail->length + delta_distance;
@@ -969,14 +969,14 @@ void c_contrail::pulse(float delta_time, bool force, c_contrail_states *states)
     if (!(profile_accumulator < one)) {
         float profile_distance = remaining_distance / profile_accumulator;
         do {
-            contrail_create_profiles(this, type, states, false, &direction.point, profile_distance);
+            contrail_extend(this, type, states, false, &direction.point, profile_distance);
             profile_accumulator -= one;
             remaining_distance -= profile_distance;
         } while (profile_accumulator >= one);
     }
     if ((bool)((flags >> 1) & 1) && remaining_distance <= k_contrail_profile_epsilon)
         return;
-    contrail_create_profiles(this, type, states, !force, &direction.point, remaining_distance);
+    contrail_extend(this, type, states, !force, &direction.point, remaining_distance);
 }
 
 __forceinline void c_contrail::submit() const

@@ -206,7 +206,7 @@ bool player_configuration_client_hopper_stats_decode(c_bitstream *packet, s_quer
 void player_configuration_host_encode(c_bitstream *packet, const s_player_configuration_from_host *player_configuration_from_host,
     e_player_configuration_encoding_type encoding_type)
 {
-    packet->write_string_wchar_remapped("player-name", (const unsigned short *)player_configuration_from_host->name, 16);
+    packet->write_string_alphanumeric("player-name", (const unsigned short *)player_configuration_from_host->name, 16);
     packet->write_bool("player-team-valid", player_configuration_from_host->team_index + 1 != 0);
     if (player_configuration_from_host->team_index != -1)
     {
@@ -243,7 +243,7 @@ void player_configuration_host_encode(c_bitstream *packet, const s_player_config
 bool player_configuration_host_decode(c_bitstream *packet, s_player_configuration_from_host *from_host, e_player_configuration_encoding_type encoding_type)
 {
     bool success = true;
-    packet->read_string_wchar_remapped("player-name", (unsigned short *)from_host->name, 16);
+    packet->read_string_alphanumeric("player-name", (unsigned short *)from_host->name, 16);
     if (packet->read_bool("player-team-valid"))
     {
         from_host->team_index = packet->read_integer("player-team", 5);
@@ -367,7 +367,7 @@ void player_appearance_encode(c_bitstream *packet, const s_player_appearance *ap
             }
         }
     }
-    packet->write_string_wchar_remapped("service-tag", (const unsigned short *)appearance->service_tag, 4);
+    packet->write_string_alphanumeric("service-tag", (const unsigned short *)appearance->service_tag, 4);
     packet->write_integer("foreground-emblem", appearance->foreground_emblem, 7);
     packet->write_integer("background-emblem", appearance->background_emblem, 7);
     packet->write_integer("emblem-flags", appearance->emblem_flags, 3);
@@ -404,7 +404,7 @@ bool player_appearance_decode(c_bitstream *packet, s_player_appearance *appearan
             }
         }
     }
-    packet->read_string_wchar_remapped("service-tag", (unsigned short *)appearance->service_tag, 4);
+    packet->read_string_alphanumeric("service-tag", (unsigned short *)appearance->service_tag, 4);
     appearance->foreground_emblem = (unsigned char)packet->read_integer("foreground-emblem", 7);
     appearance->background_emblem = (unsigned char)packet->read_integer("background-emblem", 7);
     appearance->emblem_flags = (unsigned char)packet->read_integer("emblem-flags", 3);
@@ -516,7 +516,7 @@ bool player_configuration_client_decode(
 {
     bool success = true;
     if (encoding_type == _player_configuration_encoding_full)
-        packet->read_string_wchar_remapped("player-name", (unsigned short *)from_client->name, 16);
+        packet->read_string_alphanumeric("player-name", (unsigned short *)from_client->name, 16);
     bool appearance_valid = player_appearance_decode(packet, &from_client->appearance, encoding_type);
     packet->read_raw_data("player-xuid", &from_client->xuid, 64);
     from_client->is_silver_or_gold_live = packet->read_bool("is-silver-or-gold-live");
@@ -579,9 +579,9 @@ bool player_configuration_client_decode(
     return success;
 }
 
-// @address 0x258088 network_game_definition_player_decode
+// @address 0x258088 game_results_decode_player_data
 
-void network_game_definition_player_decode(c_bitstream *packet, s_game_results_player_data *player)
+void game_results_decode_player_data(c_bitstream *packet, s_game_results_player_data *player)
 {
     player->player_exists = packet->read_bool("player-exists");
     player->machine_index = (signed char)(packet->read_integer("machine-index", 5) - 1);
@@ -611,7 +611,7 @@ void player_configuration_client_encode(c_bitstream *packet,
         (const s_player_configuration_from_client *)client_pointer;
     if (encoding_type == _player_configuration_encoding_full)
     {
-        packet->write_string_wchar_remapped("player-name", (const unsigned short *)player_configuration_from_client->name, 16);
+        packet->write_string_alphanumeric("player-name", (const unsigned short *)player_configuration_from_client->name, 16);
     }
     player_appearance_encode(packet, &player_configuration_from_client->appearance, encoding_type);
     packet->write_raw_data("player-xuid", &player_configuration_from_client->xuid, 64);
@@ -676,7 +676,7 @@ static __forceinline void network_game_definitions_player_configuration_client_e
     const unsigned __int64 *const &xuid_ptr = &player_configuration_from_client->xuid;
     if (encoding_type == _player_configuration_encoding_full)
     {
-        packet->write_string_wchar_remapped("player-name", (const unsigned short *)player_configuration_from_client->name, 16);
+        packet->write_string_alphanumeric("player-name", (const unsigned short *)player_configuration_from_client->name, 16);
     }
     player_appearance_encode(packet, &player_configuration_from_client->appearance, encoding_type);
     packet->write_raw_data("player-xuid", xuid_ptr, 64);

@@ -47,8 +47,8 @@
 // @address 0x52c1f8 ?cs_find_player_unit@@YAJJ@Z
 // @address 0x52c490 ?cs_approach@@YAXJJ_NJMMM@Z
 // @address 0x52cb20 ?cs_start_custom_animation_internal@@YAXJJ_N0JJ0J0@Z
-// @address 0x52c6b8 ?cs_custom_animation@@YAXJJ_NPBVc_ai_direction@@F@Z
-// @address 0x52c8b0 cs_custom_animation_player
+// @address 0x52c6b8 ?cs_action_internal@@YAXJJ_NPBVc_ai_direction@@F@Z
+// @address 0x52c8b0 cs_action_at_player
 // @address 0x52cca0 ?cs_look_player@@YAXJJ_N@Z
 // @address 0x52cd20 ?cs_aim@@YAXJJ_NJ@Z
 // @address 0x52cd98 ?cs_aim_player@@YAXJJ_N@Z
@@ -152,7 +152,7 @@ static __forceinline void ai_atom_scripting_action_setup_animation(c_ai_action *
     action->impulse_index = animation;
 }
 
-void cs_custom_animation(long actor_index, long command_index, bool active, const c_ai_direction *direction, short animation_index)
+void cs_action_internal(long actor_index, long command_index, bool active, const c_ai_direction *direction, short animation_index)
 {
     if (actor_index != -1 && direction->direction_type != -1)
     {
@@ -391,12 +391,12 @@ extern "C" void cs_action(long actor_index, long command_index, bool active, lon
         c_ai_direction direction = {};
         direction.direction_type = 4;
         memcpy(&direction.m_point, &point->position, sizeof(direction.m_point));
-        cs_custom_animation(actor_index, command_index, active, &direction, animation_index);
+        cs_action_internal(actor_index, command_index, active, &direction, animation_index);
     }
 }
 
 
-void cs_custom_animation_player(long actor_index, long command_index, bool active, short animation_index)
+void cs_action_at_player(long actor_index, long command_index, bool active, short animation_index)
 {
     if (actor_index != -1 && command_index != -1)
     {
@@ -433,7 +433,7 @@ void cs_custom_animation_player(long actor_index, long command_index, bool activ
             c_ai_direction direction = {};
             direction.object_index = closest_unit;
             direction.direction_type = 7;
-            cs_custom_animation(actor_index, command_index, active, &direction, animation_index);
+            cs_action_internal(actor_index, command_index, active, &direction, animation_index);
         }
     }
 }

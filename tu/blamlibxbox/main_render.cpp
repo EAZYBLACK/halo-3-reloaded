@@ -769,7 +769,7 @@ extern "C" void main_render_predict_object_list(s_cinematic_scene *list, long vi
         if ((entry->shot_active_flags & (1 << view_index)) == 0)
             continue;
         if ((entry->flags & 2) == 0 && (entry->flags & 1) == 0) {
-            predicted_resources_iterate_object_definition(visitor, entry->tag_type.index);
+            predicted_resources_add_all_resources_from_object_definition(visitor, entry->tag_type.index);
             continue;
         }
         short name_index = scenario_object_name_index_from_string(global_scenario, entry->name);
@@ -849,8 +849,8 @@ static __forceinline void main_render_stamp_progress(float *timestamp, float pos
     if (position < current)
         *timestamp = elapsed;
 }
-// @address 0x467d60 main_render_update_loading_progress
-extern "C" void main_render_update_loading_progress(float value)
+// @address 0x467d60 rasterizer_loading_screen_set_completion_remainder
+extern "C" void rasterizer_loading_screen_set_completion_remainder(float value)
 {
     unsigned long now = GetTickCount();
     float target_rate = 0.0f;
@@ -959,8 +959,8 @@ extern "C" float main_render_evaluate_loading_camera(const s_main_render_camera_
     return rasterizer_main_evaluate_curve(curves->field_of_view, projection_time);
 }
 
-// @address 0x21de70 main_render_update_loading
-extern "C" void main_render_update_loading()
+// @address 0x21de70 main_render_update_loading_screen
+extern "C" void main_render_update_loading_screen()
 {
     float progress;
     if (g_user_interface_networking_globals.loading) {
@@ -968,7 +968,7 @@ extern "C" void main_render_update_loading()
         e_map_id map;
         levels_map_datum level;
         network_life_cycle_session_get_map(&campaign, &map);
-        if (!levels_try_and_get_datum(g_level_globals.map_levels, map, &level))
+        if (!levels_try_and_get_by_map_id(g_level_globals.map_levels, map, &level))
             return;
         if (!g_main_render_loading_globals.initialized)
             render_initialize_loading_screen();
@@ -990,7 +990,7 @@ extern "C" void main_render_update_loading()
         }
         return;
     }
-    main_render_update_loading_progress(progress);
+    rasterizer_loading_screen_set_completion_remainder(progress);
 }
 
 
@@ -1030,8 +1030,8 @@ static __forceinline bool main_render_bink_active()
 
 // TU2 (12070), guessed name. main_loop_enter draws one frame of the user interface windows over black, inside its own
 // render lock, before the render threads start.
-// @address 0x21d980 main_render_user_interface_blank_frame
-extern "C" void main_render_user_interface_blank_frame(void)
+// @address 0x21d980 main_render_first_frame
+extern "C" void main_render_first_frame(void)
 {
     c_fullscreen_view view;
     view.setup_camera(NULL);
@@ -1320,7 +1320,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                             s_main_render_cluster_result seams;
                             main_render_get_cluster_seams(&seams, scenario_index, &cluster_reference);
                             while (main_render_seam_iterator_next(&seams))
-                                predicted_resources_iterate_bsp_materials(&predictor, m_scenario_index, m_game_globals_index,
+                                predicted_resources_add_resources_from_cluster_surface_materials(&predictor, m_scenario_index, m_game_globals_index,
                                     seams.cluster_references.m_elements[seams.current_seam_cluster_index]);
                         }
                         break;
@@ -1601,7 +1601,7 @@ void main_render_game()
     unsigned long lock = _internal_halt_render_thread_and_lock_resources("..\\main\\main_render.cpp", 835);
     if (!main_render_game_paused())
         observer_adopt_global_update_list();
-    main_render_update_loading();
+    main_render_update_loading_screen();
     long camera_count, layout;
     {
         c_player_render_camera_iterator iterator;

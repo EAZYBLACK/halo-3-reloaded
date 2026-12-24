@@ -137,7 +137,7 @@ extern "C" void gui_screen_in_progress_update_player_display(c_gui_screen_widget
     long hopper_experience = 0;
     long hopper_rank = 0;
     long hopper_grade = 0;
-    multiplayer_game_hopper_get_player_experience_ranks(info, &global_experience, &global_rank, &global_grade,
+    multiplayer_game_hopper_compute_player_experience_rank_and_grade(info, &global_experience, &global_rank, &global_grade,
         &hopper_experience, &hopper_rank, &hopper_grade);
     widget = screen->get_child_widget(_gui_text_widget, 686);
     if (widget)
@@ -236,9 +236,9 @@ void c_gui_screen_spartan_rank_dialog::update(unsigned long current_milliseconds
     set_responds_to_controller_events(false);
     gui_screen_in_progress_update_title(this);
     if (first_widget != 0)
-        gui_screen_in_progress_update_rank_widget(first_widget, (unsigned int)m_previous_rank, (unsigned int)m_previous_grade);
+        gui_spartan_rank_update_medal(first_widget, (unsigned int)m_previous_rank, (unsigned int)m_previous_grade);
     if (second_widget != 0)
-        gui_screen_in_progress_update_rank_widget(second_widget, (unsigned int)m_current_rank, (unsigned int)m_current_grade);
+        gui_spartan_rank_update_medal(second_widget, (unsigned int)m_current_rank, (unsigned int)m_current_grade);
     if (current_milliseconds - m_creation_time_milliseconds > timeout)
         transition_out_with_transition_type(0, _screen_transition_normal);
 }
@@ -297,8 +297,8 @@ extern "C" void gui_screen_in_progress_update_title(c_gui_screen_widget *screen)
     }
 }
 
-// @address 0x4d9c48 gui_screen_in_progress_update_rank_widget
-extern "C" void gui_screen_in_progress_update_rank_widget(c_gui_widget *widget, unsigned int row, unsigned int column)
+// @address 0x4d9c48 gui_spartan_rank_update_medal
+extern "C" void gui_spartan_rank_update_medal(c_gui_widget *widget, unsigned int row, unsigned int column)
 {
     wchar_t text[1024];
     c_gui_widget *sprite = widget->get_child_widget(_gui_bitmap_widget, 0x3f5);

@@ -94,7 +94,7 @@ bool c_gui_screen_pregame_lobby_mapeditor::handle_controller_input_message(const
         if (in_countdown)
             ::user_interface_squad_stop_countdown_timer(message->get_controller(), NONE, false);
         else
-            load_game_options(message->get_controller());
+            load_game_variant_editing_screen(message->get_controller());
         handled = true;
     }
     if (!handled)

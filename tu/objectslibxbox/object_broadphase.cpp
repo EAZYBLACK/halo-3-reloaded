@@ -177,8 +177,8 @@ namespace
     }
 }
 
-// @address 0xae060 ?clip_vector_to_rectangle@@YA_NPBTreal_rectangle3d@@PBTreal_point3d@@PBTreal_vector3d@@MPAM3@Z
-bool clip_vector_to_rectangle(const real_rectangle3d *rectangle, const real_point3d *point, const real_vector3d *vector, float distance,
+// @address 0xae060 ?collision_test_rectangle3d@@YA_NPBTreal_rectangle3d@@PBTreal_point3d@@PBTreal_vector3d@@MPAM3@Z
+bool collision_test_rectangle3d(const real_rectangle3d *rectangle, const real_point3d *point, const real_vector3d *vector, float distance,
     float *minimum, float *maximum)
 {
     bool result = true;
@@ -407,7 +407,7 @@ bool object_broadphase_ray_cast(unsigned __int64 filter, unsigned long collision
     {
         float min_t, max_t;
         s_object_broadphase *broadphase = object_broadphase_get();
-        if (clip_vector_to_rectangle(&broadphase->broadphase_bounds, point, vector, result->t, &min_t, &max_t))
+        if (collision_test_rectangle3d(&broadphase->broadphase_bounds, point, vector, result->t, &min_t, &max_t))
         {
             c_object_broadphase_ray_cast_callback collector(filter, collision_model_flags, point,
                 vector, first_ignore_object_index, second_ignore_object_index, ignore_index, result, min_t, max_t);

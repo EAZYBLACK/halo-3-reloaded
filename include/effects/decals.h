@@ -20,7 +20,7 @@ struct s_decals_cluster_request;
 
 struct s_game_non_bsp_zone_set;
 class c_scenario_resource_registry;
-extern "C" void decal_system_remove_invalid_definitions(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
+extern "C" void decal_system_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
     c_scenario_resource_registry *pending_zone_registry);
 extern "C" void decal_system_remove_cluster_from_pvs(const s_cluster_reference *cluster_reference);
 extern "C" void decals_add_visible_system_decals(const s_decals_cluster_request *request);

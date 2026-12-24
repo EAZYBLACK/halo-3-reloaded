@@ -256,7 +256,7 @@ bool c_simulation_map_variant_group_entity_definition::update_game_entity(long g
     {
         // match: 0x444740: taking the map address directly gives this r30 and shifts the three saved decode arguments down one register.
         c_map_variant *const &map_variant = &tls_game_engine_globals()->runtime_map_variant;
-        result = map_variant_decode_simulation_chunk(map_variant, object_index, update_mask, state_size,
+        result = map_variant_apply_simulation_update(map_variant, object_index, update_mask, state_size,
             static_cast<const s_map_variant_object_simulation_decode_state *>(state_data));
     }
     return result;

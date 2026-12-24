@@ -167,7 +167,7 @@ bool c_gui_saved_film_selected_item::get_variants(void * game_variant, class c_g
         }
     } else {
         c_content_catalogue *catalogue = &content_catalogues().catalogues[this->controller_index];
-        int content_item = content_catalogue_find_item_by_file_reference(catalogue, &this->file_reference);
+        int content_item = content_catalogue_content_item_try_and_get_from_file_reference(catalogue, &this->file_reference);
         if (content_item != -1 && ((unsigned char)((s_content_item *)catalogue)->make_ready_for_access(content_item, 1))) {
             work.saved_success.value = 0;
             work.saved_complete.value = 0;
@@ -440,7 +440,7 @@ bool c_gui_saved_film_subitem_datasource::get_text_value(long index, long string
     bool result = false;
     if (index >= 0 && index < this->saved_film_count) {
         s_gui_selected_items_block metadata;
-        result = saved_game_files_get_metadata_string(this->items[index].get_metadata(&metadata), string_id, string);
+        result = ui_saved_game_item_metadata_get_metadata_text(this->items[index].get_metadata(&metadata), string_id, string);
     }
     return result;
 }

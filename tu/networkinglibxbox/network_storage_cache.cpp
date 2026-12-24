@@ -682,8 +682,8 @@ static bool network_storage_cache_open_map_image_file(s_file_reference *file, bo
 }
 #endif
 
-// @address 0x4a9c40 network_storage_cache_load_bitmap_file
-extern "C" e_async_completion network_storage_cache_load_bitmap_file(s_cache_load_operation *operation)
+// @address 0x4a9c40 load_image_from_blf_file_callback
+extern "C" e_async_completion load_image_from_blf_file_callback(s_cache_load_operation *operation)
 {
     bool progress = false;
     bool complete = false;
@@ -835,7 +835,7 @@ extern "C" e_async_completion network_storage_cache_load_bitmap_file(s_cache_loa
         }
 #endif
         if (operation->mounted)
-            content_catalogue_update_active_map_items(true);
+            content_catalogue_close_all_dlc(true);
     }
     return result;
 }

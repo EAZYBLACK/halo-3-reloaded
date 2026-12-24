@@ -221,8 +221,8 @@ static __forceinline void havok_vehicle_physics_object_get_region_information(
     if (unknown)
         *unknown = base + *region_count * 9;
 }
-// @address 0x591db0 havok_vehicle_physics_get_update_scale
-extern "C" float havok_vehicle_physics_get_update_scale(unsigned long object_index)
+// @address 0x591db0 vehicle_update_frequency_seconds_get
+extern "C" float vehicle_update_frequency_seconds_get(unsigned long object_index)
 {
     long simulation_type = game_globals->options.game_simulation;
     const s_object_header *headers = (const s_object_header *)object_header_data->data;
@@ -250,7 +250,7 @@ bool havok_vehicle_physics_instance_new(s_havok_vehicle_physics_instance *instan
     BLAM_ASSUME(definition != NULL);
     // match: 0x1011d0: pre-existing object hint; removal changes the address-operand tie.
     BLAM_ASSUME(object != NULL);
-    long update_period = (long)(havok_vehicle_physics_get_update_scale(object_index) * (float)time_globals->ticks_per_second + 0.5f);
+    long update_period = (long)(vehicle_update_frequency_seconds_get(object_index) * (float)time_globals->ticks_per_second + 0.5f);
     bool result = false;
     long update_offset = game_time_add_water_ripple(object_index, update_period, (float)definition->friction_points.count);
     bool update = object->vehicle.last_physics_cache_update_time == -1 || time_globals->time - object->vehicle.last_physics_cache_update_time >= update_period;

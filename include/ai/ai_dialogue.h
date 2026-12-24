@@ -32,7 +32,7 @@ bool dialogue_speak(ai_dialogue_definitions *dialogue_globals, long parameter, c
 short dialogue_choose_option(c_dialogue_option *options, short option_count);
 bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *definitions, c_dialogue_event *event, vocalization_pattern *pattern,
     c_dialogue_option *options, short maximum_options, short *option_out);
-extern "C" bool pattern_match_spatial_relation(long object_index, long other_index, short range_type);
+extern "C" bool pattern_match_spatial(long object_index, long other_index, short range_type);
 short dialogue_unit_can_vocalize(ai_dialogue_definitions *definitions, c_dialogue_event *event, vocalization_pattern *pattern,
     long unit_index, long *sound_definition_index_reference, float *vocalization_factor_reference);
 

@@ -43,7 +43,7 @@ public:
   {
     csmemset(&m_game_details, 0, sizeof(m_game_details));
   }
-  virtual bool get_emblem_info_for_widget(c_gui_widget *widget, s_emblem_info *player_id);
+  virtual bool try_and_get_render_data_emblem_info(c_gui_widget *widget, s_emblem_info *player_id);
   virtual void initialize();
   virtual void update_render_state(unsigned long current_milliseconds);
   virtual void initialize_datasource();
@@ -70,13 +70,13 @@ extern "C" bool parse_lobby_delaying_player(void *self, wchar_t *buffer, long si
 
 class c_gui_screen_widget;
 
-extern "C" bool parse_selected_player_name(c_gui_screen_widget *screen, wchar_t *destination, long count);
-extern "C" bool parse_squad_join_status(c_gui_screen_widget *screen, wchar_t *destination, long count);
+extern "C" bool parse_player_name(c_gui_screen_widget *screen, wchar_t *destination, long count);
+extern "C" bool parse_party_joinable(c_gui_screen_widget *screen, wchar_t *destination, long count);
 bool parse_party_player_count(void *screen, wchar_t *buffer, long size);
 bool parse_party_player_max(void *screen, wchar_t *buffer, long size);
 extern "C" bool parse_first_player_name(c_gui_screen_widget *screen, wchar_t *destination, long count);
-extern "C" bool parse_game_mode_name(c_gui_screen_widget *screen, wchar_t *destination, long count);
-extern "C" bool parse_game_status_text(c_gui_screen_widget *screen, wchar_t *destination, long count);
+extern "C" bool parse_mode(c_gui_screen_widget *screen, wchar_t *destination, long count);
+extern "C" bool parse_status(c_gui_screen_widget *screen, wchar_t *destination, long count);
 extern "C" bool parse_map_name_alias(c_gui_screen_widget *screen, wchar_t *destination, long count);
 extern "C" bool parse_difficulty_name(c_gui_screen_widget *screen, wchar_t *destination, long count);
 extern "C" bool parse_variant_name(c_gui_screen_widget *screen, wchar_t *destination, long count);

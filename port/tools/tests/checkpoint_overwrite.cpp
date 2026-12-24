@@ -73,8 +73,8 @@ void game_state_handle_after_load(long) { ++restores; }
 void game_state_save() { cache = live; }
 auto game_state_current_header() { return &live; }
 bool game_state_header_valid(game_state_header *) { return fault != incompatible; }
-bool game_state_saved_game_matches_session(const game_state_header *) { return fault != mismatch; }
-bool game_state_prepare_game_from_header(game_state_header *, bool, bool, bool *changed) {
+bool game_state_header_matches_current_network_session_settings(const game_state_header *) { return fault != mismatch; }
+bool game_state_header_prepare_to_load(game_state_header *, bool, bool, bool *changed) {
     if (changed) *changed = changed_map;
     return true;
 }

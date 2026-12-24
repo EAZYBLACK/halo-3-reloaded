@@ -38,7 +38,7 @@ void sound_idle(void);
 void sound_render(void);
 void refresh_listener(bool update_platform);
 void sound_initialize();
-extern "C" void sound_reset_promotions(void);
+extern "C" void sound_manager_reset_promotion_timers(void);
 extern "C" void sound_set_playing_permutation(long sound_index, long definition_index, short pitch_range_index, short permutation_index, short chunk_index);
 extern "C" void sound_datum_unlock(void *sound);
 

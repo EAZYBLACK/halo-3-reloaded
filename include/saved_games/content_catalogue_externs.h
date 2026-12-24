@@ -5,12 +5,12 @@ class c_content_catalogue;
 struct s_content_item;
 struct s_data_array;
 
-extern "C" void content_catalogue_flush_item(c_content_catalogue *catalogue, long content_item_index, bool synchronous);
+extern "C" void content_catalogue_content_item_flush(c_content_catalogue *catalogue, long content_item_index, bool synchronous);
 extern "C" void content_item_delete_container(s_content_item *item, bool synchronous);
-extern "C" bool content_item_load_metadata(s_content_item *content_item, bool synchronous);
-extern "C" bool levels_try_and_get_datum(s_data_array *data, int unique_id, void *result);
+extern "C" bool content_item_retrieve_saved_game_metadata_internal(s_content_item *content_item, bool synchronous);
+extern "C" bool levels_try_and_get_by_map_id(s_data_array *data, int unique_id, void *result);
 extern "C" char *levels_get_path(long campaign_id, long map_id, char *name, long name_size);
-extern "C" char *levels_get_map_original_scenario_path(long campaign_id, long map_id, char *name, long name_size);
+extern "C" char *levels_get_real_physical_path(long campaign_id, long map_id, char *name, long name_size);
 extern "C" void levels_get_multiplayer_map_ids(long *unique_ids, long *count);
 
 enum e_game_content_type;

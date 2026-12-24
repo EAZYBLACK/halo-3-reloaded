@@ -12,8 +12,8 @@ extern "C" void campaign_metagame_grant_map_achievement(long player_index, long 
 extern "C" void campaign_metagame_update_scores_before_revert(void);
 extern "C" void campaign_metagame_update_scores_after_revert(void);
 extern "C" void campaign_metagame_reset_finished(void);
-extern "C" void campaign_metagame_handle_game_won(void);
-extern "C" long campaign_metagame_get_highest_completed_difficulty(long controller_index);
+extern "C" void metagame_postgame_start(void);
+extern "C" long campaign_metagame_get_highest_completed_campaign_difficulty_index(long controller_index);
 void campaign_metagame_update();
 extern "C" bool campaign_metagame_is_enabled(void);
 

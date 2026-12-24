@@ -345,8 +345,8 @@ struct actor_datum {
     unsigned char moving_into_player_line_of_fire;
     short crouch_timer;
     short moving_into_player_line_of_fire_timer;
-    unsigned char player_looking_at_me;       // ai_player_update_boarding_dialogue
-    bool greeting_stare;                             // actor_perception_player_state_refresh latches a close player
+    unsigned char player_looking_at_me;       // actor_player_looking_update
+    bool greeting_stare;                             // actor_player_prop_state_refresh latches a close player
     short player_looking_ticks;
     short player_looking_index;
     float in_front_distance;

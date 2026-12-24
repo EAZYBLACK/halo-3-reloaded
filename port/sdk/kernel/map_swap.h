@@ -10,10 +10,10 @@
 //                  files and the utility-drive copies alike).
 //   header writes  A WriteFile of exactly 0x3000 bytes at offset 0 of a host-order header writes it in disk order
 //                  (from a scratch copy; the caller's buffer is untouched): the utility-drive map copy
-//                  (cache_files_windows_update_map_copy, _cache_file_copy_write_header) keeps cache0:\ files in the
+//                  (cache_file_copy_do_action, _cache_file_copy_write_header) keeps cache0:\ files in the
 //                  same byte order as the disc, so its body bytes, copied verbatim, and its header agree.
 //   hashing        XHashMemoryUpdate over a 0x3000-byte host-order header hashes it in disk order (the digest and
-//                  RSA signature are over disk bytes): cache_file_header_verify_signature, scenario_tags_load's
+//                  RSA signature are over disk bytes): cache_files_verify_header_rsa_signature, scenario_tags_load's
 //                  section 0. That header (scenario_tags_load hashes the active map's) is remembered, and the
 //                  following updates that walk its tag section from tag_memory_base are counted.
 //   tags           When XeCryptBnDwLePkcs1Verify accepts a signature after the remembered map's whole tag section

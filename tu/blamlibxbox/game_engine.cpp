@@ -913,9 +913,9 @@ bool game_engine_are_players_tied(void)
 }
 
 /* natural 0x207b38: no March name or pairing is available. */
-// @address 0x218288 game_engine_get_player_winning_status
+// @address 0x218288 game_engine_get_winning_status
 // match: 0x218288: pointer __restrict qualifier prevents alias reload
-void game_engine_get_player_winning_status(long p0, long *__restrict p1)
+void game_engine_get_winning_status(long p0, long *__restrict p1)
 {
     player_datum *player = player_get(p0);
     *p1 = 1;
@@ -1208,8 +1208,8 @@ static __forceinline bool game_engine_session_is_offline(const c_network_session
 }
 
 /* natural 0x209018: no March name or pairing is available. */
-// @address 0x219768 game_engine_try_and_get_betrayer
-extern "C" long game_engine_try_and_get_betrayer(unsigned long player_index, long *respawn_player_index)
+// @address 0x219768 game_engine_player_is_dead_and_betrayed_by_griefer
+extern "C" long game_engine_player_is_dead_and_betrayed_by_griefer(unsigned long player_index, long *respawn_player_index)
 {
     long result = 0;
     player_datum *player = player_get(player_index);
@@ -2434,7 +2434,7 @@ long game_engine_get_player_state_index(long player_index)
         return result;
     if (game_is_finished())
     {
-        game_engine_get_player_winning_status(player_index, &code);
+        game_engine_get_winning_status(player_index, &code);
         switch (code)
         {
         case 0:
@@ -2481,7 +2481,7 @@ long game_engine_get_player_state_index(long player_index)
         long score_to_win = game_engine_get_score_to_win_round();
         bool unlimited_score = score_to_win <= 0;
         unsigned char flag = unlimited_score;
-        game_engine_get_player_winning_status(player_index, &code);
+        game_engine_get_winning_status(player_index, &code);
         if ((unsigned int)code >= 1)
         {
             if ((unsigned int)code != 1)
@@ -2502,8 +2502,8 @@ long game_engine_get_player_state_index(long player_index)
 // @address 0x9b870 ?hide_scoreboard@c_gui_screen_scoreboard@@SAXW4e_controller_index@@@Z
 // @address 0x4a82c0 ?show_scoreboard@c_gui_screen_scoreboard@@SAXW4e_controller_index@@_N@Z
 
-// @address 0x486320 ?game_engine_update_console_scoreboard@@YAXXZ
-void game_engine_update_console_scoreboard(void)
+// @address 0x486320 ?user_interface_update_console_scoreboard@@YAXXZ
+void user_interface_update_console_scoreboard(void)
 {
     float value = 0.0f;
     c_gui_screen_scoreboard *owner = c_gui_screen_scoreboard::get_scoreboard_screen(k_any_controller);
@@ -2965,7 +2965,7 @@ void game_engine_game_starting(void)
                 ok = game_engine_starting_is_distributed(simulation);
                 if (ok) {
                     for (long i = 0; i < 80; i++)
-                        simulation_action_sandbox_group_create(i);
+                        simulation_action_game_map_variant_create_for_chunk(i);
                 }
             }
         }
@@ -3027,7 +3027,7 @@ extern "C" void game_engine_game_ending(void)
         simulation_action_game_engine_globals_delete();
         simulation_action_game_statborg_delete();
         if (game_engine_sandbox_is_active() != 0)
-            simulation_action_sandbox_groups_delete();
+            simulation_action_game_map_variant_delete();
         long player_index = 0;
         do {
             simulation_action_game_engine_player_delete((short)player_index);
@@ -3531,7 +3531,7 @@ extern "C" void game_engine_update_scoreboard(float param)
             gui_screen_scoreboard_save_text_alpha(controller);
             if (current_game_engine() != 0) {
                 long other_index = -1;
-                if ((unsigned char)game_engine_try_and_get_betrayer((unsigned long)player_index, &other_index) != 0 &&
+                if ((unsigned char)game_engine_player_is_dead_and_betrayed_by_griefer((unsigned long)player_index, &other_index) != 0 &&
                     game_grief_can_boot_betrayer(player_index))
                 {
                     if (!game_engine_player_was_betrayed(controller)) {
@@ -4009,7 +4009,7 @@ void game_engine_initialize_for_new_round(void)
             predicted = true;
         if (!predicted)
         {
-            map_variant_update_object_parents((c_map_variant *)&game_engine_globals->runtime_map_variant);
+            map_variant_process_attachment_for_all_scenario_objects((c_map_variant *)&game_engine_globals->runtime_map_variant);
             c_player_in_game_iterator iterator;
             iterator.begin();
             while (iterator.next())

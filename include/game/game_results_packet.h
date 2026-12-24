@@ -80,6 +80,6 @@ typedef char game_results_packet_machine_bandwidth_estimate_offset[
 
 class c_bitstream;
 struct s_game_results_incremental_update;
-extern "C" void game_results_encode_packet(c_bitstream *packet, const s_game_results_incremental_update *results);
+extern "C" void game_results_encode_player_data(c_bitstream *packet, const s_game_results_incremental_update *results);
 
 #endif

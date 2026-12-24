@@ -141,7 +141,7 @@ extern "C" void cache_file_tag_resource_update_relocation_window(
     s_cache_file_tag_resource_relocation_list *list, c_basic_buffer<void> old_buffer, c_basic_buffer<void> buffer);
 extern "C" void tag_resource_page_table_reset_page(c_tag_resource_page_table *table, long handle);
 extern "C" bool cached_map_file_exists(const char *path);
-extern "C" bool tag_resource_page_table_is_idle(c_tag_resource_page_table *page_table);
+extern "C" bool tag_resource_page_table_prefetching_is_idle(c_tag_resource_page_table *page_table);
 extern "C" void cache_file_bulk_reader_initialize_hash_state(s_sound_cache_hash_state *state, unsigned long read_size,
     c_basic_buffer<void> buffer, c_sound_cache_hash_source *source, bool hash_enabled);
 extern "C" long indirect_cache_file_read_blocking(c_asynchronous_io_arena *arena, c_indirect_cache_file_location_atlas *atlas,

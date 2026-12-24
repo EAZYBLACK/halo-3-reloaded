@@ -159,7 +159,7 @@ extern "C" float vehicle_type_vtol_calculate_lift_turn_acceleration(long object_
         scale_vector3d(&axis, -1.0f, &axis);
     }
     float velocity = dot_product3d(&angular_velocity, &axis);
-    float result = vehicle_type_vtol_compute_damped_response(true, false, input->mass, angle, definition->turn_acceleration, velocity,
+    float result = calculate_acceleration_magnitude_vtol(true, false, input->mass, angle, definition->turn_acceleration, velocity,
         k_vehicle_type_vtol_turn_max_velocity, 0.0f, 0.0f, false, &angle);
     return definition->turn_scale * result;
 }
@@ -281,8 +281,8 @@ extern "C" float vehicle_type_vtol_compute_altitude_acceleration(float velocity,
     desired_velocity = MIN(MAX(desired_velocity, lower_limit), upper_limit);
     return MIN(MAX((desired_velocity - velocity) / game_tick_length(), minimum), maximum);
 }
-// @address 0x38d1f0 vehicle_type_vtol_compute_damped_response
-extern "C" float vehicle_type_vtol_compute_damped_response(bool clamp_to_infinity, bool scale_by_time, float time, float target,
+// @address 0x38d1f0 calculate_acceleration_magnitude_vtol
+extern "C" float calculate_acceleration_magnitude_vtol(bool clamp_to_infinity, bool scale_by_time, float time, float target,
     float acceleration, float velocity, float max_velocity, float friction, float exponent, bool instant, float *scale)
 {
     float target_magnitude = (float)fabs(target);

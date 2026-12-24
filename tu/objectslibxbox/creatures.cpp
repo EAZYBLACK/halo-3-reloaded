@@ -141,8 +141,8 @@ bool creature_compute_function_value(long creature_index, long function_name, lo
   return result;
 }
 
-// @address 0x373588 creature_update_attached_damage
-extern "C" void creature_update_attached_damage(long creature_index)
+// @address 0x373588 creature_cause_attached_damage
+extern "C" void creature_cause_attached_damage(long creature_index)
 {
     bool infectable = false;
     creature_datum *creature = (creature_datum *)object_get_and_verify_type(creature_index, NONE);
@@ -151,7 +151,7 @@ extern "C" void creature_update_attached_damage(long creature_index)
     long damage_effect_index = definition->impact_damage.index;
     if (parent->object.shield_vitality > 0.0f && definition->impact_shield_damage.index != -1)
         damage_effect_index = definition->impact_shield_damage.index;
-    swarm_can_attach_to_unit(creature->object.parent_object_index, &infectable);
+    ai_allow_attachment(creature->object.parent_object_index, &infectable);
     if (damage_effect_index != -1 && !infectable)
     {
         s_damage_data damage_data;
@@ -263,7 +263,7 @@ bool creature_update(long creature_index)
     {
       if (--creature->creature.attached_damage_delay_ticks == 0)
       {
-        creature_update_attached_damage(creature_index);
+        creature_cause_attached_damage(creature_index);
         creature->creature.attached_damage_delay_ticks = (signed char)game_seconds_to_ticks_round(0.2f);
       }
       result = true;
@@ -384,7 +384,7 @@ bool creature_try_to_impact(long creature_index)
       if (definition->impact_shield_damage.index != -1)
         damage_effect = definition->impact_shield_damage.index;
     }
-    bool attach = swarm_can_attach_to_unit(impact_object_index, &infectable);
+    bool attach = ai_allow_attachment(impact_object_index, &infectable);
     if (damage_effect != -1 && attach && !infectable)
     {
       s_damage_data damage;

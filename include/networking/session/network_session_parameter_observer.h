@@ -259,8 +259,8 @@ public:
     {
         return &m_channel_observers[observer_index].channel;
     }
-    friend long network_observer_initialize_stream_bandwidth(c_network_observer *, long, long, long, long, long, const char *);
-    friend long network_observer_update_stream_bandwidth(c_network_observer *observer, long total_bandwidth_bps, long stable_bandwidth_bps, bool stable,
+    friend long network_observer_stream_balance_set_observer_bandwidth(c_network_observer *, long, long, long, long, long, const char *);
+    friend long network_observer_stream_balance_all_stream_bandwidth(c_network_observer *observer, long total_bandwidth_bps, long stable_bandwidth_bps, bool stable,
         bool voice, long stream_count, long host_count, long client_count, unsigned long growing_mask, long requiring_count);
     static bool initialize_observer(c_network_observer *observer, c_network_link *link, c_network_message_type_collection *message_types,
         c_network_message_gateway *message_gateway, c_network_message_handler *message_handler,

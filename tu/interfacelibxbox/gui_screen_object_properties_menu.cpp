@@ -724,7 +724,7 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
             long user_index = controller->user_index;
             if (user_index != -1)
                 player_index = tls_player_mapping_globals()->input_user_player_mapping[user_index];
-            game_engine_sandbox_request_properties_change(player_index, map_variant_index, (const int *)properties);
+            game_engine_sandbox_variant_properties_change_enqueue(player_index, map_variant_index, (const int *)properties);
         }
         item->handle_widget_back_out();
         handled = true;

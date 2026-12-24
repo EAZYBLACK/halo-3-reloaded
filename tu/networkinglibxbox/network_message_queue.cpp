@@ -303,8 +303,8 @@ void c_network_message_queue::notify_packet_retired(long identifier, bool acknow
         m_outgoing_window.close(sequence);
     }
 }
-// @address 0x42c808 network_message_queue_send_connect_establish
-void network_message_queue_send_connect_establish(c_network_message_queue *queue, long a, long b, const void *args) {
+// @address 0x42c808 network_message_queue_send_message_in_first_fragment
+void network_message_queue_send_message_in_first_fragment(c_network_message_queue *queue, long a, long b, const void *args) {
     if (queue->m_first_fragment_reserved
 #if !defined(_XBOX) || defined(__clang__)
         && queue->m_outgoing_fragment_list_head

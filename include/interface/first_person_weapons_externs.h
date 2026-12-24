@@ -5,7 +5,7 @@
 #include "camera/director.h"
 
 void adopt_old_object_render_message_queue(void *);
-extern "C" bool first_person_weapon_raise(unsigned long user_index, long frames);
+extern "C" bool first_person_handle_raising_weapon(unsigned long user_index, long frames);
 
 #include "cache/restricted_memory_layout.h"
 #include "interface/first_person_weapons.h"

@@ -15,8 +15,8 @@ class c_synchronized_long;
 extern "C" {
 void gui_game_variant_begin_autosave_queue_enumeration(c_gui_game_variant_subitem_selectable_item_datasource *self);
 void *build_default_game_variant(c_game_variant *variant, long engine_type);
-bool saved_game_files_get_metadata_string(const void *metadata, long string_id, c_static_wchar_string<1024> *string);
-long content_catalogue_find_item_by_file_reference(const c_content_catalogue *catalogue, const s_file_reference *file);
+bool ui_saved_game_item_metadata_get_metadata_text(const void *metadata, long string_id, c_static_wchar_string<1024> *string);
+long content_catalogue_content_item_try_and_get_from_file_reference(const c_content_catalogue *catalogue, const s_file_reference *file);
 long saved_game_files_read(long catalogue_index, long content_item_index, void *buffer, unsigned long size, c_synchronized_long *completion,
     c_synchronized_long *done);
 void saved_game_item_metadata_initialize(s_saved_game_item_metadata_packed *metadata, long index, int file_type, const wchar_t *name,

@@ -12,7 +12,7 @@ extern "C" c_simulation_player *simulation_world_find_player(c_simulation_world 
 extern "C" void simulation_world_update_views_with_message(c_simulation_world *world, long message_a, long message_b, long message_c);
 extern "C" void simulation_world_go_out_of_sync(c_simulation_world *world, bool determinism_failure);
 extern "C" int simulation_world_handle_synchronous_update_ack(c_simulation_world *world, unsigned long mode, long received_time, long update_number);
-extern "C" int simulation_world_compute_frame_rate_tier(void);
+extern "C" int main_time_compute_frame_rate_average(void);
 extern "C" long simulation_world_time_get_available(c_simulation_world *world, bool *match_remote_time, long *queued_updates);
 
 class c_simulation_view;
@@ -28,7 +28,7 @@ extern "C" void simulation_world_update_authority_active(c_simulation_world *wor
 extern "C" bool simulation_world_handle_synchronous_update(c_simulation_world *world, const simulation_update *update,
     const s_simulation_update_metadata *metadata);
 
-void simulation_world_build_network_status(long *values);
+void network_session_interface_get_game_network_quality(long *values);
 
 extern "C" bool simulation_world_test_all_client_views_active(c_simulation_world *world);
 

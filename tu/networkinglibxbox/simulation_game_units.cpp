@@ -128,7 +128,7 @@ union real_rectangle3d;
 // @address 0x55a910 ?parameter_data_ready_for_consumption@c_network_session_parameter_base@@MBA_NXZ
 // @address 0x445360 ?event_type_name@c_simulation_unit_grenade_initiate_event_definition@@UAAPBDXZ
 // @address 0x4454d0 ?event_type_name@c_simulation_unit_melee_clang_event_definition@@UAAPBDXZ
-// @address 0x4454c0 ?event_requirements@c_simulation_unit_melee_clang_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+// @address 0x4454c0 ?gather_requirements_data@c_simulation_unit_melee_clang_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 // @address 0x4959c ??_7c_simulation_unit_melee_clang_event_definition@@6B@
 // @address 0x496b4 ??_7c_simulation_unit_equipment_pickup_event_definition@@6B@
 
@@ -382,7 +382,7 @@ bool c_simulation_unit_melee_clang_event_definition::reference_delays_entity_del
 bool c_simulation_unit_melee_clang_event_definition::event_can_be_transmitted(
     const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *) { return true; }
 
-s_simulation_event_requirements c_simulation_unit_melee_clang_event_definition::event_requirements(
+s_simulation_event_requirements c_simulation_unit_melee_clang_event_definition::gather_requirements_data(
     const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *)
 {
     s_simulation_event_requirements requirements;
@@ -473,8 +473,8 @@ float c_simulation_unit_equipment_pickup_event_definition::calculate_relevance(
 {
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
-// @address 0x4454e0 ?event_requirements@c_simulation_unit_equipment_pickup_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_unit_equipment_pickup_event_definition::event_requirements(
+// @address 0x4454e0 ?gather_requirements_data@c_simulation_unit_equipment_pickup_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_unit_equipment_pickup_event_definition::gather_requirements_data(
     const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *)
 {
     s_simulation_event_requirements requirements;
@@ -1307,7 +1307,7 @@ void c_simulation_unit_melee_damage_event_definition::event_payload_encode(long 
 {
     const s_simulation_unit_melee_damage_event_data *event_data = (const s_simulation_unit_melee_damage_event_data *)payload;
     simulation_write_quantized_position(packet, &event_data->impact_point, 12, false, 0);
-    packet->write_integer("direction", bitstream_encode_unit_vector(&event_data->impact_normal), 19);
+    packet->write_integer("direction", quantize_unit_vector3d(&event_data->impact_normal), 19);
     simulation_write_definition_index("damage-definition-index", packet, event_data->damage_definition_index);
     packet->write_bool("clang-damage-definition-exists", event_data->clang_damage_definition_index != -1);
     if (event_data->clang_damage_definition_index != -1)
@@ -1356,9 +1356,9 @@ bool c_simulation_unit_grenade_initiate_event_definition::apply_game_event(long 
             long current_weapon_index = simulation_game_units_unit_get_weapon(unit, unit->unit.current_weapon_index);
             long desired_weapon_index = simulation_game_units_unit_get_weapon(unit, unit->unit.desired_weapon_index);
             if (current_weapon_index != -1)
-                weapon_interrupt_reload_and_clear_timer(current_weapon_index, 1, false);
+                simulation_weapon_prepare_for_interruption(current_weapon_index, 1, false);
             if (desired_weapon_index != -1)
-                weapon_interrupt_reload_and_clear_timer(desired_weapon_index, 1, false);
+                simulation_weapon_prepare_for_interruption(desired_weapon_index, 1, false);
             action_request grenade_request;
             action_request throw_request;
             switch (event_data->throw_type) {
@@ -1398,7 +1398,7 @@ void c_simulation_unit_grenade_release_event_definition::event_payload_encode(lo
     case 1: simulation_write_definition_index("unit-throw-definition-index", packet, event_data->grenade_type); break;
     }
     simulation_write_quantized_position(packet, &event_data->aiming_origin, 16, false, 0);
-    packet->write_integer("aiming-vector", bitstream_encode_unit_vector(&event_data->aiming_vector), 19);
+    packet->write_integer("aiming-vector", quantize_unit_vector3d(&event_data->aiming_vector), 19);
     packet->write_bool("target-valid", event_data->target_valid);
     if (event_data->target_valid) {
         if (quantize) {
@@ -1549,9 +1549,9 @@ bool c_simulation_unit_melee_initiate_event_definition::apply_game_event(long re
                 long current_weapon_index = simulation_game_units_unit_get_weapon(target_unit, target_unit->unit.current_weapon_index);
                 long desired_weapon_index = simulation_game_units_unit_get_weapon(target_unit, target_unit->unit.desired_weapon_index);
                 if (current_weapon_index != -1)
-                    weapon_interrupt_reload_and_clear_timer(current_weapon_index, 1, false);
+                    simulation_weapon_prepare_for_interruption(current_weapon_index, 1, false);
                 if (desired_weapon_index != -1)
-                    weapon_interrupt_reload_and_clear_timer(desired_weapon_index, 1, false);
+                    simulation_weapon_prepare_for_interruption(desired_weapon_index, 1, false);
                 simulation_game_units_interrupt_action(unit_index, 61);
                 simulation_game_units_interrupt_action(unit_index, 62);
                 simulation_game_units_interrupt_action(unit_index, 63);
@@ -1578,7 +1578,7 @@ void c_simulation_unit_melee_clang_event_definition::event_payload_encode(long p
     const s_simulation_unit_melee_clang_event_data *event_data = (const s_simulation_unit_melee_clang_event_data *)payload;
     simulation_write_definition_index("clang-effect-index", packet, event_data->definition_index);
     simulation_write_quantized_position(packet, &event_data->position, 12, false, 0);
-    packet->write_integer("direction", bitstream_encode_unit_vector(&event_data->forward), 19);
+    packet->write_integer("direction", quantize_unit_vector3d(&event_data->forward), 19);
 }
 
 // @address 0x449dc8 ?event_payload_decode@c_simulation_unit_melee_clang_event_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
@@ -1695,7 +1695,7 @@ bool c_simulation_unit_entity_definition::entity_update_encode(bool initial_upda
             }
             helper.finish_component();
             if (helper.write_component_header(16, "desired-aiming-vector-exists"))
-                packet->write_integer("desired-aiming-vector", bitstream_encode_unit_vector(&state->desired_aiming_vector), 19);
+                packet->write_integer("desired-aiming-vector", quantize_unit_vector3d(&state->desired_aiming_vector), 19);
             helper.finish_component();
             if (helper.write_component_header(17, "desired-weapon-set-exists"))
                 simulation_game_units_weapon_set_encode(packet, &state->desired_weapon_set);
@@ -2376,7 +2376,7 @@ bool c_simulation_unit_melee_damage_event_definition::apply_game_event(long refe
                                 damage_target.damage_reporting_info = (unsigned char)reporting_info;
                                 damage_target.object_material_index = event_data->object_material_index;
                                 damage_target.impact_normal = event_data->impact_normal;
-                                unit_validate_synchronized_melee_damage(unit_index, damage_definition_index, clang_damage_definition_index,
+                                unit_determine_melee_contest(unit_index, damage_definition_index, clang_damage_definition_index,
                                     &owner, &damage_target, &valid_a, &valid_b);
                                 s_global_material_definition *material = simulation_game_units_melee_get_material(material_index);
 
@@ -2391,7 +2391,7 @@ bool c_simulation_unit_melee_damage_event_definition::apply_game_event(long refe
                                     material_type.m_index = material_index;
                                     unit_cause_melee_damage_response(unit_index, effect_index, -1, target_index, material_type, 0, 0);
                                 }
-                                unit_handle_synchronized_melee_damage(unit_index, event_data->damage_definition_index,
+                                unit_resolve_melee_attack(unit_index, event_data->damage_definition_index,
                                     event_data->clang_damage_definition_index, &owner, &damage_target, valid_a, valid_b);
                                 } // melee_allowed
                             }
@@ -2401,7 +2401,7 @@ bool c_simulation_unit_melee_damage_event_definition::apply_game_event(long refe
                 }
             }
         }
-        unit_update_melee_action_state(unit_index);
+        unit_set_melee_attack_resolved(unit_index);
     }
     return result;
 }
@@ -2868,8 +2868,8 @@ float c_simulation_unit_enter_vehicle_event_definition::calculate_relevance(cons
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
 
-// @address 0x445350 ?event_requirements@c_simulation_unit_enter_vehicle_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_unit_enter_vehicle_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x445350 ?gather_requirements_data@c_simulation_unit_enter_vehicle_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_unit_enter_vehicle_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
@@ -2941,8 +2941,8 @@ float c_simulation_unit_exit_vehicle_event_definition::calculate_relevance(const
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
 
-// @address 0x445370 ?event_requirements@c_simulation_unit_exit_vehicle_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_unit_exit_vehicle_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x445370 ?gather_requirements_data@c_simulation_unit_exit_vehicle_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_unit_exit_vehicle_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
@@ -2997,8 +2997,8 @@ float c_simulation_unit_board_vehicle_event_definition::calculate_relevance(cons
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
 
-// @address 0x445390 ?event_requirements@c_simulation_unit_board_vehicle_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_unit_board_vehicle_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x445390 ?gather_requirements_data@c_simulation_unit_board_vehicle_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_unit_board_vehicle_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
@@ -3052,8 +3052,8 @@ float c_simulation_unit_grenade_initiate_event_definition::calculate_relevance(c
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
 
-// @address 0x4453b0 ?event_requirements@c_simulation_unit_grenade_initiate_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_unit_grenade_initiate_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x4453b0 ?gather_requirements_data@c_simulation_unit_grenade_initiate_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_unit_grenade_initiate_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
@@ -3095,8 +3095,8 @@ float c_simulation_unit_grenade_release_event_definition::calculate_relevance(co
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
 
-// @address 0x445418 ?event_requirements@c_simulation_unit_grenade_release_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_unit_grenade_release_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x445418 ?gather_requirements_data@c_simulation_unit_grenade_release_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_unit_grenade_release_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
@@ -3139,8 +3139,8 @@ float c_simulation_unit_melee_initiate_event_definition::calculate_relevance(con
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
 
-// @address 0x445478 ?event_requirements@c_simulation_unit_melee_initiate_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_unit_melee_initiate_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x445478 ?gather_requirements_data@c_simulation_unit_melee_initiate_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_unit_melee_initiate_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
@@ -3188,8 +3188,8 @@ long c_simulation_unit_melee_damage_event_definition::minimum_required_bits(cons
     return 99;
 }
 
-// @address 0x445498 ?event_requirements@c_simulation_unit_melee_damage_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_unit_melee_damage_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x445498 ?gather_requirements_data@c_simulation_unit_melee_damage_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_unit_melee_damage_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
@@ -3244,8 +3244,8 @@ float c_simulation_vehicle_flip_event_definition::calculate_relevance(const c_re
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
 
-// @address 0x4454e0 ?event_requirements@c_simulation_vehicle_flip_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_vehicle_flip_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x4454e0 ?gather_requirements_data@c_simulation_vehicle_flip_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_vehicle_flip_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
@@ -3311,8 +3311,8 @@ float c_simulation_vehicle_trick_event_definition::calculate_relevance(const c_r
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
 
-// @address 0x445500 ?event_requirements@c_simulation_vehicle_trick_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_vehicle_trick_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x445500 ?gather_requirements_data@c_simulation_vehicle_trick_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_vehicle_trick_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
@@ -3360,8 +3360,8 @@ float c_simulation_unit_pickup_event_definition::calculate_relevance(const c_rep
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
 
-// @address 0x445520 ?event_requirements@c_simulation_unit_pickup_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_unit_pickup_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x445520 ?gather_requirements_data@c_simulation_unit_pickup_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_unit_pickup_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
@@ -3416,8 +3416,8 @@ float c_simulation_unit_equipment_use_event_definition::calculate_relevance(cons
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
 
-// @address 0x445568 ?event_requirements@c_simulation_unit_equipment_use_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_unit_equipment_use_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x445568 ?gather_requirements_data@c_simulation_unit_equipment_use_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_unit_equipment_use_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;

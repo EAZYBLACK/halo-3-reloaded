@@ -19,14 +19,14 @@ FUNCTIONS = {
         "havok_collision_damage_object_can_take_damage", "havok_collision_damage_test_physics_flag",
         "havok_collision_damage_magnitude_squared3d", "havok_collision_damage_index_is_valid",
         "havok_collision_damage_object_is_type", "havok_collision_damage_objects_are_allies",
-        "havok_collision_damage_calculate_multiplier", "havok_collision_damage_apply_impact_damage",
+        "havok_collision_damage_calculate_multiplier", "havok_collision_damage_apply_game_damage",
         "havok_collision_damage_compute_multiplier", "havok_collision_damage_apply_absolute_damage",
-        "havok_collision_damage_collect_objects", "havok_collision_damage_apply_impact_to_hierarchy",
+        "havok_collision_damage_collect_objects", "havok_collision_damage_apply_game_damage_recursive",
     ),
     "blamlibxbox/character_physics_mode_melee.cpp": (
         "character_physics_mode_melee_velocity_magnitude", "character_physics_mode_melee_velocity_offset",
-        "character_physics_mode_melee_clamp_velocity", "character_physics_mode_melee_compute_rate",
-        "character_physics_mode_melee_maximum_real", "character_physics_mode_melee_predict_ticks",
+        "character_physics_mode_melee_datum_pin_localized_velocity", "character_physics_mode_melee_compute_rate",
+        "character_physics_mode_melee_maximum_real", "character_physics_mode_melee_datum_calculate_time_estimate",
     ),
 }
 

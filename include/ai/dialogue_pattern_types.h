@@ -81,7 +81,7 @@ enum e_dialogue_listener_type
     _dialogue_listener_none = 12
 };
 
-// Range tests for pattern_match_spatial_relation, shared by
+// Range tests for pattern_match_spatial, shared by
 // vocalization_pattern::spatial_relation and the event unit/target relations.
 // Value 0 skips the test.
 enum e_dialogue_spatial_relation

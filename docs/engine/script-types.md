@@ -45,7 +45,7 @@ The last row includes many combinations that a well-formed script may never requ
 
 ## Conversions worth checking when debugging
 
-[`hs_initialize_type_conversion_table`](../../tu/blamlibxbox/hs_runtime.cpp#L1562) installs 78 routes to void, 15 enum-to-real routes, 15 object-list routes and ten other scalar conversions. The offline fixture reproduced these behaviours in the reconstructed code.
+[`hs_typecasting_table_initialize`](../../tu/blamlibxbox/hs_runtime.cpp#L1562) installs 78 routes to void, 15 enum-to-real routes, 15 object-list routes and ten other scalar conversions. The offline fixture reproduced these behaviours in the reconstructed code.
 
 | Input and target | Observed behaviour |
 | --- | --- |

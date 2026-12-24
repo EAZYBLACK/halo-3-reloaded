@@ -10,10 +10,10 @@ void main_render_process_messages();
 void main_render();
 void main_render_purge_effect_messages(bool flush_pending);
 void main_render_update_last_milliseconds();
-extern "C" void main_render_update_loading_progress(float value);
+extern "C" void rasterizer_loading_screen_set_completion_remainder(float value);
 extern "C" unsigned char main_render_test_loading_buttons(void);
 extern "C" void main_render_status_message(const wchar_t *text);
-extern "C" void main_render_user_interface_blank_frame(void);   // TU2 (12070) 0x21d980
+extern "C" void main_render_first_frame(void);   // TU2 (12070) 0x21d980
 extern "C" void main_render_draw_loading_screen();
 
 class c_tag_resource_controller_page_table_io_listener;

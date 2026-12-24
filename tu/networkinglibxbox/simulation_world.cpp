@@ -1102,7 +1102,7 @@ void c_simulation_world::claim_authority_gameworld()
         if (multiplayer_engine != 0)
         {
             tls_game_engine_globals()->get_candy_monitor_manager()->initialize_for_new_map();
-            map_variant_initialize_for_new_map(&tls_game_engine_globals()->runtime_map_variant);
+            map_variant_recover_from_promotion_to_simulation_authority(&tls_game_engine_globals()->runtime_map_variant);
         }
         if ((unsigned char)game_engine_running() != 0)
             game_engine_promote_to_simulation_authority();
@@ -1682,8 +1682,8 @@ void c_simulation_world::change_state_disconnected()
 
 // @address 0x22578 k_real_zero_storage
 
-// @address 0x3cb7d0 simulation_world_compute_frame_rate_tier
-extern "C" int simulation_world_compute_frame_rate_tier(void)
+// @address 0x3cb7d0 main_time_compute_frame_rate_average
+extern "C" int main_time_compute_frame_rate_average(void)
 {
     int result = 0;
     float scale = rasterizer_get_average_frame_delta();
@@ -1723,8 +1723,8 @@ static __forceinline const long *simulation_world_authority_slot_value(const c_g
 }
 
 // Build the four CHUD network-status values.
-// @address 0x3cb880 ?simulation_world_build_network_status@@YAXPAJ@Z
-void simulation_world_build_network_status(long *values)
+// @address 0x3cb880 ?network_session_interface_get_game_network_quality@@YAXPAJ@Z
+void network_session_interface_get_game_network_quality(long *values)
 {
     values[0] = 0;
     // match: 0x3cb880: the compiler barrier keeps the flag load after the values[0] store and the flag test after the values[1] and values[2] stores.
@@ -1771,7 +1771,7 @@ void simulation_world_build_network_status(long *values)
             }
         }
     }
-    values[3] = simulation_world_compute_frame_rate_tier();
+    values[3] = main_time_compute_frame_rate_average();
     return;
 }
 
@@ -1807,7 +1807,7 @@ extern "C" void simulation_world_update_view_establishment(c_simulation_world *w
         }
         view->m_establishment_mode = mode;
         view->m_establishment_identifier = id_value;
-        simulation_view_send_establishment(view);
+        simulation_view_send_establishment_message(view);
         view->update_view_activation_state();
     }
 }
@@ -1831,7 +1831,7 @@ extern "C" void simulation_world_update_all_view_establishments(c_simulation_wor
                         continue;
                     view->m_establishment_mode = _simulation_view_establishment_mode_established;
                     view->m_establishment_identifier = identifier;
-                    simulation_view_send_establishment(view);
+                    simulation_view_send_establishment_message(view);
                     view->update_view_activation_state();
                 }
             }
@@ -1851,7 +1851,7 @@ void c_simulation_world::update_authority_handoff()
                 || view->get_view_establishment_identifier() != -1) {
                 view->m_establishment_mode = _simulation_view_establishment_mode_ready_to_connect;
                 view->m_establishment_identifier = -1;
-                simulation_view_send_establishment(view);
+                simulation_view_send_establishment_message(view);
                 view->update_view_activation_state();
             }
             change_state_joining(0);
@@ -2463,7 +2463,7 @@ static __forceinline void set_joining_view_establishment(
     {
         view->m_establishment_mode = establishment_mode;
         view->m_establishment_identifier = establishment_identifier;
-        simulation_view_send_establishment(view);
+        simulation_view_send_establishment_message(view);
         view->update_view_activation_state();
     }
 }

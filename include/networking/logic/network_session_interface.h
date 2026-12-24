@@ -48,7 +48,7 @@ extern "C" long network_squad_session_get_host_player_index(void);
 extern "C" bool network_group_session_get_membership(long *a, long *local_peer_index, long *c, long *d, long *e,
 	unsigned long *f, const s_network_session_peer **g, long *player_count, unsigned long *player_valid_mask,
 	const s_network_session_player **players);
-extern "C" bool network_squad_session_set_game_options(long a, long b, const void *game_options);
+extern "C" bool network_squad_session_set_saved_film_game_options(long a, long b, const void *game_options);
 extern "C" long network_squad_session_get_campaign_difficulty(void);
 extern "C" bool network_squad_session_delegate_leadership(long peer_index);
 extern "C" void network_session_interface_set_player_and_session_names(const wchar_t *name, const wchar_t *description);

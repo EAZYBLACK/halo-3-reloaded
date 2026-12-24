@@ -221,7 +221,7 @@ void muffins_render_opaque(long muffin_index, long entry_point)
         unsigned long active_mask = g_active_structure_bsp_mask;
         render_method_submit_data(31 - _CountLeadingZeros(-active_mask & active_mask), &state->render_info);
         if (entry_point >= 5)
-            render_objects_set_lighting_constants(&state->render_info.lighting, 0, entry_point);
+            lighting_interface_setup_object_lighting_for_entry_point(&state->render_info.lighting, 0, entry_point);
         for (long piece_index = 0; piece_index < muffin->muffin_count; ++piece_index)
         {
             s_muffin_piece *piece = &muffin->pieces[piece_index];
@@ -320,7 +320,7 @@ void muffins_update(float dt)
         float *time = &muffin->time_accumulator;
         *time += dt;
         if (*time >= 1.0f / 30.0f) {
-            havok_muffin_update(muffin_index, *time);
+            muffin_datum_update(muffin_index, *time);
             *time = 0.0f;
             muffin_check_for_delete(muffin_index);
         }

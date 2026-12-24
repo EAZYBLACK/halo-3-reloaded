@@ -9,7 +9,7 @@ union rectangle2d;
 union real_point3d;
 union real_vector3d;
 
-extern "C" void render_player_view_update_particle_systems(int particle_user);
+extern "C" void particle_system_begin_view(int particle_user);
 void render_texture_camera_set_object_marker(long object_index, long marker_name, float field_of_view_degrees);
 extern "C" void player_view_render_transparent_objects(bool render_objects, bool render_decals);
 extern "C" void render_player_view_sort_transparents();
@@ -21,7 +21,7 @@ extern "C" void atmosphere_fog_interface_set_atmosphere_constants_by_index(long 
 extern "C" void player_view_render_frame(c_player_view *frame, long p1);
 extern "C" void player_view_setup_lighting(long view_index, long user_index);
 extern "C" void player_view_render_pass(unsigned int p0, unsigned int p1);
-extern "C" void player_view_render_distortion(c_player_view *player_view);
+extern "C" void player_view_submit_distortions(c_player_view *player_view);
 extern "C" void player_view_render_first_person_effects(c_player_view *view, unsigned char render_effects);
 extern "C" void render_texture_camera_attach_to_object(long object_index, long marker_index);
 

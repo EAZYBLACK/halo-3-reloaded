@@ -23,7 +23,7 @@ static __forceinline unsigned long bitstream_strnlen(const char *s, unsigned lon
     return length;
 }
 union real_vector3d;
-extern "C" long bitstream_encode_unit_vector(const union real_vector3d *vector);
+extern "C" long quantize_unit_vector3d(const union real_vector3d *vector);
 void bitstream_decode_unit_vector(long quantization, union real_vector3d *vector);
 
 // The stream keeps its 64-bit words big-endian in memory, as the PowerPC ld/std of the Xbox build do: the byte-wise
@@ -86,8 +86,8 @@ public:
     void read_axes(const char *name, union real_vector3d *forward, union real_vector3d *up);
     void write_axes(const char *name, const union real_vector3d *forward, const union real_vector3d *up);
     void read_string_wchar(const char *name, unsigned short *string, long max_string_length);
-    void read_string_wchar_remapped(const char *name, unsigned short *string, long max_string_length);
-    void write_string_wchar_remapped(const char *name, const unsigned short *string, long max_string_length);
+    void read_string_alphanumeric(const char *name, unsigned short *string, long max_string_length);
+    void write_string_alphanumeric(const char *name, const unsigned short *string, long max_string_length);
     void write_string_wchar(const char *name, const unsigned short *string, long maximum_length);
     static bool compare_quantized_reals(float first,
         float second,
@@ -134,7 +134,7 @@ public:
     }
     void write_unit_vector(const char *name, const union real_vector3d *vector)
     {
-        write_value_internal((unsigned long)bitstream_encode_unit_vector(vector), 19);
+        write_value_internal((unsigned long)quantize_unit_vector3d(vector), 19);
     }
     const unsigned char *get_data(long *data_length) const { *data_length = m_data_size_bytes; return m_data; }
     void begin_reading() { reset(3); }

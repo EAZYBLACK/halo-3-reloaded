@@ -295,7 +295,7 @@ static __forceinline void render_texture_camera_render_lights(c_lights_view *lig
     const s_performance_throttles &settings = g_player_render_tuning;
     render_lights_iterate_lights(
         lights, lights->user_index, window_index, settings.cpu_dynamic_light_max_count, 1, 0, lights->exposure, (void (*)(int, int, float,
-        void *))render_lights_render_light);
+        void *))render_cpu_light_callback);
 }
 
 // TU2 (12070): guessed name. render_player_view_set_exposure_constants with the texture camera's own exposure and
@@ -449,7 +449,7 @@ void c_texture_camera_view::render_setup()
     c_texture_camera_view *view = this;
     render_texture_camera_view_begin(view->get_rasterizer_camera()->render_pixel_bounds, view->get_rasterizer_camera()->render_pixel_bounds);
     render_setup_window(view->get_rasterizer_camera(), view->get_rasterizer_projection());
-    render_player_view_update_particle_systems(view->view_index);
+    particle_system_begin_view(view->view_index);
     s_cluster_reference cluster;
     view->get_starting_cluster(&cluster);
     atmosphere_fog_interface_compute_cluster_weights(cluster, &view->get_rasterizer_camera()->position);

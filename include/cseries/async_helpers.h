@@ -247,7 +247,7 @@ extern "C" e_async_completion get_file_size_callback(s_async_task *task);
 extern "C" e_async_completion async_flush_file_callback(s_async_task *task);
 extern "C" e_async_completion async_copy_file_callback(s_async_task *task);
 e_async_completion async_read_position_callback(s_async_task *task);
-extern "C" e_async_completion async_read_overlapped_callback(s_async_task *task);
+extern "C" e_async_completion async_read_position_overlapped_callback(s_async_task *task);
 e_async_completion async_write_position_callback(s_async_task *task);
 e_async_completion set_file_size_callback(s_async_task *task);
 extern "C" long async_read_position(void *handle, void *buffer, long size, unsigned long offset, long category, long priority,

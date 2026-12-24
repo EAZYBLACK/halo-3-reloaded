@@ -514,9 +514,9 @@ void c_gui_game_details::initialize()
 {
     c_gui_screen_widget::initialize();
     this->add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
-        k_game_details_tag_selected_player_name, this, (bool (*)(void *, wchar_t *, long))parse_selected_player_name));
+        k_game_details_tag_selected_player_name, this, (bool (*)(void *, wchar_t *, long))parse_player_name));
     this->add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
-        k_game_details_tag_squad_join_status, this, (bool (*)(void *, wchar_t *, long))parse_squad_join_status));
+        k_game_details_tag_squad_join_status, this, (bool (*)(void *, wchar_t *, long))parse_party_joinable));
     this->add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(k_game_details_tag_party_player_count, this, parse_party_player_count));
     this->add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
@@ -524,9 +524,9 @@ void c_gui_game_details::initialize()
     this->add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
         k_game_details_tag_first_player_name, this, (bool (*)(void *, wchar_t *, long))parse_first_player_name));
     this->add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
-        k_game_details_tag_game_mode_name, this, (bool (*)(void *, wchar_t *, long))parse_game_mode_name));
+        k_game_details_tag_game_mode_name, this, (bool (*)(void *, wchar_t *, long))parse_mode));
     this->add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
-        k_game_details_tag_game_status_text, this, (bool (*)(void *, wchar_t *, long))parse_game_status_text));
+        k_game_details_tag_game_status_text, this, (bool (*)(void *, wchar_t *, long))parse_status));
     this->add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
         k_game_details_tag_map_name_alias, this, (bool (*)(void *, wchar_t *, long))parse_map_name_alias));
     this->add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
@@ -587,8 +587,8 @@ void c_gui_game_details::update_render_state(unsigned long current_milliseconds)
 }
 
 
-// @address 0x4b1eb8 ?get_emblem_info_for_widget@c_gui_game_details@@UAA_NPAVc_gui_widget@@PAUs_emblem_info@@@Z
-bool c_gui_game_details::get_emblem_info_for_widget(c_gui_widget *widget, s_emblem_info *player_id)
+// @address 0x4b1eb8 ?try_and_get_render_data_emblem_info@c_gui_game_details@@UAA_NPAVc_gui_widget@@PAUs_emblem_info@@@Z
+bool c_gui_game_details::try_and_get_render_data_emblem_info(c_gui_widget *widget, s_emblem_info *player_id)
 {
   bool result = false;
   if (widget->m_name == _game_details_string_party_leader_emblem) {
@@ -606,16 +606,16 @@ bool c_gui_game_details::get_emblem_info_for_widget(c_gui_widget *widget, s_embl
 }
 
 
-// @address 0x4b1f38 parse_selected_player_name
-extern "C" bool parse_selected_player_name(c_gui_screen_widget *screen, wchar_t *destination, long count)
+// @address 0x4b1f38 parse_player_name
+extern "C" bool parse_player_name(c_gui_screen_widget *screen, wchar_t *destination, long count)
 {
   ustrnzcpy(destination, static_cast<c_gui_game_details *>(screen)->m_game_details.details.players[
       static_cast<c_gui_game_details *>(screen)->m_initial_state].configuration.host.player_name, count);
   return true;
 }
 
-// @address 0x4b1f78 parse_squad_join_status
-extern "C" bool parse_squad_join_status(c_gui_screen_widget *screen, wchar_t *destination, long count)
+// @address 0x4b1f78 parse_party_joinable
+extern "C" bool parse_party_joinable(c_gui_screen_widget *screen, wchar_t *destination, long count)
 {
   c_static_wchar_string<1024> text;
   text.m_string[0] = 0;
@@ -674,8 +674,8 @@ extern "C" bool parse_first_player_name(c_gui_screen_widget *screen, wchar_t *de
   return true;
 }
 
-// @address 0x4b20d0 parse_game_mode_name
-extern "C" bool parse_game_mode_name(c_gui_screen_widget *screen, wchar_t *destination, long count)
+// @address 0x4b20d0 parse_mode
+extern "C" bool parse_mode(c_gui_screen_widget *screen, wchar_t *destination, long count)
 {
   bool success = false;
   c_static_wchar_string<1024> text;
@@ -706,8 +706,8 @@ extern "C" bool parse_game_mode_name(c_gui_screen_widget *screen, wchar_t *desti
   return success;
 }
 
-// @address 0x4b2250 parse_game_status_text
-extern "C" bool parse_game_status_text(c_gui_screen_widget *screen, wchar_t *destination, long count)
+// @address 0x4b2250 parse_status
+extern "C" bool parse_status(c_gui_screen_widget *screen, wchar_t *destination, long count)
 {
   c_static_wchar_string<1024> text;
   bool success = false;
@@ -883,12 +883,12 @@ extern "C" bool parse_map_name(c_gui_screen_widget *screen, wchar_t *destination
   c_static_wchar_string<1024> text;
   if (campaign_id != -1) {
     long map_id = static_cast<c_gui_game_details *>(screen)->m_game_details.details.map_id;
-    if (levels_try_and_get_datum(g_level_globals.map_levels, map_id, &level))
+    if (levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, &level))
       text.set(level.name);
   } else if (static_cast<c_gui_game_details *>(screen)->m_game_details.details.game_engine_type >= 1
       && static_cast<c_gui_game_details *>(screen)->m_game_details.details.game_engine_type <= 10) {
     long map_id = static_cast<c_gui_game_details *>(screen)->m_game_details.details.map_id;
-    if (levels_try_and_get_datum(g_level_globals.multiplayer_levels, map_id, &level))
+    if (levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, &level))
       text.set(level.name);
   }
   if (text.length() > 0) {

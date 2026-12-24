@@ -541,8 +541,8 @@ void rasterizer_get_view_title_safe_pixel_bounds(rectangle2d *bounds, bool full_
 #endif
 }
 
-// @address 0x1593e0 rasterizer_main_get_video_aspect_ratio
-float rasterizer_main_get_video_aspect_ratio(void)
+// @address 0x1593e0 rasterizer_get_aspect_ratio
+float rasterizer_get_aspect_ratio(void)
 {
     if (rasterizer_main_get_video_mode()->fIsWideScreen != 0) {
 #if !defined(_XBOX) || defined(__clang__)

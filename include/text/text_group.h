@@ -11,7 +11,7 @@
 extern "C" bool text_group_verify_digest(const void *data, long size, bool salted,
     const s_network_http_request_hash *expected, s_network_http_request_hash *actual);
 extern "C" bool multilingual_unicode_string_list_test_string(long tag_index, long string_id);
-extern "C" char *text_group_get_digest_string(const s_network_http_request_hash *digest, char *buffer, long size);
+extern "C" char *security_print_hash(const s_network_http_request_hash *digest, char *buffer, long size);
 
 #include "text/language_pack.h"
 

@@ -10,7 +10,7 @@ extern "C" bool gui_start_menu_hq_service_record_file_share_file_share_is_owned_
 bool parse_xml_quota_used(void *context, wchar_t *buffer, long buffer_length);
 bool parse_xml_quota_total(void *context, wchar_t *buffer, long buffer_length);
 bool parse_xml_quota_remaining(void *context, wchar_t *buffer, long buffer_length);
-extern "C" bool parse_xml_file_share_progress(void *self, wchar_t *buffer, unsigned long buffer_length);
+extern "C" bool parse_xml_current_progress(void *self, wchar_t *buffer, unsigned long buffer_length);
 
 
 
@@ -20,7 +20,7 @@ extern "C" bool parse_xml_file_share_progress(void *self, wchar_t *buffer, unsig
 
 class c_gui_custom_bitmap_widget;
 class c_gui_data;
-extern "C" void gui_start_menu_hq_service_record_file_share_set_map_image(c_gui_custom_bitmap_widget *widget, c_gui_data *data, long index, long unknown);
+extern "C" void gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(c_gui_custom_bitmap_widget *widget, c_gui_data *data, long index, long unknown);
 
 
 
@@ -69,7 +69,7 @@ public:
 protected:
     void update_slots();
     void get_quota_flags(c_gui_list_widget *list, long element_handle, bool *has_first, bool *has_second);
-    void update_empty();
+    void update_info_pane();
 };
 
 

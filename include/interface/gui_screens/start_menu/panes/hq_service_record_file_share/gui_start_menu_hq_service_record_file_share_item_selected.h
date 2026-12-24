@@ -75,7 +75,7 @@ typedef char file_share_screen_keyboard_check[(sizeof(void *) != 4
 typedef char file_share_screen_size_check[(sizeof(void *) != 4
     || sizeof(c_gui_start_menu_hq_service_record_file_share_item_selected) == 0x6d40) ? 1 : -1];
 
-extern "C" void file_share_selected_update_pending_action(c_gui_start_menu_hq_service_record_file_share_item_selected *screen);
+extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_update_prepare_to_download(c_gui_start_menu_hq_service_record_file_share_item_selected *screen);
 
 extern "C" const wchar_t k_file_share_recommendation_title_format[];
 

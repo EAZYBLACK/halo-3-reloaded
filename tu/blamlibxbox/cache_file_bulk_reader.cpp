@@ -475,8 +475,8 @@ bool c_sound_cache_file_reader::read_complete(long request_index, unsigned long 
 
 
 // 0x21b788
-// @address 0x22c2d0 ?cache_file_bulk_reader_handle_async_read@@YA?AW4e_async_completion@@PAUs_async_task@@PAXJ@Z
-e_async_completion cache_file_bulk_reader_handle_async_read(s_async_task *task, void *data, long data_size)
+// @address 0x22c2d0 ?synchronous_bulk_reader_stream_read_finished@@YA?AW4e_async_completion@@PAUs_async_task@@PAXJ@Z
+e_async_completion synchronous_bulk_reader_stream_read_finished(s_async_task *task, void *data, long data_size)
 {
     s_sound_cache_async_hash_request *request = static_cast<s_sound_cache_async_hash_request *>(data);
     e_async_completion open_result = _async_completion_retry;

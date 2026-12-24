@@ -11,7 +11,7 @@ union real_rgb_color;
 void player_effect_update();
 void scripted_player_effect_screen_fade_in(float red, float green, float blue, short ticks);
 void scripted_player_effect_screen_fade_out(float red, float green, float blue, short ticks);
-void player_effect_get_screen_tint_multiplier(long user_index, real_rgb_color *multiplier);
+void player_effect_get_motion_blur_adjustment(long user_index, real_rgb_color *multiplier);
 void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *matrix);
 void player_effect_render(long user_index);
 

@@ -730,8 +730,8 @@ bool actor_path_step_get_vector(long actor_index, short step_index, real_vector3
 }
 
 struct path_state;
-// @address 0xe0f18 actor_moving_compute_path_object_distance
-extern "C" float actor_moving_compute_path_object_distance(path_state *table, const c_ai_point3d *start, c_sector_ref key, long object_index)
+// @address 0xe0f18 path_state_unit_distance
+extern "C" float path_state_unit_distance(path_state *table, const c_ai_point3d *start, c_sector_ref key, long object_index)
 {
     short current = path_node_from_hash_table((path_state *)table, key);
     float maximum = 3.4028234663852886e38f;
@@ -782,7 +782,7 @@ bool firing_position_valid(long player_index, struct firing_position_ref handle,
         if (value != -1)
         {
             squad_area_iterator iterator;
-            squad_area_iterator_new(&iterator, (short)value, actor_get_area_flags(player_index), actor_get_area_type(player_index), flag,
+            squad_area_iterator_new(&iterator, (short)value, actor_get_area_flags(player_index), actor_get_desired_area_type(player_index), flag,
                 (e_pureform)actor_pureform_get_firing_point_selection_form(player_index));
             while (squad_area_iterator_next(&iterator) != -1)
             {
@@ -797,8 +797,8 @@ bool firing_position_valid(long player_index, struct firing_position_ref handle,
 
 
 
-// @address 0x531f58 actor_moving_try_and_get_path_direction
-extern "C" bool actor_moving_try_and_get_path_direction(long actor_index, float *distance_squared, real_vector3d *direction)
+// @address 0x531f58 actor_path_find_jump
+extern "C" bool actor_path_find_jump(long actor_index, float *distance_squared, real_vector3d *direction)
 {
     bool tr3;
     tr3 = false;
@@ -906,7 +906,7 @@ extern "C" void actor_moving_update_nearest_object_distance(long actor_index, pa
                     dz = origin.z - actor->position.body.z;
                     dy = origin.y - actor->position.body.y;
                     float distance = sqrtf(dy * dy + (dz * dz + dx * dx));
-                    if (actor_moving_compute_path_object_distance(table, start, key, object_index) > distance - 1.0f && nearest > distance)
+                    if (path_state_unit_distance(table, start, key, object_index) > distance - 1.0f && nearest > distance)
                         nearest = distance;
                 }
                 it.next();
@@ -1419,7 +1419,7 @@ extern "C" void actor_moving_update_vehicle_throttle(long actor_index)
         driving = true;
     float distance_squared;
     real_vector3d direction;
-    if (driving && actor_moving_try_and_get_path_direction(actor_index, &distance_squared, &direction))
+    if (driving && actor_path_find_jump(actor_index, &distance_squared, &direction))
     {
         real_vector3d facing = actor->facing_vector;
         object_datum *vehicle = (object_datum *)(datum_get<s_object_header>(object_header_data, actor->root_vehicle_index)->object);
@@ -1937,7 +1937,7 @@ extern "C" void actor_moving_update_player_visibility(long actor_index)
                                     if (!player_state)
                                         continue;
                                     real_vector3d reset;
-                                    if (!ai_player_try_and_get_combat_position(target_object, &reset))
+                                    if (!actor_player_is_attacking(target_object, &reset))
                                         continue;
                                     real_vector3d zero = { 0.0f, 0.0f, 0.0f };
                                     actor_camera_data camera;

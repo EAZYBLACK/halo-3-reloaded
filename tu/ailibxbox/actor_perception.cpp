@@ -32,7 +32,7 @@
 // @address 0x57c9a0 ?actor_perception_assess_danger_zone_danger@@YAXJJ@Z
 // @address 0x10b2c0 actor_perception_initialize_audibility_table
 // @address 0xbfcb8 ?actor_get_perception_mode@@YA?AW4e_perception_mode@@J@Z
-// @address 0xc3928 ?facing_category@@YAFPATreal_vector3d@@0M@Z
+// @address 0xc3928 ?actor_prop_facing_category@@YAFPATreal_vector3d@@0M@Z
 // @address 0x12ba40 ?target_get_prop_class@@YAFPAUactor_datum@@@Z
 // @address 0x57c6f0 ?perception_qsort_compare_tracks@@YAHPBX0@Z
 // @address 0x57d630 ?actor_perception_forget_recent_damage@@YAXJ@Z
@@ -328,7 +328,7 @@ short actor_visibility_at_point(long actor_index, actor_position_data *position,
 }
 
 
-short facing_category(real_vector3d *a, real_vector3d *b, float scale)
+short actor_prop_facing_category(real_vector3d *a, real_vector3d *b, float scale)
 {
     short result = 4;
     float dot = -dot_product3d(a, b);
@@ -2071,8 +2071,8 @@ static __forceinline void actor_perception_refresh_register_impulse(actor_datum 
 
 // @rdata 0x820244a4
 static const float k_actor_perception_player_relevance_distance = 25.0f;
-// @address 0xc4fd0 ?actor_perception_player_state_refresh@@YAXJJ@Z
-void actor_perception_player_state_refresh(long actor_index, long prop_ref_index)
+// @address 0xc4fd0 ?actor_player_prop_state_refresh@@YAXJJ@Z
+void actor_player_prop_state_refresh(long actor_index, long prop_ref_index)
 {
     actor_datum *actor = datum_get_typed<actor_datum>(actor_data, actor_index);
     prop_ref_datum *reference = datum_get_typed<prop_ref_datum>(prop_ref_data, prop_ref_index);
@@ -2089,7 +2089,7 @@ void actor_perception_player_state_refresh(long actor_index, long prop_ref_index
         vector_from_points3d(&actor->position.body, &position, &direction);
         if (normalize3d(&direction) == 0.0f)
             direction = *global_forward3d;
-        short facing = facing_category(&direction, &aiming, reference->distance);
+        short facing = actor_prop_facing_category(&direction, &aiming, reference->distance);
         if (!(prop->flags & 1)) {
             if (facing <= 2) {
                 if (TLS_GAME_TIME_GLOBALS->time - actor->spawn_time > game_seconds_to_ticks_round(4.0f))
@@ -2238,7 +2238,7 @@ void actor_prop_state_refresh(long actor_index, long prop_ref_index, actor_posit
             actor_perception_unit_get_aiming_vector(prop_ref->object_index, &aiming_vector);
         else
             aiming_vector = object->forward;
-        view->quantized_facing = (signed char)facing_category(&view->actor_to_prop, &aiming_vector, prop_ref->distance);
+        view->quantized_facing = (signed char)actor_prop_facing_category(&view->actor_to_prop, &aiming_vector, prop_ref->distance);
     }
     if (refresh) {
         if (known_state->dangerous_vehicle_driver) {
@@ -2258,7 +2258,7 @@ void actor_prop_state_refresh(long actor_index, long prop_ref_index, actor_posit
             actor_perception_assess_suicide_danger(actor_index, prop_ref_index);
         }
         if (prop->player)
-            actor_perception_player_state_refresh(actor_index, prop_ref_index);
+            actor_player_prop_state_refresh(actor_index, prop_ref_index);
         if (unit && unit->object.parent_object_index == NONE && prop_ref->m_flags.test(_prop_ref_unboardable_bit))
             prop_ref->m_flags.set(_prop_ref_unboardable_bit, false);
     }

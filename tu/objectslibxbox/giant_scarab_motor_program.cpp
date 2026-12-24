@@ -10,8 +10,8 @@
 #include "units/motor_program_state.h"
 #include "animations/animation_control_data.h"
 // @address 0x3a9210 ?giant_scarab_activate@@YA_NJ@Z
-// @address 0x3a9270 giant_scarab_begin_buckle_animation
-// @address 0x3a9888 giant_scarab_reset_animation
+// @address 0x3a9270 giant_handle_buckling_desire
+// @address 0x3a9888 giant_exit_buckle
 // @address 0x3132f0 ?snap_to_position@c_mixing_board_slider@@QAAXM@Z
 // @address 0xec0a0 ?set_defaults@s_animation_control_data@@QAAXXZ
 // @address 0x7bd4a0 ?g_mixing_board_definition_list@@3PAVc_mixing_board_definition@@A
@@ -72,7 +72,7 @@ template float t_short_fixed<13>::export_real() const;
 // @address 0x7bd824 k_mixing_board_slider_targets
 
 // @address 0xec0a0 ?set_defaults@s_animation_control_data@@QAAXXZ
-// match: 0x3a9270: inline lets giant_scarab_begin_buckle_animation inline set_defaults; out of line the r30/r31 saves and 0x70 frame drop to 0x60
+// match: 0x3a9270: inline lets giant_handle_buckling_desire inline set_defaults; out of line the r30/r31 saves and 0x70 frame drop to 0x60
 #if defined(_XBOX) && !defined(__clang__)
 inline void s_animation_control_data::set_defaults()
 #else
@@ -97,7 +97,7 @@ static __forceinline s_giant_datum *giant_scarab_motor_get(long object_index)
     return (s_giant_datum *)object_get_and_verify_type(object_index, NONE);
 }
 
-extern "C" void giant_scarab_reset_animation(long object_index, s_animation_control_data *control)
+extern "C" void giant_exit_buckle(long object_index, s_animation_control_data *control)
 {
     s_giant_datum *giant = (s_giant_datum *)object_get_and_verify_type(object_index, NONE);
     c_animation_manager *unit = (c_animation_manager *)((char *)giant + giant->object.animation.offset);
@@ -111,7 +111,7 @@ extern "C" void giant_scarab_reset_animation(long object_index, s_animation_cont
     ::object_damage_handle_resurrection(object_index);
 }
 
-extern "C" bool giant_scarab_begin_buckle_animation(long object_index, s_animation_control_data *control_data)
+extern "C" bool giant_handle_buckling_desire(long object_index, s_animation_control_data *control_data)
 {
     bool result = false;
     s_giant_datum *giant = giant_scarab_motor_get(object_index);
@@ -306,8 +306,8 @@ bool giant_build_locomotion_cycle(long object_index, s_giant_locomotion_cycle *c
     return result;
 }
 
-// @address 0x3a9970 giant_scarab_update_animation_from_slider
-extern "C" void giant_scarab_update_animation_from_slider(
+// @address 0x3a9970 giant_update_buckle_animation_frame
+extern "C" void giant_update_buckle_animation_frame(
     long object_index, s_giant_datum *motor, t_short_fixed<13> *weight, c_animation_manager *manager, bool suppress_events)
 {
     c_animation_channel *channel = &manager->m_state_channel;
@@ -349,8 +349,8 @@ bool giant_update_buckling_state(long object_index, s_animation_control_data *co
     {
         giant->motor_flags.clear(1);
         giant->buckling_state = k_giant_buckle_state_none;
-        if (!giant_scarab_begin_buckle_animation(object_index, control_data))
-            giant_scarab_reset_animation(object_index, control_data);
+        if (!giant_handle_buckling_desire(object_index, control_data))
+            giant_exit_buckle(object_index, control_data);
         object_start_interpolation(object_index, 0.5f);
         result = true;
     }
@@ -389,7 +389,7 @@ bool giant_update_buckling_state(long object_index, s_animation_control_data *co
                     impulse_slider->snap_to_target(_slider_target_position_full);
                     impulse_slider->move_to_target(_slider_target_position_one, _slider_movement_pattern_ease_in, buckle_duration);
                     manager->get_mixing_board_slider(8)->snap_to_position(variant->descending_overlay_scale);
-                    giant_scarab_update_animation_from_slider(object_index, (s_giant_datum *)giant, &slider->m_value, manager, true);
+                    giant_update_buckle_animation_frame(object_index, (s_giant_datum *)giant, &slider->m_value, manager, true);
                 }
             }
             else if (giant->buckling_state == k_giant_buckle_state_descending)
@@ -408,13 +408,13 @@ bool giant_update_buckling_state(long object_index, s_animation_control_data *co
                         position = PIN(position, 0.0f, 1.0f);
                         slider->snap_to_position(position);
                     }
-                    giant_scarab_update_animation_from_slider(object_index, (s_giant_datum *)giant, &slider->m_value, manager, false);
+                    giant_update_buckle_animation_frame(object_index, (s_giant_datum *)giant, &slider->m_value, manager, false);
                 }
                 else
                 {
                     giant->buckling_state = k_giant_buckle_state_buckled;
                     giant->buckling_timeout = buckled_duration;
-                    giant_scarab_update_animation_from_slider(object_index, (s_giant_datum *)giant, &slider->m_value, manager, false);
+                    giant_update_buckle_animation_frame(object_index, (s_giant_datum *)giant, &slider->m_value, manager, false);
                     long impulse = variant->paused_overlay_animation;
                     if (impulse != -1 && variant->paused_overlay_scale != 0.0f)
                     {
@@ -456,9 +456,9 @@ bool giant_update_buckling_state(long object_index, s_animation_control_data *co
             else if (giant->buckling_state == k_giant_buckle_state_ascending)
             {
                 if (slider->active())
-                    giant_scarab_update_animation_from_slider(object_index, (s_giant_datum *)giant, &slider->m_value, manager, false);
+                    giant_update_buckle_animation_frame(object_index, (s_giant_datum *)giant, &slider->m_value, manager, false);
                 else
-                    giant_scarab_reset_animation(object_index, control_data);
+                    giant_exit_buckle(object_index, control_data);
             }
             else
             {
@@ -530,7 +530,7 @@ bool giant_update_animation_desires(long object_index, s_animation_control_data 
         control_data->playback_flags = locomotion_count;
         {
             bool filled = false;
-            if (!(giant->custom_animation_recovery_time > 0.0f) && !giant_scarab_begin_buckle_animation(object_index, control_data)
+            if (!(giant->custom_animation_recovery_time > 0.0f) && !giant_handle_buckling_desire(object_index, control_data)
                 && (unsigned short)giant->buckling_state == 0)
             {
                 s_giant_locomotion_cycle cycle;

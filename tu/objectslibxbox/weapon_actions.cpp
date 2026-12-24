@@ -334,8 +334,8 @@ bool unit_action_weapon_put_away(long unit_index, long action, bool immediate, b
     return result;
 }
 
-// @address 0x394d40 unit_action_weapon_animation_submit
-extern "C" bool unit_action_weapon_animation_submit(long object_index, long *source)
+// @address 0x394d40 unit_action_weapon_reaction_finished
+extern "C" bool unit_action_weapon_reaction_finished(long object_index, long *source)
 {
     long index = *source;
     float interpolation = 0.06666667f;
@@ -568,7 +568,7 @@ void unit_action_weapon_reload_interrupt_helper(long unit_index, e_action action
         if (weapon != -1)
         {
             weapon_stop_reload(weapon, false);
-            simulation_action_unit_reload_interrupt(unit_index, successful, empty);
+            simulation_action_unit_interrupt_reload(unit_index, successful, empty);
         }
     }
 }
@@ -644,8 +644,8 @@ static __forceinline void weapon_actions_grenade_damage_owner_set(s_damage_owner
     damage_owner->team = (char)team;
 }
 
-// @address 0x395380 unit_throw_grenade_create
-extern "C" bool unit_throw_grenade_create(long unit_index, long projectile_definition_index, long *projectile_index)
+// @address 0x395380 throw_move_to_hand
+extern "C" bool throw_move_to_hand(long unit_index, long projectile_definition_index, long *projectile_index)
 {
     unit_datum *unit = ((unit_datum *)object_get(unit_index));
     s_weapon_action_block *action = weapon_actions_header_block_get(unit);
@@ -693,8 +693,8 @@ extern "C" bool unit_throw_grenade_create(long unit_index, long projectile_defin
     return result;
 }
 
-// @address 0x3956d0 unit_throw_grenade
-extern "C" long unit_throw_grenade(long unit_index, const real_point3d *position, const real_vector3d *direction,
+// @address 0x3956d0 throw_release
+extern "C" long throw_release(long unit_index, const real_point3d *position, const real_vector3d *direction,
     const real_point3d *origin, const real_vector3d *forward, const real_vector3d *up, real_vector3d *velocity, bool primary, bool keep)
 {
     long result = -1;
@@ -821,8 +821,8 @@ static __forceinline s_grenade_definition *weapon_actions_grenade_definition_get
         : 0;
 }
 
-// @address 0x395be8 unit_throw_grenade_initiate
-extern "C" void unit_throw_grenade_initiate(long unit_index, bool infinite)
+// @address 0x395be8 grenade_throw_move_to_hand
+extern "C" void grenade_throw_move_to_hand(long unit_index, bool infinite)
 {
     long projectile_definition = -1;
     bool create = false;
@@ -857,7 +857,7 @@ extern "C" void unit_throw_grenade_initiate(long unit_index, bool infinite)
     if (projectile_definition != -1 && create)
     {
         long projectile_index;
-        if (unit_throw_grenade_create(unit_index, projectile_definition, &projectile_index))
+        if (throw_move_to_hand(unit_index, projectile_definition, &projectile_index))
         {
             block->grenade_type = unit->unit.current_grenade_index;
             if (projectile_index != -1)
@@ -871,8 +871,8 @@ extern "C" void unit_throw_grenade_initiate(long unit_index, bool infinite)
 
 // @rdata 0x82022570
 static const float k_grenade_fumble_velocity_minimum = 0.6f;
-// @address 0x395d88 ?unit_throw_grenade_release@@YAXJ_NPBTreal_point3d@@PBTreal_vector3d@@@Z
-void unit_throw_grenade_release(long unit_index, bool release, const real_point3d *position, const real_vector3d *direction)
+// @address 0x395d88 ?grenade_throw_release@@YAXJ_NPBTreal_point3d@@PBTreal_vector3d@@@Z
+void grenade_throw_release(long unit_index, bool release, const real_point3d *position, const real_vector3d *direction)
 {
     unit_datum *unit = ((unit_datum *)object_get(unit_index));
     s_weapon_action_block *block = weapon_actions_header_block_get(unit);
@@ -961,7 +961,7 @@ void unit_throw_grenade_release(long unit_index, bool release, const real_point3
                 point_from_line3d(&velocity, &fumble, 1.0f - fraction, &velocity);
             }
         }
-        long thrown_index = unit_throw_grenade(unit_index, position, direction, player_aimed ? &player_origin : 0, 0, 0, &velocity, true, attached);
+        long thrown_index = throw_release(unit_index, position, direction, player_aimed ? &player_origin : 0, 0, 0, &velocity, true, attached);
         if (thrown_index != -1)
         {
             if (attached)
@@ -982,8 +982,8 @@ void unit_throw_grenade_release(long unit_index, bool release, const real_point3
     }
 }
 
-// @address 0x3969d0 ?unit_action_throw_grenade_update@@YA_NJW4e_action@@@Z
-bool unit_action_throw_grenade_update(long unit_index, e_action action)
+// @address 0x3969d0 ?throw_grenade_update@@YA_NJW4e_action@@@Z
+bool throw_grenade_update(long unit_index, e_action action)
 {
     bool result = true;
     unit_datum *unit = ((unit_datum *)object_get(unit_index));
@@ -993,30 +993,30 @@ bool unit_action_throw_grenade_update(long unit_index, e_action action)
     {
     case 1:
         if (block->throw_ticks >= 2)
-            unit_throw_grenade_initiate(unit_index, false);
+            grenade_throw_move_to_hand(unit_index, false);
         break;
     case 3:
         if (!motor_animation_running(unit_index, 34) && !motor_animation_running(unit_index, 112))
         {
-            unit_throw_grenade_release(unit_index, true, 0, 0);
+            grenade_throw_release(unit_index, true, 0, 0);
             block->grenade_throw_state = 0;
             result = false;
         }
         break;
     case 2:
         if (block->throw_ticks >= block->release_ticks)
-            unit_throw_grenade_release(unit_index, false, 0, 0);
+            grenade_throw_release(unit_index, false, 0, 0);
         break;
     }
     return result;
 }
 
-// @address 0x396ae8 ?unit_action_throw_grenade_interrupt@@YAXJW4e_action@@@Z
-void unit_action_throw_grenade_interrupt(long unit_index, e_action action)
+// @address 0x396ae8 ?throw_grenade_interrupt@@YAXJW4e_action@@@Z
+void throw_grenade_interrupt(long unit_index, e_action action)
 {
     unit_datum *unit = ((unit_datum *)object_get(unit_index));
     s_weapon_action_block *block = weapon_actions_header_block_get(unit);
-    unit_throw_grenade_release(unit_index, true, 0, 0);
+    grenade_throw_release(unit_index, true, 0, 0);
     block->grenade_throw_state = 0;
 }
 
@@ -1473,13 +1473,13 @@ bool unit_action_throw_grenade_submit(long unit_index, const action_request *req
             {
                 action_submit_event(unit_index, 47);
                 if (action_executing(unit_index, _action_grenade))
-                    unit_throw_grenade_release(unit_index, true, 0, 0);
+                    grenade_throw_release(unit_index, true, 0, 0);
                 block->grenade_throw_state = 1;
                 block->throw_ticks = 0;
                 block->immediate = 0;
                 block->grenade_type = -1;
-                unit_throw_grenade_initiate(unit_index, request->force);
-                unit_throw_grenade_release(unit_index, false, &request->grenade.network_aiming_origin, &request->grenade.network_aiming_vector);
+                grenade_throw_move_to_hand(unit_index, request->force);
+                grenade_throw_release(unit_index, false, &request->grenade.network_aiming_origin, &request->grenade.network_aiming_vector);
             }
             else if (!action_executing(unit_index, _action_grenade))
             {

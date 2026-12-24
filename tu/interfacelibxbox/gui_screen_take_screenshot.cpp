@@ -222,9 +222,9 @@ bool gui_screen_take_screenshot_parse_map_name(void *context, wchar_t *buffer, l
     int map_id;
     s_data_array *data;
     if ((tls_game_globals()->options.game_mode == 1
-        && (map_id = sc->map_id, data = g_level_globals.map_levels, levels_try_and_get_datum(data, map_id, &level))) ||
+        && (map_id = sc->map_id, data = g_level_globals.map_levels, levels_try_and_get_by_map_id(data, map_id, &level))) ||
         (tls_game_globals()->options.game_mode == 2
-        && (map_id = sc->map_id, data = g_level_globals.multiplayer_levels, levels_try_and_get_datum(data, map_id, &level))))
+        && (map_id = sc->map_id, data = g_level_globals.multiplayer_levels, levels_try_and_get_by_map_id(data, map_id, &level))))
     {
         string.set(level.name);
     }
@@ -392,7 +392,7 @@ void c_gui_screen_take_screenshot::update(unsigned long time)
                 c_content_catalogue *catalogue =
                     &content_catalogues().catalogues[get_any_responding_controller()];
                 if (content_catalogue_has_storage_device(catalogue)
-                    && content_catalogue_is_item_name_valid(catalogue, m_keyboard->get_controller_index(), name.m_string, 14))
+                    && content_catalogue_verify_name_or_show_error(catalogue, m_keyboard->get_controller_index(), name.m_string, 14))
                 {
                     ustrnzcpy(m_title, name.m_string, 16);
                     m_state = 5;
@@ -619,7 +619,7 @@ void c_gui_screen_take_screenshot::set_default_title()
         if (user_interface_text_parse_xml(text, m_title, 16, &overflowed, m_screen_index) && !overflowed &&
             string_contains_special_characters(m_title) && user_interface_parse_string(-1, m_title, 16))
         {
-            saved_game_files_find_unique_name(m_controller_index, 13, m_title, 16);
+            saved_game_files_uniquify_name(m_controller_index, 13, m_title, 16);
             success = true;
         }
     }

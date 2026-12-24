@@ -286,8 +286,8 @@ short move_direction_update(long actor_index, long unit_index, cs_command *comma
     return result;
 }
 
-// @address 0x57fde0 ?approach_object_start@@YA_NJJPAUcs_command@@PAUs_atom_control@@J@Z
-bool approach_object_start(long actor_index, long atom_index, cs_command *command, s_atom_control *control, long command_index)
+// @address 0x57fde0 ?move_towards_start@@YA_NJJPAUcs_command@@PAUs_atom_control@@J@Z
+bool move_towards_start(long actor_index, long atom_index, cs_command *command, s_atom_control *control, long command_index)
 {
     bool result = false;
     long object_index = command->object_index;
@@ -1266,8 +1266,8 @@ static __forceinline long ai_atoms_approach_object_root(long index)
     return root;
 }
 
-// @address 0x57fe40 ?approach_object_update@@YAFJJPAUcs_command@@PAUs_atom_control@@J@Z
-short approach_object_update(long actor_index, long unit_index, cs_command *command, s_atom_control *control, long command_index)
+// @address 0x57fe40 ?move_towards_update@@YAFJJPAUcs_command@@PAUs_atom_control@@J@Z
+short move_towards_update(long actor_index, long unit_index, cs_command *command, s_atom_control *control, long command_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     long target_index = control->object_index;
@@ -1359,7 +1359,7 @@ s_atom_definition g_atom_go_by = { move_atom_start, move_atom_update, 0, 0 };
 s_atom_definition g_atom_go_to_and_face = { move_atom_start, move_atom_update, 0, 0 };
 s_atom_definition g_atom_go_to_and_posture = { move_atom_start, move_atom_update, 0, 0 };
 s_atom_definition g_atom_move_direction = { move_direction_start, move_direction_update, 0, 0 };
-s_atom_definition g_atom_approach_object = { approach_object_start, approach_object_update, 0, 0 };
+s_atom_definition g_atom_approach_object = { move_towards_start, move_towards_update, 0, 0 };
 s_atom_definition g_atom_grenade = { grenade_start, grenade_update, 0, 0 };
 s_atom_definition g_atom_equipment = { equipment_atom_start, actor_is_using_equipment, 0, 0 };
 s_atom_definition g_atom_vehicle = { vehicle_atom_start, vehicle_atom_update, 0, vehicle_atom_handle_deleted_object };

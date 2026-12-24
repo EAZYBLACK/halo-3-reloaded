@@ -217,7 +217,7 @@ extern "C" void vehicle_update_engine_scales(vehicle_utilities_engine_input *inp
         second_scale = 0.0f;
         if (low > 0.0001f)
             second_scale = input->m_forward_speed / low;
-        vehicle_type_human_plane_create_effects(object_index,
+        vehicle_create_ground_effects(object_index,
             PIN(first_scale, 0.0f, 1.0f),
             PIN(second_scale, 0.0f, 1.0f));
         return;
@@ -230,7 +230,7 @@ extern "C" void vehicle_update_engine_scales(vehicle_utilities_engine_input *inp
         ((const c_vehicle_type_vtol *)input)->compute_engine_scales(&scales[0], &scales[1]);
         first_scale = MAX(scales[0], scales[1]);
         second_scale = 0.0f;
-        vehicle_type_human_plane_create_effects(object_index, first_scale, second_scale);
+        vehicle_create_ground_effects(object_index, first_scale, second_scale);
         break;
     }
     default:

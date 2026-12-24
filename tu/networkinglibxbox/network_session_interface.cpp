@@ -145,7 +145,7 @@ class c_game_variant;
 // @address 0x3c72e8 ?network_squad_session_can_set_game_settings@@YA_NXZ
 // @address 0x3c75d0 ?network_squad_session_get_map@@YAXPAW4e_campaign_id@@PAW4e_map_id@@PAD@Z
 // @address 0x3c8270 ?network_squad_session_get_start_mode@@YA?AW4e_network_game_start_mode@@XZ
-// @address 0x3c7c60 network_squad_session_set_game_options
+// @address 0x3c7c60 network_squad_session_set_saved_film_game_options
 // @address 0x3c8470 ?network_squad_session_get_privacy_mode@@YA?AW4e_network_game_privacy@@XZ
 // @address 0x3c9330 ?network_squad_session_get_countdown_timer@@YAJXZ
 // @address 0x3c93d8 network_squad_session_get_countdown_delayed_culprit
@@ -972,7 +972,7 @@ static __forceinline bool network_squad_session_request_game_options(
   return result;
 }
 
-extern "C" bool network_squad_session_set_game_options(long a, long b, const void *game_options)
+extern "C" bool network_squad_session_set_saved_film_game_options(long a, long b, const void *game_options)
 {
   bool result = false;
   if (network_squad_session_can_set_game_settings()) {
@@ -1906,7 +1906,7 @@ extern "C" void network_session_interface_update_frame_rate(void)
     if (network_life_cycle_in_squad_session(&session) && session->established() &&
         ((const c_network_session *)session)->is_host())
     {
-      long value = simulation_world_compute_frame_rate_tier();
+      long value = main_time_compute_frame_rate_average();
       ((c_generic_network_session_parameter<e_campaign_difficulty_level> *)&network_session_interface_parameters(
         session)->campaign_difficulty)->set((const e_campaign_difficulty_level *)&value);
     }
@@ -2325,7 +2325,7 @@ void network_session_check_properties(c_network_session *session)
             network_session_interface_clear_player_name(&player->configuration.host);
             network_session_interface_player_name_copy(player->configuration.host.name, player->configuration.client.name);
             changed = true;
-          } else if (!network_player_name_is_random(player->configuration.host.name)) {
+          } else if (!network_is_random_player_name(player->configuration.host.name)) {
             network_get_unique_player_name(player->configuration.host.name, 16, 16, unique_names);
             changed = true;
           }
@@ -2567,8 +2567,8 @@ extern "C" void network_session_update_film_and_session_string(c_network_session
   }
 }
 
-// @address 0x3cbb50 network_session_interface_get_map_load_progress
-extern "C" float network_session_interface_get_map_load_progress(long scenario_type, short map_index, const char *path)
+// @address 0x3cbb50 network_session_interface_calculate_map_progress
+extern "C" float network_session_interface_calculate_map_progress(long scenario_type, short map_index, const char *path)
 {
   long load_status = loading_get_map_load_state(map_index, path);
   float progress = cache_file_get_load_progress(scenario_type, map_index, path);
@@ -3001,11 +3001,11 @@ void network_session_interface_update_local_state()
         } else {
           long scenario_type = map->campaign_id == -1;
           long load_status = loading_get_map_load_state(map_index, map->scenario_path);
-          map_progress = network_session_interface_get_map_load_progress(scenario_type, map_index, map->scenario_path);
+          map_progress = network_session_interface_calculate_map_progress(scenario_type, map_index, map->scenario_path);
           if (load_status == 4) {
             map_status = 1;
             *map_loading = true;
-            loading_load_map_with_progress(map_index, map->scenario_path, 1);
+            main_load_map_with_insertion_point(map_index, map->scenario_path, 1);
             map_load_requested = true;
           } else {
             *map_loading = false;
@@ -3018,7 +3018,7 @@ void network_session_interface_update_local_state()
               break;
             }
             if (load_status != 1 && load_status != 3)
-              loading_load_map_with_progress(map_index, map->scenario_path, 1);
+              main_load_map_with_insertion_point(map_index, map->scenario_path, 1);
             map_load_requested = true;
           }
         }

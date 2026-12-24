@@ -305,7 +305,7 @@ bool parse_xml_map_variant_name(void *context, wchar_t *buffer, long count)
             else
             {
                 s_datum level;
-                if (levels_try_and_get_datum(g_level_globals.multiplayer_levels, block->lobby_type, &level))
+                if (levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, block->lobby_type, &level))
                     ((c_static_wchar_string<256> *)string)->set((const wchar_t *)level.name);
                 else
                     string[0] = 0;

@@ -191,47 +191,47 @@ c_gui_list_item_widget *c_start_menu_settings_appearance_colors::create_list_ite
 // @address 0x4d51a8 start_menu_settings_appearance_colors_get_primary
 extern "C" bool start_menu_settings_appearance_colors_get_primary(void *context, wchar_t *buffer, long count)
 {
-    return start_menu_settings_appearance_colors_get_focused_color_text(context, buffer, count, _appearance_color_primary);
+    return parse_xml_color(context, buffer, count, _appearance_color_primary);
 }
 
 // 0x4bd400
 // @address 0x4d51b8 start_menu_settings_appearance_colors_get_secondary
 extern "C" bool start_menu_settings_appearance_colors_get_secondary(void *context, wchar_t *buffer, long count)
 {
-    return start_menu_settings_appearance_colors_get_focused_color_text(context, buffer, count, _appearance_color_secondary);
+    return parse_xml_color(context, buffer, count, _appearance_color_secondary);
 }
 
 // 0x4bd410
 // @address 0x4d51c8 start_menu_settings_appearance_colors_get_tertiary
 extern "C" bool start_menu_settings_appearance_colors_get_tertiary(void *context, wchar_t *buffer, long count)
 {
-    return start_menu_settings_appearance_colors_get_focused_color_text(context, buffer, count, _appearance_color_tertiary);
+    return parse_xml_color(context, buffer, count, _appearance_color_tertiary);
 }
 
 // 0x4bd420
 // @address 0x4d51d8 start_menu_settings_appearance_colors_get_emblem_primary
 extern "C" bool start_menu_settings_appearance_colors_get_emblem_primary(void *context, wchar_t *buffer, long count)
 {
-    return start_menu_settings_appearance_colors_get_focused_color_text(context, buffer, count, _appearance_color_emblem_primary);
+    return parse_xml_color(context, buffer, count, _appearance_color_emblem_primary);
 }
 
 // 0x4bd430
 // @address 0x4d51e8 start_menu_settings_appearance_colors_get_emblem_secondary
 extern "C" bool start_menu_settings_appearance_colors_get_emblem_secondary(void *context, wchar_t *buffer, long count)
 {
-    return start_menu_settings_appearance_colors_get_focused_color_text(context, buffer, count, _appearance_color_emblem_secondary);
+    return parse_xml_color(context, buffer, count, _appearance_color_emblem_secondary);
 }
 
 // 0x4bd440
 // @address 0x4d51f8 start_menu_settings_appearance_colors_get_emblem_background
 extern "C" bool start_menu_settings_appearance_colors_get_emblem_background(void *context, wchar_t *buffer, long count)
 {
-    return start_menu_settings_appearance_colors_get_focused_color_text(context, buffer, count, _appearance_color_emblem_background);
+    return parse_xml_color(context, buffer, count, _appearance_color_emblem_background);
 }
 
 // 0x4bd450
-// @address 0x4d5208 start_menu_settings_appearance_colors_get_focused_color_text
-extern "C" bool start_menu_settings_appearance_colors_get_focused_color_text(void *context, wchar_t *buffer, long count, int widget_name)
+// @address 0x4d5208 parse_xml_color
+extern "C" bool parse_xml_color(void *context, wchar_t *buffer, long count, int widget_name)
 {
     bool result = false;
     c_gui_screen_widget *screen = (c_gui_screen_widget *)context;

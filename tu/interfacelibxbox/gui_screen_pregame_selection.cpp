@@ -137,8 +137,8 @@ __forceinline c_gui_hopper_subitem_selectable_item_datasource::c_gui_hopper_subi
     m_item_count = 0;
 }
 
-// @address 0x1f9e68 pregame_selection_pack_record
-extern "C" void pregame_selection_pack_record(s_saved_game_item_metadata *compact, const s_gui_selected_items_block *record)
+// @address 0x1f9e68 saved_game_item_metadata_set
+extern "C" void saved_game_item_metadata_set(s_saved_game_item_metadata *compact, const s_gui_selected_items_block *record)
 {
     memset(compact, 0, sizeof(*compact));
     compact->unique_id = record->unique_id;
@@ -349,8 +349,8 @@ void c_gui_screen_pregame_selection::offset_widget_recursive(c_gui_widget *widge
     }
 }
 
-// @address 0x4e12b0 ?gui_screen_pregame_selection_load_chosen_screen@@YAXPAVc_gui_screen_pregame_selection@@JPAVc_gui_data@@JJ@Z
-void gui_screen_pregame_selection_load_chosen_screen(
+// @address 0x4e12b0 ?gui_screen_pregame_selection_handle_x_button_press_on_network_mode@@YAXPAVc_gui_screen_pregame_selection@@JPAVc_gui_data@@JJ@Z
+void gui_screen_pregame_selection_handle_x_button_press_on_network_mode(
     c_gui_screen_pregame_selection *screen, long controller, c_gui_data *datasource, long element_handle, long value_name)
 {
     long value;
@@ -417,7 +417,7 @@ void c_gui_screen_pregame_selection::begin_deletion_of_selected_item(e_controlle
                         _InterlockedExchange(&this->m_async_task_success.value, 0);
                         __lwsync();
                         _InterlockedExchange(&this->m_async_task_result.value, 0);
-                        long file = content_catalogue_find_item_by_file_reference(
+                        long file = content_catalogue_content_item_try_and_get_from_file_reference(
                             &content_catalogues().catalogues[controller],
                             file_reference_create_from_path(&reference, path, false));
                         if (file != -1)
@@ -432,7 +432,7 @@ void c_gui_screen_pregame_selection::begin_deletion_of_selected_item(e_controlle
                         }
                     }
                 } else {
-                    user_interface_show_device_selection_dialog(controller, this->m_name, this->m_screen_index);
+                    user_interface_offer_opportunity_to_select_storage_device(controller, this->m_name, this->m_screen_index);
                 }
             }
         }
@@ -459,7 +459,7 @@ void c_gui_screen_pregame_selection::begin_saved_game_file_save_changes(e_contro
                             _InterlockedExchange(&this->m_async_task_success.value, 0);
                             __lwsync();
                             _InterlockedExchange(&this->m_async_task_result.value, 0);
-                            long file = content_catalogue_find_item_by_file_reference(
+                            long file = content_catalogue_content_item_try_and_get_from_file_reference(
                                 &content_catalogues().catalogues[controller],
                                 file_reference_create_from_path(&reference, path, false));
                             if (file != -1) {
@@ -479,7 +479,7 @@ void c_gui_screen_pregame_selection::begin_saved_game_file_save_changes(e_contro
                 }
             }
         } else {
-            user_interface_show_device_selection_dialog(controller, this->m_name, this->m_screen_index);
+            user_interface_offer_opportunity_to_select_storage_device(controller, this->m_name, this->m_screen_index);
         }
     }
 }
@@ -509,7 +509,7 @@ void c_gui_screen_pregame_selection::begin_selected_item_text_edit(e_controller_
         return;
     }
     if (!content_catalogue_has_storage_device(&content_catalogues().catalogues[(controller_index * 0x9d0) / 0x9d0])) {
-        user_interface_show_device_selection_dialog(controller_index, m_name, m_screen_index);
+        user_interface_offer_opportunity_to_select_storage_device(controller_index, m_name, m_screen_index);
         return;
     }
     c_static_wchar_string<1024> title;
@@ -884,8 +884,8 @@ class c_content_catalogue;
 
 // @address 0x8099a8 g_pregame_selection_file_transfer_storage
 
-// @address 0x4e13a8 gui_screen_pregame_selection_enqueue_file_transfer
-extern "C" void gui_screen_pregame_selection_enqueue_file_transfer(c_gui_screen_pregame_selection *screen,
+// @address 0x4e13a8 gui_screen_pregame_selection_handle_x_button_press_on_autosave_queue_file
+extern "C" void gui_screen_pregame_selection_handle_x_button_press_on_autosave_queue_file(c_gui_screen_pregame_selection *screen,
     e_controller_index transfer_controller, const c_gui_selected_item *item)
 {
     int copy_task_id;
@@ -910,7 +910,7 @@ extern "C" void gui_screen_pregame_selection_enqueue_file_transfer(c_gui_screen_
     if (item->get_file_path((char *)item_path, 0x100)) {
         file_reference_create_from_path(&source_file, (const char *)item_path, false);
         item->get_metadata((s_gui_selected_items_block *)item_metadata);
-        pregame_selection_pack_record((s_saved_game_item_metadata *)compact_metadata, (const s_gui_selected_items_block *)item_metadata);
+        saved_game_item_metadata_set((s_saved_game_item_metadata *)compact_metadata, (const s_gui_selected_items_block *)item_metadata);
         memset(&desc, 0, sizeof(desc));
         desc.task.state = 0;
         desc.task.controller_index = transfer_controller;
@@ -926,7 +926,7 @@ extern "C" void gui_screen_pregame_selection_enqueue_file_transfer(c_gui_screen_
         desc.task.file_size = 0;
         desc.task.completion = &screen->m_async_task_success;
         copy_task_id = async_task_add_ex(_async_priority_blocking_generic, (s_async_task *)&desc, _async_category_saved_games,
-            (e_async_completion (*)(s_async_task *))saved_game_files_copy_file_callback, &screen->m_async_task_signal, true);
+            (e_async_completion (*)(s_async_task *))autosave_queue_copy_to_content_item_callback, &screen->m_async_task_signal, true);
         screen->m_copy_to_autosave_task = copy_task_id;
         if (!((copy_task_id == -1))) {
             file_category = s_saved_game_item_metadata::get_file_type_from_saved_game_type(
@@ -1086,7 +1086,7 @@ void c_gui_screen_pregame_selection::update(unsigned long current_milliseconds)
             list->set_enabled(list_focused);
             other->set_enabled(!focus);
             this->update_map_image();
-            gui_screen_pregame_selection_update_list_ui(this);
+            gui_screen_pregame_selection_update_subitem(this);
         }
     }
     gui_screen_pregame_selection_update_async_tasks(this);
@@ -1114,8 +1114,8 @@ static __forceinline void gui_screen_pregame_selection_set_child_visible(c_gui_w
         child->set_visible(visible);
 }
 
-// @address 0x4e0508 gui_screen_pregame_selection_update_list_ui
-extern "C" void gui_screen_pregame_selection_update_list_ui(c_gui_screen_pregame_selection *screen)
+// @address 0x4e0508 gui_screen_pregame_selection_update_subitem
+extern "C" void gui_screen_pregame_selection_update_subitem(c_gui_screen_pregame_selection *screen)
 {
     c_gui_list_widget *category_list = (c_gui_list_widget *)screen->get_child_widget(_gui_list_widget, _string_id_category);
     c_gui_widget *category_item = category_list != 0 ? gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(category_list,
@@ -1253,7 +1253,7 @@ extern "C" void gui_screen_pregame_selection_update_async_tasks(c_gui_screen_pre
                     content_catalogue_trim_whitespace((unsigned short *)name);
                     if (content_catalogue_has_storage_device(catalogue)) {
                         e_controller_index controller = screen->get_any_responding_controller();
-                        if (content_catalogue_is_item_name_valid(catalogue, controller, name, screen->m_content_type)) {
+                        if (content_catalogue_verify_name_or_show_error(catalogue, controller, name, screen->m_content_type)) {
                             ustrnzcpy(screen->m_keyboard_text, name, 256);
                             screen->begin_saved_game_file_save_changes(screen->m_virtual_keyboard_task->get_controller_index(), screen->m_keyboard_text, 0);
                         }
@@ -1337,7 +1337,7 @@ bool c_gui_screen_pregame_selection::handle_controller_input_message(const c_con
                 c_gui_data *data = (category_list)->get_data();
                 long element_handle = (category_list)->get_focused_element_handle();
                 if (data && element_handle != -1)
-                    gui_screen_pregame_selection_load_chosen_screen(
+                    gui_screen_pregame_selection_handle_x_button_press_on_network_mode(
                         this, message->get_controller(), data, element_handle, ((c_gui_widget *)category_list)->m_name);
                 handled = true;
             } else if (!category_focused) {
@@ -1355,7 +1355,7 @@ bool c_gui_screen_pregame_selection::handle_controller_input_message(const c_con
                                 ? _string_id_pregame_selection_item_options_corrupt
                                 : _string_id_pregame_selection_item_options;
                             item->get_metadata(&metadata);
-                            pregame_selection_pack_record(&dialog_compact, &metadata);
+                            saved_game_item_metadata_set(&dialog_compact, &metadata);
                             m_content_type = saved_game_file_type_to_game_content_type((e_saved_game_file_type)dialog_compact.file_type);
                             e_controller_index controller = message->get_controller();
                             void *storage = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
@@ -1377,9 +1377,9 @@ bool c_gui_screen_pregame_selection::handle_controller_input_message(const c_con
                             long value = 0;
                             if (pregame_data->get_integer_value(element_handle, _string_id_item_saved, &value) && value == 0) {
                                 item->get_metadata(&metadata);
-                                pregame_selection_pack_record(&file_compact, &metadata);
+                                saved_game_item_metadata_set(&file_compact, &metadata);
                                 if (saved_game_file_type_to_game_content_type((e_saved_game_file_type)file_compact.file_type) != _game_content_type_none) {
-                                    gui_screen_pregame_selection_enqueue_file_transfer(this, message->get_controller(), item);
+                                    gui_screen_pregame_selection_handle_x_button_press_on_autosave_queue_file(this, message->get_controller(), item);
                                     handled = true;
                                 }
                             }

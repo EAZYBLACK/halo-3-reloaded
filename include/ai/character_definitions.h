@@ -265,7 +265,7 @@ character_weapon_properties *actor_weapon_properties_get(long actor_index);
 
 struct s_character_charge_entry;
 
-extern "C" s_character_charge_entry *character_definition_charge_entry_get(long player_index);
+extern "C" s_character_charge_entry *actor_charge_difficulty_limits_get(long player_index);
 
 typedef char character_vehicle_style_offset[(offsetof(character_vehicle_properties, style) == 0x10) ? 1 : -1];
 

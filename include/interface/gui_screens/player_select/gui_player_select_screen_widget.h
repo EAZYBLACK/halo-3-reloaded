@@ -221,8 +221,8 @@ public:
 typedef char player_select_primary_skulls_datasource_size[(sizeof(void *) != 4 || sizeof(c_player_select_primary_skulls_datasource) == 0x130) ? 1 : -1];
 typedef char player_select_secondary_skulls_datasource_size[(sizeof(void *) != 4 || sizeof(c_player_select_secondary_skulls_datasource) == 0x120) ? 1 : -1];
 
-extern "C" void player_select_actions_datasource_rebuild(c_player_select_actions_datasource *datasource);
-extern "C" void player_select_actions_datasource_set_target(c_player_select_actions_datasource *datasource, const s_player_identifier *identifier,
+extern "C" void player_select_actions_datasource_update_actions(c_player_select_actions_datasource *datasource);
+extern "C" void player_select_actions_datasource_set_player(c_player_select_actions_datasource *datasource, const s_player_identifier *identifier,
     const s_player_configuration *configuration);
 extern "C" const long k_medal_description_string_ids[58];
 
@@ -238,7 +238,7 @@ extern "C" const long k_medal_name_string_ids[58];
 
 class c_gui_player_select_screen_widget;
 struct s_emblem_info;
-extern "C" void player_select_update_statistics_display(c_gui_player_select_screen_widget *screen);
+extern "C" void gui_player_select_screen_widget_setup_player(c_gui_player_select_screen_widget *screen);
 
 class c_gui_player_select_screen_widget : public c_gui_screen_widget
 {
@@ -252,9 +252,9 @@ public:
         c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
     virtual bool handle_dialog_result(const c_dialog_result_message *message);
-    virtual bool get_emblem_info_for_widget(c_gui_widget *widget, s_emblem_info *emblem_info);
+    virtual bool try_and_get_render_data_emblem_info(c_gui_widget *widget, s_emblem_info *emblem_info);
 
-    friend void ::player_select_update_statistics_display(c_gui_player_select_screen_widget *screen);
+    friend void ::gui_player_select_screen_widget_setup_player(c_gui_player_select_screen_widget *screen);
 
 private:
     bool update_player_information(short player_index);

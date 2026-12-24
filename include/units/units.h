@@ -105,12 +105,12 @@ bool unit_fix_position(long unit_index, long p1, real_point3d const *point, real
     float minimum_search_radius, float maximum_search_radius, bool search_everywhere);
 void unit_cause_player_melee_attack(long unit_index, long animation, short mode, float scale);
 void unit_cause_ai_melee_attack(long unit_index, short melee_type);
-extern "C" long unit_get_melee_target(long unit_index);
+extern "C" long unit_get_aim_assist_dash_target(long unit_index);
 extern "C" void unit_active_camouflage_enable(long unit_index, float transition_time, bool hold);
 extern "C" bool unit_is_player_controlled(long unit_index);
 extern "C" int unit_calculate_is_in_illegal_position(int unit_index);
 extern "C" void unit_cause_random_idle_action(long unit_index);
-extern "C" void unit_detach_and_reset_motor_program(long unit_index);
+extern "C" void unit_force_detach_from_parent_object(long unit_index);
 extern "C" void unit_force_drop_weapon(long unit_index, long weapon_index, bool unknown, long zero);
 extern "C" void unit_create_reflexive_damage(long unit_index, long damage_index, float scale);
 
@@ -130,7 +130,7 @@ void unit_delete_all_weapons_internal(long unit_index);
 extern "C" void unit_dialogue_set_variant(long object_index, unsigned char alternate);
 extern "C" float unit_get_open_amount(long object_index);
 void unit_running_blind(long unit_index, real_vector3d *run_vector);
-void unit_arbiter_active_camouflage_play_sound(long unit_index, short sound);
+void play_unit_sound(long unit_index, short sound);
 void unit_seat_acceleration_update(long index);
 bool unit_update_weapons(long unit_index);
 bool unit_update_aiming(long unit_index);
@@ -175,7 +175,7 @@ void unit_show_weapon_from_inventory(long weapon_index, long unit_index, e_unit_
 class c_global_material_type;
 c_global_material_type unit_override_damage_info_material_type(long unit_index, c_global_material_type material);
 
-extern "C" void unit_update_melee_action_state(long unit_index);
+extern "C" void unit_set_melee_attack_resolved(long unit_index);
 extern "C" void unit_set_player_melee_remaining(long unit_index, long remaining);
 
 void unit_delete(long unit_index);

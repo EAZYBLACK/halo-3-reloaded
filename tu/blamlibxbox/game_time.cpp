@@ -323,7 +323,7 @@ extern "C" void game_time_set_paused(bool set, long reason)
         globals->flags = (1 << reason) | globals->flags;
     else
         globals->flags = globals->flags & ~(1 << reason);
-    game_time_update_pause_state();
+    game_time_update_paused_flags();
     cinematic_set_paused(game_time_get_paused());
     if (game_time_get_paused()) {
         if (g_sound_manager_globals->paused != 1)
@@ -333,8 +333,8 @@ extern "C" void game_time_set_paused(bool set, long reason)
     }
 }
 
-// @address 0x1e6fa0 game_time_update_pause_state
-extern "C" void game_time_update_pause_state(void)
+// @address 0x1e6fa0 game_time_update_paused_flags
+extern "C" void game_time_update_paused_flags(void)
 {
     game_time_globals_definition *globals = game_time_globals;
     if (!globals->initialized || (globals->flags & 1))
@@ -481,7 +481,7 @@ bool game_time_update(float world_seconds_elapsed, float *game_seconds_elapsed_o
     float game_ticks_leftover = 0.0f;
     bool clamped = false;
 
-    game_time_update_pause_state();
+    game_time_update_paused_flags();
     if (game_is_playback())
         game_time_globals->speed = g_saved_film_timer_globals.playback_speed;
 

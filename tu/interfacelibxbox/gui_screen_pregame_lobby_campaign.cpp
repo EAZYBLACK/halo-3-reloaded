@@ -57,7 +57,7 @@ struct s_data_array;
 // @address 0x4dca50 ?initialize@c_gui_screen_pregame_lobby_campaign@@UAAXXZ
 // @address 0x4dd5d8 parse_xml_lobby_campaign_map_name
 // @address 0x4dd680 parse_xml_lobby_campaign_difficulty
-// @address 0x4dd710 parse_xml_lobby_campaign_insertion_point
+// @address 0x4dd710 parse_xml_lobby_campaign_insertion
 // @address 0x4dcf28 ?handle_list_item_chosen@c_gui_screen_pregame_lobby_campaign@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 
 long c_gui_screen_pregame_lobby_campaign::get_start_status_text(bool is_leader)
@@ -98,11 +98,11 @@ void c_gui_screen_pregame_lobby_campaign::initialize()
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<lobby-campaign-difficulty", this, parse_xml_lobby_campaign_difficulty));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
-        L"<lobby-campaign-insertion", this, parse_xml_lobby_campaign_insertion_point));
+        L"<lobby-campaign-insertion", this, parse_xml_lobby_campaign_insertion));
 }
 
-// @address 0x4dd330 ?update_start_widget@c_gui_screen_pregame_lobby_campaign@@UAAXXZ
-// TU2 (12070): new override of the new c_gui_screen_pregame_lobby::update_start_widget virtual. Same as the
+// @address 0x4dd330 ?update_status@c_gui_screen_pregame_lobby_campaign@@UAAXXZ
+// TU2 (12070): new override of the new c_gui_screen_pregame_lobby::update_status virtual. Same as the
 // base, except when the campaign can't start only because of players running HALO 3: MYTHIC (the alternate
 // title): then the status line shows a hard-coded, per-language message instead of the usual string id.
 static const wchar_t *gui_screen_pregame_lobby_campaign_mythic_players_text()
@@ -131,7 +131,7 @@ static const wchar_t *gui_screen_pregame_lobby_campaign_mythic_players_text()
     }
 }
 
-void c_gui_screen_pregame_lobby_campaign::update_start_widget()
+void c_gui_screen_pregame_lobby_campaign::update_status()
 {
     // start status labels (string ids) the Mythic message can replace
     const long k_start_label_players_missing = 0x50006;
@@ -191,7 +191,7 @@ bool parse_xml_lobby_campaign_map_name(void *context, wchar_t *output, long capa
     levels_map_datum level;
 
     if (network_life_cycle_session_get_map(&campaign_id, &map_id) &&
-        levels_try_and_get_datum(g_level_globals.map_levels, map_id, (s_datum *)&level))
+        levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, (s_datum *)&level))
     {
         string.set(level.name);
     }
@@ -216,7 +216,7 @@ bool parse_xml_lobby_campaign_difficulty(void *context, wchar_t *output, long ca
     return true;
 }
 
-bool parse_xml_lobby_campaign_insertion_point(void *context, wchar_t *output, long capacity)
+bool parse_xml_lobby_campaign_insertion(void *context, wchar_t *output, long capacity)
 {
     e_map_id map_id;
     e_campaign_id campaign_id;
@@ -226,7 +226,7 @@ bool parse_xml_lobby_campaign_insertion_point(void *context, wchar_t *output, lo
     if (network_life_cycle_session_get_map(&campaign_id, &map_id))
     {
         short index = (short)network_life_cycle_session_get_campaign_insertion_point();
-        if (levels_try_and_get_insertion(map_id, &list) && index >= 0 && index < list.insertion_count)
+        if (levels_try_and_get_campaign_insertion(map_id, &list) && index >= 0 && index < list.insertion_count)
         {
             ustrnzcpy(output, list.insertion_point_names[index], capacity);
             result = true;

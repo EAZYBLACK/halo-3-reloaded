@@ -7,7 +7,7 @@
 
 class c_network_message_queue;
 
-extern "C" void network_message_queue_send_connect_establish(c_network_message_queue *queue, long a, long b, const void *args);
+extern "C" void network_message_queue_send_message_in_first_fragment(c_network_message_queue *queue, long a, long b, const void *args);
 
 // The message buffers network_message_queue.cpp owns: one 64 KB payload with its checksum each.
 struct s_network_message_queue_buffer

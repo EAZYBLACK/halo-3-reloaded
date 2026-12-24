@@ -6,7 +6,7 @@
 // Inherited inline targets used by this unit's start-menu vtable.
 // @address 0x1d10f0 ?get_gui_location@c_gui_screen_widget@@UBA?AW4e_gui_location@@XZ
 // @address 0x233de8 ?update_render@c_gui_screen_widget@@UAAXXZ
-// @address 0x1c3400 ?get_emblem_info_for_widget@c_gui_screen_widget@@UAA_NPAVc_gui_widget@@PAUs_emblem_info@@@Z
+// @address 0x1c3400 ?try_and_get_render_data_emblem_info@c_gui_screen_widget@@UAA_NPAVc_gui_widget@@PAUs_emblem_info@@@Z
 #include "game/extended_player_colors.h"
 #include "game/game_simulation_predicates.h"
 #include "saved_games/saved_film_timing.h"

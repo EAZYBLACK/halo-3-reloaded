@@ -494,7 +494,7 @@ void swarm_spawners_update()
         if ((spawner->flags & 1) && spawner->lifetime_ticks > 0) {
             spawner->ticks_until_next_creation--;
             if (spawner->ticks_until_next_creation <= 0) {
-                swarm_spawner_spawn_creature(spawner_index);
+                swarm_spawner_new_creature(spawner_index);
                 float delay = _real_random_range(tls_random_seed(), spawner->time_between_min, spawner->time_between_max);
                 spawner->ticks_until_next_creation = (short)game_seconds_to_ticks_round(delay);
             }
@@ -652,9 +652,9 @@ void swarm_handle_creature_death(long creature_index, long damage_owner, short d
     }
 }
 
-// @address 0x541058 swarm_can_attach_to_unit
+// @address 0x541058 ai_allow_attachment
 // match: 0x541058: pointer __restrict qualifier prevents alias reload
-extern "C" bool swarm_can_attach_to_unit(long unit_index, bool *__restrict infectable)
+extern "C" bool ai_allow_attachment(long unit_index, bool *__restrict infectable)
 {
     bool result = true;
     if (infectable) {
@@ -1063,8 +1063,8 @@ long swarm_place(long character_index, actor_starting_location_definition *start
     return swarm_index;
 }
 
-// @address 0x541dc8 swarm_spawner_spawn_creature
-void swarm_spawner_spawn_creature(short spawner_index)
+// @address 0x541dc8 swarm_spawner_new_creature
+void swarm_spawner_new_creature(short spawner_index)
 {
     s_swarm_spawner *spawner = &g_swarm_spawners[spawner_index];
     if (spawner->swarm_index == -1) {
@@ -1268,7 +1268,7 @@ bool ai_swarm_creature_handle_attach(long creature_index, long unit_index)
     creature_datum *creature = (creature_datum *)object_get(creature_index);
     bool infectable = false;
     bool result = false;
-    if (swarm_can_attach_to_unit(unit_index, &infectable) && infectable) {
+    if (ai_allow_attachment(unit_index, &infectable) && infectable) {
         action_request attach;
         memset(&attach, 0, sizeof(attach));
         attach.action = _action_get_infected;

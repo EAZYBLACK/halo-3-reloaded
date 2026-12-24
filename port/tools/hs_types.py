@@ -47,7 +47,7 @@ def types(header):
 
 def registrations(text, values):
     """Expand the scalar assignments and the four ranges in the initializer."""
-    start = text.index('extern "C" void hs_initialize_type_conversion_table()\n{')
+    start = text.index('extern "C" void hs_typecasting_table_initialize()\n{')
     end = text.index("\n}", start)
     lines = text[start:end].splitlines()
     if lines[2].strip() != "long type;":

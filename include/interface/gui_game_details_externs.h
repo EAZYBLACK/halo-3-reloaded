@@ -8,7 +8,7 @@ struct s_data_array;
 struct levels_map_datum;
 
 extern "C" unsigned char user_interface_get_timespan_string(long timespan, long format, long relative, c_static_wchar_string<1024> *string);
-extern "C" bool levels_try_and_get_datum(s_data_array *data, int unique_id, levels_map_datum *result);
+extern "C" bool levels_try_and_get_by_map_id(s_data_array *data, int unique_id, levels_map_datum *result);
 extern "C" long network_squad_session_get_countdown_delayed_culprit(void);
 
 

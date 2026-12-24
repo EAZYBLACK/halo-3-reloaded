@@ -886,8 +886,8 @@ void *ai_scratch_allocate(unsigned int size)
 // @address 0x36a178 ?vehicle_set_auto_turret@@YAXJJMMMJ@Z
 namespace {
 }
-// @address 0x513ac0 ai_unit_setup_auto_turret
-extern "C" void ai_unit_setup_auto_turret(long object_index, long owner_index)
+// @address 0x513ac0 ai_handle_equipment_release
+extern "C" void ai_handle_equipment_release(long object_index, long owner_index)
 {
     s_object_header *header = datum_get<s_object_header>(object_header_data, object_index);
     if ((1 << header->object_type) & 2) {
@@ -1345,7 +1345,7 @@ void ai_handle_allegiance_status_changed(e_game_team team_a, e_game_team team_b,
 {
     if (ai_globals->gate) {
         if (update)
-            game_allegiance_update_allied_teams(team_a, team_b, broken, permanently);
+            game_allegiance_propogate_broken(team_a, team_b, broken, permanently);
         clump_actor_cursor iterator;
         clump_datum *clump;
         u_ai11_clump_iterator_new(&iterator);
@@ -2158,8 +2158,8 @@ short ai_test_line_of_sight(const real_point3d *start, s_cluster_reference start
  if (transparent_hit) *transparent_hit=passed_transparent;
  return result;
 }
-// @address 0x512878 ai_test_short_line_of_sight
-extern "C" bool ai_test_short_line_of_sight(long actor_index, long ignore_object_index, const real_point3d *start, const real_point3d *end)
+// @address 0x512878 ai_test_line_of_fire_geometry
+extern "C" bool ai_test_line_of_fire_geometry(long actor_index, long ignore_object_index, const real_point3d *start, const real_point3d *end)
 {
     bool result = false;
     real_vector3d direction;

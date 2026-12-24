@@ -26,7 +26,7 @@ void user_interface_controller_get_player_configuration(e_controller_index contr
 
 extern "C" void user_interface_controller_clear_signin_cache(void);
 void event_manager_update(unsigned long milliseconds);
-extern "C" long user_interface_controller_get_campaign_progress(c_player_profile_interface *configuration_profile);
+extern "C" long calculate_campaign_completion(c_player_profile_interface *configuration_profile);
 
 e_controller_index user_interface_controller_get_first_xbox_live_signed_in_non_guest(void);
 

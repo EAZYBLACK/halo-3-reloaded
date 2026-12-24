@@ -4,7 +4,7 @@
 // Functions defined in tu/blamlibxbox/loading.cpp that other units call.
 
 extern "C" void loading_get_campaign_map(int *campaign_id, int *map_id);
-extern "C" long loading_load_map_with_progress(short progress,const char *path,long type);
+extern "C" long main_load_map_with_insertion_point(short progress,const char *path,long type);
 extern "C" long loading_get_map_load_state(short map_index, const char *path);
 extern "C" char *get_next_scenario_path(char *path,long path_size);
 extern "C" void loading_update_progress(unsigned int units);

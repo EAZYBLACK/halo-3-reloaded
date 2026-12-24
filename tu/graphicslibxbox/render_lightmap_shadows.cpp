@@ -345,9 +345,9 @@ static __forceinline void render_lightmap_shadows_multiply_colors(const real_rgb
     result->blue = a->blue * b->blue;
 }
 
-// @address 0x18edd8 render_lightmap_shadows_compute_scattering
+// @address 0x18edd8 atmosphere_fog_interface_compute_scattering
 // match: 0x18edd8: pointer __restrict qualifier prevents alias reload
-extern "C" void render_lightmap_shadows_compute_scattering(const s_weighted_atmosphere_parameters *__restrict parameters,
+extern "C" void atmosphere_fog_interface_compute_scattering(const s_weighted_atmosphere_parameters *__restrict parameters,
     const real_point3d *point, const real_point3d *eye, float distance_bias, real_linear_rgb_color *transmittance,
     real_linear_rgb_color *inscattering)
 {
@@ -779,9 +779,9 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
         float radius = sqrtf(magnitude_squared3d(&view->m_projection_bounds.half_extents));
         float distance = render_lightmap_shadows_distance3d(&center, &player_projection->view_to_world.position);
         real_linear_rgb_color transmittance, near_inscattering, far_inscattering;
-        render_lightmap_shadows_compute_scattering(&c_atmosphere_fog_interface::m_default_parameters, &player_projection->view_to_world.position, &center,
+        atmosphere_fog_interface_compute_scattering(&c_atmosphere_fog_interface::m_default_parameters, &player_projection->view_to_world.position, &center,
             -radius, &transmittance, &near_inscattering);
-        render_lightmap_shadows_compute_scattering(&c_atmosphere_fog_interface::m_default_parameters, &player_projection->view_to_world.position, &center,
+        atmosphere_fog_interface_compute_scattering(&c_atmosphere_fog_interface::m_default_parameters, &player_projection->view_to_world.position, &center,
             radius, &transmittance, &far_inscattering);
         real_vector4d fog_constants[2];
         float near_distance = distance - radius;
@@ -1087,9 +1087,9 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
         float radius = sqrtf(magnitude_squared3d(&m_projection_bounds.half_extents));
         float distance = sqrtf(distance_squared3d(&center, eye));
         real_linear_rgb_color transmittance, near_inscattering, far_inscattering;
-        render_lightmap_shadows_compute_scattering(&c_atmosphere_fog_interface::m_default_parameters,
+        atmosphere_fog_interface_compute_scattering(&c_atmosphere_fog_interface::m_default_parameters,
             eye, &center, -radius, &transmittance, &near_inscattering);
-        render_lightmap_shadows_compute_scattering(&c_atmosphere_fog_interface::m_default_parameters,
+        atmosphere_fog_interface_compute_scattering(&c_atmosphere_fog_interface::m_default_parameters,
             eye, &center, radius, &transmittance, &far_inscattering);
         float near_distance = MAX(distance - radius, 0.0f);
         real_linear_rgb_color inscattering_difference;

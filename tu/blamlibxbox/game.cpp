@@ -712,7 +712,7 @@ const s_game_system g_game_systems[92] =
     { scenario_soft_ceilings_initialize, scenario_soft_ceilings_dispose, scenario_soft_ceilings_initialize_for_new_map,
         scenario_soft_ceilings_dispose_from_old_map },
     { campaign_metagame_initialize, campaign_metagame_dispose, campaign_metagame_initialize_for_new_map, campaign_metagame_dispose_from_old_map },
-    { file_initialize_save_directory, game_system_empty_proc, saved_game_cleanup_storage, game_system_empty_proc },
+    { file_initialize_save_directory, game_system_empty_proc, delete_incomplete_files, game_system_empty_proc },
     { saved_game_files_initialize, saved_game_files_dispose, saved_game_files_reset, main_reset_saved_film_state },
     { c_rasterizer::initialize, rasterizer_main_dispose_shared_shaders, c_rasterizer::initialize_for_new_map, c_rasterizer::dispose_from_old_map,
         NULL, c_rasterizer::initialize_for_new_structure_bsp, c_rasterizer::dispose_from_old_structure_bsp },
@@ -733,7 +733,7 @@ const s_game_system g_game_systems[92] =
     { restricted_region_reserve_region2_storage, game_system_empty_proc, render_view_reset_camera_fx, game_system_empty_proc },
     { c_decal_system::initialize, c_decal::dispose_from_game, c_decal_system::initialize_for_new_map, c_decal_system::dispose_from_old_map,
         game_system_empty_proc, c_decal_system::initialize_for_new_structure_bsp, c_decal_system::dispose_from_old_structure_bsp,
-        c_decal_system::change_pvs, NULL, decal_system_remove_invalid_definitions, game_system_empty_proc, game_system_empty_proc },
+        c_decal_system::change_pvs, NULL, decal_system_prepare_for_non_bsp_zone_set_switch, game_system_empty_proc, game_system_empty_proc },
     { effects_initialize, effects_dispose, effects_initialize_for_new_map, effects_dispose_from_old_map, game_system_empty_proc,
         effects_initialize_for_new_structure_bsp, effects_process_pending_effects, NULL, NULL, effects_delete_unused_for_new_map,
         game_system_empty_proc, game_system_empty_proc },
@@ -1191,7 +1191,7 @@ extern "C" void game_options_encode(c_bitstream *packet, const game_options *opt
     packet->write_integer("map-id", options->map_id, 32);
     packet->write_string("scenario-path", options->scenario_path, 260);
     packet->write_integer("initial-zone-set", options->initial_zone_set_index, 6);
-    game_options_encode_campaign_armaments(packet, &options->campaign_armaments);
+    game_campaign_armaments_encode(packet, &options->campaign_armaments);
     packet->write_bool("load-level-only", options->load_level_only);
     packet->write_integer("dump-machine-index", options->dump_machine_index + 1, 5);
     packet->write_bool("dump-object-log", options->dump_object_log);
@@ -1218,8 +1218,8 @@ extern "C" void game_options_encode(c_bitstream *packet, const game_options *opt
     packet->write_raw_data("players", options->players, 37888);
 }
 
-// @address 0x1c8458 game_options_encode_campaign_armaments
-extern "C" void game_options_encode_campaign_armaments(c_bitstream *packet, const s_campaign_armaments *armaments)
+// @address 0x1c8458 game_campaign_armaments_encode
+extern "C" void game_campaign_armaments_encode(c_bitstream *packet, const s_campaign_armaments *armaments)
 {
     bool data_present = false;
     for (unsigned long index = 0; index < 4; index++)
@@ -1235,8 +1235,8 @@ extern "C" void game_options_encode_campaign_armaments(c_bitstream *packet, cons
         packet->write_raw_data("data", armaments, 960);
 }
 
-// @address 0x1c84d8 game_options_decode_campaign_armaments
-bool game_options_decode_campaign_armaments(c_bitstream *packet, s_campaign_armaments *armaments)
+// @address 0x1c84d8 game_campaign_armaments_decode
+bool game_campaign_armaments_decode(c_bitstream *packet, s_campaign_armaments *armaments)
 {
     if (packet->read_bool("data-present"))
         packet->read_raw_data("data", armaments, 960);
@@ -1485,7 +1485,7 @@ void game_mark_map_completed_at_difficulty(short campaign_difficulty)
     if (game_is_playback())
         return;
 
-    int map = levels_get_campaign_map_index(globals->options.campaign_id, globals->options.map_id);
+    int map = levels_get_campaign_level_index(globals->options.campaign_id, globals->options.map_id);
     if ((unsigned int)map > 31)
         return;
 
@@ -1660,8 +1660,8 @@ static __forceinline void *game_pvs_csmemcpy(c_static_flags_no_init<256> *destin
     return memcpy(destination, source, size);
 }
 
-// @address 0x1c94a8 game_pvs_update
-extern "C" void game_pvs_update()
+// @address 0x1c94a8 game_update_pvs
+extern "C" void game_update_pvs()
 {
     s_game_cluster_bit_vectors old_activation = *(const s_game_cluster_bit_vectors *)game_globals->cluster_activation;
     s_game_cluster_bit_vectors old_pvs = *(const s_game_cluster_bit_vectors *)game_globals->cluster_pvs;
@@ -1985,8 +1985,8 @@ void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_c
     restricted_region_free_member(3, value);
 }
 
-// @address 0x1f1ad0 game_saved_film_start_timer
-extern "C" void game_saved_film_start_timer(void)
+// @address 0x1f1ad0 saved_film_manager_request_end_film
+extern "C" void saved_film_manager_request_end_film(void)
 {
     bool saved_film_in_progress = false;
     game_globals_storage *globals = game_globals;
@@ -2046,8 +2046,8 @@ static __forceinline void game_won_unlock_map(c_player_profile_interface *profil
 }
 
 // 0x1b8d38
-// @address 0x1c8c98 game_record_campaign_completion
-extern "C" void game_record_campaign_completion(void)
+// @address 0x1c8c98 game_award_level_complete_achievements
+extern "C" void game_award_level_complete_achievements(void)
 {
     if (!game_won_in_progress() || game_is_playback())
         return;
@@ -2056,7 +2056,7 @@ extern "C" void game_record_campaign_completion(void)
     if (options->game_mode != 1 || options->map_id == -1)
         return;
 
-    long map_index = levels_get_campaign_map_index(options->campaign_id, options->map_id);
+    long map_index = levels_get_campaign_level_index(options->campaign_id, options->map_id);
     e_campaign_game_mode campaign_game_mode = game_is_cooperative() ? _campaign_game_mode_cooperative : _campaign_game_mode_solo;
     long difficulty = options->campaign_difficulty;
     __int64 time = _time64(0);
@@ -2082,7 +2082,7 @@ extern "C" void game_record_campaign_completion(void)
                     _achievement_campaign_complete_heroic,
                     _achievement_campaign_complete_legendary
                 };
-                long highest = campaign_metagame_get_highest_completed_difficulty(controller_index);
+                long highest = campaign_metagame_get_highest_completed_campaign_difficulty_index(controller_index);
                 for (long i = 0; i < 4; i++)
                 {
                     if (achievements[i] != _achievement_none && highest >= i)
@@ -2160,9 +2160,9 @@ void game_won(void)
         long game_mode = game_globals->options.game_mode;
         if (game_mode == 1)
         {
-            game_record_campaign_completion();
+            game_award_level_complete_achievements();
             if (campaign_metagame_is_enabled())
-                campaign_metagame_handle_game_won();
+                metagame_postgame_start();
             if (!game_is_playback())
                 game_lsp_submit_campaign_result(&game_globals->options, game_won_metagame_globals_get(), game_won_slot_globals_get());
             main_game_globals.map_advance_pending = true;
@@ -2297,7 +2297,7 @@ void game_tick()
             g_render_postprocess_color_tweaking = *g_screenshot_hue_saturation;
             hs_runtime_update();
             *g_screenshot_hue_saturation = g_render_postprocess_color_tweaking;
-            game_pvs_update();
+            game_update_pvs();
             game_time_update_water_ripples();
 #if !defined(_XBOX) || defined(__clang__)
             simulation_netstats_phase(_net_objects);
@@ -2391,7 +2391,7 @@ extern "C" unsigned long game_options_decode(c_bitstream *packet, game_options *
     packet->read_string("scenario-path", options->scenario_path, 260);
     options->initial_zone_set_index = (short)packet->read_integer("initial-zone-set", 6);
     bool success = true;
-    success = success && game_options_decode_campaign_armaments(packet, &options->campaign_armaments);
+    success = success && game_campaign_armaments_decode(packet, &options->campaign_armaments);
     options->load_level_only = packet->read_bool("load-level-only");
     options->dump_machine_index = (signed char)(packet->read_integer("dump-machine-index", 5) - 1);
     options->dump_object_log = packet->read_bool("dump-object-log");

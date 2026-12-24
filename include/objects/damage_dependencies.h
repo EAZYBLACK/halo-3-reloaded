@@ -11,7 +11,7 @@ enum e_achievement;
 // parameter types or arity; preserve these views until callers and owners can
 // be reconciled together, including the floating-point metagame argument.
 extern "C" {
-void map_variant_get_object_transform(c_map_variant *, long, real_point3d *, real_vector3d *, real_vector3d *);
+void map_variant_get_variant_object_spawn_location(c_map_variant *, long, real_point3d *, real_vector3d *, real_vector3d *);
 void actor_spawn_death_character(long object_index, long swarm_index, long character_index, unsigned short initial_state,
     bool movement_mode, real_point3d *origin);
 void game_grant_achievement_to_player(int player_index, e_achievement achievement);

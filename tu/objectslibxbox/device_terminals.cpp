@@ -267,8 +267,8 @@ static __forceinline bool device_terminals_controller_flag_test(const c_controll
 }
 
 
-// @address 0x37c180 terminal_mark_completed
-extern "C" void terminal_mark_completed(long terminal_index)
+// @address 0x37c180 terminal_mark_as_read
+extern "C" void terminal_mark_as_read(long terminal_index)
 {
     s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
     s_terminal_definition *definition = TAG_GET('term', s_terminal_definition, terminal->definition_index);
@@ -386,8 +386,8 @@ static __forceinline float device_terminals_distance_limit()
     return k_terminal_player_distance_squared;
 }
 
-// @address 0x37bb48 terminal_can_activate
-extern "C" bool terminal_can_activate(long terminal_index, const real_point3d *position)
+// @address 0x37bb48 device_terminal_allow_interaction
+extern "C" bool device_terminal_allow_interaction(long terminal_index, const real_point3d *position)
 {
     s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
     bool result = false;
@@ -760,7 +760,7 @@ bool terminal_update(long terminal_index)
                         terminal_seek_to_zero(terminal_index, device_terminals_exit_seek_seconds);
                     else
                     {
-                        terminal_mark_completed(terminal_index);
+                        terminal_mark_as_read(terminal_index);
                         new_screen_state = 5;
                     }
                 }

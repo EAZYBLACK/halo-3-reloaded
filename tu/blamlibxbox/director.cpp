@@ -1233,7 +1233,7 @@ extern "C" void director_draw_fade_and_camera_debug(void)
         euler_angles2d_from_vector3d(&angles, &debug_camera->forward);
         if (angles.yaw < 0.0f)
             angles.yaw = director_camera_debug_add_revolution(angles.yaw);
-        const char *mode_label = player_control_is_old_controls_active() ? "pan-cam" : "normal";
+        const char *mode_label = player_control_get_machinima_camera_use_old_controls() ? "pan-cam" : "normal";
         char text[256];
         csnzprintf(text, 256, director_camera_debug_format,
             debug_camera->position.x, debug_camera->position.y, debug_camera->position.z,

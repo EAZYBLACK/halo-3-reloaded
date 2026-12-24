@@ -7,7 +7,7 @@
 #include <string.h>
 // @address 0x30c6b8 ?get_display_name@s_content_item@@QBAPA_WPA_WJ@Z
 // @address 0x30cda8 content_item_get_string_length
-// @address 0x30ca58 content_item_try_and_get_metadata
+// @address 0x30ca58 content_item_get_saved_game_metadata
 // @address 0x30c128 content_item_delete_container
 // @address 0x30c0b0 ?create_from_enumeration@s_content_item@@IAAXW4e_game_content_type@@PAVc_content_catalogue@@PBU_XCONTENT_DATA@@@Z
 // @address 0x30c298 ?flush@s_content_item@@IAA_N_N@Z
@@ -114,7 +114,7 @@ extern "C" bool content_item_create(s_content_item *item, e_game_content_type ga
     const wchar_t *name, const wchar_t *display_name, long flags, long maximum_size, bool synchronous)
 {
     bool result = false;
-    if (content_catalogue_get_remaining_slots(catalogue, game_content_type, 1) > 0) {
+    if (content_catalogue_get_free_slots_for_content(catalogue, game_content_type, 1) > 0) {
         _XCONTENT_DATA content_data;
         content_data.DeviceID = content_item_storage_device_id(catalogue->get_controller_index());
         content_data.dwContentType = 1;
@@ -325,7 +325,7 @@ extern "C" void content_item_delete_container(s_content_item *content_item, bool
     }
 }
 
-extern "C" bool content_item_try_and_get_metadata(const s_content_item *content_item, s_saved_game_item_metadata_packed *metadata)
+extern "C" bool content_item_get_saved_game_metadata(const s_content_item *content_item, s_saved_game_item_metadata_packed *metadata)
 {
     bool metadata_valid = content_item->is_valid() && content_item->flags.test_bit(4) && saved_game_metadata_is_valid(&content_item->metadata);
     if (metadata_valid) {
@@ -420,8 +420,8 @@ static __forceinline long content_item_name_index_of(const c_static_wchar_string
     return index;
 }
 
-// @address 0x30cb38 content_item_load_metadata
-extern "C" bool content_item_load_metadata(s_content_item *content_item)
+// @address 0x30cb38 content_item_retrieve_saved_game_metadata_internal
+extern "C" bool content_item_retrieve_saved_game_metadata_internal(s_content_item *content_item)
 {
     bool success = false;
     e_game_content_type content_type = content_item->get_game_content_type();

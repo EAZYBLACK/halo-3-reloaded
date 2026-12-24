@@ -133,8 +133,8 @@ extern "C" void sound_class_set_gain_by_index(long sound_class_index, real_decib
         datum->gain_db[channel_index] = datum->desired_gain_db[channel_index];
 }
 
-// @address 0x20b7c8 sound_class_update_ducking_gain
-extern "C" void sound_class_update_ducking_gain(short sound_class_index)
+// @address 0x20b7c8 sound_class_update_ui_gain_suppression
+extern "C" void sound_class_update_ui_gain_suppression(short sound_class_index)
 {
     if (!sound_class_is_valid(sound_class_index))
         return;

@@ -277,7 +277,7 @@ extern "C" bool multiplayer_game_hopper_set_active_hopper_and_request_game_set(u
 
 static __forceinline bool multiplayer_game_hopper_level_exists(long map_id, s_datum *level)
 {
-  return levels_try_and_get_datum(g_level_globals.multiplayer_levels, map_id, level);
+  return levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, level);
 }
 static __forceinline bool multiplayer_game_hopper_game_entry_excluded(const s_hopper_game_entry *entry,
     const s_game_hopper_picked_game_collection *collection, long picked_count, long map_mask, bool allow_duplicate_map,
@@ -320,8 +320,8 @@ static __forceinline bool multiplayer_game_hopper_game_entry_excluded(const s_ho
   return excluded;
 }
 
-// @address 0x2b8380 multiplayer_game_hopper_pick_random_game_entry
-extern "C" s_hopper_game_entry *multiplayer_game_hopper_pick_random_game_entry(s_game_hopper_picked_game_collection *collection,
+// @address 0x2b8380 multiplayer_game_hoppers_pick_one_entry
+extern "C" s_hopper_game_entry *multiplayer_game_hoppers_pick_one_entry(s_game_hopper_picked_game_collection *collection,
     long picked_count, long player_count, s_hopper_game_set *game_set, long map_mask, bool picked, bool allow_duplicate_map,
     bool allow_duplicate_variant, bool allow_duplicate_both)
 {
@@ -392,7 +392,7 @@ bool multiplayer_game_hoppers_pick_random_game_collection(long player_count, lon
   } else {
     for (long i = 0; i < game_set->count; ++i) {
       s_datum datum;
-      levels_try_and_get_datum(g_level_globals.multiplayer_levels, game_set->entries[i].map_id, (s_datum *)&datum);
+      levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, game_set->entries[i].map_id, (s_datum *)&datum);
     }
     long pick_index = 0;
     s_hopper_pick_filters filters[4];
@@ -411,7 +411,7 @@ bool multiplayer_game_hoppers_pick_random_game_collection(long player_count, lon
     for (; pick_index < 4; ++pick_index) {
       s_hopper_game_entry *entry = 0;
       for (unsigned int attempt = 0; attempt < 4; ++attempt) {
-        entry = multiplayer_game_hopper_pick_random_game_entry(collection, pick_index, player_count, game_set, mode, picked,
+        entry = multiplayer_game_hoppers_pick_one_entry(collection, pick_index, player_count, game_set, mode, picked,
                              filters[attempt].first, filters[attempt].second, filters[attempt].third);
         if (entry)
           break;
@@ -535,8 +535,8 @@ long multiplayer_game_hopper_compute_skill_match_delta(long index)
 // network_leaderboard_build_user_stats) ranked against the second rank tables, capped by the global highest skill.
 // Called by main_update_signin_cache_entry, gui_screen_in_progress_update_player_display and the player select
 // and start menu statistics displays.
-// @address 0x2b8cb8 multiplayer_game_hopper_get_player_experience_ranks
-extern "C" void multiplayer_game_hopper_get_player_experience_ranks(const s_player_configuration *player,
+// @address 0x2b8cb8 multiplayer_game_hopper_compute_player_experience_rank_and_grade
+extern "C" void multiplayer_game_hopper_compute_player_experience_rank_and_grade(const s_player_configuration *player,
     long *global_experience, long *global_rank, long *global_grade,
     long *hopper_experience, long *hopper_rank, long *hopper_grade)
 {
@@ -621,8 +621,8 @@ extern "C" void multiplayer_game_hopper_compute_experience_rank(
 }
 
 
-// @address 0x2b8ed0 multiplayer_game_hopper_get_next_rank_experience
-extern "C" long multiplayer_game_hopper_get_next_rank_experience(long experience, long experience_penalty, long highest_skill)
+// @address 0x2b8ed0 multiplayer_game_hopper_compute_experience_to_rank_up
+extern "C" long multiplayer_game_hopper_compute_experience_to_rank_up(long experience, long experience_penalty, long highest_skill)
 {
   long next_threshold = -1;
   long experience_difference;
@@ -1225,8 +1225,8 @@ s_multiplayer_game_hopper_global_storage::s_multiplayer_game_hopper_global_stora
 }
 
 s_multiplayer_game_hopper_global_storage g_multiplayer_game_hopper_globals;
-// @address 0x2b8fa8 multiplayer_game_hopper_get_next_rank_skill
-extern "C" long multiplayer_game_hopper_get_next_rank_skill(long experience, long experience_penalty, long highest_skill)
+// @address 0x2b8fa8 multiplayer_game_hopper_compute_skill_to_rank_up
+extern "C" long multiplayer_game_hopper_compute_skill_to_rank_up(long experience, long experience_penalty, long highest_skill)
 {
   const s_network_configuration *configuration = &g_network_configuration;
   long next_threshold = -1;

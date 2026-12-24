@@ -144,7 +144,7 @@ void c_life_cycle_state_handler_in_game::update()
         life_cycle_precache_mainmenu_after_game(this);
         bool aborting = g_simulation_globals.initialized && g_simulation_globals.aborted;
         if (aborting) {
-            if (!life_cycle_handle_simulation_abort(session, &m_handled_simulation_abort, &m_simulation_aborted_timestamp))
+            if (!life_cycle_state_handler_in_game_update_simulation_aborted(session, &m_handled_simulation_abort, &m_simulation_aborted_timestamp))
                 host_end = true;
         }
         else {
@@ -172,7 +172,7 @@ void c_life_cycle_state_handler_in_game::update()
                                 simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_type_save_and_quit);
                             else
                                 main_globals.save_map_and_exit = 1;
-                            network_session_request_parameter_set_value(&params->m_parameters.matchmaking_messaging, 4);
+                            network_session_parameter_matchmaking_messaging_set(&params->m_parameters.matchmaking_messaging, 4);
                             m_time_of_handled_campaign_quit = life_cycle_in_game_network_time_get();
                             handled = true;
                         }
@@ -260,8 +260,8 @@ void c_life_cycle_state_handler_in_game::update()
     }
 }
 
-// @address 0x3fa670 life_cycle_handle_simulation_abort
-extern "C" bool life_cycle_handle_simulation_abort(c_network_session *session, bool *error_posted, unsigned long *start_time) {
+// @address 0x3fa670 life_cycle_state_handler_in_game_update_simulation_aborted
+extern "C" bool life_cycle_state_handler_in_game_update_simulation_aborted(c_network_session *session, bool *error_posted, unsigned long *start_time) {
     bool result = true;
     if (!*error_posted) {
         switch (g_simulation_globals.abort_reason) {
@@ -632,7 +632,7 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
                 memcpy(&options.campaign_armaments, map->campaign_players, sizeof(options.campaign_armaments));
                 options.campaign_metagame_enabled = scoring != 0;
                 levels_insertion_datum insertion;
-                if (levels_try_and_get_insertion(options.map_id, &insertion) && options.campaign_insertion_point >= 0 &&
+                if (levels_try_and_get_campaign_insertion(options.map_id, &insertion) && options.campaign_insertion_point >= 0 &&
                     options.campaign_insertion_point < insertion.insertion_count)
                 {
                     long zone_set = (unsigned char)insertion.zone_sets[options.campaign_insertion_point];
@@ -656,7 +656,7 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
                     options.matchmaking_options.hopper_identifier = (unsigned short)-1;
                 }
             }
-            options.record_saved_film = saved_film_can_record(&options);
+            options.record_saved_film = saved_film_manager_should_record_film(&options);
 #if !defined(_XBOX) || defined(__clang__)
             // A predicted campaign's scripts run on its host only: Theater could not play the film back.
             if (options.game_mode == 1 && protocol >= 4)

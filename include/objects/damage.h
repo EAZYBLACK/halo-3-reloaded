@@ -62,11 +62,11 @@ float damage_get_object_scale(int object_index);
 bool vehicle_has_passengers(long object_index, bool players_only, bool include_protected_seats, long player_index,
     bool *driver_is_enemy, long *enemy_passenger_count);
 // Stored to acceleration-info flags bit 1; no code path tests that bit (only bits 0 and 2 are read).
-void object_submit_acceleration(long object_index, bool ignore_node_index, long node_index, bool unused, bool set_biped_flag,
+void damage_acceleration_queue(long object_index, bool ignore_node_index, long node_index, bool unused, bool set_biped_flag,
     const real_point3d *point, const real_vector3d *acceleration);
 void object_kill_instantly(long, unsigned char, unsigned char, unsigned char, const s_damage_owner *, unsigned char);
-long damage_compute_connected_regions(long object_index, long region_index, long *unattached_regions);
-void damage_update_section_damage(const s_model_damage_info *info, long object_index, const s_damage_owner *owner,
+long object_find_constraint_connected_regions(long object_index, long region_index, long *unattached_regions);
+void damage_section_respond_to_damage(const s_model_damage_info *info, long object_index, const s_damage_owner *owner,
     unsigned char reporting_info, long section_index, float damage, long definition, s_damage_response_data *response);
 }
 

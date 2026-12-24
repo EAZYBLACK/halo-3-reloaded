@@ -17,6 +17,6 @@ struct game_sound_restore_state
     bool alternate;
 };
 
-extern "C" bool looping_sound_iterate_scripted(game_sound_restore_iterator *, game_sound_restore_state *);
+extern "C" bool looping_sound_music_iterator_next(game_sound_restore_iterator *, game_sound_restore_state *);
 
 #endif

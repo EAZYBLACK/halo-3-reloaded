@@ -993,8 +993,8 @@ float c_simulation_player_respawn_request_event_definition::calculate_relevance(
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
 
-// @address 0x4409a0 ?event_requirements@c_simulation_player_respawn_request_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_player_respawn_request_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x4409a0 ?gather_requirements_data@c_simulation_player_respawn_request_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_player_respawn_request_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
@@ -1042,8 +1042,8 @@ float c_simulation_player_editor_request_event_definition::calculate_relevance(c
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
 
-// @address 0x4409c8 ?event_requirements@c_simulation_player_editor_request_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_player_editor_request_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x4409c8 ?gather_requirements_data@c_simulation_player_editor_request_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_player_editor_request_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;

@@ -53,7 +53,7 @@ void ai_scripting_braindead_by_unit(long object_list_index, bool braindead);
 void ai_scripting_kill_internal(long ai_index, bool silent, bool multiplayer_cinematic);
 extern "C" bool ai_index_test_squad(long a, long b);
 extern "C" bool ai_vehicle_has_player(long vehicle_index);
-extern "C" short ai_vehicle_count(long ai_index);
+extern "C" short ai_scripting_vehicle_count(long ai_index);
 extern "C" int ai_task_get_count(long reference);
 extern "C" void ai_scripting_migrate_infantry(long ai_index, long squad_index);
 extern "C" void ai_scripting_prefer_target(long object_list_index, bool enable);

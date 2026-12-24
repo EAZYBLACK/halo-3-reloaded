@@ -12,6 +12,6 @@ extern "C" bool observer_director_is_free_camera(const c_observer_director *dire
 union real_point3d;
 union real_vector3d;
 
-extern "C" void observer_compute_object_frame(int object_index, real_point3d *position, real_vector3d *direction);
+extern "C" void get_good_near_object_camera_position(int object_index, real_point3d *position, real_vector3d *direction);
 
 #endif // CAMERA_OBSERVER_DIRECTOR_H

@@ -21,7 +21,7 @@ public:
     virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list,
         c_gui_list_item_widget *item, c_gui_data *data);
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
-    virtual bool get_emblem_info_for_widget(c_gui_widget *widget, s_emblem_info *emblem_info);
+    virtual bool try_and_get_render_data_emblem_info(c_gui_widget *widget, s_emblem_info *emblem_info);
     using c_start_menu_pane_screen_widget::get_owner_xuid;
 
 protected:

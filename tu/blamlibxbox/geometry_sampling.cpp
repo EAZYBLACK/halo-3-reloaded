@@ -627,8 +627,8 @@ static inline real_argb_color geometry_sampling_decode_lightprobe(
     return result;
 }
 
-// @address 0x2cd800 geometry_sampling_sample_lightprobe_bitmaps
-extern "C" void geometry_sampling_sample_lightprobe_bitmaps(long bsp_index, const s_scenario_lightmap_bsp_data *bsp,
+// @address 0x2cd800 sample_lightprobe_textures
+extern "C" void sample_lightprobe_textures(long bsp_index, const s_scenario_lightmap_bsp_data *bsp,
     const s_geometry_sampling_lightprobe_entity *entity, const real_point2d *point, float *red, float *green, float *blue,
     real_vector3d *direction, real_rgb_color *color, float *intensity)
 {
@@ -1542,7 +1542,7 @@ extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &
                             }
                             else if (geometry.has_per_pixel_lightmaps)
                             {
-                                geometry_sampling_sample_lightprobe_bitmaps(structure_bsp_index, lightmap_bsp, entity, &geometry.lightmap_texcoord,
+                                sample_lightprobe_textures(structure_bsp_index, lightmap_bsp, entity, &geometry.lightmap_texcoord,
                                     sample.light_probe_r, sample.light_probe_g, sample.light_probe_b,
                                     &sample.dominant_light_direction, &sample.dominant_light_intensity, &sample.dominant_light_contrast);
                             }

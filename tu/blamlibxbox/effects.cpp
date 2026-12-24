@@ -66,7 +66,7 @@ __declspec(thread) s_data_array *g_event_data;
 #include "camera/observer_proximity.h"
 #include "physics/water_physics_types.h"
 #include "cseries/cseries.h"
-// match: 0x33bd78: this unit has to declare effect_damage_batch_add_request before object_new (found by image check)
+// match: 0x33bd78: this unit has to declare aoe_damage_batchifier_add_damage_instance before object_new (found by image check)
 #include "effects/effect_damage_batch.h"
 #include "objects/objects.h"
 #include "scenario/scenario.h"
@@ -1300,7 +1300,7 @@ bool event_update_time(long effect_index, long event_index, float delta_time)
         }
         if (event->flags.test(_event_in_duration_bit)) {
             if (!effect->flags.test(_effect_invisible_bit)) {
-                effect_apply_accelerations(effect, event_index, elapsed);
+                event_generate_accelerations(effect, event_index, elapsed);
                 event_generate_parts(effect_index, event_index, false);
             }
             if (ended) {
@@ -1534,8 +1534,8 @@ void effect_initialize_lightprobe_slot(long effect_index, const s_effect_creatio
     slot->death_delay = 0.0f;
 }
 
-// @address 0x24c488 ?effect_allocate_lightprobe_slot@@YAXPAUeffect_datum@@PBUs_effect_creation_data@@@Z
-void effect_allocate_lightprobe_slot(effect_datum *effect, const s_effect_creation_data *creation_data)
+// @address 0x24c488 ?effect_create_lighting_samples@@YAXPAUeffect_datum@@PBUs_effect_creation_data@@@Z
+void effect_create_lighting_samples(effect_datum *effect, const s_effect_creation_data *creation_data)
 {
     const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
     bool lightprobe = (definition->flags >> _effect_definition_lightprobe_bit) & 1;
@@ -1813,8 +1813,8 @@ static __forceinline effect_location_datum *effects_accelerate_next_location(con
     }
     return location;
 }
-// @address 0x24a548 effect_apply_accelerations
-extern "C" void effect_apply_accelerations(effect_datum *effect, long event_index, float elapsed_time)
+// @address 0x24a548 event_generate_accelerations
+extern "C" void event_generate_accelerations(effect_datum *effect, long event_index, float elapsed_time)
 {
     if (elapsed_time <= 0.0f)
         return;
@@ -1958,8 +1958,8 @@ static __forceinline effect_location_datum *effects_next_location_instance(const
     }
     return location;
 }
-// @address 0x246ba0 effect_get_first_location_matrix
-extern "C" const real_matrix4x3 *effect_get_first_location_matrix(const effect_datum *effect, real_matrix4x3 *matrix)
+// @address 0x246ba0 effect_get_first_valid_location
+extern "C" const real_matrix4x3 *effect_get_first_valid_location(const effect_datum *effect, real_matrix4x3 *matrix)
 {
     const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
     effect_location_datum *location = 0;
@@ -1986,7 +1986,7 @@ extern "C" const real_matrix4x3 *effect_get_first_location_matrix(const effect_d
 bool effect_get_location_from_object(effect_datum *effect)
 {
     real_matrix4x3 matrix;
-    const real_matrix4x3 *location_matrix = effect_get_first_location_matrix(effect, &matrix);
+    const real_matrix4x3 *location_matrix = effect_get_first_valid_location(effect, &matrix);
     if (location_matrix) {
         scenario_location_from_point(&effect->location, &location_matrix->position);
     } else {
@@ -2104,8 +2104,8 @@ void effect_update_particle_locations(const effect_datum *effect, c_particle_sys
     }
 }
 
-// @address 0x132760 effect_spawn_impact_effects
-extern "C" int effect_spawn_impact_effects(const long *effect_indices, const real_point3d *position, const real_vector3d *normal,
+// @address 0x132760 material_effect_create_effects
+extern "C" int material_effect_create_effects(const long *effect_indices, const real_point3d *position, const real_vector3d *normal,
     const real_vector3d *direction, const s_location *location, const real_plane3d *plane)
 {
     int result = 0;
@@ -2428,7 +2428,7 @@ extern "C" long effect_get_reuse_mode(const s_effect_creation_data *creation_dat
     if (creation_data->definition_index == effect->definition_index && effect->object_index == creation_data->object_index) {
         const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, creation_data->definition_index);
         real_matrix4x3 matrix;
-        const real_matrix4x3 *location = effect_get_first_location_matrix(effect, &matrix);
+        const real_matrix4x3 *location = effect_get_first_valid_location(effect, &matrix);
         if (location) {
             float distance_squared = distance_squared3d(&location->position, creation_data->position);
             if (!(distance_squared >= definition->continue_threshold * definition->continue_threshold))
@@ -2516,7 +2516,7 @@ long effect_allocate(const s_effect_creation_data *creation_data)
                         effect->flags.set(_effect_has_plane_bit, true);
                     }
                     for (long index = 0; index < 8; index++) effect->location_indices[index] = -1;
-                    effect_allocate_lightprobe_slot(effect, creation_data);
+                    effect_create_lighting_samples(effect, creation_data);
                     if (!effects_allocate_events(effect_index)) {
                         effect_destroy(effect_index, true);
                         effect_index = -1;
@@ -2529,8 +2529,8 @@ long effect_allocate(const s_effect_creation_data *creation_data)
 
 }
 
-// @address 0x24a908 effect_get_part_to_world_matrix
-extern "C" void effect_get_part_to_world_matrix(
+// @address 0x24a908 effect_get_part_to_world
+extern "C" void effect_get_part_to_world(
     const effect_datum *effect, const effect_part_definition *part, const effect_location_datum *location, real_matrix4x3 *part_to_world)
 {
     unsigned short node_index = location->node_index;
@@ -2749,8 +2749,8 @@ void effect_marker_list_get_marker(object_marker *marker, const effect_marker_li
 
 }
 
-// @address 0x353d78 effect_damage_batch_find_or_create_entry
-extern "C" long effect_damage_batch_find_or_create_entry(c_render_batch *cache, const s_damage_data *request)
+// @address 0x353d78 aoe_damage_batchifier_find_or_add_batch_index
+extern "C" long aoe_damage_batchifier_find_or_add_batch_index(c_render_batch *cache, const s_damage_data *request)
 {
     long result = -1;
     long entry_count = cache->count;
@@ -2778,8 +2778,8 @@ extern "C" long effect_damage_batch_find_or_create_entry(c_render_batch *cache, 
     return result;
 }
 
-// @address 0x353ec8 effect_damage_batch_add_record
-extern "C" void effect_damage_batch_add_record(
+// @address 0x353ec8 aoe_damage_batchifier_add_damage_instance_internal
+extern "C" void aoe_damage_batchifier_add_damage_instance_internal(
     c_render_batch *cache, long record_index, long entry_index, const s_damage_data *request)
 {
     s_effect_damage_batch_record *record = &cache->records[record_index];
@@ -2808,15 +2808,15 @@ static __forceinline long effects_damage_batch_new_record(c_render_batch *cache)
     }
     return -1;
 }
-// @address 0x353fd0 effect_damage_batch_add_request
-extern "C" bool effect_damage_batch_add_request(c_render_batch *cache, const s_damage_data *request)
+// @address 0x353fd0 aoe_damage_batchifier_add_damage_instance
+extern "C" bool aoe_damage_batchifier_add_damage_instance(c_render_batch *cache, const s_damage_data *request)
 {
     bool success = false;
     long record_index = effects_damage_batch_new_record(cache);
     if (record_index != -1) {
-        long entry_index = effect_damage_batch_find_or_create_entry(cache, request);
+        long entry_index = aoe_damage_batchifier_find_or_add_batch_index(cache, request);
         if (entry_index != -1) {
-            effect_damage_batch_add_record(cache, record_index, entry_index, request);
+            aoe_damage_batchifier_add_damage_instance_internal(cache, record_index, entry_index, request);
             success = true;
         } else {
             cache->record_count--;
@@ -2824,7 +2824,7 @@ extern "C" bool effect_damage_batch_add_request(c_render_batch *cache, const s_d
     }
     if (!success) {
         effect_damage_batch_flush(cache);
-        success = effect_damage_batch_add_request(cache, request);
+        success = aoe_damage_batchifier_add_damage_instance(cache, request);
     }
     return success;
 }
@@ -3171,7 +3171,7 @@ extern "C" void effects_delete_unused_for_new_map(const s_game_non_bsp_zone_set 
             it.datum = (s_datum *)data_iterator_next(&it.iterator);
         } while (it.datum);
     }
-    contrail_systems_dispose_unused(old_zone_set, new_zone_set, pending_zone_registry);
+    contrail_system_prepare_for_non_bsp_zone_set_switch(old_zone_set, new_zone_set, pending_zone_registry);
     it.iterator.absolute_index = -1;
     it.iterator.index = -1;
     it.iterator.data = (s_data_array *)g_light_volume_system_data;
@@ -3660,7 +3660,7 @@ void effect_update_lighting_samples(const effect_datum *effect)
         if (!sampled)
         {
             real_matrix4x3 matrix;
-            const real_matrix4x3 *location = effect_get_first_location_matrix(effect, &matrix);
+            const real_matrix4x3 *location = effect_get_first_valid_location(effect, &matrix);
             if (location)
             {
                 real_point3d point = location->position;
@@ -3981,7 +3981,7 @@ extern "C" void effect_update_light_volume_system(c_light_volume_system *system)
             while (location_index != -1) {
                 effect_location_datum *location = effects_location_get(location_index);
                 s_light_volume_spawn_parameters spawn;
-                effect_get_part_to_world_matrix(effect, part, location, &spawn.matrix);
+                effect_get_part_to_world(effect, part, location, &spawn.matrix);
                 if (node_index == -1)
                     node_index = light_volume_system_add_location(system, &spawn,
                         (unsigned long)(effect_real_random_range("event-request-light-volume-system", false, effect, 0.0f, 1.0f) *
@@ -4066,10 +4066,10 @@ void effect_update_beam_system(c_beam_system *system, float delta_time)
                 if (secondary_index != -1)
                     secondary_location = effects_location_get(secondary_index);
                 real_matrix4x3 part_to_world;
-                effect_get_part_to_world_matrix(effect, part, location, &part_to_world);
+                effect_get_part_to_world(effect, part, location, &part_to_world);
                 real_matrix4x3 secondary_to_world;
                 if (secondary_index != -1)
-                    effect_get_part_to_world_matrix(effect, part, secondary_location, &secondary_to_world);
+                    effect_get_part_to_world(effect, part, secondary_location, &secondary_to_world);
                 if (location_chain == -1) {
                     float random = effect_real_random_range("event-request-beam-system", false, effect, 0.0f, 1.0f);
                     location_chain = system->add_beam_location(&part_to_world, (unsigned long)(random * 4294967296.0f));
@@ -4341,8 +4341,8 @@ static __forceinline long effects_location_new(effect_datum *effect, short locat
     effect->location_indices[location_block_index] = location_index;
     return location_index;
 }
-// @address 0x246348 effect_update_locations
-extern "C" void effect_update_locations(long effect_index, long object_index, bool first_person, const s_effect_vector *vectors,
+// @address 0x246348 effect_build_locations
+extern "C" void effect_build_locations(long effect_index, long object_index, bool first_person, const s_effect_vector *vectors,
     long vector_count, long marker_index, bool keep_locations)
 {
     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
@@ -4500,7 +4500,7 @@ void effects_object_model_state_changed(long object_index)
                     s_effect_vector vectors[2];
                     object_get_origin(effect_object_index, &origin);
                     build_gravity_effect_vectors(&origin, vectors);
-                    effect_update_locations(effect_index, effect_object_index, effect->first_person_weapon_user_mask != 0, vectors, 2, -1, 0);
+                    effect_build_locations(effect_index, effect_object_index, effect->first_person_weapon_user_mask != 0, vectors, 2, -1, 0);
                 }
             }
         }
@@ -4547,7 +4547,7 @@ void effects_notify_first_person(long user_index, long object_index, bool first_
                 bool was_first_person = effects_notify_was_users(effect);
                 effect->first_person_weapon_user_mask |= 1 << user_index;
                 if (!was_first_person)
-                    effect_update_locations(effect_index, effect_object_index, effects_notify_arg_users(effect), 0, 0, -1, 0);
+                    effect_build_locations(effect_index, effect_object_index, effects_notify_arg_users(effect), 0, 0, -1, 0);
             }
         } else if ((*users & (1 << user_index)) && effect->object_index == object_index) {
             *users &= ~(1 << user_index);
@@ -4708,9 +4708,9 @@ void build_common_effect_vectors(const real_point3d *point, const real_vector3d 
 }
 
 
-// @address 0x245058 effect_update_from_attached_particle
+// @address 0x245058 effect_update_parent_particle
 // match: 0x245058: pointer __restrict qualifier prevents alias reload
-extern "C" void effect_update_from_attached_particle(effect_datum *__restrict effect)
+extern "C" void effect_update_parent_particle(effect_datum *__restrict effect)
 {
     if (effect->parent_particle_index != -1)
     {
@@ -4768,7 +4768,7 @@ void effects_frame_advance(float p0)
     {
         effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
         effect_update_lighting_samples(effect);
-        effect_update_from_attached_particle(effect);
+        effect_update_parent_particle(effect);
     }
     c_particle_system::frame_advance_all(p0);
     c_contrail_system::frame_advance_all(p0);
@@ -4877,7 +4877,7 @@ extern "C" void effect_update_contrail_locations(const effect_datum *effect, s_e
         while (effect_location_index != -1) {
             const effect_location_datum *location = effects_location_get(effect_location_index);
             real_matrix4x3 part_to_world;
-            effect_get_part_to_world_matrix(effect, part, location, &part_to_world);
+            effect_get_part_to_world(effect, part, location, &part_to_world);
             if (current_location_index == -1) {
                 unsigned long seed = (unsigned long)(effect_real_random_range("event-request-contrail-system", false, effect, 0.0f, 1.0f) * 4294967296.0f);
                 current_location_index = record->add_contrail_location(&part_to_world, seed);
@@ -4888,12 +4888,12 @@ extern "C" void effect_update_contrail_locations(const effect_datum *effect, s_e
                 long render_location_index = location->intermediate_location_index;
                 while (render_location_index != -1) {
                     const s_effect_render_location *render_location = &g_effect_render_locations[render_location_index];
-                    contrail_location_update_matrix(contrail_location, value, (const real_matrix4x3 *)render_location->data);
+                    contrail_location_move_to(contrail_location, value, (const real_matrix4x3 *)render_location->data);
                     states.set_contrail_system(record);
                     contrail_location_pulse(contrail_location, 0.0f, true, &states);
                     render_location_index = render_location->next_index;
                 }
-                contrail_location_update_matrix(contrail_location, value, &part_to_world);
+                contrail_location_move_to(contrail_location, value, &part_to_world);
                 previous_location_index = current_location_index;
                 current_location_index = contrail_location->sibling;
             }
@@ -5074,7 +5074,7 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
                     effect->particle_scale_a_state = creation_data->scale_a_index;
                     effect->particle_scale_b_state = creation_data->scale_b_index;
                 }
-                effect_update_locations(effect_index, effect->object_index, effect->first_person_weapon_user_mask != 0,
+                effect_build_locations(effect_index, effect->object_index, effect->first_person_weapon_user_mask != 0,
                     creation_data->effect_vectors, creation_data->effect_vector_count, creation_data->node_index, reuse_mode != 0);
                 if (effect->object_index != -1 && effects_creation_flag_test(creation_data, 0)) {
                     effect_update_location_from_object(effect);
@@ -5089,7 +5089,7 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
                 }
                 if (definition->flags.test(_effect_depends_on_environment_bit)) {
                     real_matrix4x3 matrix;
-                    const real_matrix4x3 *location = effect_get_first_location_matrix(effect, &matrix);
+                    const real_matrix4x3 *location = effect_get_first_valid_location(effect, &matrix);
                     effect->flags.set(_effect_underwater_bit, location ? effects_test_underwater(&location->position) : false);
                 }
                 if (creation_data->impact_size)
@@ -5580,7 +5580,7 @@ void event_generate_parts(long effect_index, long event_index, bool create)
                     const effect_location_datum *location = effects_location_get(location_index);
                     bool unattached = effects_part_test_flag(part, 2);
                     real_matrix4x3 part_to_world;
-                    effect_get_part_to_world_matrix(effect, part, location, &part_to_world);
+                    effect_get_part_to_world(effect, part, location, &part_to_world);
                     if (effects_part_test_flag(part, 1))
                     {
                         float radius = effect_real_random_range("effect-generate-part", true, effect, part->radius_modifier_lower_bound, part->radius_modifier_upper_bound);
@@ -5659,7 +5659,7 @@ void event_generate_part(long effect_index, long event_index, unsigned char *par
             damage.direction = matrix->forward;
             damage.area_of_effect_forward = matrix->forward;
             if (g_effect_damage_batch && effects_part_test_flag(part, 7))
-                effect_damage_batch_add_request(g_effect_damage_batch, &damage);
+                aoe_damage_batchifier_add_damage_instance(g_effect_damage_batch, &damage);
             else
                 area_of_effect_cause_damage(&damage, -1, -1);
         }
@@ -5757,7 +5757,7 @@ void event_generate_part(long effect_index, long event_index, unsigned char *par
             {
                 struct { s_sound_location sound; s_location location; } spatial;
                 spatial.sound.position = matrix->position;
-                game_sound_location_set_rotation_from_direction(&spatial.sound, &matrix->forward);
+                sound_location_set_forward(&spatial.sound, &matrix->forward);
                 spatial.location = effect->location;
                 spatial.sound.velocity = *global_zero_vector3d;
                 unattached_impulse_sound_new(part->reference.index, &spatial.sound, scale);

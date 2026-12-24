@@ -367,8 +367,8 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_countdown(s_repl
     }
 }
 
-// @address 0x402fc8 prepare_map_try_and_get_game_variant
-extern "C" bool prepare_map_try_and_get_game_variant(c_life_cycle_state_handler_matchmaking_prepare_map *handler)
+// @address 0x402fc8 life_cycle_state_handler_matchmaking_prepare_map_update_game_variant_download
+extern "C" bool life_cycle_state_handler_matchmaking_prepare_map_update_game_variant_download(c_life_cycle_state_handler_matchmaking_prepare_map *handler)
 {
     long status = 0;
     if (prepare_map_download_storage().game_variant_failed != 0)
@@ -395,8 +395,8 @@ extern "C" bool prepare_map_try_and_get_game_variant(c_life_cycle_state_handler_
     return result;
 }
 
-// @address 0x4030f0 prepare_map_try_and_get_map_variant
-extern "C" bool prepare_map_try_and_get_map_variant(c_life_cycle_state_handler_matchmaking_prepare_map *handler, long game_index)
+// @address 0x4030f0 life_cycle_state_handler_matchmaking_prepare_map_update_map_variant_download
+extern "C" bool life_cycle_state_handler_matchmaking_prepare_map_update_map_variant_download(c_life_cycle_state_handler_matchmaking_prepare_map *handler, long game_index)
 {
     long status = prepare_map_map_variant_download_status();
     bool result = false;
@@ -457,12 +457,12 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_game_and_map_dow
 
     if (!flag_mask(_matchmaking_prepare_map_game_variant_ready_bit))
     {
-        if (!prepare_map_try_and_get_game_variant(this))
+        if (!life_cycle_state_handler_matchmaking_prepare_map_update_game_variant_download(this))
             failed = true;
     }
     if (!flag_mask(_matchmaking_prepare_map_map_variant_ready_bit))
     {
-        if (!prepare_map_try_and_get_map_variant((c_life_cycle_state_handler_matchmaking_prepare_map *)this, progress->game_map_index))
+        if (!life_cycle_state_handler_matchmaking_prepare_map_update_map_variant_download((c_life_cycle_state_handler_matchmaking_prepare_map *)this, progress->game_map_index))
             failed = true;
     }
 

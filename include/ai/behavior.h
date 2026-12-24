@@ -193,7 +193,7 @@ union real_vector3d;
 struct seat_entry_info;
 
 Behavior_header *actor_behavior_get(actor_datum *actor, short layer);
-extern "C" float actor_grenade_get_throw_delay(long actor_index);
+extern "C" float behavior_get_grenade_delay(long actor_index);
 bool actor_search_allowed(long actor_index);
 c_behavior_state *actor_behavior_state_allocate(actor_datum *actor, short layer);
 extern "C" bool behavior_vehicle_charge_activate_with_duration(long actor_index, c_behavior_state *state);
@@ -225,7 +225,7 @@ bool find_pursuit_position(long actor_index, long prop_ref_index);
 bool cure_isolation_visible_enemy(long actor_index, path_state *path, float distance);
 bool cure_isolation_attached_vehicle(long actor_index, seat_entry_info *seat, c_cure_isolation_data *data, path_state *path);
 bool cure_isolation_undirected(long actor_index, path_state *path, float distance);
-extern "C" bool behavior_compute_avoid_vector(long actor_index, float minimum_magnitude, real_vector3d *avoid_vector);
+extern "C" bool behavior_avoid_control_helper(long actor_index, float minimum_magnitude, real_vector3d *avoid_vector);
 
 extern long g_current_actions_nonce;
 

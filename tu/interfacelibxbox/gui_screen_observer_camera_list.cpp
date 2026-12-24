@@ -222,8 +222,8 @@ void c_observer_camera_list_screen::initialize_datasource()
     }
 }
 
-// @address 0x4a0270 gui_screen_observer_camera_list_update_colors
-extern "C" void gui_screen_observer_camera_list_update_colors(c_observer_camera_list_screen *screen, long user_index)
+// @address 0x4a0270 observer_camera_list_screen_update_list_widgets
+extern "C" void observer_camera_list_screen_update_list_widgets(c_observer_camera_list_screen *screen, long user_index)
 {
     c_gui_widget *list = ((c_gui_widget *)screen)->get_child_widget(_gui_list_widget, _string_id_camera_list);
     if (list != 0 && screen->m_camera_list_datasource != 0) {
@@ -251,5 +251,5 @@ extern "C" void gui_screen_observer_camera_list_update_colors(c_observer_camera_
 void c_observer_camera_list_screen::update_render_state(unsigned long current_milliseconds)
 {
     c_gui_widget::update_render_state(current_milliseconds);
-    gui_screen_observer_camera_list_update_colors(this, m_user_index);
+    observer_camera_list_screen_update_list_widgets(this, m_user_index);
 }

@@ -6,7 +6,7 @@
 #include "math/function_definitions.h"
 
 // The 'mufn' tag. Field names come from its two readers: muffins.cpp (creation and transfer)
-// and havok_component.cpp (havok_muffin_update, the spring that animates each piece).
+// and havok_component.cpp (muffin_datum_update, the spring that animates each piece).
 
 // One marker the muffin may grow a piece on.
 struct s_muffin_entry

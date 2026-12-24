@@ -27,7 +27,7 @@
 #include "game/player_configuration.h"
 #include "game/game_results_incremental_update.h"
 struct s_multiplayer_weapon_set;
-// @address 0x1f9ca8 saved_game_files_decode_metadata
+// @address 0x1f9ca8 saved_game_item_metadata_decode
 // @address 0x232190 ?read_bit_internal@c_bitstream@@AAA_NXZ
 // @address 0x2322b0 ?read_value_internal@c_bitstream@@AAAKJ@Z
 // @address 0x2782f8 ?decode@c_player_traits@@QAAXPAVc_bitstream@@@Z
@@ -417,7 +417,7 @@ static __forceinline void game_engine_traits_set_powerup(unsigned char *dst, uns
 void c_game_engine_base_variant::decode(c_bitstream *stream)
 {
     initialize();
-    saved_game_files_decode_metadata(&m_metadata, stream);
+    saved_game_item_metadata_decode(&m_metadata, stream);
     m_flags.set(_base_variant_flags_built_in, stream->read_bool("teams-enabled"));
     m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_game_engine_miscellaneous_option_teams_enabled,
         stream->read_bool("miscellaneous-options-teams"));
@@ -514,8 +514,8 @@ static __forceinline const s_game_results_packet_player *game_results_packet_pla
     return (const s_game_results_packet_player *)(identifier - offsetof(s_game_results_packet_player, definition.identifier));
 }
 
-// @address 0x256058 game_results_encode_packet
-extern "C" void game_results_encode_packet(c_bitstream *stream, const s_game_results_incremental_update *results)
+// @address 0x256058 game_results_encode_player_data
+extern "C" void game_results_encode_player_data(c_bitstream *stream, const s_game_results_incremental_update *results)
 {
     stream->write_bool("started", results->started);
     if (results->started)

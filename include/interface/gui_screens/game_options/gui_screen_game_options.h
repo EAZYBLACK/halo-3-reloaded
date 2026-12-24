@@ -78,7 +78,7 @@ class c_gui_screen_game_options;
 class c_game_engine_base_variant;
 
 extern "C" void gui_screen_game_options_set_variant_name(c_game_engine_base_variant *variant, const wchar_t *source);
-extern "C" bool gui_screen_game_options_can_back_out(c_gui_screen_widget *screen);
+extern "C" bool gui_screen_game_options_allow_user_to_transition(c_gui_screen_widget *screen);
 bool parse_current_selected_item_nugget(void *context, long value_name, wchar_t *output, long capacity);
 bool parse_current_selected_value(void *context, wchar_t *output, long capacity);
 bool parse_current_selected_name(void *context, wchar_t *output, long capacity);

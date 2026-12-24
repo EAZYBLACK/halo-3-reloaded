@@ -1338,8 +1338,8 @@ extern "C" void crash_uploading_render_pregame_safe(const char *text)
     }
 }
 
-// @address 0x1bd138 main_crash_initialize_report_directory
-extern "C" void main_crash_initialize_report_directory(void)
+// @address 0x1bd138 crash_report_folder_create_if_not_present
+extern "C" void crash_report_folder_create_if_not_present(void)
 {
     s_file_reference file;
     c_main_crash_report_path crash_report_path;
@@ -1545,7 +1545,7 @@ extern "C" int write_crash_text_buffer_to_disk()
     writer.buffer_position = 0;
     g_main_crash_report_globals.buffer[1023] = 0;
     bool written = opened && buffered_file_write(&writer, g_main_crash_report_globals.buffer, strlen(g_main_crash_report_globals.buffer));
-    success = written && buffered_file_writer_flush(&writer);
+    success = written && aligned_buffered_file_writer_flush(&writer);
     file_close(&reference);
     return success;
 }
@@ -2129,7 +2129,7 @@ extern "C" bool main_update_signin_cache_entry(s_controller_signin_cache_entry *
     long global_grade = 0;
     entry->hopper_identifier = hopper->get_hopper_identifier();
     entry->hopper_rank_index = hopper->get_hopper_configuration()->xlast_index;
-    multiplayer_game_hopper_get_player_experience_ranks(player, &global_experience, &global_rank, &global_grade,
+    multiplayer_game_hopper_compute_player_experience_rank_and_grade(player, &global_experience, &global_rank, &global_grade,
         &entry->hopper_experience, &entry->hopper_rank, &entry->hopper_grade);
     entry->games_completed = player->client.hopper_statistics.games_completed;
     long player_class = 0;
@@ -2190,7 +2190,7 @@ extern "C" void main_update_profile_rank_grade(s_controller_signin_cache_entry *
                 saved_rank_grade = 0;
             }
             if (rank_grade > saved_rank_grade &&
-                ((unsigned char)window_manager_is_profile_screen_present(signin_cache)) == 0) {
+                ((unsigned char)spartan_program_handler_is_rank_or_milestone_dialog_showing(signin_cache)) == 0) {
                 void *message_storage = user_interface_malloc_tracked(sizeof(c_load_campaign_select_difficulty_screen_message), 0, 0);
                 if (message_storage != 0) {
                     c_load_campaign_select_difficulty_screen_message *message =
@@ -2223,7 +2223,7 @@ extern "C" void main_update_campaign_achievements(s_controller_signin_cache_entr
         if (entry->valid) {
             c_player_profile_interface *player_profile = g_controller_globals.controllers[controller_index].get_player_profile_interface();
             if (entry->player_class > player_profile->last_played.campaign_difficulty &&
-                ((unsigned char)window_manager_is_profile_screen_present(signin_cache)) == 0) {
+                ((unsigned char)spartan_program_handler_is_rank_or_milestone_dialog_showing(signin_cache)) == 0) {
                 void *message_storage = user_interface_malloc_tracked(sizeof(c_load_object_creation_screen_message), 0, 0);
                 if (message_storage != 0) {
                     c_load_object_creation_screen_message *message = new (message_storage) c_load_object_creation_screen_message(
@@ -2307,7 +2307,7 @@ extern "C" void main_update_scenario_bits(void)
 {
     main_globals.modify_zone_activation = 0;
     if (game_in_progress_inline())
-        scenario_update_designer_zones((const s_scenario_bits_change *)&main_globals.deactivating_designer_zone_mask);
+        scenario_modify_active_zones((const s_scenario_bits_change *)&main_globals.deactivating_designer_zone_mask);
     main_globals.deactivating_designer_zone_mask = 0;
     main_globals.activating_designer_zone_mask = 0;
     main_globals.deactivating_cinematic_zone_mask = 0;
@@ -2733,7 +2733,7 @@ void main_loop_enter()
     unsigned long lock = _internal_halt_render_thread_and_lock_resources("..\\main\\main.cpp", 1192);
     c_rasterizer::begin_frame();
     rasterizer_set_default_render_targets();
-    main_render_user_interface_blank_frame();
+    main_render_first_frame();
     main_time_throttle(0);
     c_rasterizer::end_frame();
     unlock_resources_and_resume_render_thread(lock);
@@ -2985,7 +2985,7 @@ void main_loop_body()
         if (g_saved_film_playback)
             saved_film_update_playback_download(g_saved_film_playback);
         main_update_profile_messages(g_controller_signin_cache);
-        saved_film_update();
+        saved_film_manager_update();
 #if !defined(_XBOX) || defined(__clang__)
         simulation_netstats_phase(_net_receive);
 #endif
@@ -3297,7 +3297,7 @@ extern "C" void main_render_loading_frame()
         if (!g_main_render_loading_globals.initialized)
             render_initialize_loading_screen();
         if (main_rasterizer_thread_owns_device() && g_main_render_loading_globals.owner_thread == get_current_thread_index())
-            main_render_update_loading_progress((1.0f - g_loading_progress.progress) * 100.0f);
+            rasterizer_loading_screen_set_completion_remainder((1.0f - g_loading_progress.progress) * 100.0f);
         main_render_draw_loading_screen();
     } else if (mode == 3) {
         main_render_status_message((const wchar_t *)wide_text);
@@ -3471,7 +3471,7 @@ void main_loop_process_global_state_changes()
     if (busy && manager != 0 && manager->m_active_zone_changed)
     {
         manager->commit_active_zones();
-        tag_resource_cache_new_commit_dirty(manager->get_resource_cache());
+        tag_resource_cache_new_gobble_up_memory(manager->get_resource_cache());
         manager->m_active_zone_changed = false;
         manager->get_resource_cache()->m_page_table.m_include_unreferenced = true;
         tag_resource_update_active_map_file(manager);
@@ -3878,7 +3878,7 @@ extern "C" void main_halt_and_catch_fire(void)
 
         main_set_idle_recursion(true);
         synchronization_leave_registered_sections();
-        main_crash_initialize_report_directory();
+        crash_report_folder_create_if_not_present();
         GetTickCount();
         upload_complete = false;
         upload_success = false;
@@ -4068,7 +4068,7 @@ extern "C" long exceptions_update(void)
                 unsigned long thread_id = g_main_crash_data.thread_id;
                 _clearfp();
                 synchronization_leave_registered_sections();
-                main_crash_initialize_report_directory();
+                crash_report_folder_create_if_not_present();
                 void *exception_address = g_main_crash_data.exception_address;
                 text.print("version:\r\n%s\r\n", "halo3 cache release xenon 12070.08.09.05.2031.halo3_ship  Sep  5 2008 20:34:25");
                 text.append_print("thread information:\r\n thread_name: %s, thread_id: %08lx\r\n", thread_name, thread_id);

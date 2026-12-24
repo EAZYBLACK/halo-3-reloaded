@@ -156,8 +156,8 @@ extern "C" float closest_player_distance_squared(const real_point3d *test_point,
 
 
 
-// @address 0x3796b8 object_recycling_get_player_positions
-extern "C" long object_recycling_get_player_positions(real_point3d *player_positions, long maximum_count)
+// @address 0x3796b8 get_player_head_positions
+extern "C" long get_player_head_positions(real_point3d *player_positions, long maximum_count)
 {
     long count = 0;
     object_marker marker;
@@ -675,7 +675,7 @@ void prepare_recycling_group_list(s_recycling_workspace *workspace)
     c_data_iterator<group> iterator;
     iterator.begin(object_recycling_groups());
     real_point3d player_positions[16];
-    long player_count = object_recycling_get_player_positions(player_positions, 16);
+    long player_count = get_player_head_positions(player_positions, 16);
     while (iterator.next()) {
         if (workspace->count >= 128)
             break;

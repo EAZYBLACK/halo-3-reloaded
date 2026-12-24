@@ -326,7 +326,7 @@ bool c_candy_spawner::spawn_object(bool)
             definition_index = quota->object_definition_index;
             object_placement_data_new(&placement, definition_index, -1, 0);
         }
-        map_variant_get_object_transform(candy_runtime_map_variant(), map_variant_index, &placement.position, &placement.forward, &placement.up);
+        map_variant_get_variant_object_spawn_location(candy_runtime_map_variant(), map_variant_index, &placement.position, &placement.forward, &placement.up);
         if (definition_index != -1)
         {
             bool clear = true;
@@ -511,8 +511,8 @@ long c_multiplayer_candy_monitor_manager::get_candy_monitor_object_definition_in
     return definition_index;
 }
 
-// @address 0x285a60 game_engine_candy_monitor_count_quota_objects
-extern "C" long game_engine_candy_monitor_count_quota_objects(c_multiplayer_candy_monitor_manager *manager, long quota_index, long definition_index)
+// @address 0x285a60 multiplayer_candy_monitor_manager_get_active_object_count
+extern "C" long multiplayer_candy_monitor_manager_get_active_object_count(c_multiplayer_candy_monitor_manager *manager, long quota_index, long definition_index)
 {
     long count = 0;
     if (definition_index != -1)
@@ -558,7 +558,7 @@ bool c_multiplayer_candy_monitor_manager::quotas_permit_spawn(short variant_inde
         if (variant_object.definition_index != -1)
         {
         const s_variant_quota *quota = &map_variant->quotas[variant_object.definition_index];
-        count = game_engine_candy_monitor_count_quota_objects(this, variant_index, quota->object_definition_index);
+        count = multiplayer_candy_monitor_manager_get_active_object_count(this, variant_index, quota->object_definition_index);
         long maximum = quota->maximum_count;
         long minimum = quota->minimum_count;
         e_object_type object_type;
@@ -586,7 +586,7 @@ bool c_multiplayer_candy_monitor_manager::quotas_permit_spawn(short variant_inde
                 }
                 if ((unsigned char)use_scenario_counts != 0)
                 {
-                    count = game_engine_candy_monitor_count_scenario_objects(map_variant, object_type, placement_index);
+                    count = scenario_object_get_pre_remapping_active_object_count(map_variant, object_type, placement_index);
                     maximum = scenario_maximum;
                     minimum = scenario_minimum;
                 }
@@ -678,8 +678,8 @@ static __forceinline bool game_engine_candy_monitor_scenario_has_infinite_lifeti
     return infinite;
 }
 }
-// @address 0x285e40 game_engine_candy_monitor_count_scenario_objects
-extern "C" int game_engine_candy_monitor_count_scenario_objects(
+// @address 0x285e40 scenario_object_get_pre_remapping_active_object_count
+extern "C" int scenario_object_get_pre_remapping_active_object_count(
     const c_map_variant *map_variant, e_object_type object_type, long placement_index)
 {
     int count = 0;
@@ -809,7 +809,7 @@ bool game_engine_object_has_been_disturbed(long object_index)
                 disturbed = true;
             else if ((unsigned char)game_engine_object_is_marked_item(object_index) != 0)
                 disturbed = true;
-            else if ((unsigned char)game_engine_object_is_spent_weapon(object_index) != 0)
+            else if ((unsigned char)game_engine_object_is_useless_weapon(object_index) != 0)
                 disturbed = true;
             else
             {
@@ -833,7 +833,7 @@ bool game_engine_object_has_been_disturbed(long object_index)
                 else
                 {
                     s_variant_object_datum variant_object;
-                    map_variant_get_object_transform(candy_runtime_map_variant(), variant_index, &initial, 0, 0);
+                    map_variant_get_variant_object_spawn_location(candy_runtime_map_variant(), variant_index, &initial, 0, 0);
                 }
                 float dx = 0.0f, dz = 0.0f, dy = 0.0f;
                 dz = initial.z - origin.z;
@@ -996,8 +996,8 @@ bool game_engine_vehicle_has_passengers(long vehicle_index)
     }
     return seat != definition->seats.count();
 }
-// @address 0x2869a8 game_engine_object_is_spent_weapon
-extern "C" bool game_engine_object_is_spent_weapon(long object_index)
+// @address 0x2869a8 game_engine_object_is_useless_weapon
+extern "C" bool game_engine_object_is_useless_weapon(long object_index)
 {
     bool result = false;
     s_object_header *header = object_header_get(object_index);
@@ -1052,7 +1052,7 @@ void c_candy_monitor::update()
             m_disturbed_from_initial_placement = true;
         }
         bool abandoned = ((disturbed && ::game_engine_object_has_been_abandoned(spawned_object_index)) ||
-                             game_engine_object_is_spent_weapon(spawned_object_index))
+                             game_engine_object_is_useless_weapon(spawned_object_index))
             ? true
             : false;
         bool update_timer = (short)abandoned_seconds > 0 || abandoned;
@@ -1140,7 +1140,7 @@ extern "C" void game_engine_candy_monitor_attach_variant_object(long object_inde
             ::simulation_action_object_update(object_index, 0x800);
         }
         ((s_game_engine_globals *)tls_game_engine_globals())->runtime_map_variant.set_variant_object_datum(object->map_variant_index, &entry, true);
-        simulation_action_sandbox_group_update(object->map_variant_index, 2, false);
+        simulation_action_game_map_variant_update_internal(object->map_variant_index, 2, false);
     }
 }
 

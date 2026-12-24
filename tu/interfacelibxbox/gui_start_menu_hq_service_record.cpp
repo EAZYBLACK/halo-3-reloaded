@@ -179,11 +179,11 @@ bool c_gui_start_menu_hq_service_record_pane::handle_controller_input_message(co
     return handled;
 }
 
-// @address 0x4c75f8 service_record_get_next_rank_experience
-extern "C" bool service_record_get_next_rank_experience(c_start_menu_pane_screen_widget *screen, wchar_t *buffer, int size)
+// @address 0x4c75f8 gui_start_menu_hq_service_record_pane_parse_next_rank_experience
+extern "C" bool gui_start_menu_hq_service_record_pane_parse_next_rank_experience(c_start_menu_pane_screen_widget *screen, wchar_t *buffer, int size)
 {
     bool result = false;
-    long value = multiplayer_game_hopper_get_next_rank_experience(screen->m_service_record_identity.experience, 0,
+    long value = multiplayer_game_hopper_compute_experience_to_rank_up(screen->m_service_record_identity.experience, 0,
         screen->m_service_record_identity.highest_skill);
     if (value != -1)
     {
@@ -193,11 +193,11 @@ extern "C" bool service_record_get_next_rank_experience(c_start_menu_pane_screen
     return result;
 }
 
-// @address 0x4c7658 service_record_get_next_rank_skill
-extern "C" bool service_record_get_next_rank_skill(c_start_menu_pane_screen_widget *screen, wchar_t *buffer, int size)
+// @address 0x4c7658 gui_start_menu_hq_service_record_pane_parse_next_rank_skill
+extern "C" bool gui_start_menu_hq_service_record_pane_parse_next_rank_skill(c_start_menu_pane_screen_widget *screen, wchar_t *buffer, int size)
 {
     bool result = false;
-    long value = multiplayer_game_hopper_get_next_rank_skill(screen->m_service_record_identity.experience, 0, screen->m_service_record_identity.highest_skill);
+    long value = multiplayer_game_hopper_compute_skill_to_rank_up(screen->m_service_record_identity.experience, 0, screen->m_service_record_identity.highest_skill);
     if (value != -1)
     {
         usnzprintf(buffer, size, L"%d", value);
@@ -206,8 +206,8 @@ extern "C" bool service_record_get_next_rank_skill(c_start_menu_pane_screen_widg
     return result;
 }
 
-// @address 0x4c76b8 ?get_emblem_info_for_widget@c_gui_start_menu_hq_service_record_pane@@UAA_NPAVc_gui_widget@@PAUs_emblem_info@@@Z
-bool c_gui_start_menu_hq_service_record_pane::get_emblem_info_for_widget(c_gui_widget *widget, s_emblem_info *emblem_info)
+// @address 0x4c76b8 ?try_and_get_render_data_emblem_info@c_gui_start_menu_hq_service_record_pane@@UAA_NPAVc_gui_widget@@PAUs_emblem_info@@@Z
+bool c_gui_start_menu_hq_service_record_pane::try_and_get_render_data_emblem_info(c_gui_widget *widget, s_emblem_info *emblem_info)
 {
     bool result = false;
     if (widget->m_name == _start_menu_string_player_emblem)
@@ -381,9 +381,9 @@ void c_gui_start_menu_hq_service_record_pane::initialize()
 {
     gui_screen_widget_initialize(this);
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
-        k_next_rank_experience_tag, this, (bool (*)(void *, wchar_t *, long))service_record_get_next_rank_experience));
+        k_next_rank_experience_tag, this, (bool (*)(void *, wchar_t *, long))gui_start_menu_hq_service_record_pane_parse_next_rank_experience));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
-        k_next_rank_skill_tag, this, (bool (*)(void *, wchar_t *, long))service_record_get_next_rank_skill));
+        k_next_rank_skill_tag, this, (bool (*)(void *, wchar_t *, long))gui_start_menu_hq_service_record_pane_parse_next_rank_skill));
 
     if (get_owner_xuid() == get_target_xuid() && m_service_record_identity.name[0] == 0)
     {
@@ -512,8 +512,8 @@ void c_gui_start_menu_hq_service_record_pane::update(unsigned long current_milli
         c_static_wchar_string<1024> next_rank_string;
         long experience = dynamic_identity->experience;
         long highest_skill = dynamic_identity->highest_skill;
-        long next_rank_experience = multiplayer_game_hopper_get_next_rank_experience(experience, 0, highest_skill);
-        long next_rank_skill = multiplayer_game_hopper_get_next_rank_skill(experience, 0, highest_skill);
+        long next_rank_experience = multiplayer_game_hopper_compute_experience_to_rank_up(experience, 0, highest_skill);
+        long next_rank_skill = multiplayer_game_hopper_compute_skill_to_rank_up(experience, 0, highest_skill);
         if (next_rank_experience != -1 && next_rank_skill != -1)
             get_string_by_string_id(0x103b3, &next_rank_string);
         else if (next_rank_experience != -1)

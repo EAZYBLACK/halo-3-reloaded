@@ -20,24 +20,24 @@ struct s_saved_game_item_metadata_packed;
 extern "C" void content_catalogue_close_items_for_scenario();
 extern "C" void content_catalogue_dispose_all_on_content_change();
 extern "C" int content_catalogue_get_next_item_index(c_content_catalogue *catalogue, int index);
-extern "C" void content_catalogue_update_active_map_items(bool active);
+extern "C" void content_catalogue_close_all_dlc(bool active);
 extern "C" void content_catalogue_trim_whitespace(unsigned short *string);
 #include "saved_games/content_catalogue_lookup.h"
-extern "C" void content_catalogue_delete_item(c_content_catalogue *catalogue, long content_item_index, bool synchronous);
+extern "C" void content_catalogue_content_item_delete(c_content_catalogue *catalogue, long content_item_index, bool synchronous);
 extern "C" bool content_catalogue_get_item_display_name(const c_content_catalogue *catalogue, long content_item_index, wchar_t *display_name, long size);
 extern "C" bool content_catalogue_is_item_corrupt(const c_content_catalogue *catalogue, long content_item_index);
 extern "C" bool content_catalogue_is_item_created(const c_content_catalogue *catalogue, long content_item_index);
 extern "C" bool content_catalogue_item_metadata_matches(const c_content_catalogue *catalogue, long content_item_index,
     s_saved_game_item_metadata_packed *metadata);
-extern "C" unsigned char content_catalogue_update_item_metadata(c_content_catalogue *catalogue, int content_item_index);
+extern "C" unsigned char content_catalogue_content_item_retrieve_saved_game_metadata_internal(c_content_catalogue *catalogue, int content_item_index);
 
 extern "C" void content_catalogue_dispose(void);
-extern "C" int content_catalogue_is_name_available(c_content_catalogue *catalogue, const wchar_t *name, long content_type);
-extern "C" long content_catalogue_get_remaining_slots(c_content_catalogue *catalogue, long game_content_type, long unused);
+extern "C" int content_catalogue_content_item_name_unique(c_content_catalogue *catalogue, const wchar_t *name, long content_type);
+extern "C" long content_catalogue_get_free_slots_for_content(c_content_catalogue *catalogue, long game_content_type, long unused);
 extern "C" void content_catalogue_reset_controller_state(c_content_catalogue *catalogue, long controller_index);
-extern "C" void content_catalogue_close_unlisted_map_items(c_content_catalogue *catalogue, int *left, int *right, long count);
+extern "C" void content_catalogue_close_all_dlc_packages(c_content_catalogue *catalogue, int *left, int *right, long count);
 #include "saved_games/content_catalogue_device_selection.h"
-extern "C" bool content_catalogue_is_item_name_valid(c_content_catalogue *catalogue, e_controller_index controller_index,
+extern "C" bool content_catalogue_verify_name_or_show_error(c_content_catalogue *catalogue, e_controller_index controller_index,
     const wchar_t *name, long content_type);
 
 struct s_content_item;

@@ -74,7 +74,7 @@ char *get_next_scenario_path(char *path,long path_size)
             e_map_id next_map = levels_get_campaign_next_map_id((e_campaign_id)campaign,(e_map_id)map);
             if (next_map != _map_id_none) {
                 levels_map_datum level;
-                if (levels_try_and_get_datum((s_data_array *)g_level_globals.map_levels,next_map,(s_datum *)&level)) csstrnzcpy(path,level.scenario_file,256);
+                if (levels_try_and_get_by_map_id((s_data_array *)g_level_globals.map_levels,next_map,(s_datum *)&level)) csstrnzcpy(path,level.scenario_file,256);
             }
         }
     }
@@ -121,7 +121,7 @@ extern "C" bool loading_get_next_scenario_path(s_next_scenario_path *result)
                 is_intro = false;
             if (!matchmaking) {
                 levels_map_datum level;
-                matchmaking = levels_try_and_get_datum((s_data_array *)g_level_globals.multiplayer_levels, session_map_id, (s_datum *)&level);
+                matchmaking = levels_try_and_get_by_map_id((s_data_array *)g_level_globals.multiplayer_levels, session_map_id, (s_datum *)&level);
             }
         }
     }
@@ -203,8 +203,8 @@ void loading_update_progress(unsigned int units)
     }
     g_loading_progress.progress = 0.0f;
 }
-// @address 0x200650 loading_load_map_with_progress
-extern "C" long loading_load_map_with_progress(short progress,const char *path,long type)
+// @address 0x200650 main_load_map_with_insertion_point
+extern "C" long main_load_map_with_insertion_point(short progress,const char *path,long type)
 {
     long result = 1;
     long state = cache_files_get_file_status(path);
@@ -272,7 +272,7 @@ static __forceinline unsigned char loading_resources_loaded(c_cache_file_tag_res
     if (manager->m_cache_file_resource_gestalt_index != -1) {
         char name[256];
         name[0] = 0;
-        cache_files_windows_get_canonical_map_path(path, (c_static_string<256> *)name);
+        canonicalize_map_path(path, (c_static_string<256> *)name);
         if (!manager->m_active_zone_changed && strncmp(manager->m_zone_names.m_first.m_name.get_string(), name, 256) == 0 &&
             (map_index == -1 || manager->m_zone_names.m_first.m_value == map_index))
             result = tag_resource_cache_is_loaded(&manager->m_resource_cache.m_geometry_storage.m_page_table);

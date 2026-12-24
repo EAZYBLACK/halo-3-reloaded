@@ -54,15 +54,15 @@ void game_state_shell_initialize(void);
 extern "C" void game_state_write_scratch_file(const char *name);
 extern "C" bool game_state_verify_hash(s_game_state_header *external_header, bool allow_sentinel);
 extern "C" void game_state_prepare_for_load(int arg);
-extern "C" unsigned char game_state_prepare_game_from_header(s_game_state_header *header, bool keep_session, bool change_game, bool *game_changed);
+extern "C" unsigned char game_state_header_prepare_to_load(s_game_state_header *header, bool keep_session, bool change_game, bool *game_changed);
 
 struct game_state_header;
 
 extern "C" void game_state_allocate_buffer(void);
-extern "C" bool game_state_saved_game_header_valid(const game_state_header *header);
+extern "C" bool game_state_header_valid_for_saving(const game_state_header *header);
 bool game_state_header_valid(s_game_state_header *header);
 extern "C" void game_state_update_hash(unsigned char clear_header, void *address);
-extern "C" bool game_state_saved_game_matches_session(const game_state_header *header);
+extern "C" bool game_state_header_matches_current_network_session_settings(const game_state_header *header);
 extern "C" int game_state_compute_hash_async(void);
 extern "C" void game_state_reset_async_state(void);
 extern "C" void game_state_handle_null_callback(void);

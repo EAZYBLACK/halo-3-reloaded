@@ -1092,8 +1092,8 @@ void cache_file_tag_resource_definition_initialize(
     definition->tag_data = (s_cache_file_tag_resource_file_header *)game_state_xenon_try_and_get_data(path);
 }
 
-// @address 0x1c2270 cache_file_tag_resource_find_paged_entry
-extern "C" int cache_file_tag_resource_find_paged_entry(c_cache_file_tag_resource_runtime_manager_storage *manager)
+// @address 0x1c2270 cache_file_tag_resource_runtime_manager_find_header_shared_file_block_index
+extern "C" int cache_file_tag_resource_runtime_manager_find_header_shared_file_block_index(c_cache_file_tag_resource_runtime_manager_storage *manager)
 {
     int result = -1;
     c_typed_tag_block<s_cache_file_resource_shared_file> *block = cache_file_tag_resource_get_play_list_strings(manager);
@@ -1109,13 +1109,13 @@ extern "C" int cache_file_tag_resource_find_paged_entry(c_cache_file_tag_resourc
     return result;
 }
 
-// @address 0x1c22d8 cache_file_tag_resource_find_handle_by_path
-extern "C" int cache_file_tag_resource_find_handle_by_path(c_cache_file_tag_resource_runtime_manager_storage *manager, const char *path)
+// @address 0x1c22d8 cache_file_tag_resource_runtime_manager_find_existing_shared_file_datum_index
+extern "C" int cache_file_tag_resource_runtime_manager_find_existing_shared_file_datum_index(c_cache_file_tag_resource_runtime_manager_storage *manager, const char *path)
 {
     int result = -1;
     char name[264];
     name[0] = 0;
-    cache_files_windows_get_canonical_map_path(path, name);
+    canonicalize_map_path(path, name);
     c_typed_tag_block<s_cache_file_resource_shared_file> *block = cache_file_tag_resource_get_play_list_strings(manager);
     int index = 0;
     if (block->count() > 0) {
@@ -1123,7 +1123,7 @@ extern "C" int cache_file_tag_resource_find_handle_by_path(c_cache_file_tag_reso
         do {
             char entry_name[256];
             entry_name[0] = 0;
-            cache_files_windows_get_canonical_map_path((*block)[index].name, entry_name);
+            canonicalize_map_path((*block)[index].name, entry_name);
             if (::csstricmp((char const *)(name), (char const *)(entry_name)) == 0) {
                 result = cache_file_tag_resource_runtime_handle(manager, index);
                 break;
@@ -1171,7 +1171,7 @@ void * c_cache_file_tag_resource_runtime_manager_storage::allocate(unsigned long
         unsigned long available = m_result_window.available(m_window);
         if (available < size) {
             unsigned long needed = size - available;
-            tag_resource_cache_new_handle_space_demand(&m_resource_cache.m_cache, needed > size ? size : needed);
+            tag_resource_cache_new_try_to_buyback_memory_blocking(&m_resource_cache.m_cache, needed > size ? size : needed);
         }
         result = allocate_lruv(size);
     }
@@ -2852,7 +2852,7 @@ extern "C" void tag_resource_reset_active_zone(c_cache_file_tag_resource_runtime
 
 extern "C" void tag_resource_dispose_zone_data(c_cache_file_tag_resource_runtime_manager_storage *manager)
 {
-    long paged_entry_index = cache_file_tag_resource_find_paged_entry(manager);
+    long paged_entry_index = cache_file_tag_resource_runtime_manager_find_header_shared_file_block_index(manager);
     if (paged_entry_index == -1)
         return;
     long zone_handle = cache_file_tag_resource_runtime_handle(manager, paged_entry_index);
@@ -3004,7 +3004,7 @@ extern "C" void tag_resource_update_active_map_file(c_cache_file_tag_resource_ru
             manager->m_zone_names.m_second.m_name.get_string(), manager->m_zone_names.m_second.m_name.max_length()) != 0)
         {
             manager->m_resource_cache.m_cache.m_page_table.m_include_unreferenced = false;
-            if (tag_resource_page_table_is_idle(&manager->m_resource_cache.m_cache.m_page_table))
+            if (tag_resource_page_table_prefetching_is_idle(&manager->m_resource_cache.m_cache.m_page_table))
                 tag_resource_reset_active_zone(manager);
             if (cache_file_tag_resource_active_handle(manager) != -1 || cache_file_tag_resource_pending_map(manager))
                 return;
@@ -3020,7 +3020,7 @@ extern "C" void tag_resource_update_active_map_file(c_cache_file_tag_resource_ru
             if (manager->m_zone_names.m_zone_set_index != -1
                 || !cached_map_file_exists(manager->m_zone_names.m_second.m_name.get_string()))
                 return;
-            long index = cache_file_tag_resource_find_handle_by_path(manager, manager->m_zone_names.m_second.m_name.get_string());
+            long index = cache_file_tag_resource_runtime_manager_find_existing_shared_file_datum_index(manager, manager->m_zone_names.m_second.m_name.get_string());
             if (index == -1)
             {
                 long new_index = -1;
@@ -3042,7 +3042,7 @@ extern "C" void tag_resource_update_active_map_file(c_cache_file_tag_resource_ru
         else if (manager->m_zone_names.m_first.m_value != manager->m_zone_names.m_second.m_value)
         {
             manager->m_resource_cache.m_cache.m_page_table.m_include_unreferenced = false;
-            if (tag_resource_page_table_is_idle(&manager->m_resource_cache.m_cache.m_page_table))
+            if (tag_resource_page_table_prefetching_is_idle(&manager->m_resource_cache.m_cache.m_page_table))
             {
                 manager->m_zone_names.m_first = manager->m_zone_names.m_second;
                 manager->m_zone_names.m_second.m_name.clear();
@@ -3164,8 +3164,8 @@ bool s_cache_file_tag_resource_page_reader::next_matching_page(
     return found;
 }
 
-// @address 0x1c1c60 tag_resource_load_playlist_entry
-extern "C" bool tag_resource_load_playlist_entry(c_cache_file_tag_resource_runtime_manager_storage *manager, long index)
+// @address 0x1c1c60 cache_file_tag_resource_runtime_manager_try_to_open_shared_file
+extern "C" bool cache_file_tag_resource_runtime_manager_try_to_open_shared_file(c_cache_file_tag_resource_runtime_manager_storage *manager, long index)
 {
     bool result = false;
     c_typed_tag_block<s_cache_file_resource_shared_file> *block = cache_file_tag_resource_get_play_list_strings(manager);
@@ -3260,13 +3260,13 @@ extern "C" void cache_file_tag_resource_runtime_manager_initialize_files(c_cache
     {
         unsigned char deferred = ((*block)[i].flags >> 1) & 1;
         if (!deferred)
-            tag_resource_load_playlist_entry(manager, i);
+            cache_file_tag_resource_runtime_manager_try_to_open_shared_file(manager, i);
     }
 }
 
 // 0x1b21e0: load the play-list entries that are deferred (skipping slots that already have handles)
-// @address 0x1c21c0 tag_resource_load_deferred_entries
-extern "C" void tag_resource_load_deferred_entries(c_cache_file_tag_resource_runtime_manager_storage *manager)
+// @address 0x1c21c0 cache_file_tag_resource_runtime_manager_try_to_open_optional_shared_files
+extern "C" void cache_file_tag_resource_runtime_manager_try_to_open_optional_shared_files(c_cache_file_tag_resource_runtime_manager_storage *manager)
 {
     c_typed_tag_block<s_cache_file_resource_shared_file> *block = cache_file_tag_resource_get_play_list_strings(manager);
     long i = 0;
@@ -3275,7 +3275,7 @@ extern "C" void tag_resource_load_deferred_entries(c_cache_file_tag_resource_run
             unsigned char deferred = ((*block)[i].flags >> 1) & 1;
             if (deferred) {
                 if (cache_file_tag_resource_runtime_handle(manager, i) == -1)
-                    tag_resource_load_playlist_entry(manager, i);
+                    cache_file_tag_resource_runtime_manager_try_to_open_shared_file(manager, i);
             }
             i++;
         } while (i < block->count());
@@ -3316,7 +3316,7 @@ extern "C" void tag_resource_update(c_cache_file_tag_resource_runtime_manager_st
                 tag_resource_cache_reset_state(&external_access->state);
             }
         }
-        tag_resource_load_deferred_entries(manager);
+        cache_file_tag_resource_runtime_manager_try_to_open_optional_shared_files(manager);
         tag_resource_update_active_map_file(manager);
     }
     s_cache_file_tag_resource_slots *slots = &manager->m_file_slots;
@@ -3667,7 +3667,7 @@ void c_cache_file_tag_resource_runtime_manager::commit_active_zones()
         changed[0] = 0;
         tag_resource_cache_controller_mark_necessary_resources(&page->m_controller, (void *)page->m_loaded_query, &page->m_resource_address_cache, &changed[0]);
         if (page->m_page_filter)
-            tag_resource_page_table_update_required_pages(&page->m_page_table, page->m_page_filter);
+            tag_resource_page_table_mark_prefetch_pages(&page->m_page_table, page->m_page_filter);
         bool valid = page->m_incremental_publishing == 0 || changed[0] != 0;
         page->m_resources_valid = valid;
         page->m_resources_changed = 1;
@@ -4163,7 +4163,7 @@ __forceinline void s_cache_file_tag_resource_relocation_list::sort_by_key()
 }
 static __forceinline bool cache_file_tag_resource_has_runtime_locations(c_cache_file_tag_resource_runtime_manager_storage *manager)
 {
-    return cache_file_tag_resource_find_paged_entry(manager) != NONE;
+    return cache_file_tag_resource_runtime_manager_find_header_shared_file_block_index(manager) != NONE;
 }
 template <typename t_layout_table_owner>
 __forceinline void c_cache_file_tag_resource_runtime_manager_storage::initialize_layout_table(
@@ -4350,7 +4350,7 @@ void c_cache_file_tag_resource_runtime_manager::initialize_for_new_map(tag_heade
                 cache_files_windows_update_load_status(manager, (short)manager->m_second_cursor.m_value, manager->m_second_cursor.m_name.get_string());
             cache_file_tag_resource_named_value_reset(&manager->m_first_cursor);
             cache_file_tag_resource_named_value_reset(&manager->m_second_cursor);
-            tag_resource_load_deferred_entries(manager);
+            cache_file_tag_resource_runtime_manager_try_to_open_optional_shared_files(manager);
             tag_resource_update_active_map_file(manager);
         }
         cache_file_tag_resource_update_relocation_window(

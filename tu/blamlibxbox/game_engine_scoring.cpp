@@ -175,7 +175,7 @@ void game_engine_scoring_build_score_list(s_game_engine_score_list *score_list, 
         if ((unsigned long)player_count >= 2)
             templated_sort<long>::qsort(list->player_indices, player_count, game_engine_scoring_sort_players_compare_function, &player_context);
         for (long index = 0; index < list->player_count; index++)
-            list->player_ranks[index] = game_engine_scoring_compute_player_compound_rank(list->player_indices[index], list, mode);
+            list->player_ranks[index] = game_engine_scoring_build_player_compound_rank_from_score_list(list->player_indices[index], list, mode);
         if (game_engine_scoring_has_teams())
         {
             for (long team = 0; team < 8; team++)
@@ -193,7 +193,7 @@ void game_engine_scoring_build_score_list(s_game_engine_score_list *score_list, 
                 templated_sort<long>::qsort(list->team_indices, team_count,
                     (bool (*)(long, long, const void *))game_engine_scoring_sort_teams_compare, &team_context);
             for (long index = 0; index < list->team_count; index++)
-                list->team_ranks[index] = game_engine_scoring_compute_team_compound_rank((e_game_team)list->team_indices[index], list, mode);
+                list->team_ranks[index] = game_engine_scoring_build_team_compound_rank_from_score_list((e_game_team)list->team_indices[index], list, mode);
         }
         g_game_engine_score_cache[mode].last_ranking_calculation_tick = tls_game_time_globals()->time;
     }
@@ -421,8 +421,8 @@ extern "C" bool game_engine_scoring_sort_teams_compare(e_game_team team_a, e_gam
     return game_engine_scoring_compare_teams_by_key_set(team_a, team_b, context->keys, context->descending) > 0;
 }
 
-// @address 0x2b0868 game_engine_scoring_compute_player_compound_rank
-extern "C" long game_engine_scoring_compute_player_compound_rank(long player, const s_game_engine_score_list *score_list, unsigned long mode)
+// @address 0x2b0868 game_engine_scoring_build_player_compound_rank_from_score_list
+extern "C" long game_engine_scoring_build_player_compound_rank_from_score_list(long player, const s_game_engine_score_list *score_list, unsigned long mode)
 {
     long better = 0;
     long tied = 0;
@@ -443,8 +443,8 @@ extern "C" long game_engine_scoring_compute_player_compound_rank(long player, co
     return (better << 1) + (tied > 0 ? 1 : 0);
 }
 
-// @address 0x2b0998 game_engine_scoring_compute_team_compound_rank
-extern "C" long game_engine_scoring_compute_team_compound_rank(e_game_team team, const s_game_engine_score_list *teams, unsigned long mode)
+// @address 0x2b0998 game_engine_scoring_build_team_compound_rank_from_score_list
+extern "C" long game_engine_scoring_build_team_compound_rank_from_score_list(e_game_team team, const s_game_engine_score_list *teams, unsigned long mode)
 {
     long better = 0;
     long tied = 0;
@@ -558,7 +558,7 @@ void game_engine_scoring_update_leaders_internal(s_game_engine_score_list *old_l
     unsigned char teams = game_engine_has_teams();
     if (game_engine_scoring_is_predicted())
         return;
-    if (!game_engine_scoring_leaders_engine()->leader_event_enabled())
+    if (!game_engine_scoring_leaders_engine()->enable_lead_change_messages())
         return;
     long old_count = teams ? old_leaders->team_count : old_leaders->player_count;
     for (long index = 0; index < old_count; index++)

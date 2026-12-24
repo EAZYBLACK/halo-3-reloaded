@@ -499,8 +499,8 @@ e_async_completion async_read_position_callback(s_async_task *task)
 }
 
 
-// @address 0x1ff6c8 async_read_overlapped_callback
-extern "C" e_async_completion async_read_overlapped_callback(s_async_task *task)
+// @address 0x1ff6c8 async_read_position_overlapped_callback
+extern "C" e_async_completion async_read_position_overlapped_callback(s_async_task *task)
 {
     s_async_read_overlapped_task *read_task = (s_async_read_overlapped_task *)task;
     e_async_completion result = _async_completion_done;
@@ -835,7 +835,7 @@ extern "C" long async_read_header(void *handle, void *buffer, long size, unsigne
     task.offset = 0;
     task.progress = progress;
     task.size = 0x3000;
-    return async_task_add_ex((e_async_priority)priority, (s_async_task *)&task, _async_category_cache_files, async_read_overlapped_callback,
+    return async_task_add_ex((e_async_priority)priority, (s_async_task *)&task, _async_category_cache_files, async_read_position_overlapped_callback,
         (c_synchronized_long *)done, 0);
 }
 

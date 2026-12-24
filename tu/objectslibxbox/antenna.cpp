@@ -326,9 +326,9 @@ static __forceinline void antenna_copy_endpoint(const real_point3d *source, real
     *(long *)&destination->z = *(const long *)&source->z;
 }
 
-// @address 0x37db10 antenna_compute_render_vectors
+// @address 0x37db10 antenna_get_hermite_vectors
 // match: 0x37db10: pointer __restrict qualifier prevents alias reload
-extern "C" void antenna_compute_render_vectors(const antenna_datum *datum, real_point3d *__restrict first, real_point3d *__restrict second,
+extern "C" void antenna_get_hermite_vectors(const antenna_datum *datum, real_point3d *__restrict first, real_point3d *__restrict second,
     real_vector3d *acceleration, real_vector3d *displacement)
 {
     antenna_copy_endpoint(&datum->vertices[0].position, first);
@@ -350,7 +350,7 @@ void antenna_render_proper(antenna_datum *antenna, antenna_definition *definitio
     if (definition->vertex_count != 0) {
         real_point3d base, tip;
         real_vector3d base_tangent, tip_tangent;
-        antenna_compute_render_vectors(antenna, &base, &tip, &base_tangent, &tip_tangent);
+        antenna_get_hermite_vectors(antenna, &base, &tip, &base_tangent, &tip_tangent);
         real_point3d previous = base;
         for (short vertex_index = 0; vertex_index < definition->vertex_count; vertex_index++) {
             antenna_vertex_definition *vertex = &definition->vertices[vertex_index];

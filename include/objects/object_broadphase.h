@@ -8,7 +8,7 @@ union real_rectangle3d;
 union real_vector3d;
 struct s_object_broadphase_handle_data;
 
-bool clip_vector_to_rectangle(const real_rectangle3d *rectangle, const real_point3d *point,
+bool collision_test_rectangle3d(const real_rectangle3d *rectangle, const real_point3d *point,
     const real_vector3d *vector, float distance, float *minimum, float *maximum);
 void object_broadphase_update_object(long object_index);
 void object_broadphase_set_handle_data(long object_index, const s_object_broadphase_handle_data *data);

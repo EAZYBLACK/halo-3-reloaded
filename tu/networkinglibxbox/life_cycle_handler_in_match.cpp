@@ -195,7 +195,7 @@ void c_life_cycle_state_handler_in_match::update()
         bool ready = g_simulation_globals.initialized != 0 && g_simulation_globals.aborted != 0;
         if (ready)
         {
-            if (!life_cycle_handle_simulation_abort(session, &m_simulation_aborted, &m_simulation_aborted_timestamp))
+            if (!life_cycle_state_handler_in_game_update_simulation_aborted(session, &m_simulation_aborted, &m_simulation_aborted_timestamp))
                 leave_group = true;
         }
         else if (game_in_progress())

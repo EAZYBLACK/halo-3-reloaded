@@ -16,10 +16,10 @@ s_content_item *content_catalogue_try_and_get_item(const c_content_catalogue *ca
 long saved_game_files_write(long catalogue_index, long content_item_index, long file_type, const void *buffer,
     unsigned long size, c_synchronized_long *completion, void *done);
 #include "saved_games/content_catalogue_lookup.h"
-void user_interface_show_device_selection_dialog(int, int, int);
+void user_interface_offer_opportunity_to_select_storage_device(int, int, int);
 void start_menu_game_multiplayer_handle_leave_game_choice(c_start_menu_game_editor *screen, long controller);
 void content_catalogue_trim_whitespace(unsigned short *string);
-bool content_catalogue_is_item_name_valid(c_content_catalogue *catalogue, e_controller_index controller, const wchar_t *name, long type);
+bool content_catalogue_verify_name_or_show_error(c_content_catalogue *catalogue, e_controller_index controller, const wchar_t *name, long type);
 long saved_game_files_create(
     int controller, const wchar_t *name, int type, c_synchronized_long *success, c_synchronized_long *complete, c_synchronized_long *item);
 void game_engine_set_map_info_name(c_map_variant *variant, const wchar_t *name);
@@ -30,7 +30,7 @@ struct s_saved_game_item_metadata;
 typedef s_saved_game_item_metadata s_saved_game_item_metadata_record;
 struct s_data_array;
 extern "C" void string_list_get_interface_string(long tag_index, long string_id, c_static_wchar_string_1024 *string);
-extern "C" bool levels_try_and_get_datum(s_data_array *data, int unique_id, void *result);
+extern "C" bool levels_try_and_get_by_map_id(s_data_array *data, int unique_id, void *result);
 
 extern "C" void saved_game_item_metadata_initialize(s_saved_game_item_metadata_record *out, unsigned int index, int value,
     const wchar_t *name, const wchar_t *description, unsigned __int64 identifier, unsigned __int64 size_in_bytes);

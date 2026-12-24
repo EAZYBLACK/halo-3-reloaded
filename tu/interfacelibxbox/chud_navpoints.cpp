@@ -220,8 +220,8 @@ extern "C" {
 // @address 0x7dc538 g_rasterizer_text_glyph_cache
 typedef char navpoints_draw_string_size[(sizeof(void *) != 4 || ((sizeof(c_draw_string) == 0x100))) ? 1 : -1];
 
-// @address 0x4b5100 chud_compute_text_geometry
-extern "C" bool chud_compute_text_geometry(chud_navpoints_widget_geometry *geometry, const wchar_t *string, long font_index,
+// @address 0x4b5100 chud_build_text_geometry
+extern "C" bool chud_build_text_geometry(chud_navpoints_widget_geometry *geometry, const wchar_t *string, long font_index,
     unsigned char centered, float scale, const real_rectangle2d *clip)
 {
     geometry->quad_count = 0;
@@ -524,7 +524,7 @@ void c_chud_navpoint_manager::update(long user_index)
             }
         }
         if (entry->valid) {
-            const chud_table_row &limits = chud_globals->rows[chud_get_user_skin_index(user_index)];
+            const chud_table_row &limits = chud_globals->rows[chud_get_active_skin_index(user_index)];
             float dist = distance3d(&g_observer_globals->observers[user_index].result.position, &entry->position_worldspace);
             float min_scale = limits.navpoint_minimum_scale;
             float max_scale = limits.navpoint_maximum_scale;

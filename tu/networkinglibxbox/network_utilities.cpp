@@ -10,7 +10,7 @@
 #include "cseries/cseries_wrapped.h"
 #include "tag_files/tag_types.h"
 #include "game/game_types.h"
-// @address 0x3b3518 network_player_name_is_random
+// @address 0x3b3518 network_is_random_player_name
 // @address 0x3b3600 network_get_random_player_name
 // @address 0x3b37a0 ?network_get_team_color@@YA?ATreal_rgb_color@@W4e_game_team@@@Z
 // @address 0x3b3840 network_get_player_colors
@@ -37,7 +37,7 @@ const wchar_t k_empty_wide_string[] = { 0 };
 // @address 0x7be248 k_network_compatible_version
 const long k_network_compatible_version = 12070;
 
-extern "C" bool network_player_name_is_random(const wchar_t *name)
+extern "C" bool network_is_random_player_name(const wchar_t *name)
 {
   bool found = false;
   s_game_globals *game = (s_game_globals *)global_game_globals;

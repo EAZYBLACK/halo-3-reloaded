@@ -594,8 +594,8 @@ void c_oddball_engine::player_killed_player(
     }
 }
 
-// @address 0x2fe378 oddball_award_carry_points
-extern "C" void oddball_award_carry_points(long player_index)
+// @address 0x2fe378 oddball_update_score
+extern "C" void oddball_update_score(long player_index)
 {
     short points = g_oddball_variant->m_carrying_points;
     if (points == 0 || player_index == -1)
@@ -710,7 +710,7 @@ void oddball_update_ball(long ball_index)
                 _game_results_statistic_oddball_time_with_ball, 1);
         }
         if (game_engine_in_round())
-            oddball_award_carry_points(carrier_player_index);
+            oddball_update_score(carrier_player_index);
     }
 }
 static __forceinline float oddball_spawn_distance_squared(const real_point3d &a, const real_point3d &b)

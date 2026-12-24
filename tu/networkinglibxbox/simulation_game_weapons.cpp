@@ -578,7 +578,7 @@ static __forceinline void simulation_game_weapons_read_unit_vector(c_bitstream *
 }
 static __forceinline void simulation_game_weapons_write_unit_vector(c_bitstream *packet, const char *name, const real_vector3d *vector)
 {
-    packet->write_value_internal((unsigned long)bitstream_encode_unit_vector(vector), 19);
+    packet->write_value_internal((unsigned long)quantize_unit_vector3d(vector), 19);
 }
 // @address 0x44f738 ?event_payload_encode@c_simulation_weapon_fire_event_definition@@UAAXJPBXPAVc_bitstream@@_N@Z
 void c_simulation_weapon_fire_event_definition::event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool quantize)
@@ -830,7 +830,7 @@ bool c_simulation_weapon_reload_event_definition::apply_game_event(long event_in
                     }
                     if (data->interrupt)
                     {
-                        simulation_action_unit_reload_interrupt(unit_index, data->reload_primary, data->reload_secondary);
+                        simulation_action_unit_interrupt_reload(unit_index, data->reload_primary, data->reload_secondary);
                         applied = true;
                     }
                     else
@@ -1501,7 +1501,7 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
                         }
                         unit_set_facing(gunner_unit_index, &weapon_fire_data->aiming_vector, &weapon_fire_data->aiming_vector);
                     }
-                    weapon_interrupt_reload_and_clear_timer(weapon_index, 1, true);
+                    simulation_weapon_prepare_for_interruption(weapon_index, 1, true);
                     if (!weapon_fire_data->generated_from_host_live_fire)
                     {
                         bool predicted = false;
@@ -1512,7 +1512,7 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
                         long recovery_duration = -1;
                         long firing_ticks = -1;
                         long firing_duration = -1;
-                        if (weapon_barrel_is_ready_to_fire(weapon_index, (short)weapon_fire_data->barrel_index, &shots, &recovery_ticks,
+                        if (weapon_barrel_can_fire_this_tick_predicted(weapon_index, (short)weapon_fire_data->barrel_index, &shots, &recovery_ticks,
                                 &recovery_duration, &firing_ticks, &firing_duration))
                         {
                             weapon_barrel_fire(weapon_index, (short)weapon_fire_data->barrel_index, predicted);
@@ -1622,8 +1622,8 @@ float c_simulation_weapon_fire_event_definition::calculate_relevance(const c_rep
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
 
-// @address 0x44e908 ?event_requirements@c_simulation_weapon_fire_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_weapon_fire_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x44e908 ?gather_requirements_data@c_simulation_weapon_fire_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_weapon_fire_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
@@ -1679,8 +1679,8 @@ float c_simulation_weapon_reload_event_definition::calculate_relevance(const c_r
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
 
-// @address 0x44e970 ?event_requirements@c_simulation_weapon_reload_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_weapon_reload_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x44e970 ?gather_requirements_data@c_simulation_weapon_reload_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_weapon_reload_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
@@ -1741,8 +1741,8 @@ float c_simulation_weapon_pickup_event_definition::calculate_relevance(const c_r
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
 
-// @address 0x44e990 ?event_requirements@c_simulation_weapon_pickup_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_weapon_pickup_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x44e990 ?gather_requirements_data@c_simulation_weapon_pickup_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_weapon_pickup_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
@@ -1803,8 +1803,8 @@ float c_simulation_weapon_put_away_event_definition::calculate_relevance(const c
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
 
-// @address 0x44e9b0 ?event_requirements@c_simulation_weapon_put_away_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_weapon_put_away_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x44e9b0 ?gather_requirements_data@c_simulation_weapon_put_away_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_weapon_put_away_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
@@ -1883,8 +1883,8 @@ float c_simulation_weapon_drop_event_definition::calculate_relevance(const c_rep
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
 
-// @address 0x44e9b0 ?event_requirements@c_simulation_weapon_drop_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_weapon_drop_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x44e9b0 ?gather_requirements_data@c_simulation_weapon_drop_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_weapon_drop_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
@@ -1970,8 +1970,8 @@ void c_simulation_weapon_effect_event_definition::write_description_to_string(co
     csnzprintf(buffer, buffer_size, "weapon-effect : relevance=%5.3f", calculate_relevance(event, telemetry, relevance));
 }
 
-// @address 0x44e9e8 ?event_requirements@c_simulation_weapon_effect_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_weapon_effect_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x44e9e8 ?gather_requirements_data@c_simulation_weapon_effect_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_weapon_effect_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
@@ -2033,8 +2033,8 @@ float c_simulation_weapon_empty_click_event_definition::calculate_relevance(cons
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
 
-// @address 0x44ea08 ?event_requirements@c_simulation_weapon_empty_click_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_weapon_empty_click_event_definition::event_requirements(const c_replication_outgoing_event *event,
+// @address 0x44ea08 ?gather_requirements_data@c_simulation_weapon_empty_click_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_weapon_empty_click_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;

@@ -41,7 +41,7 @@
 
 class c_gui_selected_item;
 
-#include "game/multiplayer_game_hopper.h" // TU2 (12070) 0x2b8cb8 multiplayer_game_hopper_get_player_experience_ranks
+#include "game/multiplayer_game_hopper.h" // TU2 (12070) 0x2b8cb8 multiplayer_game_hopper_compute_player_experience_rank_and_grade
 
 struct s_network_session_peer;
 
@@ -254,7 +254,7 @@ bool c_gui_roster_data::get_integer_value(long element_handle, long value_name, 
             long computed_difference = 0;
             long computed_rank = 0;
             long computed_grade = 0;
-            multiplayer_game_hopper_get_player_experience_ranks(&row->configuration, &global_experience, &global_rank,
+            multiplayer_game_hopper_compute_player_experience_rank_and_grade(&row->configuration, &global_experience, &global_rank,
                 &global_grade, &computed_difference, &computed_rank, &computed_grade);
             long rank = global_rank;
             long grade = global_grade;

@@ -41,14 +41,14 @@ extern "C" void actor_attach_swarm(long actor_index, long swarm_index);
 bool swarm_remove_creature(long swarm_index, long creature_index, bool delete_creature, bool delete_empty_swarm);
 bool swarm_creature_infect(long creature_index, long parent_index, struct object_marker const * marker, union real_vector3d const * direction);
 bool swarm_spawner_starting_location_new(actor_starting_location_definition *starting_location, short spawner_index);
-extern "C" void swarm_spawner_spawn_creature(short spawner_index);
+extern "C" void swarm_spawner_new_creature(short spawner_index);
 void swarm_spawner_accelerate_creature(short spawner_index, long object_index);
 extern "C" void swarm_set_data_allocator(void);
 extern "C" void swarm_set_spawner_allocator(void);
 void swarm_creature_update(long actor_index, long creature_index);
 bool swarm_target_get_info(short type, long index, long * object_index, union real_point3d * origin, union real_point3d * center);
 // match: 0x541058: pointer __restrict qualifier prevents alias reload
-extern "C" bool swarm_can_attach_to_unit(long unit_index, bool *__restrict infectable);
+extern "C" bool ai_allow_attachment(long unit_index, bool *__restrict infectable);
 
 struct creature_datum;
 struct swarm_creature_iterator;

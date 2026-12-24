@@ -41,7 +41,7 @@ typedef char human_plane_steering_animation_offset[(offsetof(s_vehicle_human_pla
 
 // Functions defined in tu/objectslibxbox/vehicle_type_human_plane.cpp that other units call.
 
-extern "C" void vehicle_type_human_plane_create_effects(long vehicle_index, float first_scale, float second_scale);
+extern "C" void vehicle_create_ground_effects(long vehicle_index, float first_scale, float second_scale);
 
 extern "C" {
 extern float g_human_plane_drag_scale;

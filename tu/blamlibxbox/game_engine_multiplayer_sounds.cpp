@@ -56,7 +56,7 @@ extern "C" void game_engine_play_multiplayer_sound(long sound_index, long sound_
             long count = g_game_engine_multiplayer_sound_queue.sound_queue_count;
             if (count >= 5)
             {
-                game_engine_remove_expired_queued_sounds();
+                remove_stale_sounds();
                 count = g_game_engine_multiplayer_sound_queue.sound_queue_count;
             }
             if ((unsigned long)count > 4)
@@ -81,8 +81,8 @@ extern "C" long game_engine_delete_queued_multiplayer_sound(long index)
 }
 
 // 0x28dc28: the queued sounds that have waited out their delay are dropped.
-// @address 0x29f0d8 game_engine_remove_expired_queued_sounds
-extern "C" void game_engine_remove_expired_queued_sounds()
+// @address 0x29f0d8 remove_stale_sounds
+extern "C" void remove_stale_sounds()
 {
     long index = 0;
     long count = g_game_engine_multiplayer_sound_queue.sound_queue_count;
@@ -183,7 +183,7 @@ static __forceinline long game_engine_multiplayer_sound_impulse_new(long sound_i
 // @address 0x29f1b8 ?game_engine_update_multiplayer_sound@@YAXXZ
 void game_engine_update_multiplayer_sound(void)
 {
-    game_engine_remove_expired_queued_sounds();
+    remove_stale_sounds();
     if (g_game_engine_multiplayer_sound_queue.sound_queue_count != 0)
     {
         short delay = g_game_engine_multiplayer_sound_queue.sound_queue[0].queued_sound_delay_ticks;

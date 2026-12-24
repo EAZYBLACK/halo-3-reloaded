@@ -13,7 +13,7 @@ class c_contrail;
 class c_contrail_profile;
 class c_contrail_states;
 extern "C" __declspec(thread) s_data_array *g_contrail_data_array;
-extern "C" void contrail_create_profiles(c_contrail *, unsigned long, c_contrail_states *, bool, const real_point3d *, float);
+extern "C" void contrail_extend(c_contrail *, unsigned long, c_contrail_states *, bool, const real_point3d *, float);
 
 class c_contrail {
 public:
@@ -39,7 +39,7 @@ public:
 private:
     void initialize_profile(c_contrail_profile *profile, c_contrail_states *states, const real_point3d *direction, float distance);
     void create_profile(unsigned long queue_context, c_contrail_states *states, bool temporary, const real_point3d *direction, float distance);
-    friend void contrail_create_profiles(c_contrail *contrail, unsigned long queue_context, c_contrail_states *states, bool temporary,
+    friend void contrail_extend(c_contrail *contrail, unsigned long queue_context, c_contrail_states *states, bool temporary,
         const real_point3d *direction, float delta_distance);
 public:
     __forceinline float real_internal_random_range(float minimum, float maximum) const;

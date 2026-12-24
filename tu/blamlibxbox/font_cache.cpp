@@ -14,7 +14,7 @@
 // @address 0x201390 font_cache_initialize_pixels
 // @address 0x201828 ?character_data_get_hardware_block_index@c_font_cache@@UAAJW4e_character_data_index@@@Z
 // @address 0x201890 ?character_data_set_hardware_block_index@c_font_cache@@UAAXW4e_character_data_index@@J@Z
-// @address 0x201a90 ?character_data_initialize@@YAXXZ
+// @address 0x201a90 ?tracking_data_initialize@@YAXXZ
 // @address 0x201bc0 font_cache_lru_pixel_is_locked
 // @address 0x201d98 ?character_data_free@@YAXPAVc_font_cache@@W4e_character_data_index@@@Z
 // @address 0x201bc8 character_data_find
@@ -192,7 +192,7 @@ extern "C" void font_cache_initialize_pixels(void)
 
     if (!g_font_globals.emergency_mode)
     {
-        character_data_initialize();
+        tracking_data_initialize();
         g_font_cache_globals->character_base_address = (char *)::runtime_state_malloc((char const *)(""), (char const *)(""), 0x14000);
         g_font_cache_globals->character_cache = (s_lruv_cache *)lruv_new("font character data lruv", 0x2800, 3, 0x320, 0,
             (void (*)(void *, long, bool))character_data_free_callback, (bool (*)(void *, long))font_cache_lru_pixel_is_locked, 0,
@@ -365,8 +365,8 @@ void c_font_cache::character_data_touch(e_character_data_index handle_enum)
     }
 }
 
-// @address 0x201a90 ?character_data_initialize@@YAXXZ
-void character_data_initialize(void)
+// @address 0x201a90 ?tracking_data_initialize@@YAXXZ
+void tracking_data_initialize(void)
 {
     s_font_cache_globals *globals = g_font_cache_globals;
     globals->predicted_data = data_new("predicted data", 200, 8, 0, &g_runtime_state_allocation);

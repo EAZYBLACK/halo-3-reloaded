@@ -11,7 +11,7 @@ class c_tag_resource_error_receiver;
 
 extern "C" void tag_resource_cache_new_release_page(c_tag_resource_cache_new *self, long page_handle);
 extern "C" void tag_resource_cache_new_handle_page_move(c_tag_resource_cache_new *self, long page_handle);
-extern "C" void tag_resource_cache_new_commit_dirty(c_tag_resource_cache_new *cache);
+extern "C" void tag_resource_cache_new_gobble_up_memory(c_tag_resource_cache_new *cache);
 extern "C" void tag_resource_cache_new_load_required_data_blocking_internal(c_tag_resource_cache_new *cache, long unused, bool synchronous,
     c_tag_resource_error_receiver *flag_receiver);
 extern "C" void tag_resource_cache_new_update(c_tag_resource_cache_new *cache);
@@ -36,7 +36,7 @@ extern "C" long tag_resource_cache_new_group_entry(s_tag_resource_cache_group_ha
 extern "C" long tag_resource_cache_find_or_add_value(c_tag_resource_cache_dynamic_predictor *state, long index, unsigned short *count_ptr, long value);
 extern "C" void tag_resource_cache_find_duplicate_slot(c_tag_resource_cache_dynamic_predictor *state, long index);
 extern "C" long tag_resource_cache_find_duplicate_group(c_tag_resource_cache_dynamic_predictor *state, long index);
-extern "C" void tag_resource_cache_new_update_pages(c_tag_resource_cache_new *cache, bool force);
+extern "C" void tag_resource_cache_new_allocate_necessary_space(c_tag_resource_cache_new *cache, bool force);
 extern "C" void tag_resource_cache_get_or_add_group(c_tag_resource_cache_dynamic_predictor *state, long slot_index, long key);
 struct s_bit_vector;
 
@@ -60,7 +60,7 @@ extern "C" inline long tag_resource_cache_hash_insert(s_tag_resource_cache_exter
 class c_tag_resource_page_table;
 class c_tag_resource_controller_page_table_io_listener;
 
-extern "C" bool tag_resource_page_table_read_required_pages(c_tag_resource_page_table *table,
+extern "C" bool tag_resource_page_table_load_required_pages_nonblocking_io(c_tag_resource_page_table *table,
     c_tag_resource_controller_page_table_io_listener *listener, bool include_reading, bool synchronous,
     c_tag_resource_error_receiver *flag_receiver);
 

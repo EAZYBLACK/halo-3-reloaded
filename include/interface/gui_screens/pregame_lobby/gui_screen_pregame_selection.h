@@ -13,20 +13,20 @@ enum e_gui_selected_item_type;
 class c_gui_screen_pregame_selection;
 class c_gui_selected_item;
 enum e_controller_index;
-extern "C" void gui_screen_pregame_selection_enqueue_file_transfer(c_gui_screen_pregame_selection *screen,
+extern "C" void gui_screen_pregame_selection_handle_x_button_press_on_autosave_queue_file(c_gui_screen_pregame_selection *screen,
     e_controller_index transfer_controller, const c_gui_selected_item *transfer_item);
 
 bool parse_xml_hopper_maximum_party_size(void *screen, wchar_t *buffer, long buffer_count);
-extern "C" void gui_screen_pregame_selection_update_list_ui(c_gui_screen_pregame_selection *screen);
+extern "C" void gui_screen_pregame_selection_update_subitem(c_gui_screen_pregame_selection *screen);
 extern "C" void gui_screen_pregame_selection_update_async_tasks(c_gui_screen_pregame_selection *screen);
 
 
 class c_gui_screen_pregame_selection : public c_gui_screen_widget {
 public:
-    friend void gui_screen_pregame_selection_enqueue_file_transfer(c_gui_screen_pregame_selection *screen,
+    friend void gui_screen_pregame_selection_handle_x_button_press_on_autosave_queue_file(c_gui_screen_pregame_selection *screen,
         e_controller_index transfer_controller, const c_gui_selected_item *transfer_item);
     c_gui_screen_pregame_selection(long name);
-    friend void gui_screen_pregame_selection_update_list_ui(c_gui_screen_pregame_selection *screen);
+    friend void gui_screen_pregame_selection_update_subitem(c_gui_screen_pregame_selection *screen);
     friend void gui_screen_pregame_selection_update_async_tasks(c_gui_screen_pregame_selection *screen);
     __forceinline void set_selection_type(e_gui_selected_item_type type) { m_selection_type = type; }
     virtual void initialize();

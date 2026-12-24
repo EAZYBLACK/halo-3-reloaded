@@ -89,7 +89,7 @@
 // @address 0xa56040 ?g_current_game_results@@3Vc_game_results@@A
 // @address 0x8e609c ?g_game_results_globals@@3U0@A
 // @address 0x258478 game_results_sort_players_by_statistics
-// @address 0x258158 game_results_grant_achievement_to_owner
+// @address 0x258158 game_results_respond_to_single_achievement_update
 // @address 0x2bbf50 ?game_grant_achievement_to_local_player@@YAXW4e_controller_index@@W4e_achievement@@_N@Z
 // @address 0x255768 ?game_results_statistic_increment@@YAXJW4e_game_team@@W4e_game_results_statistic@@J@Z
 // @address 0x2558b0 ?game_results_statistic_set@@YAXJW4e_game_team@@W4e_game_results_statistic@@J@Z
@@ -99,7 +99,7 @@
 // @address 0x257d10 ?fixup_player_machine_references@c_game_results@@QAAXXZ
 // @address 0x257e10 ?game_results_count_damage_statistic@@YAJJW4e_game_results_damage_statistic@@W4e_game_results_damage_breakdown_type@@@Z
 // @address 0x257ea8 ?game_results_get_maximum_rounds_completed@@YAJXZ
-// @address 0x30a438 infection_award_last_human_points
+// @address 0x30a438 award_last_human_bonus
 // @address 0x2bbdf8 game_grant_achievement_to_player
 
 // @address 0x765118 ?g_game_results_statistic_definitions@@3PAUs_integer_statistic_definition@@A
@@ -933,7 +933,7 @@ static __forceinline const unsigned char *game_results_player_machine_key(const 
 }
 
 // 0x247518
-extern "C" void game_results_grant_achievement_to_owner(long player_index, e_achievement achievement)
+extern "C" void game_results_respond_to_single_achievement_update(long player_index, e_achievement achievement)
 {
     s_game_results_player_data *player = &g_current_game_results.players[player_index];
     if (player->player_exists) {
@@ -1176,7 +1176,7 @@ void game_results_update_network_statistics(void)
 
 // @address 0x8e6434 g_infection_variant
 
-extern "C" void infection_award_last_human_points(long player_index)
+extern "C" void award_last_human_bonus(long player_index)
 {
     int medal_data[4];
     game_engine_adjust_player_score(player_index, g_infection_variant->m_last_man_bonus_points);
@@ -1223,7 +1223,7 @@ extern "C" void game_grant_achievement_to_player(short player_index, e_achieveme
     unsigned short *values = &g_current_game_results.statistics.player[0].values[109];
     long value_index = player * 524 + achievement;
     values[value_index] = (values[value_index] & 1) | 2;
-    game_results_grant_achievement_to_owner(player, achievement);
+    game_results_respond_to_single_achievement_update(player, achievement);
 }
 
 
@@ -1297,7 +1297,7 @@ extern "C" void game_results_grant_top_player_achievement(c_game_results *game_r
         g_game_results_sort_results = &g_current_game_results;
         qsort(sorted_indices, count, sizeof(long), game_results_sort_players_by_statistics);
         g_game_results_sort_results = 0;
-        game_results_grant_achievement_to_owner(sorted_indices[0], _achievement_mvp);
+        game_results_respond_to_single_achievement_update(sorted_indices[0], _achievement_mvp);
     }
 }
 
@@ -1365,7 +1365,7 @@ extern "C" bool game_results_incremental_update_decode(c_bitstream *packet, s_ga
             player->has_definition = packet->read_bool("has-definition");
             if (player->has_definition)
             {
-                network_game_definition_player_decode(packet, &player->definition);
+                game_results_decode_player_data(packet, &player->definition);
             }
             else
             {
@@ -1634,7 +1634,7 @@ static __forceinline void game_results_apply_achievement_update(long player_inde
     for (e_achievement achievement = _achievement_landfall; achievement < 49; achievement++)
     {
         if (update[achievement].flag && update[achievement].value)
-            game_results_grant_achievement_to_owner(player_index, achievement);
+            game_results_respond_to_single_achievement_update(player_index, achievement);
     }
 }
 
@@ -1927,8 +1927,8 @@ static __forceinline long game_results_damage_kills(const s_game_results_player_
 
 // TU2 (12070), guessed name: the Legendary map pack achievements, earned in matchmaking on a Legendary map
 // (a Mythic map counts too once a Legendary map is installed).
-// @address 0x258a90 game_results_grant_map_pack_achievements
-static void game_results_grant_map_pack_achievements(long player_absolute_index)
+// @address 0x258a90 game_results_update_legendary_achievements
+static void game_results_update_legendary_achievements(long player_absolute_index)
 {
     c_game_results *results = &g_current_game_results;
     if (results->hopper_identifier == 0xffff)
@@ -1979,8 +1979,8 @@ static bool game_results_player_is_holding_skull(long player_absolute_index)
 
 // TU2 (12070), guessed name: the Mythic map pack achievements. In matchmaking: the map ones and the
 // general ones; in Forge: carrying each map's skull, and Vidmaster Brainpan for all six skulls.
-// @address 0x258d58 game_results_grant_mythic_map_pack_achievements
-static void game_results_grant_mythic_map_pack_achievements(long player_absolute_index)
+// @address 0x258d58 game_results_update_mythic_achievements
+static void game_results_update_mythic_achievements(long player_absolute_index)
 {
     c_game_results *results = &g_current_game_results;
     if (!levels_map_is_in_mythic_map_pack(results->map_id))
@@ -2054,8 +2054,8 @@ static void game_results_grant_mythic_map_pack_achievements(long player_absolute
 }
 
 // TU2 (12070), guessed name: runs the map pack achievement checks for every local player in the results.
-// @address 0x259188 game_results_update_map_pack_achievements
-static void game_results_update_map_pack_achievements()
+// @address 0x259188 game_results_update_dlc_achievements
+static void game_results_update_dlc_achievements()
 {
     for (long player_absolute_index = 0; player_absolute_index < 16; player_absolute_index++)
     {
@@ -2066,8 +2066,8 @@ static void game_results_update_map_pack_achievements()
             tls_player_mapping_globals()->player_input_controller_mapping[player_absolute_index] != -1 &&
             player->controller_index != -1)
         {
-            game_results_grant_map_pack_achievements(player_absolute_index);
-            game_results_grant_mythic_map_pack_achievements(player_absolute_index);
+            game_results_update_legendary_achievements(player_absolute_index);
+            game_results_update_mythic_achievements(player_absolute_index);
         }
     }
 }
@@ -2169,5 +2169,5 @@ void game_results_update()
     // TU2: local players earn the map pack achievements from the running game's results.
     if (game_in_progress_inline() && tls_game_globals()->options.game_mode == 2 &&
         (g_game_results_globals.updating || g_game_results_globals.recording))
-        game_results_update_map_pack_achievements();
+        game_results_update_dlc_achievements();
 }

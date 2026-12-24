@@ -523,8 +523,8 @@ bool build_working_portal_stack_add_working_portal_to_region(s_cluster_working_p
     return success;
 }
 
-// @address 0x2c68d8 vpt_cluster_find_neighbor_outside_pvs
-extern "C" s_cluster_reference vpt_cluster_find_neighbor_outside_pvs(s_cluster_reference reference)
+// @address 0x2c68d8 visiblility_find_best_initial_cluster_reference
+extern "C" s_cluster_reference visiblility_find_best_initial_cluster_reference(s_cluster_reference reference)
 {
     const unsigned long *pvs = (const unsigned long *)vpt_neighbor_pvs_get(reference)->cluster_audio_bit_vector.address;
     if (bit_vector_test_unsigned(pvs, reference.cluster_index)) {
@@ -962,7 +962,7 @@ void visibility_build_region_from_projections(long projection_count, const visib
     region->volume_count = 0;
     if (vpt_cluster_reference_valid(&cluster))
     {
-        s_cluster_reference root_cluster = vpt_cluster_find_neighbor_outside_pvs(cluster);
+        s_cluster_reference root_cluster = visiblility_find_best_initial_cluster_reference(cluster);
         short cluster_portal_map[16][256];
         memset(cluster_portal_map, -1, sizeof(cluster_portal_map));
         for (long projection_index = 0; projection_index < projection_count; projection_index++)

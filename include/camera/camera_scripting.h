@@ -24,8 +24,8 @@ void scripted_camera_set_animation_relative(long bsp_index, long camera_index, l
 void scripted_camera_set_field_of_view(float field_of_view, short ticks);
 void scripted_camera_game_tick(void);
 extern "C" void scripted_camera_set_cinematic_lighting(long item_index);
-extern "C" void scripted_camera_start_object_animation(long cinematic_index, long scene_index, long scene_object_index, long object_index, long animation_name);
-extern "C" void scripted_camera_show_object(long cinematic_index, long scene_index,
+extern "C" void cinematic_scripting_start_animation(long cinematic_index, long scene_index, long scene_object_index, long object_index, long animation_name);
+extern "C" void cinematic_scripting_create_and_animate_object(long cinematic_index, long scene_index,
     long scene_object_index, short name_index, long object_index, long animation_name, bool flag);
 extern "C" void scripted_camera_hide_object(long cinematic_index, long scene_index, long scene_object_index, long object_index);
 extern "C" void scripted_camera_start_shot_sound(long cinematic_index, long scene_index, long shot_index, long sound_index);

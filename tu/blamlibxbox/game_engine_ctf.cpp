@@ -298,8 +298,8 @@ e_simulation_entity_type c_ctf_engine::get_simulation_entity_type() const
     return _simulation_entity_type_ctf_engine_globals;
 }
 
-// @address 0x1c3400 ?leader_event_enabled@c_ctf_engine@@UBA_NXZ
-bool c_ctf_engine::leader_event_enabled() const
+// @address 0x1c3400 ?enable_lead_change_messages@c_ctf_engine@@UBA_NXZ
+bool c_ctf_engine::enable_lead_change_messages() const
 {
     return false;
 }
@@ -843,8 +843,8 @@ void c_ctf_engine::multiplayer_weapon_dropped(long weapon_index, long unit_index
         }
     }
 }
-// @address 0x2fa858 ?is_team_near_object@c_ctf_engine@@UBA_NJM@Z
-bool c_ctf_engine::is_team_near_object(long object_index, float distance) const
+// @address 0x2fa858 ?sudden_death_proximity_check@c_ctf_engine@@UBA_NJM@Z
+bool c_ctf_engine::sudden_death_proximity_check(long object_index, float distance) const
 {
     bool result = false;
     bool (*near_object)(long, float, bool) = team_near_object;
@@ -930,8 +930,8 @@ bool player_is_helping_flag_carrier(long player_index)
     }
     return helping;
 }
-// @address 0x2fb068 game_engine_ctf_team_has_flag_carrier
-extern "C" bool game_engine_ctf_team_has_flag_carrier(long team_index)
+// @address 0x2fb068 team_has_object
+extern "C" bool team_has_object(long team_index)
 {
     bool result = false;
     c_player_in_game_iterator iterator;
@@ -990,7 +990,7 @@ void c_ctf_engine::submit_nav_points(long user_index, long target_player_index) 
     player_datum *player = ctf_player_get(player_index);
     bool has_flag = player_is_helping_flag_carrier(player_index) || ctf_player_has_flag(player_index);
 
-    if (game_engine_ctf_team_has_flag_carrier(player->configuration.host.team_index) && game_engine_in_round())
+    if (team_has_object(player->configuration.host.team_index) && game_engine_in_round())
     {
         e_multiplayer_team_designator team_designator =
             game_engine_team_index_to_team_designator((e_game_team)player->configuration.host.team_index);
@@ -1743,7 +1743,7 @@ long c_ctf_engine::get_time_left_in_ticks(long time, bool advance, bool sudden_d
                 const s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get(team);
                 if (tracker)
                 {
-                    if (is_team_near_object(tracker->weapon_index, constants->flag_enemy_contest_radius))
+                    if (sudden_death_proximity_check(tracker->weapon_index, constants->flag_enemy_contest_radius))
                     {
                         contested = true;
                         break;
@@ -1755,7 +1755,7 @@ long c_ctf_engine::get_time_left_in_ticks(long time, bool advance, bool sudden_d
                         real_point3d player_position;
                         object_get_origin(player->unit_index, &player_position);
                         collision_result collision;
-                        if (is_team_near_object(tracker->weapon_index, constants->flag_enemy_contest_fallback_radius))
+                        if (sudden_death_proximity_check(tracker->weapon_index, constants->flag_enemy_contest_fallback_radius))
                         {
                             s_collision_test_flags flags = { 9, 0x181 };
                             if (collision_test_line(flags, &player_position, &flag_position, player->unit_index,

@@ -30,7 +30,7 @@ The [BR replay](weapon-validation.md#battle-rifle) follows the calls below into 
 
 ### What the receiver accepts
 
-[`c_simulation_weapon_fire_event_definition::apply_game_event`](../../tu/networkinglibxbox/simulation_game_weapons.cpp#L1382) rejected a missing object, a unit with damage flag bit 2, an unequipped or empty inventory slot, a changed weapon definition and an unavailable barrel. These early exits preceded reload interruption and the tested queue rejection metric. Later, a failed readiness check still had a facing call and a [`weapon_interrupt_reload_and_clear_timer`](../../tu/networkinglibxbox/simulation_game_weapons.cpp#L1504) call. It incremented [`PM_QUEUE_REJECTIONS`](../../tu/networkinglibxbox/simulation_game_weapons.cpp#L1530) once. That metric cannot count every discarded report.
+[`c_simulation_weapon_fire_event_definition::apply_game_event`](../../tu/networkinglibxbox/simulation_game_weapons.cpp#L1382) rejected a missing object, a unit with damage flag bit 2, an unequipped or empty inventory slot, a changed weapon definition and an unavailable barrel. These early exits preceded reload interruption and the tested queue rejection metric. Later, a failed readiness check still had a facing call and a [`simulation_weapon_prepare_for_interruption`](../../tu/networkinglibxbox/simulation_game_weapons.cpp#L1504) call. It incremented [`PM_QUEUE_REJECTIONS`](../../tu/networkinglibxbox/simulation_game_weapons.cpp#L1530) once. That metric cannot count every discarded report.
 
 | Case tested | Readiness checks | Barrel fire calls | Dispatch calls | Forced barrel |
 | --- | ---: | ---: | ---: | --- |

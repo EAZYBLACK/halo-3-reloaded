@@ -260,7 +260,7 @@ extern "C" {
 extern "C" void cache_files_windows_update_copy_buffer(long arg)
 {
     if (g_cache_files_windows_pending_load.buffer_size != arg) {
-        cache_files_windows_call_pending_load_procs();
+        cache_file_copy_release_buffer();
         char *buffer = static_cast<char *>(game_state_procs_try_and_get_slot(0, 0, arg, &g_cache_files_pending_load_listener));
         g_cache_files_windows_pending_load.buffer = buffer;
         if (buffer != 0) {

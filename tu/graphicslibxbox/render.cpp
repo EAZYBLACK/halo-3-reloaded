@@ -67,7 +67,7 @@ struct D3DVertexShader;
 // @address 0x7e6bf8 g_rasterizer_sampler_filter_modes
 // @address 0x1a5df8 rasterizer_device_set_sampler_filter_modes
 // @flags /TP /O2 /Oc
-// @address 0x4610d8 ?render_draw_styled_string@@YAXPBUs_render_text_style@@PAVc_draw_string@@PAVc_font_cache@@@Z
+// @address 0x4610d8 ?render_fullscreen_text_internal@@YAXPBUs_render_text_style@@PAVc_draw_string@@PAVc_font_cache@@@Z
 // @address 0x1fc628 ?data_new@@YAPAUs_data_array@@PBDJJJPAVc_allocation_base@@@Z
 // @address 0x1a14f0 ?set_shadow_color@c_draw_string@@QAAXPBTreal_argb_color@@@Z
 // @address 0x2a1750 ?set_color_deprecated@c_draw_string@@QAAXPBTreal_argb_color@@_N@Z
@@ -232,8 +232,8 @@ void initialize_default_shader_extern_info(s_shader_extern_info *info)
 }
 
 
-// @address 0x4610d8 ?render_draw_styled_string@@YAXPBUs_render_text_style@@PAVc_draw_string@@PAVc_font_cache@@@Z
-void render_draw_styled_string(const s_render_text_style *style, c_draw_string *draw, c_font_cache *font_cache)
+// @address 0x4610d8 ?render_fullscreen_text_internal@@YAXPBUs_render_text_style@@PAVc_draw_string@@PAVc_font_cache@@@Z
+void render_fullscreen_text_internal(const s_render_text_style *style, c_draw_string *draw, c_font_cache *font_cache)
 {
     const real_rgb_color *color = style->color;
     if (!color)
@@ -272,14 +272,14 @@ extern "C" void render_fullscreen_text(const s_render_text_style *style, bool si
     if ((unsigned char)simple != 0)
     {
         c_simple_font_draw_string draw;
-        render_draw_styled_string(style, &draw, NULL);
+        render_fullscreen_text_internal(style, &draw, NULL);
         return;
     }
     c_rasterizer_draw_string draw;
     c_font_cache cache;
     draw.m_font_id = _terminal_font;
     draw.m_font_header = font_get_header(0);
-    render_draw_styled_string(style, &draw, &cache);
+    render_fullscreen_text_internal(style, &draw, &cache);
 }
 
 

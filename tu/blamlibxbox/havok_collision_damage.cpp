@@ -126,8 +126,8 @@ extern "C" void havok_collision_damage_collect_objects(int object_index, int *in
   }
 }
 
-// @address 0x272ce0 havok_collision_damage_apply_absolute_to_hierarchy
-extern "C" void havok_collision_damage_apply_absolute_to_hierarchy(const s_collision_damage_definition *collision_damage,
+// @address 0x272ce0 havok_collision_damage_apply_absolute_damage_recursive
+extern "C" void havok_collision_damage_apply_absolute_damage_recursive(const s_collision_damage_definition *collision_damage,
     const real_point3d *point, long object_index, float impulse, c_global_material_type material_type, float speed, float relative_speed,
     long damage_owner_object_index)
 {
@@ -476,8 +476,8 @@ static __forceinline void havok_collision_damage_material_effect_new(long materi
   long effects[7];
   material_effect_find_effects(false, position, material_effects_index, k_global_material_type_invalid, material_type, underwater,
       effect_type, sweetener_size, effects);
-  effect_spawn_impact_effects(effects, position, normal, direction, location, NULL);
-  game_sound_new_material_effect_sounds(effects, position, normal, direction, (const long *)location, object_index, scale);
+  material_effect_create_effects(effects, position, normal, direction, location, NULL);
+  material_effect_create_sounds(effects, position, normal, direction, (const long *)location, object_index, scale);
 }
 
 static __forceinline bool havok_collision_damage_test_physics_flag(unsigned long flags, long bit)
@@ -592,8 +592,8 @@ static __forceinline float havok_collision_damage_calculate_multiplier(long dama
 static const float k_havok_collision_damage_slow_speed = 1.5f;
 static const float k_havok_collision_damage_death_acceleration = 1.6f;
 
-// @address 0x272360 havok_collision_damage_apply_impact_damage
-extern "C" bool havok_collision_damage_apply_impact_damage(const s_collision_damage_definition *collision_damage, const
+// @address 0x272360 havok_collision_damage_apply_game_damage
+extern "C" bool havok_collision_damage_apply_game_damage(const s_collision_damage_definition *collision_damage, const
     s_collision_damage_definition *other_collision_damage,
     const real_point3d *point, long object_index, float speed, const real_vector3d *velocity_direction, const real_vector3d *normal,
     long other_object_index, c_global_material_type material_type, float relative_speed)
@@ -742,8 +742,8 @@ extern "C" bool havok_collision_damage_apply_impact_damage(const s_collision_dam
   }
   return result;
 }
-// @address 0x272260 havok_collision_damage_apply_impact_to_hierarchy
-extern "C" void havok_collision_damage_apply_impact_to_hierarchy(const s_collision_damage_definition *collision_damage, const
+// @address 0x272260 havok_collision_damage_apply_game_damage_recursive
+extern "C" void havok_collision_damage_apply_game_damage_recursive(const s_collision_damage_definition *collision_damage, const
     s_collision_damage_definition *other_collision_damage,
     const real_point3d *position, long object_index, float speed, const real_vector3d *normal, const real_vector3d *velocity,
     long other_object_index, c_global_material_type material_type, float relative_impulse, bool maximum_impulse_valid, float maximum_impulse)
@@ -753,7 +753,7 @@ extern "C" void havok_collision_damage_apply_impact_to_hierarchy(const s_collisi
   havok_collision_damage_collect_objects(object_index, indices);
   for (int i = 0; i < indices[0]; i++)
   {
-    bool from_collision = havok_collision_damage_apply_impact_damage(collision_damage, other_collision_damage, position, indices[i + 1],
+    bool from_collision = havok_collision_damage_apply_game_damage(collision_damage, other_collision_damage, position, indices[i + 1],
         speed, i == 0 ? normal : NULL, velocity, other_object_index, material_type, relative_impulse);
 #if !defined(_XBOX) || defined(__clang__)
     if (i == 0) PD_ADD(PM_COLLISIONS, 1);
@@ -842,8 +842,8 @@ static __forceinline void havok_collision_damage_set_physics_flag(unsigned long 
     *flags &= ~FLAG(23);
 }
 
-// @address 0x1184f0 havok_collision_damage_update_object
-extern "C" void havok_collision_damage_update_object(long object_index, long havok_component_index)
+// @address 0x1184f0 havok_collision_damage_update_collision_damage
+extern "C" void havok_collision_damage_update_collision_damage(long object_index, long havok_component_index)
 {
   c_havok_component *havok_component_a = havok_collision_damage_get_havok_component(havok_component_index);
   object_datum *object = object_get(object_index);
@@ -981,14 +981,14 @@ extern "C" void havok_collision_damage_update_object(long object_index, long hav
           long index = havok_component_a->get_object_index();
           if (havok_collision_damage_collision_damage_definition_get(index, &collision_damage_a) &&
               havok_collision_damage_collision_damage_definition_get(best_object_index, &collision_damage_b))
-            havok_collision_damage_apply_impact_to_hierarchy(&collision_damage_a, &collision_damage_b, &best_position, index, speed_a,
+            havok_collision_damage_apply_game_damage_recursive(&collision_damage_a, &collision_damage_b, &best_position, index, speed_a,
                 &best_normal, velocity_a, best_object_index, best_material_type, maximum_object_impulse, maximum_impulse_valid,
                 maximum_impulse);
         } else {
           if (maximum_impulse_valid) {
             long index = havok_component_a->get_object_index();
             if (havok_collision_damage_collision_damage_definition_get(index, &collision_damage_a))
-              havok_collision_damage_apply_absolute_to_hierarchy(&collision_damage_a, &maximum_impulse_position, index, speed_a,
+              havok_collision_damage_apply_absolute_damage_recursive(&collision_damage_a, &maximum_impulse_position, index, speed_a,
                   best_material_type, maximum_impulse, maximum_object_impulse, NONE);
           }
         }
@@ -1003,7 +1003,7 @@ extern "C" void havok_collision_damage_update_object(long object_index, long hav
         s_havok_collision_damage_game_cache *entry = &collision_damage_cache_entries[i];
         if (havok_collision_damage_collision_damage_definition_get(entry->object_index, &collision_damage_b) &&
             havok_collision_damage_collision_damage_definition_get(entry->object_index_b, &collision_damage_a))
-          havok_collision_damage_apply_impact_damage(&collision_damage_b, &collision_damage_a, &entry->position, entry->object_index,
+          havok_collision_damage_apply_game_damage(&collision_damage_b, &collision_damage_a, &entry->position, entry->object_index,
               entry->object_velocity_magnitude_a, NULL, &entry->object_velocity_a, entry->object_index_b, entry->material_type, entry->object_b_acceleration_maximum);
       }
       if (damage_keyframed && (collision_object->collision_damage_scale == 0 || (float)collision_object->collision_damage_scale *
@@ -1012,7 +1012,7 @@ extern "C" void havok_collision_damage_update_object(long object_index, long hav
         object_get_center_of_mass(object_index, &center_of_mass);
         havok_collision_damage_collision_damage_definition_get(object_index, &collision_damage_b);
         float speed = collision_damage_b.v[3] * k_havok_collision_damage_reconnect_duration;
-        havok_collision_damage_apply_absolute_to_hierarchy(
+        havok_collision_damage_apply_absolute_damage_recursive(
             &collision_damage_b, &center_of_mass, object_index, speed, k_global_material_type_default, speed, 0.0f, NONE);
       }
       if (delete_keyframed && !game_simulation::game_is_predicted() &&

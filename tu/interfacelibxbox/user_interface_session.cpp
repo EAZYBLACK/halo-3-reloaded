@@ -1372,8 +1372,8 @@ extern "C" unsigned __int64 user_interface_session_find_player_xuid(const s_play
   return result;
 }
 
-// @address 0x483e18 user_interface_squad_set_map_variant_with_verify
-extern "C" unsigned char user_interface_squad_set_map_variant_with_verify(const c_map_variant *request)
+// @address 0x483e18 user_interface_squad_set_multiplayer_map
+extern "C" unsigned char user_interface_squad_set_multiplayer_map(const c_map_variant *request)
 {
   bool enabled = network_squad_session_get_session_class() == _network_session_class_xbox_live && !request->m_built_in;
   return user_interface_squad_set_map_variant(request, enabled);

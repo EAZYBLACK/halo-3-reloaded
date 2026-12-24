@@ -94,7 +94,7 @@ struct s_biped_input_arguments {
 // @address 0x11b3a8 ?biped_calculate_crouch_velocity_delta@@YA_NJPAM@Z
 // @address 0x383988 ?biped_build_axes_from_desired_facing@@YAXPBTreal_vector3d@@00PAT1@@Z
 // @address 0x383b08 ?biped_get_control_vectors@@YAXJ_NPATreal_vector3d@@11@Z
-// @address 0x383c88 biped_compute_sprint_speed_scale
+// @address 0x383c88 biped_get_player_specific_scale
 // @address 0x384850 ?biped_calculate_crouch_delta@@YAMJ@Z
 // @address 0xbdc38 ?matrix4x3_transform_point@@YAPATreal_point3d@@PBUreal_matrix4x3@@PBT1@PAT1@@Z
 // @address 0xfd3f0 ?matrix4x3_transform_vector@@YAPATreal_vector3d@@PBUreal_matrix4x3@@PBT1@PAT1@@Z
@@ -256,7 +256,7 @@ void biped_set_forward_vector(long biped_index, const real_vector3d *input_vecto
     biped->forward = forward;
 }
 
-extern "C" float biped_compute_sprint_speed_scale(long unit_index)
+extern "C" float biped_get_player_specific_scale(long unit_index)
 {
     float speed_scale = 1.0f;
     unit_datum *unit = (unit_datum *)object_get(unit_index);
@@ -1099,7 +1099,7 @@ void biped_initialize_character_physics_update_input(long biped_index, s_charact
             if (sprint_scale) {
                 const s_player_information_definition *information = (const s_player_information_definition *)
                     global_game_globals->player_information.address;
-                scale *= biped_compute_sprint_speed_scale(biped_index);
+                scale *= biped_get_player_specific_scale(biped_index);
                 scale *= 1.0f - information->stun_movement_penalty * biped->unit.movement_stun;
             }
         }

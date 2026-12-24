@@ -21,7 +21,7 @@ static __forceinline const sound_class_definition *inl_sound_class_get(short ind
     return &(TAG_GET('sncl', sound_classes, reference->sound_classes.index))->classes[index];
 }
 extern "C" unsigned char sound_class_is_valid(unsigned int index);
-extern "C" void sound_class_update_ducking_gain(short sound_class_index);
+extern "C" void sound_class_update_ui_gain_suppression(short sound_class_index);
 
 #include "cache/restricted_memory_regions.h"
 

@@ -25,7 +25,7 @@
 // @address 0x21fb68 ?bink_alloc@@YAPAXI@Z
 // @address 0x21fcf8 ?bink_free@@YAXPAX@Z
 // @address 0x2207a0 ?bink_query_analog_controller_buttons@@YA_NXZ
-// @address 0x220970 bink_playback_play_by_tag_index
+// @address 0x220970 play_bink_movie_from_tag
 // @address 0x220a48 predict_bink_movie_fullpath
 // @address 0x220b40 bink_get_plane_allocation_description
 // @address 0x220d50 ?bink_thread_get_prediction_message@@YA_NPAUs_bink_runtime@@PAUs_bink_prediction_message@@@Z
@@ -248,12 +248,12 @@ extern "C" void bink_playback_set_recording_enabled(e_map_memory_configuration c
     bink_globals.recording_enabled = (configuration - 1 == 0);
 }
 
-// @address 0x21f720 bink_playback_cancel_prediction
-extern "C" void bink_playback_cancel_prediction(void)
+// @address 0x21f720 bink_playback_memory_dispose
+extern "C" void bink_playback_memory_dispose(void)
 {
     s_bink_prediction_message message;
     bink_thread_get_prediction_message(&bink_globals.runtime, &message);
-    bink_playback_stop_movie();
+    bink_playback_terminate();
     if (bink_globals.load_procs_pending != 0) {
         ::game_state_call_after_load_procs(1, bink_globals.pending_load_procs);
         bink_globals.pending_load_procs = 0;
@@ -270,7 +270,7 @@ extern "C" void bink_playback_clear_playing(void)
 // @address 0x21f7a0 ?bink_playback_dispose_from_old_map@@YAXXZ
 void bink_playback_dispose_from_old_map()
 {
-    bink_playback_cancel_prediction();
+    bink_playback_memory_dispose();
 }
 
 // 0x20ef68
@@ -315,8 +315,8 @@ extern "C" float bink_playback_get_time(void)
 }
 
 
-// @address 0x21f908 bink_playback_close_movie
-extern "C" void bink_playback_close_movie(s_bink_runtime *runtime)
+// @address 0x21f908 bink_close
+extern "C" void bink_close(s_bink_runtime *runtime)
 {
     if (runtime->bink) {
         for (long i = 0; i < 2; i++) {
@@ -330,8 +330,8 @@ extern "C" void bink_playback_close_movie(s_bink_runtime *runtime)
 }
 
 
-// @address 0x21f978 bink_playback_stop_movie
-extern "C" void bink_playback_stop_movie(void)
+// @address 0x21f978 bink_playback_terminate
+extern "C" void bink_playback_terminate(void)
 {
     if (bink_globals.active) {
         s_bink_runtime *runtime = &bink_globals.runtime;
@@ -350,7 +350,7 @@ extern "C" void bink_playback_stop_movie(void)
         runtime->exit_requested = 0;
         runtime->playback_requested = 0;
         runtime->stop_forever_requested = 0;
-        bink_playback_close_movie(runtime);
+        bink_close(runtime);
         bink_globals.message.state = 0;
         if (bink_globals.memory_pool) {
             bink_globals.memory_pool = 0;
@@ -375,7 +375,7 @@ extern "C" void bink_playback_stop(void)
     bool active = bink_globals.active && bink_globals.enabled;
     if (active) {
         unsigned long control_flags = bink_globals.control_flags;
-        bink_playback_stop_movie();
+        bink_playback_terminate();
         if ((_rotl(control_flags, 27) & 1) != 0)
             main_menu_launch();
         long milliseconds = g_user_interface_globals.milliseconds.peek();
@@ -410,7 +410,7 @@ void c_bink_game_state_listener::set_mode(long mode, s_game_state_buffer_descrip
 // @address 0x21f7a8 bink_playback_abort_movie
 extern "C" void bink_playback_abort_movie(void)
 {
-    bink_playback_stop_movie();
+    bink_playback_terminate();
 }
 
 // @address 0x78150c g_bink_game_state_listener
@@ -485,7 +485,7 @@ extern "C" void play_bink_movie(long index)
 }
 
 // 0x210130
-extern "C" void bink_playback_play_by_tag_index(long index)
+extern "C" void play_bink_movie_from_tag(long index)
 {
     bool playing = bink_globals.active && bink_globals.enabled;
     if (playing)
@@ -563,7 +563,7 @@ extern "C" void bink_prediction_update(void)
             if (prepare_bink_movie_for_playback_async(&bink_globals.runtime, &bink_globals.runtime.queued_prediction_message))
                 bink_globals.message.state = 0;
             else
-                bink_playback_stop_movie();
+                bink_playback_terminate();
             bink_globals.runtime.queued_prediction_message.state = 0;
         }
     }
@@ -808,7 +808,7 @@ extern "C" void bink_playback_handle_after_load(unsigned long, unsigned long loa
     bool is_active = bink_globals.active != 0 && bink_globals.enabled != 0;
     if (!is_active)
         return;
-    bink_playback_cancel_prediction();
+    bink_playback_memory_dispose();
 }
 
 // 0x47b838 (identical: tu-check 0 words)
@@ -1122,7 +1122,7 @@ bool prepare_bink_movie_for_playback_async(s_bink_runtime *runtime, const s_bink
                 }
                 bink_register_frame_buffers(state->bink, buffers);
             } else {
-                bink_playback_close_movie(runtime);
+                bink_close(runtime);
                 state->bink = 0;
             }
         }
@@ -1403,7 +1403,7 @@ extern "C" void bink_playback_render_centered_frame(void)
     float scaled_height;
     if (TEST_BIT(control_flags, 4)) {
         float movie_aspect = (float)bink_globals.runtime.movie_width / (float)bink_globals.runtime.movie_height;
-        float video_aspect = rasterizer_main_get_video_aspect_ratio();
+        float video_aspect = rasterizer_get_aspect_ratio();
         scaled_width = (float)display_width;
         scaled_height = (float)display_height;
 #if !defined(_XBOX) || defined(__clang__)
@@ -1623,7 +1623,7 @@ extern "C" void bink_playback_update(void)
             if (!prepare_bink_movie_for_playback_async(&bink_globals.runtime, &message))
             {
                 bink_globals.message.state = 0;
-                bink_playback_stop_movie();
+                bink_playback_terminate();
             }
             bink_playback_start_movie(message.flags);
         }

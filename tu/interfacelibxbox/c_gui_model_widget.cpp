@@ -280,7 +280,7 @@ void c_gui_model_widget::assemble_render_data(s_gui_widget_render_data *render_d
 {
     c_gui_widget::assemble_render_data(render_data, window_bounds, local_controller_index, apply_translation, apply_scale, apply_rotation);
     bool is_ui_shell = game_is_ui_shell();
-    long object_index = user_interface_find_menu_character(&m_player_appearance);
+    long object_index = user_interface_get_player_appearance_biped(&m_player_appearance);
     if (object_index != NONE)
     {
         s_model_widget_camera_settings_block *slot = get_current_model_element();

@@ -223,7 +223,7 @@
 // @address 0x1e9c50 ?players_any_are_near_death@@YA_NPAJ@Z
 // @address 0x1eabe8 ?next@c_player_with_unit_iterator@@QAA_NXZ
 // @address 0x1eed70 ?players_build_persistent_player_options@@YAXPAUgame_options@@@Z
-// @address 0x1eeee8 ?players_store_persistent_weapon@@YAXJPAUs_persistent_campaign_weapon@@@Z
+// @address 0x1eeee8 ?players_store_campaign_armamements_weapon@@YAXJPAUs_persistent_campaign_weapon@@@Z
 // @address 0xb7750 ?next@c_player_in_game_iterator@@QAA_NXZ
 // @address 0xb7fe8 ?players_joined_in_progress_and_waiting_to_respawn@@YA_NXZ
 // @address 0xb8238 ?player_force_spawn@@YAXJ@Z
@@ -892,7 +892,7 @@ void player_find_player_character_unit_and_variant_info(long player_index, long 
 {
     long definition = NONE;
     long variant = NONE;
-    long character = game_get_player_character_type(player_index);
+    long character = player_get_character_type(player_index);
     if (character >= 0 && character < ((s_game_globals *)global_game_globals)->player_representations.count()) {
         s_player_representation *element = &((s_player_representation *)((s_game_globals *)global_game_globals)->player_representations.address)[character];
         definition = element->third_person_unit.index;
@@ -924,8 +924,8 @@ bool players_any_are_near_death(long *unit_index)
     }
     return result;
 }
-// @address 0x1e9f10 player_teleport_for_zone_switch
-extern "C" void player_teleport_for_zone_switch(long player_index, long unit_index, const real_point3d *position, const real_vector3d *forward, bool special)
+// @address 0x1e9f10 player_teleport_on_bsp_switch
+extern "C" void player_teleport_on_bsp_switch(long player_index, long unit_index, const real_point3d *position, const real_vector3d *forward, bool special)
 {
     player_datum *player = player_get(player_index);
     if (player->unit_index == NONE)
@@ -960,7 +960,7 @@ extern "C" void player_teleport_for_zone_switch(long player_index, long unit_ind
                     usable = false;
                 if (usable) {
                     object_set_position_direct(unit_root_index, 0, forward, global_up3d, 0, false);
-                    if (player_fix_unit_position(player_index, NONE, position, false, true))
+                    if (player_teleport_internal(player_index, NONE, position, false, true))
                         updated = true;
                 }
             }
@@ -972,7 +972,7 @@ extern "C" void player_teleport_for_zone_switch(long player_index, long unit_ind
     if (!updated && unit_object->parent_object_index == NONE) {
         object_set_position_direct(player->unit_index, 0, forward, global_up3d, 0, false);
         unit_set_facing(player->unit_index, forward, forward);
-        result = player_fix_unit_position(player_index, unit_index, position, true, true);
+        result = player_teleport_internal(player_index, unit_index, position, true, true);
     }
     else {
         result = true;
@@ -1015,7 +1015,7 @@ extern "C" void player_teleport_for_zone_switch(long player_index, long unit_ind
                 new_position.z = source_center.z + offset.k;
                 object_set_position_direct(parent_root, &new_position, 0, 0, &location, false);
             }
-            player_update_unit_after_teleport(player_index, unit_index, true);
+            player_teleport_internal_postprocess(player_index, unit_index, true);
             return;
         }
         player->coop_respawn_delay_ticks = 0;
@@ -1035,10 +1035,10 @@ extern "C" bool player_teleport(long player_index, long unit_index, bool telepor
     point.x = position->x + 0.0f * g_havok_constants.minimum_radius;
     point.y = position->y + 0.0f * g_havok_constants.minimum_radius;
     point.z = position->z + 1.0f * g_havok_constants.minimum_radius;
-    return player_fix_unit_position(player_index, unit_index, &point, teleported, false);
+    return player_teleport_internal(player_index, unit_index, &point, teleported, false);
 }
-// @address 0x1ea9a0 player_increment_teleport_counter
-void player_increment_teleport_counter(unsigned long player_index)
+// @address 0x1ea9a0 player_increment_control_context
+void player_increment_control_context(unsigned long player_index)
 {
   player_datum *player = player_get(player_index);
   if (player->unit_index != -1) {
@@ -1074,7 +1074,7 @@ bool player_find_best_spawn_location(long player_index, real_point3d *location, 
             *pitch = 0.0f;
             ::player_find_player_character_unit_and_variant_info(player_index, (long *)(&unit_definition_index), (long *)(0));
             if (unit_definition_index != NONE) {
-                game_engine_get_spawn_object_location(object_index, unit_definition_index, location);
+                game_engine_spawning_get_spawn_location_for_biped(object_index, unit_definition_index, location);
                 result = true;
             }
         }
@@ -1162,7 +1162,7 @@ static __forceinline void *players_player_tag_block_get(const s_tag_block *block
     return (char *)block->address + index * size;
 }
 }
-void players_store_persistent_weapon(long weapon_index, s_persistent_campaign_weapon *persistent_weapon)
+void players_store_campaign_armamements_weapon(long weapon_index, s_persistent_campaign_weapon *persistent_weapon)
 {
     weapon_datum *weapon = (weapon_datum *)object_get(weapon_index);
     weapon_definition *definition = (weapon_definition *)tag_get('weap', weapon->item.object.definition_index);
@@ -1187,8 +1187,8 @@ void players_store_persistent_weapon(long weapon_index, s_persistent_campaign_we
         persistent_weapon->rounds_loaded = magazine->magazines[0].rounds_loaded;
     }
 }
-// @address 0x1ef280 ?players_build_weapon_from_persistent_campaign_data@@YAJPBUs_persistent_campaign_weapon@@JPA_N@Z
-long players_build_weapon_from_persistent_campaign_data(const s_persistent_campaign_weapon *persistent_weapon, long owner_index, bool *failed)
+// @address 0x1ef280 ?players_build_weapon_from_campaign_armaments_data@@YAJPBUs_persistent_campaign_weapon@@JPA_N@Z
+long players_build_weapon_from_campaign_armaments_data(const s_persistent_campaign_weapon *persistent_weapon, long owner_index, bool *failed)
 {
     const s_persistent_campaign_weapon * persistent_weapon_loc = persistent_weapon;
     long weapon_index = NONE;
@@ -1249,8 +1249,8 @@ long players_build_weapon_from_persistent_campaign_data(const s_persistent_campa
 }
 
 // the input-driven target of a player; no edit-mode object or a weak stick clears it.
-// @address 0x1f04c0 player_update_input_target
-void player_update_input_target(long player_index, player_action *input)
+// @address 0x1f04c0 map_editor_process_player_control
+void map_editor_process_player_control(long player_index, player_action *input)
 {
     player_datum *player = player_get(player_index);
     long object_index = NONE;
@@ -1268,8 +1268,8 @@ void player_update_input_target(long player_index, player_action *input)
 
 
 // 0x1e0738: every in-game player whose unit is attached (at any depth) under the object
-// @address 0x1f05a8 players_detach_units_from_object
-void players_detach_units_from_object(long object_index)
+// @address 0x1f05a8 players_force_detach_from_object
+void players_force_detach_from_object(long object_index)
 {
     if (object_index != NONE && object_get(object_index)->first_child_object_index != NONE) {
         c_player_in_game_iterator iterator;
@@ -1281,7 +1281,7 @@ void players_detach_units_from_object(long object_index)
                     parent_index = object_get(parent_index)->parent_object_index)
                 {
                     if (parent_index == object_index) {
-                        unit_detach_and_reset_motor_program(unit_index);
+                        unit_force_detach_from_parent_object(unit_index);
                         break;
                     }
                 }
@@ -1900,7 +1900,7 @@ bool game_engine_is_player_in_edit_mode(long player_index, long *object_index, l
     if (player_index != NONE && current_game_engine_inline() && game_globals->options.game_mode == 2 &&
         !game_engine_player_is_awaiting_respawn(player_index) && players_game_engine_index_get() == 5)
     {
-        result = game_engine_sandbox_is_player_in_edit_mode(player_index);
+        result = player_in_edit_mode(player_index);
         if (result && object_index)
             *object_index = players_sandbox_editor_object_get(player_index);
         if (editor_index && players_input_user_get(player_index) != NONE)
@@ -2001,15 +2001,15 @@ void players_store_persistent_campaign_data_on_game_won(s_campaign_armaments *ar
                 backpack_weapon_index = ::unit_get_current_backpack_weapon(unit_index);
             }
             if (primary_weapon_index != NONE)
-                players_store_persistent_weapon(primary_weapon_index, &armaments_player->primary_weapon);
+                players_store_campaign_armamements_weapon(primary_weapon_index, &armaments_player->primary_weapon);
             else
                 armaments_player->primary_weapon.damage_reporting_type = 0;
             if (secondary_weapon_index != NONE)
-                players_store_persistent_weapon(secondary_weapon_index, &armaments_player->secondary_weapon);
+                players_store_campaign_armamements_weapon(secondary_weapon_index, &armaments_player->secondary_weapon);
             else
                 armaments_player->secondary_weapon.damage_reporting_type = 0;
             if (backpack_weapon_index != NONE)
-                players_store_persistent_weapon(backpack_weapon_index, &armaments_player->backpack_weapon);
+                players_store_campaign_armamements_weapon(backpack_weapon_index, &armaments_player->backpack_weapon);
             else
                 armaments_player->backpack_weapon.damage_reporting_type = 0;
             for (long grenade_index = 0; grenade_index < 4; grenade_index++)
@@ -2037,11 +2037,11 @@ bool players_arm_unit_from_persistent_campaign_data(struct s_persistent_campaign
     unit = (unit_datum *)object_get(unit_index);
     ::unit_delete_all_weapons(((unsigned int)unit_index));
     weapon_build_failed[0] = '\0';
-    primary_weapon_index = (unsigned int)players_build_weapon_from_persistent_campaign_data(&persistent_player->primary_weapon, unit_index,
+    primary_weapon_index = (unsigned int)players_build_weapon_from_campaign_armaments_data(&persistent_player->primary_weapon, unit_index,
         (bool *)weapon_build_failed);
-    secondary_weapon_index = (unsigned int)players_build_weapon_from_persistent_campaign_data(&persistent_player->secondary_weapon, unit_index,
+    secondary_weapon_index = (unsigned int)players_build_weapon_from_campaign_armaments_data(&persistent_player->secondary_weapon, unit_index,
         (bool *)weapon_build_failed);
-    backpack_weapon_index = (unsigned int)players_build_weapon_from_persistent_campaign_data(&persistent_player->backpack_weapon, unit_index,
+    backpack_weapon_index = (unsigned int)players_build_weapon_from_campaign_armaments_data(&persistent_player->backpack_weapon, unit_index,
         (bool *)weapon_build_failed);
     grenade_index = 0;
     success = weapon_build_failed[0] == '\0';
@@ -2197,8 +2197,8 @@ bool player_action_valid(player_action *action)
 }
 
 // Whether a zone transition is possible without loading a different destination.
-// @address 0x1ec468 players_is_zone_transition_valid
-bool players_is_zone_transition_valid(long transition_index, long source_index, long unused, long previous_index)
+// @address 0x1ec468 zone_set_switches_compatible
+bool zone_set_switches_compatible(long transition_index, long source_index, long unused, long previous_index)
 {
     bool result = false;
     scenario *scenario_definition = global_scenario;
@@ -2393,8 +2393,8 @@ void player_set_configuration(long player_index, const s_player_configuration *p
         ::player_copy_object_appearance(player_index, player->unit_index);
 }
 
-// @address 0x1ee0d8 player_handle_flip_interaction
-unsigned char player_handle_flip_interaction(long player_index, const s_player_interaction *interaction)
+// @address 0x1ee0d8 player_handle_interaction_press
+unsigned char player_handle_interaction_press(long player_index, const s_player_interaction *interaction)
 {
     unsigned char result = false;
     player_datum *player = player_get(player_index);
@@ -2526,7 +2526,7 @@ bool player_handle_interaction_held(long player_index, const s_player_interactio
             if (perspective == -1)
                 break;
             if (!players_user_index_out_of_range(perspective) && chud != 0) {
-                long sound_index = chud->rows[chud_get_user_skin_index(perspective)].equipment_pickup_sound.index;
+                long sound_index = chud->rows[chud_get_active_skin_index(perspective)].equipment_pickup_sound.index;
 #if !defined(_XBOX) || defined(__clang__)
                 if (campaign_bot_user(perspective))
                     sound_index = -1;
@@ -2612,14 +2612,14 @@ void players_set_input_controller(long player_index, long controller_index)
 }
 
 
-// @address 0x1ed0d8 player_compute_aim_score
+// @address 0x1ed0d8 player_evaluate_interaction_compute_weight
 static __forceinline real_point3d players_aim_camera_value(long unit_index)
 {
   real_point3d position;
   unit_get_camera_position(unit_index, &position);
   return position;
 }
-float player_compute_aim_score(long p0, long p1)
+float player_evaluate_interaction_compute_weight(long p0, long p1)
 {
   unit_datum *object = ((unit_datum *)object_get(p0));
   real_point3d head = players_aim_camera_value(p0);
@@ -2639,16 +2639,16 @@ float player_compute_aim_score(long p0, long p1)
   return result;
 }
 
-// @address 0x1ed1e0 player_consider_interaction
-extern "C" bool player_consider_interaction(long player_index, const s_player_interaction *interaction, s_player_action_context *context)
+// @address 0x1ed1e0 player_evaluate_interaction
+extern "C" bool player_evaluate_interaction(long player_index, const s_player_interaction *interaction, s_player_action_context *context)
 {
     player_datum *player = player_get(player_index);
     bool result;
     if (context->interaction.type < interaction->type) {
         result = true;
     } else if (context->interaction.type == interaction->type) {
-        float current = player_compute_aim_score(player->unit_index, context->interaction.object_index);
-        result = player_compute_aim_score(player->unit_index, interaction->object_index) < current;
+        float current = player_evaluate_interaction_compute_weight(player->unit_index, context->interaction.object_index);
+        result = player_evaluate_interaction_compute_weight(player->unit_index, interaction->object_index) < current;
     } else {
         result = false;
     }
@@ -2660,8 +2660,8 @@ extern "C" bool player_consider_interaction(long player_index, const s_player_in
     return result;
 }
 
-// @address 0x1ed2b8 player_consider_vehicle_seat
-extern "C" bool player_consider_vehicle_seat(long player_index, long object_index, s_player_action_context *context)
+// @address 0x1ed2b8 player_consider_unit_interaction
+extern "C" bool player_consider_unit_interaction(long player_index, long object_index, s_player_action_context *context)
 {
     player_datum *player = player_get(player_index);
     bool result = false;
@@ -2691,7 +2691,7 @@ extern "C" bool player_consider_vehicle_seat(long player_index, long object_inde
             }
             interaction.object_index = vehicle_index;
             interaction.seat_index = seat_index;
-            result = player_consider_interaction(player_index, &interaction, context);
+            result = player_evaluate_interaction(player_index, &interaction, context);
         }
     }
     return result;
@@ -2707,8 +2707,8 @@ static __forceinline float players_flipped_vehicle_distance_squared(const real_p
     dist_squared += dx * dx;
     return dist_squared;
 }
-// @address 0x1ed438 player_consider_flipped_vehicle
-extern "C" bool player_consider_flipped_vehicle(long player_index, long object_index, s_player_action_context *context)
+// @address 0x1ed438 player_consider_vehicle_interaction
+extern "C" bool player_consider_vehicle_interaction(long player_index, long object_index, s_player_action_context *context)
 {
     player_datum *player = player_get(player_index);
     vehicle_datum *target = (vehicle_datum *)object_get(object_index);
@@ -2724,7 +2724,7 @@ extern "C" bool player_consider_flipped_vehicle(long player_index, long object_i
                     s_player_interaction interaction = {};
                     interaction.object_index = object_index;
                     interaction.type = 10;
-                    result = player_consider_interaction(player_index, &interaction, context);
+                    result = player_evaluate_interaction(player_index, &interaction, context);
                 }
             }
         }
@@ -2746,8 +2746,8 @@ extern "C" bool player_consider_flipped_vehicle(long player_index, long object_i
     return result;
 }
 
-// @address 0x1ed730 player_consider_device
-extern "C" bool player_consider_device(long player_index, long device_index, s_player_action_context *context)
+// @address 0x1ed730 player_consider_device_interaction
+extern "C" bool player_consider_device_interaction(long player_index, long device_index, s_player_action_context *context)
 {
     player_datum *player = player_get(player_index);
     object_datum *device = (object_datum *)object_get(device_index);
@@ -2763,7 +2763,7 @@ extern "C" bool player_consider_device(long player_index, long device_index, s_p
         memset(&interaction, 0, sizeof(interaction));
         interaction.type = 3;
         interaction.object_index = device_index;
-        result = player_consider_interaction(player_index, &interaction, context);
+        result = player_evaluate_interaction(player_index, &interaction, context);
     }
     return result;
 }
@@ -2810,8 +2810,8 @@ static __forceinline float players_normalize_facing(real_vector3d *vector, const
 }
 
 
-// @address 0x1ea7f8 player_update_unit_after_teleport
-extern "C" void player_update_unit_after_teleport(long player_index, long source_index, bool teleported)
+// @address 0x1ea7f8 player_teleport_internal_postprocess
+extern "C" void player_teleport_internal_postprocess(long player_index, long source_index, bool teleported)
 {
 #if !defined(_XBOX) || defined(__clang__)
     PD_EVENT(PD_TELEPORT, player_index & 15, teleported, source_index == -1 ? -1 : source_index & 0xffff, 0);
@@ -2898,9 +2898,9 @@ static __forceinline bool players_transition_enabled(long index)
         enabled = !TEST_BIT(players_globals->disabled_zone_set_switch_trigger_volume_flags[index >> 5], index & 31);
     return enabled;
 }
-// @address 0x1ec2a0 player_find_zone_transition
+// @address 0x1ec2a0 player_find_zone_set_switches
 // match: 0x1ec2a0: pointer __restrict qualifier prevents alias reload
-extern "C" bool player_find_zone_transition(long object_index, long *__restrict transition_index, long *__restrict destination_index)
+extern "C" bool player_find_zone_set_switches(long object_index, long *__restrict transition_index, long *__restrict destination_index)
 {
     bool result = false;
     if (object_index != NONE)
@@ -3047,7 +3047,7 @@ void players_handle_deleted_object(long player_index)
                     game_engine_sandbox_stop_editing_object((short)*(volatile unsigned short *)&object->map_variant_index, 0.0f, nb);
                 }
             }
-            long x = game_engine_sandbox_find_player_original_unit(player_index);
+            long x = game_engine_sandbox_get_player_chief_biped_unit_index(player_index);
             if (x != NONE) {
                 bool v = false;
                 if (game_globals->options.game_simulation == 4)
@@ -3199,8 +3199,8 @@ static __forceinline s_equipment_definition *players_powerup_definition_get(cons
     return (s_equipment_definition *)tag_get(NONE, object->definition_index);
 }
 
-// @address 0x1ee780 player_pickup_powerup
-extern "C" void player_pickup_powerup(long player_index, long object_index)
+// @address 0x1ee780 player_use_multiplayer_powerup
+extern "C" void player_use_multiplayer_powerup(long player_index, long object_index)
 {
     player_datum *player = player_get(player_index);
     s_object_header *header = object_header_get(object_index);
@@ -3304,8 +3304,8 @@ void player_positions_initialize_for_new_structure_bsp(unsigned long)
                         (unsigned char)teleport_location.cluster_reference.bsp_index != 255)
                     {
                         teleport = false;
-                        if (player_find_zone_transition(unit, &transition_index, &destination_index) &&
-                            !players_is_zone_transition_valid(transition_index, destination_index, players_global_data_get()->begin_zone_set_switch_trigger_volume_index,
+                        if (player_find_zone_set_switches(unit, &transition_index, &destination_index) &&
+                            !zone_set_switches_compatible(transition_index, destination_index, players_global_data_get()->begin_zone_set_switch_trigger_volume_index,
                                 players_global_data_get()->commit_zone_set_switch_trigger_volume_index))
                             teleport = true;
                     }
@@ -3329,7 +3329,7 @@ void player_positions_initialize_for_new_structure_bsp(unsigned long)
                         bool special = false;
                         if (zone_index >= 0 && zone_index < map->zone_set_switch_trigger_volumes.count)
                             special = (((s_scenario_zone_set_switch_trigger_volume *)map->zone_set_switch_trigger_volumes.address)[zone_index].flags & 1);
-                        player_teleport_for_zone_switch(player_index, teleport_player->unit_index, &players_global_data_get()->switching_player_position,
+                        player_teleport_on_bsp_switch(player_index, teleport_player->unit_index, &players_global_data_get()->switching_player_position,
                             &players_global_data_get()->switching_player_facing_vector, special);
                     }
                 }
@@ -3378,8 +3378,8 @@ void player_positions_dispose_from_old_structure_bsp(unsigned long)
 {
 }
 
-// @address 0x396b50 player_update_equipment_use
-extern "C" void player_update_equipment_use(long object_index, bool flag)
+// @address 0x396b50 equipment_throw_move_to_hand
+extern "C" void equipment_throw_move_to_hand(long object_index, bool flag)
 {
     bool create_equipment = true;
     unit_datum *unit = ((unit_datum *)object_get(object_index));
@@ -3415,7 +3415,7 @@ extern "C" void player_update_equipment_use(long object_index, bool flag)
             create_equipment = false;
     }
     if (create_equipment && action->definition_index != -1)
-        unit_throw_grenade_create(object_index, action->definition_index, 0);
+        throw_move_to_hand(object_index, action->definition_index, 0);
 }
 
 static __forceinline bool game_initializing_or_map_active()
@@ -4161,7 +4161,7 @@ extern "C" void throw_equipment_interrupt(long p0)
     unit_datum *datum = (unit_datum *)header->datum;
     short offset = datum->unit.action_offset;
     unsigned char *target = (unsigned char *)datum + offset;
-    player_throw_equipment(p0, 1, 0, false);
+    equipment_throw_release(p0, 1, 0, false);
     target[6] = 0;
 }
 
@@ -4178,16 +4178,16 @@ bool throw_equipment_update(long p0, long p1, union real_point3d const *p2)
     {
     case 1:
         if (counter >= 2)
-            player_update_equipment_use(p0, 0);
+            equipment_throw_move_to_hand(p0, 0);
         break;
     case 2:
         if (counter >= teleport->threshold)
-            player_throw_equipment(p0, 0, 0, false);
+            equipment_throw_release(p0, 0, 0, false);
         break;
     case 3:
         if (!motor_animation_running(p0, 35))
         {
-            player_throw_equipment(p0, 1, 0, false);
+            equipment_throw_release(p0, 1, 0, false);
             teleport->active = 0;
             result = false;
         }
@@ -4201,8 +4201,8 @@ static __forceinline bool players_object_is_multiplayer_cinematic_object(long ob
     object_datum *object = object_get(object_index);
     return TEST_BIT(object->simulation_flags, 1);
 }
-// @address 0x1ecb98 player_handle_nearby_item
-extern "C" void player_handle_nearby_item(long player_index, long object_index)
+// @address 0x1ecb98 player_examine_nearby_item
+extern "C" void player_examine_nearby_item(long player_index, long object_index)
 {
     player_datum *player = player_get(player_index);
     if (player->unit_index == NONE)
@@ -4276,7 +4276,7 @@ extern "C" void player_handle_nearby_item(long player_index, long object_index)
                     if (game_simulation::game_is_predicted())
                         simulation_request_projectile_supercombine(object_index);
                     else
-                        player_pickup_powerup(player_index, object_index);
+                        player_use_multiplayer_powerup(player_index, object_index);
                 } else if (equipment_index == NONE) {
                     if (game_simulation::game_is_predicted())
                         simulation_request_projectile_supercombine(object_index);
@@ -4326,7 +4326,7 @@ void player_examine_nearby_objects(long player_index)
                 {
                 case 2:
                 case 3:
-                    player_handle_nearby_item(player_index, object_index);
+                    player_examine_nearby_item(player_index, object_index);
                     break;
                 }
                 if ((1UL << object_type) & 0x14c2)
@@ -4343,8 +4343,8 @@ void player_examine_nearby_objects(long player_index)
     }
 }
 
-// @address 0x1ed630 player_consider_biped
-extern "C" bool player_consider_biped(long player_index, long biped_index, s_player_action_context *context)
+// @address 0x1ed630 player_consider_biped_interaction
+extern "C" bool player_consider_biped_interaction(long player_index, long biped_index, s_player_action_context *context)
 {
     player_datum *player = player_get(player_index);
     unit_datum *biped = (unit_datum *)object_get(biped_index);
@@ -4361,14 +4361,14 @@ extern "C" bool player_consider_biped(long player_index, long biped_index, s_pla
             memset(&interaction, 0, sizeof(interaction));
             interaction.type = 7;
             interaction.object_index = biped_index;
-            result = player_consider_interaction(player_index, &interaction, context);
+            result = player_evaluate_interaction(player_index, &interaction, context);
         }
     }
     return result;
 }
 
-// @address 0x1e98f8 player_get_teleport_source_pose
-extern "C" void player_get_teleport_source_pose(long player_index, real_point3d *position, real_vector3d *forward)
+// @address 0x1e98f8 players_calculate_safe_position
+extern "C" void players_calculate_safe_position(long player_index, real_point3d *position, real_vector3d *forward)
 {
     float height_offset = 0.2f;
     player_datum *player = player_get(player_index);
@@ -4594,7 +4594,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
                  action->action_context.interaction.seat_index, unit->unit.parent_seat_index);
 #endif
 
-    if (TEST_BIT(action->action_flags, 2) && player_handle_flip_interaction(player_index, &action->action_context.interaction)) {
+    if (TEST_BIT(action->action_flags, 2) && player_handle_interaction_press(player_index, &action->action_context.interaction)) {
         player_suppress_action(player_index, 0);
         action->action_flags &= ~FLAG(2);
     }
@@ -4718,7 +4718,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
             || unit->unit.current_weapon_set.weapon_indices[0] == unit->unit.desired_weapon_set.weapon_indices[0]) {
             if (TEST_BIT(action->control_flags, 6) && melee_weapon && melee_ready) {
                 if (!weapon_uses_charging_melee(weapon_index)) {
-                    long melee_target_index = unit_get_melee_target(unit_index);
+                    long melee_target_index = unit_get_aim_assist_dash_target(unit_index);
                     melee = true;
                     if (players_submit_weapon_charges_melee(weapon_index))
                         charged = true;
@@ -5054,7 +5054,7 @@ void players_update_before_game(const simulation_update *update)
     players_globals->respawn_failure_reason = 0;
     player_iterator.begin(player_data);
     while (player_iterator.next())
-        player_update_coop_respawn(player_iterator.iterator.index);
+        players_coop_update_respawn(player_iterator.iterator.index);
 
     player_iterator.begin(player_data);
     while (player_iterator.next()) {
@@ -5115,7 +5115,7 @@ void players_update_before_game(const simulation_update *update)
                 if (players_globals->input_inhibited == 0) {
                     player_action local_action;
                     memcpy(&local_action, action, sizeof(local_action));
-                    player_update_input_target(player_index, &local_action);
+                    map_editor_process_player_control(player_index, &local_action);
                     if (players_globals->input_mostly_inhibited != 0) {
                         long context = local_action.control_context;
                         unsigned char mode = local_action.control_context_identifier;
@@ -5289,7 +5289,7 @@ void players_update_after_game(const struct simulation_update *)
             if (!players_is_zone_transition_active() && no_flag) {
                 long new_transition_index = NONE;
                 long new_destination_index = NONE;
-                if (player_find_zone_transition(player->unit_index, &new_transition_index, &new_destination_index) &&
+                if (player_find_zone_set_switches(player->unit_index, &new_transition_index, &new_destination_index) &&
                     destination == NONE) {
                     if (new_destination_index != NONE) {
                         destination = new_destination_index;
@@ -5317,7 +5317,7 @@ void players_update_after_game(const struct simulation_update *)
         players_global_data_get()->zone_set_switch_check_recursive_ticks = 0;
         players_global_data_get()->zone_set_switch_player_index = teleport_player_index;
         players_global_data_get()->zone_set_switch_previous_zone_set_index = global_zone_set_index;
-        player_get_teleport_source_pose(teleport_player_index, &players_global_data_get()->switching_player_position, &players_global_data_get()->switching_player_facing_vector);
+        players_calculate_safe_position(teleport_player_index, &players_global_data_get()->switching_player_position, &players_global_data_get()->switching_player_facing_vector);
         main_switch_zone_set(zone_transition->commit_zone_set);
         players_global_data_get()->force_player_positions_initialize = true;
     } else if (transition != NONE) {
@@ -5327,7 +5327,7 @@ void players_update_after_game(const struct simulation_update *)
         players_global_data_get()->zone_set_switch_check_recursive_ticks = 0;
         players_global_data_get()->zone_set_switch_player_index = teleport_player_index;
         players_global_data_get()->zone_set_switch_previous_zone_set_index = global_zone_set_index;
-        player_get_teleport_source_pose(teleport_player_index, &players_global_data_get()->switching_player_position, &players_global_data_get()->switching_player_facing_vector);
+        players_calculate_safe_position(teleport_player_index, &players_global_data_get()->switching_player_position, &players_global_data_get()->switching_player_facing_vector);
 
         s_players_globals *switch_globals = players_global_data_get();
         unsigned long bsp_mask = 0;
@@ -6405,8 +6405,8 @@ const real_vector3d k_player_fix_position_search_directions[9] =
     { 0.57735026f, -0.57735026f, -0.57735026f },
 };
 #endif
-// @address 0x1ea2f8 player_fix_unit_position
-extern "C" bool player_fix_unit_position(long player_index, long unit_index, const real_point3d *position, bool single_pass, bool teleported)
+// @address 0x1ea2f8 player_teleport_internal
+extern "C" bool player_teleport_internal(long player_index, long unit_index, const real_point3d *position, bool single_pass, bool teleported)
 {
     bool result = false;
     player_datum *player = player_get(player_index);
@@ -6534,7 +6534,7 @@ extern "C" bool player_fix_unit_position(long player_index, long unit_index, con
     } while (0);
     cluster_reference_invalidate(&player->cluster_reference);
     if (result)
-        player_update_unit_after_teleport(player_index, unit_index, teleported);
+        player_teleport_internal_postprocess(player_index, unit_index, teleported);
     return result;
 }
 
@@ -6556,8 +6556,8 @@ static __forceinline float players_weapon_distance_squared(const real_point3d *a
 }
 // TU2: an oddball that is only visible in the map editor cannot be picked up outside Forge
 // (multiplayer, determinism version 4 and later)
-// @address 0x1f0728 player_weapon_can_be_picked_up (name guessed)
-static bool player_weapon_can_be_picked_up(long weapon_index)
+// @address 0x1f0728 weapon_can_be_picked_up_check_for_achievement_oddball_hack (name guessed)
+static bool weapon_can_be_picked_up_check_for_achievement_oddball_hack(long weapon_index)
 {
     game_globals_storage *globals = tls_game_globals();
     if (!game_in_progress_inline(globals) || globals->options.game_mode != 2 || globals->options.determinism_version < 4)
@@ -6582,7 +6582,7 @@ bool player_consider_weapon_interaction(long player_index, long weapon_index, s_
         && weapon->ignore_object_index != player->unit_index
         && players_weapon_distance_squared(&unit->object.bounding_center, &weapon->object.bounding_center) < radius * radius
         && !players_object_is_multiplayer_cinematic_object(weapon_index)
-        && player_weapon_can_be_picked_up(weapon_index))
+        && weapon_can_be_picked_up_check_for_achievement_oddball_hack(weapon_index))
     {
         unit_weapon_pickup_result pickup_result;
         if (unit_can_pickup_weapon(player->unit_index, weapon_index, _weapon_addition_method_none, &pickup_result))
@@ -6602,7 +6602,7 @@ bool player_consider_weapon_interaction(long player_index, long weapon_index, s_
             interaction.type = multiplayer_weapon ? 9 : 1;
             interaction.object_index = weapon_index;
             interaction.pick_up_flags = (unsigned char)flags;
-            result = player_consider_interaction(player_index, &interaction, context);
+            result = player_evaluate_interaction(player_index, &interaction, context);
             if (result && !unit_can_access_object(player->unit_index, weapon_index))
             {
                 result = false;
@@ -6653,7 +6653,7 @@ static __forceinline bool players_consider_equipment_interaction(const long &pla
                 memset(&interaction, 0, sizeof(interaction));
                 interaction.object_index = equipment_index;
                 interaction.type = 2;
-                result = player_consider_interaction(player_index, &interaction, context);
+                result = player_evaluate_interaction(player_index, &interaction, context);
                 if (result && !unit_can_access_object(player->unit_index, equipment_index))
                 {
                     result = false;
@@ -6803,15 +6803,15 @@ void player_find_action_context(long player_index, s_player_action_context *out_
                     break;
                 case 4:
                 case 8:
-                    player_consider_device(player_index, object_indices[index], out_action_context);
+                    player_consider_device_interaction(player_index, object_indices[index], out_action_context);
                     break;
                 case 1:
-                    player_consider_flipped_vehicle(player_index, object_indices[index], out_action_context);
+                    player_consider_vehicle_interaction(player_index, object_indices[index], out_action_context);
                     ignore_child_mask |= 2;
                     consider_children = true;
                     break;
                 case 0:
-                    player_consider_biped(player_index, object_indices[index], out_action_context);
+                    player_consider_biped_interaction(player_index, object_indices[index], out_action_context);
                     break;
                 default:
                     consider_children = true;
@@ -6837,7 +6837,7 @@ void player_find_action_context(long player_index, s_player_action_context *out_
                     }
                 }
                 if (((1 << object_type) & 0x1003) != 0)
-                    player_consider_vehicle_seat(player_index, object_indices[index], out_action_context);
+                    player_consider_unit_interaction(player_index, object_indices[index], out_action_context);
             }
         }
     }
@@ -6858,8 +6858,8 @@ static __forceinline void players_teleport_get_position(long unit_index, long so
         object_get_origin(source_unit_index, position);
 }
 
-// @address 0x396cc8 player_throw_equipment
-extern "C" void player_throw_equipment(long unit_handle, long unused, const real_point3d *point, const real_vector3d *direction)
+// @address 0x396cc8 equipment_throw_release
+extern "C" void equipment_throw_release(long unit_handle, long unused, const real_point3d *point, const real_vector3d *direction)
 {
     real_vector3d aiming;
     real_vector3d velocity;
@@ -6901,7 +6901,7 @@ extern "C" void player_throw_equipment(long unit_handle, long unused, const real
 
     if (seat && !simulation_query_local_predictive_control(unit_handle, 1) && action->interruptible == 0) {
         long previous_unit_index = action->source_unit_index;
-        if (unit_throw_grenade_create(unit_handle, seat->spawned_object.index, 0) &&
+        if (throw_move_to_hand(unit_handle, seat->spawned_object.index, 0) &&
             previous_unit_index != action->source_unit_index)
             object_delete(previous_unit_index);
     }
@@ -6929,7 +6929,7 @@ extern "C" void player_throw_equipment(long unit_handle, long unused, const real
         velocity.k = aiming.k * scale + inherited_velocity.k;
     }
 
-    long new_object_index = unit_throw_grenade(unit_handle, point, direction, &position, &horizontal_aiming,
+    long new_object_index = throw_release(unit_handle, point, direction, &position, &horizontal_aiming,
         &global_identity4x3->up, &velocity, false, false);
     if (new_object_index != NONE) {
         s_damage_owner owner;
@@ -6944,7 +6944,7 @@ extern "C" void player_throw_equipment(long unit_handle, long unused, const real
                 ((c_animation_manager *)((char *)new_unit + (short)animation_offset))->set_goal(
                     226, 226, 226, 710, 130, 29);
         }
-        ai_unit_setup_auto_turret(new_object_index, unit_handle);
+        ai_handle_equipment_release(new_object_index, unit_handle);
     }
 
     if (seat != 0) {
@@ -7034,13 +7034,13 @@ extern "C" bool player_try_to_use_equipment(long unit_index, const action_reques
         if (request->throw_item.network_throw_immediate) {
             action_submit_event(unit_index, 47);
             if (action_executing(unit_index, _action_equipment))
-                player_throw_equipment(unit_index, 1, 0, 0);
+                equipment_throw_release(unit_index, 1, 0, 0);
             state->active = true;
             state->released = false;
             state->interruptible = false;
             state->definition_index = request->throw_item.spawner_object_definition_index;
-            player_update_equipment_use(unit_index, request->throw_item.network_death_equipment);
-            player_throw_equipment(unit_index, 0, &request->throw_item.network_aiming_origin, &request->throw_item.network_aiming_vector);
+            equipment_throw_move_to_hand(unit_index, request->throw_item.network_death_equipment);
+            equipment_throw_release(unit_index, 0, &request->throw_item.network_aiming_origin, &request->throw_item.network_aiming_vector);
         } else if (!action_executing(unit_index, _action_equipment)) {
             c_motor_request motor_request;
             action_submit_event(unit_index, 47);
@@ -7242,7 +7242,7 @@ bool player_spawn(long player_index, const real_point3d *position, const float *
             simulation_action_object_create(unit_index);
             simulation_action_object_update(unit_index, 0x4000);
             player_set_facing(player_index, &facing);
-            player_increment_teleport_counter(player_index);
+            player_increment_control_context(player_index);
             long game_mode = game_globals->options.game_mode;
             if (game_mode == 2) {
                 game_engine_add_starting_equipment(unit_index);
@@ -7322,7 +7322,7 @@ bool player_spawn(long player_index, const real_point3d *position, const float *
                     if (other_unit_index != NONE && !TEST_BIT(other->flags, 3)) {
                         real_point3d other_position;
                         object_get_origin(other_unit_index, &other_position);
-                        player_fix_unit_position(player_index, other_unit_index, &other_position, true, true);
+                        player_teleport_internal(player_index, other_unit_index, &other_position, true, true);
                         break;
                     }
                 }
@@ -7378,8 +7378,8 @@ static __forceinline s_players_globals *players_coop_globals_get()
 {
     return players_globals;
 }
-// @address 0x1e92d0 player_update_coop_respawn
-extern "C" void player_update_coop_respawn(long player_index)
+// @address 0x1e92d0 players_coop_update_respawn
+extern "C" void players_coop_update_respawn(long player_index)
 {
     player_datum *player = player_get(player_index);
     if (player->coop_respawn_delay_ticks > 0 && !players_coop_cinematic_in_progress())

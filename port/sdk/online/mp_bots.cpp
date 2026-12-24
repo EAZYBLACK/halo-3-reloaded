@@ -8073,7 +8073,7 @@ extern "C" void port_bot_sim_director_tick(void)
                 int id = ids[match_number % count];
                 static c_map_variant map_variant;
                 map_variant.create_default((e_map_id)id);
-                bool ok = user_interface_squad_set_map_variant_with_verify(
+                bool ok = user_interface_squad_set_multiplayer_map(
                     (s_user_interface_session_privacy_request *)&map_variant);
                 csnzprintf(line, sizeof(line), "botsim D ev=set_map map=%d ok=%d\n", id, ok ? 1 : 0);
                 port_write_error(line);

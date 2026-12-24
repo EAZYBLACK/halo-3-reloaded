@@ -59,7 +59,7 @@ void effect_update_first_person_user_flags(long object_index, long user_index, b
 long effect_location_find_next_of_type(const effect_datum *effect, long location_index, short type);
 void effect_set_location_vector(long effect_index, const real_vector3d *vector);
 extern "C" void effect_set_camera_info(const s_effect_camera_source *source);
-extern "C" int effect_spawn_impact_effects(const long *effect_indices, const real_point3d *position, const real_vector3d *normal,
+extern "C" int material_effect_create_effects(const long *effect_indices, const real_point3d *position, const real_vector3d *normal,
     const real_vector3d *direction, const s_location *location, const real_plane3d *plane);
 bool effect_attachment_update_position(effects_node_attachment *attachment);
 extern "C" void effect_update_contrail_system(s_effect_update_location *record, float value);
@@ -76,7 +76,7 @@ extern "C" long event_allocate(const s_effect_definition *definition);
 void effect_start_event(long effect_index, long event_index);
 void effect_delete_locations(long effect_index);
 bool effect_update_object(long effect_index);
-extern "C" void effect_apply_accelerations(effect_datum *effect, long event_index, float elapsed_time);
+extern "C" void event_generate_accelerations(effect_datum *effect, long event_index, float elapsed_time);
 void effect_start(long effect_index);
 void adopt_old_effect_render_message_queue(void *allocation);
 extern "C" void effect_refresh_particles(long effect_index);
@@ -100,7 +100,7 @@ union real_point2d;
 
 bool effect_ping_from_impact(long effect_index, float scale_a, float scale_b, const real_matrix4x3 *matrix,
     const real_vector3d *velocity, const real_point2d *coordinates, const real_plane3d *plane);
-extern "C" void effect_update_from_attached_particle(effect_datum *effect);
+extern "C" void effect_update_parent_particle(effect_datum *effect);
 const real_argb_color effect_get_lightmap_tint(long lightprobe_index);
 e_event_status effect_get_event_status(long effect_index, long event_block_index, unsigned short event_counter, float *fraction);
 

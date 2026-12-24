@@ -102,7 +102,7 @@ bool c_start_menu_game_saved_film::handle_dialog_result(const c_dialog_result_me
         case _film_control_exit_dialog:
             if (incoming_message->get_dialog_result() == 0)
             {
-                game_saved_film_start_timer();
+                saved_film_manager_request_end_film();
                 close_start_menu();
             }
             break;
@@ -110,7 +110,7 @@ bool c_start_menu_game_saved_film::handle_dialog_result(const c_dialog_result_me
             if (incoming_message->get_dialog_result() == 0)
             {
                 saved_film_reset_playback_upload(g_saved_film_playback);
-                game_saved_film_start_timer();
+                saved_film_manager_request_end_film();
                 close_start_menu();
             }
             handled = true;

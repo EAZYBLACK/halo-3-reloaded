@@ -346,8 +346,8 @@ static __forceinline void vehicle_type_human_plane_create_effect(
     creation_data.object_index = -1;
     effect_new_from_creation_data(&creation_data);
 }
-// @address 0x103230 vehicle_type_human_plane_create_effects
-extern "C" void vehicle_type_human_plane_create_effects(long vehicle_index, float first_scale, float second_scale)
+// @address 0x103230 vehicle_create_ground_effects
+extern "C" void vehicle_create_ground_effects(long vehicle_index, float first_scale, float second_scale)
 {
     object_datum *vehicle = (object_datum *)object_get_and_verify_type(vehicle_index, 2);
     const vehicle_definition *tag_definition =

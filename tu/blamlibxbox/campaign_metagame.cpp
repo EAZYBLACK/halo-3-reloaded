@@ -166,7 +166,7 @@ void campaign_metagame_initialize_for_new_map(void)
   s_campaing_metagame_globals *globals = g_campaing_metagame_globals;
   memset(globals, 0, sizeof(*globals));
   globals->flags |= 2;
-  if (!saved_film_can_record(&tls_game_globals()->options))
+  if (!saved_film_manager_should_record_film(&tls_game_globals()->options))
     g_campaing_metagame_globals->flags |= 32;
   else
     g_campaing_metagame_globals->flags &= ~32u;
@@ -569,9 +569,9 @@ float campaign_metagame_get_score_scale(void)
   return result;
 }
 
-// @address 0x229a48 campaign_metagame_grant_score_achievements
+// @address 0x229a48 campaign_metagame_award_score_achievements
 // 0x218f58
-extern "C" void campaign_metagame_grant_score_achievements(void)
+extern "C" void campaign_metagame_award_score_achievements(void)
 {
     game_globals_storage *g = tls_game_globals();
     bool enabled = g->options.campaign_metagame_enabled != 0 && !(g_campaing_metagame_globals->flags & 0x10) && !(g_campaing_metagame_globals->flags & 0x20);
@@ -587,7 +587,7 @@ extern "C" void campaign_metagame_grant_score_achievements(void)
             table[10] = -1;
             table[1] = 13; table[2] = 14; table[3] = 15; table[4] = 16; table[5] = 17;
             table[6] = 18; table[7] = 19; table[8] = 20; table[9] = 21;
-            int index = levels_get_campaign_map_index(g->options.campaign_id, g->options.map_id);
+            int index = levels_get_campaign_level_index(g->options.campaign_id, g->options.map_id);
             if (index >= 0 && (unsigned)index < 11)
                 value = table[index];
         }
@@ -1045,14 +1045,14 @@ extern "C" void campaign_metagame_update_final_scores(void)
         }
         (g_campaing_metagame_globals)->final_score = total;
         (g_campaing_metagame_globals)->flags |= 4;
-        campaign_metagame_grant_score_achievements();
+        campaign_metagame_award_score_achievements();
     }
 }
 
-// @address 0x229c30 campaign_metagame_handle_game_won
+// @address 0x229c30 metagame_postgame_start
 // 0x219140
 
-extern "C" void campaign_metagame_handle_game_won(void)
+extern "C" void metagame_postgame_start(void)
 {
     if (g_campaing_metagame_globals == 0 || (g_campaing_metagame_globals->flags & 2) == 0)
         return;
@@ -1100,10 +1100,10 @@ static __forceinline void campaign_metagame_progress_or_ref(unsigned long *bits,
     *bits |= bit;
 }
 
-// @address 0x2286c0 campaign_metagame_get_highest_completed_difficulty
-extern "C" long campaign_metagame_get_highest_completed_difficulty(long controller_index)
+// @address 0x2286c0 campaign_metagame_get_highest_completed_campaign_difficulty_index
+extern "C" long campaign_metagame_get_highest_completed_campaign_difficulty_index(long controller_index)
 {
-    long last_level = (short)levels_get_campaign_map_index(1, 0xc30);
+    long last_level = (short)levels_get_campaign_level_index(1, 0xc30);
     c_controller_interface *controller =
         controller_get((e_controller_index)controller_index);
     long result = -1;

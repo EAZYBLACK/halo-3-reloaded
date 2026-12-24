@@ -178,7 +178,7 @@ bool c_gui_screen_alpha_motd_editor::handle_controller_input_message(const c_con
                 editor->m_confirmation_result = 0;
             }
             else {
-                start_menu_game_editor_request_save_variant(m_editor, message);
+                start_menu_game_editor_post_save_map(m_editor, message);
             }
             transition_out_with_transition_type(0, _screen_transition_normal);
             handled = true;

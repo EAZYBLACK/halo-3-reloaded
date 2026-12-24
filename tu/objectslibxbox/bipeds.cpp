@@ -979,8 +979,8 @@ inline void biped_build_2d_camera_frame(const real_vector3d *forward, const real
 }
 
 
-// @address 0x35b5d0 biped_adjust_camera_position
-extern "C" void biped_adjust_camera_position(long biped_index, real_point3d *camera_position, const real_vector3d *forward, const real_vector3d *up)
+// @address 0x35b5d0 biped_offset_first_person_camera
+extern "C" void biped_offset_first_person_camera(long biped_index, real_point3d *camera_position, const real_vector3d *forward, const real_vector3d *up)
 {
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, 1);
     biped_definition *definition = (biped_definition *)tag_get('bipd', biped->object.definition_index);
@@ -1895,8 +1895,8 @@ static __forceinline long bipeds_animation_graph_flags_size(const c_model_animat
 }
 
 
-// @address 0x35dea0 biped_process_ik
-extern "C" void biped_process_ik(long object_index, long marker_name, long weapon_name, bool mode_ik, float weight,
+// @address 0x35dea0 process_all_ik_points
+extern "C" void process_all_ik_points(long object_index, long marker_name, long weapon_name, bool mode_ik, float weight,
     const c_animation_manager *animation, ik_point_iterator *iterator, long node_count, real_matrix4x3 *node_matrices)
 {
     object_marker marker;
@@ -1965,7 +1965,7 @@ void process_mode_ik(long object_index, long marker_name, long node_count, real_
         if (active)
         {
             ik_point_iterator iterator;
-            biped_process_ik(object_index, marker_name, NONE, true, weight, animation, &iterator, node_count, node_matrices);
+            process_all_ik_points(object_index, marker_name, NONE, true, weight, animation, &iterator, node_count, node_matrices);
         }
     }
 }
@@ -2367,8 +2367,8 @@ static __forceinline void bipeds_footstep_material_effect_new(long material_effe
     if (effects[6] != NONE && interaction &&
         active_user_close_to_point_not_deterministic(position, 40.0f, _adjust_for_fov_scale_none) && g_restricted_address[1])
         c_water_renderer::game_interation_event_add(effects[6], position, &interaction->direction, &interaction->velocity);
-    effect_spawn_impact_effects(effects, position, normal, direction, location, surface_plane);
-    game_sound_new_material_effect_sounds(effects, position, normal, direction, (const long *)location, object_index, volume);
+    material_effect_create_effects(effects, position, normal, direction, location, surface_plane);
+    material_effect_create_sounds(effects, position, normal, direction, (const long *)location, object_index, volume);
 }
 
 // @address 0x132208 ?biped_make_footstep@@YAXJW4e_effect_type@@W4e_contact_point@@M@Z
@@ -3056,7 +3056,7 @@ extern "C" void biped_get_sight_position(long unit_index, short estimate_mode, b
         }
         else
             generate_up_vector3d(&forward, &up);
-        biped_adjust_camera_position(unit_index, &camera_position, &forward, &up);
+        biped_offset_first_person_camera(unit_index, &camera_position, &forward, &up);
         real_vector3d direction;
         vector_from_points3d(estimated_position, &camera_position, &direction);
         if (!(normalize3d(&direction) <= 0.0f))

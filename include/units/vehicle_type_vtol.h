@@ -48,7 +48,7 @@ private:
 
 // Functions defined in tu/objectslibxbox/vehicle_type_vtol.cpp.
 
-extern "C" float vehicle_type_vtol_compute_damped_response(bool clamp_to_infinity, bool scale_by_time, float time, float target,
+extern "C" float calculate_acceleration_magnitude_vtol(bool clamp_to_infinity, bool scale_by_time, float time, float target,
     float acceleration, float velocity, float max_velocity, float friction, float exponent, bool instant, float *scale);
 
 #endif // UNITS_VEHICLE_TYPE_VTOL_H

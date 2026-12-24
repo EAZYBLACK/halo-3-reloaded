@@ -11,7 +11,7 @@ bool parse_xml_game_variant(void *context, wchar_t *buffer, long buffer_length);
 extern "C" bool gui_screen_carnage_report_parse_map_name(void *context, wchar_t *buffer, long buffer_length);
 extern "C" bool parse_xml_player_name(void *context, wchar_t *buffer, long buffer_length);
 extern "C" bool parse_xml_match_outcome(void *context, wchar_t *buffer, long buffer_length);
-extern "C" bool gui_screen_carnage_report_parse_campaign_difficulty(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_difficulty(void *context, wchar_t *buffer, long buffer_length);
 
 class c_game_results;
 

@@ -1429,8 +1429,8 @@ extern "C" {
 // match: noalias declaration preserves caller live registers
 // match: noalias declaration preserves caller live registers
 }
-// @address 0x22e5d8 tag_resource_cache_new_commit_dirty
-extern "C" void tag_resource_cache_new_commit_dirty(c_tag_resource_cache_new *cache)
+// @address 0x22e5d8 tag_resource_cache_new_gobble_up_memory
+extern "C" void tag_resource_cache_new_gobble_up_memory(c_tag_resource_cache_new *cache)
 {
     if (!cache->m_loaded_query->is_loaded())
         return;
@@ -1440,15 +1440,15 @@ extern "C" void tag_resource_cache_new_commit_dirty(c_tag_resource_cache_new *ca
     cache->m_thread_access_locked = true;
     cache->revoke_active_access_cache();
     cache->release_unlocked_resources(true);
-    tag_resource_cache_new_update_pages(cache, true);
+    tag_resource_cache_new_allocate_necessary_space(cache, true);
     cache->m_controller.update_required_resources((c_tag_resource_address_cache_control_interface *)&cache->m_resource_address_cache);
     cache->publish_necessary_resources(false, true);
     cache->m_resource_thread_access_lock.unlock_for_write();
     cache->m_thread_access_locked = false;
     cache->verify_all_required_resources_available();
 }
-// @address 0x22e6a8 tag_resource_cache_new_update_pages
-extern "C" void tag_resource_cache_new_update_pages(c_tag_resource_cache_new *cache, bool force)
+// @address 0x22e6a8 tag_resource_cache_new_allocate_necessary_space
+extern "C" void tag_resource_cache_new_allocate_necessary_space(c_tag_resource_cache_new *cache, bool force)
 {
     cache->m_controller.adopt_necessary_resources();
     cache->m_controller.orphan_unnecessary_unlocked_resources((c_tag_resource_address_cache_control_interface *)&cache->m_resource_address_cache);
@@ -1469,10 +1469,10 @@ extern "C" void tag_resource_cache_new_load_required_data_blocking_internal(c_ta
     cache->m_thread_access_locked = true;
     cache->revoke_active_access_cache();
     cache->release_unlocked_resources(true);
-    tag_resource_cache_new_update_pages(cache, 0);
+    tag_resource_cache_new_allocate_necessary_space(cache, 0);
     bool success;
     if (!synchronous)
-        success = tag_resource_page_table_read_required_pages(&cache->m_page_table, listener, false, synchronous, flag_receiver);
+        success = tag_resource_page_table_load_required_pages_nonblocking_io(&cache->m_page_table, listener, false, synchronous, flag_receiver);
     else
         success = cache->m_page_table.load_required_pages(listener, false, synchronous, flag_receiver);
     if (success)
@@ -1492,7 +1492,7 @@ void c_tag_resource_cache_new::attempt_to_resize(bool force)
 {
     unsigned long necessary_size = 0;
     unsigned long reading_size = 0;
-    tag_resource_page_table_compute_resize_sizes(&m_page_table, &necessary_size, &reading_size);
+    tag_resource_page_table_get_necessary_resource_space(&m_page_table, &necessary_size, &reading_size);
     unsigned long full_size;
     if (m_resize_policy_enabled) {
         if (!m_allow_optional || (!m_controller.m_optional_caching_enabled && !force && !m_incremental_publishing))
@@ -1560,8 +1560,8 @@ static __forceinline unsigned long tag_resource_cache_external_access_lruv_get_u
 }
 
 
-// @address 0x22e908 tag_resource_cache_new_handle_space_demand
-extern "C" void tag_resource_cache_new_handle_space_demand(c_tag_resource_cache_new *cache, unsigned long size)
+// @address 0x22e908 tag_resource_cache_new_try_to_buyback_memory_blocking
+extern "C" void tag_resource_cache_new_try_to_buyback_memory_blocking(c_tag_resource_cache_new *cache, unsigned long size)
 {
     c_tag_resource_page_table *table = &cache->m_page_table;
     c_tag_resource_controller_page_table_io_listener *listener = (c_tag_resource_controller_page_table_io_listener *)&cache->m_page_io_listener_owner;
@@ -1588,7 +1588,7 @@ extern "C" void tag_resource_cache_new_update(c_tag_resource_cache_new *cache)
     cache->m_thread_access_locked = true;
     cache->release_unlocked_resources(false);
     cache->m_thread_access_locked = false;
-    tag_resource_page_table_update_next_page(&cache->m_page_table, listener);
+    tag_resource_page_table_try_to_load_more_pending_pages(&cache->m_page_table, listener);
     if (cache->m_resources_changed) {
         if ((!cache->m_resize_policy_enabled || !cache->m_incremental_publishing)
             && cache->m_loaded_query->is_loaded()) {
@@ -1600,7 +1600,7 @@ extern "C" void tag_resource_cache_new_update(c_tag_resource_cache_new *cache)
                 cache->attempt_to_resize(true);
                 tag_resource_page_table_compact_pages(&cache->m_page_table);
                 c_tag_resource_error_receiver receiver;
-                tag_resource_page_table_read_required_pages(&cache->m_page_table, listener, cache->m_full_size, false, &receiver);
+                tag_resource_page_table_load_required_pages_nonblocking_io(&cache->m_page_table, listener, cache->m_full_size, false, &receiver);
                 cache->m_controller.update_required_resources((c_tag_resource_address_cache_control_interface *)&cache->m_resource_address_cache);
                 cache->update_active_resources();
                 cache->publish_necessary_resources(false, true);

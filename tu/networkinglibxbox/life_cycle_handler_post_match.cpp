@@ -94,8 +94,8 @@ static __forceinline bool life_cycle_handler_post_match_is_guest_account(unsigne
 }
 }
 
-// @address 0x404128 life_cycle_handler_post_match_find_peer_first_player
-long life_cycle_handler_post_match_find_peer_first_player(const c_network_session_membership *membership, long peer_index)
+// @address 0x404128 get_leader_player_index_from_session_membership
+long get_leader_player_index_from_session_membership(const c_network_session_membership *membership, long peer_index)
 {
     long lowest_player_index = -1;
     long lowest_controller_index = -1;
@@ -168,7 +168,7 @@ void c_life_cycle_state_handler_post_match::get_progress(s_life_cycle_matchmakin
             peer_index = (membership)->get_next_peer(peer_index))
         {
             if ((_rotl(progress_membership->m_current_membership.peers[peer_index].properties.status_flags.get_unsafe(), 17) & 1) != 0) {
-                long player_index = life_cycle_handler_post_match_find_peer_first_player(membership, peer_index);
+                long player_index = get_leader_player_index_from_session_membership(membership, peer_index);
                 if (player_index != -1 && local_team_index == get_player_rematch_team_index(player_index)) {
                     SET_BIT(progress->rematch_team_player_mask, player_index, true);
                     bool rematch_requested_player = progress_membership->m_current_membership.players[player_index].configuration.client.desires_rematch;
@@ -330,7 +330,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
         get_state_from_progress(&state);
 
         if (hopper->rematch_allowed) {
-            long leader_player_index = life_cycle_handler_post_match_find_peer_first_player(squad_membership, squad_leader_peer_index);
+            long leader_player_index = get_leader_player_index_from_session_membership(squad_membership, squad_leader_peer_index);
             if (leader_player_index != -1)
                 leader_wants_rematch = squad_membership->m_current_membership.players[leader_player_index].configuration.client.desires_rematch;
         }
@@ -346,7 +346,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
                     if (!join_succeeded) {
                         c_network_session_parameters::s_network_session_parameters_internal *squad_parameters =
                             &get_manager()->get_active_squad_session()->get_session_parameters()->m_parameters;
-                        network_session_request_parameter_set_value(&squad_parameters->matchmaking_messaging, 3);
+                        network_session_parameter_matchmaking_messaging_set(&squad_parameters->matchmaking_messaging, 3);
                         ready_for_matchmaking_start = true;
                     }
                     network_join_clear_squad_join_result();
@@ -410,14 +410,14 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
                         if (!life_cycle_handler_post_match_flag_test(&m_flags, 7)) {
                             c_network_session_parameters::s_network_session_parameters_internal *squad_parameters =
                                 &get_manager()->get_active_squad_session()->get_session_parameters()->m_parameters;
-                            network_session_request_parameter_set_value(&squad_parameters->matchmaking_messaging, 3);
+                            network_session_parameter_matchmaking_messaging_set(&squad_parameters->matchmaking_messaging, 3);
                         }
                         can_rematch = false;
                     } else if (!group_parameters->matchmaking_rematch_data.get_allowed()) {
                         if (!life_cycle_handler_post_match_flag_test(&m_flags, 7)) {
                             c_network_session_parameters::s_network_session_parameters_internal *squad_parameters =
                                 &get_manager()->get_active_squad_session()->get_session_parameters()->m_parameters;
-                            network_session_request_parameter_set_value(&squad_parameters->matchmaking_messaging, 3);
+                            network_session_parameter_matchmaking_messaging_set(&squad_parameters->matchmaking_messaging, 3);
                         }
                         can_rematch = false;
                     } else {
@@ -430,7 +430,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
                             if (!life_cycle_handler_post_match_flag_test(&m_flags, 7)) {
                                 c_network_session_parameters::s_network_session_parameters_internal *squad_parameters =
                                     &get_manager()->get_active_squad_session()->get_session_parameters()->m_parameters;
-                                network_session_request_parameter_set_value(&squad_parameters->matchmaking_messaging,
+                                network_session_parameter_matchmaking_messaging_set(&squad_parameters->matchmaking_messaging,
                                     3);
                             }
                             can_rematch = false;
@@ -438,7 +438,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
                             if (!life_cycle_handler_post_match_flag_test(&m_flags, 7)) {
                                 c_network_session_parameters::s_network_session_parameters_internal *squad_parameters =
                                     &get_manager()->get_active_squad_session()->get_session_parameters()->m_parameters;
-                                network_session_request_parameter_set_value(&squad_parameters->matchmaking_messaging,
+                                network_session_parameter_matchmaking_messaging_set(&squad_parameters->matchmaking_messaging,
                                     3);
                             }
                             can_rematch = false;
@@ -446,7 +446,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
                             if (!life_cycle_handler_post_match_flag_test(&m_flags, 7)) {
                                 c_network_session_parameters::s_network_session_parameters_internal *squad_parameters =
                                     &get_manager()->get_active_squad_session()->get_session_parameters()->m_parameters;
-                                network_session_request_parameter_set_value(&squad_parameters->matchmaking_messaging,
+                                network_session_parameter_matchmaking_messaging_set(&squad_parameters->matchmaking_messaging,
                                     3);
                             }
                             can_rematch = false;
@@ -504,7 +504,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
                 squad_membership->m_current_membership.peer_count == m_pre_rematch_squad_peer_count) {
                 c_network_session_parameters::s_network_session_parameters_internal *squad_parameters =
                     &get_manager()->get_active_squad_session()->get_session_parameters()->m_parameters;
-                network_session_request_parameter_set_value(&squad_parameters->matchmaking_messaging, 3);
+                network_session_parameter_matchmaking_messaging_set(&squad_parameters->matchmaking_messaging, 3);
             }
             life_cycle_handler_post_match_flag_set(&m_flags, 5, true);
         }
@@ -514,7 +514,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
         c_network_session_parameters::s_network_session_parameters_internal *squad_parameters = &squad_session->get_session_parameters()->m_parameters;
         const c_network_session_membership *squad_membership = squad_session->get_session_membership();
         if (squad_membership->peer_property_flag_test_any_peer(_network_session_peer_properties_status_match_has_idle_controller_bit)) {
-            network_session_request_parameter_set_value(
+            network_session_parameter_matchmaking_messaging_set(
                 &squad_parameters->matchmaking_messaging, 0);
             squad_parameters->session_mode.set(_network_session_mode_idle);
         } else if (g_network_configuration.return_to_pre_game) {

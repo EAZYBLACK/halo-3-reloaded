@@ -64,7 +64,7 @@
 #include "saved_games/saved_film_recording_types.h"
 #include "interface/user_interface_window_manager.h"
 struct s_director_vec3i;
-// @address 0x2a5628 observer_director_can_use_first_person
+// @address 0x2a5628 can_switch_to_first_person
 
 
 
@@ -119,7 +119,7 @@ bool c_observer_director::should_draw_hud_saved_film() const
 
 
 
-extern "C" unsigned char observer_director_can_use_first_person(int p0)
+extern "C" unsigned char can_switch_to_first_person(int p0)
 {
     bool tr3;
     tr3 = 0;
@@ -191,8 +191,8 @@ static __forceinline long observer3_player_unit(player_datum *player)
     return unit_index;
 }
 
-// @address 0x2a5750 observer_director_update_camera_mode
-extern "C" void observer_director_update_camera_mode(c_observer_director *director)
+// @address 0x2a5750 observer_director_update_game_changing_cameras
+extern "C" void observer_director_update_game_changing_cameras(c_observer_director *director)
 {
     long camera_mode = director->get_camera()->get_type();
     unit_datum *object = (unit_datum *)object_try_and_get_and_verify_type(
@@ -205,7 +205,7 @@ extern "C" void observer_director_update_camera_mode(c_observer_director *direct
         if (director->m_camera_mode == 3 && perspective == 1) {
             if (observer3_unit_desires_third_person(unit_index))
                 director->set_camera_mode(_camera_mode_following, g_camera_globals.game_director_enter_vehicle_transition_time, 0);
-        } else if (director->m_camera_mode == 3 && perspective == 0 && observer_director_can_use_first_person(unit_index)) {
+        } else if (director->m_camera_mode == 3 && perspective == 0 && can_switch_to_first_person(unit_index)) {
             director->set_camera_mode(_camera_mode_first_person, g_camera_globals.game_director_enter_vehicle_transition_time, 0);
         }
     }
@@ -295,8 +295,8 @@ static __forceinline const s_observer_result_fields *observer_director_get_camer
 }
 
 
-// @address 0x2a5f48 observer_director_update_coop_camera_position
-extern "C" void observer_director_update_coop_camera_position(c_observer_director *director)
+// @address 0x2a5f48 observer_director_check_for_teleport
+extern "C" void observer_director_check_for_teleport(c_observer_director *director)
 {
     if (!game_is_playback())
         return;
@@ -378,7 +378,7 @@ extern "C" void observer_director_update_coop_camera_position(c_observer_directo
     {
         real_point3d new_position;
         real_vector3d new_direction;
-        observer_compute_object_frame(best_unit, &new_position, &new_direction);
+        get_good_near_object_camera_position(best_unit, &new_position, &new_direction);
         c_camera *camera = (c_camera *)director->m_camera_storage;
         camera->set_position(&new_position);
         camera->set_forward(&new_direction);
@@ -388,8 +388,8 @@ extern "C" void observer_director_update_coop_camera_position(c_observer_directo
     }
 }
 
-// @address 0x2a6298 observer_compute_object_frame
-extern "C" void observer_compute_object_frame(int object_index, real_point3d *position, real_vector3d *direction)
+// @address 0x2a6298 get_good_near_object_camera_position
+extern "C" void get_good_near_object_camera_position(int object_index, real_point3d *position, real_vector3d *direction)
 {
     long next_object_index = object_index;
     long root_object_index = -1;
@@ -428,7 +428,7 @@ extern "C" void observer_compute_object_frame(int object_index, real_point3d *po
     result->x = origin->x + offset.i;
     result->y = origin->y + offset.j;
     result->z = origin->z + offset.k;
-    scenario_soft_ceilings_push_point_out(&point, g_camera_globals.flying_camera_bounding_sphere_radius, 10.0f);
+    scenario_soft_ceilings_pin_camera_position(&point, g_camera_globals.flying_camera_bounding_sphere_radius, 10.0f);
     s_location location;
     scenario_location_from_point(&location, &point);
     if (location.cluster_reference.bsp_index == -1)
@@ -441,16 +441,16 @@ extern "C" {
 // match: this caller's two-word flags differ from the object unit's sphere bridge.
 }
 
-// @address 0x2a6498 observer_director_can_place_flying_camera
-extern "C" bool observer_director_can_place_flying_camera(real_point3d *point)
+// @address 0x2a6498 fix_flying_camera_position
+extern "C" bool fix_flying_camera_position(real_point3d *point)
 {
     bool result = true;
     s_collision_test_flags flags;
     flags.collision_flags = k_collision_test_structure_and_water.collision_flags | 0x100004;
     flags.object_flags = k_collision_test_structure_and_water.object_flags | 1;
-    if (scenario_soft_ceilings_push_point_out(point, g_camera_globals.flying_camera_bounding_sphere_radius, 10.0f))
+    if (scenario_soft_ceilings_pin_camera_position(point, g_camera_globals.flying_camera_bounding_sphere_radius, 10.0f))
     {
-        if (scenario_soft_ceilings_push_point_out(point, g_camera_globals.flying_camera_bounding_sphere_radius, 10.0f))
+        if (scenario_soft_ceilings_pin_camera_position(point, g_camera_globals.flying_camera_bounding_sphere_radius, 10.0f))
             result = false;
         else if (collision_test_point(flags, point, -1, -1, 0))
             result = false;
@@ -479,8 +479,8 @@ static __forceinline bool observer_director_saved_film_ready()
     }
     return result;
 }
-// @address 0x2a58b8 observer_director_handle_camera_input
-extern "C" void observer_director_handle_camera_input(c_observer_director *director, s_game_input_state *input)
+// @address 0x2a58b8 observer_director_update_user_changing_cameras
+extern "C" void observer_director_update_user_changing_cameras(c_observer_director *director, s_game_input_state *input)
 {
     long camera_type = director->get_camera()->get_type();
     long target = director->get_camera()->get_target();
@@ -494,7 +494,7 @@ extern "C" void observer_director_handle_camera_input(c_observer_director *direc
         real_point3d focus = observer_director_get_camera(director->m_user_index)->position;
         if (k_observer_director_camera_modes[director->m_current_camera_mode_index] == camera_type)
             director->m_current_camera_mode_index = (director->m_current_camera_mode_index - 1) & 1;
-        if (k_observer_director_camera_modes[director->m_current_camera_mode_index] == _camera_mode_flying && !observer_director_can_place_flying_camera(&focus)) {
+        if (k_observer_director_camera_modes[director->m_current_camera_mode_index] == _camera_mode_flying && !fix_flying_camera_position(&focus)) {
             ::user_interface_play_sound(_ui_sound_error, -1);
             failed = true;
             director->m_current_camera_mode_index = previous;
@@ -577,7 +577,7 @@ extern "C" void observer_director_handle_camera_input(c_observer_director *direc
                 return;
             }
             if ((camera->get_type() == _camera_mode_following || camera->get_type() == _camera_mode_orbiting) &&
-                observer_director_can_use_first_person(target))
+                can_switch_to_first_person(target))
             {
                 director->set_camera_mode(_camera_mode_first_person, 0.0f, 0);
                 camera->set_target(target);
@@ -603,7 +603,7 @@ void c_observer_director::update(float dt)
     long user_index = m_user_index;
     long controller_index = user_interface_controller_get_rumble_enabled(user_index);
     bool advance_mode = false;
-    observer_director_update_camera_mode(this);
+    observer_director_update_game_changing_cameras(this);
     if (controller_index != -1 && camera_responding_gate((e_controller_index)controller_index) == 0)
     {
         s_game_input_state *input = &input_abstraction_globals.input_states[controller_index];
@@ -623,7 +623,7 @@ void c_observer_director::update(float dt)
             director_update_scoreboard_screen(this);
         else
             director_dispose_controller_screen(this);
-        observer_director_handle_camera_input(this, input);
+        observer_director_update_user_changing_cameras(this, input);
         if (g_window_manager.get_screen_by_name(_console_window, 0x10081) == 0 && input->buttons[11].down_frames() == 1)
             advance_mode = true;
     }
@@ -718,7 +718,7 @@ void c_observer_director::update(float dt)
     if (camera->get_type() == _camera_mode_flying)
     {
         m_camera.m_flags |= 4;
-        observer_director_update_coop_camera_position(this);
+        observer_director_check_for_teleport(this);
     }
     c_director::update(dt);
 }

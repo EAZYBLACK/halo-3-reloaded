@@ -821,8 +821,8 @@ static __forceinline const s_multiplayer_constants *assault_get_constants()
     return (const s_multiplayer_constants *)((const s_multiplayer_runtime_globals_definition *)definition->runtime.address)->multiplayer_constants.address;
 }
 
-// @address 0x2b2470 ?is_team_near_object@c_assault_engine@@UBA_NJM@Z
-bool c_assault_engine::is_team_near_object(long object_index, float distance) const
+// @address 0x2b2470 ?sudden_death_proximity_check@c_assault_engine@@UBA_NJM@Z
+bool c_assault_engine::sudden_death_proximity_check(long object_index, float distance) const
 {
     float range = distance;
     long target = object_index;
@@ -859,8 +859,8 @@ static __forceinline void assault_adjust_player_results_statistic(long player_in
     game_results_statistic_increment(absolute_player_index, team, statistic, amount);
 }
 
-// @address 0x2b4dc0 assault_reset_bomb
-extern "C" void assault_reset_bomb(long bomb_index)
+// @address 0x2b4dc0 defuse_bomb
+extern "C" void defuse_bomb(long bomb_index)
 {
     const s_multiplayer_constants *constants = assault_get_constants();
     const s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get((short)bomb_index);
@@ -875,7 +875,7 @@ extern "C" void assault_reset_bomb(long bomb_index)
             origin.z += 0.1f;
             object_set_position_direct(weapon_index, &origin, 0, 0, 0, false);
             simulation_action_object_update(weapon_index, 0x802);
-            assault_trigger_bomb_effect(weapon_index, constants->bomb_reset_effect.index, -1, -1, 1);
+            show_effect(weapon_index, constants->bomb_reset_effect.index, -1, -1, 1);
         }
     }
 }
@@ -896,7 +896,7 @@ void explode_bomb(long bomb_index)
             long team = ((s_game_engine_globals *)tls_game_engine_globals())->team_mapping[designator];
             long planter_index = assault_object_globals()->player_that_placed_bombs[bomb_index];
             const player_datum *planter = (const player_datum *)datum_try_and_get(player_data, planter_index);
-            assault_trigger_bomb_effect(weapon_index, constants->bomb_explosion_effect.index,
+            show_effect(weapon_index, constants->bomb_explosion_effect.index,
         constants->bomb_explosion_sound.index, constants->bomb_explosion_damage.index, 0);
             if (team != -1 && planter_index != -1 && datum_try_and_get(player_data, planter_index))
             {
@@ -1139,7 +1139,7 @@ bool c_assault_engine::update_object(const s_multiplayer_weapon_tracker *object_
                         assault_event_initialize(10, 12, &event);
                         assault_event_set_cause_player_and_team(player_out, &event);
                         game_engine_send_event((s_game_engine_event_data *)&event);
-                        assault_reset_bomb(type);
+                        defuse_bomb(type);
                         if (g_assault_variant->m_assault_flags.test(0))
                             result = true;
                     }
@@ -1194,7 +1194,7 @@ void c_assault_engine::submit_nav_points(long user_index, long target_player_ind
         bool has_defensive_bomb = false;
         s_game_engine_globals *initial_globals = assault_shared_globals();
         bool defending_player = assault_side_switch() && initial_globals->defensive_team == player->configuration.host.team_index;
-        if (game_engine_ctf_team_has_flag_carrier(player->configuration.host.team_index))
+        if (team_has_object(player->configuration.host.team_index))
         {
             if ((initial_globals->assault_variant_flags & 1) != 0)
                 has_defensive_bomb = true;
@@ -1369,8 +1369,8 @@ static __forceinline const s_damage_owner *assault_object_get_damage_owner(long 
     return &((const object_datum *)assault_weapon_get(object_index))->damage_owner;
 }
 
-// @address 0x2b4ae8 assault_trigger_bomb_effect
-extern "C" void assault_trigger_bomb_effect(long weapon_index, long effect_index, long sound_index, long damage_index, long effect_type)
+// @address 0x2b4ae8 show_effect
+extern "C" void show_effect(long weapon_index, long effect_index, long sound_index, long damage_index, long effect_type)
 {
     if (effect_index != -1)
     {

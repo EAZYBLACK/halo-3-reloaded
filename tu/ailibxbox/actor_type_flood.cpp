@@ -84,8 +84,8 @@ static __forceinline void actor_type_flood_swarm_iterator_new(clump_actor_cursor
     }
 }
 
-// @address 0x583af0 actor_type_flood_handle_eject_parasite
-extern "C" void actor_type_flood_handle_eject_parasite(long actor_index)
+// @address 0x583af0 actor_flood_eject_parasite
+extern "C" void actor_flood_eject_parasite(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     long best_index = -1;
@@ -136,7 +136,7 @@ short behavior_flood_eject_parasite_next(long actor_index, c_behavior_state *beh
     eject_data->ticks--;
     if (eject_data->ticks <= 0)
     {
-        actor_type_flood_handle_eject_parasite(actor_index);
+        actor_flood_eject_parasite(actor_index);
         actor_kill(actor_index, true, true);
         result = -1;
     }
@@ -192,7 +192,7 @@ short combatform_berserk_control_get_impulse(long actor_index, c_behavior_state 
                 roll = (float)(double)(__int64)(unsigned int)(seed >> 16) * 1.5259022e-05f;
                 if (!(roll >= chance))
                 {
-                    if (actor->clump_index == -1 || (unsigned char)clump_can_berserk(actor->clump_index, actor_index, actor->target_prop_index) != 0)
+                    if (actor->clump_index == -1 || (unsigned char)clump_actor_berserk_allowed(actor->clump_index, actor_index, actor->target_prop_index) != 0)
                     {
                         actor_berserk(actor_index, true, false);
                         return -1;

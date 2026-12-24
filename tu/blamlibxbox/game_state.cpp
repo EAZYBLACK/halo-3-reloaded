@@ -124,7 +124,7 @@ enum memory_stage;
 // @address 0x1abd10 ?game_state_header_valid@@YA_NPAUs_game_state_header@@@Z
 // @address 0x1abf88 ?game_state_header_matches@@YA_NPBUs_game_state_header@@PAU1@@Z
 // @address 0x1ac180 ?game_state_set_revert_time@@YAXJ@Z
-// @address 0x1ac1b0 game_state_saved_game_matches_session
+// @address 0x1ac1b0 game_state_header_matches_current_network_session_settings
 // @address 0x1ac280 ?game_state_read_game_options_from_persistent_storage_blocking@@YA_NW4e_controller_index@@PAUgame_options@@@Z
 // @address 0x1e5e28 ?set_mode@c_game_state_save_listener@@UAAXJPAUs_game_state_buffer_description@@@Z
 // @address 0x1e5e90 ?set_mode@c_game_state_load_listener@@UAAXJPAUs_game_state_buffer_description@@@Z
@@ -589,13 +589,13 @@ no_simulation:
 // 0x19bbc0
 
 
-// @address 0x1abb30 game_state_saved_game_header_valid
-bool game_state_saved_game_header_valid(const game_state_header *header)
+// @address 0x1abb30 game_state_header_valid_for_saving
+bool game_state_header_valid_for_saving(const game_state_header *header)
 {
     bool valid = true;
     valid &= header->game_options.game_mode == 1;
     valid &= header->game_options.language >= 0 && header->game_options.language < 12;
-    valid &= levels_get_campaign_map_index(header->game_options.campaign_id, header->game_options.map_id) != -1;
+    valid &= levels_get_campaign_level_index(header->game_options.campaign_id, header->game_options.map_id) != -1;
     valid &= header->game_options.campaign_difficulty >= 0 && header->game_options.campaign_difficulty < 4;
     valid &= header->game_options.campaign_insertion_point >= 0 && header->game_options.campaign_insertion_point < 4;
     valid &= header->game_options.campaign_metagame_scoring >= 0 && header->game_options.campaign_metagame_scoring < 3;
@@ -728,7 +728,7 @@ void game_state_set_revert_time(long)
 // 0x19c240
 
 
-bool game_state_saved_game_matches_session(const game_state_header *header)
+bool game_state_header_matches_current_network_session_settings(const game_state_header *header)
 {
     if (!header || !game_state_is_local_saveable_campaign(&header->game_options))
         return false;
@@ -858,7 +858,7 @@ extern "C" unsigned char game_state_load_from_compressed_buffer(s_game_state_com
     {
         bool valid = false;
         game_options_validate(&header->game_options);
-        if (!game_state_prepare_game_from_header(header, true, false, &valid))
+        if (!game_state_header_prepare_to_load(header, true, false, &valid))
             state->status = 7;
         else if (game_state_header_matches((const s_game_state_header *)game_state_globals.current_state, header))
           {
@@ -1469,7 +1469,7 @@ void game_state_revert(unsigned long flags)
         s_game_state_header header;
         memcpy(&header, &game_state_globals.headers[game_state_globals.index], sizeof(header));
         if (game_state_header_valid(&header)
-            && game_state_prepare_game_from_header(&header, true, false, 0)
+            && game_state_header_prepare_to_load(&header, true, false, 0)
             && game_state_header_matches(game_state_current_header(), &header)) {
             unsigned long base = (flags & 1) << 4;
             unsigned long load_flags = base | 32;
@@ -1561,8 +1561,8 @@ extern "C" void game_state_save_for_exit(void)
 }
 #endif
 
-// @address 0x1abdc8 game_state_prepare_game_from_header
-extern "C" unsigned char game_state_prepare_game_from_header(s_game_state_header *header, bool keep_session, bool change_game,
+// @address 0x1abdc8 game_state_header_prepare_to_load
+extern "C" unsigned char game_state_header_prepare_to_load(s_game_state_header *header, bool keep_session, bool change_game,
     bool *game_changed)
 {
     unsigned char result = true;
@@ -1673,8 +1673,8 @@ void game_state_try_and_load_from_persistent_storage(e_controller_index controll
     s_game_state_header header;
     if (saved_game_files_get_game_state_options(controller_index, &header, sizeof(header))
         && game_state_header_valid(&header)
-        && game_state_saved_game_matches_session((const game_state_header *)&header)
-        && game_state_prepare_game_from_header(&header, true, true, &game_changed)
+        && game_state_header_matches_current_network_session_settings((const game_state_header *)&header)
+        && game_state_header_prepare_to_load(&header, true, true, &game_changed)
         && game_state_header_matches(game_state_current_header(), &header))
     {
 #if !defined(_XBOX) || defined(__clang__)

@@ -1681,8 +1681,8 @@ static __forceinline long motor_animation_exit_unit_inventory_get_weapon(long un
     return weapon_index;
 }
 
-// @address 0x36cfe8 motor_animation_exit_seat
-extern "C" void motor_animation_exit_seat(long unit_index, long fast, long, long immediate, long *motor_program)
+// @address 0x36cfe8 motor_animation_exit_seat_immediate_internal
+extern "C" void motor_animation_exit_seat_immediate_internal(long unit_index, long fast, long, long immediate, long *motor_program)
 {
     unit_datum *unit = motor_animation_exit_unit_get(unit_index);
     bool vehicle = ((1 << unit->object.object_type) & 2) != 0;
@@ -1803,7 +1803,7 @@ void motor_animation_exit_seat_immediate(long object_index, long a, long b, bool
         *e = -1;
     if (((1 << object->object.object_type) & 1) != 0)
         biped_get_velocity_from_root_movement(object_index, &velocity, &camera_velocity);
-    motor_animation_exit_seat(object_index, a, b, d, e);
+    motor_animation_exit_seat_immediate_internal(object_index, a, b, d, e);
     if (c) {
         limit3d(&velocity, 3.0f);
         object_set_velocities(object_index, &velocity, &camera_velocity);
@@ -1811,8 +1811,8 @@ void motor_animation_exit_seat_immediate(long object_index, long a, long b, bool
 }
 
 
-// @address 0x36ce90 motor_animation_try_and_exit_seat
-extern "C" bool motor_animation_try_and_exit_seat(long unit_index, long state, bool *exited)
+// @address 0x36ce90 motor_animation_exit_seat_internal
+extern "C" bool motor_animation_exit_seat_internal(long unit_index, long state, bool *exited)
 {
     bool result = false;
     unit_datum *unit = (unit_datum *)object_header_get(unit_index)->datum;
@@ -1831,7 +1831,7 @@ extern "C" bool motor_animation_try_and_exit_seat(long unit_index, long state, b
             } else if (motor_animation_set_mode_weapons_and_state(unit_index, 226, 226, 226, state, 0.0f, 2, 29, false)) {
                 ::object_set_hidden(unit_index, false);
                 simulation_action_unit_exit_vehicle(unit_index);
-                game_engine_record_vehicle_exit(unit_index, parent_index);
+                game_engine_unit_exited_vehicle(unit_index, parent_index);
                 result = true;
             }
             if (result) {

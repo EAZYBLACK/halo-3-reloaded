@@ -20,7 +20,7 @@ extern "C" void font_cache_reset_channels(void);
 struct s_font_cache_channel;
 
 extern "C" void font_cache_reset(void);
-void character_data_initialize(void);
+void tracking_data_initialize(void);
 extern "C" unsigned char font_cache_lru_pixel_is_locked(long unused, unsigned long handle);
 extern "C" unsigned char font_cache_pixel_block_is_locked(unsigned long handle);
 extern "C" void character_data_free_callback(void *client_data, long character_data_index);

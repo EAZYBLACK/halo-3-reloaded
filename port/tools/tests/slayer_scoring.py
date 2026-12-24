@@ -32,7 +32,7 @@ FUNCTIONS = {
         "game_engine_scoring_compare_teams_by_key", "game_engine_scoring_compare_players_by_key",
         "game_engine_scoring_compare_teams_by_key_set", "game_engine_scoring_compare_players_by_key_set",
         "game_engine_scoring_sort_players_compare_function", "game_engine_scoring_sort_teams_compare",
-        "game_engine_scoring_compute_player_compound_rank", "game_engine_scoring_compute_team_compound_rank",
+        "game_engine_scoring_build_player_compound_rank_from_score_list", "game_engine_scoring_build_team_compound_rank_from_score_list",
         "game_engine_scoring_build_score_list", "game_engine_scoring_get_player_compound_rank",
         "game_engine_scoring_get_team_compound_rank",
     ),

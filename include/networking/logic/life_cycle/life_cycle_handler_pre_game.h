@@ -24,7 +24,7 @@ private:
     unsigned long m_last_countdown_update;
     long m_last_countdown;
     long m_entry_state; // Cleared on enter.
-    void reset_map_request();
+    void clean_disallowed_parameters();
     void leader_update_countdown();
     void host_update_countdown();
     void matchmaking_host_update();

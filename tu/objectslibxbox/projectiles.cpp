@@ -666,7 +666,7 @@ extern "C" void equipment_definition_handle_pickup(long player_index, long defin
         if (definition->pickup_sound.index != -1) {
             s_projectile_sound_data data;
             unit_get_body_position(unit_index, &data.sound.position);
-            game_sound_location_set_rotation_from_direction(&data.sound, &global_identity4x3->up);
+            sound_location_set_forward(&data.sound, &global_identity4x3->up);
             long sound_unit_index = player->unit_index;
             data.sound.velocity = *global_zero_vector3d;
             object_get_location(sound_unit_index, &data.location);
@@ -1708,8 +1708,8 @@ static inline bool collision_test_vector_from_points(s_collision_test_flags flag
     return collision_test_vector(
         flags, test_exit, point0, &vector, first_ignore_object_index, second_ignore_object_index, ignore_index, collision);
 }
-// @address 0x3588b8 projectile_test_collision
-extern "C" unsigned char projectile_test_collision(long object_index, const real_point3d *point, collision_result *collision)
+// @address 0x3588b8 projectile_collision_test_line
+extern "C" unsigned char projectile_collision_test_line(long object_index, const real_point3d *point, collision_result *collision)
 {
     s_projectile_object_datum *projectile = projectile_object_get_datum(object_index);
     const projectile_definition *definition =
@@ -1912,8 +1912,8 @@ static __forceinline void projectile_damage_data_new(void (*const &data_new)(s_d
     data_new(damage, definition_index);
 }
 
-// @address 0x358f80 ?projectile_cause_impact_damage@@YAXJPBTreal_point3d@@_NMPBTreal_vector3d@@JPBUs_location@@@Z
-void projectile_cause_impact_damage(long projectile_index, const real_point3d *point, bool super_detonation, float damage_scale,
+// @address 0x358f80 ?projectile_apply_detonation_damage@@YAXJPBTreal_point3d@@_NMPBTreal_vector3d@@JPBUs_location@@@Z
+void projectile_apply_detonation_damage(long projectile_index, const real_point3d *point, bool super_detonation, float damage_scale,
     const real_vector3d *direction, long object_index, const s_location *location)
 {
     s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
@@ -2220,7 +2220,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
             }
         }
         if (collision->type == 4 && projectile_flag_test(definition->targeting_flags, 17))
-            projectile_cause_impact_damage(projectile_index, point, false, 1.0f, &projectile->forward, collision->object_index, &collision->location);
+            projectile_apply_detonation_damage(projectile_index, point, false, 1.0f, &projectile->forward, collision->object_index, &collision->location);
     }
 
     projectile->hit_global_material = material;
@@ -2600,7 +2600,7 @@ void projectile_detonate(long projectile_index, long object_index, bool force, f
         if (definition->detonation_sound.index != -1) {
             s_projectile_sound_data sound_data;
             sound_data.sound.position = origin;
-            game_sound_location_set_rotation_from_direction(&sound_data.sound, &forward);
+            sound_location_set_forward(&sound_data.sound, &forward);
             sound_data.location = location;
             sound_data.sound.velocity = *global_zero_vector3d;
             unattached_impulse_sound_new(definition->detonation_sound.index, &sound_data.sound, 1.0f);
@@ -2712,7 +2712,7 @@ void projectile_detonate(long projectile_index, long object_index, bool force, f
             simulation_action_projectile_detonate(projectile_index, event_flags, &material,
                 projectile_hit_normal_get(projectile_index, &hit_normal), (const s_projectile_hit *)&location, TEST_BIT(event_flags, 1));
         }
-        projectile_cause_impact_damage(projectile_index, &origin, super_detonation, damage_scale, &forward, object_index, 0);
+        projectile_apply_detonation_damage(projectile_index, &origin, super_detonation, damage_scale, &forward, object_index, 0);
         widgets_new(projectile_index);
         if (definition->danger_radius > 0.0f && ai_globals->ai_initialized_for_map)
             ai_handle_spatial_effect(projectile_index, &origin, 3, definition->detonation_noise);
@@ -2782,7 +2782,7 @@ static __forceinline unsigned char projectiles_translate_test_collision(
     long projectile_index, const real_point3d *position, collision_result *collision, bool &tested)
 {
     tested = true;
-    return projectile_test_collision(projectile_index, position, collision);
+    return projectile_collision_test_line(projectile_index, position, collision);
 }
 static __forceinline long projectiles_translate_attachment_effect_index(const translate_attachment *attachment)
 {

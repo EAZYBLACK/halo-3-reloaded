@@ -562,14 +562,14 @@ extern "C" void saved_film_initialize(void)
     saved_film_reset_recording_state();
 }
 
-// @address 0x1f1038 saved_film_can_record
-bool saved_film_can_record(const s_game_options *options)
+// @address 0x1f1038 saved_film_manager_should_record_film
+bool saved_film_manager_should_record_film(const s_game_options *options)
 {
     bool result = false;
     switch (options->game_mode) {
     case 1: {
         s_datum level;
-        if (levels_try_and_get_datum(g_level_globals.map_levels, options->map_id, &level))
+        if (levels_try_and_get_by_map_id(g_level_globals.map_levels, options->map_id, &level))
             result = (level.flags >> 3) & 1;
         break;
     }
@@ -1400,7 +1400,7 @@ bool saved_film_initialize_from_file(c_saved_film *film, const char *file_path, 
     if ((unsigned long)controller_index <= 3) {
         c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
         file_reference_create_from_path(&film->m_file_reference, file_path, false);
-        long content_item_index = content_catalogue_find_item_by_file_reference(catalogue, &film->m_file_reference);
+        long content_item_index = content_catalogue_content_item_try_and_get_from_file_reference(catalogue, &film->m_file_reference);
         if (content_item_index != -1) {
             if (((s_content_item *)catalogue)->make_ready_for_access(content_item_index, true))
                 film->m_cached_controller_index = controller_index;
@@ -1467,7 +1467,7 @@ bool c_saved_film::close()
     }
     if (!saved_film_controller_index_invalid(m_cached_controller_index)) {
         c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[m_cached_controller_index];
-        long content_item_index = content_catalogue_find_item_by_file_reference(catalogue, &m_file_reference);
+        long content_item_index = content_catalogue_content_item_try_and_get_from_file_reference(catalogue, &m_file_reference);
         if (content_item_index != -1)
             content_catalogue_close_item(catalogue, content_item_index, false);
     }
@@ -2464,7 +2464,7 @@ extern "C" void saved_film_get_unique_name(long controller_index, c_static_wchar
         ++rf_source_0; index = index + 1;
     } while (index <= 15);
     name[15] = 0;
-    saved_game_files_find_unique_name(controller_index, 12, name, 16);
+    saved_game_files_uniquify_name(controller_index, 12, name, 16);
     out_name->set(name);
 }
 
@@ -2481,7 +2481,7 @@ extern "C" void saved_film_get_default_description(long controller_index, c_stat
 
     wchar_t scenario_name[128];
     wchar_t text[128];
-    if (!saved_game_files_get_film_description(controller_index, saved_game_files_compute_film_type(metadata),
+    if (!saved_game_files_get_default_film_save_description(controller_index, saved_game_files_compute_film_type(metadata),
             saved_film_get_map_display_name(scenario_name, 128), options->multiplayer_variant.m_name, metadata->campaign_difficulty, text, 128))
         ::utf8_string_to_wchar_string((utf8 const *)(const unsigned char *)metadata->description,
             (wchar_t *)((unsigned short *)out_description), 128, (long *)(0));
@@ -2656,7 +2656,7 @@ extern "C" bool saved_film_new_recording(c_saved_film *film, const char *file_pa
         wchar_t description[128];
         saved_game_files_get_film_name(controller_index, metadata_type, variant_name, scenario_path,
             metadata.campaign_difficulty, 0, name, 16);
-        saved_game_files_get_film_description(controller_index, metadata_type, variant_name, scenario_path,
+        saved_game_files_get_default_film_save_description(controller_index, metadata_type, variant_name, scenario_path,
             metadata.campaign_difficulty, description, 128);
         *header = s_blf_saved_film();
 #if defined(_MSC_VER) && !defined(__clang__)
@@ -2825,7 +2825,7 @@ extern "C" unsigned char saved_film_update_save_flow()
                 g_saved_film_recording_globals.snippet_name.trim();
                 c_content_catalogue *catalogue = &content_catalogues().catalogues[(e_controller_index)g_saved_film_recording_globals.controller_index];
                 if (content_catalogue_has_storage_device(catalogue) &&
-                    content_catalogue_is_item_name_valid(
+                    content_catalogue_verify_name_or_show_error(
                         catalogue, (e_controller_index)g_saved_film_recording_globals.controller_index, g_saved_film_recording_globals.snippet_name.m_string, 13))
                 {
                     valid_name = true;
@@ -3014,8 +3014,8 @@ static __forceinline bool saved_film_sound_classes_available()
     return sound_classes_initialized() && sound_class_data_is_valid();
 }
 
-// @address 0x9e9f8 saved_film_update
-extern "C" void saved_film_update(void)
+// @address 0x9e9f8 saved_film_manager_update
+extern "C" void saved_film_manager_update(void)
 {
     gui_screen_scoreboard_update_coop_message();
     if (game_in_progress_inline() && game_is_playback())
@@ -3172,7 +3172,7 @@ extern "C" bool saved_film_load_game_state(long index)
             c_map_variant *map_variant = &header->game_options.map_variant;
             if (!map_variant_is_valid((const s_map_variant_validation *)map_variant))
                 map_variant->create_default((e_map_id)map_variant->map_id);
-            if (game_state_prepare_game_from_header((s_game_state_header *)header, true, false, &game_changed) &&
+            if (game_state_header_prepare_to_load((s_game_state_header *)header, true, false, &game_changed) &&
                 game_state_header_matches((const s_game_state_header *)game_state_globals.current_state, (s_game_state_header *)header))
                 valid = true;
             if (valid)

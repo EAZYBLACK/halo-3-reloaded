@@ -726,7 +726,7 @@ void s_gui_start_menu_settings_screenshots::update(unsigned long current_millise
     bool has_items = array && array->item_count > 0;
     start_menu_settings_refresh_list_bitmaps(this);
     if (bitmap)
-        start_menu_settings_update_preview_bitmap(this, list, bitmap);
+        gui_start_menu_hq_screenshots_transfer_big_preview_image(this, list, bitmap);
     if (busy)
     {
         if (button_key)
@@ -786,7 +786,7 @@ extern "C" void start_menu_settings_copy_item_bitmap(s_gui_start_menu_settings_s
         list_item->get_child_widget(_gui_bitmap_widget, _start_menu_string_image));
     if (source == 0 || target == 0 || screen->array == 0)
         return;
-    target->share_bitmap(source);
+    target->acquire_from_custom_bitmap(source);
     for (int i = 0; i < screen->array->item_count; i++)
     {
         c_gui_screenshot_selected_item *slot = start_menu_settings_slot_get(screen->array, i);
@@ -825,8 +825,8 @@ extern "C" void start_menu_settings_reset_item_bitmap(s_gui_start_menu_settings_
     }
 }
 
-// @address 0x4cf160 start_menu_settings_update_preview_bitmap
-extern "C" void start_menu_settings_update_preview_bitmap(s_gui_start_menu_settings_screenshots *screen,
+// @address 0x4cf160 gui_start_menu_hq_screenshots_transfer_big_preview_image
+extern "C" void gui_start_menu_hq_screenshots_transfer_big_preview_image(s_gui_start_menu_settings_screenshots *screen,
     c_gui_list_widget *list, c_gui_custom_bitmap_widget *bitmap)
 {
     long element_handle = (list)->get_focused_element_handle();
@@ -854,7 +854,7 @@ extern "C" void start_menu_settings_update_preview_bitmap(s_gui_start_menu_setti
             long id = slot->bitmap_list_item_index;
             if (id == ((c_gui_list_item_widget *)item)->get_list_item_index())
             {
-                bitmap->share_bitmap(source);
+                bitmap->acquire_from_custom_bitmap(source);
                 loaded = true;
             }
         }

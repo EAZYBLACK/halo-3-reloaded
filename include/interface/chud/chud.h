@@ -23,7 +23,7 @@ typedef s_chud_curvature_info chud_table_entry;
 union real_euler_angles2d;
 union real_vector3d;
 
-extern "C" long chud_get_user_skin_index(long id);
+extern "C" long chud_get_active_skin_index(long id);
 extern "C" long chud_find_slot_containing_point(s_noisemaker_zone *slots, const real_point3d *point, bool use_alternate_radius);
 extern "C" chud_table_entry *chud_compute_curvature_info(long id, long flag_index);
 extern "C" float chud_get_scoreboard_fade(long user_index);
@@ -35,7 +35,7 @@ extern "C" void chud_set_cutscene_title(const wchar_t *text, float seconds);
 extern "C" void chud_texture_cam_set(bool value);
 extern "C" void chud_stop_screen_effect(void);
 extern "C" void chud_start_screen_effect(long index);
-extern "C" void chud_compute_limited_direction(const real_vector3d *desired, const real_vector3d *current, const real_euler_angles2d *reference,
+extern "C" void chud_point_tracker_clamp_target_vector_to_cone(const real_vector3d *desired, const real_vector3d *current, const real_euler_angles2d *reference,
     float maximum_angle, real_vector3d *result, float *turn_direction);
 extern "C" float chud_get_cinematic_fov_scale(void);
 extern "C" float chud_get_cinematic_fade(void);
@@ -50,13 +50,13 @@ struct chud_saved_film_progress;
 struct s_chud_widget_base;
 struct s_chud_widget_collection;
 
-extern "C" long chud_get_user_skin_key(long id);
+extern "C" long chud_get_active_skin_type(long id);
 void chud_get_widget_collection_and_definition(long tag_index, long entry_index, long element_index, s_chud_widget_collection **collection,
     s_chud_widget_base **widget, bool *text);
 extern "C" bool chud_compute_curve_value_3d(void *curve, unsigned long frame, bool smooth, real_point3d *out);
 extern "C" void chud_get_saved_film_progress(chud_saved_film_progress *progress);
 extern "C" void chud_persistent_user_data_initialize(c_chud_persistent_user_data *data, long user_index);
-extern "C" bool chud_get_metagame_state(long user_index, chud_metagame_state *state);
+extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, chud_metagame_state *state);
 extern "C" long chud_can_show_action_prompt(unsigned long user_index);
 extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_user_data *update_data, long user_index, long last_unit_index, bool force);
 extern "C" void chud_cortana_effect_render(c_chud_cortana_effect *effect, long user_index);

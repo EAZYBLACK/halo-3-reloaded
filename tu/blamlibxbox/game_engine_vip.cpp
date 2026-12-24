@@ -290,7 +290,7 @@ bool c_vip_engine::initialize_for_new_round() const
         }
     }
     if (vip_game_is_authoritative()) {
-        vip_select_next_destination_zone(false);
+        select_zones(false);
         if (g_game_engine_vip_variant->get_single_vip()) {
             for (long team_designator = 0; team_designator < 8; team_designator++)
                 set_team_vip((e_multiplayer_team_designator)team_designator, NONE);
@@ -499,7 +499,7 @@ void c_vip_engine::player_update(long player_index) const
                         if (g_game_engine_vip_variant->get_zone_movement() == 9) {
                             long rounds_won = game_engine_get_team_score((e_game_team)event.cause_team_index);
                             if (rounds_won < game_engine_get_score_to_win_round())
-                                vip_select_next_destination_zone(true);
+                                select_zones(true);
                         }
                     }
                 }
@@ -627,7 +627,7 @@ void c_vip_engine::update() const
         if (movement_ticks > 0) {
             long round_time = vip_update_round_time();
             if (round_time % movement_ticks == 0)
-                vip_select_next_destination_zone(true);
+                select_zones(true);
         }
     }
 }
@@ -783,16 +783,16 @@ void set_team_vip(e_multiplayer_team_designator team_designator, long player_ind
     if (player_index != tls_game_engine_globals()->vip().vip_player_index[team_designator] && !invalid_team) {
         if (game_engine_in_round() && player_index != NONE) {
             if (g_game_engine_vip_variant->get_zone_movement() == 10)
-                vip_select_next_destination_zone(true);
+                select_zones(true);
         }
         tls_game_engine_globals()->vip().vip_player_index[team_designator] = player_index;
         simulation_action_game_engine_globals_update(1 << (team_designator + 6));
     }
 }
 
-// @address 0x302b48 vip_select_next_destination_zone
+// @address 0x302b48 select_zones
 // 0x2ed1f8
-extern "C" void vip_select_next_destination_zone(unsigned char send_event)
+extern "C" void select_zones(unsigned char send_event)
 {
     if (!g_game_engine_vip_variant->get_destination_zones_enabled())
         return;

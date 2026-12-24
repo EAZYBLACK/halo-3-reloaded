@@ -375,8 +375,8 @@ static __forceinline structure_identifier object_placement_structure_identifier(
 
 // @address 0x2c7e08 ?collision_bsp_test_sphere@@YA_NPBUcollision_bsp@@V?$c_flags@W4e_collision_bsp_test_sphere_flag@@K$02@@JPBUs_breakable_surface_set@@PBTreal_point3d@@MPAUcollision_bsp_test_sphere_result@@@Z
 
-// @address 0x348338 object_placement_find_surface_from_sphere
-extern "C" unsigned char object_placement_find_surface_from_sphere(
+// @address 0x348338 object_placement_find_initial_location
+extern "C" unsigned char object_placement_find_initial_location(
     unsigned long active_mask, const real_point3d *point, float radius, surface_identifier *output)
 {
     bool result = false;
@@ -423,14 +423,14 @@ extern "C" void object_activation_regions_update_for_object(int activating_objec
     object_header = datum_get<s_object_header>(object_header_data, activating_object);
     if (((1 << object_header->object_type) & 0x1cdf) == 0) return;
     if (((object_datum *)object_header->datum)->parent_object_index != -1) return;
-    local.havok_group = havok_get_object_bounds_and_group(activating_object, &local.bounds);
+    local.havok_group = havok_object_activation_region_calculate(activating_object, &local.bounds);
     object_get_location(activating_object, &local.location);
     location_bsp = local.location.cluster_reference.bsp_index;
     region_timestamp = game_time_globals->time;
     local.creation_time = region_timestamp;
     if (location_bsp == 255) return;
     if (!allocate_region && g_havok_world) {
-        havok_update_bodies_in_bounds(local.havok_group, &local.bounds);
+        havok_activate_region(local.havok_group, &local.bounds);
         return;
     }
     new_region_index = datum_new(g_object_activation_regions);
@@ -700,7 +700,7 @@ void object_placement_prepare_for_designer_zone_set_switch(
         if (!pending_zone_registry->is_tag_available(object->definition_index & 0xffff))
         {
             long object_index = iterator.get_index();
-            players_detach_units_from_object(object_index);
+            players_force_detach_from_object(object_index);
             object_delete_immediately(object_index);
         }
     }
@@ -721,7 +721,7 @@ extern "C" void object_activation_regions_update()
         {
             structure_bsp *structure_bsp = object_placement_structure_bsp_definition_get(region->location.cluster_reference.bsp_index);
             if (region->location.cluster_reference.cluster_index < structure_bsp->clusters.count)
-                havok_update_bodies_in_bounds(region->havok_group, &region->bounds);
+                havok_activate_region(region->havok_group, &region->bounds);
             datum_delete(g_object_activation_regions, iterator.get_index());
         }
         else if (region->creation_time < oldest_creation_time)

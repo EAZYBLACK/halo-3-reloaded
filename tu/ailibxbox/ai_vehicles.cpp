@@ -323,7 +323,7 @@ void actor_handle_seat_exit(long actor_index, long vehicle_index, short seat_ind
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
         if (!::unit_seat_test_flag(vehicle_index, seat_index, _unit_seat_boarding_seat_bit)) {
             long root_vehicle = ai_get_root_vehicle(vehicle_index);
-            if ((short)ai_vehicle_count_nonboarding_seats(root_vehicle, 0) > 1)
+            if ((short)ai_vehicle_seat_count(root_vehicle, 0) > 1)
                 actor_dialogue_event(actor_index, 58, root_vehicle, 0);
         }
         actor_unit_control_crouch(actor_index, false);
@@ -733,8 +733,8 @@ long ai_vehicle_get_reservation(long vehicle_index, long seat_index, enum e_game
     return result;
 }
 
-// @address 0x535290 ?ai_vehicle_count_nonboarding_seats@@YAFJ_N@Z
-short ai_vehicle_count_nonboarding_seats(long object_index, bool team)
+// @address 0x535290 ?ai_vehicle_seat_count@@YAFJ_N@Z
+short ai_vehicle_seat_count(long object_index, bool team)
 {
   short count = 0;
   short entry_count = 0;

@@ -40,7 +40,7 @@ float actor_get_gravity_scale(long actor_index);
 void actor_initiate_combat(long actor_index);
 bool actor_set_active_camo(long actor_index, bool camo);
 void actor_set_covered(long actor_index, bool covered);
-extern "C" void actor_initialize_weapon_ammo(long character_index, long weapon_index);
+extern "C" void actor_customize_weapon(long character_index, long weapon_index);
 extern "C" void actor_looking_flush_deleted_object(long actor_index, long object_index);
 bool actor_get_active_camo_state(long actor_index);
 bool actor_runtime_within_structure_bsp(long player_index);
@@ -67,7 +67,7 @@ union real_vector3d;
 
 bool actor_get_running_blind_vector(long actor_index, real_vector3d *run_vector);
 
-bool actor_can_vehicle_charge(long actor_index);
+bool actor_vehicle_charge_allowed(long actor_index);
 short actor_find_props_in_sphere(long actor_index, const real_point3d *point, float radius, long *object_indices, short maximum_count);
 extern "C" void actor_handle_weapon_trade_refusal(long actor_index, long object_index);
 extern "C" void actor_handle_damage(long actor_index, short damage_type, long damage_definition_index,

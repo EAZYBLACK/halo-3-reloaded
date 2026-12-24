@@ -44,7 +44,7 @@ void havok_object_new_recursive(long root_object_index, long object_index);
 void havok_build_environment_surface_mopp(long structure_bsp_index);
 bool havok_all_entities_in_island_contain_players(class phys_island const *island);
 void havok_object_new(long object_index);
-extern "C" void havok_object_update_component_state(long object_index, bool was_set);
+extern "C" void havok_component_construct_postprocess(long object_index, bool was_set);
 void havok_make_space_for_connected_rigid_bodies(long object_index);
 void havok_initialize_for_new_structure_bsp(unsigned long structure_bsp_mask);
 void havok_initialize_havok_world();

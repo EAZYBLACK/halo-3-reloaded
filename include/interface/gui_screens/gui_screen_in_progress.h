@@ -6,7 +6,7 @@ class c_gui_widget;
 
 extern "C" void gui_screen_in_progress_update_player_display(c_gui_screen_widget *screen);
 extern "C" void gui_screen_in_progress_update_title(c_gui_screen_widget *screen);
-extern "C" void gui_screen_in_progress_update_rank_widget(c_gui_widget *widget, unsigned int row, unsigned int column);
+extern "C" void gui_spartan_rank_update_medal(c_gui_widget *widget, unsigned int row, unsigned int column);
 
 #include "cseries/cseries.h"
 #include "cseries/crt_xdk.h"

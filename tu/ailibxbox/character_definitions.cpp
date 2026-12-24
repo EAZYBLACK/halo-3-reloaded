@@ -24,7 +24,7 @@
 // @address 0x532d60 ?character_definition_swarm_multi_properties_get@@YAPAUcharacter_swarm_properties@@J@Z
 // @address 0x532e40 ?character_definition_ready_multi_properties_get@@YAPAUcharacter_ready_properties@@J@Z
 // @address 0x532f20 ?character_definition_combatform_multi_properties_get@@YAPAUcharacter_combatform_properties@@J@Z
-// @address 0x533000 character_definition_charge_entry_get
+// @address 0x533000 actor_charge_difficulty_limits_get
 // @address 0xc4ef0 exp
 #include "ai/actors.h"
 #include "ai/actor_datum.h"
@@ -551,7 +551,7 @@ character_combatform_properties *character_definition_combatform_multi_propertie
   return result;
 }
 
-s_character_charge_entry *character_definition_charge_entry_get(long player_index)
+s_character_charge_entry *actor_charge_difficulty_limits_get(long player_index)
 {
   character_charge_properties *charge = character_definition_charge_multi_properties_get(player_index);
   s_character_charge_entry *result = 0;

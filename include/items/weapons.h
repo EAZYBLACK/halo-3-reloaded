@@ -61,8 +61,8 @@ bool weapon_aim(long weapon_index, short barrel_index, const real_point3d *origi
 bool weapon_compute_function_value(long object_index, long function_name, long argument, float *value, bool *active, bool *deterministic);
 void weapon_barrel_fire(long weapon_index, short barrel_index, bool force);
 extern "C" void weapon_stop_reload(long weapon_index, bool reload_magazines);
-extern "C" void weapon_interrupt_reload_and_clear_timer(long weapon_index, long unused, bool clear_timer);
-extern "C" long weapon_replace_with_replacement(long weapon_index);
+extern "C" void simulation_weapon_prepare_for_interruption(long weapon_index, long unused, bool clear_timer);
+extern "C" long weapon_respond_to_drop(long weapon_index);
 bool weapon_is_dual_wielded(long object_index);
 extern "C" void weapon_set_state_update_timer(long weapon_index);
 long weapon_get_owner_unit_index(long weapon_index);
@@ -80,7 +80,7 @@ bool weapon_trigger_can_begin_charging(long weapon_index, short trigger_index);
 void weapon_barrel_idle(long weapon_index, short barrel_index);
 void weapon_barrel_finish_recover(long weapon_index, short barrel_index);
 void weapon_barrel_start_ejection_port(long weapon_index, short barrel_index, bool flag);
-void weapon_magazine_update_reload(long weapon_index, short magazine_index);
+void weapon_magazine_execute_reload(long weapon_index, short magazine_index);
 extern "C" void weapon_stop_first_person_sound(long weapon_index, long animation_name, bool unknown);
 bool weapon_update_first_person_emulation(long weapon_index);
 bool weapon_barrel_check_for_reload(long weapon_index, long barrel_index);
@@ -94,7 +94,7 @@ void weapon_trigger_begin_locked(long weapon_index, short trigger_index);
 void weapon_trigger_begin_locking(long weapon_index, short trigger_index);
 void weapon_trigger_begin_charging(long weapon_index, short trigger_index);
 void weapon_magazine_set_state(long weapon_index, short magazine_index, short state);
-extern "C" bool weapon_submit_reload_action(long weapon_index, short magazine_index, bool forced);
+extern "C" bool weapon_owner_submit_reload_action(long weapon_index, short magazine_index, bool forced);
 bool weapon_magazine_update(long weapon_index, long magazine_index);
 void weapon_detonate(long weapon_index);
 bool weapon_barrel_can_fire(long weapon_index, short barrel_index, bool ignore_reload);
@@ -105,7 +105,7 @@ struct weapon_interface_state;
 
 void weapon_build_weapon_interface_state(long weapon_index, weapon_interface_state *state);
 bool weapon_handle_potential_inventory_item(long weapon_index, long item_index, long unit_index, long player_index, short *rounds_picked_up);
-extern "C" bool weapon_barrel_is_ready_to_fire(long weapon_index, short barrel_index, long *shots, long *recovery_ticks,
+extern "C" bool weapon_barrel_can_fire_this_tick_predicted(long weapon_index, short barrel_index, long *shots, long *recovery_ticks,
     long *recovery_duration, long *firing_ticks, long *firing_duration);
 void weapon_barrel_set_fire_bit(long weapon_index, short barrel_index, bool set);
 

@@ -39,8 +39,8 @@ long object_impulse_sound_new(long object_index, long definition_index, short no
 long unattached_looping_sound_start_with_effect(long definition_index, long object_index, float scale, long effect_label);
 void game_looping_sound_get_source(long looping_sound_index, s_sound_source *sound_source_param);
 void game_sound_update(float elapsed_time);
-extern "C" void game_sound_location_set_rotation_from_direction(s_sound_location *sound_location, const real_vector3d *vector);
-extern "C" bool game_sound_new_material_effect_sounds(long *definition_indices, const real_point3d *position, const real_vector3d *normal,
+extern "C" void sound_location_set_forward(s_sound_location *sound_location, const real_vector3d *vector);
+extern "C" bool material_effect_create_sounds(long *definition_indices, const real_point3d *position, const real_vector3d *normal,
     const real_vector3d *direction, const long *location, long user_index, float volume);
 extern "C" long game_sound_compute_group_item_offset(long count, long offset);
 extern "C" void scripted_sound_set_outro_flag(long definition_index);

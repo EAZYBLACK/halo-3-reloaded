@@ -60,7 +60,7 @@ protected:
     void create_from_enumeration(e_game_content_type content_type, c_content_catalogue *catalogue, const _XCONTENT_DATA *data);
     friend class c_content_item_overlapped_task;
     friend class c_content_catalogue;
-    friend void content_catalogue_flush_item(c_content_catalogue *catalogue, long content_item_index, bool synchronous);
+    friend void content_catalogue_content_item_flush(c_content_catalogue *catalogue, long content_item_index, bool synchronous);
 public:
     bool make_ready_for_access(long content_item_index, bool synchronous);
 };

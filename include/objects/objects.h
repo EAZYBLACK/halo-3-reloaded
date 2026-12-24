@@ -130,7 +130,7 @@ void effects_node_attachment_new(long owner, long object_index, short node_index
 extern "C" void object_attach_to_marker_with_type(long parent_object_index, long parent_marker_name, long child_object_index, long child_marker_name);
 extern "C" void object_reset(long object_index);
 extern "C" void character_physics_mode_melee_datum_dispose(const s_melee_clamp_data *clamp_data, long object_index);
-extern "C" void object_apply_acceleration_info(const s_object_acceleration_info *info);
+extern "C" void damage_acceleration_apply(const s_object_acceleration_info *info);
 extern "C" void objects_flush_tracked_accelerations(void);
 extern "C" void object_attach_to_node_with_type(long parent_index, long child_index, short node_index);
 extern "C" bool object_compute_animation_blend(long object_index, float inner_radius, float outer_radius, float *fade);
@@ -149,11 +149,11 @@ extern "C" void object_clear_excess_flag_bits(unsigned long *data, long bit_coun
 void __tls_set_g_object_header_data_allocator(void *object);
 void __tls_set_g_object_name_list_allocator(void *allocator);
 void __tls_set_g_object_render_data_allocator(void *allocator);
-extern "C" long object_find_predicted_object(long object_index);
+extern "C" long find_first_predicted_object_recursive(long object_index);
 long object_get_marker_object(long object_index);
 void object_connect_lights_recursive(long object_index, bool disconnect, bool reconnect, bool recursive, bool parent_visible);
 extern "C" void object_update_ai_flags(long object_index);
-extern "C" bool object_try_and_get_location(long object_index, s_location *location);
+extern "C" bool object_find_initial_location(long object_index, s_location *location);
 extern "C" void objects_unregister_scenario_object(long object_index);
 extern "C" bool objects_is_main_thread_with_lock(void);
 extern "C" void object_placement_reset_scale_for_physics(object_placement_data *data);

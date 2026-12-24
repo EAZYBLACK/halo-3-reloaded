@@ -225,8 +225,8 @@ extern "C" void predicted_resources_iterate_bsp_permutation(c_predicted_resource
     }
 }
 
-// @address 0x2300c8 predicted_resources_iterate_material_resources
-void predicted_resources_iterate_material_resources(c_visitor *visitor, long unused, c_global_material_type material_type)
+// @address 0x2300c8 predicted_resources_add_resources_from_surface_material_type
+void predicted_resources_add_resources_from_surface_material_type(c_visitor *visitor, long unused, c_global_material_type material_type)
 {
     if (material_type.m_index != -1)
     {
@@ -263,8 +263,8 @@ void predicted_resources_iterate_material_resources(c_visitor *visitor, long unu
         }
     }
 }
-// @address 0x230260 ?predicted_resources_iterate_bsp_materials@@YAXPAUc_visitor@@JJUs_cluster_reference@@@Z
-void predicted_resources_iterate_bsp_materials(c_visitor *visitor, long tag_index, long tag_datum, s_cluster_reference key)
+// @address 0x230260 ?predicted_resources_add_resources_from_cluster_surface_materials@@YAXPAUc_visitor@@JJUs_cluster_reference@@@Z
+void predicted_resources_add_resources_from_cluster_surface_materials(c_visitor *visitor, long tag_index, long tag_datum, s_cluster_reference key)
 {
     if (key.bsp_index != -1) {
         long handle = visitor->begin(tag_index, 0, (key.bsp_index << 8) | key.cluster_index);
@@ -285,15 +285,15 @@ void predicted_resources_iterate_bsp_materials(c_visitor *visitor, long tag_inde
                         clamped = -1;
                     c_global_material_type material_type;
                     material_type.m_index = clamped;
-                    predicted_resources_iterate_material_resources(visitor, tag_datum, material_type);
+                    predicted_resources_add_resources_from_surface_material_type(visitor, tag_datum, material_type);
                 }
             }
             visitor->leave();
         }
     }
 }
-// @address 0x2303d0 predicted_resources_iterate_model_permutation
-void predicted_resources_iterate_model_permutation(c_visitor *visitor, long tag_index, long region_index, long permutation_index)
+// @address 0x2303d0 predicted_resources_add_resources_from_object_defintion_render_model_permutation
+void predicted_resources_add_resources_from_object_defintion_render_model_permutation(c_visitor *visitor, long tag_index, long region_index, long permutation_index)
 {
     if (permutation_index != -1)
     {
@@ -353,8 +353,8 @@ extern "C" void predicted_resources_iterate_geometry_group(c_predicted_resources
     }
 }
 
-// @address 0x230508 predicted_resources_iterate_model_variant
-extern "C" void predicted_resources_iterate_model_variant(c_visitor *visitor, long tag_index, long variant_index)
+// @address 0x230508 predicted_resources_add_resources_from_model_instances
+extern "C" void predicted_resources_add_resources_from_model_instances(c_visitor *visitor, long tag_index, long variant_index)
 {
     long handle = visitor->begin(tag_index, 16, variant_index);
     if (!visitor->has_handle(handle))
@@ -416,7 +416,7 @@ extern "C" void predicted_resources_add_resources_from_object_index(c_visitor *v
     long region_count = permutation_table_size / 10;
     signed char *permutation_indices = (signed char *)(permutation_table + region_count * 8);
     for (long region_index = 0; region_index < region_count; region_index++)
-        predicted_resources_iterate_model_permutation(visitor, tag_index, region_index, permutation_indices[region_index]);
+        predicted_resources_add_resources_from_object_defintion_render_model_permutation(visitor, tag_index, region_index, permutation_indices[region_index]);
 
     void *address;
     if (!object_get_render_model_instance_bitfield_visible(object_index, &address)) return;
@@ -431,11 +431,11 @@ extern "C" void predicted_resources_add_resources_from_object_index(c_visitor *v
         word_index++;
     } while (!found);
     if (found)
-        predicted_resources_iterate_model_variant(visitor, tag_index, object->variant_index);
+        predicted_resources_add_resources_from_model_instances(visitor, tag_index, object->variant_index);
 }
 
-// @address 0x230808 predicted_resources_iterate_object_definition
-extern "C" void predicted_resources_iterate_object_definition(c_visitor *visitor, long object_index)
+// @address 0x230808 predicted_resources_add_all_resources_from_object_definition
+extern "C" void predicted_resources_add_all_resources_from_object_definition(c_visitor *visitor, long object_index)
 {
     if (object_index == -1) return;
     s_object_material_definition *object = TAG_GET('obje', s_object_material_definition, object_index);
@@ -446,10 +446,10 @@ extern "C" void predicted_resources_iterate_object_definition(c_visitor *visitor
         {
             const s_model_region *region = &((s_model_region *)model->regions.address)[region_index];
             for (long permutation_index = 0; permutation_index < region->permutations.count; permutation_index++)
-                predicted_resources_iterate_model_permutation(visitor, object_index, region_index, permutation_index);
+                predicted_resources_add_resources_from_object_defintion_render_model_permutation(visitor, object_index, region_index, permutation_index);
         }
         for (long variant_index = 0; variant_index < model->variants.count; variant_index++)
-            predicted_resources_iterate_model_variant(visitor, object_index, variant_index);
+            predicted_resources_add_resources_from_model_instances(visitor, object_index, variant_index);
     }
     main_render_predict_tag_resources(visitor, object_index);
 }

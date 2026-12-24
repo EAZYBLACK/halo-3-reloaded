@@ -364,8 +364,8 @@ void network_banhammer_initialize_controller(e_controller_index controller_index
     g_network_banhammer_globals.controller_downloaders[controller_index].user_downloader.reset();
 }
 
-// @address 0x3ea270 network_banhammer_get_local_players
-extern "C" void network_banhammer_get_local_players(s_network_web_event_local_player *players, long maximum, long *out_count)
+// @address 0x3ea270 network_banhammer_get_local_players_for_web_event
+extern "C" void network_banhammer_get_local_players_for_web_event(s_network_web_event_local_player *players, long maximum, long *out_count)
 {
     // match: 0x3ea270: value range assumption guides branch lowering
     __assume(maximum == 4);
@@ -437,7 +437,7 @@ void network_banhammer_report_on_cheaters(void)
                 long count = 0;
                 cheating_player event;
                 memset(&event, 0, sizeof(event));
-                network_banhammer_get_local_players(players, 4, &count);
+                network_banhammer_get_local_players_for_web_event(players, 4, &count);
                 event.cheats = cheats;
                 event.controller_index = index;
                 ustrnzcpy_inline(event.name, data->name, 16);
@@ -454,7 +454,7 @@ void network_banhammer_report_on_cheaters(void)
             long count = 0;
             cheating_player event;
             memset(&event, 0, sizeof(event));
-            network_banhammer_get_local_players(players, 4, &count);
+            network_banhammer_get_local_players_for_web_event(players, 4, &count);
             event.cheats = data->cheats;
             ustrnzcpy_inline(event.name, data->name, 16);
             event.xuid = data->xuid;
@@ -655,8 +655,8 @@ s_network_banhammer_controller_downloaders::s_network_banhammer_controller_downl
 {
 }
 
-// @address 0x3ec0e8 network_banhammer_update_user_download
-extern "C" void network_banhammer_update_user_download(c_online_service_record_manager *download)
+// @address 0x3ec0e8 online_service_record_manager_update
+extern "C" void online_service_record_manager_update(c_online_service_record_manager *download)
 {
     if (download->xuid != 0)
     {

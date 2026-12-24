@@ -184,9 +184,9 @@ void game_engine_spawn_influencers_build_collection_for_player(long player_index
         game_engine_spawn_influence_add_netgame_goal_object_influence(player_index, collection);
     game_engine_spawn_influencers_add_enemy_forbid_influence(player_index, player, collection);
     game_engine_spawn_influencers_add_enemy_bias_influence(player_index, player, collection);
-    game_engine_spawn_influencers_add_teammate_influence(player_index, player, collection);
+    game_engine_spawn_influencers_add_ally_bias(player_index, player, collection);
     game_engine_spawn_influencers_add_dead_teammate_influence(player_index, player, collection);
-    game_engine_spawn_influencers_add_enemy_weapon_influence(player_index, player, collection);
+    game_engine_spawn_influencers_add_weapon_influence(player_index, player, collection);
     game_engine_spawn_influencers_add_vehicle_influence(player, collection);
     game_engine_spawn_influence_add_projectile_influence(player, collection);
     game_engine_spawn_influence_add_equipment_influence(player, collection);
@@ -828,7 +828,7 @@ void game_engine_spawn_influencers_add_enemy_forbid_influence(long player_index,
     while (iterator.next())
     {
         player_datum *other_player = iterator.get_datum();
-        if (other_player->unit_index != -1 && game_engine_spawn_influencer_is_enemy(player_index, iterator.get_index()))
+        if (other_player->unit_index != -1 && game_engine_players_are_enemies(player_index, iterator.get_index()))
         {
             s_dynamic_spawn_influencer influencer;
             if (game_engine_spawn_influencer_build(_dynamic_spawn_influencer_type_enemy_forbid, other_player->unit_index, &influencer, 0))
@@ -853,7 +853,7 @@ void game_engine_spawn_influencers_add_enemy_bias_influence(long player_index, c
     while (iterator.next())
     {
         player_datum *other_player = iterator.get_datum();
-        if (other_player->unit_index != -1 && game_engine_spawn_influencer_is_enemy(player_index, iterator.get_index()))
+        if (other_player->unit_index != -1 && game_engine_players_are_enemies(player_index, iterator.get_index()))
         {
             s_dynamic_spawn_influencer influencer;
             float duration;
@@ -872,8 +872,8 @@ void game_engine_spawn_influencers_add_enemy_bias_influence(long player_index, c
     }
 }
 
-// @address 0x28e538 game_engine_spawn_influencers_add_teammate_influence
-extern "C" void game_engine_spawn_influencers_add_teammate_influence(
+// @address 0x28e538 game_engine_spawn_influencers_add_ally_bias
+extern "C" void game_engine_spawn_influencers_add_ally_bias(
     long player_index, const player_datum *player, s_dynamic_spawn_influencer_collection *collection)
 {
     c_player_in_game_iterator iterator;
@@ -884,7 +884,7 @@ extern "C" void game_engine_spawn_influencers_add_teammate_influence(
         if (other_index != player_index)
         {
             player_datum *other_player = iterator.get_datum();
-            if (other_player->unit_index != -1 && !game_engine_spawn_influencer_is_enemy(player_index, other_index))
+            if (other_player->unit_index != -1 && !game_engine_players_are_enemies(player_index, other_index))
             {
                 s_dynamic_spawn_influencer influencer;
                 e_dynamic_spawn_influencer_type type = (e_dynamic_spawn_influencer_type)(2 + (player->respawn_target_player_index == other_index));
@@ -921,7 +921,7 @@ void game_engine_spawn_influencers_add_dead_teammate_influence(long player_index
                 break;
             }
             if (datum_try_and_get(tls_player_data(), game_engine_globals->dead_players[index].player_index) &&
-                !game_engine_spawn_influencer_is_enemy(player_index, game_engine_globals->dead_players[index].player_index))
+                !game_engine_players_are_enemies(player_index, game_engine_globals->dead_players[index].player_index))
             {
                 if ((unsigned short)collection->count < 222)
                 {
@@ -981,8 +981,8 @@ static __forceinline bool game_engine_spawn_influencer_seat_flag_test(unsigned l
     return ((flags >> bit) & 1) != 0;
 }
 
-// @address 0x28ea30 game_engine_spawn_influencers_add_enemy_weapon_influence
-extern "C" void game_engine_spawn_influencers_add_enemy_weapon_influence(
+// @address 0x28ea30 game_engine_spawn_influencers_add_weapon_influence
+extern "C" void game_engine_spawn_influencers_add_weapon_influence(
     long player_index, const player_datum *player, s_dynamic_spawn_influencer_collection *collection)
 {
     c_player_in_game_iterator iterator;
@@ -991,7 +991,7 @@ extern "C" void game_engine_spawn_influencers_add_enemy_weapon_influence(
     {
         bool found = false;
         s_dynamic_spawn_influencer influencer;
-        if (game_engine_spawn_influencer_is_enemy(player_index, iterator.get_index()) && iterator.get_datum()->unit_index != -1)
+        if (game_engine_players_are_enemies(player_index, iterator.get_index()) && iterator.get_datum()->unit_index != -1)
         {
             bool check_inventory = true;
             unit_datum *unit =
@@ -1401,8 +1401,8 @@ const s_equipment_spawn_influence *game_engine_equipment_spawn_influence_try_and
     return result;
 }
 
-// @address 0x28f670 game_engine_spawn_influencer_is_enemy
-extern "C" bool game_engine_spawn_influencer_is_enemy(long player_index, long other_player_index)
+// @address 0x28f670 game_engine_players_are_enemies
+extern "C" bool game_engine_players_are_enemies(long player_index, long other_player_index)
 {
     if (player_index != other_player_index)
     {

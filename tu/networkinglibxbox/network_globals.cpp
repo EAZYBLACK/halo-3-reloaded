@@ -601,7 +601,7 @@ extern "C" void network_update(void)
         unsigned long now = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
         if ((long)(now - last_time) > g_network_configuration.request_cache_clear_interval)
             memset(&g_network_request_cache_globals, 0, sizeof(g_network_request_cache_globals));
-        network_banhammer_update_user_download(&g_online_service_record_manager);
+        online_service_record_manager_update(&g_online_service_record_manager);
         g_online_lsp_manager.update();
         if (g_game_state_pending_request.enabled)
         {

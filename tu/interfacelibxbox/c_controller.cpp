@@ -141,7 +141,7 @@ extern "C" void controller_update_all(unsigned long milliseconds)
         !game_globals->initializing && game_globals->map_active)
         game_active = true;
 
-    controller_handle_xenon_messages();
+    controllers_process_messages();
     for (long controller_index = 0; controller_index < sizeof(controller_globals().controllers)
         / sizeof(controller_globals().controllers[0]); ++controller_index)
     {
@@ -531,8 +531,8 @@ static __forceinline bool c_controller_online_restricted(e_controller_index cont
     return result;
 }
 
-// @address 0x492d88 controller_is_live_gold_nonguest
-extern "C" bool controller_is_live_gold_nonguest(c_controller_interface *controller)
+// @address 0x492d88 controller_interface_is_gold_live
+extern "C" bool controller_interface_is_gold_live(c_controller_interface *controller)
 {
     bool result = false;
     if (controller->get_user_index() >= 0 && controller->get_user_index() < 4)
@@ -625,8 +625,8 @@ unsigned long c_marketplace_request_consume_assets_task::start(void *overlapped)
     return result;
 }
 
-// @address 0x492af0 controller_handle_xenon_messages
-extern "C" void controller_handle_xenon_messages()
+// @address 0x492af0 controllers_process_messages
+extern "C" void controllers_process_messages()
 {
     const c_message *message = 0;
     if (!user_interface_messaging_get_next_message(-1, k_any_controller, k_any_window, &message))
@@ -685,8 +685,8 @@ extern "C" {
 // @address 0x7e3e50 g_marketplace_asset_consume_task
 }
 
-// @address 0x9abd0 controller_update_marketplace_state
-extern "C" void controller_update_marketplace_state(s_controller_update *update)
+// @address 0x9abd0 player_marketplace_update
+extern "C" void player_marketplace_update(s_controller_update *update)
 {
     c_controller_interface *controller = controller_get(update->controller_index);
     long old_state = update->state;
@@ -914,7 +914,7 @@ void c_controller_interface::update(unsigned long)
         profile->update(get_controller_index());
     }
     content_catalogue_update_enumeration_task(&content_catalogues().catalogues[get_controller_index()]);
-    controller_update_marketplace_state(static_cast<s_controller_update *>(m_user));
+    player_marketplace_update(static_cast<s_controller_update *>(m_user));
 }
 
 __forceinline c_controller_interface::c_controller_interface() :

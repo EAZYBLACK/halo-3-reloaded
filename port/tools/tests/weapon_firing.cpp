@@ -502,7 +502,7 @@ void check_reload() {
             const auto remaining=hz/10+offset;
             mag.reload_timer=remaining;
             w.weapon_disabled_by_reload_timer=remaining;
-            weapon_interrupt_reload_and_clear_timer(gun,1,true);
+            simulation_weapon_prepare_for_interruption(gun,1,true);
             assert(!weapon_reloading(gun,0,nullptr));
             assert(mag.rounds_loaded==(offset>0 ? 0 : 9));
             assert(mag.rounds_inventory==(offset>0 ? 12 : 3));
@@ -558,14 +558,14 @@ void check_reload() {
     mag.rounds_loaded=41;
     step(down);
     assert(mag.rounds_loaded==40);
-    weapon_magazine_update_reload(gun,0);
+    weapon_magazine_execute_reload(gun,0);
     assert(mag.rounds_loaded==60 && mag.rounds_inventory==0);
     reset();
     mag.rounds_loaded=10;
     mag.rounds_inventory=5;
     md.flags=1;
     md.rounds_reload=9;
-    weapon_magazine_update_reload(gun,0);
+    weapon_magazine_execute_reload(gun,0);
     assert(mag.rounds_loaded==5 && mag.rounds_inventory==0);
 
     reset();
@@ -584,10 +584,10 @@ void check_reload() {
     reset();
     simulation.options.game_simulation=5;
     world.unit.unit.player_index=7;
-    assert(!weapon_submit_reload_action(gun,0,false));
-    assert(weapon_submit_reload_action(gun,0,true));
+    assert(!weapon_owner_submit_reload_action(gun,0,false));
+    assert(weapon_owner_submit_reload_action(gun,0,true));
     world.unit.unit.player_index=6;
-    assert(weapon_submit_reload_action(gun,0,false));
+    assert(weapon_owner_submit_reload_action(gun,0,false));
     reset();
     bd.age_generated_per_round=.125f;
     w.age=.875f;
@@ -620,7 +620,7 @@ void check_ready() {
         bd.prediction_type=2;
         step(down);
         assert(w.predicted_delay_timer==hz);
-        auto ready=[] { return weapon_barrel_is_ready_to_fire(gun,0,nullptr,nullptr,nullptr,nullptr,nullptr); };
+        auto ready=[] { return weapon_barrel_can_fire_this_tick_predicted(gun,0,nullptr,nullptr,nullptr,nullptr,nullptr); };
         assert(ready()); // 10/s is right at the 100 ms minimum
         bd.initial_rate_of_fire=5;
         int first=hz==30 ? 3 : 7;
@@ -646,14 +646,14 @@ void check_ready() {
         b.state_timer=left;
         long shots=-1, remaining=-1, recovery=-1, elapsed=-1, duration=-1;
         int interval=hz/10*(age+1);
-        bool ready=weapon_barrel_is_ready_to_fire(gun,0,&shots,&remaining,&recovery,&elapsed,&duration);
+        bool ready=weapon_barrel_can_fire_this_tick_predicted(gun,0,&shots,&remaining,&recovery,&elapsed,&duration);
         bool late=4*(active+1)<3*interval;
         bool recovering=4*left>=hz/5;
         assert(ready==(!late && !recovering) && shots==2);
         assert(remaining==(recovering ? left : -1) && recovery==(recovering ? hz/5 : -1));
         assert(elapsed==(late ? active : -1) && duration==(late ? interval : -1));
         g_network_configuration.weapon_ticks_minimum=.2f;
-        assert(weapon_barrel_is_ready_to_fire(gun,0,nullptr,nullptr,nullptr,nullptr,nullptr));
+        assert(weapon_barrel_can_fire_this_tick_predicted(gun,0,nullptr,nullptr,nullptr,nullptr,nullptr));
     }
 }
 

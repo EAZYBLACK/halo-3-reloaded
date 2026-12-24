@@ -86,7 +86,7 @@ public:
         match = 1;
     }
     __forceinline object_header_datum *next() {
-        current = (object_header_datum *)data_iterator_next_with_flags(&iterator, flags_offset, mask, match);
+        current = (object_header_datum *)data_iterator_next_with_byte_flags(&iterator, flags_offset, mask, match);
         return current;
     }
 };

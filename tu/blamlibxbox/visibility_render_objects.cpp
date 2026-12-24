@@ -211,8 +211,8 @@ void visibility_render_objects_get_region_zsort_offsets(long object_index, long 
     }
 }
 
-// @address 0x315c68 ?visibility_render_objects_update_geometry_cache@@YA_NHIIPAFHPAEPAHPA_N@Z
-bool visibility_render_objects_update_geometry_cache(int target_object_index, unsigned int render_model_index,
+// @address 0x315c68 ?visibility_render_objects_find_geometry@@YA_NHIIPAFHPAEPAHPA_N@Z
+bool visibility_render_objects_find_geometry(int target_object_index, unsigned int render_model_index,
     unsigned int render_view_index, short *object_lod, int previous_lod_value, unsigned char *region_mask, int *region_total, bool *geometry_changed)
 {
     char cached_lod_byte;
@@ -273,8 +273,8 @@ bool visibility_render_objects_geometry_in_cache(long index, long region_count, 
     return true;
 }
 
-// @address 0x315e70 visibility_render_objects_compute_lod
-int visibility_render_objects_compute_lod(long object_index, int view_index, const s_model_fade_parameters *fade, float distance, signed char previous_lod)
+// @address 0x315e70 visibility_render_objects_compute_level_of_detail
+int visibility_render_objects_compute_level_of_detail(long object_index, int view_index, const s_model_fade_parameters *fade, float distance, signed char previous_lod)
 {
     float scaled_distance = distance;
     int cinematic_in_progress;
@@ -345,8 +345,8 @@ int visibility_render_objects_compute_lod(long object_index, int view_index, con
 }
 
 
-// @address 0x315a60 visibility_render_objects_compute_lod_and_zsort
-extern "C" bool visibility_render_objects_compute_lod_and_zsort(long object_index, float distance, long view_index,
+// @address 0x315a60 render_object_get_object_render_info
+extern "C" bool render_object_get_object_render_info(long object_index, float distance, long view_index,
     s_render_object_info *info, signed char previous_lod, signed char *lod)
 {
     bool result = false;
@@ -364,7 +364,7 @@ extern "C" bool visibility_render_objects_compute_lod_and_zsort(long object_inde
             {
                 if (test_bit(object->damage_flags, 2))
                     distance *= 1.7f;
-                signed char new_lod = (signed char)visibility_render_objects_compute_lod(object_index, view_index, &model->level_of_detail, distance, previous_lod);
+                signed char new_lod = (signed char)visibility_render_objects_compute_level_of_detail(object_index, view_index, &model->level_of_detail, distance, previous_lod);
                 *lod = new_lod;
                 result = new_lod != -1;
                 *lod = PIN(new_lod, 0, 1);

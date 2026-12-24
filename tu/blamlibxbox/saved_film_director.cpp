@@ -49,7 +49,7 @@ void c_saved_film_director::update(float elapsed_time)
         if (game_is_film_playback_active())
         {
             float amount = input->buttons[1].down_amount();
-            if (!player_control_is_old_controls_active() && !(amount <= 0.0f))
+            if (!player_control_get_machinima_camera_use_old_controls() && !(amount <= 0.0f))
             {
                 m_speed_controled_by_trigger = true;
                 float speed = (float)pow((double)(float)(g_camera_globals.saved_film_director_max_playback_speed + 1.0f), (double)amount) - 1.0f;

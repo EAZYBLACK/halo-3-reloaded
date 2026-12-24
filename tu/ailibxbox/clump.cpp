@@ -84,9 +84,9 @@ __declspec(thread) s_data_array *clump_data;
 // @address 0x57e3a0 ?clump_get_first_unit@@YAJJ@Z
 // @address 0x57e8a8 ?clump_dialogue_event_allowed@@YA_NJJ_NW4e_prop_dialogue_event@@PAFPAW4e_dialogue_state@@@Z
 // @address 0xc4348 ?actor_has_ranged_weapon@@YA_NJ@Z
-// @address 0x533000 character_definition_charge_entry_get
+// @address 0x533000 actor_charge_difficulty_limits_get
 // @address 0xcf2f8 prop_state_get_by_index
-// @address 0x571ac8 clump_can_berserk
+// @address 0x571ac8 clump_actor_berserk_allowed
 // @address 0x570b80 ?clump_new_prop_internal@@YAJPAUclump_datum@@M@Z
 // @address 0x51b6e0 ?actor_flush_prop@@YAXJJ@Z
 // @address 0xbde78 ?ai_get_root_vehicle@@YAJJ@Z
@@ -2116,8 +2116,8 @@ static __forceinline bool clump_charge_roll()
 }
 static __forceinline void clump_berserk_iterator_new(clump_actor_iterator *iterator, clump_datum *clump) { iterator->next_actor_index
     = clump->first_actor_index; }
-// @address 0x571ac8 clump_can_berserk
-extern "C" bool clump_can_berserk(long clump_index, long actor_index, long target_index)
+// @address 0x571ac8 clump_actor_berserk_allowed
+extern "C" bool clump_actor_berserk_allowed(long clump_index, long actor_index, long target_index)
 {
     clump_datum *flags = datum_get<clump_datum>(clump_data, clump_index);
     bool result = false;
@@ -2131,7 +2131,7 @@ extern "C" bool clump_can_berserk(long clump_index, long actor_index, long targe
     float distance = FLT_MAX;
     actor_datum *actor = clump_berserk_actor_get(actor_index);
     actor_datum *actors = (actor_datum *)actor_data->data;
-    s_character_charge_entry *entry = character_definition_charge_entry_get(actor_index);
+    s_character_charge_entry *entry = actor_charge_difficulty_limits_get(actor_index);
     if (entry) { maximum = entry->maximum_flagged; minimum_value = entry->minimum_flagged; }
     else { maximum = 0x7fff; minimum_value = 0; }
     const long &signed_minimum = minimum_value & 0xffff;

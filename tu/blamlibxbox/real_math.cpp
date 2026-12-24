@@ -992,8 +992,8 @@ static __forceinline float real_math_triangle_parameters(float edge0_dot_edge0, 
         + (edge0_dot_edge1 * diff_dot_edge1 - edge1_dot_edge1 * diff_dot_edge0);
 }
 
-// @address 0x1ad7f0 real_compute_point_triangle_distance
-extern "C" float real_compute_point_triangle_distance(const real_point3d *point, const real_point3d *triangle, real_point3d *closest_point)
+// @address 0x1ad7f0 point_to_triangle_distance3d
+extern "C" float point_to_triangle_distance3d(const real_point3d *point, const real_point3d *triangle, real_point3d *closest_point)
 {
     real_vector3d edge0;
     real_vector3d edge1;

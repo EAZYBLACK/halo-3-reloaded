@@ -755,12 +755,12 @@ void c_game_engine::get_score_string(long score, c_static_wchar_string<256> *str
 bool c_game_engine::validate_team_designator_for_new_map(e_multiplayer_team_designator designator) const
 {
     s_datum datum;
-    return !levels_try_and_get_datum(g_level_globals.multiplayer_levels, global_scenario->map_id, &datum)
+    return !levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, global_scenario->map_id, &datum)
         || designator < datum.maximum_teams[get_type()];
 }
 
-// @address 0x2f7668 ?leader_event_enabled@c_game_engine@@UBA_NXZ
-bool c_game_engine::leader_event_enabled() const
+// @address 0x2f7668 ?enable_lead_change_messages@c_game_engine@@UBA_NXZ
+bool c_game_engine::enable_lead_change_messages() const
 {
     bool result = true;
     if (game_engine_has_teams()) {
@@ -1055,7 +1055,7 @@ bool c_game_engine::apply_player_update(short player_index, unsigned long update
             if (unit_index != -1) {
                 long control_unit_index = unit_index;
                 if (game_engine_is_player_in_edit_mode(player_datum_index, 0, 0)) {
-                    control_unit_index = game_engine_sandbox_find_player_original_unit(player_datum_index);
+                    control_unit_index = game_engine_sandbox_get_player_chief_biped_unit_index(player_datum_index);
                     if (control_unit_index == -1)
                         control_unit_index = player->unit_index;
                 }

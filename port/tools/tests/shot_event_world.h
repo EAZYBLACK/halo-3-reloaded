@@ -164,8 +164,8 @@ void unit_set_facing(long u,const real_vector3d *,const real_vector3d *) { seen.
 #ifdef WEAPON_REPLAY
 #include "weapon_receiver.h"
 #else
-void weapon_interrupt_reload_and_clear_timer(long,int,bool) { ++seen.interrupts; }
-bool weapon_barrel_is_ready_to_fire(long,short,long *,long *,long *,long *,long *) { ++seen.checks; return input.ready; }
+void simulation_weapon_prepare_for_interruption(long,int,bool) { ++seen.interrupts; }
+bool weapon_barrel_can_fire_this_tick_predicted(long,short,long *,long *,long *,long *,long *) { ++seen.checks; return input.ready; }
 void weapon_barrel_fire(long,short,bool predicted) { ++seen.debits; seen.predicted=predicted; }
 bool simulation_game_weapons_barrel_has_maximum_shots(long,short) { return input.maximum; }
 void weapon_barrel_recover(long,short,bool) { ++seen.recovery; }

@@ -370,8 +370,8 @@ bool c_simulation_map_variant_group_entity_definition::promote_game_entity_to_au
     return success;
 }
 
-// @address 0x442ca8 ?event_requirements@c_simulation_damage_aftermath_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_damage_aftermath_event_definition::event_requirements(
+// @address 0x442ca8 ?gather_requirements_data@c_simulation_damage_aftermath_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_damage_aftermath_event_definition::gather_requirements_data(
     const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *)
 {
     s_simulation_event_requirements requirements;
@@ -382,8 +382,8 @@ s_simulation_event_requirements c_simulation_damage_aftermath_event_definition::
     return requirements;
 }
 
-// @address 0x442cc8 ?event_requirements@c_simulation_damage_section_response_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_damage_section_response_event_definition::event_requirements(
+// @address 0x442cc8 ?gather_requirements_data@c_simulation_damage_section_response_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_damage_section_response_event_definition::gather_requirements_data(
     const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *)
 {
     s_simulation_event_requirements requirements;
@@ -394,8 +394,8 @@ s_simulation_event_requirements c_simulation_damage_section_response_event_defin
     return requirements;
 }
 
-// @address 0x442ce8 ?event_requirements@c_simulation_breakable_surface_damage_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_breakable_surface_damage_event_definition::event_requirements(
+// @address 0x442ce8 ?gather_requirements_data@c_simulation_breakable_surface_damage_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_breakable_surface_damage_event_definition::gather_requirements_data(
     const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *)
 {
     s_simulation_event_requirements requirements;
@@ -671,7 +671,7 @@ static __forceinline void simulation_game_damage_section_response_fire_from_simu
             s_damage_response_data context;
             context.section_ref = 0;
             memset(&context.damage_info, 0, sizeof(context) - sizeof(context.section_ref));
-            damage_handle_section_response(damage_info, object_index, &damage_owner, 0, damage_section_index, response_index, &context);
+            damage_section_response_fire(damage_info, object_index, &damage_owner, 0, damage_section_index, response_index, &context);
         }
     }
 }

@@ -668,7 +668,7 @@ extern "C" void unit_action_finish_infection_spew(long unit_index, long action, 
     unit_datum *datum = (unit_datum *)object_header_get(unit_index)->datum;
     if (flags & 1) {
         s_action_state *state = (s_action_state *)((char *)datum + datum->unit.action_offset);
-        swarm_spawner_spawn_creature((short)state->infection_spew_spawner_index);
+        swarm_spawner_new_creature((short)state->infection_spew_spawner_index);
     }
 }
 
@@ -1613,12 +1613,12 @@ static __forceinline void actions_unit_interrupt_reload(long unit_index)
     }
     if (interrupted_primary || interrupted_secondary)
     {
-        simulation_action_unit_reload_interrupt(unit_index, interrupted_primary, interrupted_secondary);
+        simulation_action_unit_interrupt_reload(unit_index, interrupted_primary, interrupted_secondary);
     }
 }
 
-// @address 0x3900c0 unit_action_start_melee_strike
-extern "C" bool unit_action_start_melee_strike(long unit_index, long melee_type, long target_object_index, unsigned char target_is_forced, long weapon_slot)
+// @address 0x3900c0 unit_action_melee_player_next_animation
+extern "C" bool unit_action_melee_player_next_animation(long unit_index, long melee_type, long target_object_index, unsigned char target_is_forced, long weapon_slot)
 {
     unit_datum *unit = (unit_datum *)object_header_get(unit_index)->datum;
     s_player_melee_action_state *state = (s_player_melee_action_state *)((char *)unit + unit->unit.action_offset);
@@ -1782,7 +1782,7 @@ extern "C" bool unit_action_start_melee_strike(long unit_index, long melee_type,
                 {
                     if (!target_is_forced)
                     {
-                        long auto_target_index = unit_get_melee_target(unit_index);
+                        long auto_target_index = unit_get_aim_assist_dash_target(unit_index);
                         if (auto_target_index != -1)
                             target_object_index = auto_target_index;
                     }
@@ -1910,7 +1910,7 @@ bool unit_action_melee_player_submit(long unit_index, const action_request *requ
     {
         action_submit_event(unit_index, 47);
         ::unit_unzoom(unit_index, 0);
-        if (unit_action_start_melee_strike(unit_index, request->melee_player.melee_player_type, request->melee_player.target_unit_index,
+        if (unit_action_melee_player_next_animation(unit_index, request->melee_player.melee_player_type, request->melee_player.target_unit_index,
             request->melee_player.target_unit_override, request->melee_player.melee_prediction_type))
         {
             state->last_melee_time = -1;
@@ -1988,7 +1988,7 @@ bool unit_action_melee_player_update(long object_index, e_action action)
         state->ticks++;
         if (state->ticks >= state->total_ticks || done)
         {
-            result = unit_action_start_melee_strike(object_index, 0, -1, 0, state->weapon_slot);
+            result = unit_action_melee_player_next_animation(object_index, 0, -1, 0, state->weapon_slot);
         }
         else
         {
@@ -2435,8 +2435,8 @@ static __forceinline void actions_smash_material_effect_new(long material_effect
     long effects[7];
     material_effect_find_effects(false, position, material_effects_index, k_global_material_type_invalid,
         material_type, underwater, effect_type, sweetener_size, effects);
-    effect_spawn_impact_effects(effects, position, normal, direction, location, 0);
-    game_sound_new_material_effect_sounds(effects, position, normal, direction, (const long *)location, object_index, volume);
+    material_effect_create_effects(effects, position, normal, direction, location, 0);
+    material_effect_create_sounds(effects, position, normal, direction, (const long *)location, object_index, volume);
 }
 
 static const float k_smash_distance = 3.0f;

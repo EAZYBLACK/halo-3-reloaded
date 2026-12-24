@@ -307,8 +307,8 @@ static __forceinline bool items_gravity_item_flag_test(const item_datum *item, l
     return ((item->inventory_flags >> bit) & 1) != 0;
 }
 
-// @address 0x372648 item_update_position
-extern "C" void item_update_position(long object_index)
+// @address 0x372648 item_fix_position
+extern "C" void item_fix_position(long object_index)
 {
     item_datum *item = items_gravity_item_get(object_index);
     bool reposition = items_gravity_item_flag_test(item, 3);
@@ -479,7 +479,7 @@ bool item_update(long item_index)
     s_item_definition *definition = (s_item_definition *)items_tag_definition_get(item->object.definition_index);
     bool result = false;
     if (items_object_flag_test(item, _object_connected_to_map_bit)) {
-        item_update_position(item_index);
+        item_fix_position(item_index);
         if (havok_object_has_contact_points(item_index) ||
             item->object.m_physics_flags.test(_object_physics_in_water_bit) ||
             item->object.m_physics_flags.test(_object_at_rest_bit))

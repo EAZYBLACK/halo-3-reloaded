@@ -40,7 +40,7 @@ extern "C" void rasterizer_set_back_buffer_render_target(long index, long target
 void rasterizer_render_water(bool enabled);
 extern "C" void render_method_submit_reset_cached_state();
 extern "C" bool render_method_submit_update_animated_state(long, const c_render_method *, long, bool, bool);
-extern "C" void render_method_submit_update_externs(const c_render_method *, long, long, unsigned char);
+extern "C" void render_method_submit_externs(const c_render_method *, long, long, unsigned char);
 extern "C" bool render_method_submit_set_shader_state(const c_render_method *render_method, int vertex_type, int transfer_type, int entry_point, bool force);
 extern "C" void emblem_draw_screen_quad(void *loading_screen, const real_point2d *position, const real_point2d *anchor, D3DTexture *texture, float scale);
 extern "C" void render_method_submit_set_cached_state(c_rasterizer_xenon_memory *, s_rasterizer_entry *, long, const c_render_method *,
@@ -299,7 +299,7 @@ private:
     friend void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dynamic_screen_geometry_parameters *parameters);
     friend void render_method_submit_reset_cached_state();
     friend bool render_method_submit_update_animated_state(long, const c_render_method *, long, bool, bool);
-    friend void render_method_submit_update_externs(const c_render_method *, long, long, unsigned char);
+    friend void render_method_submit_externs(const c_render_method *, long, long, unsigned char);
     friend void render_method_submit_invalidate_cache();
     friend void breakable_surface_render_cracks(long, long, long);
     friend bool render_method_submit_set_shader_state(const c_render_method *, int, int, int, bool);

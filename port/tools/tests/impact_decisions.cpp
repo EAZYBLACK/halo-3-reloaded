@@ -250,7 +250,7 @@ bool hit(float impulse, float victim_speed = 0, float vehicle_speed = 4) {
     *body.get_rigid_body_pre_simulation_linear_velocity(0) = {vehicle_speed,0,0};
     submissions = stuns = 0;
     captured = {};
-    bool result = havok_collision_damage_apply_impact_damage(
+    bool result = havok_collision_damage_apply_game_damage(
         &target,&car,&origin,0,victim_speed,nullptr,&up_axis,1,0,impulse);
     assert(submissions == (result && !predicted ? 1 : 0));
     assert(stuns == submissions);
@@ -295,7 +295,7 @@ void hierarchy() {
     *body.get_rigid_body_pre_simulation_linear_velocity(0) = {5,0,0};
     auto collide = [](float speed, float relative, bool valid) {
         submissions = stuns = collision_events = 0;
-        havok_collision_damage_apply_impact_to_hierarchy(
+        havok_collision_damage_apply_game_damage_recursive(
             &profiles[0],&profiles[1],&origin,0,speed,&up_axis,&up_axis,1,0,relative,valid,8);
         assert(collision_events == 1);
     };
@@ -346,7 +346,7 @@ void contacts_to_request() {
     assert(near(measure(),4));
     assert(position.x == 0 && position.y == 0 && normal.i == 1 && normal.j == 0);
     submissions = stuns = 0;
-    havok_collision_damage_apply_impact_to_hierarchy(
+    havok_collision_damage_apply_game_damage_recursive(
         &profiles[0],&profiles[1],&position,0,0,&normal,&zero,1,0,impulse,true,impulse);
     assert(submissions == 1 && stuns == 1 && near(computed_amount,36.006f));
     assert(captured.owner.player_index == 42);
@@ -392,14 +392,14 @@ void attribution() {
 void melee() {
     clock_state.tick_length = 1.0f/30;
     s_rate_input input{0,0,NONE,8};
-    assert(near(character_physics_mode_melee_predict_ticks(&input,2),6.5f));
+    assert(near(character_physics_mode_melee_datum_calculate_time_estimate(&input,2),6.5f));
     input.maximum = 2;
-    assert(near(character_physics_mode_melee_predict_ticks(&input,5),6.5f));
+    assert(near(character_physics_mode_melee_datum_calculate_time_estimate(&input,5),6.5f));
     clock_state.tick_length = 1.0f/60;
-    assert(near(character_physics_mode_melee_predict_ticks(&input,2),11.5f));
+    assert(near(character_physics_mode_melee_datum_calculate_time_estimate(&input,2),11.5f));
     s_melee_clamp_data start{{2,0,0}};
     auto clamp = [&](real_vector3d v, float x, float z, bool changed) {
-        assert(character_physics_mode_melee_clamp_velocity(&start,&v) == changed);
+        assert(character_physics_mode_melee_datum_pin_localized_velocity(&start,&v) == changed);
         assert(near(v.i,x) && near(v.k,z));
     };
     clamp({2,0,0},2,0,false);

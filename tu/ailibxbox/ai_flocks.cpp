@@ -618,8 +618,8 @@ void boid_state_initialize(long flock_index, boid_state *state, short p2, float 
 
 // The guard goto keeps the inner source-count check before accumulating weights.
 // The weighted-pick goto keeps the 1 used by (1 << i) hoisted above the flag dispatch.
-// @address 0x5750e8 flock_pick_random_source
-extern "C" short flock_pick_random_source(flock_datum *a, s_flock_instance *b)
+// @address 0x5750e8 flock_choose_source
+extern "C" short flock_choose_source(flock_datum *a, s_flock_instance *b)
 {
   short result = -1;
   long count = b->source_count;
@@ -706,14 +706,14 @@ return_result:
 
 
 
-// @address 0x576330 flock_set_active
-extern "C" void flock_set_active(flock_datum *flock, const s_flock_instance *instance, bool active)
+// @address 0x576330 flock_set_spewing
+extern "C" void flock_set_spewing(flock_datum *flock, const s_flock_instance *instance, bool active)
 {
   if (active) {
     if (instance->flags & (1 << 4))
       flock->spew_source_index = -1;
     else
-      flock->spew_source_index = flock_pick_random_source((flock_datum *)flock, (s_flock_instance *)instance);
+      flock->spew_source_index = flock_choose_source((flock_datum *)flock, (s_flock_instance *)instance);
     flock->spew_threshold = -1;
     flock->spewing = active;
   } else {
@@ -761,8 +761,8 @@ static __forceinline bool ai_flocks_spawn_add_creature(long flock_index, long ob
   return result;
 }
 
-// @address 0x575448 flock_spawn_boid
-extern "C" long flock_spawn_boid(long flock_index, unsigned short source_index)
+// @address 0x575448 flock_create_creature
+extern "C" long flock_create_creature(long flock_index, unsigned short source_index)
 {
   scenario *scenario = global_scenario;
   flock_datum *flock = datum_get<flock_datum>(g_flocks_data, flock_index);
@@ -772,7 +772,7 @@ extern "C" long flock_spawn_boid(long flock_index, unsigned short source_index)
     object_placement_data placement;
     if (instance->creature >= 0 && instance->creature < scenario->creature_palette.count) {
       if ((short)source_index == -1)
-        source_index = flock_pick_random_source((flock_datum *)flock, (s_flock_instance *)instance);
+        source_index = flock_choose_source((flock_datum *)flock, (s_flock_instance *)instance);
       if ((short)source_index >= 0 && (short)source_index < instance->source_count) {
         scenario_object_palette_entry *creature = &((scenario_object_palette_entry *)scenario->creature_palette.address)[instance->creature];
         if (creature->object.index != -1) {
@@ -842,11 +842,11 @@ void flock_update(long index)
         if ((short)flock->active_sources > 0 && flock->boid_creation_delay_ticks <= 0 && flock->emitting) {
             if (flock->boid_count < instance->maximum_boid_count) {
                 if (!flock->spewing && (flock->spew_threshold == -1 || flock->boid_count < flock->spew_threshold))
-                    flock_set_active((flock_datum *)flock, (const s_flock_instance *)instance, true);
+                    flock_set_spewing((flock_datum *)flock, (const s_flock_instance *)instance, true);
             } else if (flock->spewing) {
-                flock_set_active((flock_datum *)flock, (const s_flock_instance *)instance, false);
+                flock_set_spewing((flock_datum *)flock, (const s_flock_instance *)instance, false);
             }
-            if (flock->spewing && flock_spawn_boid(index, flock->spew_source_index) != -1) {
+            if (flock->spewing && flock_create_creature(index, flock->spew_source_index) != -1) {
                 float minimum_period = 1.0f;
                 float maximum_period = 1.0f;
                 if (instance->production_frequency_min > 0.0f)
@@ -868,7 +868,7 @@ void flock_update(long index)
         return;
     flock_update_bounding_box(index);
     flock_update_danger(index);
-    flock_update_oldest_boid_target(index);
+    flock_update_targets(index);
     flock_boid_iterator iterator;
     iterator.current_object_index = -1;
     iterator.next_boid_index = datum_get<flock_datum>(g_flocks_data, index)->first_boid_index;
@@ -911,7 +911,7 @@ static __forceinline long ai_flocks_record_new(short scenario_index,long definit
   f->active=false;
   f->emitting=true;
   f->used_source_mask=0;
-  flock_set_active((flock_datum *)f,
+  flock_set_spewing((flock_datum *)f,
       (const s_flock_instance *)tag_block_get_element_with_size(&global_scenario->flocks, scenario_index, sizeof(s_flock_instance)), true);
   memset(&f->bounding_box,0,sizeof(f->bounding_box));
  }
@@ -941,8 +941,8 @@ bool flock_place(long scenario_index) {
  return result;
 }
 
-// @address 0x576200 flock_update_oldest_boid_target
-extern "C" void flock_update_oldest_boid_target(long flock_index)
+// @address 0x576200 flock_update_targets
+extern "C" void flock_update_targets(long flock_index)
 {
   long selected = -1;
   long longest_wait = 0;

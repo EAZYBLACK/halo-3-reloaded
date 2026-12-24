@@ -13,7 +13,7 @@ extern "C" void tag_resource_page_handle_lruv_move(void *context, long handle, u
 class c_tag_resource_page_table;
 class c_tag_resource_error_receiver;
 class c_tag_resource_controller_page_table_io_listener;
-extern "C" bool tag_resource_page_table_read_required_pages(c_tag_resource_page_table *table,
+extern "C" bool tag_resource_page_table_load_required_pages_nonblocking_io(c_tag_resource_page_table *table,
     c_tag_resource_controller_page_table_io_listener *listener, bool include_reading, bool synchronous,
     c_tag_resource_error_receiver *flag_receiver);
 
@@ -166,7 +166,7 @@ private:
  void lruv_move_tag_resource_page(long handle, unsigned long old_page_index, unsigned long new_page_index);
  friend void tag_resource_page_handle_lruv_move(void *context, long handle, unsigned long old_page_index, unsigned long new_page_index);
  bool request_page_async(long page_handle, const s_indirect_cache_file_read_request *request);
- friend bool tag_resource_page_table_read_required_pages(c_tag_resource_page_table *table,
+ friend bool tag_resource_page_table_load_required_pages_nonblocking_io(c_tag_resource_page_table *table,
      c_tag_resource_controller_page_table_io_listener *listener, bool include_reading, bool synchronous,
     c_tag_resource_error_receiver *flag_receiver);
 public:

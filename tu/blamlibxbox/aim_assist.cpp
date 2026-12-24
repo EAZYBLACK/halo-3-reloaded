@@ -704,7 +704,7 @@ long aim_assist_compute_targets_from_object(const aim_assist_parameters *paramet
             }
         }
         if (target_count < 64 &&
-            aim_assist_compute_target_from_model(
+            aim_assist_build_target(
                 parameters, object_index, source_index, friendly, -1, 0, 0, 0, point, direction, &targets[target_count]) &&
             aim_assist_evaluate_target(parameters, strength, &targets[target_count]))
         {
@@ -725,7 +725,7 @@ long aim_assist_compute_targets_from_object(const aim_assist_parameters *paramet
                     if (target_count < 64)
                     {
                         s_aim_assist_target *target = &targets[target_count];
-                        if (aim_assist_compute_target_from_model(parameters, object_index, source_index, friendly,
+                        if (aim_assist_build_target(parameters, object_index, source_index, friendly,
     model_target_index, model_target,
                                 &markers[0].matrix, second_marker ? &second_marker->matrix : 0, point, direction, target) &&
                             aim_assist_evaluate_target(parameters, model_target->targeting_relevance * strength, target))
@@ -783,7 +783,7 @@ bool aim_assist_from_targeting(const aim_assist_parameters *parameters, const re
                 target_matrix = 0;
                 model_target = 0;
             }
-            if (aim_assist_compute_target_from_model(parameters, object_index, source_index,
+            if (aim_assist_build_target(parameters, object_index, source_index,
     friendly, model_target_index, model_target,
                     target_matrix, second_matrix, point, vector, target))
             {
@@ -1418,8 +1418,8 @@ static __forceinline void sphere_compute_autoaim_target(
     point_from_line3d(target, &perpendicular, -1.0f, target);
 }
 
-// @address 0x28b090 aim_assist_compute_target_from_model
-extern "C" bool aim_assist_compute_target_from_model(const aim_assist_parameters *input_parameters, long object_index, long source_index,
+// @address 0x28b090 aim_assist_build_target
+extern "C" bool aim_assist_build_target(const aim_assist_parameters *input_parameters, long object_index, long source_index,
     bool friendly,
     long model_target_index, const s_model_target *model_target, const real_matrix4x3 *matrix, const real_matrix4x3 *matrix2,
     const real_point3d *point, const real_vector3d *vector, s_aim_assist_target *target)

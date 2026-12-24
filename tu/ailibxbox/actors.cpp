@@ -1771,8 +1771,8 @@ void actor_vehicle_update(long actor_index)
 /* 0x5054d0: whether the actor may charge with its vehicle: its task style's attitude decides, or (attitude 0) the
    number of the task's actors charging in vehicles of the same type stays under the character's limit */
 
-// @address 0x51f310 ?actor_can_vehicle_charge@@YA_NJ@Z
-bool actor_can_vehicle_charge(long actor_index)
+// @address 0x51f310 ?actor_vehicle_charge_allowed@@YA_NJ@Z
+bool actor_vehicle_charge_allowed(long actor_index)
 {
   actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
   bool result = true;
@@ -2152,7 +2152,7 @@ void actor_update_goal_status(long actor_index)
   if (squad_index != -1)
   {
     squad_area_iterator iterator;
-    squad_area_iterator_new(&iterator, (short)squad_index, actor_get_area_flags(actor_index), actor_get_area_type(actor_index), true,
+    squad_area_iterator_new(&iterator, (short)squad_index, actor_get_area_flags(actor_index), actor_get_desired_area_type(actor_index), true,
         (e_pureform)actor_pureform_get_firing_point_selection_form(actor_index));
     if (iterator.iterator_type == 2 && iterator.goal_points_only)
     {
@@ -2714,8 +2714,8 @@ static __forceinline bool actors_weapon_ammo_reduced()
     unsigned long flags = game_globals->options.game_mode == 1 ? game_globals->options.campaign_skulls : 0;
     return (flags & (1UL << 5)) != 0;
 }
-// @address 0x518238 actor_initialize_weapon_ammo
-extern "C" void actor_initialize_weapon_ammo(long character_index, long weapon_index)
+// @address 0x518238 actor_customize_weapon
+extern "C" void actor_customize_weapon(long character_index, long weapon_index)
 {
     object_datum *weapon = object_get(weapon_index);
     character_weapon_properties *properties = character_weapon_properties_get(character_index, weapon->definition);
@@ -2781,7 +2781,7 @@ void actor_customize_unit(
         long weapon_index = object_new(&placement);
         if (weapon_index != -1) {
             if (unit_add_weapon_to_inventory(unit_index, weapon_index, _weapon_addition_method_silent))
-                actor_initialize_weapon_ammo(character_index, weapon_index);
+                actor_customize_weapon(character_index, weapon_index);
             else
                 object_delete(weapon_index);
         }
@@ -2797,7 +2797,7 @@ void actor_customize_unit(
                 !unit_add_weapon_to_inventory(unit_index, weapon_index, _weapon_addition_method_silent))
                 object_delete(weapon_index);
             else
-                actor_initialize_weapon_ammo(character_index, weapon_index);
+                actor_customize_weapon(character_index, weapon_index);
         }
     }
     if (grenade_type != -1) {
@@ -3892,8 +3892,8 @@ void actor_update(long actor_index)
         actor_dynamic_firing_positions_update(actor_index);
         actor_perception_update_best_target(actor_index);
         actor_update_emotion(actor_index);
-        ai_player_update_boarding_dialogue(actor_index);
-        ai_player_update_vehicle_boarding(actor_index);
+        actor_player_looking_update(actor_index);
+        actor_player_update_vehicle_interest(actor_index);
         actor_memory_update(actor_index);
         actor_obstacles_update(actor_index);
         actor_vehicle_update(actor_index);

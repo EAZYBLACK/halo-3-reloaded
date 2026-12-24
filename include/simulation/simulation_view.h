@@ -21,7 +21,7 @@ struct player_action;
 struct s_network_message_synchronous_gamestate;
 enum e_network_message_type;
 
-extern "C" void simulation_view_send_establishment(c_simulation_view *view);
+extern "C" void simulation_view_send_establishment_message(c_simulation_view *view);
 extern "C" void simulation_view_failed_to_join(c_simulation_view *view);
 extern "C" void simulation_view_synchronous_catchup_send_data(c_simulation_view *view);
 extern "C" unsigned char simulation_view_is_join_in_progress(c_simulation_view *self);

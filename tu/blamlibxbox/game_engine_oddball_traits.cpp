@@ -99,7 +99,7 @@ void c_game_engine_oddball_variant::initialize()
 
 void c_game_engine_base_variant::encode(c_bitstream *packet) const
 {
-    saved_game_files_encode_metadata(&m_metadata, packet);
+    saved_game_item_metadata_encode(&m_metadata, packet);
     packet->write_bool("variant-built-in", get_built_in());
 
     packet->write_bool("miscellaneous-options-teams", get_miscellaneous_options()->get_teams_enabled());

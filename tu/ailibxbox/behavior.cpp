@@ -1073,8 +1073,8 @@ short behavior_guard_next(long actor_index, c_behavior_state *state, c_behavior_
     return result;
 }
 
-// @address 0xcf7d0 behavior_update_crouch_from_weapon
-extern "C" void behavior_update_crouch_from_weapon(long actor_index)
+// @address 0xcf7d0 actor_weapon_crouch
+extern "C" void actor_weapon_crouch(long actor_index)
 {
     long weapon_index = actor_get_weapon(actor_index);
     if (weapon_index != NONE) {
@@ -1228,7 +1228,7 @@ short impulse_grenade_get_impulse(long actor_index, c_behavior_state *state)
             if (properties && (unsigned short)properties->trajectory_type != 0xffff) {
                 if (actor->grenade_last_throw_time != NONE) {
                     float elapsed = natural_game_ticks_to_seconds((float)(game_time_globals->time - actor->grenade_last_throw_time));
-                    if (elapsed < actor_grenade_get_throw_delay(actor_index))
+                    if (elapsed < behavior_get_grenade_delay(actor_index))
                         return NONE;
                 }
                 float difficulty = game_difficulty_get_value_by_difficulty(23, difficulty_level_from_globals());
@@ -1248,8 +1248,8 @@ short impulse_grenade_get_impulse(long actor_index, c_behavior_state *state)
     }
     return NONE;
 }
-// @address 0xd3ce8 actor_grenade_get_throw_delay
-extern "C" float actor_grenade_get_throw_delay(long actor_index)
+// @address 0xd3ce8 behavior_get_grenade_delay
+extern "C" float behavior_get_grenade_delay(long actor_index)
 {
     character_grenade_properties *properties = actor_grenade_properties_get(actor_index);
     if (behavior_game_skull_is_active_primary(3))
@@ -2081,7 +2081,7 @@ void behavior_avoid_control(long actor_index, c_behavior_state *state)
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     prop_view *view = actor->target_prop_index != NONE ? prop_view_get(actor->target_prop_index) : NULL;
     real_vector3d avoid_vector;
-    if (behavior_compute_avoid_vector(actor_index, 1.0f, &avoid_vector)) {
+    if (behavior_avoid_control_helper(actor_index, 1.0f, &avoid_vector)) {
         actor->override_movement_direction = true;
         actor->override_movement_direction_vector = avoid_vector;
     } else {
@@ -2166,7 +2166,7 @@ void behavior_vehicle_avoid_control(long actor_index, c_behavior_state *state)
     if (target_prop_class_from_view(actor) >= 7)
         actor->shoot_at_target = true;
     real_vector3d avoid_vector;
-    if (behavior_compute_avoid_vector(actor_index, 1.5f, &avoid_vector)) {
+    if (behavior_avoid_control_helper(actor_index, 1.5f, &avoid_vector)) {
         actor->override_movement_direction = true;
         actor->override_movement_direction_vector = avoid_vector;
     } else {
@@ -3053,7 +3053,7 @@ short impulse_anti_vehicle_grenade_get_impulse(long actor_index, c_behavior_stat
             if (properties && (unsigned short)properties->trajectory_type != 0xffff) {
                 if (actor->grenade_last_throw_time != NONE) {
                     float elapsed = natural_game_ticks_to_seconds((float)(game_time_globals->time - actor->grenade_last_throw_time));
-                    if (elapsed < actor_grenade_get_throw_delay(actor_index))
+                    if (elapsed < behavior_get_grenade_delay(actor_index))
                         return NONE;
                 }
                 float difficulty = game_difficulty_get_value_by_difficulty(23, difficulty_level_from_globals());
@@ -4261,7 +4261,7 @@ short impulse_grenade_uncover_get_impulse(long actor_index, c_behavior_state *st
             if (grenade && grenade->trajectory_type != -1) {
                 if (actor->grenade_last_throw_time != NONE) {
                     float elapsed = (float)(game_time_globals->time - actor->grenade_last_throw_time) * game_time_globals->tick_length;
-                    if (elapsed < actor_grenade_get_throw_delay(actor_index))
+                    if (elapsed < behavior_get_grenade_delay(actor_index))
                         return NONE;
                 }
                 bool force = behavior_game_skull_is_active_primary(3) || real_random(get_random_seed_address()) < grenade->grenade_uncover_chance;
@@ -4695,7 +4695,7 @@ short retreat_grenade_get_impulse(long actor_index, c_behavior_state *state)
             && actor->grenade_request_ticks <= 0) {
             if (actor->grenade_last_throw_time != NONE) {
                 float elapsed = (float)(game_time_globals->time - actor->grenade_last_throw_time) * game_time_globals->tick_length;
-                if (elapsed < actor_grenade_get_throw_delay(actor_index))
+                if (elapsed < behavior_get_grenade_delay(actor_index))
                     return NONE;
             }
             character_retreat_properties *retreat = character_definition_retreat_multi_properties_get(actor_index);
@@ -5452,7 +5452,7 @@ bool behavior_enter_vehicle_activate(long actor_index, c_behavior_state *state)
         (unit_definition *)tag_get('unit', definition_index);
     unit_seat *seat = &definition->seats.begin()[(short)actor->attached_seat_index_unsigned];
     if ((bool)((seat->flags >> 2) & 1)) {
-        if (ai_vehicle_count_nonboarding_seats(actor->attached_vehicle_index, false) > 1)
+        if (ai_vehicle_seat_count(actor->attached_vehicle_index, false) > 1)
             actor_dialogue_event(actor_index, 57, actor->attached_vehicle_index, NULL);
     } else if ((bool)((seat->flags >> 3) & 1)) {
         actor_dialogue_event(actor_index, 59, actor->attached_vehicle_index, NULL);
@@ -5666,7 +5666,7 @@ short behavior_wander_get_desire(long actor_index, const s_behavior_input *input
     if (actor->arrived) {
         e_pureform pureform = (e_pureform)actor_pureform_get_firing_point_selection_form(actor_index);
         bool enabled_only = actor->goal_status == 3;
-        short area_type = actor_get_area_type(actor_index);
+        short area_type = actor_get_desired_area_type(actor_index);
         squad_area_iterator iterator;
         squad_area_iterator_new(&iterator, (short)actor->squad_index, 5, area_type, enabled_only, pureform);
         if (squad_area_iterator_next(&iterator) != -1)
@@ -6988,7 +6988,7 @@ void behavior_cure_isolation_control(long actor_index, c_behavior_state *state)
             actor->aim_type = 4;
             actor->aim_direction.to_target();
             actor->shoot_at_target = true;
-            behavior_update_crouch_from_weapon(actor_index);
+            actor_weapon_crouch(actor_index);
         }
     }
 }
@@ -7931,7 +7931,7 @@ static __forceinline bool behavior2_clump_kamikaze_allowed(long actor_index, lon
 {
     short kamikaze_count = 0;
     clump_datum *clump = BEHAVIOR_DATUM_GET(clump_data, clump_datum, clump_index);
-    s_character_charge_entry *entry = character_definition_charge_entry_get(actor_index);
+    s_character_charge_entry *entry = actor_charge_difficulty_limits_get(actor_index);
     short max_kamikazes;
     if (entry)
         max_kamikazes = entry->max_kamikazes;
@@ -8171,7 +8171,7 @@ short behavior_engage_decide(long actor_index, short layer, c_behavior_state *pa
         if (target->status >= 1 && target->status <= 2)
             actor->ticks_since_enemy_engaged = 0;
     }
-    behavior_update_crouch_from_weapon(actor_index);
+    actor_weapon_crouch(actor_index);
     character_engage_properties *properties = character_definition_engage_multi_properties_get(actor_index);
     if (properties && ((unsigned long)properties->flags & 8)) {
         actor->disallow_combat_crouch = true;
@@ -8702,7 +8702,7 @@ short unassailable_enemy_grenade_get_impulse(long actor_index, c_behavior_state 
                 prop_state *prop = prop_state_get(prop_ref);
                 if (actor->grenade_last_throw_time == NONE
                     || (float)(game_time_globals->time - actor->grenade_last_throw_time) * game_time_globals->tick_length
-                        >= actor_grenade_get_throw_delay(actor_index)) {
+                        >= behavior_get_grenade_delay(actor_index)) {
                     if (actor_request_grenade_throw(actor_index, true))
                         behavior_plan_grenade_throw(actor_index, &prop->pathfinding_point, prop_index, 0);
                 }
@@ -10766,7 +10766,7 @@ short behavior_vehicle_charge_get_desire(long actor_index, const s_behavior_inpu
     character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, *(long *)object_get_and_verify_type(actor->root_vehicle_index, 2));
     if (properties) {
         long target_prop_index = actor->target_prop_index;
-        if (target_prop_index != NONE && !pref_unreachable(target_prop_index) && actor_can_vehicle_charge(actor_index)) {
+        if (target_prop_index != NONE && !pref_unreachable(target_prop_index) && actor_vehicle_charge_allowed(actor_index)) {
             prop_ref_datum *reference = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, target_prop_index);
             prop_state *target = prop_state_get(reference);
             float activate_range = behavior_vehicle_charge_activate(actor_index);
@@ -11938,7 +11938,7 @@ extern "C" short shield_depleted_berserk_get_impulse(long actor_index, c_behavio
     short result = -1;
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     character_charge_properties *properties = character_definition_charge_multi_properties_get(actor_index);
-    if (properties && target_get_prop_class(actor) >= 7 && (actor->clump_index == NONE || clump_can_berserk(actor->clump_index, actor_index, NONE)))
+    if (properties && target_get_prop_class(actor) >= 7 && (actor->clump_index == NONE || clump_actor_berserk_allowed(actor->clump_index, actor_index, NONE)))
     {
         prop_ref_datum *prop_ref = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, actor->target_prop_index);
         unsigned long skulls = game_globals->options.game_mode == 1 ? game_globals->options.primary_skulls : 0;
@@ -12022,7 +12022,7 @@ bool behavior_engage_sync_perform(long obj, class c_behavior_state *B)
 short broken_berserk_impulse_get_impulse(long actor_index, c_behavior_state *)
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
-    if (actor->clump_index == NONE || clump_can_berserk(actor->clump_index, actor_index, NONE))
+    if (actor->clump_index == NONE || clump_actor_berserk_allowed(actor->clump_index, actor_index, NONE))
         actor_berserk(actor_index, 1, 0);
     return -1;
 }
@@ -14529,8 +14529,8 @@ bool behavior_vehicle_pickup_perform(long actor_index, c_behavior_state *state)
 }
 
 static const float k_jump_probe_distance = 2.0f; // @rdata 0x82024334
-// @address 0xd8300 actor_try_jump_escape
-extern "C" bool actor_try_jump_escape(long actor_index, path_state *path, float distance)
+// @address 0xd8300 cure_isolation_jump
+extern "C" bool cure_isolation_jump(long actor_index, path_state *path, float distance)
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     real_point3d position = actor->position.body;
@@ -14684,7 +14684,7 @@ bool behavior_cure_isolation_perform(long actor_index, c_behavior_state *state)
                 }
                 if (!changed && movement && (movement->flags & (1 << 14)) && !(data->flags & 16))
                 {
-                    changed = actor_try_jump_escape(actor_index, path_valid ? (path_state *)path.m_path_state : 0, distance);
+                    changed = cure_isolation_jump(actor_index, path_valid ? (path_state *)path.m_path_state : 0, distance);
                     data->flags |= 16;
                 }
                 if (!changed && !(data->flags & 8))
@@ -15146,8 +15146,8 @@ void bubbleshield_get_impulse(long actor_index)
     unit_delete_current_equipment(actor->unit_index);
 }
 
-// @address 0x563a30 behavior_equipment_use_on_target
-extern "C" void behavior_equipment_use_on_target(long actor_index, short mode)
+// @address 0x563a30 actor_throw_equipment
+extern "C" void actor_throw_equipment(long actor_index, short mode)
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     if (!actor->pathfinding_timeslice)
@@ -15259,8 +15259,8 @@ extern "C" void behavior_equipment_use_on_target(long actor_index, short mode)
         actor->equipment_target = target;
     }
 }
-// @address 0xd1c70 behavior_compute_avoid_vector
-extern "C" bool behavior_compute_avoid_vector(long actor_index, float minimum_magnitude, real_vector3d *avoid_vector)
+// @address 0xd1c70 behavior_avoid_control_helper
+extern "C" bool behavior_avoid_control_helper(long actor_index, float minimum_magnitude, real_vector3d *avoid_vector)
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     bool result = false;
@@ -15830,8 +15830,8 @@ static __forceinline unit_datum *behavior_equipment_weapon_unit(long unit_index)
     return (unit_datum *)BEHAVIOR_DATUM_GET(object_header_data, s_object_header, (unsigned short)unit_index)->datum;
 }
 
-// @address 0xd2ba8 behavior_equipment_get_impulse
-extern "C" short behavior_equipment_get_impulse(long actor_index, const s_behavior_input *input, const s_behavior_arguments *arguments)
+// @address 0xd2ba8 equipment_get_impulse
+extern "C" short equipment_get_impulse(long actor_index, const s_behavior_input *input, const s_behavior_arguments *arguments)
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     bool activate = false;
@@ -15925,10 +15925,10 @@ extern "C" short behavior_equipment_get_impulse(long actor_index, const s_behavi
                 bubbleshield_get_impulse(actor_index);
                 break;
             case 2:
-                behavior_equipment_use_on_target(actor_index, 1);
+                actor_throw_equipment(actor_index, 1);
                 break;
             case 1:
-                behavior_equipment_use_on_target(actor_index, 0);
+                actor_throw_equipment(actor_index, 0);
                 break;
             default:
                 // match: 0xd2ba8: unreachable hint omits dead branch check
@@ -16616,7 +16616,7 @@ Behavior_impulse broken_flee_impulse = Behavior_impulse(21, 0x3ff007ff, broken_f
 Behavior_impulse broken_scatter_impulse = Behavior_impulse(22, 0x3ff007ff, broken_scatter_get_impulse);
 
 // @address 0x7e5df0 ?equipment_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior equipment_behavior = Primitive_behavior(24, 0x2bf007ff, behavior_equipment_get_impulse, 0, 0,
+Primitive_behavior equipment_behavior = Primitive_behavior(24, 0x2bf007ff, equipment_get_impulse, 0, 0,
     0, -1, 0, 0);
 
 // @address 0x74e5e0 ?behavior_engage_children@@3PAUchild_entry@@A

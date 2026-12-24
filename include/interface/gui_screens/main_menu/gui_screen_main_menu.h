@@ -31,7 +31,7 @@ class c_main_menu_screen_widget : public c_gui_screen_widget {
 public:
     c_main_menu_screen_widget(long name);
     virtual ~c_main_menu_screen_widget() {}
-    long get_signed_in_controller_count(e_controller_index *first_controller_index);
+    long get_in_use_controller_count(e_controller_index *first_controller_index);
     virtual void dispose();
     virtual bool handle_dialog_result(const c_dialog_result_message *message);
     virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name,
@@ -43,7 +43,7 @@ public:
 #if !defined(_XBOX) || defined(__clang__)
     virtual bool get_string_by_string_id(long string_identifier, c_static_wchar_string<1024> *buffer);
 #endif
-    void update_main_menu();
+    void set_list_elements();
     long mode;
     char pad1a8c;
     bool active;

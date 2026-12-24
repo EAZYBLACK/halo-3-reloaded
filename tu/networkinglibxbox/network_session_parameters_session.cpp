@@ -12,7 +12,7 @@
 // @address 0x406518 ?session_mode_encode_function@@YAXPAVc_bitstream@@PBXJ@Z
 // @address 0x406568 ?session_mode_decode_function@@YA_NPAVc_bitstream@@PAXJ@Z
 // @address 0x406658 ?host_frame_quality_decode@@YA_NPAVc_bitstream@@PAK@Z
-// @address 0x42bcf8 network_session_request_parameter_set_value
+// @address 0x42bcf8 network_session_parameter_matchmaking_messaging_set
 // @address 0x405ef0 ?remote_join_data_encode_function@@YAXPAVc_bitstream@@PBXJ@Z
 // @address 0x231d70 ?write_bits_internal@c_bitstream@@AAAXPBEJ@Z
 #include <string.h>
@@ -242,7 +242,7 @@ bool host_frame_quality_decode(c_bitstream *stream, unsigned long *out)
 
 
 
-bool network_session_request_parameter_set_value(
+bool network_session_parameter_matchmaking_messaging_set(
     c_generic_network_session_parameter<s_network_session_parameter_matchmaking_messaging> *parameter, long message_type)
 {
     bool result = false;

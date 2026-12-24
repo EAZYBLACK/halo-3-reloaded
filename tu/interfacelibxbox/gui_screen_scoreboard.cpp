@@ -668,8 +668,8 @@ static __forceinline bool gui_screen_scoreboard_has_multiple_rounds()
     return gui_screen_scoreboard_get_multiplayer_variant() != 0 &&
         gui_screen_scoreboard_current_round_limit().value > 1;
 }
-// @address 0x4a81c0 gui_screen_scoreboard_is_rounds_visible
-extern "C" bool gui_screen_scoreboard_is_rounds_visible(c_gui_screen_scoreboard *screen, e_controller_index controller, long mode)
+// @address 0x4a81c0 gui_screen_scoreboard_should_show_round_score
+extern "C" bool gui_screen_scoreboard_should_show_round_score(c_gui_screen_scoreboard *screen, e_controller_index controller, long mode)
 {
     bool show = gui_screen_scoreboard_has_multiple_rounds() && gui_screen_scoreboard_is_starting_up(mode);
     if ((unsigned long)controller <= 3) {
@@ -808,7 +808,7 @@ static void scoreboard_make_mark_widget(c_gui_bitmap_widget *mark, c_gui_bitmap_
     authored.x1 += authored_dx;
 }
 
-bool c_gui_screen_scoreboard::get_emblem_info_for_widget(c_gui_widget *widget, s_emblem_info *emblem_info)
+bool c_gui_screen_scoreboard::try_and_get_render_data_emblem_info(c_gui_widget *widget, s_emblem_info *emblem_info)
 {
     if (widget->get_name() != _scoreboard_string_observer)
         return false;
@@ -880,7 +880,7 @@ void c_gui_screen_scoreboard::update_player_list()
                 unsigned char score_visible = teams ? team_row : player_row;
                 score->set_visible(score_visible != 0);
                 service_tag->set_visible(true);
-                bool show_rounds = (unsigned char)gui_screen_scoreboard_is_rounds_visible(
+                bool show_rounds = (unsigned char)gui_screen_scoreboard_should_show_round_score(
                                        this, this->get_driving_controller(), m_scoreboard_mode) != 0;
                 c_gui_widget *rounds = item->get_child_widget(_gui_text_widget, _scoreboard_column_round_score);
                 if (rounds)
@@ -1402,7 +1402,7 @@ void c_gui_screen_scoreboard::update(unsigned long current_milliseconds)
     update_player_list();
     update_button_key();
 
-    if (gui_screen_scoreboard_is_rounds_visible(this, get_driving_controller(), m_scoreboard_mode))
+    if (gui_screen_scoreboard_should_show_round_score(this, get_driving_controller(), m_scoreboard_mode))
         gui_screen_widget_load_display_group_by_name(this, 0, _scoreboard_column_round_score);
     else
         gui_screen_widget_load_display_group_by_name(this, 0, _scoreboard_column_score);
@@ -1413,7 +1413,7 @@ void c_gui_screen_scoreboard::update(unsigned long current_milliseconds)
 
     gui_screen_scoreboard_set_child_visible(this, _gui_text_widget, _scoreboard_column_score, gui_screen_scoreboard_is_starting_up(m_scoreboard_mode));
     gui_screen_scoreboard_set_child_visible(this, _gui_text_widget, _scoreboard_column_round_score,
-        gui_screen_scoreboard_is_rounds_visible(this, get_driving_controller(), m_scoreboard_mode));
+        gui_screen_scoreboard_should_show_round_score(this, get_driving_controller(), m_scoreboard_mode));
     gui_screen_scoreboard_set_child_visible(this, _gui_text_widget, _scoreboard_string_message, gui_screen_scoreboard_is_starting_up(m_scoreboard_mode));
 
     long text_id;

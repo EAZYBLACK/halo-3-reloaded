@@ -756,8 +756,8 @@ void c_decal_system::dispose_from_old_structure_bsp(unsigned long structure_mask
     }
 }
 
-// @address 0x23f6c8 decal_system_remove_invalid_definitions
-extern "C" void decal_system_remove_invalid_definitions(const s_game_non_bsp_zone_set *, const s_game_non_bsp_zone_set *,
+// @address 0x23f6c8 decal_system_prepare_for_non_bsp_zone_set_switch
+extern "C" void decal_system_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp_zone_set *, const s_game_non_bsp_zone_set *,
     c_scenario_resource_registry *pending_zone_registry)
 {
     c_data_iterator<void> cursor;
@@ -882,8 +882,8 @@ extern "C" bool decals_compare_weld_items(short left, short right, const void *c
 }
 
 
-// @address 0x2425f0 decals_weld_vertices
-extern "C" void decals_weld_vertices(s_decals_weld_buffers *buffers, s_decals_weld_batch *batch)
+// @address 0x2425f0 decal_smooth_mesh_fragment
+extern "C" void decal_smooth_mesh_fragment(s_decals_weld_buffers *buffers, s_decals_weld_batch *batch)
 {
     batch->vertex_base = buffers->vertex_count;
     batch->group_base = buffers->group_count;
@@ -1306,8 +1306,8 @@ const c_decal *g_decal_runtime_render_list[2][0x400 / 4];
 long g_decal_runtime_render_counts[2];
 
 
-// @address 0x187010 decal_system_render_queued_decals
-extern "C" void decal_system_render_queued_decals(long index)
+// @address 0x187010 decal_render_all
+extern "C" void decal_render_all(long index)
 {
     for (long i = 0; i < g_decal_preplaced_render_counts[index & 0x3fffffff]; i++)
         g_decal_preplaced_render_list[index][i]->render();
@@ -1631,8 +1631,8 @@ static __forceinline void decals_cross_product(const real_vector3d *a, const rea
     float j = a->k * b->i - a->i * b->k;
     out->i = i; out->j = j; out->k = k;
 }
-// @address 0x241718 decals_compute_vertex_basis
-extern "C" void decals_compute_vertex_basis(
+// @address 0x241718 decal_build_tangent_frame
+extern "C" void decal_build_tangent_frame(
     rasterizer_vertex_world *vertex, const real_matrix4x3 *matrix, const real_vector3d *normal, const real_vector3d *up, bool offset)
 {
     const real_vector3d *basis = normal;
@@ -1723,7 +1723,7 @@ extern "C" void decal_build_floating_quad(
         if (transform)
             decals_transform_quad_point(transform, &vertex->position, &vertex->position);
         if (decals_definition_needs_normals(definition))
-            decals_compute_vertex_basis(vertex, transform, &plane->n, &projection->rotation.up, false);
+            decal_build_tangent_frame(vertex, transform, &plane->n, &projection->rotation.up, false);
     }
 }
 
@@ -1766,8 +1766,8 @@ static __forceinline void decals_normalize_weld_normal(real_vector3d *normal)
     }
 }
 
-// @address 0x242820 decals_write_welded_mesh
-extern "C" void decals_write_welded_mesh(const c_decal *decal, rasterizer_vertex_world *vertices,
+// @address 0x242820 decal_write_mesh_fragment
+extern "C" void decal_write_mesh_fragment(const c_decal *decal, rasterizer_vertex_world *vertices,
                              unsigned short *indices, const s_decals_weld_buffers *buffers, const s_decals_weld_batch *batch)
 {
     unsigned short system_index = (unsigned short)decal->m_system_index;
@@ -1805,7 +1805,7 @@ extern "C" void decals_write_welded_mesh(const c_decal *decal, rasterizer_vertex
                     decals_add_vectors(&up, &member->up, &up);
                 }
                 decals_normalize_weld_normal(&normal);
-                decals_compute_vertex_basis(vertex, batch->transform, &normal, &up, offset);
+                decal_build_tangent_frame(vertex, batch->transform, &normal, &up, offset);
             }
             ++vertex_index;
             ++group_index;
@@ -1881,7 +1881,7 @@ void c_decal_system::render_all(c_decal_definition::e_pass pass)
             D3DCOLORWRITEENABLE_RED | D3DCOLORWRITEENABLE_GREEN | D3DCOLORWRITEENABLE_BLUE);
     render_method_submit_data(global_structure_bsp_first_active_index_get(), const_cast<s_shader_extern_info *>(&c_decal::x_shader_extern_info));
     c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_decals);
-    decal_system_render_queued_decals(pass);
+    decal_render_all(pass);
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), D3DCULL_CW);
     c_rasterizer::end_high_quality_blend();
     c_rasterizer::set_separate_alpha_blend_mode(c_rasterizer::_separate_alpha_blend_off);
@@ -2260,8 +2260,8 @@ static __forceinline const c_decal_system *decals_quad_get_parent_system(const c
     const s_data_array *systems = g_decal_system_data;
     return &((const c_decal_system *)systems->data)[datum_index_to_absolute_index(decal->m_system_index)];
 }
-// @address 0x242100 decals_build_collision_batch
-extern "C" bool decals_build_collision_batch(c_decal *decal, s_decals_weld_buffers *buffers, s_decals_weld_batch *batch, bool allow_floating)
+// @address 0x242100 decal_build_mesh_fragment
+extern "C" bool decal_build_mesh_fragment(c_decal *decal, s_decals_weld_buffers *buffers, s_decals_weld_batch *batch, bool allow_floating)
 {
     bool result = true;
     const c_decal_system *system = decals_quad_get_parent_system(decal);
@@ -2352,12 +2352,12 @@ extern "C" bool decals_build_decal_mesh(
     {
         s_decals_weld_batch *batch = &batches[index];
         batch->collision = &(*collisions)[index];
-        if (!decals_build_collision_batch(decal, &buffers, batch, collisions->count() == 1))
+        if (!decal_build_mesh_fragment(decal, &buffers, batch, collisions->count() == 1))
         {
             result = false;
             break;
         }
-        decals_weld_vertices(&buffers, batch);
+        decal_smooth_mesh_fragment(&buffers, batch);
     }
     if (result && !flags_test(decal->m_flags, 1))
     {
@@ -2395,7 +2395,7 @@ extern "C" bool decals_build_decal_mesh(
                     for (long index = 0; index < collisions->count(); index++)
                     {
                         if ((unsigned long)batches[index].group_count > 0)
-                            decals_write_welded_mesh(decal, vertices, indices, &buffers, &batches[index]);
+                            decal_write_mesh_fragment(decal, vertices, indices, &buffers, &batches[index]);
                     }
                 }
                 else

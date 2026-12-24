@@ -618,8 +618,8 @@ static __forceinline long rename_content_item_async(e_controller_index controlle
     }
     return result;
 }
-// @address 0x4cb7e0 file_share_choose_item_update_rename
-extern "C" void file_share_choose_item_update_rename(c_gui_start_menu_hq_service_record_file_share_choose_item *screen)
+// @address 0x4cb7e0 gui_start_menu_hq_service_record_file_share_choose_item_update_rename
+extern "C" void gui_start_menu_hq_service_record_file_share_choose_item_update_rename(c_gui_start_menu_hq_service_record_file_share_choose_item *screen)
 {
     if ((screen->m_pending_action == 2 || screen->m_pending_action == 3) && screen->m_keyboard != 0 && !screen->m_keyboard->busy())
     {
@@ -643,11 +643,11 @@ extern "C" void file_share_choose_item_update_rename(c_gui_start_menu_hq_service
                 if (content_catalogue_has_storage_device(catalogue))
                 {
                 e_controller_index controller = screen->get_any_responding_controller();
-                if (content_catalogue_is_item_name_valid(catalogue, controller, text.m_string, screen->m_selected_item_index))
+                if (content_catalogue_verify_name_or_show_error(catalogue, controller, text.m_string, screen->m_selected_item_index))
                 {
                     e_controller_index controller = screen->get_any_responding_controller();
                     s_file_reference reference;
-                    long item = content_catalogue_find_item_by_file_reference(
+                    long item = content_catalogue_content_item_try_and_get_from_file_reference(
                         gui_start_menu_hq_service_record_file_share_choose_item_catalogue(controller),
                         file_reference_create_from_path(&reference, path.m_string, false));
                     text.copy_to(screen->m_new_name, 256);
@@ -666,7 +666,7 @@ extern "C" void file_share_choose_item_update_rename(c_gui_start_menu_hq_service
             {
                 e_controller_index controller = screen->get_any_responding_controller();
                 s_file_reference reference;
-                long item = content_catalogue_find_item_by_file_reference(
+                long item = content_catalogue_content_item_try_and_get_from_file_reference(
                     gui_start_menu_hq_service_record_file_share_choose_item_catalogue(controller),
                     file_reference_create_from_path(&reference, path.m_string, false));
                 text.copy_to(screen->m_new_name, 256);
@@ -733,7 +733,7 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::update(unsigned 
             gui_start_menu_hq_service_record_file_share_choose_item_show_child(item, _gui_bitmap_widget, _start_menu_string_game_variant, fits);
             if (bitmap && metadata && !image_requested && bitmap->m_async_task_id == -1)
             {
-                gui_start_menu_hq_service_record_file_share_set_map_image(bitmap, (c_gui_data *)m_datasource, item->get_element_handle(), 1);
+                gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(bitmap, (c_gui_data *)m_datasource, item->get_element_handle(), 1);
                 image_requested = bitmap->m_async_task_id != -1;
             }
         }
@@ -741,7 +741,7 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::update(unsigned 
         {
             c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)preview->get_child_widget(_gui_bitmap_widget, _start_menu_string_game_variant);
             if (bitmap)
-                gui_start_menu_hq_service_record_file_share_set_map_image(bitmap, (c_gui_data *)m_datasource,
+                gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(bitmap, (c_gui_data *)m_datasource,
                     ((c_gui_list_widget *)list)->get_focused_element_handle(), 1);
         }
     }
@@ -770,8 +770,8 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::update(unsigned 
     if (title != -1)
         set_text_widget_string_id(_start_menu_string_header, title);
     update_prepare_to_upload();
-    file_share_choose_item_update_rename(this);
-    if (!file_share_is_available(get_any_responding_controller()))
+    gui_start_menu_hq_service_record_file_share_choose_item_update_rename(this);
+    if (!gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements_for_upload(get_any_responding_controller()))
         transition_out_with_transition_type(0, _screen_transition_normal);
     gui_screen_widget_update(this, milliseconds);
 }

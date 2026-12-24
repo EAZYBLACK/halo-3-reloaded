@@ -539,7 +539,7 @@ extern "C" void scripted_camera_set_cinematic_lighting(long item_index)
                     s_cinematic_item_element *element = (s_cinematic_item_element *)((char *)item->lighting + offset);
                     long key = element->lighting.index;
                     if (key != -1) {
-                        long target = cinematic_object_get_from_scene(element->handle);
+                        long target = cinematic_object_try_and_get_by_index(element->handle);
                         if (target != -1)
                             lights_set_cinematic_object_lighting(target, element->value, key, &block);
                     }
@@ -843,8 +843,8 @@ void scripted_camera_game_tick(void)
     }
 }
 
-// @address 0x317448 scripted_camera_start_object_animation
-extern "C" void scripted_camera_start_object_animation(long cinematic_index, long scene_index, long scene_object_index,
+// @address 0x317448 cinematic_scripting_start_animation
+extern "C" void cinematic_scripting_start_animation(long cinematic_index, long scene_index, long scene_object_index,
     long object_index, long animation_name)
 {
     s_cinematic_scene *scene = scripted_camera_get_scene(cinematic_index, scene_index);
@@ -878,8 +878,8 @@ static __forceinline long camera_scripting_object_animation_disabled(const s_cin
     return 0;
 }
 
-// @address 0x317570 scripted_camera_show_object
-extern "C" void scripted_camera_show_object(long cinematic_index, long scene_index, long scene_object_index,
+// @address 0x317570 cinematic_scripting_create_and_animate_object
+extern "C" void cinematic_scripting_create_and_animate_object(long cinematic_index, long scene_index, long scene_object_index,
     short name_index, long object_index, long animation_name, bool flag)
 {
     s_cinematic_scene *scene = scripted_camera_get_scene(cinematic_index, scene_index);
@@ -905,7 +905,7 @@ extern "C" void scripted_camera_show_object(long cinematic_index, long scene_ind
             object_index = object_name_index;
         }
         else {
-            cinematic_activate_scene_object(cinematic_index, scene_index, scene_object_index);
+            cinematic_scripting_create_cinematic_object(cinematic_index, scene_index, scene_object_index);
             long entry_object_index = cinematic_object_get((const char *)entry);
             object_index = entry_object_index;
         }
@@ -925,7 +925,7 @@ extern "C" void scripted_camera_show_object(long cinematic_index, long scene_ind
             render_object_invalidate_render_state(object_index);
     }
     if (!camera_scripting_object_animation_disabled(entry))
-        scripted_camera_start_object_animation(cinematic_index, scene_index, scene_object_index, object_index, animation_name);
+        cinematic_scripting_start_animation(cinematic_index, scene_index, scene_object_index, object_index, animation_name);
 }
 // @address 0x317788 scripted_camera_hide_object
 extern "C" void scripted_camera_hide_object(long cinematic_index, long scene_index, long scene_object_index, long object_index)

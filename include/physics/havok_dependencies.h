@@ -41,7 +41,7 @@ extern "C" void havok_penetration_collector_add_cd_body_pair(s_penetration_colle
 extern "C" unsigned int _clearfp(void);
 extern "C" unsigned int _controlfp(unsigned int new_value, unsigned int mask);
 extern "C" void object_activation_regions_update_for_object(int object_index, unsigned char allocate_region);
-extern "C" void impacts_post_process_havok_entity(phys_entity *entity);
+extern "C" void havok_entity_post_update(phys_entity *entity);
 extern "C" long effect_new_from_point_vector(c_tag_index definition_index, const real_point3d *position, const real_vector3d *forward,
     const real_vector3d *up, long match_all_markers, long deterministic, const void *plane, const void *velocity);
 #if defined(_MSC_VER) && !defined(__clang__)

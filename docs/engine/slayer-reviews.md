@@ -78,7 +78,7 @@ An earlier [`m_update_overflowed_mask`](../../tu/networkinglibxbox/simulation_ga
 
 **Verified** · [`game_engine_scoring_build_score_list`](../../tu/blamlibxbox/game_engine_scoring.cpp#L158)
 
-The cached lists use [`k_game_engine_scoring_keys_mode0`](../../tu/blamlibxbox/game_engine_scoring.cpp#L102) and [`k_game_engine_scoring_keys_mode1`](../../tu/blamlibxbox/game_engine_scoring.cpp#L107). [`game_engine_scoring_compute_player_compound_rank`](../../tu/blamlibxbox/game_engine_scoring.cpp#L425) encodes twice the number ahead plus a tie bit. With free-for-all scores 4, 4, 3 the ranks were 1, 1, 4 and zero-based places 0, 0, 2. That means joint first and third.
+The cached lists use [`k_game_engine_scoring_keys_mode0`](../../tu/blamlibxbox/game_engine_scoring.cpp#L102) and [`k_game_engine_scoring_keys_mode1`](../../tu/blamlibxbox/game_engine_scoring.cpp#L107). [`game_engine_scoring_build_player_compound_rank_from_score_list`](../../tu/blamlibxbox/game_engine_scoring.cpp#L425) encodes twice the number ahead plus a tie bit. With free-for-all scores 4, 4, 3 the ranks were 1, 1, 4 and zero-based places 0, 0, 2. That means joint first and third.
 
 [`game_engine_choose_winner_index`](../../tu/blamlibxbox/game_engine.cpp#L984) returned no unique winner for a top tie. At finish [`game_engine_update_score_and_standing`](../../tu/blamlibxbox/game_engine.cpp#L2807) requested wins for both leaders at 4, 4, 3. With everyone tied at 0, 0 it requested none. See [`game_engine_are_players_tied`](../../tu/blamlibxbox/game_engine.cpp#L895) and [`game_engine_use_final_scores`](../../tu/blamlibxbox/game_engine.cpp#L805).
 

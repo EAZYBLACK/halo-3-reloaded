@@ -305,12 +305,12 @@ __declspec(thread) cluster_partition noncollideable_object_cluster_partition;
 // @address 0xbdee8 ?object_get_root_object@@YAJJ@Z
 // @address 0xf3150 object_reset
 // @address 0x330cb8 object_attach_to_marker_with_type
-// @address 0x3304c0 object_find_predicted_object
+// @address 0x3304c0 find_first_predicted_object_recursive
 // @address 0x330ba8 objects_cluster_reference_get_next
 // @address 0x354340 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tracked_object_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 // @address 0x34c198 ?__tls_set_g_tracked_object_globals_allocator@@YAXPAX@Z
 // @address 0x335d68 object_update_ai_flags
-// @address 0x335de0 object_try_and_get_location
+// @address 0x335de0 object_find_initial_location
 // @address 0x3366f0 objects_unregister_scenario_object
 // @address 0x3367c0 object_placement_reset_scale_for_physics
 // @address 0x3371f0 ?clear@?$t_message_queue@Us_object_render_thread_message@@$0IAA@@@QAAXXZ
@@ -1647,13 +1647,13 @@ void object_delete(long object_index)
                 game_engine_globals->get_candy_monitor_manager()->detach_object(object_index);
                 current_game_engine()->handle_deleted_object(object_index);
             }
-            map_variant_detach_object(&game_engine_globals->runtime_map_variant, object_index);
+            map_variant_handle_deleted_object(&game_engine_globals->runtime_map_variant, object_index);
         }
         header->flags |= 16;
         if ((bool)(_rotl(object->physics_flags, 15) & 1) && object->havok_component_index != -1) {
             real_rectangle3d bounds;
-            unsigned long filter_info = (unsigned long)havok_get_object_bounds_and_group(object_index, &bounds);
-            havok_update_bodies_in_bounds(filter_info, &bounds);
+            unsigned long filter_info = (unsigned long)havok_object_activation_region_calculate(object_index, &bounds);
+            havok_activate_region(filter_info, &bounds);
         }
     }
     object_update_collision_culling(object_index);
@@ -1912,7 +1912,7 @@ s_scenario_object *c_object_identifier::find_scenario_object_from_scenario(scena
 }
 
 // 0x31a698
-long object_find_predicted_object(long object_index)
+long find_first_predicted_object_recursive(long object_index)
 {
     long result = -1;
     if (simulation_query_object_is_predicted(object_index)) {
@@ -1921,7 +1921,7 @@ long object_find_predicted_object(long object_index)
         for (long child_index = object_get(object_index)->first_child_object_index; child_index != -1;
             child_index = object_get(child_index)->next_object_index)
         {
-            long child_result = object_find_predicted_object(child_index);
+            long child_result = find_first_predicted_object_recursive(child_index);
             if (child_result != -1) {
                 result = child_result;
                 break;
@@ -2487,12 +2487,12 @@ void object_update_ai_flags(long object_index)
 }
 
 // 0x31ffb8
-bool object_try_and_get_location(long object_index, s_location *location)
+bool object_find_initial_location(long object_index, s_location *location)
 {
     object_datum *object = object_get(object_index);
     scenario_location_from_point(location, &object->attached_bounds_center);
     if (*(unsigned char *)location == 255 &&
-        object_placement_find_surface_from_sphere(
+        object_placement_find_initial_location(
             g_active_structure_bsp_mask, &object->attached_bounds_center, object->attached_bounds_radius, (surface_identifier *)location) == 0)
         scenario_location_from_point(location, &object->relative_position);
     return (signed char)*(unsigned char *)location + 1 != 0;
@@ -4453,7 +4453,7 @@ template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>
 // Callee declarations: accepted units define these under these names (KIT.md).
 
 #define DATA_ITERATOR_MATCH_NEXT(it, t_datum) \
-    (((it).m_datum = (t_datum *)data_iterator_next_with_flags(&(it).m_iterator, (it).m_flags_offset, (it).m_mask, (it).m_match)) != NULL)
+    (((it).m_datum = (t_datum *)data_iterator_next_with_byte_flags(&(it).m_iterator, (it).m_flags_offset, (it).m_mask, (it).m_match)) != NULL)
 
 // @address 0x120868 ?objects_purge_deleted_objects@@YAXXZ
 void objects_purge_deleted_objects(void)
@@ -4473,11 +4473,11 @@ extern "C" void object_delete_immediately(long object_index)
     if (simulation_query_object_is_predicted(object_index))
         simulation_campaign_state_release_object(object_index);
 #endif
-    long child_index = object_find_predicted_object(object_index);
+    long child_index = find_first_predicted_object_recursive(object_index);
     if (child_index != -1) {
         do {
             object_detach(child_index);
-            child_index = object_find_predicted_object(object_index);
+            child_index = find_first_predicted_object_recursive(object_index);
         } while (child_index != -1);
     }
     object_pre_delete_recursive(object_index, true);
@@ -4975,7 +4975,7 @@ void objects_initialize_for_new_structure_bsp(unsigned long mask)
         long object_index = iterator.get_index();
         unsigned char hidden = (datum->flags >> 7) & 1;
         if (datum->parent_object_index == -1 && !hidden) {
-            object_try_and_get_location(object_index, &location);
+            object_find_initial_location(object_index, &location);
             object_reconnect_to_map(object_index, true, &location);
         }
         object_type_definition *type = (object_type_definition *)object_type_definitions[object_get(object_index)->identifier_type];
@@ -5038,7 +5038,7 @@ bool object_set_position_internal(long object_index, const real_point3d *positio
     if (compute_node_matrices)
         object_compute_node_matrices(object_index);
     if (connected_to_map && !keep_connected) {
-        if (force && location == NULL && object_try_and_get_location(object_index, &location_buffer))
+        if (force && location == NULL && object_find_initial_location(object_index, &location_buffer))
             location = &location_buffer;
         object_reconnect_to_map(object_index, false, location);
         if ((bool)((object->flags >> 9) & 1))
@@ -5244,7 +5244,7 @@ extern "C" void character_physics_mode_melee_datum_dispose(const s_melee_clamp_d
     real_vector3d early_mover_velocity;
     real_vector3d combined_velocity[2];
     object_get_localized_velocities(object_index, &linear_velocity, 0, &early_mover_velocity, 0);
-    if (character_physics_mode_melee_clamp_velocity(clamp_data, &linear_velocity)) {
+    if (character_physics_mode_melee_datum_pin_localized_velocity(clamp_data, &linear_velocity)) {
         combined_velocity[0].i = linear_velocity.i + early_mover_velocity.i;
         combined_velocity[0].j = linear_velocity.j + early_mover_velocity.j;
         combined_velocity[0].k = linear_velocity.k + early_mover_velocity.k;
@@ -5451,7 +5451,7 @@ void object_respond_to_physics(long object_index)
         }
         at_rest = !is_active;
         if (is_active)
-            havok_collision_damage_update_object(object_index, object->havok_component_index);
+            havok_collision_damage_update_collision_damage(object_index, object->havok_component_index);
     } else {
         long parent_index = object->parent_object_index;
         if (parent_index != -1)
@@ -5709,8 +5709,8 @@ extern "C" void object_clamp_acceleration(long object_index, real_vector3d *vect
 }
 
 
-// @address 0x3536c8 object_apply_acceleration_info
-extern "C" void object_apply_acceleration_info(const s_object_acceleration_info *info)
+// @address 0x3536c8 damage_acceleration_apply
+extern "C" void damage_acceleration_apply(const s_object_acceleration_info *info)
 {
     real_vector3d acceleration = info->acceleration;
     long object_index = info->object_index;
@@ -5766,7 +5766,7 @@ extern "C" void objects_flush_tracked_accelerations(void)
 {
     for (long index = 0; index < ((s_objects_tracked_object_globals *)g_tracked_object_globals)->count; index++) {
         if (((s_objects_tracked_object_globals *)g_tracked_object_globals)->objects[index].object_index != -1)
-            object_apply_acceleration_info((const s_object_acceleration_info *)&((s_objects_tracked_object_globals
+            damage_acceleration_apply((const s_object_acceleration_info *)&((s_objects_tracked_object_globals
                 *)g_tracked_object_globals)->objects[index]);
     }
     s_objects_tracked_object_globals *globals = (s_objects_tracked_object_globals *)g_tracked_object_globals;
@@ -7609,7 +7609,7 @@ long object_new(object_placement_data *data)
                     object_compute_node_matrices(object_index);
                 if (objects_new_can_connect_to_map()) {
                     if (!data->location_valid)
-                        data->location_valid = object_try_and_get_location(object_index, &data->location);
+                        data->location_valid = object_find_initial_location(object_index, &data->location);
                     object_reconnect_to_map(object_index, true, data->location_valid ? &data->location : 0);
                 }
                 havok_component_aquire(object_index, false, false);

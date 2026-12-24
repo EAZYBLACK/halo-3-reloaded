@@ -57,7 +57,7 @@ void actor_visibility_test_frustum(long actor_index, real_vector3d *direction, r
 	real_vector3d *target, float distance, float scale, float *peripheral_out, float *central_out);
 bool actor_perception_assess_suicide_danger(long actor_index, long prop_ref_index);
 void actor_combat_status_update(long actor_index);
-void actor_perception_player_state_refresh(long actor_index, long prop_ref_index);
+void actor_player_prop_state_refresh(long actor_index, long prop_ref_index);
 e_perception_mode actor_get_perception_mode(long actor_index);
 
 #endif // AI_ACTOR_PERCEPTION_H

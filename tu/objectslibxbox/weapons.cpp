@@ -119,7 +119,7 @@ struct effect_vector_field;
 // @address 0x1b3580 ?sound_stop_impulse@@YAXJ@Z
 // @address 0x163950 ?weapon_get_deterministic_first_person_animation_duration_ticks@@YAFJJF@Z
 // @address 0x366550 ?weapon_magazine_set_state@@YAXJFF@Z
-// @address 0x451548 weapon_interrupt_reload_and_clear_timer
+// @address 0x451548 simulation_weapon_prepare_for_interruption
 // @address 0xb03b8 ?weapon_reloading@@YA_NJJPAF@Z
 // @address 0x3642b0 ?weapon_trigger_can_begin_charging@@YA_NJF@Z
 // @address 0xaa000 ?weapon_is_tracking@@YA_NJ@Z
@@ -157,7 +157,7 @@ struct effect_vector_field;
 // @address 0x129ec8 ?weapon_definition_get_first_person_interface_by_character@@YAPBUweapon_first_person_interface_definition@@PBUweapon_definition@@J@Z
 // @address 0x3c0d40 ?simulation_action_weapon_state_update@@YAXJ@Z
 // @address 0x10cdf8 ?internal_object_get_markers_by_string_id@@YAFJJPAUobject_marker@@F_N@Z
-// @address 0x362aa8 ?weapon_magazine_update_reload@@YAXJF@Z
+// @address 0x362aa8 ?weapon_magazine_execute_reload@@YAXJF@Z
 // @address 0x120960 ?object_detach@@YAXJ@Z
 // @address 0x361588 ?weapon_get_trigger_position@@YA_NJFPATreal_point3d@@@Z
 // @address 0xd0328 ?weapon_set_initial_rounds_from_scenario_weapon@@YAXJPBUs_scenario_weapon@@@Z
@@ -1915,7 +1915,7 @@ extern "C" void weapon_stop_reload(long weapon_index, bool reload_magazines)
             for (short magazine_index = 0; magazine_index < definition->magazines.s_tag_block::count; magazine_index++) {
                 s_weapon_magazine *magazine = &weapon->magazines[magazine_index];
                 if (magazine->state == 1 && magazine->reload_timer >= 0) {
-                    weapon_magazine_update_reload(weapon_index, magazine_index);
+                    weapon_magazine_execute_reload(weapon_index, magazine_index);
                     weapon_magazine_finish_reload(weapon_index, magazine_index, true);
                 }
             }
@@ -2610,7 +2610,7 @@ void weapon_trigger_determine_analog_autofire_behavior(
     weapon->primary_trigger = 0;
 }
 
-void weapon_magazine_update_reload(long weapon_index, short magazine_index)
+void weapon_magazine_execute_reload(long weapon_index, short magazine_index)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     s_weapon_magazine *magazine = &weapon->magazines[magazine_index];
@@ -2664,7 +2664,7 @@ bool weapon_setup_first_person_emulation(long weapon_index, long animation_name)
         if (unit->unit.player_index != -1) {
             const weapon_first_person_interface_definition *interface_definition =
                 weapon_definition_get_first_person_interface_by_character(
-                    (const weapon_definition *)definition, game_get_player_character_type(unit->unit.player_index));
+                    (const weapon_definition *)definition, player_get_character_type(unit->unit.player_index));
             if (interface_definition && interface_definition->first_person_animations.index != -1) {
                 c_animation_manager manager;
                 if (manager.reset_graph(interface_definition->first_person_animations.index, -1, true)) {
@@ -3272,7 +3272,7 @@ bool weapon_barrel_check_for_reload(long weapon_index, long barrel_index)
             if ((rounds > 0 || ::weapon_has_infinite_ammo(weapon_index)) &&
                 rounds_loaded < magazine_definition->rounds_loaded_maximum) {
                 if (!test_bit(object->control_flags, 5) && object->item.object.parent_object_index != -1)
-                    weapon_submit_reload_action(weapon_index, magazine_index, false);
+                    weapon_owner_submit_reload_action(weapon_index, magazine_index, false);
                 result = true;
             } else {
                 long trigger_index;
@@ -3788,7 +3788,7 @@ void weapon_magazine_set_state(long weapon_index, short magazine_index, short st
         weapon_send_message_to_unit(weapon_index, (e_unit_messages)message);
 }
 
-extern "C" void weapon_interrupt_reload_and_clear_timer(long weapon_index, long unused, bool clear_timer)
+extern "C" void simulation_weapon_prepare_for_interruption(long weapon_index, long unused, bool clear_timer)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     short ticks_per_second = game_time_globals->ticks_per_second;
@@ -3866,8 +3866,8 @@ static __forceinline long weapons_reload_get_weapon(unit_datum *unit, short inve
         result = unit->unit.weapon_object_indices[inventory_index];
     return result;
 }
-// @address 0x35fab0 weapon_submit_reload_action
-extern "C" bool weapon_submit_reload_action(long weapon_index, short magazine_index, bool forced)
+// @address 0x35fab0 weapon_owner_submit_reload_action
+extern "C" bool weapon_owner_submit_reload_action(long weapon_index, short magazine_index, bool forced)
 {
     s_object_header *entries = (s_object_header *)object_header_data->data;
     weapon_datum *weapon = (weapon_datum *)entries[datum_index_to_absolute_index(weapon_index)].datum;
@@ -3899,10 +3899,10 @@ extern "C" bool weapon_submit_reload_action(long weapon_index, short magazine_in
 
 
 
-// match: 0x35fcd8: calling weapon_submit_reload_action directly swaps r24/r25 between the reload result and the weapon index (5 words)
+// match: 0x35fcd8: calling weapon_owner_submit_reload_action directly swaps r24/r25 between the reload result and the weapon index (5 words)
 static __forceinline bool weapons_owner_submit_reload_action(long weapon_index, short magazine_index, bool forced)
 {
-    return weapon_submit_reload_action(weapon_index, magazine_index, forced);
+    return weapon_owner_submit_reload_action(weapon_index, magazine_index, forced);
 }
 // @address 0x35fcd8 ?weapon_magazine_update@@YA_NJJ@Z
 bool weapon_magazine_update(long weapon_index, long magazine_index)
@@ -3949,7 +3949,7 @@ bool weapon_magazine_update(long weapon_index, long magazine_index)
         if (magazine->reload_timer > magazine->state_timer)
             magazine->reload_timer = magazine->state_timer;
         if (magazine->reload_timer == 0)
-            weapon_magazine_update_reload(weapon_index, (short)magazine_index);
+            weapon_magazine_execute_reload(weapon_index, (short)magazine_index);
         if (magazine->state_timer == 0) {
             bool infinite_ammo = ::weapon_has_infinite_ammo(weapon_index);
             long rounds_inventory = weapon_get_rounds_inventory(weapon_index, magazine_index, false);
@@ -4370,9 +4370,9 @@ static __forceinline bool weapons_bcf0_barrel_is_recovering(s_weapon_barrel cons
     bool result = barrel->state_1 == 2 || barrel->state_1 == 3;
     return result;
 }
-// @address 0x361bc8 weapon_barrel_is_ready_to_fire
+// @address 0x361bc8 weapon_barrel_can_fire_this_tick_predicted
 // match: 0x361bc8: without __restrict on shots and the recovery pointers the function grows 16 bytes (extsh barrel_index hoists, GPRs shift)
-extern "C" bool weapon_barrel_is_ready_to_fire(long weapon_index, short barrel_index, long *__restrict shots,
+extern "C" bool weapon_barrel_can_fire_this_tick_predicted(long weapon_index, short barrel_index, long *__restrict shots,
     // match: 0x361bc8: see above; recovery_ticks/recovery_duration are part of the same 16-byte change
     long *__restrict recovery_ticks, long *__restrict recovery_duration, long *firing_ticks, long *firing_duration)
 {
@@ -4739,8 +4739,8 @@ void weapon_barrel_fire(long weapon_index, short barrel_index, bool force)
 }
 
 
-// @address 0x367598 weapon_replace_with_replacement
-extern "C" long weapon_replace_with_replacement(long weapon_index)
+// @address 0x367598 weapon_respond_to_drop
+extern "C" long weapon_respond_to_drop(long weapon_index)
 {
     long result_index = weapon_index;
     unsigned long absolute_index = (unsigned short)weapon_index;

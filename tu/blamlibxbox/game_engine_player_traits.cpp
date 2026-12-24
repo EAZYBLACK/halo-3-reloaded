@@ -611,8 +611,8 @@ static __forceinline float game_engine_player_traits_get_powerup_duration_second
     return seconds;
 }
 }
-// @address 0x278498 ?game_engine_add_powerup_traits@@YAXJPAVc_player_traits@@@Z
-void game_engine_add_powerup_traits(long player_index, c_player_traits *traits)
+// @address 0x278498 ?game_engine_apply_powerup_traits@@YAXJPAVc_player_traits@@@Z
+void game_engine_apply_powerup_traits(long player_index, c_player_traits *traits)
 {
     player_datum *player = game_engine_player_traits_get_player(player_index);
     long latest_powerup_time = 0;
@@ -636,8 +636,8 @@ void game_engine_add_powerup_traits(long player_index, c_player_traits *traits)
     }
 }
 
-// @address 0x278618 game_engine_apply_respawn_player_traits
-extern "C" void game_engine_apply_respawn_player_traits(long player_index, const c_player_traits *traits)
+// @address 0x278618 game_engine_apply_respawn_traits
+extern "C" void game_engine_apply_respawn_traits(long player_index, const c_player_traits *traits)
 {
     player_datum *player = (player_datum *)(tls_player_data()->data + (datum_index_to_absolute_index(player_index)) * sizeof(player_datum));
     if (game_engine_player_traits_get_recently_spawned_grace_period_seconds() <= 0)
@@ -803,8 +803,8 @@ void game_engine_assemble_player_traits(long player_index)
             traits.initialize();
             game_engine_get()->assemble_baseline_traits_for_player(player_index, &traits);
             game_engine_get()->apply_game_engine_traits_for_player(player_index, &traits);
-            game_engine_add_powerup_traits(player_index, &traits);
-            game_engine_apply_respawn_player_traits(player_index, &traits);
+            game_engine_apply_powerup_traits(player_index, &traits);
+            game_engine_apply_respawn_traits(player_index, &traits);
             game_engine_apply_player_traits(player_index, &traits);
         }
     }

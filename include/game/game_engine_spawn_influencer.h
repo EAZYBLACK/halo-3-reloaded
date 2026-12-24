@@ -39,11 +39,11 @@ bool game_engine_build_player_spawn_influencer(struct s_player_spawn_influence c
 bool game_engine_build_equipment_spawn_influencer(long index, struct s_dynamic_spawn_influencer * out);
 void game_engine_spawn_influencers_add_enemy_forbid_influence(long player_index, const player_datum *player, s_dynamic_spawn_influencer_collection *collection);
 void game_engine_spawn_influencers_add_enemy_bias_influence(long player_index, const player_datum *player, s_dynamic_spawn_influencer_collection *collection);
-extern "C" void game_engine_spawn_influencers_add_teammate_influence(long player_index, const player_datum *player,
+extern "C" void game_engine_spawn_influencers_add_ally_bias(long player_index, const player_datum *player,
     s_dynamic_spawn_influencer_collection *collection);
 void game_engine_spawn_influencers_add_dead_teammate_influence(long player_index, const player_datum *player,
     s_dynamic_spawn_influencer_collection *collection);
-extern "C" void game_engine_spawn_influencers_add_enemy_weapon_influence(long player_index, const player_datum *player,
+extern "C" void game_engine_spawn_influencers_add_weapon_influence(long player_index, const player_datum *player,
     s_dynamic_spawn_influencer_collection *collection);
 extern "C" void game_engine_spawn_influencers_add_vehicle_influence(const player_datum *player, s_dynamic_spawn_influencer_collection *collection);
 extern "C" void game_engine_spawn_influence_add_projectile_influence(const player_datum *player, s_dynamic_spawn_influencer_collection *collection);
@@ -55,7 +55,7 @@ void game_engine_spawn_influencers_add_user_placed_influence(long player_index, 
 const s_vehicle_spawn_influence *game_engine_vehicle_spawn_influence_try_and_get(long object_index, real_vector3d *velocity, float *radius);
 const s_projectile_spawn_influence *game_engine_projectile_spawn_influence_try_and_get(long object_index, real_vector3d *velocity);
 const s_equipment_spawn_influence *game_engine_equipment_spawn_influence_try_and_get(long object_index);
-extern "C" bool game_engine_spawn_influencer_is_enemy(long player_index, long other_player_index);
+extern "C" bool game_engine_players_are_enemies(long player_index, long other_player_index);
 bool game_engine_build_weapon_spawn_influencer(long weapon_index, s_dynamic_spawn_influencer *influencer);
 bool game_engine_build_vehicle_spawn_influencer(long object_index, s_dynamic_spawn_influencer *influencer);
 bool game_engine_build_respawn_zone_influencer(long object_index, s_dynamic_spawn_influencer *influencer);

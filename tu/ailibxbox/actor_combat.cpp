@@ -2153,7 +2153,7 @@ fire_decided:
    vector_from_points3d(&gun_position, &actor->burst_target, &fire_vector);
    bool clear = false;
    if (!ai_test_line_of_fire(actor_index, ignore_object_index, &gun_position, &fire_vector, &hit_prop_ref_index) ||
-    (collateral_damage_radius > 0.0f && !ai_test_short_line_of_sight(actor_index, ignore_object_index, &gun_position, &actor->burst_target)))
+    (collateral_damage_radius > 0.0f && !ai_test_line_of_fire_geometry(actor_index, ignore_object_index, &gun_position, &actor->burst_target)))
     clear = true;
    if (!clear)
    {

@@ -116,8 +116,8 @@ void scenario_soft_ceilings_dispose_from_old_map()
 }
 
 // 0x226d10
-// @address 0x2378c0 scenario_soft_ceilings_add_triangle_collision_features
-extern "C" void scenario_soft_ceilings_add_triangle_collision_features(collision_feature_list *list,
+// @address 0x2378c0 scenario_soft_ceiling_triangle_features_get
+extern "C" void scenario_soft_ceiling_triangle_features_get(collision_feature_list *list,
                              long instance_index, s_soft_ceiling_triangle *triangle, const real_point3d *unused_point,
                              float unused, float height, float radius)
 {
@@ -147,8 +147,8 @@ extern "C" void scenario_soft_ceilings_add_triangle_collision_features(collision
   collision_features_from_polygon(3, points, &triangle->plane, height, radius, -1, -1, instance_index, -1, 0, 0, -1, list);
 }
 
-// @address 0x237c80 scenario_soft_ceilings_is_contact_adjacent
-extern "C" bool scenario_soft_ceilings_is_contact_adjacent(const s_soft_ceiling_contacts *contacts, long first_index, long second_index)
+// @address 0x237c80 soft_ceiling_triangles_adjacent
+extern "C" bool soft_ceiling_triangles_adjacent(const s_soft_ceiling_contacts *contacts, long first_index, long second_index)
 {
   const real_point3d *position = &contacts->contact_points[first_index].position;
   const s_soft_ceiling_triangle *triangle = contacts->contact_points[second_index].triangle;
@@ -220,7 +220,7 @@ extern "C" bool scenario_soft_ceilings_compute_collision_normal(const s_soft_cei
     c_static_stack<long, 3> stack;
     for (long i = 0; i < count; i++) {
       if (contact->contact_points[i].distance < closest_height + height_tolerance &&
-          scenario_soft_ceilings_is_contact_adjacent(contact, closest_index, i) &&
+          soft_ceiling_triangles_adjacent(contact, closest_index, i) &&
           contact->contact_points[i].plane_distance < 0.0f) {
         found_penetrating = true;
         break;
@@ -239,7 +239,7 @@ extern "C" bool scenario_soft_ceilings_compute_collision_normal(const s_soft_cei
           long best_index = -1;
           for (long i = 0; i < count; i++) {
             if (contact->contact_points[i].distance < closest_height + height_tolerance &&
-                scenario_soft_ceilings_is_contact_adjacent(contact, closest_index, i))
+                soft_ceiling_triangles_adjacent(contact, closest_index, i))
             {
               const real_vector3d *triangle_normal = &contact->contact_points[i].triangle->plane.normal;
               float distance = dot_product3d(&direction, triangle_normal);
@@ -281,7 +281,7 @@ extern "C" bool scenario_soft_ceilings_compute_collision_normal(const s_soft_cei
           for (long j = 0; j < stack.count(); j++) {
             long index = stack[j];
             if (contact->contact_points[index].distance < closest_height + height_tolerance &&
-                scenario_soft_ceilings_is_contact_adjacent(contact, closest_index, index))
+                soft_ceiling_triangles_adjacent(contact, closest_index, index))
             {
               float distance = dot_product3d(&offset, &contact->contact_points[index].triangle->plane.normal);
               if (distance < nearest_distance) {
@@ -449,8 +449,8 @@ static __forceinline float scenario_soft_ceilings_absolute(float value)
   return value >= 0.0f ? value : -value;
 }
 
-// @address 0x2374c8 scenario_soft_ceilings_push_point_out
-extern "C" bool scenario_soft_ceilings_push_point_out(real_point3d *point, float height, float radius)
+// @address 0x2374c8 scenario_soft_ceilings_pin_camera_position
+extern "C" bool scenario_soft_ceilings_pin_camera_position(real_point3d *point, float height, float radius)
 {
   long best_bsp = -1;
   bool result = false;
@@ -527,8 +527,8 @@ extern "C" bool scenario_soft_ceilings_push_point_out(real_point3d *point, float
   return result;
 }
 
-// @address 0x237a30 scenario_soft_ceilings_add_collision_features
-extern "C" void scenario_soft_ceilings_add_collision_features(
+// @address 0x237a30 scenario_soft_ceilings_get_features
+extern "C" void scenario_soft_ceilings_get_features(
     collision_feature_list *list, const real_point3d *point, float radius, float height, float feature_radius)
 {
   phys_vec4 query_center;
@@ -555,7 +555,7 @@ extern "C" void scenario_soft_ceilings_add_collision_features(
             if (scenario_soft_ceilings_is_point_in_triangle(&design->plane_count, triangle, point, radius, &distance)) {
               s_scenario_soft_ceiling *ceiling = scenario_soft_ceiling_from_name(group->name);
               if (ceiling && (ceiling->flags & 4) == 0)
-                scenario_soft_ceilings_add_triangle_collision_features(list, bsp_index, triangle, point, radius, height, feature_radius);
+                scenario_soft_ceiling_triangle_features_get(list, bsp_index, triangle, point, radius, height, feature_radius);
             }
           }
         }
@@ -688,7 +688,7 @@ extern "C" void scenario_soft_ceilings_query_triangles_in_sphere(s_soft_ceiling_
             if (scenario_soft_ceilings_query_distance_squared(&plane->center, point) >= rr * rr)
               continue;
             real_point3d closest;
-            float clearance = real_compute_point_triangle_distance(point, plane->vertices, &closest);
+            float clearance = point_to_triangle_distance3d(point, plane->vertices, &closest);
             if (clearance >= max_dist)
               continue;
             const real_point3d *closest_point = &closest;
@@ -732,7 +732,7 @@ extern "C" void scenario_soft_ceilings_query_triangles_in_sphere(s_soft_ceiling_
             if ((*hit_mask & (1UL << type)) == 0) {
               float rr = plane->radius + max_d;
               if (scenario_soft_ceilings_query_distance_squared(&plane->center, point) < rr * rr &&
-                  real_compute_point_triangle_distance(point, plane->vertices, 0) < max_d)
+                  point_to_triangle_distance3d(point, plane->vertices, 0) < max_d)
                 *hit_mask |= 1UL << type;
             }
           }

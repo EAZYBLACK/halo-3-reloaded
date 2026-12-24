@@ -135,9 +135,9 @@ short c_gui_campaign_insertion_datasource::update_insertions(long campaign_id, l
 {
     short unlocked_count = 0;
     levels_insertion_datum insertion;
-    if (levels_try_and_get_insertion(map_id, &insertion))
+    if (levels_try_and_get_campaign_insertion(map_id, &insertion))
     {
-        long level_index = (short)levels_get_campaign_map_index(campaign_id, map_id);
+        long level_index = (short)levels_get_campaign_level_index(campaign_id, map_id);
         if (map_id != -1)
         {
             m_insertion_point_unlocked = 0;

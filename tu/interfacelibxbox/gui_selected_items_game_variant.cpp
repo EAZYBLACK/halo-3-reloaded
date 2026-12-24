@@ -114,7 +114,7 @@ namespace custom_presets
         bitstream_construct(&packet, buffer, sizeof(buffer));
         packet.begin_writing(1);
         packet.write_integer("engine", entry.engine, 4);
-        saved_game_files_encode_metadata(&metadata, &packet);
+        saved_game_item_metadata_encode(&metadata, &packet);
         write_rules(packet, entry);
         long size = 0;
         packet.finish_writing(&size);
@@ -488,7 +488,7 @@ bool c_gui_game_variant_subitem_selectable_item_datasource::get_text_value(long 
     {
         const c_gui_game_variant_selected_item *item = &m_entries[element_handle];
         s_gui_selected_items_block metadata;
-        result = saved_game_files_get_metadata_string(item->get_metadata(&metadata), value_name, value);
+        result = ui_saved_game_item_metadata_get_metadata_text(item->get_metadata(&metadata), value_name, value);
     }
     return result;
 }
@@ -693,7 +693,7 @@ bool c_gui_game_variant_selected_item::get_game_variant(c_game_variant *game_var
     case 1:
         if (game_engine_index_to_saved_game_file_type((e_game_engine_type)m_metadata.game_engine_index) != _saved_game_file_type_none) {
             c_content_catalogue *catalogue = &content_catalogues().catalogues[controller];
-            long content_item_index = content_catalogue_find_item_by_file_reference(catalogue, &file);
+            long content_item_index = content_catalogue_content_item_try_and_get_from_file_reference(catalogue, &file);
             if (content_item_index != -1 && ((s_content_item *)catalogue)->make_ready_for_access(content_item_index, true)) {
                 s_blffile_game_variant blf_file;
                 c_synchronized_long success;
@@ -775,7 +775,7 @@ bool c_gui_game_variant_subitem_selectable_item_datasource::initialize(long name
     }
     else
     {
-        saved_game_queue_start_enumeration(&m_queue, 15);
+        autosave_queue_enumerator_start(&m_queue, 15);
     }
     return true;
 }

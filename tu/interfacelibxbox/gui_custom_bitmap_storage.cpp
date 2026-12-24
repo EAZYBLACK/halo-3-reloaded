@@ -257,7 +257,7 @@ extern "C" long gui_custom_bitmap_storage_queue_async_read(e_async_priority prio
 
     s_gui_custom_bitmap_storage_callback_task callback_task;
     memset(&callback_task, 0, sizeof(callback_task));
-    callback_task.callback = (long (*)(long, long))cache_file_bulk_reader_handle_async_read;
+    callback_task.callback = (long (*)(long, long))synchronous_bulk_reader_stream_read_finished;
     memcpy(callback_task.data, &task, sizeof(task));
     callback_task.data_size = sizeof(task);
     return async_task_add_ex(priority, (s_async_task *)&callback_task, _async_category_none, async_simple_callback_task_callback, done, true);

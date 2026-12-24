@@ -341,11 +341,11 @@ __forceinline wchar_t *ustrnzcpy(wchar_t *dest, const wchar_t *source, long size
 }
 }
 
-// @address 0x13f270 chud_get_user_skin_index
-extern "C" long chud_get_user_skin_index(long id)
+// @address 0x13f270 chud_get_active_skin_index
+extern "C" long chud_get_active_skin_index(long id)
 {
     long result = 0;
-    long key = chud_get_user_skin_key(id);
+    long key = chud_get_active_skin_type(id);
     if (key != 0) {
         s_chud_globals_definition *table = chud_globals;
         for (long i = 0; i < table->row_count; ++i) {
@@ -358,14 +358,14 @@ extern "C" long chud_get_user_skin_index(long id)
     return result;
 }
 
-// @address 0x13f2f8 chud_get_user_skin_key
-extern "C" long chud_get_user_skin_key(long id)
+// @address 0x13f2f8 chud_get_active_skin_type
+extern "C" long chud_get_active_skin_type(long id)
 {
     long player_index = player_index_from_user_index_render(id);
     long result = 0;
     if (player_index != -1)
     {
-        switch (game_get_player_character_type(player_index))
+        switch (player_get_character_type(player_index))
         {
         case 0:
         case 2:
@@ -542,7 +542,7 @@ extern "C" long chud_find_slot_containing_point(s_noisemaker_zone *slots, const 
 // @address 0x144dd8 chud_compute_curvature_info
 extern "C" chud_table_entry *chud_compute_curvature_info(long id, long flag_index)
 {
-    chud_table_row *row = &chud_globals->rows[chud_get_user_skin_index(id)];
+    chud_table_row *row = &chud_globals->rows[chud_get_active_skin_index(id)];
     long index = 0;
     for (; index < row->entry_count; ++index) {
         if ((row->entries[index].resolution_flags & (1 << flag_index)) != 0)
@@ -1684,8 +1684,8 @@ static __forceinline float chud_angle_difference(float a, float b)
     return delta;
 }
 
-// @address 0x146e78 chud_compute_limited_direction
-extern "C" void chud_compute_limited_direction(const real_vector3d *desired, const real_vector3d *current,
+// @address 0x146e78 chud_point_tracker_clamp_target_vector_to_cone
+extern "C" void chud_point_tracker_clamp_target_vector_to_cone(const real_vector3d *desired, const real_vector3d *current,
     const real_euler_angles2d *reference, float maximum_angle, real_vector3d *result, float *turn_direction)
 {
     *result = *desired;
@@ -1896,7 +1896,7 @@ extern "C" void chud_draw_cinematic_strips(void)
                         s_chud_cinematic_strip strip;
                         chud_compute_strip_points(strip_index, strip.points);
                         chud_build_strip_geometry(strip.points, &geometry);
-                        chud_draw_cinematic_strip(strip_index, 50, position.x, position.y, &geometry);
+                        cortana_effect_draw_tentacle_geometry(strip_index, 50, position.x, position.y, &geometry);
                     }
                 }
             }
@@ -2083,7 +2083,7 @@ __forceinline void c_chud_persistent_user_data::active_chud_definition_notify_wi
 __forceinline void c_chud_persistent_user_data::update_sounds(long user_index, c_chud_update_user_data *update_data)
 {
     unsigned long sound_flags = update_data->get_sound_flags();
-    chud_table_row *row = &chud_globals->rows[chud_get_user_skin_index(user_index)];
+    chud_table_row *row = &chud_globals->rows[chud_get_active_skin_index(user_index)];
     if (((1UL << ((s_controllers *)g_director_globals)->slots[user_index].perspective) & 3) == 0)
         sound_flags = 0;
     chud_play_sound(user_index, sound_flags, &row->sounds, m_last_sound_handles, &m_sound_flags);
@@ -2616,7 +2616,7 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
         s_chud_globals_definition *table = chud_globals;
         if (table && user_index >= 0 && user_index < 4)
         {
-            chud_table_row *row = &table->rows[chud_get_user_skin_index(user_index)];
+            chud_table_row *row = &table->rows[chud_get_active_skin_index(user_index)];
             chud_play_sound(user_index, 0, &row->sounds, m_last_sound_handles, &m_sound_flags);
         }
         reset();
@@ -2686,7 +2686,7 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
 
     if (update_data->unit_index != -1)
     {
-        chud_table_row *row = &chud_globals->rows[chud_get_user_skin_index(user_index)];
+        chud_table_row *row = &chud_globals->rows[chud_get_active_skin_index(user_index)];
         if (update_data->is_dual_wielding)
             display->backpack_and_equipment_vertical_offset = row->alternate_value;
         else if (update_data->has_no_secondary_weapons())
@@ -2975,8 +2975,8 @@ static __forceinline void chud_metagame_post_debug_medal(long medal_value)
     }
 }
 
-// @address 0x140580 chud_get_metagame_state
-extern "C" bool chud_get_metagame_state(long user_index, chud_metagame_state *state)
+// @address 0x140580 campaign_metagame_get_hud_interface_state
+extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, chud_metagame_state *state)
 {
     long player_index = player_index_from_user_index_render(user_index);
     const s_campaign_metagame_definition *definition = chud_campaign_metagame_definition_get();
@@ -3383,7 +3383,7 @@ extern "C" void chud_post_damage_flash(s_noisemaker_zone *flashes, long user_ind
             s_chud_globals_definition *table = chud_globals;
             if (table)
             {
-                chud_table_row *row = &table->rows[chud_get_user_skin_index(user_index)];
+                chud_table_row *row = &table->rows[chud_get_active_skin_index(user_index)];
                 if (row->damage_flash_effect.index != -1)
                 {
                     real_euler_angles2d angles;
@@ -3641,8 +3641,8 @@ static __forceinline void chud_screen_texture_bounds(real_rectangle2d *bounds, c
     bounds->y1 = wave->j * chud_screen_wave_amplitude + scale->j;
 }
 
-// @address 0x49f9c0 chud_render_cinematic_effect
-extern "C" void chud_render_cinematic_effect(void)
+// @address 0x49f9c0 cortana_effect_render_composite_pass
+extern "C" void cortana_effect_render_composite_pass(void)
 {
     real_point3d position = *global_origin3d;
     real_vector3d up = *global_up3d;
@@ -4101,7 +4101,7 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
         update_data->definitions[i].chud_definition_index = -1;
         update_data->definitions[i].weapon_index = -1;
     }
-    chud_table_row *row = &chud_globals->rows[chud_get_user_skin_index(user_index)];
+    chud_table_row *row = &chud_globals->rows[chud_get_active_skin_index(user_index)];
     update_data->player_index = player_index_from_user_index_render(user_index);
     if (update_data->player_index != -1)
     {
@@ -4229,10 +4229,10 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
             network_status[1] = 0;
             network_status[2] = 0;
             network_status[3] = 0;
-            simulation_world_build_network_status(network_status);
+            network_session_interface_get_game_network_quality(network_status);
         }
     }
-    else if (game_globals->options.game_mode == 1 && chud_get_metagame_state(user_index, &update_data->metagame_state))
+    else if (game_globals->options.game_mode == 1 && campaign_metagame_get_hud_interface_state(user_index, &update_data->metagame_state))
     {
         chud_definition_set(&update_data->definitions[8], row->interface_references[1].index);
     }
@@ -4325,7 +4325,7 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
     SET_BIT(update_data->active_flags[2], 8, voice_state == 3 && voice_talking == 1);
     SET_BIT(update_data->active_flags[2], 9, voice_state == 4 && voice_talking == 0);
     SET_BIT(update_data->active_flags[2], 10, voice_state == 4 && voice_talking == 2);
-    switch ((unsigned long)chud_get_user_skin_key(user_index))
+    switch ((unsigned long)chud_get_active_skin_type(user_index))
     {
     case 0: update_data->active_flags[1] |= 1; break;
     case 1: update_data->active_flags[1] |= 2; break;
@@ -4551,7 +4551,7 @@ void chud_draw_screen(long user_index)
         c_chud_cortana_effect::begin_frame();
         chud_draw_cinematic_strips();
         c_rasterizer::resolve_surface((c_rasterizer::e_surface)17, 0, 0, 0, 0);
-        chud_render_cinematic_effect();
+        cortana_effect_render_composite_pass();
     }
 }
 
@@ -4638,7 +4638,7 @@ extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha
 {
     if (!chud_globals)
         return false;
-    chud_table_row *skin = &chud_globals->rows[chud_get_user_skin_index(user_index)];
+    chud_table_row *skin = &chud_globals->rows[chud_get_active_skin_index(user_index)];
     if (skin->entry_count < 1)
         return false;
 
@@ -4648,7 +4648,7 @@ extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha
     const render_camera *rasterizer_camera = view->get_rasterizer_camera();
 
     g_chud_draw_globals.user_index = user_index;
-    g_chud_draw_globals.skin_index = chud_get_user_skin_index(user_index);
+    g_chud_draw_globals.skin_index = chud_get_active_skin_index(user_index);
     g_chud_draw_globals.resolution = persistent_user_data->resolution;
     g_chud_draw_globals.curvature_info = chud_compute_curvature_info(user_index, g_chud_draw_globals.resolution);
     g_chud_draw_globals.origin = g_chud_draw_globals.curvature_info->origin;
@@ -4905,7 +4905,7 @@ void c_chud_directional_damage::update(long user_index, float dt)
                 real_vector3d desired;
                 negate_vector3d(&damage->direction, &desired);
                 real_vector3d result;
-                chud_compute_limited_direction(
+                chud_point_tracker_clamp_target_vector_to_cone(
                     &desired, &camera->forward, chud_player_control_get_facing_angles(user_index), 0.43633232f, &result, &damage->arrow_behind_us_yaw_sign);
                 real_vector3d side;
                 cross_product3d(&camera->forward, &camera->up, &side);

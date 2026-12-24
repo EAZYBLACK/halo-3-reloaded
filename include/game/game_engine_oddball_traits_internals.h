@@ -85,7 +85,7 @@ struct oddball_unit_slayer_variant
     __forceinline void set_killing_spree_points(signed char value) { if (value >= -10 && value <= 10) killing_spree = value; else killing_spree = 0; }
 };
 
-extern "C" void saved_game_files_encode_metadata(const s_saved_game_item_metadata *metadata, c_bitstream *packet);
+extern "C" void saved_game_item_metadata_encode(const s_saved_game_item_metadata *metadata, c_bitstream *packet);
 extern "C" void game_engine_base_variant_set(oddball_unit_slayer_variant *variant, const oddball_unit_slayer_definition *definition, long engine_index);
 extern "C" void game_engine_slayer_variant_set_from_definition(oddball_unit_slayer_variant *variant, const oddball_unit_slayer_definition *definition);
 

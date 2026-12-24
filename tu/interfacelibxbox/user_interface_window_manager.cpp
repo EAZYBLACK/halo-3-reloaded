@@ -559,8 +559,8 @@ static __forceinline e_controller_index window_manager_controller_next(e_control
     return next;
 }
 
-// @address 0x1a1080 window_manager_render_fade_overlay
-extern "C" void window_manager_render_fade_overlay(c_window_manager *window_manager)
+// @address 0x1a1080 window_manager_render_fade
+extern "C" void window_manager_render_fade(c_window_manager *window_manager)
 {
     float fade = window_manager->m_fade;
     if (fade > 0.0f) {
@@ -590,8 +590,8 @@ extern "C" void window_manager_render_fade_overlay(c_window_manager *window_mana
     }
 }
 
-// @address 0x222310 window_manager_is_profile_screen_present
-extern "C" unsigned char window_manager_is_profile_screen_present(void)
+// @address 0x222310 spartan_program_handler_is_rank_or_milestone_dialog_showing
+extern "C" unsigned char spartan_program_handler_is_rank_or_milestone_dialog_showing(void)
 {
     c_gui_screen_widget *rank_dialog = g_window_manager.get_screen_by_name(_console_window, _string_id_spartan_rank_dialog);
     c_gui_screen_widget *milestone_dialog = g_window_manager.get_screen_by_name(_console_window, _string_id_spartan_milestone_dialog);
@@ -721,8 +721,8 @@ static __forceinline int window_manager_read_count(volatile long *count)
     __lwsync();
     return result;
 }
-// @address 0x496748 window_manager_is_controller_ui_active
-extern "C" bool window_manager_is_controller_ui_active(c_window_manager *window_manager, e_controller_index controller_index)
+// @address 0x496748 window_manager_non_dead_cam_ui_active_for_game_player_controller
+extern "C" bool window_manager_non_dead_cam_ui_active_for_game_player_controller(c_window_manager *window_manager, e_controller_index controller_index)
 {
     bool found = false;
     c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
@@ -754,8 +754,8 @@ static __forceinline bool window_manager_bink_playback_active()
     return bink_globals.active && bink_globals.enabled;
 }
 static const float k_window_manager_sound_class_fade_time = 0.0f;
-// @address 0x9cc70 window_manager_update_sound_fade
-extern "C" void window_manager_update_sound_fade(c_window_manager *state, unsigned long time)
+// @address 0x9cc70 window_manager_update_fade
+extern "C" void window_manager_update_fade(c_window_manager *state, unsigned long time)
 {
     float gain = 0.0f;
     if (time)
@@ -1145,7 +1145,7 @@ extern "C" void window_manager_render(
         }
     }
     if (window_index == 4)
-        window_manager_render_fade_overlay(window_manager);
+        window_manager_render_fade(window_manager);
 }
 
 // @address 0x499d18 ?get_render_data_size@c_gui_screen_widget@@MAA?AW4e_render_data_size@@XZ
@@ -2265,7 +2265,7 @@ void c_window_manager::update(unsigned long current_milliseconds)
                 }
             }
         } while (screen_disposed);
-        window_manager_update_sound_fade(fade_state, current_milliseconds);
+        window_manager_update_fade(fade_state, current_milliseconds);
     }
     if (fade_state->m_fade_out_and_quit_campaign)
     {

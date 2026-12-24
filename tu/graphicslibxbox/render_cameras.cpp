@@ -408,7 +408,7 @@ extern "C" void render_camera_build_view_parameters(
     if (aspect_override == 0.0f)
     {
         float target_aspect = 0.0f;
-        target_aspect = rasterizer_main_get_video_aspect_ratio();
+        target_aspect = rasterizer_get_aspect_ratio();
         rectangle2d display;
         c_rasterizer::get_display_pixel_bounds(&display);
         float display_aspect = (float)(display.x1 - display.x0) / (float)(display.y1 - display.y0);
@@ -541,7 +541,7 @@ extern "C" long first_person_weapon_build_models(long user_index, long object_in
                         -1, weapon->node_matrices, weapon->weapon_node_remapping, weapon_model);
                 }
                 if (slot == 0 && unit_model && weapon_model)
-                    first_person_weapon_apply_weapon_ik(user_index, unit_model, weapon_model);
+                    process_first_person_weapon_ik(user_index, unit_model, weapon_model);
             }
         }
     }

@@ -25,7 +25,7 @@
 #include "physics/collision_test_vector.h"
 #include "scenario/scenario_tag.h"
 // @address 0x2d0ad0 ?hs_object_iterate_names_containing@@YAXPBDP6AXF@Z@Z
-// @address 0x2d0b50 hs_object_teleport_to_position
+// @address 0x2d0b50 hs_object_orient
 // @address 0x2d0e58 ?hs_objects_predict@@YAXJ_N@Z
 // @address 0x2cfb18 ?hs_teleport_players_not_in_trigger_volume@@YAXFF@Z
 // @address 0x2d0050 ?hs_objects_distance_to_object@@YAMJJ@Z
@@ -37,7 +37,7 @@
 // @address 0x2d17c8 ?hs_damage_object@@YAXJJM@Z
 // @address 0x2d1938 ?hs_damage_players@@YAXJ@Z
 // @address 0x2d05e8 ?hs_object_destroy_by_name@@YAXF@Z
-// @address 0x2d07a8 hs_objects_delete_by_name_in_table
+// @address 0x2d07a8 hs_object_destroy_folder_internal
 #include <ppcintrinsics.h>
 #include <math.h>
 #include "game/players.h"
@@ -339,7 +339,7 @@ void hs_object_iterate_names_containing(const char *substring,void (*callback)(s
   }
 }
 
-// @address 0x2d0b50 hs_object_teleport_to_position
+// @address 0x2d0b50 hs_object_orient
 
 static __forceinline bool hs_library_external_object_test_flag(const unit_datum *object, long bit)
 {
@@ -356,7 +356,7 @@ static __forceinline real_vector3d *hs_library_external_transform_vector(const r
     result->k = x * matrix->forward.k + y * matrix->left.k + z * matrix->up.k;
     return result;
 }
-extern "C" void hs_object_teleport_to_position(
+extern "C" void hs_object_orient(
     long object_index, const real_point3d *position, const real_vector3d *forward, const real_vector3d *up, bool update_player, bool)
 {
     if (object_index != -1)
@@ -423,7 +423,7 @@ extern "C" void hs_object_teleport(long object_index, short flag_index)
     real_vector3d up;
     vector3d_from_euler_angles2d(&forward, &flag->facing);
     generate_up_vector3d(&forward, &up);
-    hs_object_teleport_to_position(object_index, &flag->position, &forward, &up, true, true);
+    hs_object_orient(object_index, &flag->position, &forward, &up, true, true);
 }
 
 void hs_objects_predict(long object_list_index,bool low_priority)
@@ -552,8 +552,8 @@ static __forceinline long hs_library_external_object_get_root_parent(long object
     return root;
 }
 
-// @address 0x2d03d0 hs_objects_create_by_name_in_table
-extern "C" void hs_objects_create_by_name_in_table(int id, s_tag_block *table, s_tag_block *palette, long stride)
+// @address 0x2d03d0 hs_object_create_folder_internal
+extern "C" void hs_object_create_folder_internal(int id, s_tag_block *table, s_tag_block *palette, long stride)
 {
     for (short i = 0; i < table->count; i++) {
         s_scenario_object *entry = (s_scenario_object *)((char *)table->address + i * stride);
@@ -568,29 +568,29 @@ extern "C" void hs_objects_create_by_name_in_table(int id, s_tag_block *table, s
     }
 }
 
-// @address 0x2d04a8 hs_objects_create_by_name
-extern "C" void hs_objects_create_by_name(int id)
+// @address 0x2d04a8 hs_object_create_folder
+extern "C" void hs_object_create_folder(int id)
 {
     if (id != -1) {
         scenario *scenario_data = global_scenario;
-        hs_objects_create_by_name_in_table(id, &scenario_data->crates, &scenario_data->crate_palette, 0xb0);
-        hs_objects_create_by_name_in_table(id, &scenario_data->scenery, &scenario_data->scenery_palette, 0xb4);
-        hs_objects_create_by_name_in_table(id, &scenario_data->bipeds, &scenario_data->biped_palette, 0x74);
-        hs_objects_create_by_name_in_table(id, &scenario_data->vehicles, &scenario_data->vehicle_palette, 0xa8);
-        hs_objects_create_by_name_in_table(id, &scenario_data->equipment, &scenario_data->equipment_palette, 0x8c);
-        hs_objects_create_by_name_in_table(id, &scenario_data->weapons, &scenario_data->weapon_palette, 0xa8);
-        hs_objects_create_by_name_in_table(id, &scenario_data->machines, &scenario_data->machine_palette, 0x70);
-        hs_objects_create_by_name_in_table(id, &scenario_data->terminals, &scenario_data->terminal_palette, 0x60);
-        hs_objects_create_by_name_in_table(id, &scenario_data->controls, &scenario_data->control_palette, 100);
-        hs_objects_create_by_name_in_table(id, &scenario_data->sound_scenery, &scenario_data->sound_scenery_palette, 0x70);
-        hs_objects_create_by_name_in_table(id, &scenario_data->giants, &scenario_data->giant_palette, 0x84);
-        hs_objects_create_by_name_in_table(id, &scenario_data->effect_scenery, &scenario_data->effect_scenery_palette, 0x54);
-        hs_objects_create_by_name_in_table(id, &scenario_data->light_volumes, &scenario_data->light_volume_palette, 0x8c);
+        hs_object_create_folder_internal(id, &scenario_data->crates, &scenario_data->crate_palette, 0xb0);
+        hs_object_create_folder_internal(id, &scenario_data->scenery, &scenario_data->scenery_palette, 0xb4);
+        hs_object_create_folder_internal(id, &scenario_data->bipeds, &scenario_data->biped_palette, 0x74);
+        hs_object_create_folder_internal(id, &scenario_data->vehicles, &scenario_data->vehicle_palette, 0xa8);
+        hs_object_create_folder_internal(id, &scenario_data->equipment, &scenario_data->equipment_palette, 0x8c);
+        hs_object_create_folder_internal(id, &scenario_data->weapons, &scenario_data->weapon_palette, 0xa8);
+        hs_object_create_folder_internal(id, &scenario_data->machines, &scenario_data->machine_palette, 0x70);
+        hs_object_create_folder_internal(id, &scenario_data->terminals, &scenario_data->terminal_palette, 0x60);
+        hs_object_create_folder_internal(id, &scenario_data->controls, &scenario_data->control_palette, 100);
+        hs_object_create_folder_internal(id, &scenario_data->sound_scenery, &scenario_data->sound_scenery_palette, 0x70);
+        hs_object_create_folder_internal(id, &scenario_data->giants, &scenario_data->giant_palette, 0x84);
+        hs_object_create_folder_internal(id, &scenario_data->effect_scenery, &scenario_data->effect_scenery_palette, 0x54);
+        hs_object_create_folder_internal(id, &scenario_data->light_volumes, &scenario_data->light_volume_palette, 0x8c);
     }
 }
 
 // 0x2bae68
-extern "C" void hs_objects_delete_by_name_in_table(int id, s_tag_block *table, void *unused, long stride)
+extern "C" void hs_object_destroy_folder_internal(int id, s_tag_block *table, void *unused, long stride)
 {
     if (table->count <= 0)
         return;
@@ -746,33 +746,33 @@ bool hs_objects_can_see_flag(long object_list_index, short flag_index, float ang
     return result;
 }
 
-// @address 0x2d0990 hs_objects_delete_by_name
+// @address 0x2d0990 hs_object_destroy_folder
 // 0x2bb050
-extern "C" void hs_objects_delete_by_name(int id)
+extern "C" void hs_object_destroy_folder(int id)
 {
     if (id != -1) {
         scenario *scenario_data = global_scenario;
-        hs_objects_delete_by_name_in_table(
+        hs_object_destroy_folder_internal(
             id, &scenario_data->crates, &scenario_data->crate_palette, 0xb0);
-        hs_objects_delete_by_name_in_table(id, &scenario_data->scenery, &scenario_data->scenery_palette, 0xb4);
-        hs_objects_delete_by_name_in_table(id, &scenario_data->bipeds, &scenario_data->biped_palette, 0x74);
-        hs_objects_delete_by_name_in_table(id, &scenario_data->vehicles, &scenario_data->vehicle_palette, 0xa8);
-        hs_objects_delete_by_name_in_table(
+        hs_object_destroy_folder_internal(id, &scenario_data->scenery, &scenario_data->scenery_palette, 0xb4);
+        hs_object_destroy_folder_internal(id, &scenario_data->bipeds, &scenario_data->biped_palette, 0x74);
+        hs_object_destroy_folder_internal(id, &scenario_data->vehicles, &scenario_data->vehicle_palette, 0xa8);
+        hs_object_destroy_folder_internal(
             id, &scenario_data->equipment, &scenario_data->equipment_palette, 0x8c);
-        hs_objects_delete_by_name_in_table(
+        hs_object_destroy_folder_internal(
             id, &scenario_data->weapons, &scenario_data->weapon_palette, 0xa8);
-        hs_objects_delete_by_name_in_table(
+        hs_object_destroy_folder_internal(
             id, &scenario_data->machines, &scenario_data->machine_palette, 0x70);
-        hs_objects_delete_by_name_in_table(
+        hs_object_destroy_folder_internal(
             id, &scenario_data->terminals, &scenario_data->terminal_palette, 0x60);
-        hs_objects_delete_by_name_in_table(id, &scenario_data->controls, &scenario_data->control_palette, 100);
-        hs_objects_delete_by_name_in_table(
+        hs_object_destroy_folder_internal(id, &scenario_data->controls, &scenario_data->control_palette, 100);
+        hs_object_destroy_folder_internal(
             id, &scenario_data->sound_scenery, &scenario_data->sound_scenery_palette, 0x70);
-        hs_objects_delete_by_name_in_table(
+        hs_object_destroy_folder_internal(
             id, &scenario_data->giants, &scenario_data->giant_palette, 0x84);
-        hs_objects_delete_by_name_in_table(
+        hs_object_destroy_folder_internal(
             id, &scenario_data->effect_scenery, &scenario_data->effect_scenery_palette, 0x54);
-        hs_objects_delete_by_name_in_table(
+        hs_object_destroy_folder_internal(
             id, &scenario_data->light_volumes, &scenario_data->light_volume_palette, 0x8c);
     }
 }

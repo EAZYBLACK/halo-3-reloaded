@@ -579,7 +579,7 @@ static __forceinline void simulation_queue_sandbox_event_execute(const game_engi
                 }
             }
             if (action->type == 7)
-                game_engine_sandbox_end_round_with_value(player_index, action->selected_gametype);
+                game_engine_sandbox_change_gametype(player_index, action->selected_gametype);
         }
     }
     if (action->type == 4)

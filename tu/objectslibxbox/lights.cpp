@@ -219,7 +219,7 @@ void light_reconnect_to_map(long light_index)
     if ((light->flags & 2) && !(light->flags & 8)) {
         if (light->flags & 4)
             light_find_valid_point(&light->position, &light->target_position, &light->offset_origin, &light->offset_origin_distance);
-        if (!light_update_position_from_attachment(light)) {
+        if (!light_adjust_position_from_attachment(light)) {
             light_set_active_bit(light_index, false);
             return;
         }
@@ -550,8 +550,8 @@ void lights_delete_cinematic_object_lighting(long object_index)
 }
 
 
-// @address 0x316c38 lights_compute_direction_from_angles
-void lights_compute_direction_from_angles(const real_euler_angles2d *angles, const real_matrix4x3 *matrix, real_vector3d *result, real_vector3d *up)
+// @address 0x316c38 cinematic_light_direction_get_direction
+void cinematic_light_direction_get_direction(const real_euler_angles2d *angles, const real_matrix4x3 *matrix, real_vector3d *result, real_vector3d *up)
 {
     float yaw = angles->yaw * 0.017453292f;
     float pitch = angles->pitch * 0.017453292f;
@@ -591,7 +591,7 @@ void lights_update_cinematic_sh_lighting(s_light_sh_data *light, long definition
         s_light_sh_element *element = &definition->sh_lights[index];
         real_vector3d forward;
         real_vector3d up;
-        lights_compute_direction_from_angles(&element->angles, matrix, &forward, &up);
+        cinematic_light_direction_get_direction(&element->angles, matrix, &forward, &up);
         float power = lights_negate_and_power(&forward, element);
         power = PIN(power, 0.0f, 1024.0f);
         sh_eval_cone_light(3, &forward, element->angle * 3.1415927f, element->coeff_a *power, element->coeff_b *power,
@@ -1383,7 +1383,7 @@ long light_new_from_attachment(const s_lights_attachment_definition *definition,
             forward = marker.matrix.rotation.forward;
             up = marker.matrix.rotation.up;
         } else {
-            lights_compute_direction_from_angles(&definition->angles, matrix, &forward, &up);
+            cinematic_light_direction_get_direction(&definition->angles, matrix, &forward, &up);
             point_from_line3d(origin, &forward, -definition->offset, &position);
         }
         real_vector3d_build_axes_from_vectors(&forward, &up, &forward, &left, &up);
@@ -1410,8 +1410,8 @@ static __forceinline float lights_attachment_endpoint_xy(const real_point3d *poi
     return point->z;
 }
 
-// @address 0x34a880 light_update_position_from_attachment
-bool light_update_position_from_attachment(light_datum *light)
+// @address 0x34a880 light_adjust_position_from_attachment
+bool light_adjust_position_from_attachment(light_datum *light)
 {
     bool result = true;
     if (light->attachment_index != -1) {

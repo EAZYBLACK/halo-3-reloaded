@@ -92,8 +92,8 @@ float game_difficulty_get_team_value(short value_type, enum e_game_team team)
   return game_difficulty_get_value_by_difficulty(value_type, difficulty);
 }
 
-// @address 0x129d68 game_get_player_character_type
-extern "C" int game_get_player_character_type(long player_index)
+// @address 0x129d68 player_get_character_type
+extern "C" int player_get_character_type(long player_index)
 {
     game_globals_storage *globals = (game_globals_storage *)tls_game_globals();
     player_datum *player = &((player_datum *)tls_player_data()->data)[datum_index_to_absolute_index(player_index)];

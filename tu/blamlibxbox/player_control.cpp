@@ -348,8 +348,8 @@ extern "C" bool player_control_can_use_debug_controls(void)
 
 struct s_input_abstraction_globals;
 
-// @address 0x225af0 player_control_update_debug_toggles
-extern "C" void player_control_update_debug_toggles(void)
+// @address 0x225af0 player_control_update_machinima
+extern "C" void player_control_update_machinima(void)
 {
     int mapped_user_index;
     s_game_input_state *user_button_state;
@@ -426,8 +426,8 @@ extern "C" void player_control_update_debug_toggles(void)
 }
 
 
-// @address 0x225d18 player_control_is_old_controls_active
-extern "C" bool player_control_is_old_controls_active(void)
+// @address 0x225d18 player_control_get_machinima_camera_use_old_controls
+extern "C" bool player_control_get_machinima_camera_use_old_controls(void)
 {
     return player_control_can_use_debug_controls() && player_control_globals->machinima_camera_enabled &&
         player_control_globals->machinima_camera_old_controls;
@@ -689,14 +689,14 @@ static __forceinline float player_control_clamp_angle(float angle)
 {
     return MIN(MAX(angle, k_real_epsilon), 5000.0f);
 }
-// @address 0x2274c8 player_control_set_look_point
-extern "C" void player_control_set_look_point(long player_index, long point_reference, float angle)
+// @address 0x2274c8 player_control_lock_gaze
+extern "C" void player_control_lock_gaze(long player_index, long point_reference, float angle)
 {
     s_player_control_user_state *user = &player_control_globals->users[player_index];
     real_point3d position;
     real_vector3d forward;
     real_vector3d up;
-    if (point_reference != -1 && point_try_and_get_frame(point_reference, &position, &forward, &up)) {
+    if (point_reference != -1 && point_ref_get_position_and_orientation(point_reference, &position, &forward, &up)) {
         angle = player_control_clamp_angle(angle);
         user->angle = angle * k_radians_per_degree;
         user->active = 1;
@@ -821,8 +821,8 @@ extern "C" bool player_control_is_ui_blocking_input(e_controller_index controlle
 // 0x214700: true when anything (director, scoreboard, ui, player control globals, cinematics) blocks this user's input
 
 struct s_game_input_state;
-// @address 0x2250c0 player_control_is_input_inhibited
-extern "C" unsigned char player_control_is_input_inhibited(
+// @address 0x2250c0 player_control_compute_input_inhibition
+extern "C" unsigned char player_control_compute_input_inhibition(
     long user_index, e_controller_index controller_index, s_game_input_state *input_states, s_player_control_input *input)
 {
     unsigned char inhibited = tls_director_globals()->directors[user_index].get_director()->inhibits_input();
@@ -1382,7 +1382,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
         input->vehicle_pitch = 0.0f;
     }
 
-    unsigned char crouch_input_suppressed = player_control_is_input_inhibited(input_user_index, controller_index, 0, NULL);
+    unsigned char crouch_input_suppressed = player_control_compute_input_inhibition(input_user_index, controller_index, 0, NULL);
     bool airborne = player_control_unit_is_airborne(state->unit_index);
     bool weapon_prevents_crouching = false;
     if (state->unit_index != -1)
@@ -1699,7 +1699,7 @@ void player_control_update(float world_seconds_elapsed, float game_seconds_elaps
     }
     player_control_simulation_process_input(user_mask, actions, player_control_globals->action_test_flags);
     player_control_main_time_mark_input_collection_time();
-    player_control_update_debug_toggles();
+    player_control_update_machinima();
 }
 
 // @address 0x78151c k_player_control_full_turn
@@ -2066,7 +2066,7 @@ extern "C" void player_control_update_player(
 
     player_control_get_controller_input(
         input_user_index, (e_controller_index)controller_index, world_seconds_elapsed, game_seconds_elapsed, &input_states, &input);
-    if (player_control_is_input_inhibited(input_user_index, (e_controller_index)controller_index, input_states, &input))
+    if (player_control_compute_input_inhibition(input_user_index, (e_controller_index)controller_index, input_states, &input))
     {
         unsigned short button_flags = input.button_flags & 0x3000;
         bool primary_action = PLAYER_CONTROL_TEST_BIT(input.action_flags, 0);

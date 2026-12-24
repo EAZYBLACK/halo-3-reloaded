@@ -150,8 +150,8 @@ e_simulation_entity_type c_territories_engine::get_simulation_entity_type() cons
     return _simulation_entity_type_territories_engine_globals;
 }
 
-// @address 0x1c3400 ?leader_event_enabled@c_territories_engine@@UBA_NXZ
-bool c_territories_engine::leader_event_enabled() const
+// @address 0x1c3400 ?enable_lead_change_messages@c_territories_engine@@UBA_NXZ
+bool c_territories_engine::enable_lead_change_messages() const
 {
     return false;
 }

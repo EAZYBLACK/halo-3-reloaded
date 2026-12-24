@@ -11,7 +11,7 @@
 // start/update/end callback takes both.
 
 // Atom types, indexing g_atom_definitions. Names from March 2007 (g_atom_names, the _ai_atom_vehicle assert); the
-// shipped table has two atoms March lacks, at 6 (started by approach_object_start) and 8 (updated by actor_is_using_equipment).
+// shipped table has two atoms March lacks, at 6 (started by move_towards_start) and 8 (updated by actor_is_using_equipment).
 enum e_ai_atom
 {
     _ai_atom_pause,
@@ -129,7 +129,7 @@ long cs_index_from_thread(long actor_index, long thread_index, bool create);
 bool cs_cast(long thread_index, long ai_index, bool mandatory, short priority, long *role_names, short role_count);
 void cs_apply_persistent_state(long actor_index);
 extern "C" void cs_remove_command_script(long owner_index, long member_index);
-extern "C" bool point_try_and_get_frame(long point_reference, real_point3d *position, real_vector3d *forward, real_vector3d *up);
+extern "C" bool point_ref_get_position_and_orientation(long point_reference, real_point3d *position, real_vector3d *forward, real_vector3d *up);
 
 // Data defined in tu/ailibxbox/cl_engine.cpp that other units use.
 

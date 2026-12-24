@@ -8,7 +8,7 @@
 struct action_request;
 
 bool unit_action_open_submit(long object_index, struct action_request const * source);
-extern "C" bool unit_action_start_melee_strike(long unit_index, long melee_type, long target_object_index, unsigned char target_is_forced, long weapon_slot);
+extern "C" bool unit_action_melee_player_next_animation(long unit_index, long melee_type, long target_object_index, unsigned char target_is_forced, long weapon_slot);
 void deploy_turret(long unit_index);
 void leap_anticipation_finished(long unit_index, e_action action);
 

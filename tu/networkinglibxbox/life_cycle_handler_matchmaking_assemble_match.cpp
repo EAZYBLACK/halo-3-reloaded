@@ -412,7 +412,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update()
         }
         else
         {
-            life_cycle_update_session_qos_address((c_life_cycle_state_handler *)this, &m_address_state);
+            life_cycle_state_handler_update_group_qos_listener_data((c_life_cycle_state_handler *)this, &m_address_state);
             update_progress();
             if (m_flag_bits.test(5))
             {

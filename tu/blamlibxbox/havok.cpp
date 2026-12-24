@@ -1315,7 +1315,7 @@ void havok_object_new(long object_index)
                 havok_make_space_for_connected_rigid_bodies(havok_object_ultimate_parent(object_index));
             object->havok_component_index = havok_component_new(object_index);
             havok_component_construct(object->havok_component_index);
-            havok_object_update_component_state(object_index, object->m_physics_flags.test(_object_physics_connected_bit));
+            havok_component_construct_postprocess(object_index, object->m_physics_flags.test(_object_physics_connected_bit));
         }
         havok_simulation_island_cleanup_resources();
         havok_memory_garbage_collect_locked();
@@ -1362,7 +1362,7 @@ void havok_object_rebuild(long object_index, long unknown)
         component->clear_rigid_bodies();
         component->m_flags = unknown;
         havok_component_construct(object->havok_component_index);
-        havok_object_update_component_state(object_index, was_set);
+        havok_component_construct_postprocess(object_index, was_set);
     }
     s_object_header *header = object_header_get(object_index);
     unsigned long object_flags = header->datum->physics_flags;
@@ -1376,8 +1376,8 @@ void havok_object_rebuild(long object_index, long unknown)
     }
 }
 
-// @address 0x1cb6d8 havok_object_update_component_state
-extern "C" void havok_object_update_component_state(long object_index, bool was_set)
+// @address 0x1cb6d8 havok_component_construct_postprocess
+extern "C" void havok_component_construct_postprocess(long object_index, bool was_set)
 {
     object_datum *object = object_get(object_index);
     c_havok_component *component = datum_get<c_havok_component>(g_havok_component_data, object->havok_component_index);
@@ -1662,8 +1662,8 @@ void havok_notify_object_changed_region_permutation(long object_index, long unus
     object_datum *object = object_get(object_index);
     if ((unsigned char)((object->physics_flags >> 17) & 1) && object->havok_component_index != -1) {
         long buffer[6];
-        long count = havok_get_object_bounds_and_group(object_index, buffer);
-        havok_update_bodies_in_bounds(count, buffer);
+        long count = havok_object_activation_region_calculate(object_index, buffer);
+        havok_activate_region(count, buffer);
     }
     if (object->havok_component_index == -1)
         return;
@@ -1730,8 +1730,8 @@ static __forceinline void havok_world_split_simulation_islands()
 
 // every rigid body goes back into the world in batches (the static bodies, proxies and object bodies), the simulation
 // islands are split again, and the objects' constraints are added back
-// @address 0x1cbfa8 havok_world_rebuild_all_entities
-extern "C" void havok_world_rebuild_all_entities()
+// @address 0x1cbfa8 havok_batch_add_entities
+extern "C" void havok_batch_add_entities()
 {
     phys_entity *activated_entities[512];
     phys_entity *deactivated_entities[512];
@@ -2067,7 +2067,7 @@ void havok_initialize_for_new_structure_bsp(unsigned long /*structure_bsp_mask*/
     if (!g_havok_constants.batch_add_entities_disabled)
     {
         g_havok_monitor_globals.broadphase_attachment_disabled = g_havok_constants.batch_add_entities_disabled;
-        havok_world_rebuild_all_entities();
+        havok_batch_add_entities();
     }
     if (g_impacts_globals->disconnected_from_physics)
         impacts_reconnect_to_physics();
@@ -2080,7 +2080,7 @@ void havok_post_process_simulating_entities(void)
     c_havok_entity_iterator iterator(g_havok_world);
     iterator.begin();
     while (iterator.next())
-        impacts_post_process_havok_entity(iterator.get_entity());
+        havok_entity_post_update(iterator.get_entity());
     iterator.end();
     while (true)
     {
@@ -2094,7 +2094,7 @@ void havok_post_process_simulating_entities(void)
         ((phys_world_object *)entity)->object_remove_ref();
         if ((bool)entity->is_body_active())
             continue;
-        impacts_post_process_havok_entity(entity);
+        havok_entity_post_update(entity);
     }
     c_entity_listener::get_global_entity_listener()->clear_deactivated_entity_queue();
 }

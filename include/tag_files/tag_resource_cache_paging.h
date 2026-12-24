@@ -55,12 +55,12 @@ extern "C" void tag_resource_paging_controller_reset(c_tag_resource_cache_contro
 extern "C" unsigned char tag_resource_cache_is_loaded(c_tag_resource_page_table *page_table);
 extern "C" void tag_resource_page_table_dispose_minimum_size(c_tag_resource_page_table *table, unsigned int minimum_size);
 extern "C" void tag_resource_page_table_compact_pages(c_tag_resource_page_table *table);
-extern "C" void tag_resource_page_table_compute_resize_sizes(c_tag_resource_page_table *table,
+extern "C" void tag_resource_page_table_get_necessary_resource_space(c_tag_resource_page_table *table,
     unsigned long *out_necessary_size,
     unsigned long *out_reading_size);
-extern "C" void tag_resource_page_table_update_required_pages(c_tag_resource_page_table *table, c_tag_resource_paging_page_filter *filter);
+extern "C" void tag_resource_page_table_mark_prefetch_pages(c_tag_resource_page_table *table, c_tag_resource_paging_page_filter *filter);
 extern "C" void tag_resource_page_table_dispose_reserved_pages(c_tag_resource_page_table *table);
-extern "C" void tag_resource_page_table_update_next_page(c_tag_resource_page_table *table, c_tag_resource_controller_page_table_io_listener *listener);
+extern "C" void tag_resource_page_table_try_to_load_more_pending_pages(c_tag_resource_page_table *table, c_tag_resource_controller_page_table_io_listener *listener);
 
 class c_tag_resource_page_datum;
 struct s_tag_resource_page_hash_pair;

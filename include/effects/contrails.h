@@ -19,9 +19,9 @@ struct real_matrix4x3;
 extern "C" void contrails_initialize();
 struct s_game_non_bsp_zone_set;
 class c_scenario_resource_registry;
-extern "C" void contrail_systems_dispose_unused(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
+extern "C" void contrail_system_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
     c_scenario_resource_registry *pending_zone_registry);
-extern "C" void contrail_location_update_matrix(c_contrail_location *location, float delta_time, const real_matrix4x3 *matrix);
+extern "C" void contrail_location_move_to(c_contrail_location *location, float delta_time, const real_matrix4x3 *matrix);
 extern "C" void contrail_location_pulse(c_contrail_location *location, float delta_time, bool force, c_contrail_states *states);
 extern "C" void light_volume_systems_frame_advance_all(float delta_time);
 

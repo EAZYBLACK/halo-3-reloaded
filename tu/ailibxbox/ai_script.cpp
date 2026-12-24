@@ -526,8 +526,8 @@ static __forceinline bool ai_script_object_mark(long object_index)
     return previous_mark != mark;
 }
 
-// @address 0x51ff40 ai_vehicle_count
-extern "C" short ai_vehicle_count(long ai_index)
+// @address 0x51ff40 ai_scripting_vehicle_count
+extern "C" short ai_scripting_vehicle_count(long ai_index)
 {
     short count = 0;
     if (ai_index != NONE) {
@@ -1022,8 +1022,8 @@ void ai_scripting_erase(long ai_index)
 
 // @rdata 0x820228ac
 static const float k_ai_script_swarm_minimum_delay = 10.0f;
-// @address 0x521210 ai_scripting_set_objective
-extern "C" void ai_scripting_set_objective(int ai_index, int objective_index)
+// @address 0x521210 ai_scripting_flood_disperse
+extern "C" void ai_scripting_flood_disperse(int ai_index, int objective_index)
 {
     float rounding = 0.5f;
     float minimum_delay = k_ai_script_swarm_minimum_delay;
@@ -1050,7 +1050,7 @@ extern "C" void ai_scripting_set_objective(int ai_index, int objective_index)
             }
             actor_morph_impl(iterator.actor_index, _pureform_stalker, false, true);
         } else if (type == 9) {
-            actor_type_flood_handle_eject_parasite(iterator.actor_index);
+            actor_flood_eject_parasite(iterator.actor_index);
             actor_kill(iterator.actor_index, false, true);
         } else if (type == 11) {
             object_destroy_internal(view->unit_index, -1, -1, 0, 0);

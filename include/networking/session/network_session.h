@@ -355,7 +355,7 @@ private:
         const s_transport_secure_identifier *session_id, const s_transport_secure_key *key, const s_transport_secure_address *address,
         bool unknown, unsigned __int64 nonce,
         s_network_session_join_request *join_request, const s_online_context *online_context, long managed_session_flags);
-    friend void network_session_refuse_pending_player(c_network_session *session, long reason);
+    friend void network_session_finalize_single_player_add(c_network_session *session, long reason);
     friend void network_session_check_to_send_membership_update(c_network_session *session);
     void update_membership();
     void process_pending_joins();

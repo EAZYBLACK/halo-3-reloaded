@@ -9,7 +9,7 @@
 
 class c_contrail;
 
-extern "C" void contrail_create_profiles(c_contrail *contrail, unsigned long queue_context, c_contrail_states *states, bool temporary,
+extern "C" void contrail_extend(c_contrail *contrail, unsigned long queue_context, c_contrail_states *states, bool temporary,
     const real_point3d *direction, float delta_distance);
 
 // Address tags stay in contrails.cpp.

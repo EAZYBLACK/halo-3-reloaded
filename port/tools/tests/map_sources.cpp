@@ -86,7 +86,7 @@ struct s_failed_map { int failure_count; };
 s_failed_map *find_failed_map(const char *) { return nullptr; }
 long cache_files_get_file_status(const char *) { return 0; }
 long cached_map_files_find_free_map(long, short) { return 6; }
-void cache_files_windows_update_map_copy() { std::exit(1); }
+void cache_file_copy_do_action() { std::exit(1); }
 void cache_file_map_has_failed(const char *, long) { std::exit(1); }
 bool cache_files_windows_is_external_map_path(const char *) { return false; }
 void content_catalogue_make_ready_for_path(const char *, bool) {}

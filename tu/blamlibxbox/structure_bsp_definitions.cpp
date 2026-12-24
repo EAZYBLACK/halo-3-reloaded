@@ -210,7 +210,7 @@ void structure_bsp_compute_cluster_active_pvs(s_cluster_reference cluster_refere
 // @address 0x1d15f8 ?structure_bsp_tag_resources_postprocess@@YA_NJPAX@Z
 bool structure_bsp_tag_resources_postprocess(long tag_index, void *resources)
 {
-    return collision_model_instance_list_fixup(tag_index, resources);
+    return structure_bsp_fixup_havok_definitions(tag_index, resources);
 }
 
 // @address 0x765db0 ?scenario_structure_bsp_cache_file_tag_resource_vtable@@3Us_cache_file_tag_resource_vtable@@A

@@ -151,7 +151,7 @@ public:
     __forceinline void memory_initialize(e_map_memory_configuration configuration);
     void enqueue_for_transfer(e_queued_work_item_type type, const s_online_file_description *description, const char *name,
         const char *hash, unsigned __int64 owner_xuid, unsigned __int64 requester_xuid, long slot, bool user_initiated);
-    void post_connection_error(bool forced, const s_queued_work_item_status_tracker *transfers);
+    void attempt_failed(bool forced, const s_queued_work_item_status_tracker *transfers);
     void update();
     __forceinline void start()
     {

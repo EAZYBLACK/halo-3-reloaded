@@ -907,8 +907,8 @@ static const float actor_looking_idle_time_scale = 0.5f;
 
 
 
-// @address 0x582f68 actor_update_idle_look_direction
-extern "C" unsigned char actor_update_idle_look_direction(long actor_index, const real_vector3d *reference,
+// @address 0x582f68 actor_generate_idle_vector
+extern "C" unsigned char actor_generate_idle_vector(long actor_index, const real_vector3d *reference,
     unsigned char looking, short combat_state, real_vector3d *direction_out,
     bool *valid_out, real_point3d *point_out)
 {
@@ -1140,7 +1140,7 @@ void actor_look_update(long actor_index)
                     }
                 case 1:
                     if (allow_idle_looking(actor_index, true) &&
-                        actor_update_idle_look_direction(actor_index, &reference, false, 1, &direction, 0, 0))
+                        actor_generate_idle_vector(actor_index, &reference, false, 1, &direction, 0, 0))
                     {
                         if (!TEST_BIT(actor->flags, 0))
                             unrestricted_aim = true;
@@ -1180,7 +1180,7 @@ void actor_look_update(long actor_index)
             else
             {
                 if (allow_idle_looking(actor_index, true) &&
-                    actor_update_idle_look_direction(actor_index, &reference, false, 2, &direction, 0, 0))
+                    actor_generate_idle_vector(actor_index, &reference, false, 2, &direction, 0, 0))
                 {
                     got_aim = true;
                     used_idle = true;
@@ -1216,7 +1216,7 @@ void actor_look_update(long actor_index)
                         !((short)actor->behavior_mode >= 4 && TEST_BIT(actor->flags, 0)) &&
                         allow_idle_looking(actor_index, false))
                     {
-                        if (actor_update_idle_look_direction(actor_index, &reference, true, 0, &direction, &has_look_point, &look_point))
+                        if (actor_generate_idle_vector(actor_index, &reference, true, 0, &direction, &has_look_point, &look_point))
                         {
                             used_idle = true;
                             got_look = true;

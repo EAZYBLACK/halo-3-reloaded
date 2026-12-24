@@ -100,7 +100,7 @@ extern "C" bool network_session_game_options_set(
 template<typename t_type> class c_generic_network_session_parameter;
 struct s_network_session_parameter_matchmaking_messaging;
 // Sets the matchmaking message (network_session_parameters_session.cpp).
-extern "C" bool network_session_request_parameter_set_value(
+extern "C" bool network_session_parameter_matchmaking_messaging_set(
     c_generic_network_session_parameter<s_network_session_parameter_matchmaking_messaging> *parameter, long message_type);
 
 class c_network_session_parameter_base
@@ -108,7 +108,7 @@ class c_network_session_parameter_base
     friend bool network_session_game_options_set(
         c_network_session_parameter_saved_film_game_options *parameter,
         long length_in_ticks, long start_ticks, const void *options);
-    friend bool network_session_request_parameter_set_value(
+    friend bool network_session_parameter_matchmaking_messaging_set(
         c_generic_network_session_parameter<s_network_session_parameter_matchmaking_messaging> *parameter, long message_type);
     friend struct c_network_session_parameters;
 public:

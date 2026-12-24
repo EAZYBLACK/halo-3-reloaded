@@ -14,7 +14,7 @@
 // @address 0x1fcc08 ?datum_initialize@@YAXPAUs_data_array@@PAUs_datum_header@@@Z
 // @address 0x1fcc78 ?data_next_absolute_index@@YAJPBUs_data_array@@J@Z
 // @address 0x1fccf8 ?data_set_new_base_address@@YAXPAPAUs_data_array@@PAU1@@Z
-// @address 0xe6000 data_iterator_next_with_flags
+// @address 0xe6000 data_iterator_next_with_byte_flags
 #include "memory/data.h"
 #include <ppcintrinsics.h>
 
@@ -156,8 +156,8 @@ static __forceinline long data_next_index_with_flags(s_data_array *data, long in
     return result;
 }
 
-// @address 0xe6000 data_iterator_next_with_flags
-extern "C" void *data_iterator_next_with_flags(s_data_iterator *iterator, long offset, unsigned char mask, unsigned char match)
+// @address 0xe6000 data_iterator_next_with_byte_flags
+extern "C" void *data_iterator_next_with_byte_flags(s_data_iterator *iterator, long offset, unsigned char mask, unsigned char match)
 {
     s_data_array *data = iterator->data;
     long absolute_index = data_next_index_with_flags(data, iterator->absolute_index + 1, offset, mask, match);

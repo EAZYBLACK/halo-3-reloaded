@@ -24,7 +24,7 @@ enum e_text_style
 
 class c_draw_string {
     friend float chud_get_string_width(long, const wchar_t *);
-    friend bool chud_compute_text_geometry(chud_navpoints_widget_geometry *, const wchar_t *, long, unsigned char, float, const real_rectangle2d *);
+    friend bool chud_build_text_geometry(chud_navpoints_widget_geometry *, const wchar_t *, long, unsigned char, float, const real_rectangle2d *);
     friend void subtitle_render();
     friend void cinematic_render(bool unused, bool render_titles);
     friend void closed_caption_render();

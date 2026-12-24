@@ -149,12 +149,12 @@ typedef char external_controller_required_offset[(sizeof(void *) != 4 || ((offse
 typedef char external_controller_prediction_offset[(sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_controller, m_predicted) == 60))) ? 1 : -1];
 class c_tag_resource_cache_new {
     void publish_necessary_resources(bool a, bool b);
-    friend void tag_resource_cache_new_commit_dirty(c_tag_resource_cache_new *cache);
+    friend void tag_resource_cache_new_gobble_up_memory(c_tag_resource_cache_new *cache);
     friend void tag_resource_cache_new_load_required_data_blocking_internal(c_tag_resource_cache_new *cache, long unused, bool synchronous,
         c_tag_resource_error_receiver *flag_receiver);
     friend void tag_resource_cache_new_update(c_tag_resource_cache_new *cache);
-    friend void tag_resource_cache_new_update_pages(c_tag_resource_cache_new *cache, bool force);
-    friend void tag_resource_cache_new_handle_space_demand(c_tag_resource_cache_new *cache, unsigned long size);
+    friend void tag_resource_cache_new_allocate_necessary_space(c_tag_resource_cache_new *cache, bool force);
+    friend void tag_resource_cache_new_try_to_buyback_memory_blocking(c_tag_resource_cache_new *cache, unsigned long size);
     void attempt_to_resize(bool force);
     void revoke_active_access_cache();
     void release_unlocked_resources(bool block);

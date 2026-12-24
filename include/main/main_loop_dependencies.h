@@ -14,7 +14,7 @@ struct s_controller_signin_cache_entry;
 void main_render_pregame(e_main_pregame_frame pregame_frame, const char *text);
 extern "C++" s_main_crash_report_progress g_main_crash_upload_progress;
 extern "C" long g_experience_rank_icon_element_handles[14][4];
-extern "C" unsigned char window_manager_is_profile_screen_present(s_controller_signin_cache_entry *signin_cache);
+extern "C" unsigned char spartan_program_handler_is_rank_or_milestone_dialog_showing(s_controller_signin_cache_entry *signin_cache);
 extern "C" e_async_completion close_file_callback(s_async_task *);
 extern "C" void tag_resource_update(c_cache_file_tag_resource_runtime_manager *manager);
 extern "C" void game_engine_update_waypoint_timers(chud_scripting_globals_tls *scripting_globals);

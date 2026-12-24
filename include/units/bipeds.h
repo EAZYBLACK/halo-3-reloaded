@@ -56,7 +56,7 @@ extern "C" float biped_get_scale(long object_index);
 extern "C" void biped_update_mixing_board(long biped_index);
 extern "C" bool biped_is_melee_target_in_range(const s_biped_melee_target_parameters *movement, bool sprinting, bool unarmed);
 extern "C" bool weapon_is_energy_blade(long weapon_index);
-extern "C" void biped_process_ik(long object_index, long marker_name, long weapon_name, bool mode_ik, float weight,
+extern "C" void process_all_ik_points(long object_index, long marker_name, long weapon_name, bool mode_ik, float weight,
     const c_animation_manager *animation, ik_point_iterator *iterator, long node_count, real_matrix4x3 *node_matrices);
 extern "C" void render_model_apply_two_bone_ik(long model_index, long node_index, const real_matrix4x3 *basis, const real_matrix4x3 *target,
     float weight, long node_count, real_matrix4x3 *node_matrices);

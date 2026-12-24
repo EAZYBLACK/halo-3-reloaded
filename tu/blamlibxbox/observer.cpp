@@ -423,8 +423,8 @@ void observer_initialize_for_new_structure_bsp(unsigned long structure_bsp_index
 }
 
 
-// @address 0x214b38 ?observer_compute_collision_radius@@YAMMM@Z
-float observer_compute_collision_radius(float horizontal_fov, float vertical_fov)
+// @address 0x214b38 ?observer_get_near_plane_farthest_distance@@YAMMM@Z
+float observer_get_near_plane_farthest_distance(float horizontal_fov, float vertical_fov)
 {
     float scale = global_z_near;
     float tan_vertical = (float)tan(vertical_fov * 0.5f);
@@ -444,7 +444,7 @@ static __forceinline float magnitude_squared3d_k_first(const real_vector3d *v)
 void observer_fix_focus_position_to_safe_position(
     long object_index, union real_point3d *point, long first_ignore, long second_ignore, union real_point3d const *origin)
 {
-    s_collision_test_flags flags = observer_get_collision_flags(object_index);
+    s_collision_test_flags flags = observer_collision_flags_get(object_index);
     flags.collision_flags &= ~2;
     long type;
     if (collision_test_point(flags, point, first_ignore, second_ignore, (e_collision_result_type *)&type)) {
@@ -476,7 +476,7 @@ extern "C" bool observer_test_collision_line(long user_index, const real_point3d
 #endif
     bool result = false;
     line_collision->global_material.m_index = -1;
-    s_collision_test_flags flags = observer_get_collision_flags(user_index);
+    s_collision_test_flags flags = observer_collision_flags_get(user_index);
     if (collision_test_line(flags, point0, point1, first_ignore_object_index, second_ignore_object_index, line_collision)) {
         *fraction = line_collision->fraction;
         result = true;
@@ -523,8 +523,8 @@ void observer_result_compute_parameters(s_observer_result *result)
 
 // match: 0x216000: optimize pragma preserves function frame layout
 #pragma optimize("s", on)
-// @address 0x216000 ?observer_get_collision_flags@@YA?AUs_collision_test_flags@@H@Z
-s_collision_test_flags observer_get_collision_flags(int index)
+// @address 0x216000 ?observer_collision_flags_get@@YA?AUs_collision_test_flags@@H@Z
+s_collision_test_flags observer_collision_flags_get(int index)
 {
     s_director_storage *entry = &tls_director_globals()->directors[index];
     unsigned bits = 0x2180;
@@ -980,8 +980,8 @@ static __forceinline real_point3d *observer_point_add_vector3d(const real_point3
     result->z = p->z + v->k;
     return result;
 }
-// @address 0x215bd8 observer_fix_point_for_collision
-extern "C" void observer_fix_point_for_collision(real_point3d *point, const real_vector3d *direction, const real_point3d *start,
+// @address 0x215bd8 observer_penetration_check_volume
+extern "C" void observer_penetration_check_volume(real_point3d *point, const real_vector3d *direction, const real_point3d *start,
     float distance, float radius)
 {
     int features[12548];
@@ -1036,8 +1036,8 @@ static __forceinline short observer_collision_test_planes(const real_point3d *po
     real_vector3d end_delta;
     return collision_move_point_with_features(flags, &start, &delta, 0.0f, 0.35f, -1, -1, &end_point, &end_delta, 16, planes);
 }
-// @address 0x215388 observer_update_collision_distance
-extern "C" void observer_update_collision_distance(long user_index, const real_point3d *point, const real_vector3d *direction, float radius,
+// @address 0x215388 observer_collision_get_initial_configuration
+extern "C" void observer_collision_get_initial_configuration(long user_index, const real_point3d *point, const real_vector3d *direction, float radius,
     // match: 0x215388: pointer __restrict qualifier prevents alias reload
     float *__restrict distance, real_vector3d *vector, real_point3d *position, float dt)
 {
@@ -1081,8 +1081,8 @@ extern "C" void observer_update_collision_distance(long user_index, const real_p
 }
 
 static const float k_observer_water_surface_offset = 0.03f;
-// @address 0x215678 observer_clamp_to_water_surface
-extern "C" void observer_clamp_to_water_surface(const real_point3d *origin, real_vector3d *direction, real_point3d *position,
+// @address 0x215678 observer_test_water
+extern "C" void observer_test_water(const real_point3d *origin, real_vector3d *direction, real_point3d *position,
     float distance, float radius)
 {
     real_point3d point;
@@ -1126,7 +1126,7 @@ static __forceinline bool observer_collision_test_with_t(long user_index, const 
     collision_result collision;
 #endif
     bool result = false;
-    s_collision_test_flags flags = observer_get_collision_flags(user_index);
+    s_collision_test_flags flags = observer_collision_flags_get(user_index);
     real_vector3d vector;
     vector_from_points3d(point0, point1, &vector);
     if (collision_test_vector(flags, false, point0, &vector, first_ignore_object_index, second_ignore_object_index, -1,
@@ -1144,17 +1144,17 @@ static __forceinline bool observer_collision_test_offset(long user_index, const 
     return observer_collision_test_with_t(user_index, point, &end, first_ignore_object_index, second_ignore_object_index,
         fraction, underwater);
 }
-// @address 0x2157c0 observer_handle_camera_collision
-extern "C" void observer_handle_camera_collision(long user_index, real_point3d *point, real_vector3d *direction, const real_vector3d *up,
+// @address 0x2157c0 observer_check_penetration
+extern "C" void observer_check_penetration(long user_index, real_point3d *point, real_vector3d *direction, const real_vector3d *up,
     const real_point3d *start, float radius, long first_ignore_object_index, long second_ignore_object_index,
     float *distance, float collision_radius, float dt)
 {
     float fraction = 1.0f;
     bool underwater = false;
-    observer_clamp_to_water_surface(point, direction, NULL, *distance, radius);
+    observer_test_water(point, direction, NULL, *distance, radius);
     real_point3d position;
     real_vector3d vector;
-    observer_update_collision_distance(user_index, point, direction, 0.02f, distance, &vector, &position, dt);
+    observer_collision_get_initial_configuration(user_index, point, direction, 0.02f, distance, &vector, &position, dt);
     observer_test_collision_line(user_index, point, &position, first_ignore_object_index, second_ignore_object_index, &fraction,
         underwater);
 
@@ -1206,7 +1206,7 @@ extern "C" void observer_handle_camera_collision(long user_index, real_point3d *
     }
     *distance *= fraction;
     if (start)
-        observer_fix_point_for_collision(point, direction, start, *distance, radius);
+        observer_penetration_check_volume(point, direction, start, *distance, radius);
 }
 
 static __forceinline float observer_pin_world(float value)
@@ -1214,8 +1214,8 @@ static __forceinline float observer_pin_world(float value)
     value = PIN(value, k_observer_world_minimum, k_observer_world_maximum);
     return value;
 }
-// @address 0x215088 observer_update_camera_position
-extern "C" void observer_update_camera_position(long user_index, const real_point3d *point, float distance, const real_vector3d *vector)
+// @address 0x215088 observer_result_set_position
+extern "C" void observer_result_set_position(long user_index, const real_point3d *point, float distance, const real_vector3d *vector)
 {
     s_observer *observer = observer_get(user_index);
     real_point3d *position = &observer->camera_result.position;
@@ -1229,7 +1229,7 @@ extern "C" void observer_update_camera_position(long user_index, const real_poin
     scenario_location_from_point(&location, position);
     if (location.cluster_reference.bsp_index != NONE)
         observer->camera_result.location = location;
-    observer_compute_collision_radius(observer->camera_result.horizontal_field_of_view,
+    observer_get_near_plane_farthest_distance(observer->camera_result.horizontal_field_of_view,
         observer->camera_result.vertical_field_of_view);
     real_point3d water_point = *position;
     float z = water_point.z - k_observer_water_surface_offset;
@@ -1620,8 +1620,8 @@ static __forceinline void observer_validate_axes(real_vector3d *forward, real_ve
 }
 }
 
-// @address 0x214bc0 observer_update_result
-extern "C" void observer_update_result(long user_index, float *effect)
+// @address 0x214bc0 observer_compute_result
+extern "C" void observer_compute_result(long user_index, float *effect)
 {
     s_observer *observer = (s_observer *)observer_get(user_index);
     real_point3d focus_position = observer->focus_point;
@@ -1676,7 +1676,7 @@ extern "C" void observer_update_result(long user_index, float *effect)
     }
     effect[3] = focus_distance;
     memcpy(effect, &focus_position, sizeof(real_point3d));
-    observer_update_camera_position(user_index, &focus_position, focus_distance, &observer->result.forward);
+    observer_result_set_position(user_index, &focus_position, focus_distance, &observer->result.forward);
     observer->result_valid = true;
 }
 
@@ -1687,12 +1687,12 @@ static __forceinline bool observer_result_valid(long user_index)
 }
 }
 
-// @address 0x2136f0 observer_update_collision
-extern "C" void observer_update_collision(long user_index, float *effect, float elapsed)
+// @address 0x2136f0 observer_perform_collision
+extern "C" void observer_perform_collision(long user_index, float *effect, float elapsed)
 {
     s_observer *observer = (s_observer *)observer_get(user_index);
     if (observer_result_valid(user_index) && !TEST_BIT(observer->last_command.flags, 4)) {
-        float radius = observer_compute_collision_radius(observer->result.horizontal_field_of_view,
+        float radius = observer_get_near_plane_farthest_distance(observer->result.horizontal_field_of_view,
             observer->result.vertical_field_of_view);
         const real_point3d *parent_position = TEST_BIT(observer->pending_command->flags, 10) ? &observer->pending_command->safe_position : NULL;
         real_point3d focus_position;
@@ -1737,9 +1737,9 @@ extern "C" void observer_update_collision(long user_index, float *effect, float 
             if (TEST_BIT(observer->pending_command->flags, 10))
                 observer_fix_focus_position_to_safe_position(
                     user_index, &focus_position, first_ignore_object_index, second_ignore_object_index, parent_position);
-            observer_handle_camera_collision(user_index, &focus_position, &forward, &observer->result.up, parent_position, radius,
+            observer_check_penetration(user_index, &focus_position, &forward, &observer->result.up, parent_position, radius,
                 first_ignore_object_index, second_ignore_object_index, &focus_distance, 0.02f, elapsed);
-            observer_update_camera_position(user_index, &focus_position, focus_distance, &forward);
+            observer_result_set_position(user_index, &focus_position, focus_distance, &forward);
         }
     }
 }
@@ -1771,9 +1771,9 @@ void observer_update(float elapsed)
                 }
             }
             float camera_effect[6];
-            observer_update_result(user_index, camera_effect);
+            observer_compute_result(user_index, camera_effect);
             observer_apply_camera_effect(user_index);
-            observer_update_collision(user_index, camera_effect, elapsed);
+            observer_perform_collision(user_index, camera_effect, elapsed);
         }
 #if !defined(_XBOX) || defined(__clang__)
         else {
@@ -1809,7 +1809,7 @@ extern "C" long map_variant_new_object(c_map_variant *map_variant, long definiti
         long quota_index = map_variant_find_quota_index(map_variant, definition_index);
         if (quota_index != -1) {
             s_game_engine_globals *globals = game_engine_globals;
-            can_place = game_engine_candy_monitor_count_quota_objects(globals->get_candy_monitor_manager(),
+            can_place = multiplayer_candy_monitor_manager_get_active_object_count(globals->get_candy_monitor_manager(),
                 placement_index, definition_index) < map_variant->quotas[quota_index].maximum_allowed;
         }
     }
@@ -1864,7 +1864,7 @@ extern "C" long map_variant_new_object(c_map_variant *map_variant, long definiti
                     c_map_variant::setup_object_properties(variant_object);
                     map_variant->apply_multiplayer_properties(object->map_variant_index, object_index);
                 }
-                simulation_action_sandbox_group_update(object->map_variant_index, 4, true);
+                simulation_action_game_map_variant_update_internal(object->map_variant_index, 4, true);
             }
             game_engine_register_object(object_index);
             simulation_action_object_create(object_index);

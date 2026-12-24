@@ -1845,7 +1845,7 @@ bool collision_get_features_in_sphere(unsigned __int64 test_flags, const real_po
     radius += 0.0625f;
     collisions_features_new(features);
     if (collision_flag_test(flags.collision_flags, 2))
-        scenario_soft_ceilings_add_collision_features(features, point, radius, feature_radius, height);
+        scenario_soft_ceilings_get_features(features, point, radius, feature_radius, height);
 
     const unsigned long active_mask = g_active_structure_bsp_mask;
     for (long bsp_index = collisions_lowest_bit_index(active_mask); bsp_index != -1;
@@ -1963,7 +1963,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ex
             bsp_results[structure_bsp_index].leaf_count = 0;
 #endif
             entries[entry_count].structure_bsp_index = structure_bsp_index;
-            if (clip_vector_to_rectangle(&bounds, point, vector, fraction, &entries[entry_count].fraction, &maximum))
+            if (collision_test_rectangle3d(&bounds, point, vector, fraction, &entries[entry_count].fraction, &maximum))
                 entry_count++;
         }
     }

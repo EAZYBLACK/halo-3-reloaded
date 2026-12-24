@@ -1,7 +1,7 @@
 // blamlibxbox/text_group.obj: from the records 0x141d58 0x19f168 0x1bf810 0x1bf918 0x1bf968 0x1bfa40 0x1bfa90 0x1bfb68 0x1bfc48 0x1bfdb0 0x1bfe40 0x1bfeb8
 // @flags /TP /O2 /Oc
 // hand merge (finish-object): one declaration per global and type; lifted pointer arithmetic on them written as casts
-// @address 0x1af0d8 text_group_get_digest_string
+// @address 0x1af0d8 security_print_hash
 // @address 0x1cf698 multilingual_unicode_string_list_test_string
 // @address 0x1cf7a0 string_list_get_normal_string
 // @address 0x1cf7f0 string_list_get_normal_string_by_language
@@ -108,7 +108,7 @@ extern "C" bool text_group_verify_digest(const void *data, long size, bool salte
 // 0x19f168
 // every caller passes size 256 (the digest is 20 bytes, 40 hex digits)
 static const long text_group_digest_string_size = 256;
-char *text_group_get_digest_string(const s_network_http_request_hash *digest, char *buffer, long size)
+char *security_print_hash(const s_network_http_request_hash *digest, char *buffer, long size)
 {
     csstrnzcpy(buffer, "", text_group_digest_string_size);
     for (long index = 0; index < 20; index++)
@@ -222,10 +222,10 @@ bool c_language_pack::load_data()
         m_data_loaded = 1;
         result = true;
     } else {
-        text_group_get_digest_string((s_network_http_request_hash *)&scratch.computed_digests[8], scratch.digest_strings[0], 0x100);
-        text_group_get_digest_string(&m_string_reference_checksum, scratch.digest_strings[1], 0x100);
-        text_group_get_digest_string((s_network_http_request_hash *)scratch.computed_digests, scratch.digest_strings[2], 0x100);
-        text_group_get_digest_string(&m_string_data_checksum, scratch.digest_strings[3], 0x100);
+        security_print_hash((s_network_http_request_hash *)&scratch.computed_digests[8], scratch.digest_strings[0], 0x100);
+        security_print_hash(&m_string_reference_checksum, scratch.digest_strings[1], 0x100);
+        security_print_hash((s_network_http_request_hash *)scratch.computed_digests, scratch.digest_strings[2], 0x100);
+        security_print_hash(&m_string_data_checksum, scratch.digest_strings[3], 0x100);
     }
     return result;
 }

@@ -113,8 +113,8 @@ static __forceinline bool notifications_area_set_contains(c_area_set<c_teleporte
 }
 
 
-// @address 0x286bd0 game_engine_record_vehicle_exit
-extern "C" void game_engine_record_vehicle_exit(long object_index, long weapon_index)
+// @address 0x286bd0 game_engine_unit_exited_vehicle
+extern "C" void game_engine_unit_exited_vehicle(long object_index, long weapon_index)
 {
     unit_datum *unit = (unit_datum *)datum_get<s_object_header>(tls_object_header_data(), object_index)->datum;
     if (tls_game_globals()->options.game_mode == 2 && !notifications_game_is_predicted()) {

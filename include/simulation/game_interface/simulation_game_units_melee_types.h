@@ -54,9 +54,9 @@ typedef char simulation_unit_melee_target_object_offset[(offsetof(s_simulation_u
 typedef char simulation_unit_melee_target_material_offset[(offsetof(s_simulation_unit_melee_damage_target, global_material_type) == 0x30) ? 1 : -1];
 typedef char simulation_unit_melee_target_scale_offset[(offsetof(s_simulation_unit_melee_damage_target, scale) == 0x34) ? 1 : -1];
 
-extern "C" void unit_validate_synchronized_melee_damage(long unit_index, long damage_effect_index, long clang_effect_index, const s_damage_owner *damage_owner,
+extern "C" void unit_determine_melee_contest(long unit_index, long damage_effect_index, long clang_effect_index, const s_damage_owner *damage_owner,
     const s_simulation_unit_melee_damage_target *damage_target, bool *out_synchronized, bool *out_clang);
-extern "C" void unit_handle_synchronized_melee_damage(long unit_index, long damage_effect_index, long clang_effect_index,
+extern "C" void unit_resolve_melee_attack(long unit_index, long damage_effect_index, long clang_effect_index,
     const s_damage_owner *damage_owner, const s_simulation_unit_melee_damage_target *damage_target, bool synchronized, bool clang);
 
 #endif

@@ -282,7 +282,7 @@ extern "C" bool network_session_peer_is_known_bot(const c_network_session_member
 // @address 0x3e5bb8 ?host_delegate_host@c_network_session@@QAA_NJ_N0@Z
 // @address 0x3e7078 ?check_to_send_peer_join_abort@c_network_session@@QAAXXZ
 // @address 0x3e82f0 ?acknowledge_join_request@c_network_session@@QAAXPBUtransport_address@@W4e_network_join_refuse_reason@@@Z
-// @address 0x3e4a38 network_session_refuse_pending_player
+// @address 0x3e4a38 network_session_finalize_single_player_add
 // @address 0x3e4be8 ?initiate_leave_protocol@c_network_session@@AAAX_N@Z
 // @address 0x3e5038 ?peer_request_properties_update@c_network_session@@QAA_NPBUs_transport_secure_address@@PBUs_network_session_peer_properties@@@Z
 // @address 0x3e56d8 ?peer_request_player_remove@c_network_session@@QAA_NJ@Z
@@ -689,7 +689,7 @@ static __forceinline bool network_session5_guide_opened()
 {
     return g_network_session_interface_globals.peer.disconnected != 0;
 }
-extern "C" void network_session_refuse_pending_player(c_network_session *session, long reason)
+extern "C" void network_session_finalize_single_player_add(c_network_session *session, long reason)
 {
     if (reason != 0)
         session->m_session_membership.remove_player_from_player_add_queue(&session->m_player_we_are_adding.player_identifier);
@@ -2323,7 +2323,7 @@ void c_network_session::process_pending_joins()
                 else
                     managed_session_remove_players(m_managed_session_index, (const unsigned __int64 *)&m_player_we_are_adding.player_identifier, 1);
             }
-            network_session_refuse_pending_player(this, refuse_reason);
+            network_session_finalize_single_player_add(this, refuse_reason);
         }
         else
         {
@@ -2456,7 +2456,7 @@ void c_network_session::process_pending_joins()
                 m_player_we_are_adding.is_friend_created_content_allowed,
                 true);
             if (refuse_reason != _network_join_refuse_reason_none)
-                network_session_refuse_pending_player(this, refuse_reason);
+                network_session_finalize_single_player_add(this, refuse_reason);
             else
                 managed_session_add_players(m_managed_session_index, &add_entry->player_data.xuid, &m_player_we_are_adding.is_online_enabled,
                     &player_occupies_public_slot, 1);
@@ -2877,7 +2877,7 @@ __forceinline void c_network_session::idle()
         if (migrate)
         {
             migrate = false;
-            if (!network_observer_is_join_in_progress())
+            if (!network_join_is_any_join_in_progress_or_join_queue_active())
                 migrate = true;
         }
 

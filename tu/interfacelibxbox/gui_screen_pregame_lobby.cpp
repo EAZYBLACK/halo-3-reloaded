@@ -37,8 +37,8 @@
 // @address 0x50ae20 ?update@c_gui_screen_pregame_lobby@@UAAXK@Z
 // @address 0x50a8a8 ?initialize@c_gui_screen_pregame_lobby@@UAAXXZ
 // @address 0x50ad90 ?post_initialize@c_gui_screen_pregame_lobby@@UAAXXZ
-// @address 0x50b3f8 ?update_start_widget@c_gui_screen_pregame_lobby@@UAAXXZ
-// @address 0x50b4e0 gui_screen_pregame_lobby_update_count_badge
+// @address 0x50b3f8 ?update_status@c_gui_screen_pregame_lobby@@UAAXXZ
+// @address 0x50b4e0 gui_screen_pregame_lobby_update_precaching
 // @address 0x50b5b8 ?update_widget_visiblility@c_gui_screen_pregame_lobby@@AAAXXZ
 // @address 0x50c3b8 ?handle_list_item_chosen@c_gui_screen_pregame_lobby@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 // @address 0x4e4a90 ??0c_load_player_select_screen_message@@QAA@JW4e_controller_index@@W4e_window_index@@JPBUs_player_identifier@@2_N@Z
@@ -48,7 +48,7 @@
 // @address 0x50ca90 ?get_current_variant@c_gui_screen_pregame_lobby@@IAAPBVc_game_variant@@XZ
 // @address 0x50caf0 ?team_switching_allowed@c_gui_screen_pregame_lobby@@MAA_NXZ
 // @address 0x50caf8 ?get_current_map_id@c_gui_screen_pregame_lobby@@IAA?AW4e_map_id@@XZ
-// @address 0x50cb68 ?load_game_options@c_gui_screen_pregame_lobby@@IAAXW4e_controller_index@@@Z
+// @address 0x50cb68 ?load_game_variant_editing_screen@c_gui_screen_pregame_lobby@@IAAXW4e_controller_index@@@Z
 // @address 0x50cf50 parse_xml_lobby_header
 // @address 0x50ccc8 parse_xml_lobby_title
 // @address 0x50cd58 ?parse_xml_lobby_start_button_name@@YA_NPAXPA_WJ@Z
@@ -294,7 +294,7 @@ extern "C" int __cdecl port_config_modded_maps(void);
 
 // sets the start label and the visibility of the start_game list item
 // TU2 (12070): was the free function gui_screen_pregame_lobby_update_start_widget; now a virtual method.
-void c_gui_screen_pregame_lobby::update_start_widget()
+void c_gui_screen_pregame_lobby::update_status()
 {
     c_gui_widget *start_text = get_child_widget(_gui_text_widget, _pregame_lobby_string_lobby_status);
     c_gui_widget *visible_widget = gui_screen_widget_find_list_item_by_value((c_gui_widget *)this,
@@ -336,7 +336,7 @@ void c_gui_screen_pregame_lobby::update_start_widget()
 }
 
 // shows the player-count badge
-extern "C" void gui_screen_pregame_lobby_update_count_badge(c_gui_widget *widget, long milliseconds)
+extern "C" void gui_screen_pregame_lobby_update_precaching(c_gui_widget *widget, long milliseconds)
 {
     c_gui_widget *count_widget = widget->get_child_widget(_gui_group_widget, _pregame_lobby_string_precaching);
     if (count_widget != 0) {
@@ -914,7 +914,7 @@ e_map_id c_gui_screen_pregame_lobby::get_current_map_id()
 
 
 // 0x4f2ca0
-void c_gui_screen_pregame_lobby::load_game_options(e_controller_index controller_index)
+void c_gui_screen_pregame_lobby::load_game_variant_editing_screen(e_controller_index controller_index)
 {
     if (async_test_content_catalogue_busy())
         return;
@@ -1213,8 +1213,8 @@ void c_gui_screen_pregame_lobby::update(unsigned long milliseconds)
         c_gui_widget *options_text = this->get_child_widget(_gui_text_widget, _pregame_lobby_string_not_squad_leader);
         if (options_text != 0)
             options_text->set_visible(!is_leader);
-        update_start_widget(); // TU2 (12070) 0x50ae20: virtual call
-        gui_screen_pregame_lobby_update_count_badge(this, milliseconds);
+        update_status(); // TU2 (12070) 0x50ae20: virtual call
+        gui_screen_pregame_lobby_update_precaching(this, milliseconds);
         update_widget_visiblility();
         if (map_image != 0)
             ((c_gui_custom_bitmap_widget *)map_image)->set_map_image(_custom_map_image_type_normal, map_id, false);

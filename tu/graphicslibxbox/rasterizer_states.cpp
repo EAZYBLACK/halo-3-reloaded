@@ -563,10 +563,10 @@ extern "C" void rasterizer_set_global_shader_parameter(long index)
     {
         real_vector4d value;
 #if !defined(_XBOX) || defined(__clang__)
-        render_method_submit_get_extern_constant(index, &value);
+        get_extern_constant(index, &value);
 #else
         // The Xbox sampler call takes the index from the register left by the constant lookup.
-        index = render_method_submit_get_extern_constant(index, &value);
+        index = get_extern_constant(index, &value);
 #endif
         if (k_global_shader_parameters[parameter_index].pixel_shader)
         {

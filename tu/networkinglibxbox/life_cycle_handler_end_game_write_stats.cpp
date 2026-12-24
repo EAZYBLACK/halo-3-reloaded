@@ -259,7 +259,7 @@ void c_life_cycle_state_handler_end_game_write_stats::update()
             m_flags.set(13, true);
         }
     }
-    if (session->is_host() && life_cycle_is_session_peers_ready(this, session) && m_flags.test(13) &&
+    if (session->is_host() && life_cycle_state_handler_all_peers_have_main_menu_ready(this, session) && m_flags.test(13) &&
         session->get_session_membership_for_update()->peer_property_flag_test(_peer_property_flag_test_all,
             _network_session_peer_properties_status_game_stats_written_bit))
         session->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_idle);
@@ -271,7 +271,7 @@ void c_life_cycle_state_handler_end_game_write_stats::update()
             life_cycle_handler_end_game_write_stats_mark_complete();
             m_flags.set(13, true);
         }
-        if (session->is_host() && life_cycle_is_session_peers_ready(this, session))
+        if (session->is_host() && life_cycle_state_handler_all_peers_have_main_menu_ready(this, session))
         {
             c_network_session_membership *membership = session->get_session_membership_for_update();
             if (!life_cycle_handler_end_game_write_stats_peer_complete(*membership->get_peer(membership->local_peer_index())))

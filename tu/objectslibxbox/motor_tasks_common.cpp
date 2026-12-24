@@ -256,7 +256,7 @@ static __forceinline c_motor_task *motor_tasks_common_motor_task_exit_seat(long 
     if (force || motor_task_allow(unit_index, action, 15))
     {
         bool exited = false;
-        if (motor_animation_try_and_exit_seat(unit_index, action == 14 ? 1190 : 85, &exited) && !exited)
+        if (motor_animation_exit_seat_internal(unit_index, action == 14 ? 1190 : 85, &exited) && !exited)
             task = motor_task_new(unit_index, _motor_resource_base, 1, 15, type, action);
     }
     return task;
@@ -783,8 +783,8 @@ static __forceinline c_motor_task *motor_tasks_common_start_stand(long object_in
     return motor_task_start_animation(object_index, type, action, 35, 226, _unit_weapon_config_none, 0, 0.13333334f, force);
 }
 
-// @address 0x3ac850 stand_submit
-extern "C" int stand_submit(long object_index, const c_motor_request *request)
+// @address 0x3ac850 throw_equipment_submit
+extern "C" int throw_equipment_submit(long object_index, const c_motor_request *request)
 {
     int result = _motor_result_failed;
     object_datum *object = object_get(object_index);

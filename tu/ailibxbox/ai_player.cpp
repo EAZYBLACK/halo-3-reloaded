@@ -158,9 +158,9 @@ static __forceinline bool ai_player_recent_change(const ai_player_state *state)
   return state->ticks_since_player_threatening < (long)((float)TLS_GAME_TIME_GLOBALS->ticks_per_second * 0.1f + 0.5f);
 }
 
-// @address 0x5154c8 ai_player_try_and_get_combat_position
+// @address 0x5154c8 actor_player_is_attacking
 // match: 0x5154c8: pointer __restrict qualifier prevents alias reload
-unsigned char ai_player_try_and_get_combat_position(long object_index, real_vector3d *__restrict position)
+unsigned char actor_player_is_attacking(long object_index, real_vector3d *__restrict position)
 {
   bool result = false;
   unit_datum *unit = (unit_datum *)object_get(object_index);
@@ -197,8 +197,8 @@ static __forceinline short ai_player_state_get_index(long id)
     return index;
 }
 
-// @address 0x514c90 ai_player_update_vehicle_boarding
-void ai_player_update_vehicle_boarding(long actor_index)
+// @address 0x514c90 actor_player_update_vehicle_interest
+void actor_player_update_vehicle_interest(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (actor->unit_index != -1 && actor->attached_vehicle_index != -1 &&
@@ -333,8 +333,8 @@ void ai_player_update_vehicle_boarding(long actor_index)
 }
 
 // match: 0x5152a8: retain direct TLS reads; accessor expansion adds a narrowing instruction.
-// @address 0x5152a8 ai_player_update_boarding_dialogue
-void ai_player_update_boarding_dialogue(long actor_index)
+// @address 0x5152a8 actor_player_looking_update
+void actor_player_looking_update(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (actor->player_looking_at_me != 0) {

@@ -57,7 +57,7 @@ static __forceinline void network_channel_send_connection_established(
     message.identifier = identifier;
     message.remote_identifier = remote_identifier;
     if (initial_establishment)
-        network_message_queue_send_connect_establish(queue, _network_message_type_connect_establish, sizeof(message), &message);
+        network_message_queue_send_message_in_first_fragment(queue, _network_message_type_connect_establish, sizeof(message), &message);
 }
 }
 

@@ -7,7 +7,7 @@ struct s_minidump_writer;
 
 #include "cseries/progress.h"
 extern "C" unsigned char buffered_file_write(s_main_crash_report_writer *writer, const void *data, long size);
-extern "C" unsigned char buffered_file_writer_flush(s_main_crash_report_writer *writer);
+extern "C" unsigned char aligned_buffered_file_writer_flush(s_main_crash_report_writer *writer);
 #if !defined(_XBOX) || defined(__clang__)
 extern "C" void minidump_writer_add_directory_entry(s_minidump_writer *writer, long rva, long data_size, long stream_type);
 #else

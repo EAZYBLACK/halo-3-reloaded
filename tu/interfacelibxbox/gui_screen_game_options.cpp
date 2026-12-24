@@ -788,15 +788,15 @@ void c_gui_screen_game_options::begin_save_as_current_edited_variant(e_controlle
     descriptor_context.user_index = descriptor.index;
     descriptor_context.game_variant_name = m_original_variant.name;
     descriptor_context.campaign_difficulty = descriptor.handle;
-    saved_game_files_set_text_parse_context(&descriptor_context);
+    saved_game_files_register_text_parsers(&descriptor_context);
 #else
-    saved_game_files_set_text_parse_context((const s_saved_game_files_context *)&descriptor);
+    saved_game_files_register_text_parsers((const s_saved_game_files_context *)&descriptor);
 #endif
-    bool found = user_interface_get_formatted_string(user_index, 0x73617665, 0x70002, name, 16);
+    bool found = user_interface_global_string_get_and_parse_xml(user_index, 0x73617665, 0x70002, name, 16);
     if (found)
-        saved_game_files_find_unique_name(controller_index, game_engine_index_to_saved_game_file_type((e_game_engine_type)engine_type),
+        saved_game_files_uniquify_name(controller_index, game_engine_index_to_saved_game_file_type((e_game_engine_type)engine_type),
             name, 16);
-    saved_game_files_reset_text_parse_context();
+    saved_game_files_unregister_text_parsers();
     if (!found)
     {
         const wchar_t *source = m_original_variant.name;
@@ -878,13 +878,13 @@ void c_gui_screen_game_options::setup_game_variant_for_write(
     key_context.user_index = key.f_0;
     key_context.game_variant_name = key.f_8;
     key_context.campaign_difficulty = key.f_10;
-    saved_game_files_set_text_parse_context(&key_context);
+    saved_game_files_register_text_parsers(&key_context);
 #else
-    saved_game_files_set_text_parse_context((const s_saved_game_files_context *)&key);
+    saved_game_files_register_text_parsers((const s_saved_game_files_context *)&key);
 #endif
     wchar_t *description = m_variant_description;
-    bool description_found = user_interface_get_formatted_string(user_index, 1935767141, 458755, description, 128);
-    saved_game_files_reset_text_parse_context();
+    bool description_found = user_interface_global_string_get_and_parse_xml(user_index, 1935767141, 458755, description, 128);
+    saved_game_files_unregister_text_parsers();
     if (!description_found)
     {
         unsigned short description_text[256];
@@ -912,8 +912,8 @@ void c_gui_screen_game_options::setup_game_variant_for_write(
 #endif
 }
 
-// @address 0x4ede98 gui_screen_game_options_can_back_out
-bool gui_screen_game_options_can_back_out(c_gui_screen_widget *screen)
+// @address 0x4ede98 gui_screen_game_options_allow_user_to_transition
+bool gui_screen_game_options_allow_user_to_transition(c_gui_screen_widget *screen)
 {
     bool result = true;
     c_gui_widget *focused_widget = screen->get_focused_widget();
@@ -995,7 +995,7 @@ void c_gui_screen_game_options::begin_save_current_edited_variant(e_controller_i
         c_game_variant *variant = &m_original_variant;
         s_file_reference file;
         s_file_reference *reference = file_reference_create_from_path(&file, m_saved_setup.settings.game_variant.path, false);
-        long content_item = content_catalogue_find_item_by_file_reference((const c_content_catalogue *)&content_catalogues().catalogues[controller], reference);
+        long content_item = content_catalogue_content_item_try_and_get_from_file_reference((const c_content_catalogue *)&content_catalogues().catalogues[controller], reference);
         __lwsync();
         c_synchronized_long *slot = &m_variant_content_item;
         _InterlockedExchange((long *)slot, content_item);
@@ -1262,7 +1262,7 @@ bool c_gui_screen_game_options::handle_dialog_result(const c_dialog_result_messa
             {
                 e_controller_index controller = message->m_controller;
                 if (!content_catalogue_has_storage_device(gui_screen_game_options_get_controller_catalogue(controller)))
-                    user_interface_show_device_selection_dialog(controller, m_name, m_screen_index);
+                    user_interface_offer_opportunity_to_select_storage_device(controller, m_name, m_screen_index);
                 else
                 {
                     begin_save_current_edited_variant(controller);
@@ -1276,7 +1276,7 @@ bool c_gui_screen_game_options::handle_dialog_result(const c_dialog_result_messa
         {
             e_controller_index controller = message->m_controller;
             if (!content_catalogue_has_storage_device(gui_screen_game_options_get_controller_catalogue(controller)))
-                user_interface_show_device_selection_dialog(controller, m_name, m_screen_index);
+                user_interface_offer_opportunity_to_select_storage_device(controller, m_name, m_screen_index);
             else if (m_dialog_action != 1)
             {
                     begin_save_as_current_edited_variant(controller);
@@ -1562,7 +1562,7 @@ bool c_gui_screen_game_options::handle_controller_input_message(class c_controll
         {
         case 1:
         case _controller_component_button_back:
-            if (gui_screen_game_options_can_back_out(this))
+            if (gui_screen_game_options_allow_user_to_transition(this))
                 handled = back_out_from_current_editing_category(message->get_controller());
             break;
         case 2:
@@ -1575,7 +1575,7 @@ bool c_gui_screen_game_options::handle_controller_input_message(class c_controll
                     s_file_reference file;
                     long controller = message->get_controller();
                     s_file_reference *reference = file_reference_create_from_path(&file, setup->multiplayer_settings.game_variant.path, false);
-                    if (content_catalogue_find_item_by_file_reference((const c_content_catalogue *)&content_catalogues().catalogues[controller],
+                    if (content_catalogue_content_item_try_and_get_from_file_reference((const c_content_catalogue *)&content_catalogues().catalogues[controller],
                         reference) != -1)
                         existing = true;
                 }
@@ -1662,7 +1662,7 @@ bool c_gui_screen_game_options::handle_list_item_chosen(
     switch (list_name)
     {
     case _game_options_string_game_options:
-        if (gui_screen_game_options_can_back_out(this))
+        if (gui_screen_game_options_allow_user_to_transition(this))
         {
             long element_handle = item->get_element_handle();
             s_variant_setting_option option;
@@ -1862,7 +1862,7 @@ void c_gui_screen_game_options::update_save_as_new_operation()
                 content_catalogue_trim_whitespace((unsigned short *)variant_name);
                 long engine_type = m_original_variant.m_game_engine_index;
                 if (content_catalogue_has_storage_device(catalogue)
-                    && content_catalogue_is_item_name_valid(catalogue, m_keyboard_task->get_controller_index(), variant_name,
+                    && content_catalogue_verify_name_or_show_error(catalogue, m_keyboard_task->get_controller_index(), variant_name,
                     game_engine_type_to_game_content_type((e_game_engine_type)engine_type)))
                 {
                     wchar_t *name_buffer = (wchar_t *)m_virtual_keyboard_results_buffer;
@@ -2107,7 +2107,7 @@ void c_gui_screen_game_options::update_rename_operation()
                     && m_saved_setup.settings.game_variant.delete_type == 1)
                 {
                     c_content_catalogue *catalogue = gui_screen_game_options_get_catalogue(m_asynchronous_operation_controller);
-                    long content_item = content_catalogue_find_item_by_file_reference(catalogue,
+                    long content_item = content_catalogue_content_item_try_and_get_from_file_reference(catalogue,
                         file_reference_create_from_path(&file, m_saved_setup.settings.game_variant.path, false));
                     if (content_item != -1)
                         m_delete_request = saved_game_files_delete(

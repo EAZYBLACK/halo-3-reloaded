@@ -359,8 +359,8 @@ extern "C" void particle_spawn_material_effect(c_particle *particle, s_particle_
         material_effect_find_effects(false, &impact->collision_point, source->reference.index,
             k_global_material_type_invalid, particle_material_from_index(target_material_index), true, _material_effect_collision_small,
             (e_sweetener_size)sweetener_size, material_effect_values);
-        effect_spawn_impact_effects(material_effect_values, &impact->collision_point, normal, direction, &location, 0);
-        game_sound_new_material_effect_sounds(material_effect_values, &impact->collision_point, normal, direction, (const long *)&location, -1, intensity);
+        material_effect_create_effects(material_effect_values, &impact->collision_point, normal, direction, &location, 0);
+        material_effect_create_sounds(material_effect_values, &impact->collision_point, normal, direction, (const long *)&location, -1, intensity);
     }
 }
 

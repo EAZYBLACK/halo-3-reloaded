@@ -185,7 +185,7 @@ static void check_clamp()
     real_vector3d normal = {1, 0, 0}, change = {-6, 0, 0}, result;
     bool started = false;
     auto clamp = [&](bool boost) {
-        return character_physics_mode_ground_clamp_velocity_change(
+        return compute_velocity_delta(
             &normal, &change, &result, 30.0f, boost, &started);
     };
     assert(clamp(false) && !started && std::fabs(result.i + 1.0f) < 0.00001f);

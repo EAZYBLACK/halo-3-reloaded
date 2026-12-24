@@ -75,6 +75,6 @@ void network_storage_cache_update(c_network_storage_cache *cache);
 extern c_network_storage_cache g_network_storage_cache;
 
 struct s_cache_load_operation;
-extern "C" e_async_completion network_storage_cache_load_bitmap_file(s_cache_load_operation *operation);
+extern "C" e_async_completion load_image_from_blf_file_callback(s_cache_load_operation *operation);
 
 #endif // NETWORKING_LOGIC_STORAGE_NETWORK_STORAGE_CACHE_H

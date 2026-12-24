@@ -304,8 +304,8 @@ static __forceinline void game_sound_class_set_gain(const char *name, float gain
 
 
 // 0xf8248: turns the sound location to the rotation that carries the identity forward direction onto the vector
-// @address 0x108110 game_sound_location_set_rotation_from_direction
-extern "C" void game_sound_location_set_rotation_from_direction(s_sound_location *sound_location, const real_vector3d *vector)
+// @address 0x108110 sound_location_set_forward
+extern "C" void sound_location_set_forward(s_sound_location *sound_location, const real_vector3d *vector)
 {
     real_vector3d direction = *vector;
     normalize3d_with_default(&direction, &k_real_math_identity_matrix_storage.forward);
@@ -344,9 +344,9 @@ static __forceinline long game_sound_impulse_new_for_object(long object_index, l
 }
 
 
-// @address 0x132830 game_sound_new_material_effect_sounds
+// @address 0x132830 material_effect_create_sounds
 // 0x122958: plays up to 3 impulse sounds at a scaled offset position, unattached or first-person per listener
-extern "C" bool game_sound_new_material_effect_sounds(long *definition_indices, const real_point3d *position, const real_vector3d *normal,
+extern "C" bool material_effect_create_sounds(long *definition_indices, const real_point3d *position, const real_vector3d *normal,
     const real_vector3d *direction, const long *location, long user_index, float volume)
 {
     bool result = false;
@@ -356,7 +356,7 @@ extern "C" bool game_sound_new_material_effect_sounds(long *definition_indices, 
     offset_position.z = direction->k * 0.01f + position->z;
     struct { s_sound_location sound; long location; } spatial;
     spatial.sound.position = offset_position;
-    game_sound_location_set_rotation_from_direction(&spatial.sound, direction);
+    sound_location_set_forward(&spatial.sound, direction);
     spatial.sound.velocity = *global_zero_vector3d;
     spatial.location = *location;
     for (unsigned long i = 0; i < 3; i++) {
@@ -927,8 +927,8 @@ static __forceinline void game_sound_unattached_looping_sound_stop(long sound_in
     sound->flags.set(1, true);
 }
 }
-// @address 0x210dd8 scripted_looping_sound_stop_datum
-extern "C" void scripted_looping_sound_stop_datum(s_looping_sound_attachment_record *datum, long)
+// @address 0x210dd8 scripted_looping_sound_stop_music_internal
+extern "C" void scripted_looping_sound_stop_music_internal(s_looping_sound_attachment_record *datum, long)
 {
     long definition_index = datum->definition_index;
     if (definition_index != -1) {
@@ -982,7 +982,7 @@ void scripted_looping_sound_start_with_effect(long definition_index, long object
             s_looping_sound_attachment_record *sound = datum_get<s_looping_sound_attachment_record>(game_looping_sound_data, sound_index);
             if ((sound->type == _game_looping_sound_type_unattached || sound->type == _game_looping_sound_type_music) &&
                 looping_sound_definition_is_music(sound->definition_index))
-                scripted_looping_sound_stop_datum(sound, 1);
+                scripted_looping_sound_stop_music_internal(sound, 1);
         }
     }
 
@@ -1324,8 +1324,8 @@ long object_impulse_sound_new_internal(long object_index, long sound_index, e_so
     }
     return result;
 }
-// @address 0x20dec0 scripted_impulse_sound_start_at_location
-extern "C" void scripted_impulse_sound_start_at_location(long definition_index, const s_sound_location *location, float scale,
+// @address 0x20dec0 scripted_sound_unattached_new_internal
+extern "C" void scripted_sound_unattached_new_internal(long definition_index, const s_sound_location *location, float scale,
     real_decibel gain, real_decibel distance, long playback_label, float *playing_time)
 {
     long sound_index;
@@ -1933,8 +1933,8 @@ void game_sound_initialize_for_new_map()
     }
 }
 
-// @address 0x20d5d8 first_person_impulse_sound_new_for_weapon
-extern "C" long first_person_impulse_sound_new_for_weapon(long effect_index, long object_index, long sound_index, float volume)
+// @address 0x20d5d8 first_person_weapon_sound_new_internal
+extern "C" long first_person_weapon_sound_new_internal(long effect_index, long object_index, long sound_index, float volume)
 {
     s_sound_attachment_data attachment;
     attachment.flags = 0;
@@ -2064,8 +2064,8 @@ void compute_combined_pas(void)
 }
 
 
-// @address 0x581c68 scripted_sound_new_mission_dialogue_at_point
-extern "C" float scripted_sound_new_mission_dialogue_at_point(
+// @address 0x581c68 mission_dialogue_play_line_at_point
+extern "C" float mission_dialogue_play_line_at_point(
     const real_point3d *position, const real_vector3d *direction, long dialogue_id, long variant_id)
 {
 #if defined(_XBOX) && !defined(__clang__)
@@ -2085,7 +2085,7 @@ extern "C" float scripted_sound_new_mission_dialogue_at_point(
         scenario_location_from_point(&location, position);
         if (location.leaf_index != -1) {
             sound_location.position = *position;
-            game_sound_location_set_rotation_from_direction(&sound_location, direction);
+            sound_location_set_forward(&sound_location, direction);
 #if defined(_XBOX) && !defined(__clang__)
             // match: 0x581c68: use one base for the gain word load at offset 0 and the velocity address at offset 0x4b88.
             const float *pool = (const float *)scripted_sound_constant_pool_anchor;
@@ -2098,7 +2098,7 @@ extern "C" float scripted_sound_new_mission_dialogue_at_point(
             sound_location.velocity.j = 0.0f;
             sound_location.velocity.k = 0.0f;
 #endif
-            scripted_impulse_sound_start_at_location(variant->sound.index, &sound_location, k_real_constant_pool[0], gain, gain, 0,
+            scripted_sound_unattached_new_internal(variant->sound.index, &sound_location, k_real_constant_pool[0], gain, gain, 0,
                 &dialogue_result.playing_time);
             return dialogue_result.playing_time;
         }
@@ -2171,7 +2171,7 @@ bool projectile_flyby_sound_try_new(long user_index, long owner_player_index, lo
                 spatial.sound.position.z = listener_position->z + perpendicular.k * distance;
                 real_vector3d direction = *travel_distance;
                 normalize3d(&direction);
-                game_sound_location_set_rotation_from_direction(&spatial.sound, &direction);
+                sound_location_set_forward(&spatial.sound, &direction);
                 spatial.sound.velocity = *global_zero_vector3d;
                 if (projectile_location->cluster_reference.bsp_index != -1)
                     spatial.location = *projectile_location;
@@ -2269,7 +2269,7 @@ long object_impulse_sound_new(long object_index, long definition_index, short no
     bool first_person = !object_unattached_impulse_sound_new_internal(object_index, definition_index, &user_index) &&
         game_sound_object_is_first_person_weapon(user_index, object_index);
     if (first_person)
-        return first_person_impulse_sound_new_for_weapon(user_index, object_index, definition_index, volume);
+        return first_person_weapon_sound_new_internal(user_index, object_index, definition_index, volume);
     s_sound_attachment_data attachment;
     attachment.flags = 0;
     object_impulse_sound_initialize_attachment_data(definition_index, object_index, node_index, point, forward, &attachment);
@@ -2387,7 +2387,7 @@ void game_looping_sound_get_source(long looping_sound_index, s_sound_source *sou
             sound_source->source_flags.set(1, true);
             memset(&sound_source->position, 0, sizeof(game_sound_location_block));
             scenario_location_from_point((s_location *)&sound_source->location, game_sound_looping_source_origin());
-            game_sound_location_set_rotation_from_direction((s_sound_location *)&sound_source->position, game_sound_looping_source_up());
+            sound_location_set_forward((s_sound_location *)&sound_source->position, game_sound_looping_source_up());
         }
         break;
     case _game_looping_sound_type_effect: {
@@ -2397,7 +2397,7 @@ void game_looping_sound_get_source(long looping_sound_index, s_sound_source *sou
             real_point3d *position = &sound_source->position;
             valid = !effect_update_attached_sound(datum->source.object.object_index, position, &effect_vector, &sound_source->scale);
             if (!valid) {
-                game_sound_location_set_rotation_from_direction((s_sound_location *)position, &effect_vector);
+                sound_location_set_forward((s_sound_location *)position, &effect_vector);
                 const effect_datum *effect = datum_get<effect_datum>(effect_data, datum->source.object.object_index);
                 const real_vector3d *velocity = &effect->velocity;
                 sound_source->translational_velocity = *velocity;
@@ -2409,7 +2409,7 @@ void game_looping_sound_get_source(long looping_sound_index, s_sound_source *sou
             sound_source->source_flags.set(1, true);
             memset(&sound_source->position, 0, sizeof(game_sound_location_block));
             scenario_location_from_point((s_location *)&sound_source->location, game_sound_looping_source_origin());
-            game_sound_location_set_rotation_from_direction((s_sound_location *)&sound_source->position, game_sound_looping_source_up());
+            sound_location_set_forward((s_sound_location *)&sound_source->position, game_sound_looping_source_up());
         }
         break;
     }
@@ -3178,7 +3178,7 @@ bool track_object_impulse_sound(long object_index, long sound_index, const s_sou
             matrix4x3_transform_point(node, &attachment->local_position, &sound_location->position);
             real_vector3d forward;
             game_sound_tracking_transform_normal(node, &attachment->forward, &forward);
-            game_sound_location_set_rotation_from_direction(sound_location, &forward);
+            sound_location_set_forward(sound_location, &forward);
             game_sound_get_object_velocity(tracked_object_index, &source->translational_velocity);
             if ((1 << object_type) & 0x1003)
             {
@@ -3538,7 +3538,7 @@ void game_sound_restore(long flags)
         game_sound_restore_iterator iterator;
         game_sound_restore_state state;
         iterator.index = -1;
-        while (looping_sound_iterate_scripted(&iterator, &state)) {
+        while (looping_sound_music_iterator_next(&iterator, &state)) {
             long definition_index = state.definition_index;
             long sound_index = scripted_looping_sound_get_sound_index(definition_index);
             long mode = state.refresh_state;
@@ -3576,7 +3576,7 @@ void game_sound_restore(long flags)
             }
         }
     }
-    sound_reset_promotions();
+    sound_manager_reset_promotion_timers();
     game_sound_restore_player_effects();
     refresh_listener(false);
     if ((flags & (1 << 4)) && !g_game_sound_globals->environment.suppress_ambience_update_on_revert)

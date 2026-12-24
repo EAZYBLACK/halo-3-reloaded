@@ -198,8 +198,8 @@ union real_point3d;
 // @address 0x3bfc90 ?simulation_action_game_engine_globals_delete@@YAXXZ
 // @address 0x3bfe70 ?simulation_action_game_statborg_update@@YAXK@Z
 // @address 0x3bff30 ?simulation_action_game_statborg_delete@@YAXXZ
-// @address 0x3c00c0 simulation_action_sandbox_group_update
-// @address 0x3c01e0 simulation_action_sandbox_groups_delete
+// @address 0x3c00c0 simulation_action_game_map_variant_update_internal
+// @address 0x3c01e0 simulation_action_game_map_variant_delete
 // @address 0x3c03e8 ?simulation_action_game_engine_player_update@@YAXFK@Z
 // @address 0x3c04b0 ?simulation_action_game_engine_player_delete@@YAXF@Z
 // @address 0x3c0828 simulation_action_object_latch_update
@@ -477,9 +477,9 @@ static __forceinline float simulation_game_action_distance_squared(const real_po
 
 // @address 0x3c3018 ?simulation_disable_object_interpolation@@YAXJ@Z
 
-// @address 0x3c00c0 simulation_action_sandbox_group_update
+// @address 0x3c00c0 simulation_action_game_map_variant_update_internal
 
-// @address 0x3c01e0 simulation_action_sandbox_groups_delete
+// @address 0x3c01e0 simulation_action_game_map_variant_delete
 
 void simulation_action_object_update(long handle, unsigned long value)
 {
@@ -748,8 +748,8 @@ void simulation_action_game_statborg_delete(void)
     }
 }
 
-// @address 0x3c0020 simulation_action_sandbox_group_create
-extern "C" void simulation_action_sandbox_group_create(long group_index)
+// @address 0x3c0020 simulation_action_game_map_variant_create_for_chunk
+extern "C" void simulation_action_game_map_variant_create_for_chunk(long group_index)
 {
     long gamestate_index = simulation_gamestate_entity_create();
     game_engine_globals->runtime_map_variant.m_gamestate_indices[group_index] = gamestate_index;
@@ -765,7 +765,7 @@ extern "C" void simulation_action_sandbox_group_create(long group_index)
     }
 }
 
-extern "C" void simulation_action_sandbox_group_update(long surface_index, unsigned long flags, bool immediate)
+extern "C" void simulation_action_game_map_variant_update_internal(long surface_index, unsigned long flags, bool immediate)
 {
     signed char mode = (signed char)tls_game_globals()->options.game_simulation;
     if (simulation_game_action_not_idle(mode))
@@ -795,7 +795,7 @@ extern "C" void simulation_action_sandbox_group_update(long surface_index, unsig
     }
 }
 
-extern "C" void simulation_action_sandbox_groups_delete(void)
+extern "C" void simulation_action_game_map_variant_delete(void)
 {
     signed char mode = (signed char)tls_game_globals()->options.game_simulation;
     if (simulation_game_action_not_idle(mode))
@@ -1712,8 +1712,8 @@ void simulation_action_unit_reload(long unit_index, bool successful, bool empty)
     }
 }
 
-// @address 0x3c2348 simulation_action_unit_reload_interrupt
-extern "C" void simulation_action_unit_reload_interrupt(long unit_index, bool successful, bool empty)
+// @address 0x3c2348 simulation_action_unit_interrupt_reload
+extern "C" void simulation_action_unit_interrupt_reload(long unit_index, bool successful, bool empty)
 {
     signed char mode = (signed char)tls_game_globals()->options.game_simulation;
     if (simulation_game_action_in_range(mode) && !game_is_playback())

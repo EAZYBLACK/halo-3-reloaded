@@ -28,7 +28,7 @@ void calculate_model_region_and_permutation_from_physics_model_region_and_permut
     long object_index, long model_index, long physics_region, long physics_permutation, long *model_region, long *model_permutation);
 
 // match: 0x26cb18: noalias preserves collector output stores across this call.
-extern "C" __declspec(noalias) bool havok_try_and_get_cd_point_hit(bool ignore_surface_side, bool calculate_material_type,
+extern "C" __declspec(noalias) bool calculate_havok_surface_collision(bool ignore_surface_side, bool calculate_material_type,
     bool collide_with_structure, long ignore_component_index, const phys_hit_point &point, float maximum_distance,
     float *out_distance, unsigned char *out_conveyor, real_vector3d *out_velocity, real_point3d *out_point,
     real_vector3d *out_normal, c_global_material_type *out_material_type, long *out_component_index,
@@ -52,7 +52,7 @@ float calculate_havok_shape_bounding_sphere_radius(const phys_shape *shape, floa
 void havok_object_keyframed_rigid_bodies_to_node_transforms(long object_index, bool reset);
 bool calculate_havok_shape_properties_recursive(const phys_shape *shape, const phys_rigid_body *rigid_body,
     const real_point3d *point, unsigned int key, float *friction, float *restitution, c_global_material_type *material);
-extern "C" int havok_get_object_collision_group(long object_index, long state);
+extern "C" int havok_object_havok_group_estimate(long object_index, long state);
 extern "C" void calculate_havok_shape_properties(const phys_shape *shape, const phys_rigid_body *rigid_body,
     const real_point3d *position, unsigned long packed_surface, float *friction, float *restitution,
     c_global_material_type *material);

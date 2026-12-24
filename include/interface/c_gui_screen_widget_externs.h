@@ -10,7 +10,7 @@ class c_controller_input_message;
 class c_dialog_result_message;
 class c_player_profile_interface;
 
-extern "C" void gui_screen_widget_adjust_for_splitscreen(c_gui_screen_widget *screen);
+extern "C" void gui_screen_widget_reposition_for_splitscreen(c_gui_screen_widget *screen);
 extern "C" void gui_screen_widget_load_display_group_by_name(c_gui_screen_widget *screen, long type, long name);
 extern "C" c_window_manager g_window_manager;
 extern "C" void gui_widget_remove_child_widget(c_gui_widget *parent, c_gui_widget *child);

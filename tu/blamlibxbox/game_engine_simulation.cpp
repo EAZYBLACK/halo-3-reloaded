@@ -565,7 +565,7 @@ extern "C" void player_submit_event_response(long player_index, const s_game_eng
             long medal_value = response->medal_name;
             if (medal_value != -1 && medal_value != 0) {
                 if (!game_engine_simulation_player_index_out_of_range(perspective)) {
-                    long medal_index = chud_get_user_skin_index(perspective);
+                    long medal_index = chud_get_active_skin_index(perspective);
                     chud_persistent_user_data()[perspective].m_messaging_manager.post_medal(medal_index, medal_value);
                 }
             }
@@ -594,7 +594,7 @@ extern "C" void player_submit_event_response(long player_index, const s_game_eng
             && !campaign_bot_user(perspective)
 #endif
         ) {
-            game_engine_simulation_play_event_sound(player_index, event_data, response);
+            player_submit_event_response_sounds(player_index, event_data, response);
             play_sounds = false;
         }
     }
@@ -605,8 +605,8 @@ static __forceinline long game_engine_simulation_seconds_to_ticks_round(float se
     return (long)((float)tls_game_time_globals()->ticks_per_second * seconds + 0.5f);
 }
 
-// @address 0x2b20c8 game_engine_simulation_play_event_sound
-extern "C" void game_engine_simulation_play_event_sound(long player, const s_game_engine_event_data *event, s_multiplayer_event_response_definition *response)
+// @address 0x2b20c8 player_submit_event_response_sounds
+extern "C" void player_submit_event_response_sounds(long player, const s_game_engine_event_data *event, s_multiplayer_event_response_definition *response)
 {
     bool localized = (response->sound_flags & 1) != 0;
     long language = localized ? get_current_language() : 0;

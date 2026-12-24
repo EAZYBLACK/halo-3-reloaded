@@ -39,7 +39,7 @@ public:
     virtual bool apply_simulation_update(unsigned long update_mask, long state_data_size, const void *state_data) const;
     virtual long parse_multiplayer_string_token(long type, const wchar_t *token, long token_length,
         const s_game_engine_event_data *event_data, wchar_t *buffer, long buffer_size) const;
-    virtual bool leader_event_enabled() const;
+    virtual bool enable_lead_change_messages() const;
     virtual void emit_game_start_event(long player_index) const;
 };
 

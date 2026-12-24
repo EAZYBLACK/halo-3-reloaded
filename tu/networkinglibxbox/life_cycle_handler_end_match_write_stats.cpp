@@ -242,7 +242,7 @@ void c_life_cycle_state_handler_end_match_write_stats::update()
         }
     }
 
-    if (group_session->is_host() && m_flags.test(_end_match_write_stats_done_bit) && life_cycle_is_session_peers_ready(this, group_session) &&
+    if (group_session->is_host() && m_flags.test(_end_match_write_stats_done_bit) && life_cycle_state_handler_all_peers_have_main_menu_ready(this, group_session) &&
         group_session->get_session_membership()->peer_property_flag_test(_peer_property_flag_test_all,
             _network_session_peer_properties_status_match_stats_written_bit))
     {
@@ -256,7 +256,7 @@ void c_life_cycle_state_handler_end_match_write_stats::update()
             end_match_write_stats_flag_match_complete();
             m_flags.set(_end_match_write_stats_done_bit, true);
         }
-        if (group_session->is_host() && life_cycle_is_session_peers_ready(this, group_session))
+        if (group_session->is_host() && life_cycle_state_handler_all_peers_have_main_menu_ready(this, group_session))
         {
             const c_network_session_membership *membership = group_session->get_session_membership();
             if (!end_match_write_stats_peer_stats_written(*membership->get_peer(membership->local_peer_index())))

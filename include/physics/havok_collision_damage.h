@@ -8,7 +8,7 @@
 
 // Functions defined in tu/blamlibxbox/havok_collision_damage.cpp.
 
-extern "C" void havok_collision_damage_update_object(long object_index, long havok_component_index);
+extern "C" void havok_collision_damage_update_collision_damage(long object_index, long havok_component_index);
 extern "C" bool havok_collision_damage_can_damage_objects(long object_index1, long object_index2);
 extern "C" bool havok_collision_damage_test_biped_state(long object_index);
 

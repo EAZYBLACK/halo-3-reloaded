@@ -1,7 +1,7 @@
 // objectslibxbox/emblems.obj: from the records 0x3672a0 0x452b00
 // @flags /TP /O2 /Oc
 #include "math/real_math_types.h"
-// @address 0x37d188 ?emblem_set_render_constants_for_emblem@@YA_NPIBUemblem_info@@@Z
+// @address 0x37d188 ?emblem_set_render_constants_from_user_interface@@YA_NPIBUemblem_info@@@Z
 #define XVIDEO_MODE XDK_XVIDEO_MODE
 #include <xtl.h>
 #undef XVIDEO_MODE
@@ -48,7 +48,7 @@ static __forceinline bool emblems_test(const unsigned char *flags, long bit) {
     return result;
 }
 // match: 0x37d188: __restrict keeps r9/r10 with flags lbz between ld and std to g_emblem_render_info; without it regs recolor r10/r11 and std hoists above lbz
-bool emblem_set_render_constants_for_emblem(const emblem_info *__restrict info) {
+bool emblem_set_render_constants_from_user_interface(const emblem_info *__restrict info) {
     g_emblem_render_info = *info;
     bool background = !emblems_test(&info->emblem_info_flags, 0);
     bool primary = emblems_test(&info->emblem_info_flags, 1);
@@ -121,7 +121,7 @@ extern "C" void emblem_draw_screen_quad(void *loading_screen, const real_point2d
     }
 #if !defined(_XBOX) || defined(__clang__)
     // Keep the texture aspect and right anchor on custom displays (from Summer's halo-3 port, v0.10.0).
-    screen_width = screen_height * rasterizer_main_get_video_aspect_ratio();
+    screen_width = screen_height * rasterizer_get_aspect_ratio();
 #endif
     float scale_x = width / screen_width * scale;
     float scale_y = height / screen_height * scale;

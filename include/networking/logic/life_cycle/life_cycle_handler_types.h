@@ -110,7 +110,7 @@ public:
     __forceinline bool test_flag(long flag) const { return (m_handler_flags & (1 << flag)) != 0; }
     __forceinline unsigned __int64 get_required_squad_session_parameter_mask() const { return m_required_squad_session_parameter_mask; }
     __forceinline unsigned __int64 get_required_group_session_parameter_mask() const { return m_required_group_session_parameter_mask; }
-    // Public: life_cycle_manager.cpp's free functions (life_cycle_update_session_qos_address) call it.
+    // Public: life_cycle_manager.cpp's free functions (life_cycle_state_handler_update_group_qos_listener_data) call it.
     __forceinline c_life_cycle_state_manager *get_manager() const { return m_manager; }
 
 protected:

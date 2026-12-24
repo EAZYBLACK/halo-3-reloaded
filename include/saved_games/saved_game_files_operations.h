@@ -34,7 +34,7 @@ extern "C" bool saved_game_files_create_content_item_file(long controller_index,
 extern "C" void saved_game_item_metadata_initialize(s_saved_game_item_metadata_record *out, unsigned int index, int value, const wchar_t *name,
     const wchar_t *description, unsigned __int64 identifier, unsigned __int64 size_in_bytes);
 #include "saved_games/saved_game_files_metadata.h"
-extern "C" e_async_completion saved_game_files_copy_file_callback(s_saved_game_file_copy_task *task);
+extern "C" e_async_completion autosave_queue_copy_to_content_item_callback(s_saved_game_file_copy_task *task);
 
 
 extern "C" long saved_game_files_create(int controller_index, const unsigned short *path, int file_type,

@@ -169,7 +169,7 @@ protected:
 public:
     virtual bool advanced_options_enabled() { return true; }
     // TU2 (12070): new virtual (vtable slot 0xd0); the campaign lobby overrides it (0x4dd330).
-    virtual void update_start_widget();
+    virtual void update_status();
     virtual long get_lobby_header() = 0;
     virtual long get_lobby_title() = 0;
     virtual long get_start_button_name() = 0;
@@ -180,7 +180,7 @@ public:
 protected:
     const c_game_variant *get_current_variant();
     e_map_id get_current_map_id();
-    void load_game_options(e_controller_index controller_index);
+    void load_game_variant_editing_screen(e_controller_index controller_index);
 private:
     bool handle_back_out(e_controller_index controller_index);
     void update_widget_visiblility();
@@ -198,7 +198,7 @@ typedef char pregame_lobby_base_size[(sizeof(void *) != 4 || sizeof(c_gui_screen
 class c_gui_screen_widget;
 class c_gui_widget;
 
-extern "C" void gui_screen_pregame_lobby_update_count_badge(c_gui_widget *widget, long milliseconds);
+extern "C" void gui_screen_pregame_lobby_update_precaching(c_gui_widget *widget, long milliseconds);
 extern "C" unsigned int gui_screen_pregame_lobby_get_start_label(unsigned char alternate);
 extern "C" const c_game_variant *gui_pregame_lobby_get_current_variant();
 extern "C" bool parse_xml_lobby_header(void *context, wchar_t *output, long capacity);

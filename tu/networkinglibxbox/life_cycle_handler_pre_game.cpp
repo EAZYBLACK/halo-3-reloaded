@@ -92,8 +92,8 @@ static __forceinline bool life_cycle_handler_pre_game_level_hidden(const levels_
     return ((level->flags >> 2) & 1) != 0;
 }
 
-// @address 0x3f98c8 ?reset_map_request@c_life_cycle_state_handler_pre_game@@AAAXXZ
-void c_life_cycle_state_handler_pre_game::reset_map_request()
+// @address 0x3f98c8 ?clean_disallowed_parameters@c_life_cycle_state_handler_pre_game@@AAAXXZ
+void c_life_cycle_state_handler_pre_game::clean_disallowed_parameters()
 {
     c_network_session *state = get_manager()->get_active_squad_session();
     c_network_session_parameters::s_network_session_parameters_internal *parameters = &state->get_session_parameters()->m_parameters;
@@ -116,7 +116,7 @@ void c_life_cycle_state_handler_pre_game::reset_map_request()
         request_data = &request_slot->m_data;
     long map_id = request_data->map_id;
     s_datum level;
-    if (levels_try_and_get_datum(g_level_globals.map_levels, map_id, &level) == 0)
+    if (levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, &level) == 0)
         return;
     if (life_cycle_handler_pre_game_level_hidden(&level))
         return;
@@ -172,7 +172,7 @@ void c_life_cycle_state_handler_pre_game::update()
         matchmaking_update_required_files_for_hopper();
     }
     if (squad_session->is_leader())
-        reset_map_request();
+        clean_disallowed_parameters();
     if (squad_session->is_host())
         squad_game_start_status_update();
     if (squad_session->get_session_parameters()->m_parameters.session_mode.get() == 1)
@@ -913,7 +913,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                                 long team_count = 0;
                                 long maximum_teams = 8;
                                 s_datum level;
-                                if (levels_try_and_get_datum(g_level_globals.multiplayer_levels, map_id, &level))
+                                if (levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, &level))
                                 {
                                     long game_engine_index = game_variant->m_game_engine_index;
                                     if ((game_engine_index >= 1 ? game_engine_index <= 10 : false))

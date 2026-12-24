@@ -102,6 +102,6 @@ extern "C" void start_menu_game_editor_setup_map_variant_for_write(c_start_menu_
 
 
 class c_controller_input_message;
-extern "C" void start_menu_game_editor_request_save_variant(c_start_menu_game_editor *screen, const c_controller_input_message *message);
+extern "C" void start_menu_game_editor_post_save_map(c_start_menu_game_editor *screen, const c_controller_input_message *message);
 
 #endif // INTERFACE_GUI_SCREENS_START_MENU_PANES_GAME_EDITOR_START_MENU_GAME_EDITOR_H

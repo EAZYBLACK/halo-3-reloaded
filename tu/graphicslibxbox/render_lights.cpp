@@ -145,8 +145,8 @@ void c_lights_view::setup_clip_planes(void) {
  }
 }
 
-// @address 0x4740c8 render_lights_render_light
-extern "C" void render_lights_render_light(long light_index, long unused, float scale, c_lights_view *view) {
+// @address 0x4740c8 render_cpu_light_callback
+extern "C" void render_cpu_light_callback(long light_index, long unused, float scale, c_lights_view *view) {
  light_geometry geometry;
  if (light_build_render_geometry(light_index, &geometry)) {
   c_visible_items::push_marker();

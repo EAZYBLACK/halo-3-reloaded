@@ -194,7 +194,7 @@ void user_interface_update(float elapsed_seconds)
         user_interface_controller_update();
         saved_game_files_update();
         update_xenon_messages();
-        game_engine_update_console_scoreboard();
+        user_interface_update_console_scoreboard();
         for (long controller_index = 0; controller_index < 4; controller_index++)
         {
             c_controller_interface *controller = controller_get((e_controller_index)controller_index);

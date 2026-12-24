@@ -202,7 +202,7 @@ void map_encode_function(c_bitstream *stream, const void *data, long size)
     stream->write_integer("campaign-id", map->campaign_id, 32);
     stream->write_integer("map-id", map->map_id, 32);
     stream->write_string("scenario-path", map->scenario_path, 128);
-    game_options_encode_campaign_armaments(stream, map->campaign_players);
+    game_campaign_armaments_encode(stream, map->campaign_players);
 }
 
 bool map_decode_function(c_bitstream *stream, void *data, long size)
@@ -213,7 +213,7 @@ bool map_decode_function(c_bitstream *stream, void *data, long size)
     char *buffer = map->scenario_path;
     stream->read_string("scenario-path", buffer, 128);
     bool success = true;
-    success = success && game_options_decode_campaign_armaments(stream, map->campaign_players);
+    success = success && game_campaign_armaments_decode(stream, map->campaign_players);
     success = success && !stream->error_occurred();
     return success;
 }

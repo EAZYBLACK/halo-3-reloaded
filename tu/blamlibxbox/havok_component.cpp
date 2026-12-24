@@ -3593,7 +3593,7 @@ void c_havok_component::pre_simulation_update()
     }
 }
 
-// @address 0x123cd8 havok_component_get_point_velocity
+// @address 0x123cd8 havok_component_get_rigid_body_pre_simulation_linear_velocity_at_point
 static __forceinline c_havok_component::c_rigid_body *havok_component_rigid_body_at(c_havok_component *component, long index)
 {
     return &component->m_rigid_bodies[index];
@@ -3604,7 +3604,7 @@ static __forceinline c_havok_component::c_rigid_body *havok_component_rigid_body
     c_havok_component::c_rigid_body *data = ((volatile phys_array<c_havok_component::c_rigid_body> *)&component->m_rigid_bodies)->m_data;
     return &data[index];
 }
-extern "C" void havok_component_get_point_velocity(c_havok_component *component, long rigid_body_index, real_vector3d *velocity, const real_point3d *point)
+extern "C" void havok_component_get_rigid_body_pre_simulation_linear_velocity_at_point(c_havok_component *component, long rigid_body_index, real_vector3d *velocity, const real_point3d *point)
 {
     long body_index = rigid_body_index;
     c_havok_component::c_rigid_body *body = havok_component_rigid_body_at(component, body_index);
@@ -4709,7 +4709,7 @@ extern "C" int havok_component_get_collision_group(
         }
         return 1;
     }
-    return havok_get_object_collision_group(object_index, size);
+    return havok_object_havok_group_estimate(object_index, size);
 }
 
 // @address 0x265d08 ?align_constraint_positions_recursive@c_havok_component@@AAAXJPAV?$c_static_flags@$0EA@@@@Z
@@ -5190,8 +5190,8 @@ static __forceinline float havok_component_muffin_curve(const c_function_definit
     return result;
 }
 
-// @address 0x382a28 havok_muffin_update
-extern "C" void havok_muffin_update(long muffin_index, float time)
+// @address 0x382a28 muffin_datum_update
+extern "C" void muffin_datum_update(long muffin_index, float time)
 {
     s_muffin_datum *muffin = &((s_muffin_datum *)tls_muffin_data()->data)[(unsigned short)muffin_index];
     const s_muffin_definition *definition = (const s_muffin_definition *)tag_get('mufn', muffin->definition_index);

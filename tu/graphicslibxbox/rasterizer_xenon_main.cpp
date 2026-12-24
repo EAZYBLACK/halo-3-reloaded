@@ -743,7 +743,7 @@ extern "C" bool rasterizer_save_screenshot(const char *path, bool supersample)
                 texture->UnlockRect(0);
                 success = true;
             }
-            buffered_file_writer_flush(&screenshot.writer);
+            aligned_buffered_file_writer_flush(&screenshot.writer);
             file_close(&file);
         }
     }

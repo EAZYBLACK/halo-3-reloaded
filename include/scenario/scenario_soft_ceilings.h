@@ -23,8 +23,8 @@ struct s_soft_ceiling_triangle;
 
 extern "C" bool scenario_soft_ceilings_is_point_in_triangle(const long *count_pointer, const s_soft_ceiling_triangle *shape, const real_point3d *point,
     float tolerance, float *distance);
-extern "C" bool scenario_soft_ceilings_push_point_out(real_point3d *point, float height, float radius);
-extern "C" void scenario_soft_ceilings_add_collision_features(collision_feature_list *list, const real_point3d *point, float radius, float height,
+extern "C" bool scenario_soft_ceilings_pin_camera_position(real_point3d *point, float height, float radius);
+extern "C" void scenario_soft_ceilings_get_features(collision_feature_list *list, const real_point3d *point, float radius, float height,
     float feature_radius);
 
 // The allocator of the per-thread soft ceiling state (restricted region 3), defined in scenario_soft_ceilings.cpp.

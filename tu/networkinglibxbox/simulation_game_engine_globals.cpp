@@ -20,13 +20,13 @@
 #include "networking/simulation/simulation_game_engine_event_definitions.h"
 #include "simulation/simulation_game_entity_definitions.h"
 // hand merge: one game_engine_globals (game_engine_globals) and one s_data_array (player_data) for every record
-// @address 0x4523a8 ?event_requirements@c_simulation_game_engine_request_boot_player_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+// @address 0x4523a8 ?gather_requirements_data@c_simulation_game_engine_request_boot_player_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 // @address 0x4529c8 ?global_update_encode@c_simulation_game_engine_globals_definition@@SA_NKPAKPBUs_game_engine_state_data@@PAVc_bitstream@@J@Z
 // @address 0x452c28 ?global_update_decode@c_simulation_game_engine_globals_definition@@SA_NPAKPAUs_game_engine_state_data@@PAVc_bitstream@@@Z
 // @address 0x4531b8 ?event_payload_decode@c_simulation_game_engine_event_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
 // @address 0x195930 ?csnzprintf@@YAPADPADIPBDZZ
 // @address 0x452300 ?event_type_name@c_simulation_game_engine_event_definition@@UAAPBDXZ
-// @address 0x452310 ?event_requirements@c_simulation_game_engine_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+// @address 0x452310 ?gather_requirements_data@c_simulation_game_engine_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 // @address 0x4a49c ??_7c_simulation_game_engine_request_boot_player_event_definition@@6B@
 // @address 0x452390 ?event_type@c_simulation_game_engine_request_boot_player_event_definition@@UAA?AW4e_simulation_event_type@@XZ
 // @address 0x452398 ?event_type_name@c_simulation_game_engine_request_boot_player_event_definition@@UAAPBDXZ
@@ -89,7 +89,7 @@ void c_simulation_game_engine_event_definition::prepare_event_data_for_gameworld
 {
 }
 
-s_simulation_event_requirements c_simulation_game_engine_event_definition::event_requirements(
+s_simulation_event_requirements c_simulation_game_engine_event_definition::gather_requirements_data(
     const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
@@ -110,7 +110,7 @@ const char *c_simulation_game_engine_request_boot_player_event_definition::event
     return "game_engine_request_boot_player";
 }
 
-s_simulation_event_requirements c_simulation_game_engine_request_boot_player_event_definition::event_requirements(
+s_simulation_event_requirements c_simulation_game_engine_request_boot_player_event_definition::gather_requirements_data(
     const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;

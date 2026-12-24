@@ -523,7 +523,7 @@ extern "C" void sound_xaudio_xenon_update_reverb_levels(float p0)
         do {
             sound_class_datum *datum;
             datum = &g_sound_class_data[tr30];
-            sound_class_update_ducking_gain((short)tr3);
+            sound_class_update_ui_gain_suppression((short)tr3);
             float *element;
             element = datum->seconds;
             int tr10;

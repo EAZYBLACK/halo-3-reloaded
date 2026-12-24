@@ -26,7 +26,7 @@ protected:
 };
 
 typedef char active_transfers_datasource_size[(sizeof(void *) != 4 || ((sizeof(c_active_transfers_datasource) == 0x1398))) ? 1 : -1];
-extern "C" unsigned char online_files_is_transfer_ready(char *manager);
+extern "C" unsigned char online_file_manager_is_running(char *manager);
 
 // The headquarters transfers pane: lists the active online file transfers.
 class c_gui_start_menu_hq_transfers : public c_start_menu_pane_screen_widget

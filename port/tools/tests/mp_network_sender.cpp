@@ -64,7 +64,7 @@ void replication_entity_index_encode(c_bitstream *s,long) { s->used+=14; }
 void simulation_write_quantized_node_space_position(c_bitstream *s,const real_vector3d *,long,long bits) {
     s->used+=3*bits;
 }
-long bitstream_encode_unit_vector(const real_vector3d *) { return 0; }
+long quantize_unit_vector3d(const real_vector3d *) { return 0; }
 void aim_assist_targeting_encode(...) { std::abort(); }
 struct s_simulation_view_telemetry_data {};
 struct c_replication_outgoing_event {

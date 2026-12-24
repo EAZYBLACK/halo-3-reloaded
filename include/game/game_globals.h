@@ -156,7 +156,7 @@ float game_difficulty_get_value_by_difficulty(short value_type, short difficulty
 long game_get_grenade_type_index_from_item_defintion(long item_definition_index);
 float game_difficulty_get_value(short value_type);
 float game_difficulty_get_team_value(short value_type, e_game_team team);
-extern "C" int game_get_player_character_type(long player_index);
+extern "C" int player_get_character_type(long player_index);
 
 extern "C" {
 extern const short k_game_difficulty_friendly_remap[];

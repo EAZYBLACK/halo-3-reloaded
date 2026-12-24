@@ -1065,7 +1065,7 @@ bool actor_nearby_firing_positions(long actor_index, c_ai_point3d *point, c_sect
   squad_area_iterator iterator;
   long form = actor_pureform_get_firing_point_selection_form((int)actor_index);
   bool mode = actor->goal_status == 3;
-  short area_type = actor_get_area_type(actor_index);
+  short area_type = actor_get_desired_area_type(actor_index);
   squad_area_iterator_new(&iterator, (short)actor->squad_index, actor_get_area_flags(actor_index), area_type, mode, (e_pureform)form);
   const float lift = 0.1f;
   while (!found && squad_area_iterator_next(&iterator) != -1) {
@@ -1128,8 +1128,8 @@ extern "C" short actor_get_area_flags(long actor_index)
 }
 
 
-// @address 0xdb7a8 actor_get_area_type
-extern "C" short actor_get_area_type(long actor_index)
+// @address 0xdb7a8 actor_get_desired_area_type
+extern "C" short actor_get_desired_area_type(long actor_index)
 {
  actor_datum *actor = &((actor_datum *)actor_data->data)[datum_index_to_absolute_index(actor_index)];
  if (actor->root_vehicle_index != -1) return 1;
@@ -1267,7 +1267,7 @@ extern "C" void actor_move_to_firing_position_update_status(long actor_index, fi
   if (special || pending) {
    bool valid = false;
    bool flag = false;
-   short mode = actor_get_area_type(actor_index);
+   short mode = actor_get_desired_area_type(actor_index);
    squad_area_iterator iterator;
    squad_area_iterator_new(&iterator, (short)squad, actor_get_area_flags(actor_index), mode, false, _pureform_none);
    while (squad_area_iterator_next(&iterator) != -1) {
@@ -1420,7 +1420,7 @@ bool squad_get_available_firing_positions(long actor_index, long squad_index, fi
  squad_area_iterator iterator;
  short flags = actor_get_area_flags(actor_index);
  bool enabled_only = context ? context->goal_points_only : false;
- bool result = squad_area_iterator_new(&iterator, (short)squad_index, flags, actor_get_area_type(actor_index), enabled_only,
+ bool result = squad_area_iterator_new(&iterator, (short)squad_index, flags, actor_get_desired_area_type(actor_index), enabled_only,
      (e_pureform)actor_pureform_get_firing_point_selection_form((int)actor_index));
  if (iterator.iterator_type == 2 && context)
   context->area_flags = iterator.type_flags;
@@ -2039,7 +2039,7 @@ void actor_setup_evaluation_context(long actor_index, firing_position_evaluation
    prop_datum *pd = &((prop_datum *)tls_ai_prop_data()->data)[datum_index_to_absolute_index(pr->prop_index)];
    real_vector3d aiming;
    if (pr->knowledge_state >= 1 && sv->vehicle_index == -1 && sv->dead == 0 && pd->dead == 0 && pd->player != 0 &&
-       ai_player_try_and_get_combat_position(pd->object_index, &aiming) != 0)
+       actor_player_is_attacking(pd->object_index, &aiming) != 0)
    {
     context->combat_tests[context->attack_vector_count].type = 1;
     context->combat_tests[context->attack_vector_count].origin = sv->body_position;

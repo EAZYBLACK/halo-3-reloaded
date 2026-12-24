@@ -177,8 +177,8 @@ static __forceinline bool player_in_matchmaking_state(const s_network_session_pl
 }
 }
 
-// @address 0x455a60 network_matchmaking_composition_build_local_properties
-extern "C" long network_matchmaking_composition_build_local_properties(
+// @address 0x455a60 network_session_matchmaking_composition_build_local_properties
+extern "C" long network_session_matchmaking_composition_build_local_properties(
     const c_network_session_membership *membership, s_network_session_matchmaking_composition *composition)
 {
     long result = _network_session_matchmaking_composition_build_result_success;
@@ -686,7 +686,7 @@ e_network_session_matchmaking_composition_build_result network_session_build_mat
                 result = logic_matchmaking_composition_target_build_peers(membership, composition);
                 if (result == _network_session_matchmaking_composition_build_result_success)
                 {
-                    result = (e_network_session_matchmaking_composition_build_result)network_matchmaking_composition_build_local_properties(
+                    result = (e_network_session_matchmaking_composition_build_result)network_session_matchmaking_composition_build_local_properties(
                         membership, composition);
                     if (result == _network_session_matchmaking_composition_build_result_success)
                         composition->session_properties.flags.set(3, true);

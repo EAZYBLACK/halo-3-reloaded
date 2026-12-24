@@ -379,8 +379,8 @@ static __forceinline float player_effect_tint_multiplier(float amount, float sca
     return value;
 }
 
-// @address 0x24f5e0 ?player_effect_get_screen_tint_multiplier@@YAXJPATreal_rgb_color@@@Z
-void player_effect_get_screen_tint_multiplier(long user_index, real_rgb_color *multiplier)
+// @address 0x24f5e0 ?player_effect_get_motion_blur_adjustment@@YAXJPATreal_rgb_color@@@Z
+void player_effect_get_motion_blur_adjustment(long user_index, real_rgb_color *multiplier)
 {
     multiplier->red = 1.0f;
     multiplier->green = 1.0f;

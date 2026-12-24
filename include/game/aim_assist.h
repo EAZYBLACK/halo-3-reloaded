@@ -73,7 +73,7 @@ struct s_aim_assist_target;
 
 bool aim_assist_from_targeting(const aim_assist_parameters *parameters, const real_point3d *point, const real_vector3d *vector, long source_index,
     long ignored_index, e_game_team team, const s_aim_assist_targeting_result *targeting_result, s_aim_assist_target *target);
-extern "C" bool aim_assist_compute_target_from_model(const aim_assist_parameters *parameters, long object_index, long source_index,
+extern "C" bool aim_assist_build_target(const aim_assist_parameters *parameters, long object_index, long source_index,
     bool friendly, long model_target_index, const s_model_target *model_target, const real_matrix4x3 *matrix,
     const real_matrix4x3 *matrix2, const real_point3d *point, const real_vector3d *vector, s_aim_assist_target *target);
 

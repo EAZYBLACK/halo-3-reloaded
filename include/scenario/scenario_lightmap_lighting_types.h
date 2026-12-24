@@ -5,7 +5,7 @@
 #include "math/real_math_types.h"
 #include "objects/object_reference_types.h"
 
-// Serialized lightmap records read by structure_renderer_setup_instance_lighting.
+// Serialized lightmap records read by select_instance_entry_point.
 // Shorts after the last index pad each record to 4-byte alignment.
 struct s_lighting_cluster { s_tag_block unused_vertex_buffer; union { int sample_index; long vertex_buffer_index; }; };
 struct s_structure_lighting_cluster {

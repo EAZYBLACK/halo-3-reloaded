@@ -153,7 +153,7 @@ struct s_font_character;
 // @address 0x4aa9f0 ?parse_teams_enabled_string@@YAXJW4e_utf32@@PAV?$c_static_wchar_string@$0EAA@@@@Z
 // @address 0x4aaa88 ?parse_weapon_set_string@@YAXJW4e_utf32@@PAV?$c_static_wchar_string@$0EAA@@@@Z
 // @address 0x4aaad0 ?parse_controller_display_name_string@@YAXJW4e_utf32@@PAV?$c_static_wchar_string@$0EAA@@@@Z
-// @address 0x4aab38 ?parse_controller_gamertag_string@@YAXJW4e_utf32@@PAV?$c_static_wchar_string@$0EAA@@@@Z
+// @address 0x4aab38 ?parse_player_profile_name_string@@YAXJW4e_utf32@@PAV?$c_static_wchar_string@$0EAA@@@@Z
 // @address 0x4aabd0 ?parse_multiplayer_game_countdown_string@@YAXJW4e_utf32@@PAV?$c_static_wchar_string@$0EAA@@@@Z
 // @address 0x4aac88 ?parse_matchmaking_game_countdown_string@@YAXJW4e_utf32@@PAV?$c_static_wchar_string@$0EAA@@@@Z
 // @address 0x4aaca0 ?parse_map_load_percent@@YAXJW4e_utf32@@PAV?$c_static_wchar_string@$0EAA@@@@Z
@@ -303,7 +303,7 @@ void parse_controller_display_name_string(long, e_utf32 character, c_static_wcha
 }
 
 // 0x493858
-void parse_controller_gamertag_string(long, e_utf32 character, c_static_wchar_string<1024> *string)
+void parse_player_profile_name_string(long, e_utf32 character, c_static_wchar_string<1024> *string)
 {
     c_static_wchar_string<16> gamertag;
     long controller_index = 0;
@@ -424,9 +424,9 @@ void parse_mapname_string(long, e_utf32, c_static_wchar_string<1024> *string)
     if (!level.name[0] && network_life_cycle_session_get_map(&campaign_id, &map_id))
     {
         if (campaign_id != -1)
-            levels_try_and_get_datum(g_level_globals.map_levels, map_id, (s_datum *)&level);
+            levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, (s_datum *)&level);
         else
-            levels_try_and_get_datum(g_level_globals.multiplayer_levels, map_id, (s_datum *)&level);
+            levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, (s_datum *)&level);
     }
     if (!level.name[0])
     {
@@ -434,7 +434,7 @@ void parse_mapname_string(long, e_utf32, c_static_wchar_string<1024> *string)
         long campaign = session->campaign_id.peek();
         long map = session->map_id.peek();
         if (campaign != -1 && map != -1)
-            levels_try_and_get_datum(g_level_globals.map_levels, map, (s_datum *)&level);
+            levels_try_and_get_by_map_id(g_level_globals.map_levels, map, (s_datum *)&level);
     }
     if (level.name[0])
         g_last_known_session_state.map_name.set(level.name);
@@ -446,7 +446,7 @@ void parse_map_load_percent(long, e_utf32, c_static_wchar_string<1024> *string)
     long map_id = g_user_interface_globals.map_id.peek();
     float progress = 0.0f;
     levels_map_datum map;
-    if (levels_try_and_get_datum(g_level_globals.map_levels,
+    if (levels_try_and_get_by_map_id(g_level_globals.map_levels,
             map_id, (s_datum *)&map))
         progress = ::cache_file_map_progress_helper(_scenario_type_campaign, (char const *)(map.scenario_file), _cache_file_progress_completed);
     string->print(L"%d", (long)(progress * 100.0f));
@@ -601,7 +601,7 @@ void parse_coop_level_name(long user_index, e_utf32 character, c_static_wchar_st
     network_life_cycle_session_get_map(&campaign_id, &map_id);
     if (campaign_id != _campaign_id_none && map_id != _map_id_none)
     {
-        if (levels_try_and_get_datum(g_level_globals.map_levels, map_id, (s_datum *)&level))
+        if (levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, (s_datum *)&level))
             string->set(level.name);
     }
 }
@@ -616,7 +616,7 @@ void parse_coop_level_description(long user_index, e_utf32 character, c_static_w
     network_life_cycle_session_get_map(&campaign_id, &map_id);
     if (campaign_id != _campaign_id_none && map_id != _map_id_none)
     {
-        if (levels_try_and_get_datum(g_level_globals.map_levels, map_id, (s_datum *)&level))
+        if (levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, (s_datum *)&level))
             string->set(level.description);
     }
 }
@@ -811,8 +811,8 @@ void parse_controller_button_string(long user_index, e_utf32 character, c_static
     output->set(label);
 }
 
-// @address 0x4ab698 ?parse_thumbstick_string@@YAXJW4e_utf32@@PAV?$c_static_wchar_string@$0EAA@@@@Z
-void parse_thumbstick_string(long user_index, e_utf32 button, c_static_wchar_string<1024> *output)
+// @address 0x4ab698 ?parse_controller_stick_string@@YAXJW4e_utf32@@PAV?$c_static_wchar_string@$0EAA@@@@Z
+void parse_controller_stick_string(long user_index, e_utf32 button, c_static_wchar_string<1024> *output)
 {
 #if !defined(_XBOX) || defined(__clang__)
     if (user_interface_kbm_prompts_active(user_index) &&
@@ -913,7 +913,7 @@ extern "C" bool user_interface_text_get_map_name(long user_index, wchar_t *outpu
         e_map_id map_id;
         levels_map_datum level;
         if (network_life_cycle_session_get_map(&campaign_id, &map_id)
-            && levels_try_and_get_datum(g_level_globals.multiplayer_levels, map_id, (s_datum *)&level))
+            && levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, (s_datum *)&level))
             text.set(level.name);
     }
     unsigned long count = capacity;
@@ -1345,10 +1345,10 @@ s_user_interface_string_parser k_user_interface_string_parsers[127] = {
     { L"player1_profile_name", _ui_character_player1_profile_name, parse_controller_display_name_string },
     { L"player2_profile_name", _ui_character_player2_profile_name, parse_controller_display_name_string },
     { L"player3_profile_name", _ui_character_player3_profile_name, parse_controller_display_name_string },
-    { L"player0_gamertag", _ui_character_player0_gamertag, parse_controller_gamertag_string },
-    { L"player1_gamertag", _ui_character_player1_gamertag, parse_controller_gamertag_string },
-    { L"player2_gamertag", _ui_character_player2_gamertag, parse_controller_gamertag_string },
-    { L"player3_gamertag", _ui_character_player3_gamertag, parse_controller_gamertag_string },
+    { L"player0_gamertag", _ui_character_player0_gamertag, parse_player_profile_name_string },
+    { L"player1_gamertag", _ui_character_player1_gamertag, parse_player_profile_name_string },
+    { L"player2_gamertag", _ui_character_player2_gamertag, parse_player_profile_name_string },
+    { L"player3_gamertag", _ui_character_player3_gamertag, parse_player_profile_name_string },
     { L"countdown", _ui_character_countdown, parse_multiplayer_game_countdown_string },
     { L"name_of_last_person_to_delay_countdown", _ui_character_name_of_last_person_to_delay_countdown, parse_name_of_player_who_last_delayed_countdown },
     { L"build_number", _ui_character_build_number, parse_build_number_string },
@@ -1429,8 +1429,8 @@ s_user_interface_string_parser k_user_interface_string_parsers[127] = {
     { L"button_lean_right", _ui_character_button_lean_right, parse_controller_button_string },
     { L"button_accept", _ui_character_button_accept, parse_controller_button_string },
     { L"button_cancel", _ui_character_button_cancel, parse_controller_button_string },
-    { L"stick_move", _ui_character_stick_move, parse_thumbstick_string },
-    { L"stick_look", _ui_character_stick_look, parse_thumbstick_string },
+    { L"stick_move", _ui_character_stick_move, parse_controller_stick_string },
+    { L"stick_look", _ui_character_stick_look, parse_controller_stick_string },
     { L"animating_left_thumbstick", _ui_character_animating_left_thumbstick, parse_animating_thumbstick },
     { L"animating_right_thumbstick", _ui_character_animating_right_thumbstick, parse_animating_thumbstick },
     { L"matchmaking_countdown", _ui_character_matchmaking_countdown, parse_matchmaking_game_countdown_string },

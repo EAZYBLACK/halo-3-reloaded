@@ -84,7 +84,7 @@ A synthetic landing carried speed 7.5 into the request and returned the ground p
 
 ### Ground velocity change limits
 
-**Verified** · [`character_physics_mode_ground_clamp_velocity_change`](../../tu/blamlibxbox/character_physics_mode_ground.cpp#L125)
+**Verified** · [`compute_velocity_delta`](../../tu/blamlibxbox/character_physics_mode_ground.cpp#L125)
 
 The clamp rewrote the tested horizontal change to −1 in one case and approximately −1.67 when the alternate limit started. The bypass case kept the input. [Test](../../port/tools/tests/biped_motion.py) and [trace](biped-motion.md).
 
@@ -272,7 +272,7 @@ Geometry removal clears cluster state and dispatches the old structure callbacks
 
 ### Sequence of zone changes
 
-**Understood** · [`scenario_apply_zone_set_change`](../../tu/blamlibxbox/scenario.cpp#L660)
+**Understood** · [`scenario_modify_zone_activation_internal`](../../tu/blamlibxbox/scenario.cpp#L660)
 
 A validated incoming structure mask leads to old-zone disposal and forward preparation using old and new masks before the resource commit. Recovery from a failed commit remains open. [Trace](lifecycle.md).
 

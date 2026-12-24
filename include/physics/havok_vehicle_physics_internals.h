@@ -35,7 +35,7 @@ void havok_vehicle_physics_remove_impacts_for_friction_point_index(
 void compute_ground_plane(s_havok_vehicle_physics_instance *instance, const s_havok_sphere_test *test, long friction_point_index);
 long havok_vehicle_physics_update_contact_description(s_havok_vehicle_physics_instance *havok_vehicle_physics_instance,
     const c_impact::s_contact_description *contact_description, const real_vector3d *effect_direction, float volume, bool vehicle);
-extern "C" float havok_vehicle_physics_get_update_scale(unsigned long object_index);
+extern "C" float vehicle_update_frequency_seconds_get(unsigned long object_index);
 
 
 #endif // PHYSICS_HAVOK_VEHICLE_PHYSICS_INTERNALS_H

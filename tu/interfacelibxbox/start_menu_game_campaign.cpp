@@ -165,7 +165,7 @@ void c_start_menu_game_campaign::post_initialize()
             !content_catalogue_has_storage_device(&g_content_catalogue_globals.catalogues[controller_interface->get_controller_index()]) &&
             !controller_interface->is_guest() && !controller_interface->is_unsigned_in_user())
         {
-            user_interface_show_device_selection_dialog((e_controller_index)driving_controller, m_name, m_screen_index);
+            user_interface_offer_opportunity_to_select_storage_device((e_controller_index)driving_controller, m_name, m_screen_index);
         }
     }
     c_start_menu_pane_screen_widget::post_initialize();

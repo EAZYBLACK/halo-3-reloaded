@@ -6,7 +6,7 @@
 class c_ai_direction;
 
 void cs_approach(long actor_index, long script_index, bool active, long target_index, float distance, float stop_distance, float max_distance);
-void cs_custom_animation(long actor_index, long command_index, bool active, const c_ai_direction *direction, short animation_index);
+void cs_action_internal(long actor_index, long command_index, bool active, const c_ai_direction *direction, short animation_index);
 void cs_look_player(long actor_index, long script_index, bool looking);
 void cs_aim(long actor_index, long script_index, bool aiming, long target_index);
 void cs_aim_player(long actor_index, long script_index, bool aiming);
@@ -31,7 +31,7 @@ float ai_scripting_play_sound_internal(long actor_index, long script_index, bool
 void cs_posture_set(long actor_index, long script_index, long posture, bool enter);
 extern "C" void cs_pause(long actor_index, bool active, float seconds);
 extern "C" void cs_face(long actor_index, long script_index, bool facing, long target_index);
-extern "C" void cs_custom_animation_player(long actor_index, long command_index, bool active, short animation_index);
+extern "C" void cs_action_at_player(long actor_index, long command_index, bool active, short animation_index);
 long cs_find_player_unit(long actor_index);
 extern "C" bool cs_running_atom_internal(long ai_index, short atom_mask);
 extern "C" void cs_go_to_nearest(long actor_index, long command_index, bool active, long point_set_id);

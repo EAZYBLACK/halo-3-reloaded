@@ -11,7 +11,7 @@ void biped_relaxation_finish(long object_index);
 void biped_relaxation_calculate_object_relative_safe_position(long index);
 void biped_update_out_of_map_status(long biped_index);
 void biped_initialize_head_shot_death(long biped_index, long rigid_body_index, const real_vector3d *direction);
-extern "C" void biped_dead_reset_airborne_state(long object_index);
+extern "C" void biped_dead_force_airborne(long object_index);
 void biped_exit_relaxation(long biped_index, bool reposition);
 bool biped_start_relaxation(long object_index, bool lift);
 

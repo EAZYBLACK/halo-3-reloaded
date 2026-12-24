@@ -95,8 +95,8 @@ static __forceinline bool gui_start_menu_hq_service_record_file_share_choose_cat
     long state = g_player_marketplace_users[controller_index].catalogue_state;
     return state == 2 || state == 3;
 }
-// @address 0x4c88d8 file_share_is_available
-extern "C" bool file_share_is_available(e_controller_index controller_index)
+// @address 0x4c88d8 gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements_for_upload
+extern "C" bool gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements_for_upload(e_controller_index controller_index)
 {
     bool result = false;
     bool allowed = false;
@@ -105,7 +105,7 @@ extern "C" bool file_share_is_available(e_controller_index controller_index)
         allowed = controller->is_signed_in_to_live() && !controller->is_guest();
     }
     if (allowed) {
-        result = controller_is_live_gold_nonguest(controller_get(controller_index));
+        result = controller_interface_is_gold_live(controller_get(controller_index));
         if (!result)
             result = gui_start_menu_hq_service_record_file_share_choose_category_user_ready(controller_index);
     }
@@ -134,7 +134,7 @@ void c_gui_start_menu_hq_service_record_file_share_choose_category::update(unsig
         long datasource_name = list->m_datasource_name;
         set_text_widget_string_id_from_datasource(_string_id_description, datasource_name, list->get_focused_element_handle(), _string_id_description);
     }
-    if (!file_share_is_available(get_any_responding_controller()))
+    if (!gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements_for_upload(get_any_responding_controller()))
         transition_out_with_transition_type(0, _screen_transition_normal);
 }
 
@@ -155,7 +155,7 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_category::handle_list_
                 e_controller_index controller = message->get_controller();
                 if (!content_catalogue_has_storage_device(gui_start_menu_hq_service_record_file_share_choose_category_catalogue(controller)))
                 {
-                    user_interface_show_device_selection_dialog(controller, m_name, m_screen_index);
+                    user_interface_offer_opportunity_to_select_storage_device(controller, m_name, m_screen_index);
                 }
                 else
                 {

@@ -12,8 +12,8 @@
 #include "game/game_globals_storage.h"
 #include "interface/gui_widget.h"
 // @address 0x4adce8 ?update@c_gui_screen_terminal@@UAAXK@Z
-// @address 0x4ae2d8 gui_screen_terminal_has_string
-// @address 0x4ad140 gui_screen_terminal_try_and_get_string
+// @address 0x4ae2d8 gui_screen_terminal_test_screen_index
+// @address 0x4ad140 get_error_text
 // @address 0x4ae678 ?handle_controller_input_message@c_gui_screen_terminal@@UAA_NPBVc_controller_input_message@@@Z
 // @address 0x4ae708 ?apply_initial_state@c_load_start_menu_pane_message@@UBAXPAVc_gui_screen_widget@@@Z
 // @address 0x4ad0b8 ?create_bitmap_widget@c_gui_screen_terminal@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
@@ -102,7 +102,7 @@ c_gui_bitmap_widget *c_gui_screen_terminal::create_bitmap_widget(const s_runtime
     return 0;
 }
 
-extern "C" bool gui_screen_terminal_try_and_get_string(long tag_index, short index, short group, c_static_wchar_string_1024 *string)
+extern "C" bool get_error_text(long tag_index, short index, short group, c_static_wchar_string_1024 *string)
 {
     bool result = false;
     const long *table;
@@ -207,7 +207,7 @@ void gui_screen_terminal_update_paged_text(c_gui_screen_terminal *terminal, long
     if (terminal->m_error_window_complete && string_list != -1)
     {
         short next_page = terminal->m_page_index + 1;
-        if (gui_screen_terminal_try_and_get_string(string_list, 0, next_page, 0))
+        if (get_error_text(string_list, 0, next_page, 0))
         {
             c_gui_widget *progress = terminal_get_child_group_widget(terminal, k_gui_screen_terminals_progress_names[terminal_page_index(next_page)]);
             if (progress)
@@ -250,7 +250,7 @@ void gui_screen_terminal_update_paged_text(c_gui_screen_terminal *terminal, long
         short last_line = -1;
         for (short pass = 0; pass < 2; pass++)
         {
-            if (!gui_screen_terminal_try_and_get_string(string_list, 0, terminal->m_page_index, &string))
+            if (!get_error_text(string_list, 0, terminal->m_page_index, &string))
                 continue;
 
             wchar_t *line_start = string.get_buffer();
@@ -306,7 +306,7 @@ void gui_screen_terminal_update_paged_text(c_gui_screen_terminal *terminal, long
                 else
                 {
                     string_index++;
-                    if (!gui_screen_terminal_try_and_get_string(string_list, string_index, terminal->m_page_index, &string))
+                    if (!get_error_text(string_list, string_index, terminal->m_page_index, &string))
                     {
                         last_line = line;
                         start_line = MAX(line - max_lines + 1, 0);
@@ -489,7 +489,7 @@ void gui_screen_terminal_update_translation(c_gui_screen_terminal *terminal, flo
         text_widget->set_text(display_text.get_string());
 }
 
-extern "C" bool gui_screen_terminal_has_string(c_gui_screen_terminal *terminal, short string_index)
+extern "C" bool gui_screen_terminal_test_screen_index(c_gui_screen_terminal *terminal, short string_index)
 {
     bool result = false;
     if (string_index >= 0) {
@@ -607,7 +607,7 @@ extern "C" int gui_screen_terminal_set_screen_index(c_gui_screen_terminal *termi
         visible_a = true;
     }
     else if (terminal->m_state == 3) {
-        if (gui_screen_terminal_has_string(terminal, (short)(terminal->m_screen_index + 1))) {
+        if (gui_screen_terminal_test_screen_index(terminal, (short)(terminal->m_screen_index + 1))) {
             visible_a = true;
         } else {
             visible_b = true;

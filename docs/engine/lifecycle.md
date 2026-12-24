@@ -17,14 +17,14 @@ An easy name to misread is [`game_dispose_from_old_structure_bsp`](../../tu/blam
 
 ## Zone change and cinematic interruption
 
-1. [`scenario_apply_zone_set_change`](../../tu/blamlibxbox/scenario.cpp#L660) validates the incoming structure mask and calls [`scenario_dispose_old_zones`](../../tu/blamlibxbox/scenario.cpp#L516). Designer switch preparation runs forward with previous/current masks and a pending registry. Rows 55, 56, 72 and 79 have substantive callbacks for decals, effects, cinematics and placement.
+1. [`scenario_modify_zone_activation_internal`](../../tu/blamlibxbox/scenario.cpp#L660) validates the incoming structure mask and calls [`scenario_detach_game_from_old_non_bsp_zones`](../../tu/blamlibxbox/scenario.cpp#L516). Designer switch preparation runs forward with previous/current masks and a pending registry. Rows 55, 56, 72 and 79 have substantive callbacks for decals, effects, cinematics and placement.
 2. In row 72, [`cinematic_update_activation`](../../tu/blamlibxbox/cinematics.cpp#L261) checks the current scene against scenario cinematic references and the incoming cinematic mask. If a scene is set and no active match is found, it calls [`cinematic_stop`](../../tu/blamlibxbox/cinematics.cpp#L281) under the Havok lock counter. This branch can finish a cinematic without script slot 801. A separate mask check can also stop the CHUD screen effect.
 3. With changed geometry the forward [`prepare_for_new_zone_set`](../../tu/blamlibxbox/scenario.cpp#L677) walk reaches object placement and Bink. Removed bits are `old & ~new`. The engine tears these down before the [`scenario_commit_zone_resources`](../../tu/blamlibxbox/scenario.cpp#L706) check. Failure clears the global zone index and active BSP mask and skips the success branch. A stopped cinematic alone cannot establish that the new geometry loaded.
 4. On success, designer notification precedes BSP initialization. A changed nonzero new mask triggers the forward callbacks with `new & ~old`. Removing only some BSPs can therefore send **zero added bits**. Inspect the supplied mask before inferring that a particular BSP was added.
 
 ## Visibility and activation
 
-[`game_pvs_update`](../../tu/blamlibxbox/game.cpp#L1664) compares old and new cluster bit vectors separately. Changes to the global and local potentially visible sets each call `change_pvs_proc` with a different Boolean. Rows 55 (decals) and 58 (atmosphere fog) can each receive both calls in a tick. The activation vector has a separate comparison and just one callback, row 33 [`objects_activation`](../../tu/objectslibxbox/objects.cpp#L4559). It checks clusters active now that were absent from the previous set. A visibility change alone does not establish object activation.
+[`game_update_pvs`](../../tu/blamlibxbox/game.cpp#L1664) compares old and new cluster bit vectors separately. Changes to the global and local potentially visible sets each call `change_pvs_proc` with a different Boolean. Rows 55 (decals) and 58 (atmosphere fog) can each receive both calls in a tick. The activation vector has a separate comparison and just one callback, row 33 [`objects_activation`](../../tu/objectslibxbox/objects.cpp#L4559). It checks clusters active now that were absent from the previous set. A visibility change alone does not establish object activation.
 
 ## What to inspect on quit
 

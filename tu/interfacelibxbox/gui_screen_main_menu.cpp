@@ -80,7 +80,7 @@ struct _bink_globals;
 // @address 0x49d400 ?handle_controller_input_message@c_gui_screen_widget@@UAA_NPBVc_controller_input_message@@@Z
 // @address 0x3b3f98 ?online_guide_show_friends_ui@@YAKW4e_controller_index@@@Z
 // @address 0x49c600 ?dispose@c_gui_screen_widget@@UAAXXZ
-// @address 0x4c0590 ?update_main_menu@c_main_menu_screen_widget@@QAAXXZ
+// @address 0x4c0590 ?set_list_elements@c_main_menu_screen_widget@@QAAXXZ
 // @address 0x294128 ?content_catalogue_display_device_selection_guide_interface@@YAXW4e_controller_index@@@Z
 // @address 0x492d10 ?set_as_unsigned_in_user@c_controller_interface@@QAAX_N@Z
 // @address 0x486018 ?get_alpha_is_internal_beta@@YA_NXZ
@@ -88,7 +88,7 @@ struct _bink_globals;
 // @address 0x4a3180 ?get_child_widget@c_gui_widget@@QAAPAV1@W4e_gui_widget_type@@J@Z
 // @address 0x9a4c8 ?is_signed_in_to_machine@c_controller_interface@@QBA_NXZ
 // @address 0x1fa248 ?saved_game_files_get_personal_storage_content_item@@YAJW4e_controller_index@@_N@Z
-// @address 0x4c04e8 ?get_signed_in_controller_count@c_main_menu_screen_widget@@QAAJPAW4e_controller_index@@@Z
+// @address 0x4c04e8 ?get_in_use_controller_count@c_main_menu_screen_widget@@QAAJPAW4e_controller_index@@@Z
 // @address 0x4c0818 ?dispose@c_main_menu_screen_widget@@UAAXXZ
 // @address 0x4c0820 ?update@c_main_menu_screen_widget@@UAAXK@Z
 // @address 0x4c0b60 ?handle_dialog_result@c_main_menu_screen_widget@@UAA_NPBVc_dialog_result_message@@@Z
@@ -144,7 +144,7 @@ void c_main_menu_screen_widget::post_initialize()
             c_thread_globals_lock lock;
             id = thread_global_preferences->primary_file.data.last_menu_selection;
         }
-        this->c_main_menu_screen_widget::update_main_menu();
+        this->c_main_menu_screen_widget::set_list_elements();
         bool active = bink_globals.active && bink_globals.enabled;
         this->active = active;
         if (active) {
@@ -228,8 +228,8 @@ static e_controller_index gui_screen_main_menu_find_resume_controller(
 }
 
 // 0x4a8c18: main menu post-initialize helper
-// @address 0x4c0590 ?update_main_menu@c_main_menu_screen_widget@@QAAXXZ
-void c_main_menu_screen_widget::update_main_menu()
+// @address 0x4c0590 ?set_list_elements@c_main_menu_screen_widget@@QAAXXZ
+void c_main_menu_screen_widget::set_list_elements()
 {
     bool has_storage = false;
     g_main_menu_last_active_count = gui_screen_main_menu_signed_in_count();
@@ -382,7 +382,7 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
             g_user_interface_globals.flags.set_bit(3, false);
     }
     if (dirty)
-        this->c_main_menu_screen_widget::update_main_menu();
+        this->c_main_menu_screen_widget::set_list_elements();
     if (this->m_catalogues_busy && !g_user_interface_is_alternate_title) { // TU2 (12070) 0x4c0820: not on Mythic
         c_gui_widget *child = this->get_child_widget(_gui_list_widget, _main_menu_string_main_menu);
         if (child) {

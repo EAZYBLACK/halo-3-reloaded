@@ -142,7 +142,7 @@ bool machine_update(long object_index)
         {
             float previous_position = machine->position;
             float playback_ratio;
-            bool finished = device_update_animation_control(object_index, &machine->position_track, manager,
+            bool finished = update_device_animation_control(object_index, &machine->position_track, manager,
                 &machine->position_channel, previous_position, &playback_ratio);
             machine->position = playback_ratio;
             machine->position_velocity = (playback_ratio - previous_position) / tls_game_time_globals()->tick_length;
@@ -232,7 +232,7 @@ bool machine_update(long object_index)
     {
         if ((machine->device_flags & 0x40) == 0)
         {
-            bool finished = device_update_animation_control(object_index, &machine->power_and_overlay_track, manager,
+            bool finished = update_device_animation_control(object_index, &machine->power_and_overlay_track, manager,
                 &machine->power_and_overlay_track_channel, zero, 0);
             if (finished)
                 machine->device_flags |= 0x40;

@@ -38,7 +38,7 @@ class c_life_cycle_state_handler;
 class c_life_cycle_state_manager;
 struct s_qos_listener_data;
 
-extern "C" void life_cycle_update_session_qos_address(c_life_cycle_state_handler *handler, s_qos_listener_data *state);
-extern "C" void life_cycle_manager_handle_game_end_errors(c_life_cycle_state_manager *manager);
+extern "C" void life_cycle_state_handler_update_group_qos_listener_data(c_life_cycle_state_handler *handler, s_qos_listener_data *state);
+extern "C" void life_cycle_state_manager_update_messaging(c_life_cycle_state_manager *manager);
 
 #endif // NETWORKING_LOGIC_LIFE_CYCLE_LIFE_CYCLE_MANAGER_H

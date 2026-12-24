@@ -46,7 +46,7 @@ typedef char netdebug_retry_offset[(sizeof(void *) != 4 || ((offsetof(s_netdebug
 extern "C" s_netdebug_globals g_netdebug_globals;
 void compute_task_file_upload_signatures(s_netdebug_upload_task *task);
 
-extern "C" int network_debug_dump_handle_upload_task(c_http_client *client, c_http_stream *stream, long unused, s_netdebug_upload_task *task);
+extern "C" int upload_synchronous(c_http_client *client, c_http_stream *stream, long unused, s_netdebug_upload_task *task);
 
 extern "C" {
 extern c_synchronized_long g_network_debug_dump_thread_done;

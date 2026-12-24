@@ -731,7 +731,7 @@ void choose_new_zombies(long desired)
 void player_set_zombie_status(long player_index, bool zombie, bool starting)
 {
     long absolute_index = datum_index_to_absolute_index(player_index);
-    if (zombie) infection_handle_player_infection(player_index, starting);
+    if (zombie) emit_infection_event(player_index, starting);
     if (zombie) (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->zombies |= 1 << absolute_index;
     else (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->zombies &= ~(1 << absolute_index);
     simulation_action_game_engine_globals_update(64);
@@ -742,8 +742,8 @@ void player_set_zombie_status(long player_index, bool zombie, bool starting)
     }
 }
 
-// @address 0x309e30 infection_handle_player_infection
-void infection_handle_player_infection(long p0, bool p1)
+// @address 0x309e30 emit_infection_event
+void emit_infection_event(long p0, bool p1)
 {
     int tr11;
     tr11 = 0;
@@ -890,7 +890,7 @@ void c_infection_engine::player_killed_player(long killer, long assistant, long 
         if (victim_not_zombie)
         {
             if (human_count() == 0)
-                infection_award_last_human_points(victim);
+                award_last_human_bonus(victim);
             if ((game_engine_limited_lives_active() && infection_player_get(victim)->lives == 0) || player_is_zombie(killer))
             {
                 statborg->adjust_player_stat(victim, _statborg_entry_infection_time_as_human, (short)get_round_seconds_elapsed(), -1, false);
@@ -917,7 +917,7 @@ namespace {
 static __forceinline void game_engine_infection_award_last_human_bonus(long player_index)
 {
     if (player_index != -1)
-        infection_award_last_human_points(player_index);
+        award_last_human_bonus(player_index);
 }
 static __forceinline void game_engine_infection_announce_last_human(long player_index)
 {
@@ -1023,7 +1023,7 @@ bool c_infection_engine::initialize_for_new_round() const
             while (players.next()) {
                 long player_index = players.m_iterator.m_iterator.index;
                 if (player_is_zombie(player_index))
-                    infection_handle_player_infection(player_index, true);
+                    emit_infection_event(player_index, true);
             }
         }
         compute_zombie_team_bitvector();

@@ -492,8 +492,8 @@ void first_person_weapons_update_camera_estimate(long user_index)
 
 
 
-// @address 0x48dc18 first_person_weapon_reset_channels
-void first_person_weapon_reset_channels(long user_index, long slot_index)
+// @address 0x48dc18 first_person_weapon_clear_animations
+void first_person_weapon_clear_animations(long user_index, long slot_index)
 {
     fpw_weapon *weapon = fpw_weapon_get(fpw_first_person_get(user_index), slot_index);
     weapon->extra_channels[1].reset();
@@ -590,20 +590,20 @@ extern "C" void first_person_weapon_clear_custom_animation(long unit_index)
         return;
     fpw_first_person *first_person = fpw_first_person_get(user_index);
     first_person->flags &= ~0x80;
-    first_person_weapon_raise(user_index, 0);
+    first_person_handle_raising_weapon(user_index, 0);
 }
 
 
 
 
-// @address 0x2f2e10 first_person_weapon_set_custom_animation_evaluate
-extern "C" void first_person_weapon_set_custom_animation_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f2e10 first_person_setup_custom_animation_on_unit_evaluate
+extern "C" void first_person_setup_custom_animation_on_unit_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value result;
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = first_person_weapon_set_custom_animation(
+        result.boolean_value = first_person_setup_custom_animation_on_unit(
             arguments[0].long_value, arguments[1].long_value, arguments[2].long_value, arguments[3].boolean_value);
         hs_return(thread_index, result.long_value);
     }
@@ -739,7 +739,7 @@ const c_model_animation *weapon_get_deterministic_first_person_animation(long we
             if (player_index != -1)
             {
                 const weapon_first_person_interface_definition *interface =
-                    weapon_definition_get_first_person_interface_by_character(definition, game_get_player_character_type(player_index));
+                    weapon_definition_get_first_person_interface_by_character(definition, player_get_character_type(player_index));
                 if (interface && interface->first_person_animations.index != -1)
                 {
                     c_animation_manager manager;
@@ -999,8 +999,8 @@ void first_person_weapon_suspend_weapon_attachment(long unit_index, bool suspend
     }
 }
 
-// @address 0x48ecc8 ?first_person_weapon_set_user_state@@YA_NKJ@Z
-bool first_person_weapon_set_user_state(unsigned long user_index, long speed_divisor)
+// @address 0x48ecc8 ?first_person_handle_lowering_weapon_on_unit@@YA_NKJ@Z
+bool first_person_handle_lowering_weapon_on_unit(unsigned long user_index, long speed_divisor)
 {
     bool result = false;
     bool ret;
@@ -1146,8 +1146,8 @@ void first_person_weapon_setup_animations(long user_index, long slot_index, bool
     }
 }
 
-// @address 0x48ee08 first_person_weapon_raise
-extern "C" bool first_person_weapon_raise(unsigned long user_index, long frames)
+// @address 0x48ee08 first_person_handle_raising_weapon
+extern "C" bool first_person_handle_raising_weapon(unsigned long user_index, long frames)
 {
     bool result = false;
     if (user_index <= 3) {
@@ -1193,17 +1193,17 @@ struct s_animation_event_data;
 // @address 0x48a6c8 ?first_person_primary_animation_event_callback@@YAXPBUs_animation_event_data@@J@Z
 void first_person_primary_animation_event_callback(const s_animation_event_data *event, long user_index)
 {
-    first_person_weapon_handle_animation_event(user_index, event, 0);
+    handle_first_person_animation_event_callback(user_index, event, 0);
 }
 
 // @address 0x48a6e0 ?first_person_secondary_animation_event_callback@@YAXPBUs_animation_event_data@@J@Z
 void first_person_secondary_animation_event_callback(const s_animation_event_data *event, long user_index)
 {
-    first_person_weapon_handle_animation_event(user_index, event, 1);
+    handle_first_person_animation_event_callback(user_index, event, 1);
 }
 
-// @address 0x48f248 first_person_weapon_update_custom_animation
-extern "C" bool first_person_weapon_update_custom_animation(unsigned long user_index)
+// @address 0x48f248 first_person_handle_weapon_down_state
+extern "C" bool first_person_handle_weapon_down_state(unsigned long user_index)
 {
     bool result = false;
     if (user_index <= 3) {
@@ -1236,7 +1236,7 @@ extern "C" bool first_person_weapon_update_custom_animation(unsigned long user_i
                     first_person->id.clear();
                 }
             }
-            if (first_person_weapon_raise(user_index, 0))
+            if (first_person_handle_raising_weapon(user_index, 0))
                 result = false;
         }
     }
@@ -1382,7 +1382,7 @@ static __forceinline bool first_person_weapons_restore_user(long user_index)
     {
         for (long slot_index = 0; slot_index < 2; slot_index++)
         {
-            first_person_weapon_reset_channels(user_index, slot_index);
+            first_person_weapon_clear_animations(user_index, slot_index);
             first_person_weapon_attachment attachment = *(const first_person_weapon_attachment *)fpw_weapon_get(first_person, slot_index)->object_indices;
             attachment.object_indices[4] = NONE;
             attachment.object_indices[5] = first_person->unknown_index;
@@ -1398,7 +1398,7 @@ static __forceinline bool first_person_weapons_restore_user(long user_index)
         if (!result)
         {
             fpw_first_person_get(user_index)->flags &= ~0x80;
-            first_person_weapon_raise(user_index, 0);
+            first_person_handle_raising_weapon(user_index, 0);
             return result;
         }
     }
@@ -1411,8 +1411,8 @@ static __forceinline bool first_person_weapons_restore_user(long user_index)
     return result;
 }
 
-// @address 0x48f0e8 first_person_weapon_restore_custom_animation
-extern "C" bool first_person_weapon_restore_custom_animation(long user_index)
+// @address 0x48f0e8 first_person_handle_weapon_lowering_complete
+extern "C" bool first_person_handle_weapon_lowering_complete(long user_index)
 {
     bool result = false;
     if (VALID_INDEX(user_index, 4))
@@ -1435,15 +1435,15 @@ static __forceinline bool first_person_weapons_set_custom_animation_for_user(
             first_person->flags |= 0x80;
             first_person->unknown_index = graph_index;
             first_person->id = animation;
-            if (!start || !first_person_weapon_set_user_state(user_index, 0))
-                result = first_person_weapon_restore_custom_animation(user_index);
+            if (!start || !first_person_handle_lowering_weapon_on_unit(user_index, 0))
+                result = first_person_handle_weapon_lowering_complete(user_index);
         }
     }
     return result;
 }
 
-// @address 0x48eff0 first_person_weapon_set_custom_animation
-extern "C" bool first_person_weapon_set_custom_animation(long unit_index, long graph_index, long animation_name, unsigned char start)
+// @address 0x48eff0 first_person_setup_custom_animation_on_unit
+extern "C" bool first_person_setup_custom_animation_on_unit(long unit_index, long graph_index, long animation_name, unsigned char start)
 {
     fpw_first_person *users = (fpw_first_person *)g_first_person_weapon_data;
     long user_index = first_person_weapons_find_user_index_from_unit(unit_index);
@@ -1461,8 +1461,8 @@ extern "C" bool first_person_weapon_set_custom_animation(long unit_index, long g
                 first_person->flags |= 0x80;
                 first_person->unknown_index = graph_index;
                 first_person->id = animation;
-                if (!start || !first_person_weapon_set_user_state(user_index, 0))
-                    result = first_person_weapon_restore_custom_animation(user_index);
+                if (!start || !first_person_handle_lowering_weapon_on_unit(user_index, 0))
+                    result = first_person_handle_weapon_lowering_complete(user_index);
             }
         }
     }
@@ -1476,8 +1476,8 @@ extern "C" bool first_person_weapon_set_custom_animation(long unit_index, long g
         __assume(0);
     }
 }
-// @address 0x48e578 first_person_weapon_apply_weapon_ik
-extern "C" void first_person_weapon_apply_weapon_ik(long user_index, render_first_person_model *unit_model, render_first_person_model *weapon_model)
+// @address 0x48e578 process_first_person_weapon_ik
+extern "C" void process_first_person_weapon_ik(long user_index, render_first_person_model *unit_model, render_first_person_model *weapon_model)
 {
     fpw_first_person *first_person = fpw_first_person_get(user_index);
     fpw_weapon *primary = fpw_weapon_get(first_person, 0);
@@ -1564,8 +1564,8 @@ extern "C" void first_person_weapon_apply_weapon_ik(long user_index, render_firs
 
 struct effect_vector_field;
 
-// @address 0x48bcd0 first_person_weapon_handle_animation_event
-extern "C" void first_person_weapon_handle_animation_event(long user_index, const s_animation_event_data *event, long weapon_slot)
+// @address 0x48bcd0 handle_first_person_animation_event_callback
+extern "C" void handle_first_person_animation_event_callback(long user_index, const s_animation_event_data *event, long weapon_slot)
 {
     if (g_director_globals->slots[user_index].perspective == 0)
     {
@@ -2168,7 +2168,7 @@ void first_person_weapon_attach_weapon_slot(long user_index, long slot_index, co
     }
     else
     {
-        first_person_weapon_reset_channels(user_index, slot_index);
+        first_person_weapon_clear_animations(user_index, slot_index);
     }
 }
 
@@ -2205,7 +2205,7 @@ bool first_person_weapon_attach(long user_index, long unit_index, bool force)
                 if (unit->unit.player_index != NONE)
                 {
                     const s_game_globals *game_globals = (const s_game_globals *)global_game_globals;
-                    attachment.object_indices[1] = game_get_player_character_type(unit->unit.player_index);
+                    attachment.object_indices[1] = player_get_character_type(unit->unit.player_index);
                     if (VALID_INDEX(attachment.object_indices[1], game_globals->player_representations.count()))
                     {
                         const s_player_representation *representation = &game_globals->player_representations[attachment.object_indices[1]];
@@ -2376,7 +2376,7 @@ void first_person_weapon_update(long user_index)
     const unit_datum *unit = (const unit_datum *)object_get_and_verify_type(first_person->unit_index, 8195);
     bool any_visible = false;
     first_person_weapons_update_camera_estimate(user_index);
-    if (!first_person_weapon_update_custom_animation(user_index))
+    if (!first_person_handle_weapon_down_state(user_index))
     {
         float movement_acceleration = 72.0f;
         float movement_deceleration = 15.0f;
@@ -2450,7 +2450,7 @@ void first_person_weapon_update(long user_index)
                         {
                             first_person->flags &= ~FLAG(4);
                             first_person->flags |= FLAG(6);
-                            first_person_weapon_restore_custom_animation(user_index);
+                            first_person_handle_weapon_lowering_complete(user_index);
                         }
                         else
                         {

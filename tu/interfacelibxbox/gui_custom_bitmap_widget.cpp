@@ -224,8 +224,8 @@ extern "C" unsigned char gui_custom_bitmap_widget_load_from_buffer(
     return success;
 }
 
-// @address 0x4a9830 ?share_bitmap@c_gui_custom_bitmap_widget@@QAAHPAU1@@Z
-int c_gui_custom_bitmap_widget::share_bitmap(c_gui_custom_bitmap_widget *other)
+// @address 0x4a9830 ?acquire_from_custom_bitmap@c_gui_custom_bitmap_widget@@QAAHPAU1@@Z
+int c_gui_custom_bitmap_widget::acquire_from_custom_bitmap(c_gui_custom_bitmap_widget *other)
 {
     reset();
     unsigned long handle = other->m_storage_index;
@@ -254,8 +254,8 @@ extern "C" bool gui_custom_bitmap_widget_get_map_filename(
         s_datum definition;
         c_static_string<256> name;
         name.m_string[0] = '\0';
-        if (levels_try_and_get_datum(g_level_globals.map_levels, map_id, &definition) ||
-            levels_try_and_get_datum(g_level_globals.multiplayer_levels, map_id, &definition))
+        if (levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, &definition) ||
+            levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, &definition))
         {
             strncpy(name.m_string, definition.image_file_base, sizeof(name.m_string));
             name.m_string[sizeof(name.m_string) - 1] = '\0';
@@ -375,7 +375,7 @@ void c_gui_custom_bitmap_widget::update(unsigned long current_milliseconds)
                             task.file_load.flag = false;
                             m_async_task_cancel.set(0);
                             m_async_task_id = async_task_add_ex(_async_priority_blocking_generic, &task.storage, static_cast<e_async_category>(9),
-                                reinterpret_cast<e_async_completion (*)(s_async_task *)>(network_storage_cache_load_bitmap_file), &m_async_task_signal, true);
+                                reinterpret_cast<e_async_completion (*)(s_async_task *)>(load_image_from_blf_file_callback), &m_async_task_signal, true);
                             started = m_async_task_id != -1;
                         }
                     }
